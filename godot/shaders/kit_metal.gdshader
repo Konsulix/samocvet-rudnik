@@ -76,8 +76,35 @@ void fragment() {
 	l = l * (1.0 - 0.86 * slot) + lift;
 	l += COLOR.g * 0.20 * smoothstep(-0.5, 0.6, n.y + n.z * 0.4) * open;
 	vec3 c = tone(clamp(l, 0.0, 1.17));
+	float shine = 1.0;
+	if (UV.x > 2.5) {
+		// the grip: old beech, dark with hands
+		float grain = vn(v_o * vec3(9.0, 160.0, 160.0) / unit);
+		c = mix(vec3(0.075, 0.030, 0.012), vec3(0.30, 0.135, 0.050), clamp(soft * 1.2 + (grain - 0.5) * 0.5, 0.0, 1.0)) * mix(0.45, 1.0, smoothstep(0.0, 0.35, face));
+		c += vec3(0.16, 0.13, 0.10) * smoothstep(0.55, 1.0, sharp);
+		shine = 0.25;
+	} else if (UV.x > 1.5) {
+		// iron wire: the brass's light without its colour, a little rust
+		float g = dot(c, vec3(0.3, 0.6, 0.1));
+		c = mix(vec3(g * 0.62, g * 0.64, g * 0.70), vec3(0.16, 0.055, 0.018), 0.5 * smoothstep(0.60, 0.85, dull));
+		shine = 0.6;
+	} else if (UV.x > 0.5) {
+		// enamel, bottle green, glossy: colour from the soft light, the window lying white on top; on the edges and here
+		// and there it is chipped to black iron with a rusty lip
+		float chips = vn(v_o * 34.0 / unit + 9.0) * 0.55 + vn(v_o * 90.0 / unit) * 0.45 + COLOR.g * 0.30 + (1.0 - COLOR.r) * 0.10;
+		float chip = smoothstep(0.80, 0.84, chips);
+		float lip = smoothstep(0.74, 0.80, chips) * (1.0 - chip);
+		vec3 coat = mix(vec3(0.003, 0.010, 0.007), vec3(0.014, 0.060, 0.037), clamp((soft - 0.14) * 2.6, 0.0, 1.0)) * open;
+		coat *= mix(0.40, 1.0, smoothstep(0.0, 0.30, face));
+		float rim = pow(1.0 - face, 3.0);
+		coat += vec3(0.62, 0.66, 0.60) * (smoothstep(0.62, 1.05, sharp) * 0.62 + rim * 0.10) * open;
+		vec3 iron = vec3(0.030, 0.027, 0.026) * (0.5 + 2.2 * soft);
+		coat = mix(coat, vec3(0.13, 0.045, 0.015), lip * 0.8);
+		c = mix(coat, iron, chip);
+		shine = 0.8;
+	}
 	// tarnish: brown-green in the corners and the dull patches
-	c = mix(c, c * vec3(0.62, 0.66, 0.60), 0.55 * smoothstep(0.55, 0.85, dull) * (1.0 - COLOR.g) + 0.35 * (1.0 - open));
+	if (UV.x < 0.5) c = mix(c, c * vec3(0.62, 0.66, 0.60), 0.55 * smoothstep(0.55, 0.85, dull) * (1.0 - COLOR.g) + 0.35 * (1.0 - open));
 	if (flame_k > 0.0) {
 		// (through the slots the hot air shows)
 		c += vec3(0.75, 0.24, 0.05) * step(0.6, slot) * slot * (0.10 + 0.22 * smoothstep(0.0, -1.0, (v_o.y / unit + 0.236) / 0.04)) * flame_k;
@@ -90,7 +117,7 @@ void fragment() {
 		float w = clamp(dot(nw, tn) * 0.8 + 0.2, 0.0, 1.0) * fall * open;
 		float spec = pow(clamp(dot(rw, tn), 0.0, 1.0), 14.0) * (1.0 - dull * 0.6) * fall;
 		c += (c * 2.4 + vec3(0.05, 0.02, 0.003)) * vec3(1.0, 0.50, 0.16) * w * flame_k;
-		c += vec3(1.0, 0.52, 0.16) * spec * 0.9 * flame_k;
+		c += vec3(1.0, 0.52, 0.16) * spec * 0.9 * shine * flame_k;
 	}
 	ALBEDO = c;
 }

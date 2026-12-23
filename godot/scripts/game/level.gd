@@ -705,7 +705,7 @@ func _render_boosters() -> void:
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(64, 64)
 		# the drawn kit's tiles (the chosen one lit warm), in the boss fight too
-		for s in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(s, Kit.box("tab_on" if booster == id else "card", 0.0))
+		for s in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(s, Kit.box("tab_on" if booster == id else "tile", 0.0))
 		var open := Data.boost_open(bo)
 		var ic := UI.icon(44, func(ci):
 			if id != "pick" or BoardSprites.gem_style != "":

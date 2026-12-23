@@ -59,35 +59,44 @@ static var _glass_mesh: ArrayMesh
 static func _brass() -> ArrayMesh:
 	if _metal_mesh: return _metal_mesh
 	var s := KitMetal.Shape.new()
-	# the handle, over the cap from shoulder to shoulder
+	# the handle, iron, over the cap from shoulder to shoulder; a wooden grip on it, waisted where the chain holds it
+	s.stuff = 2.0
 	var bail := PackedVector3Array()
 	for k in 33:
 		var t := PI * k / 32.0
 		bail.append(Vector3(cos(t) * 0.232, sin(t) * 0.262 - 0.27, 0))
 	s.wire(bail, 0.0105)
+	s.stuff = 3.0
+	var across := Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(0, -0.012, 0))
+	s.turn([[0.0, 0.088], [0.016, 0.088], [0.021, 0.08], [0.025, 0.06], [0.0255, 0.036], [0.021, 0.018], [0.018, 0.0], [0.021, -0.018], [0.0255, -0.036], [0.025, -0.06], [0.021, -0.08], [0.016, -0.088], [0.0, -0.088]], 0.003, 20, across)
+	s.stuff = 0.0
 	# the cap: knob, dome, its rolled brim; the chimney under it with a bead; the hood over the globe
 	s.turn([[0.0, -0.094], [0.018, -0.096], [0.026, -0.106], [0.024, -0.118], [0.014, -0.126], [0.03, -0.134], [0.066, -0.142], [0.1, -0.158], [0.126, -0.18], [0.142, -0.206],
 		[0.158, -0.212], [0.16, -0.222], [0.14, -0.226], [0.092, -0.226], [0.092, -0.288], [0.1, -0.292], [0.104, -0.3], [0.1, -0.308], [0.092, -0.312], [0.092, -0.33],
-		[0.118, -0.346], [0.146, -0.372], [0.158, -0.398], [0.166, -0.402], [0.166, -0.414], [0.15, -0.418], [0.12, -0.418]], 0.006, 48, Transform3D.IDENTITY, [[-0.238, -0.276, 0.6]])
+		[0.118, -0.346], [0.146, -0.372], [0.158, -0.398], [0.166, -0.402], [0.166, -0.414], [0.15, -0.418], [0.12, -0.418]], 0.006, 48, Transform3D.IDENTITY, [[-0.238, -0.276, 0.6]], [[-0.134, -0.207], [-0.338, -0.4]])
 	# the gallery that holds the globe, the burner's cone in it
 	s.turn([[0.0, -0.664], [0.018, -0.664], [0.02, -0.68], [0.046, -0.692], [0.066, -0.712], [0.07, -0.73], [0.11, -0.734]])
 	s.turn([[0.12, -0.722], [0.142, -0.722], [0.15, -0.728], [0.15, -0.74], [0.136, -0.746], [0.128, -0.752], [0.128, -0.77], [0.15, -0.776]], 0.006, 48, Transform3D.IDENTITY, [[-0.728, -0.74, 0.3]])
 	# the tank: a rolled seam above and below, a foot
 	s.turn([[0.1, -0.768], [0.17, -0.776], [0.206, -0.79], [0.222, -0.804], [0.23, -0.81], [0.23, -0.822], [0.219, -0.828], [0.226, -0.842], [0.2305, -0.858], [0.232, -0.874], [0.2305, -0.89], [0.226, -0.906], [0.218, -0.922], [0.216, -0.926],
-		[0.228, -0.932], [0.232, -0.942], [0.228, -0.952], [0.222, -0.956], [0.24, -0.968], [0.244, -0.98], [0.238, -0.99], [0.0, -0.992]], 0.006, 56)
+		[0.228, -0.932], [0.232, -0.942], [0.228, -0.952], [0.222, -0.956], [0.24, -0.968], [0.244, -0.98], [0.238, -0.99], [0.0, -0.992]], 0.006, 56, Transform3D.IDENTITY, [], [[-0.772, -0.803], [-0.827, -0.927]])
 	# the air pipes: out of the tank, up past the globe, bent over into the chimney; collars where they join
 	for e: float in [-1.0, 1.0]:
 		var pipe := KitMetal.curve([[0.168 * e, -0.8], [0.2 * e, -0.772], [0.236 * e, -0.744], [0.252 * e, -0.7], [0.256 * e, -0.6], [0.256 * e, -0.44], [0.252 * e, -0.36], [0.23 * e, -0.304], [0.186 * e, -0.272], [0.088 * e, -0.26]])
+		s.stuff = 1.0
 		s.wire(pipe, 0.0205, false, Vector3.BACK, 14, 0.25)
+		s.stuff = 0.0
 		for y: float in [-0.69, -0.4]:
 			s.turn([[0.018, 0.016], [0.027, 0.014], [0.029, 0.0], [0.027, -0.014], [0.018, -0.016]], 0.003, 16, Transform3D(Basis.IDENTITY, Vector3(0.2545 * e, y, 0)))
 		# the ear the handle turns on
 		s.turn([[0.0, 0.014], [0.014, 0.012], [0.02, 0.0], [0.014, -0.012], [0.0, -0.014]], 0.003, 12, Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(0.24 * e, -0.285, 0)))
 	# the guard: two hoops round the globe, crossed wires before and behind it
+	s.stuff = 2.0
 	for y: float in [-0.5, -0.63]:
 		var hoop := PackedVector3Array()
 		for k in 48: hoop.append(Vector3(cos(TAU * k / 48) * 0.25, y, sin(TAU * k / 48) * 0.196))
 		s.wire(hoop, 0.0078, true, Vector3.UP, 8)
+	s.stuff = 0.0
 	# the filler's cap on the tank's shoulder, the little wheel that turns the wick
 	var tilt := Basis(Vector3.BACK, -0.45) * Basis(Vector3.RIGHT, 0.55)
 	s.turn([[0.0, 0.03], [0.026, 0.028], [0.034, 0.022], [0.034, 0.006], [0.028, 0.002], [0.028, -0.02]], 0.004, 20, Transform3D(tilt, Vector3(0.1, -0.776, 0.135)), [[0.022, 0.006, 0.3]])

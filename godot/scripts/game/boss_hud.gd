@@ -5,9 +5,9 @@ extends Control
 ## and the bubble by its head: what it does next and in how many moves, or what it says.
 
 const INK := Color8(240, 228, 205)
-const SUB := Color8(190, 160, 110)
-const SLATE := Color8(30, 26, 23)
-const METAL := Color8(201, 160, 74)
+const SUB := Color8(168, 156, 134)
+const SLATE := Color8(33, 34, 41)
+const METAL := Color8(196, 162, 108)     # the frames' calm gold
 const METAL_D := Color8(110, 84, 36)
 const BAR := 48.0
 
@@ -128,6 +128,7 @@ func set_moves(n: int) -> void:
 	moves_label.add_theme_color_override("font_color", Color("#ff5a4a") if n <= 5 else Kit.AMBER)
 
 func set_hp(left: int, mx: int) -> void:
+	if _hp_shown < 0.0: _hp_shown = float(left) / maxf(1.0, float(mx))
 	hp = [left, mx]
 	queue_redraw()
 
@@ -147,42 +148,67 @@ func say(text: String, sec := 2.8) -> void:
 
 func _process(dt: float) -> void:
 	_t += dt
+	var f := float(hp[0]) / maxf(1.0, float(hp[1]))
+	if _hp_shown > f:
+		_hp_shown = maxf(f, _hp_shown - dt * maxf(0.06, (_hp_shown - f) * 2.2))
+		queue_redraw()
+	elif _hp_shown >= 0.0: _hp_shown = f
 	if speech != "" and _t >= _speech_until:
 		speech = ""
 		bubble.queue_redraw()
 
 # ---------------------------------------------------------------- health on the frame
 
+var _hp_shown := -1.0        # the pale part behind the ruby: health just lost, running after it
+var _bar := {}
+
 func _draw() -> void:
 	if hp_rect.size.x <= 0 or no_hp: return
-	var r := hp_rect
-	draw_style_box(plate(9), r)
-	var inner := r.grow(-5)
-	draw_rect(inner, Color8(40, 12, 10))
+	# (23.12, the user: "still looks old") a glass tube in the kit's metal with ruby in it, a touch taller than the frame's bar
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if not _bar.has("bar"):
+		for k: String in ["bar", "bar_bed", "bar_fill"]: _bar[k] = Kit.box(k, 0.0)
+	var r := Rect2(hp_rect.position.x, hp_rect.get_center().y - 9.0, hp_rect.size.x, 18.0)
+	var ci := get_canvas_item()
+	draw_style_box(_soft(9), Rect2(r.position + Vector2(0, 2), r.size))
+	(_bar.bar_bed as KitBox).draw(ci, r)
 	var f := clampf(float(hp[0]) / maxf(1.0, float(hp[1])), 0.0, 1.0)
-	if f > 0.0:
-		var fill := Rect2(inner.position, Vector2(inner.size.x * f, inner.size.y))
-		draw_rect(fill, Color8(150, 26, 24))
-		draw_rect(Rect2(fill.position, Vector2(fill.size.x, 3)), Color8(214, 58, 46))
+	var fill: KitBox = _bar.bar_fill
+	for e: Array in [[maxf(_hp_shown, f), Color(2.2, 2.0, 1.6, 0.55)], [f, Color.WHITE]]:
+		if float(e[0]) <= 0.0: continue
+		fill.modulate = e[1]
+		fill.draw(ci, Rect2(r.position, Vector2(maxf(r.size.y, r.size.x * float(e[0])), r.size.y)))
+	# where his next field begins: thin posts of the metal
 	var n_st: int = lv.model.boss_stages() if lv.model.boss_on() else 3
+	var posts := []
 	for k in range(1, n_st):
-		var p := float(k) / n_st
-		var x := inner.position.x + inner.size.x * p
-		draw_colored_polygon(PackedVector2Array([Vector2(x - 4, r.position.y - 1), Vector2(x + 4, r.position.y - 1), Vector2(x, r.position.y + 6)]), METAL)
-		draw_line(Vector2(x, inner.position.y), Vector2(x, inner.end.y), Color8(60, 10, 10), 1.0)
+		var x := roundf(r.position.x + r.size.x * float(k) / n_st)
+		posts.append(x)
+	(_bar.bar as KitBox).draw(ci, r)
+	for x: float in posts:
+		draw_rect(Rect2(x - 2.0, r.position.y + 1.6, 4.0, 14.8), Color(0.05, 0.02, 0.02, 0.8))
+		draw_rect(Rect2(x - 1.1, r.position.y + 1.2, 2.2, 15.6), METAL)
+		draw_rect(Rect2(x - 1.1, r.position.y + 1.2, 0.8, 15.6), METAL.lightened(0.45))
 	var txt := "%d / %d" % hp
-	var fs := 10
-	var w := UI.display.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	draw_string(UI.display, Vector2(r.get_center().x - w / 2, r.get_center().y + 4), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color8(255, 238, 225))
+	var fs := UI.TINY
+	var at := Vector2(r.get_center().x - UI.display.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2, r.get_center().y + 4)
+	draw_string_outline(UI.display, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0.12, 0.01, 0.02, 0.75))
+	draw_string(UI.display, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Kit.CREAM)
+
+static func _soft(rad: int) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(0, 0, 0, 0.4)
+	s.set_corner_radius_all(rad)
+	return s
 
 # ---------------------------------------------------------------- the bubble
 
 ## the bubble: one shape for everything, its corner and tail fixed by the head, growing only downwards.
 ## Its words on top (each sentence on a line of its own, long ones wrapped), its plan in a row underneath.
-const BUBBLE_W := 168.0
+const BUBBLE_W := 184.0
 const BUBBLE_PAD := 10.0
 const LINE_H := 16.0
-const SAY_FS := 12
+const SAY_FS := 13
 const PLAN_H := 46.0
 const ACT_NAMES := {coils = ["Coils", "locks stones"], rockfall = ["Rockfall", "drops rock"],
 	breath = ["Breath", "spreads gas"], hoard = ["Hoard", "heals on gold"], lizards = ["Lizards", "steal greens"],
@@ -219,16 +245,20 @@ func _lines(text: String) -> PackedStringArray:
 func _draw_bubble() -> void:
 	if speech == "" and intent.is_empty(): return
 	var r := bubble_rect()
-	bubble.draw_style_box(plate(14), r)
+	bubble.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	bubble.draw_style_box(_soft(12), Rect2(r.position + Vector2(1, 4), r.size))
+	if not _bar.has("card"): _bar.card = Kit.box("card", 0.0)
+	(_bar.card as KitBox).draw(bubble.get_canvas_item(), r)
 	# the tail: out of the left side at a fixed height, pointing at its head; over the plate's rim, gold-edged
-	var base := Vector2(r.position.x + 1, r.position.y + 24)
+	var base := Vector2(r.position.x + 2.6, r.position.y + 24)
 	var dir := (bubble_target - base).normalized()
 	if dir.x > -0.3: dir = Vector2(-1, 0.4).normalized()
 	var tip := base + dir * 15.0
 	var t0 := base + Vector2(0, -8)
 	var t1 := base + Vector2(0, 8)
-	bubble.draw_colored_polygon(PackedVector2Array([t0, tip, t1]), SLATE)
-	bubble.draw_polyline(PackedVector2Array([t0, tip, t1]), METAL, 2.0, true)
+	# (its ground goes in under the rim, so the plate opens into it)
+	bubble.draw_colored_polygon(PackedVector2Array([t0 + Vector2(2.4, 0), t0, tip, t1, t1 + Vector2(2.4, 0)]), SLATE)
+	bubble.draw_polyline(PackedVector2Array([t0 + Vector2(-0.8, -0.8), tip, t1 + Vector2(-0.8, 0.8)]), METAL, 2.6, true)
 	var y := r.position.y
 	var lines := _lines(speech)
 	if not lines.is_empty():
@@ -247,15 +277,14 @@ func _draw_bubble() -> void:
 	var own: Dictionary = (lv.model.boss.B as Dictionary).get("words", {}) if lv.model.boss_on() else {}
 	if own.has(intent.act): nm = [nm[0], String(own[intent.act])]
 	var tx := ic.x + 24
-	bubble.draw_string(UI.display, Vector2(tx, cy - 1), String(nm[0]), HORIZONTAL_ALIGNMENT_LEFT, r.end.x - 50 - tx, 13, INK)
-	bubble.draw_string(UI.body_bold, Vector2(tx, cy + 13), String(nm[1]), HORIZONTAL_ALIGNMENT_LEFT, r.end.x - 50 - tx, 9, SUB)
+	bubble.draw_string(UI.display, Vector2(tx, cy - 1), String(nm[0]), HORIZONTAL_ALIGNMENT_LEFT, r.end.x - 48 - tx, UI.TEXT, INK)
+	bubble.draw_string(UI.body_bold, Vector2(tx, cy + 13), String(nm[1]), HORIZONTAL_ALIGNMENT_LEFT, r.end.x - 46 - tx, UI.TINY, SUB)
 	var cc := Vector2(r.end.x - 25, cy)
-	bubble.draw_circle(cc, 17, METAL, true, -1.0, true)
-	bubble.draw_circle(cc, 15, Color8(16, 14, 12), true, -1.0, true)
+	bubble.draw_texture_rect(Kit.tex("ring"), Rect2(cc - Vector2(18, 18), Vector2(36, 36)), false)
 	# (a boss fought again at tier III does not say when: -1, a "?")
 	var n := str(int(intent.left)) if int(intent.left) >= 0 else "?"
-	var nw := UI.display.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
-	bubble.draw_string(UI.display, Vector2(cc.x - nw / 2, cc.y + 7), n, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("#ff7a5a") if int(intent.left) >= 0 and int(intent.left) <= 1 else INK)
+	var nw := UI.display.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.FIGURE).x
+	bubble.draw_string(UI.display, Vector2(cc.x - nw / 2, cc.y + 7), n, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.FIGURE, Color("#ff7a5a") if int(intent.left) >= 0 and int(intent.left) <= 1 else INK)
 
 ## the action's sign: the board's own pieces where it has them
 func _draw_act(act: String, c: Vector2) -> void:

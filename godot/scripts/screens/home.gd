@@ -761,7 +761,7 @@ func _pre_row(sel: Array, free: Array, again: Callable) -> HBoxContainer:
 		var b := Button.new()
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size = Vector2(0, 92)
-		var st := Kit.box("tab_on" if on else "card", 0.0)
+		var st := Kit.box("tab_on" if on else "tile", 0.0)
 		for s in ["normal", "hover", "pressed", "focus"]: b.add_theme_stylebox_override(s, st)
 		var bv := VBoxContainer.new()
 		bv.set_anchors_preset(Control.PRESET_FULL_RECT)

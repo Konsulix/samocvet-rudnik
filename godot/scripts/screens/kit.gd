@@ -6,7 +6,7 @@ extends RefCounted
 const DIR := "res://assets/ui/kit/"
 ## frame -> [left, top, right, bottom corners (picture px), picture px per point]
 const FRAMES := {
-	window = [78, 78, 78, 78, 3.0], card = [48, 48, 48, 48, 3.4], tab = [48, 48, 48, 48, 3.4],
+	window = [78, 78, 78, 78, 3.0], card = [48, 48, 48, 48, 3.4], tab = [48, 48, 48, 48, 3.4], tile = [48, 48, 48, 48, 3.4], bar = [40, 36, 40, 36, 4.0], bar_bed = [40, 36, 40, 36, 4.0], bar_fill = [40, 36, 40, 36, 4.0],
 	tab_on = [50, 50, 50, 50, 3.4],
 	# (23.12) the buttons: the find card's, in the windows' calm gold (art/astra/find_frame.py); "<frame>_down": pressed
 	btn_green = [42, 42, 42, 42, 3.0], btn_ruby = [42, 42, 42, 42, 3.0], btn_gold = [42, 42, 42, 42, 3.0], btn_dark = [42, 42, 42, 42, 3.0],
@@ -18,7 +18,7 @@ const FRAMES := {
 	parchment_tall = [72, 72, 72, 72, 2.75],   # the guide's parchment note (GuideBubble; art/ui_kit/bubble/cut.py)
 }
 ## plates whose round ends must keep their shape: scaled to the height, stretched only sideways (KitBox.fit_h)
-const FIT_H := ["capsule"]
+const FIT_H := ["capsule", "bar", "bar_bed", "bar_fill"]
 ## plates with a round rivet on each short end: half the rivet's height in picture px, kept as drawn (KitBox.pin)
 const PIN := {}
 ## panels drawn as a hollow frame over a tiled slate (art/ui_kit/slate_fill.py, hollow_frame.py; the tile —

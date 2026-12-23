@@ -47,10 +47,14 @@ class Shape:
 	var n := PackedVector3Array()
 	var c := PackedColorArray()
 	var ix := PackedInt32Array()
+	var uv := PackedVector2Array()
+	## what it is made of (UV.x): 0 brass, 1 enamelled tin, 2 iron, 3 wood
+	var stuff := 0.0
 
+	## `coat`: [top, bottom] of the parts of a brass body that are enamelled
 	## a body turned on a lathe: [radius, height] from the top down; its outer edges are rolled over with radius `r`
 	## `bands`: [top, bottom, what] — 0.6: air slots cut through, 0.3: knurled for the fingers (COLOR.a)
-	func turn(line: Array, r := 0.006, seg := 48, at := Transform3D.IDENTITY, bands := []) -> void:
+	func turn(line: Array, r := 0.006, seg := 48, at := Transform3D.IDENTITY, bands := [], coat := []) -> void:
 		var pts := PackedVector2Array()
 		for q: Array in line: pts.append(Vector2(q[0], q[1]))
 		# the outline: rounded outer edges, short steps near every corner so the shade gathers there
@@ -95,7 +99,11 @@ class Shape:
 			var work := 1.0
 			for z: Array in bands:
 				if o[i].y <= float(z[0]) + 0.0005 and o[i].y >= float(z[1]) - 0.0005: work = z[2]
+			var of := stuff
+			for z: Array in coat:
+				if o[i].y <= float(z[0]) + 0.0005 and o[i].y >= float(z[1]) - 0.0005: of = 1.0
 			for k in seg + 1:
+				uv.append(Vector2(of, 0))
 				var t := TAU * k / seg
 				v.append(at * Vector3(cos(t) * o[i].x, o[i].y, sin(t) * o[i].x))
 				n.append((at.basis * Vector3(cos(t) * nn.x, nn.y, sin(t) * nn.x)).normalized())
@@ -118,6 +126,7 @@ class Shape:
 				var t := TAU * k / seg
 				var nn := side * cos(t) + up * sin(t)
 				v.append(p[i] + nn * r)
+				uv.append(Vector2(stuff, 0))
 				n.append(nn)
 				c.append(Color(e, 0.15, 0.0))
 		for i in (m if closed else m - 1):
@@ -134,6 +143,7 @@ class Shape:
 		a[Mesh.ARRAY_VERTEX] = v
 		a[Mesh.ARRAY_NORMAL] = n
 		a[Mesh.ARRAY_COLOR] = c
+		a[Mesh.ARRAY_TEX_UV] = uv
 		a[Mesh.ARRAY_INDEX] = ix
 		var out := ArrayMesh.new()
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)

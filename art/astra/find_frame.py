@@ -261,7 +261,18 @@ def window():
     write("window_gold", rgb, edge(d, .14) * shade(d - 5))
 
 
-def fitting(name, w, h, px, r, rim, look):
+def cut_contour(x, y, w, h, c):
+    # The same for a plate whose corners are cut off at 45 degrees, c along each side: what can be pressed (23.12).
+    u, v = x - w / 2, y - h / 2
+    a, b = w / 2 - np.abs(u), h / 2 - np.abs(v)
+    s = (a + b - c) / np.sqrt(2)
+    d = np.minimum(np.minimum(a, b), s)
+    slant, side = (s <= a) & (s <= b), a < b
+    k = np.sqrt(.5)
+    return d, np.sign(u) * np.where(slant, k, side), np.sign(v) * np.where(slant, k, ~side)
+
+
+def fitting(name, w, h, px, r, rim, look, cut=0):
     # The kit's smaller pieces (23.12), on the old pictures' sizes: w x h pixels at px per point, r — the corner, rim — the
     # metal's width, points. look: "hollow" over the kit's tiled slate (KitBox.fill), "slate", "lit" (chosen: warm light
     # comes in from the rim), "ring" (hollow, no fill under it).
@@ -269,7 +280,7 @@ def fitting(name, w, h, px, r, rim, look):
     P = px
     y, x = np.indices((h, w), dtype=np.float32)
     x, y = (x + .5) / px, (y + .5) / px
-    d, nx, ny = contour(x, y, w / px, h / px, min(r, h / px / 2, w / px / 2))
+    d, nx, ny = cut_contour(x, y, w / px, h / px, cut) if cut else contour(x, y, w / px, h / px, min(r, h / px / 2, w / px / 2))
     metal_rgb = frame_gold(x, y, w / px, d * 5 / rim, nx, ny)
     deep = d - rim
     if look in ("hollow", "ring"):
@@ -313,6 +324,33 @@ def glyphs():
         cut = slice(26, 82)
         rgba = np.dstack((ivory, edge((.72 - d) * k) * 255))[cut, cut]
         Image.fromarray(np.clip(rgba + .5, 0, 255).astype("uint8")).save(DEST / "icons" / (name + ".png"), optimize=True)
+
+
+def health():
+    # The boss's health: a glass tube in the interface's metal (hollow, "bar"), the ruby in it ("bar_fill"). 18 pt high.
+    global P
+    P = 4
+    h, w = 72, 400
+    y, x = np.indices((h, w), dtype=np.float32)
+    x, y = (x + .5) / P, (y + .5) / P
+    d, nx, ny = contour(x, y, w / P, h / P, h / P / 2)
+    rim = 2.7
+    gold = frame_gold(x, y, w / P, d * 5 / rim, nx, ny)
+    deep = d - rim
+    # the glass over the ruby: a shade under the rim, one long light along its upper side
+    light = bell(y, 5.6, .75) * np.clip(deep / 1.6, 0, 1)
+    glass = mix([6, 4, 5], [255, 232, 220], np.clip(light * 2.2, 0, 1))
+    alpha = np.where(deep < 0, 1, np.maximum(.62 * np.clip(1 - deep / 3.4, 0, 1) ** 2, .30 * light))
+    write("bar", mix(gold, glass, edge(deep)), edge(d, .1) * alpha)
+    # the empty tube's ground
+    write("bar_bed", np.broadcast_to(mix([10, 6, 8], [34, 16, 18], np.clip(y / (h / P), 0, 1)), (h, w, 3)), edge(deep, -.6))
+    rng = np.random.default_rng(65)
+    t = np.clip((y - rim) / (h / P - 2 * rim), 0, 1)
+    ruby = np.stack([np.interp(t, [0, .22, .55, 1], c) for c in ([150, 214, 158, 82], [30, 52, 26, 12], [36, 56, 34, 22])], -1)
+    veins = noise(rng, x * .5 + y * .7, y * 1.3 - x * .1, 5) + .5 * noise(rng, x, y, 1.6)
+    ruby = ruby * (1 + .09 * veins)[..., None] + (26 * bell(veins, .9, .10))[..., None] * np.array([1, .45, .45])
+    write("bar_fill", ruby, edge(deep, -.5))
+    P = 3
 
 
 def gem():
@@ -386,14 +424,17 @@ if __name__ == "__main__":
     button("dark", [63, 64, 66], [25, 24, 24], 31, 46, 46, "sq_dark")
     button("gold", [225, 190, 129], [165, 126, 70], 32, 46, 46, "sq_gold")
     fitting("card", 286, 277, 3.4, 10, 3.1, "hollow")
-    fitting("tab_on", 300, 280, 3.4, 10, 3.4, "lit")
+    fitting("tab_on", 300, 280, 3.4, 0, 3.4, "lit", 8.5)
+    fitting("tile", 287, 277, 3.4, 0, 3.1, "slate", 8.5)
     fitting("capsule", 456, 122, 3.2, 60, 3.0, "slate")
     fitting("title", 341, 97, 3.0, 9, 3.0, "hollow")
     fitting("ring", 279, 280, 3.4, 99, 4.6, "slate")
     fitting("ring_hollow", 279, 280, 3.4, 99, 4.6, "ring")
     NOW = "calm_dim"
-    fitting("tab", 287, 277, 3.4, 10, 3.0, "slate")
+    fitting("tab", 287, 277, 3.4, 0, 3.0, "slate", 8.5)
     glyphs()
     ground()
+    NOW = "calm"
+    health()
     NOW = "gold"
     gem()
