@@ -187,6 +187,7 @@ static func lantern(on: Control, height := 60.0) -> void:
 	# the hook is behind the frame's rim: the chain comes out from under it and lies in its shade (24.12, the user: hung on
 	# the face of the brass, the lantern looked stuck on)
 	l.hook = Vector2(40, 1)
+	l.behind = true
 	l.position = l.hook
 	# in an open card's holder: it follows the card's own opening (Ov.card fades and grows it)
 	for c in on.get_children():

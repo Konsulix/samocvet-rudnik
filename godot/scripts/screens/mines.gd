@@ -137,5 +137,12 @@ func _lit(b: Control, over: Control) -> void:
 	tw.tween_property(ring, "modulate:a", 1.0, 1.4).set_trans(Tween.TRANS_SINE)
 	# a miner's lantern hanging in the top-left corner: you dig here (no words needed)
 	var l := KitLantern.new(40.0)
-	l.position = Vector2(34, 5)
-	over.add_child(l)
+	l.hook = Vector2(34, 1)
+	l.position = l.hook
+	l.behind = true
+	# under the banner's frame, over its picture (Atlas._picture_box: the picture, then the rim)
+	var under := Control.new()
+	under.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	under.add_child(l)
+	b.add_child(under)
+	b.move_child(under, 1)

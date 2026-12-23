@@ -18,6 +18,7 @@ var _glow: Texture2D
 ## the lantern never shows before its window
 var follow: Control
 var hook := Vector2.ZERO
+var behind := false        # it hangs from behind a window's rim: the rim's shade lies on the chain
 
 var _st: KitMetal.Stage
 var _body: Node3D
@@ -243,7 +244,7 @@ func _draw() -> void:
 	draw_texture_rect(_glow, Rect2(glass - Vector2(150, 150), Vector2(300, 300)), false, Color(1.0, 0.7, 0.32, 0.2 * f))
 	draw_texture_rect(_glow, Rect2(glass - Vector2(height, height) * 0.7, Vector2(height, height) * 1.4), false, Color(1.0, 0.72, 0.34, 0.42 * f))
 	var tx := _st.get_texture()
-	if follow == null:
+	if not behind:
 		draw_texture_rect(tx, _r, false)
 	else:
 		# in a window it hangs from behind the rim: the rim's shade lies on the chain's first links
