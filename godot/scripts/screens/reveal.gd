@@ -402,7 +402,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	var vl := _stat(stats, "Value", UI.fmt(int(s.value)), UI.GOLD)
 	stats.draw.connect(func():
 		var line := Color("#d4c299")
-		for i in [1, 2]:
+		for i in range(1, stats.get_child_count()):
 			var x := (stats.get_child(i) as Control).position.x - 4.0
 			stats.draw_polyline_colors(PackedVector2Array([Vector2(x, 0), Vector2(x, stats.size.y * 0.5), Vector2(x, stats.size.y)]),
 				PackedColorArray([Color(line, 0), Color(line, 0.38), Color(line, 0)]), 0.65, true))
@@ -716,30 +716,24 @@ static func draw_on_rim(ci: CanvasItem, cg: Rect2, ig: Rect2, col: Color, wide :
 		ci.draw_primitive(PackedVector2Array([p0 - n0 * wide / 2.0, p1 - n1 * wide / 2.0, p1 + n1 * wide / 2.0, p0 + n0 * wide / 2.0]),
 			PackedColorArray([c0, c1, c1, c0]), PackedVector2Array())
 
-## A fine wire meets the inside of the case at a right angle. The little lozenge is cut
-## in four planes, catching the same upper-left light as the bezel.
+## The title's four faces take their colour from the find.
 static func _gem(ci: CanvasItem, c: Vector2, w: float, h: float, col: Color) -> void:
 	var p := PackedVector2Array([c + Vector2(-w, 0), c + Vector2(0, -h), c + Vector2(w, 0), c + Vector2(0, h)])
 	var faces := [col.lightened(0.5), col, col.darkened(0.5), col.darkened(0.2)]
+	p.append(p[0])
 	for i in 4:
-		ci.draw_primitive(PackedVector2Array([p[i], p[(i + 1) % 4], c]), PackedColorArray([faces[i]]), PackedVector2Array())
-	if h > 2.0:
-		p.append(p[0])
-		ci.draw_polyline(p, Color(col.lightened(0.32), 0.8), 0.45, true)
+		ci.draw_primitive(PackedVector2Array([p[i], p[i + 1], c]), PackedColorArray([faces[i]]), PackedVector2Array())
+	ci.draw_polyline(p, Color(col.lightened(0.32), 0.8), 0.45, true)
 
+## The wire meets the inside of the case. Draw across the whole panel in one pass,
+## using local coordinates even while the opening tween scales the card.
 static func _info_rim(card: Control, info: Control) -> Control:
 	var rim := Control.new()
 	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var wire := Kit.tex("find/divider")
 	rim.draw.connect(func():
 		var ig: Rect2 = rim.get_global_transform().affine_inverse() * info.get_global_transform() * Rect2(Vector2.ZERO, info.size)
-		var c := Vector2(ig.get_center().x, ig.position.y)
-		var light := PackedColorArray([Color("#f5d69c"), Color("#cfa860"), Color("#876639"), Color("#4b3b2b")])
-		for side in [-1.0, 1.0]:
-			var d := Vector2(side, 0)
-			var end := c + d * ig.size.x / 2.0
-			rim.draw_polyline_colors(PackedVector2Array([c + d * 10, c + d * 32, c.lerp(end, 0.6), end]), light, 0.85, true)
-		_gem(rim, c, 8, 4.5, Kit.AMBER)
-		_gem(rim, c, 5.3, 2.7, Color("#28313b")))
+		rim.draw_texture_rect(wire, Rect2(ig.position - Vector2(0, 7), Vector2(ig.size.x, 14)), false))
 	info.item_rect_changed.connect(rim.queue_redraw)
 	card.resized.connect(rim.queue_redraw)
 	return rim

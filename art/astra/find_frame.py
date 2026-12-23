@@ -129,6 +129,28 @@ def underline():
     write("underline", np.stack([shade] * 3, axis=-1), np.maximum(line, tip))
 
 
+def divider():
+    # One wire, brightest beside the centre setting. The narrow shadow seats it
+    # on the lining. Bake the whole width so the specular edge stays sub-point.
+    x, y = plane(340, 14)
+    x, y = x - 170, y - 7
+    u, v = abs(x), abs(y)
+    light = .23 + .43 * bell(u, 0, 94) + .18 * bell(u, 15, 23)
+    wire = edge(.42 - v) * edge(u, 10)
+    shade = .39 * bell(y, .65, .91) * edge(u, 9.5)
+    rgb = mix([3, 5, 6], metal(light - .32 * y), np.clip(wire * 2, 0, 1))
+    # Sloping gold facets around a polished dark stone.
+    d = (1 - u / 8.3 - v / 4.65) * 4.06
+    key = -.36 * np.sign(x) - .64 * np.sign(y)
+    gold = metal(.53 + .25 * key + .36 * bell(d, .3, .19) - .26 * bell(d, 1.18, .24))
+    a = .11 + .16 * (key + 1) + .24 * bell(x + .8*y, -2.4, 1.15)
+    jewel = mix([6, 8, 15], [122, 148, 174], a)
+    jewel = mix(jewel, [19, 26, 34], edge(d, 2.45))
+    rgb = mix(rgb, mix(gold, jewel, edge(d, 1.17)), edge(d, -.5))
+    shadow = np.maximum(shade, .45 * edge(d, -.82) * edge(y))
+    write("divider", rgb, np.maximum(edge(d), np.maximum(wire, shadow)))
+
+
 def heart(x, y):
     """Signed distance to a heart made of two cubic curves, reflected in the middle."""
     dx = abs(x)
@@ -171,6 +193,7 @@ if __name__ == "__main__":
     frame()
     lining()
     underline()
+    divider()
     controls()
     button("gold", [80, 57, 34], [46, 31, 23])
     button("green", [25, 99, 83], [11, 55, 48])
