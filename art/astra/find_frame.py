@@ -281,6 +281,34 @@ def fitting(name, w, h, px, r, rim, look):
     P = 3
 
 
+def glyphs():
+    # The signs on the square buttons, by the hand of the card's cross: its ivory, its stroke, its size.
+    k = 1.32
+    x, y = plane(36, 36)
+    x, y = (x - 18) / k, (y - 18) / k
+
+    def seg(ax, ay, bx, by):
+        u, v = bx - ax, by - ay
+        t = np.clip(((x - ax) * u + (y - ay) * v) / (u * u + v * v), 0, 1)
+        return np.hypot(x - ax - t * u, y - ay - t * v)
+
+    bar, post = seg(-4.7, 0, 4.7, 0), seg(0, -4.7, 0, 4.7)
+    r, a = np.hypot(x, y), np.arctan2(y, x)
+    teeth = 5.15 + .85 * np.tanh(3.2 * np.cos(8 * a))
+    signs = {
+        "close": np.minimum(seg(-4.5, -4.5, 4.5, 4.5), seg(-4.5, 4.5, 4.5, -4.5)),
+        "back": np.minimum(seg(2, -4.7, -2.7, 0), seg(2, 4.7, -2.7, 0)),
+        "plus": np.minimum(bar, post),
+        "minus": bar,
+        "gear": np.minimum(abs(r - teeth) + .05, abs(r - 2.1) + .05),
+    }
+    ivory = mix([255, 244, 216], [212, 196, 163], np.clip((y + 6) / 13, 0, 1))
+    for name, d in signs.items():
+        cut = slice(26, 82)
+        rgba = np.dstack((ivory, edge((.72 - d) * k) * 255))[cut, cut]
+        Image.fromarray(np.clip(rgba + .5, 0, 255).astype("uint8")).save(DEST / "icons" / (name + ".png"), optimize=True)
+
+
 if __name__ == "__main__":
     KIT = DEST.parent
     for NOW in ["bronze", "silver", "gold", "rose", "oxide"]:
@@ -310,5 +338,4 @@ if __name__ == "__main__":
     fitting("ring_hollow", 279, 280, 3.4, 99, 4.6, "ring")
     NOW = "oxide"
     fitting("tab", 287, 277, 3.4, 10, 3.0, "slate")
-    # a window's cross is the card's glyph on a button of its own
-    Image.open(KIT / "find/gold/controls.png").crop((26, 26, 82, 82)).save(KIT / "icons/close.png", optimize=True)
+    glyphs()

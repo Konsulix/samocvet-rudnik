@@ -844,16 +844,9 @@ func render() -> void:
 func _head() -> Control:
 	var h := Control.new()
 	h.custom_minimum_size = Vector2(0, 50)
-	var back := Kit.button("", "sq_dark", 16, 2.0)
+	var back := Kit.icon_button("back", 34)
 	back.size = Vector2(34, 34)
 	back.position = Vector2(0, 6)
-	var chev := Control.new()
-	chev.set_anchors_preset(Control.PRESET_FULL_RECT)
-	chev.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	chev.draw.connect(func():
-		var c := chev.size / 2.0 + Vector2(-1, 0)
-		chev.draw_polyline(PackedVector2Array([c + Vector2(4, -8), c + Vector2(-4, 0), c + Vector2(4, 8)]), Kit.CREAM, 3.0, true))
-	back.add_child(chev)
 	back.pressed.connect(func():
 		Sfx.play("tab")
 		go.emit("museum"))

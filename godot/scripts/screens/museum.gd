@@ -88,16 +88,9 @@ func _head() -> void:
 	for st in Save.d.coll: worth += int(st.value)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 12)
-	var back := Kit.button("", "sq_dark", 16, 2.0)
+	var back := Kit.icon_button("back", 32)
 	back.custom_minimum_size = Vector2(32, 32)
 	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var chev := Control.new()
-	chev.set_anchors_preset(Control.PRESET_FULL_RECT)
-	chev.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	chev.draw.connect(func():
-		var c := chev.size / 2.0 + Vector2(-1, 0)
-		chev.draw_polyline(PackedVector2Array([c + Vector2(4, -8), c + Vector2(-4, 0), c + Vector2(4, 8)]), Kit.CREAM, 3.0, true))
-	back.add_child(chev)
 	back.pressed.connect(func():
 		Sfx.play("tab")
 		go.emit("museum"))

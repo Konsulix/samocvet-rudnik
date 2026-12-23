@@ -4,6 +4,7 @@ extends Control
 ##   godot --path godot --resolution 1000x880 res://tests/ui_kit.tscn -- save=x [shot=user://ui_kit.png]
 
 var _y := 14.0
+const SIGNS := ["back", "close", "gear", "plus", "minus"]
 
 func _ready() -> void:
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
@@ -20,12 +21,12 @@ func _ready() -> void:
 			b.disabled = st == 2
 			_put(b, Rect2(x, _y, 226, 50))
 			x += 238
-		for i in 3:
-			if k[0] == "btn_green": _put(Kit.icon_button(["close", "gear", "plus"][i], 46), Rect2(x + i * 54, _y, 46, 46))
+		for i in 5:
+			if k[0] == "btn_green": _put(Kit.icon_button(SIGNS[i], 44), Rect2(x + i * 50, _y, 44, 44))
 			if k[0] == "btn_gold":
-				var q := Kit.icon_button(["close", "gear", "plus"][i], 46)
+				var q := Kit.icon_button(SIGNS[i], 44)
 				q.disabled = true
-				_put(q, Rect2(x + i * 54, _y, 46, 46))
+				_put(q, Rect2(x + i * 50, _y, 44, 44))
 		_y += 58
 	_head("Containers: window, card, tab, tab chosen, ring")
 	var cx := 14.0

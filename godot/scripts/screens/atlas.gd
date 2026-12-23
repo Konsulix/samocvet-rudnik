@@ -509,17 +509,10 @@ func _stage(a: int) -> Control:
 						cols.append(Color(1, 1, 1, smoothstep(1.0, 0.6, u.y) * smoothstep(0.0, 0.12, u.x) * smoothstep(1.0, 0.88, u.x)))
 					st.draw_polygon(pts, cols, uvs, trophy))
 	st.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var back := Kit.button("", "sq_dark", 16, 2.0)
+	var back := Kit.icon_button("back", 38)
 	back.custom_minimum_size = Vector2(38, 38)
 	back.position = Vector2(6, 8)
 	back.size = Vector2(38, 38)
-	var chev := Control.new()
-	chev.set_anchors_preset(Control.PRESET_FULL_RECT)
-	chev.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	chev.draw.connect(func():
-		var cc := chev.size / 2.0 + Vector2(-1, 0)
-		chev.draw_polyline(PackedVector2Array([cc + Vector2(4, -8), cc + Vector2(-4, 0), cc + Vector2(4, 8)]), Kit.CREAM, 3.0, true))
-	back.add_child(chev)
 	back.pressed.connect(func():
 		Sfx.play("tab")
 		area = -1
