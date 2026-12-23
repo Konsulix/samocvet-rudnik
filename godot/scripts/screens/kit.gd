@@ -120,7 +120,7 @@ static func button(text: String, frame := "btn_dark", font_size := 18, pad := -1
 	b.draw.connect(func(): _coin_in(b))
 	return b
 
-static func _coin_in(b: Button) -> void:
+static func _coin_in(b: Button, coin: Texture2D = null) -> void:
 	var at := b.text.find("\u2003")
 	if at < 0: return
 	var f := b.get_theme_font("font")
@@ -142,7 +142,7 @@ static func _coin_in(b: Button) -> void:
 	var c := Vector2((l + rgt) * 0.5, mt + (b.size.y - mt - mb) * 0.5)
 	# (a size bigger than the letters, and a soft dark shadow under it: gold on the gold plate it got lost)
 	var r := fs * 0.5 * 1.15
-	var ct := tex("icons/" + res_name("coin"))
+	var ct := coin if coin else tex("icons/" + res_name("coin"))
 	var rc := Rect2(c - Vector2(r, r) * 1.1, Vector2(r, r) * 2.2)
 	var al := 0.4 if b.disabled else 1.0
 	for k in 3:

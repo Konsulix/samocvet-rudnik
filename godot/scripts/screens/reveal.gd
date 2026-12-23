@@ -750,6 +750,7 @@ static func _info_rim(card: Control, info: Control) -> Control:
 
 ## The case and its inset buttons share a baked finish (art/astra/find_frame.py).
 const BUTTON_TRAVEL := 2.0
+static var _price_coin: ImageTexture
 
 static func _find_box(kind: String, pad: float, tint := Color.WHITE) -> KitBox:
 	var b := KitBox.new()
@@ -787,13 +788,21 @@ static func find_button(text: String, kind: String, font_size := 17) -> Button:
 	b.pressed.connect(func():
 		Sfx.buzz(8)
 		Sfx.play("click"))
-	# Kit measures the coin from the normal margins. Sink it with the lettering.
-	b.draw.connect(func():
-		if not b.text.contains(UI.COIN): return
-		var inset := b.get_draw_mode() in [BaseButton.DRAW_PRESSED, BaseButton.DRAW_HOVER_PRESSED, BaseButton.DRAW_DISABLED]
-		if inset: b.draw_set_transform(Vector2(0, BUTTON_TRAVEL))
-		Kit._coin_in(b)
-		if inset: b.draw_set_transform(Vector2.ZERO))
+	if text.contains(UI.COIN):
+		# Filter the fine engraving at text size. Darken transparent edge pixels
+		# before averaging so the magenta fringe stays out of the gold.
+		if not _price_coin:
+			var coin := Kit.tex("icons/coin").get_image()
+			coin.premultiply_alpha()
+			coin.generate_mipmaps()
+			_price_coin = ImageTexture.create_from_image(coin)
+		b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		# Kit measures the coin from the normal margins. Sink it with the lettering.
+		b.draw.connect(func():
+			var inset := b.get_draw_mode() in [BaseButton.DRAW_PRESSED, BaseButton.DRAW_HOVER_PRESSED, BaseButton.DRAW_DISABLED]
+			if inset: b.draw_set_transform(Vector2(0, BUTTON_TRAVEL))
+			Kit._coin_in(b, _price_coin)
+			if inset: b.draw_set_transform(Vector2.ZERO))
 	return b
 
 ## a quiet ✕ over the stone: a thin ring on a faint dark disc, a thin cross
