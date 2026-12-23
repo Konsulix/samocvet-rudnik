@@ -236,16 +236,16 @@ static func title_plate(n: String) -> Control:
 	return p
 
 ## a plate hung under the top bar on two brass chains from the middles of its coins' and ore capsules (the bar's
-## "hooks"), as wide as the chains are apart; it sways a touch about the chains' tops
+## "hooks"), as wide as the chains are apart; it hangs still
 static func hanging(p: Control, bar: Control) -> Control:
 	var hooks: Array = bar.get_meta("hooks", [])
 	var slot := Control.new()
 	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	# the chains: fixed at the hooks, their lower ends following the plate as it sways (drawn behind it)
+	# the chains: from the hooks to the plate (drawn behind it)
 	var ch := KitMetal.Taut.new()
 	slot.add_child(ch)
-	var sw := Control.new()     # the swinging part: the plate (a plain Control, so nothing resets it)
+	var sw := Control.new()     # the plate (a plain Control, so nothing resets it)
 	sw.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	slot.add_child(sw)
 	sw.add_child(p)
@@ -253,7 +253,7 @@ static func hanging(p: Control, bar: Control) -> Control:
 	const LINKS_SHOWN := 4.0    # links of chain left showing between the capsules and the plate
 	const NARROW := 0.75        # the plate is this much of the chains' span: quieter, the chains lean in a little
 	var ends := func() -> Array:
-		# the hooks in the swinging part's own space: [left x, right x, top y]
+		# the hooks in the slot's own space: [left x, right x, top y]
 		var a: Control = hooks[0]
 		var b: Control = hooks[1]
 		var ga := a.get_global_rect()
@@ -281,33 +281,25 @@ static func hanging(p: Control, bar: Control) -> Control:
 			sw.position.x = (float(e[0]) + float(e[1])) / 2 - sw.size.x / 2
 			# pulled up close under the capsules: two links of chain show between them and the plate
 			sw.position.y = float(e[2]) + 5.0 + LINKS_SHOWN * 5.0 - 2.0
+			sw.position = sw.position.round()
 		pull[0].call()
 	slot.item_rect_changed.connect(func(): place.call_deferred())
 	fit.call()
 	pull[0] = func():
-		# in the slot's space: the hooks stay put, the ends on the plate go where its sway takes them
+		# in the slot's space: the hooks stay put, the chains' ends come down to the plate
 		var xs: Array = [sw.position.x + INSET, sw.position.x + sw.size.x - INSET]
 		var top := sw.position.y - 30.0
 		if hooks.size() == 2 and slot.is_inside_tree():
 			var e: Array = ends.call()
 			xs = [float(e[0]), float(e[1])]
 			top = float(e[2])
-		# the plate swings about the point between the hooks
 		sw.pivot_offset = Vector2((float(xs[0]) + float(xs[1])) / 2 - sw.position.x, top - sw.position.y)
 		var xf := sw.get_transform()
 		# down to the plate's own ends (it is narrower than the hooks are apart)
 		var at: Array = [INSET * NARROW, sw.size.x - INSET * NARROW]
 		ch.pull([[Vector2(float(xs[0]), top), xf * Vector2(float(at[0]), 5)], [Vector2(float(xs[1]), top), xf * Vector2(float(at[1]), 5)]])
-	var push := [0.0]
-	var swing := func(r: float):
-		sw.rotation = r + float(push[0])
-		pull[0].call()
-	var tw := sw.create_tween().set_loops()
-	tw.tween_method(swing, -0.012, 0.012, 2.2).set_trans(Tween.TRANS_SINE)
-	tw.tween_method(swing, 0.012, -0.012, 2.2).set_trans(Tween.TRANS_SINE)
-	# a push from the side (the atlas's page turned: AtlasPages): it swings off and settles
-	slot.set_meta("push", func(k: float) -> void:
-		sw.create_tween().tween_method(func(t: float) -> void: push[0] = k * 0.055 * sin(t * 7.0) * exp(-t * 2.2), 0.0, 2.6, 2.6))
+	# (24.12, the user: it hangs still. It used to sway half a degree for ever: the letters and the rim crept over the
+	# pixels, and it read as trembling, not as hanging)
 	return slot
 
 ## tabs in the kit: a row of slate tiles in iron, the chosen one lit warm in brass (Collection, Depot)

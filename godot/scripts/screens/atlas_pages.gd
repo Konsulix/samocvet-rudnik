@@ -169,14 +169,11 @@ func go_to(a: int) -> void:
 	if way != 0: Sfx.play("tab")
 	page = a
 	if way != 0 and is_instance_valid(_words):
-		# the words change on the plate, the turn of the page sets it swinging
+		# only the words change on the plate
 		var tw := _words.create_tween()
 		tw.tween_property(_words, "modulate:a", 0.0, 0.1)
 		tw.tween_callback(_say)
 		tw.tween_property(_words, "modulate:a", 1.0, 0.16)
-		var n: Node = _words
-		while n and not n.has_meta("push"): n = n.get_parent()
-		if n: (n.get_meta("push") as Callable).call(-way)
 	if _slide: _slide.kill()
 	_slide = create_tween()
 	_slide.tween_property(_track, "position:x", -size.x * page, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
