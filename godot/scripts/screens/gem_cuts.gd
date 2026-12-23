@@ -1,11 +1,12 @@
 class_name GemCuts
 ## The cuts the lapidary's wheel knows (16.12, branch `cutting`). Every cut is a convex body — a list of planes
 ## (xyz the outward normal, w the offset: inside is dot(n, x) <= w), in the gem's own space (the girdle round y = 0, its
-## middle at Lapidary.CENTRE) — and the order a cutter grinds them in: groups of steps, each step some of the planes.
+## middle at Lapidary.CENTRE) — and the order a cutter grinds them in (steps, PLANS).
 ## The round brilliant is SpecGem's (Lapidary.gem_plane); oval, pear and princess come out of one maker from the
 ## girdle's outline (a support function: how far the outline reaches along a direction, and where it touches); the
 ## emerald cut is a step cut (bands parallel to the girdle); the rose has a flat back and a dome of triangles.
-##   GemCuts.make("oval")            -> {planes, groups}
+##   GemCuts.make("oval")            -> {planes, rings}: the planes, and their numbers ring by ring, in order round
+##   GemCuts.steps("oval", tier)     -> the groups of steps a cutter goes by; tier = the mine the stone came from
 ##   GemCuts.faces(planes)           -> each plane's face (its polygon on the body), for the facet map
 ##   GemCuts.fit(planes, rough)      -> how big the gem can be inside the rough crystal, turned which way
 ## A cut's look on the wheel and in the card is the same shader (gem_carve), so a new cut is only data.
@@ -30,6 +31,58 @@ static func info(id: String) -> Array:
 		if c[0] == id: return c
 	return LIST[1]
 
+## (23.12, the user: 12-19 steps are too many to begin with) how a cut is parted into steps, by the stone's mine: about six
+## in Old Adit, more in each further one. A group is [its name, the rings ground in it, how many steps]: a step takes the
+## same share of every ring of its group, side by side round the stone, so one tap clears a whole side. The names matter:
+## Table/Back, Girdle, then what is ground below and above
+const PLANS := {
+	round = [
+		[["Table", ["table"], 1], ["Girdle", ["girdle"], 1], ["Pavilion", ["mains", "lower"], 2], ["Crown", ["bezel", "star", "upper"], 2]],
+		[["Table", ["table"], 1], ["Girdle", ["girdle"], 1], ["Pavilion", ["mains", "lower"], 4], ["Crown", ["bezel", "star", "upper"], 2]],
+		[["Table", ["table"], 1], ["Girdle", ["girdle"], 1], ["Pavilion", ["mains", "lower"], 4], ["Crown", ["bezel", "star", "upper"], 4]],
+		[["Table", ["table"], 1], ["Girdle", ["girdle"], 1], ["Pavilion", ["mains"], 4], ["Crown", ["bezel"], 2], ["Lower girdles", ["lower"], 2], ["Stars and upper girdles", ["star", "upper"], 2]],
+		[["Table", ["table"], 1], ["Girdle", ["girdle"], 1], ["Pavilion", ["mains"], 4], ["Crown", ["bezel"], 4], ["Lower girdles", ["lower"], 2], ["Stars and upper girdles", ["star", "upper"], 2]],
+	],
+	emerald = [
+		[["Table", ["table"], 1], ["Girdle", ["girdle"], 1], ["Pavilion steps", ["p1", "p2", "p3"], 2], ["Crown steps", ["c1", "c2", "c3"], 2]],
+		[["Table", ["table"], 1], ["Girdle", ["girdle"], 1], ["Pavilion steps", ["p1", "p2", "p3"], 4], ["Crown steps", ["c1", "c2", "c3"], 2]],
+		[["Table", ["table"], 1], ["Girdle", ["girdle"], 1], ["Pavilion steps", ["p1", "p2", "p3"], 4], ["Crown steps", ["c1", "c2", "c3"], 4]],
+		[["Table", ["table"], 1], ["Girdle", ["girdle"], 1], ["Pavilion steps", ["p1", "p2"], 4], ["Crown steps", ["c1", "c2"], 2], ["Keel", ["p3"], 2], ["Top steps", ["c3"], 2]],
+		[["Table", ["table"], 1], ["Girdle", ["girdle"], 1], ["Pavilion steps", ["p1", "p2"], 4], ["Crown steps", ["c1", "c2"], 4], ["Keel", ["p3"], 2], ["Top steps", ["c3"], 2]],
+	],
+	rose = [
+		[["Back", ["back"], 1], ["Girdle", ["girdle"], 1], ["Dome", ["dome"], 2], ["Crown", ["crown"], 1]],
+		[["Back", ["back"], 1], ["Girdle", ["girdle"], 1], ["Dome", ["dome"], 3], ["Crown", ["crown"], 1]],
+		[["Back", ["back"], 1], ["Girdle", ["girdle"], 1], ["Dome", ["dome"], 4], ["Crown", ["crown"], 2]],
+		[["Back", ["back"], 1], ["Girdle", ["girdle"], 1], ["Dome", ["dome"], 4], ["Crown", ["crown"], 3]],
+		[["Back", ["back"], 1], ["Girdle", ["girdle"], 1], ["Dome", ["dome"], 6], ["Crown", ["crown"], 2]],
+	],
+}
+
+static func steps(id: String, tier: int, rings := {}) -> Array:
+	if rings.is_empty(): rings = make(id).rings
+	var plans: Array = PLANS.get(id, PLANS.round)
+	var out := []
+	for g: Array in plans[clampi(tier, 0, plans.size() - 1)]:
+		var parts := []
+		for k in int(g[2]):
+			var step := []
+			for r: String in g[1]:
+				var ring: Array = rings.get(r, [])   # (the princess has no stars)
+				step.append_array(ring.slice(ring.size() * k / int(g[2]), ring.size() * (k + 1) / int(g[2])))
+			parts.append(step)
+		out.append([g[0], parts])
+	# (the emerald's flat keel goes with its last step below)
+	if rings.has("keel"):
+		for g: Array in out:
+			if String(g[0]) == ("Keel" if out.size() > 4 else "Pavilion steps"): ((g[1] as Array).back() as Array).append_array(rings.keel)
+	return out
+
+static func count(groups: Array) -> int:
+	var n := 0
+	for g: Array in groups: n += (g[1] as Array).size()
+	return n
+
 static func make(id: String) -> Dictionary:
 	match id:
 		"brilliant": return _brilliant()
@@ -49,7 +102,8 @@ static func make(id: String) -> Dictionary:
 static func _brilliant() -> Dictionary:
 	var planes: Array[Vector4] = []
 	for i in 73: planes.append(Lapidary.gem_plane(i))
-	return {planes = planes, groups = Lapidary.GROUPS}
+	return {planes = planes, rings = {table = [56], girdle = range(57, 73), mains = range(0, 8), lower = range(8, 24),
+		bezel = range(24, 32), star = range(32, 40), upper = range(40, 56)}}
 
 # ---------------------------------------------------------------- brilliants of any outline
 
@@ -102,23 +156,8 @@ static func _outline(h: Callable, pt: Callable, n: int, square := false) -> Dict
 		if not square: add.call("star", _plane3(q * 0.56 + Vector3(0, HC, 0), tv, q * 0.8 + Vector3(0, 0.2, 0), v3 + Vector3(0, 2.4, 0)))
 	planes.append(Vector4(0, 1, 0, HC))
 	var table := planes.size() - 1
-	var halves := func(list: Array) -> Array: return [list.slice(0, list.size() / 2), list.slice(list.size() / 2)]
-	var pairs := func(list: Array, per: int) -> Array:
-		var out := []
-		var i := 0
-		while i < list.size():
-			out.append(list.slice(i, i + per))
-			i += per
-		return out
-	var groups := [
-		["Table", [[table]]],
-		["Girdle", halves.call(ids.girdle)],
-		["Pavilion", pairs.call(ids.mains, maxi(1, n / 8))],
-		["Crown", pairs.call(ids.bezel, maxi(2, n / 4))],
-		["Lower girdles", halves.call(ids.lower)],
-		["Stars and upper girdles", [ids.star + (ids.upper as Array).slice(0, ids.upper.size() / 2), (ids.upper as Array).slice(ids.upper.size() / 2)] if not square else halves.call(ids.upper)],
-	]
-	return {planes = planes, groups = groups}
+	ids.table = [table]
+	return {planes = planes, rings = ids}
 
 # ---------------------------------------------------------------- the emerald cut: steps
 
@@ -161,16 +200,7 @@ static func _emerald() -> Dictionary:
 	var table := planes.size() - 1
 	planes.append(Vector4(0, -1, 0, HP * 0.95))
 	var keel := planes.size() - 1
-	var sides := func(list: Array) -> Array:
-		# the long sides and their ends first, then the corners
-		return [[list[0], list[2], list[4], list[6]], [list[1], list[3], list[5], list[7]]]
-	var groups := [
-		["Table", [[table]]],
-		["Girdle", sides.call(girdle)],
-		["Pavilion steps", sides.call(p1) + sides.call(p2) + [p3 + [keel]]],
-		["Crown steps", sides.call(c1) + sides.call(c2) + sides.call(c3)],
-	]
-	return {planes = planes, groups = groups}
+	return {planes = planes, rings = {table = [table], girdle = girdle, c1 = c1, c2 = c2, c3 = c3, p1 = p1, p2 = p2, p3 = p3, keel = [keel]}}
 
 # ---------------------------------------------------------------- the rose: a flat back, a dome
 
@@ -195,13 +225,7 @@ static func _rose() -> Dictionary:
 		var n := Vector3(cos(a), 0.55, sin(a)).normalized()
 		planes.append(Vector4(n.x, n.y, n.z, n.dot(Vector3(cos(a), 0, sin(a)) * 0.55 + Vector3(0, 0.5, 0))))
 		ring2.append(planes.size() - 1)
-	var groups := [
-		["Back", [[back]]],
-		["Girdle", [girdle.slice(0, 6), girdle.slice(6)]],
-		["Dome", [ring1.slice(0, 4), ring1.slice(4, 8), ring1.slice(8)]],
-		["Crown", [[ring2[0], ring2[3]], [ring2[1], ring2[4]], [ring2[2], ring2[5]]]],
-	]
-	return {planes = planes, groups = groups}
+	return {planes = planes, rings = {back = [back], girdle = girdle, dome = ring1, crown = ring2}}
 
 # ---------------------------------------------------------------- shapes of planes
 

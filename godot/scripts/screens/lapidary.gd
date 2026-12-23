@@ -5,14 +5,14 @@ extends CanvasLayer
 ## stone starts as a rough crystal of its own habit (a quartz a hexagonal prism with its point, a fluorite a cube, a
 ## garnet a dodecahedron, the rest a rough chunk) and is drawn as the meeting of planes (shaders/gem_carve.gdshader):
 ## every facet cut is one more plane, slid into the stone — its corner ground away on screen.
-## The cut goes by groups, as a cutter works: the table, the girdle round, the pavilion's mains, the crown's mains,
-## the small facets below and above. Inside a group any facet in any order: a swipe turns the stone to the next facet
+## The cut goes by groups, as a cutter works: the table, the girdle round, the pavilion, the crown (on the later mines'
+## stones the small facets apart): six steps on an Old Adit stone, up to 14 further down (GemCuts.PLANS). Inside a group any facet in any order: a swipe turns the stone to the next facet
 ## still to cut and it snaps there (facing the player and down to the lap). The facet to cut shows on the stone as
 ## the part it will take away, ringed white. Under the scene a bar with a mark running to and fro: a tap in the zone
 ## grinds the facet — dead centre Perfect (a clean plane), the zone Good (a hair deep), outside it a chip (a piece
 ## breaks off the stone, and stays in the gem). The stone sets how hard: a hard species gives a wide zone, a soft one
 ## a narrow zone and a quick mark, a chipped find narrows it. On the pavilion and the crown, the facet opposite the one
-## just cut is easier (Symmetry). Three Perfects in a row: Flow for two facets. Three chips and it cracks: finished as
+## just cut is easier (Symmetry). Three Perfects in a row: Flow for two facets. Three chips (four on a long cut) and it cracks: finished as
 ## it is. At the end its grade (S..D) by how well it went: the gem keeps it (cq, SpecGem) and its price grows by it.
 ##   await Lapidary.run(stone)    — true if it was cut
 ## Only clear stones of the species in MOHS; the rest keep the old cutting card for now.
@@ -34,15 +34,6 @@ const CUBE := ["fluorite"]
 const DODECA := ["garnet", "pyrope", "rhodochrosite"]
 const OCTA := ["cuprite", "diamond", "alexandrite"]
 
-## the cut, group by group: [group name, the planes of each facet step (numbers of gem_plane)]
-const GROUPS := [
-	["Table", [[56]]],
-	["Girdle", [[57, 58, 59, 60, 61, 62, 63, 64], [65, 66, 67, 68, 69, 70, 71, 72]]],
-	["Pavilion", [[0], [1], [2], [3], [4], [5], [6], [7]]],
-	["Crown", [[24, 28], [25, 29], [26, 30], [27, 31]]],
-	["Lower girdles", [[8, 9, 10, 11, 12, 13, 14, 15], [16, 17, 18, 19, 20, 21, 22, 23]]],
-	["Stars and upper girdles", [[32, 33, 34, 35, 36, 37, 38, 39], [40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55]]],
-]
 const CENTRE := Vector3(0, -0.27, 0)    # the gem's middle (the rough is laid round it)
 ## the stone over the lap's working edge (front right of the disc), small against the machine: the camera closes in
 ## on it while cutting (FRAME_CUT) — the whole machine only on the choosing screen (FRAME_CHOOSE)
@@ -125,11 +116,18 @@ var _drops: Array = []           # [MeshInstance3D, speed] falling drops
 var _drip_t := 1.0
 var _splash: Array = []          # [MeshInstance3D, age, radians] rings where a drop met the disc
 const PERFECT := 0.3
+## chips a stone bears before it cracks: a long cut one more (_apply_cut)
 const CHIPS := 3
+const CHIPS_LONG := 4
+const LONG := 12                   # steps
+## (23.12) the zone by hardness: flatter than it was — a calcite cracked under nearly every hand, a quartz hardly ever
+const ZONE_SOFT := 0.135           # Mohs 3
+const ZONE_HARD := 0.011           # and a point more
 const FLOW_AT := 3
 const FLOW_STEPS := 2
 const SYM_K := 1.35
-const GRADES := [[0.93, "S"], [0.8, "A"], [0.64, "B"], [0.46, "C"], [0.0, "D"]]
+const GRADES := [[0.93, "S"], [0.82, "A"], [0.66, "B"], [0.46, "C"], [0.0, "D"]]
+const S_SHORT := 0.95              # an S on a cut of under nine steps: next to every one perfect
 const GRADE_COL := {S = Color("#ffd36a"), A = Color("#9ff0a8"), B = Color("#9fd0ff"), C = Color("#d8c8b0"), D = Color("#c08a7a")}
 ## test key lapi_auto=P: taps by itself (Perfect with chance P), swipes now and then; for snapshots
 static var auto := -1.0
@@ -190,6 +188,7 @@ var _rng := RandomNumberGenerator.new()
 var _auto_t := 0.0
 var _auto_at := 0.0
 var _total := 0
+var _bears := CHIPS
 var _done_n := 0
 
 static var _gem_pts: PackedVector3Array
@@ -989,10 +988,10 @@ func _aim() -> void:
 func _next_step() -> void:
 	var m: float = MOHS.get(String(stone.sid), 6.0)
 	var integ := float(stone.get("integ", 100)) / 100.0
-	_zone_w = clampf(0.09 + 0.026 * (m - 2.0), 0.08, 0.3) * (0.65 + 0.35 * integ) * float(GemCuts.ZONE_K.get(_cut, 1.0))
+	_zone_w = (ZONE_SOFT + ZONE_HARD * (m - 3.0)) * (0.65 + 0.35 * integ) * float(GemCuts.ZONE_K.get(_cut, 1.0))
 	# (a pear's point: the hardest place to grind)
 	if _cut == "pear" and (_fits[_cut].basis as Basis).inverse() * _facing(_g, _cur) * Vector3(1, 0, 1) != Vector3.ZERO and ((_fits[_cut].basis as Basis).inverse() * _facing(_g, _cur)).x > 0.6: _zone_w *= 0.75
-	_speed = 0.75 + 0.03 * _done_n + (0.35 if m < 4.0 else 0.0)
+	_speed = 0.75 + 0.03 * _done_n + (0.2 if m < 4.0 else 0.0)
 	# the facet opposite the last one cut, on the pavilion or the crown: easier
 	_sym = false
 	if _g in [2, 3] and _last_dir != Vector3.ZERO and _facing(_g, _cur).dot(_last_dir) < 0.0 \
@@ -1416,7 +1415,7 @@ func _hit(burnt := false) -> void:
 	_done_n += 1
 	_left.erase(_cur)
 	_push_planes()
-	if _chips >= CHIPS:
+	if _chips >= _bears:
 		await get_tree().create_timer(0.45).timeout
 		_finish(true)
 		return
@@ -1684,9 +1683,9 @@ func _pointer(at: Vector2, axis: Vector2, upright: bool) -> void:
 
 func _draw_chips() -> void:
 	if _over: return
-	_chips_c.draw_string(UI.body, Vector2(4,16), "Chips", HORIZONTAL_ALIGNMENT_CENTER, 43, 13, _ink())
-	for i in CHIPS:
-		var c := Vector2(62+i*21,11)
+	_chips_c.draw_string(UI.body, Vector2(4.0 - 9.0 * (_bears - CHIPS),16), "Chips", HORIZONTAL_ALIGNMENT_CENTER, 43, 13, _ink())
+	for i in _bears:
+		var c := Vector2(62.0 + i * 21.0 - (_bears - CHIPS) * (9.0 + i * 1.5), 11)
 		var lost := i < _chips
 		if _ledger:
 			var shape := PackedVector2Array([c+Vector2.UP*8,c+Vector2.RIGHT*6,c+Vector2.DOWN*8,c+Vector2.LEFT*6])
@@ -2029,7 +2028,8 @@ func _coach_swipe() -> void:
 
 func _grade(q: float) -> String:
 	for g in GRADES:
-		if q >= float(g[0]): return String(g[1])
+		var need := S_SHORT if g[1] == "S" and _total < 9 else float(g[0])
+		if q >= need: return String(g[1])
 	return "D"
 
 func _finish(cracked: bool) -> void:
@@ -2251,6 +2251,12 @@ func _reach(n: Vector3) -> float:
 	for p in _gpts: m = maxf(m, n.dot(p))
 	return m
 
+## how long a cut the stone asks for: by the mine it was found in
+func _tier() -> int:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("lapi_tier="): return int(a.get_slice("=", 1))   # (test key)
+	return int(stone.get("area", 0))
+
 ## the cut's planes into this rough: turned and grown to keep the most stone (GemCuts.fit)
 func _apply_cut(id: String) -> void:
 	_cut = id
@@ -2258,7 +2264,7 @@ func _apply_cut(id: String) -> void:
 	var f: Dictionary = _fits[id]
 	_planes.clear()
 	for p: Vector4 in d.planes: _planes.append(GemCuts.moved(p, f.basis, f.s, CENTRE))
-	_groups = d.groups
+	_groups = GemCuts.steps(id, _tier(), d.rings)
 	# (22.12) what her crystal kept inside shows through the first window ground (scripts/astra/gem_inside.gd)
 	var inner := Stones.gem_inner(stone)
 	if _mat and inner.size():
@@ -2266,8 +2272,8 @@ func _apply_cut(id: String) -> void:
 	_reshape()
 	_local_faces = GemCuts.faces(d.planes)
 	_gpts = GemCuts.points(GemCuts.faces(_planes))
-	_total = 0
-	for gr in _groups: _total += (gr[1] as Array).size()
+	_total = GemCuts.count(_groups)
+	_bears = CHIPS_LONG if _total >= LONG else CHIPS
 	_map_cache = {}
 	for k in _tiles: (_tiles[k] as Control).queue_redraw()
 	if _desc:
@@ -2391,8 +2397,7 @@ func _build_choose() -> void:
 		var id: String = cut[0]
 		var b := _bare_button()
 		b.custom_minimum_size = Vector2(vs.x-40,44) if _ledger else Vector2(floorf((vs.x-44)/3),108)
-		var steps := 0
-		for group in GemCuts.make(id).groups: steps += group[1].size()
+		var steps := GemCuts.count(GemCuts.steps(id, _tier()))
 		b.draw.connect(_draw_tile.bind(b, id, steps))
 		b.pressed.connect(func():
 			Sfx.play("click")
