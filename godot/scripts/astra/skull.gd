@@ -210,6 +210,10 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     if growth.rock: growth.rock_volume = growth.rock.finish(root,g.mineral,ore[3])
     marks.mineral = marks.form
     if chips.has(ore[1]): marks[ore[1]] = marks.get("rare",marks.form)
+    var inside: Dictionary = root.get_meta("inside",{})
+    for key: String in inside:
+        chips[key] = key.capitalize()
+        marks[key] = inside[key]
     if royal!="":
         # One callout that forks to each of them (SpecCallouts).
         if not marks.has("iris") and marks.has("rare"): marks.iris = marks.rare

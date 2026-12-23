@@ -2,6 +2,7 @@
 // clipped at the actual first exit, including any percussion plane.
 uniform int inclusion;
 uniform int marked;
+uniform int marked_from = 0; // the first of them (on a skull: the crystal in plain view)
 uniform int phantom_style; // Green, snow, silver, original nested tips
 #include "res://shaders/astra/common/phantom.gdshaderinc"
 #include "res://shaders/astra/common/dendrite.gdshaderinc"
@@ -207,7 +208,7 @@ vec3 fissure(vec3 body,vec3 p,vec3 d,float reach,float h,vec3 front,
 vec3 inside_quartz(vec3 body,vec3 p,vec3 ray,float reach,float h,int slot,
                    vec3 extinction,float seed,float wear,float pixel) {
     vec3 front = face_front(spin);
-    int kind = slot<marked ? inclusion : 0;
+    int kind = slot>=marked_from && slot<marked_from+marked ? inclusion : 0;
     if (kind==1) {
         body = ghost(body,p,ray,reach,h*(0.713+0.084*seed),0.60,extinction,seed,0.0,pixel);
         if (phantom_style==0 || phantom_style==3)
