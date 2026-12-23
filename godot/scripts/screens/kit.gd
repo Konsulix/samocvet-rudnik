@@ -269,13 +269,22 @@ static func head_plate(n: String, note: String, worth := "") -> Control:
 	var l := label(n, UI.FIGURE, UI.display, AMBER)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(l)
-	h.add_child(label(note, UI.NOTE, UI.body_bold, DIM))
+	# the figures stand on the name's own line (24.12, the user): centred by their height, the smaller letters hung above it
+	var side := MarginContainer.new()
+	var foot := func(f: Font, s: int) -> float: return (f.get_ascent(s) - f.get_descent(s)) / 2.0
+	var drop: float = foot.call(UI.display, UI.FIGURE) - foot.call(UI.body_bold, UI.NOTE)
+	side.add_theme_constant_override("margin_top", roundi(drop * 2.0))
+	var c := HBoxContainer.new()
+	c.add_theme_constant_override("separation", 3)
+	c.add_child(label(note, UI.NOTE, UI.body_bold, DIM))
 	if worth != "":
-		var c := HBoxContainer.new()
-		c.add_theme_constant_override("separation", 3)
+		var gap := Control.new()
+		gap.custom_minimum_size.x = 4
+		c.add_child(gap)
 		c.add_child(icon("coin", 16))
 		c.add_child(label(worth, UI.NOTE, UI.body_bold, AMBER))
-		h.add_child(c)
+	side.add_child(c)
+	h.add_child(side)
 	p.add_child(h)
 	return p
 

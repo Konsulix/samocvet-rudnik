@@ -94,7 +94,6 @@ func _head() -> void:
 			if o[0] == sort: sort_n = o[1]
 		var sp := _picker(sort_n, SORTS, sort, func(id: String): sort = id)
 		var picks := HBoxContainer.new()
-		picks.alignment = BoxContainer.ALIGNMENT_CENTER
 		picks.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		picks.add_theme_constant_override("separation", 8)
 		head.add_child(picks)
@@ -182,9 +181,8 @@ func _cases() -> void:
 ## a small chip with the current choice and ▾; tapped, a short list of the choices
 func _picker(label: String, opts: Array, cur: Variant, pick: Callable) -> Button:
 	var b := Kit.button(label + " ▾", "btn_dark", UI.TEXT, 2.0)
-	# (as wide as its word: 24.12, the user)
-	var tw := UI.display.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.TEXT).x
-	b.custom_minimum_size = Vector2(ceilf(tw) + 32.0, 34)
+	b.custom_minimum_size = Vector2(1, 36)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(func():
 		var v := Ov.card(280)
 		for o in opts:
