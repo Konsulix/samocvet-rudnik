@@ -106,7 +106,7 @@ func _hang() -> void:
 	for i in links + 1: _p[i] = Vector3(0, -i * LINK, 0)
 	_p[links + 1] = _p[links] + Vector3(sin(_t) * 2.0, -height * 0.6, 0)
 	_q = _p.duplicate()
-	var wide := height * 1.5 + links * 1.5
+	var wide := minf(height * 2.8, (links * LINK + height) * 1.25 + height * 0.7)
 	_r = Rect2(-wide / 2, -5, wide, links * LINK + height * 1.12 + 8)
 	_st.frame(_r)
 
@@ -188,12 +188,14 @@ func _input(e: InputEvent) -> void:
 	var c := Vector2(_p[links + 1].x, -_p[links + 1].y)
 	if absf(at.x - c.x) > height * 0.34 or absf(at.y - c.y) > height * 0.55: return
 	if press:
-		push = Vector2(-90.0 if at.x > c.x else 90.0, 0)
+		push = Vector2(-55.0 if at.x > c.x else 55.0, 0)
 		_spin_v += 5.0 * signf(push.x)
 		Sfx.buzz(8)
 	else:
-		push = Vector2(clampf((e.get("relative") as Vector2).x, -8, 8) * 14.0, 0)
-	_q[links + 1] -= Vector3(push.x, 0, absf(push.x) * 0.3) * STEP
+		push = Vector2(clampf((e.get("relative") as Vector2).x, -8, 8) * 5.0, 0)
+	# (never past ~30 degrees, however hard it is teased: it keeps to its picture)
+	var v := (_p[links + 1] - _q[links + 1]) / STEP + Vector3(push.x, 0, absf(push.x) * 0.2)
+	_q[links + 1] = _p[links + 1] - v.limit_length(72.0) * STEP
 
 func _draw() -> void:
 	var f := _flame()

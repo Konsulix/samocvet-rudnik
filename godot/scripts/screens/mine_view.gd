@@ -512,11 +512,19 @@ func _draw_bedrock(c: CanvasItem) -> void:
 
 const PICK_W := 60.0      # the slot the pick takes on the plate of the depth being dug
 
-## each depth's plate at its top left, over the lamps: a dark tablet with a brass rim and rivets; the depth being dug
-## in gold with the pick, which opens its slot smoothly when the choice moves (the old plate closes up the same way)
+## each depth's plate at its top left, over the lamps: one plate of the kit (23.12, the user; it was three odds and ends in
+## old brass) — the depth, and in the mine you work in what is left in its veins: iron and the mine's own ore. The depth
+## being dug is in gold, the pick opening its slot smoothly when the choice moves (the old plate closes up the same way).
+## Nearly worked out — the number in rust, worked out — a dim icon and a dash
+var _depth_box: KitBox
 func _draw_marks() -> void:
 	var c := marks
 	var font: Font = UI.body_bold
+	c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if not _depth_box:
+		_depth_box = Kit.box("title", 0.0)
+	# (the kit's sizes are in points, this layer's in the picture's px)
+	_depth_box.s = float(Kit.FRAMES.title[4]) * maxf(0.05, c.get_global_transform().get_scale().x)
 	var u := clampf((t - _sel_at) / 0.3, 0.0, 1.0)
 	u = u * u * (3.0 - 2.0 * u)
 	for b in _bands:
@@ -526,80 +534,44 @@ func _draw_marks() -> void:
 		if k == sel: g = u
 		elif k == _sel_from: g = 1.0 - u
 		var num := str(Data.depth_m(area, k))
-		var fs := 50
+		var fs := 48
 		var fm := 32
 		var wn := font.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var wm := font.get_string_size(" m", HORIZONTAL_ALIGNMENT_LEFT, -1, fm).x
-		var r := Rect2(26, float(b.y) + 22, wn + wm + 64 + PICK_W * g, 70)
-		var gold := Color("#ffd27a")
-		var brass := Color("#c8913a")
-		if g > 0.0:
-			_light(c, r.get_center(), r.size.x * 0.8, Color(1.0, 0.75, 0.3, 0.22 * g))
-		# the shadow it casts on the rock, the tablet, its rim and the thin line inside
-		c.draw_style_box(_plate(Color(0, 0, 0, 0.35), Color(0, 0, 0, 0), 0), Rect2(r.position + Vector2(4, 6), r.size))
-		var rim := brass.lerp(gold, g)
-		rim.a = 0.45 if shut else 0.9
-		c.draw_style_box(_plate(Color(0.085, 0.06, 0.035, 0.9), rim, 3), r)
-		var inner := r.grow(-8)
-		c.draw_style_box(_plate(Color(0, 0, 0, 0), Color(rim, 0.28), 1, 5), inner)
-		# rivets at both ends
-		for x: float in [r.position.x + 15, r.end.x - 15]:
-			var at := Vector2(x, r.get_center().y)
-			c.draw_circle(at, 6.0, Color(0.05, 0.035, 0.02))
-			c.draw_circle(at, 4.5, Color(rim, 1.0 if not shut else 0.5))
-			c.draw_circle(at + Vector2(-1.3, -1.3), 1.6, Color(1, 0.95, 0.8, 0.7 if not shut else 0.3))
-		var x0 := r.position.x + 32
-		if g > 0.0:
-			_draw_pick(c, Vector2(x0 + PICK_W * 0.5 - 7, r.get_center().y + 2), g)
-		x0 += PICK_W * g
-		var col := Color("#f0e6d2").lerp(gold, g)
-		if shut: col = Color(0.72, 0.68, 0.62, 0.6)
-		var base := r.position.y + 51
-		c.draw_string(font, Vector2(x0, base), num, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
-		c.draw_string(font, Vector2(x0 + wn, base), " m", HORIZONTAL_ALIGNMENT_LEFT, -1, fm, Color(col, col.a * 0.7))
+		var w := 26.0 + PICK_W * g + wn + wm + 26.0
+		var veins := []
 		if not shut and area == Save.area():
-			_draw_veins(c, k, Vector2(r.end.x + 12, r.get_center().y))
-
-## what is left in the depth's veins, right of its plate: two small tablets, iron and the mine's own ore, each an icon
-## and the number left; nearly worked out — the number in rust, worked out — a dim icon and a dash
-func _draw_veins(c: CanvasItem, k: int, at: Vector2) -> void:
-	var font: Font = UI.body_bold
-	var h := 60.0
-	var x := at.x
-	for i in 2:
-		var left := Level.vein_after(k, i, 0)
-		var stock := maxi(Level.vein_stock(k, i), left)
-		var fl := BoardModel.vein_floor(stock)
-		var out := left <= fl
-		var low := not out and float(left - fl) <= 0.25 * float(stock - fl)
-		var txt := "–" if out else str(left)
-		var fs := 38
-		var wt := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var r := Rect2(x, at.y - h * 0.5, 14 + 44 + 8 + wt + 18, h)
-		c.draw_style_box(_plate(Color(0, 0, 0, 0.3), Color(0, 0, 0, 0), 0), Rect2(r.position + Vector2(3, 5), r.size))
-		c.draw_style_box(_plate(Color(0.085, 0.06, 0.035, 0.9), Color("#c8913a", 0.75), 2), r)
-		var ic := Kit.tex("icons/" + ("iron" if i == 0 else Kit.res_name("ore")))
-		c.draw_texture_rect(ic, Rect2(r.position.x + 12, at.y - 22, 44, 44), false, Color(1, 1, 1, 0.4 if out else 1.0))
-		var col := Color(0.72, 0.68, 0.62, 0.7) if out else Color("#e8904c") if low else Color("#f0e6d2")
-		c.draw_string(font, Vector2(r.position.x + 64, at.y + 13), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
-		x = r.end.x + 8
-
-## a small pickaxe drawn in lines (the font has no pick sign): the handle, the curved head; a: how far it has come in
-func _draw_pick(c: CanvasItem, at: Vector2, a: float) -> void:
-	var s := (0.6 + 0.4 * a) * 1.15
-	c.draw_set_transform(at, 0.6, Vector2(s, s))
-	var dark := Color(0.04, 0.025, 0.01, a)
-	var tip := Vector2(0, -14)
-	c.draw_line(Vector2(0, 22), tip, dark, 9)
-	c.draw_line(Vector2(0, 22), tip, Color(0.66, 0.45, 0.24, a), 5)
-	var head := PackedVector2Array()
-	for i in 13:
-		var q := lerpf(-1.0, 1.0, i / 12.0)
-		head.append(tip + Vector2(q * 25, -9 * (1 - q * q) + 5))
-	c.draw_polyline(head, dark, 10)
-	c.draw_polyline(head, Color("#ffd27a", a), 6)
-	c.draw_circle(tip + Vector2(0, -3), 4.5, Color(0.55, 0.5, 0.45, a))
-	c.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+			for i in 2:
+				var left := Level.vein_after(k, i, 0)
+				var stock := maxi(Level.vein_stock(k, i), left)
+				var fl := BoardModel.vein_floor(stock)
+				var out := left <= fl
+				var txt := "–" if out else str(left)
+				var wt := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x
+				veins.append([txt, out, not out and float(left - fl) <= 0.25 * float(stock - fl), wt])
+				w += 46.0 + 6.0 + wt + 22.0
+		var r := Rect2(24, float(b.y) + 20, w, 76)
+		if g > 0.0:
+			_light(c, Vector2(r.position.x + 90, r.get_center().y), 150.0, Color(1.0, 0.75, 0.3, 0.2 * g))
+		c.draw_style_box(_plate(Color(0, 0, 0, 0.4), Color(0, 0, 0, 0), 0, 26), Rect2(r.position + Vector2(3, 6), r.size))
+		_depth_box.modulate = Color(0.62, 0.6, 0.58) if shut else Color.WHITE
+		_depth_box.draw(c.get_canvas_item(), r)
+		var y := r.get_center().y
+		var x := r.position.x + 26.0
+		if g > 0.0:
+			var ps := 50.0 * (0.6 + 0.4 * g)
+			c.draw_texture_rect(Kit.tex("icons/pick"), Rect2(x + 25 - ps / 2 - 2, y - ps / 2, ps, ps), false, Color(1, 1, 1, g))
+		x += PICK_W * g
+		var col := Kit.CREAM.lerp(Kit.AMBER, g)
+		if shut: col = Color(0.72, 0.68, 0.62, 0.6)
+		c.draw_string(font, Vector2(x, y + 17), num, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+		c.draw_string(font, Vector2(x + wn, y + 17), " m", HORIZONTAL_ALIGNMENT_LEFT, -1, fm, Color(col, col.a * 0.7))
+		x += wn + wm + 24.0
+		for i in veins.size():
+			var e: Array = veins[i]
+			c.draw_texture_rect(Kit.tex("icons/" + ("iron" if i == 0 else Kit.res_name("ore"))), Rect2(x, y - 23, 46, 46), false, Color(1, 1, 1, 0.4 if e[1] else 1.0))
+			c.draw_string(font, Vector2(x + 52, y + 13), e[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 38, Color(0.72, 0.68, 0.62, 0.7) if e[1] else Color("#e8904c") if e[2] else Kit.CREAM)
+			x += 52.0 + float(e[3]) + 22.0
 
 const CAGE_CYCLE := 16.0   # s: down 6, wait 2 at the bottom, up 6, wait 2 at the top
 

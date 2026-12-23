@@ -17,5 +17,13 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("shot="):
 			await get_tree().create_timer(2.0).timeout
+			# (poke: a finger pushes the big one; saved before and 0.5 s after)
+			if "poke" in OS.get_cmdline_user_args():
+				get_viewport().get_texture().get_image().save_png(a.trim_prefix("shot=").replace(".png", "_0.png"))
+				var e := InputEventScreenTouch.new()
+				e.pressed = true
+				e.position = get_viewport().get_screen_transform() * Vector2(660, 95)
+				Input.parse_input_event(e)
+				await get_tree().create_timer(3.0 if "long" in OS.get_cmdline_user_args() else 0.5).timeout
 			get_viewport().get_texture().get_image().save_png(a.trim_prefix("shot="))
 			get_tree().quit()

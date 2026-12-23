@@ -235,18 +235,10 @@ func _ready() -> void:
 
 ## Skip, top right: the rest of the scene goes unread (it is still told)
 func _skip_button(vp: Vector2) -> void:
-	var b := Button.new()
-	b.flat = true
-	b.focus_mode = Control.FOCUS_NONE
-	b.text = "Skip  ›"
-	b.add_theme_font_override("font", UI.body_bold)
-	b.add_theme_font_size_override("font_size", 14)
-	for c in ["font_color", "font_hover_color", "font_pressed_color"]:
-		b.add_theme_color_override(c, Color(Kit.CREAM, 0.75))
-	b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
-	b.add_theme_constant_override("outline_size", 4)
-	b.position = Vector2(vp.x - 96.0, UI.safe_top() + 64.0)
-	b.size = Vector2(84, 40)
+	# (23.12, the user: bare words lay over the level's moves: a small button of the kit, under the top plates)
+	var b := Kit.button("Skip", "btn_dark", 14, 2.0)
+	b.position = Vector2(vp.x - 12.0 - 76.0, UI.safe_top() + 166.0)
+	b.size = Vector2(76, 34)
 	b.pressed.connect(func(): if not _done: _end())
 	add_child(b)
 
@@ -325,6 +317,7 @@ func _next() -> void:
 	var plate: Control = _card.get_meta("plate")
 	var left: bool = CAST[who].faces == "right"
 	(func():
+		plate.reset_size()     # (it kept the longest name's width)
 		plate.position = Vector2(_card.position.x + (22.0 if left else _card.size.x - plate.size.x - 22.0), _card.position.y - plate.size.y * 0.5)
 	).call_deferred()
 	if l.size() > 3: _fx(String(l[3]))
