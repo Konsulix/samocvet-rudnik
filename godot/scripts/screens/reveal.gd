@@ -749,6 +749,8 @@ static func _info_rim(card: Control, info: Control) -> Control:
 	return rim
 
 ## The case and its inset buttons share a baked finish (art/astra/find_frame.py).
+const BUTTON_TRAVEL := 2.0
+
 static func _find_box(kind: String, pad: float, tint := Color.WHITE) -> KitBox:
 	var b := KitBox.new()
 	b.tex = Kit.tex("find/" + kind)
@@ -758,8 +760,9 @@ static func _find_box(kind: String, pad: float, tint := Color.WHITE) -> KitBox:
 	b.modulate = tint
 	b.set_content_margin_all(pad)
 	if kind != "frame":
-		b.content_margin_top -= 1
-		b.content_margin_bottom += 1
+		var offset := BUTTON_TRAVEL - 1 if kind.ends_with("_down") else -1.0
+		b.content_margin_top += offset
+		b.content_margin_bottom -= offset
 	return b
 
 static func find_button(text: String, kind: String, font_size := 17) -> Button:
@@ -767,22 +770,30 @@ static func find_button(text: String, kind: String, font_size := 17) -> Button:
 	b.text = text
 	b.add_theme_font_override("font", UI.body_bold)
 	b.add_theme_font_size_override("font_size", font_size)
-	var ink := Color("#291b0e") if kind == "gold" else Color("#fff3da")
-	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+	var ink := Color("#211606") if kind == "gold" else Color("#fff3da")
+	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(key, ink)
 	b.add_theme_color_override("font_disabled_color", Color("#94928b"))
 	b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.42))
 	b.add_theme_constant_override("outline_size", 0 if kind == "gold" else 2)
-	var plate := _find_box(kind, 7)
+	var plate := _find_box(kind, 10)
+	var down := _find_box(kind + "_down", 10)
 	b.add_theme_stylebox_override("normal", plate)
 	b.add_theme_stylebox_override("hover", plate)
-	b.add_theme_stylebox_override("pressed", _find_box(kind, 7, Color(0.76, 0.76, 0.76)))
-	b.add_theme_stylebox_override("disabled", _find_box("dark", 7, Color(0.6, 0.6, 0.6, 0.73)))
+	b.add_theme_stylebox_override("pressed", down)
+	b.add_theme_stylebox_override("hover_pressed", down)
+	b.add_theme_stylebox_override("disabled", _find_box("dark_down", 10, Color(0.7, 0.7, 0.7, 0.76)))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.pressed.connect(func():
 		Sfx.buzz(8)
 		Sfx.play("click"))
-	b.draw.connect(func(): Kit._coin_in(b))
+	# Kit measures the coin from the normal margins. Sink it with the lettering.
+	b.draw.connect(func():
+		if not b.text.contains(UI.COIN): return
+		var inset := b.get_draw_mode() in [BaseButton.DRAW_PRESSED, BaseButton.DRAW_HOVER_PRESSED, BaseButton.DRAW_DISABLED]
+		if inset: b.draw_set_transform(Vector2(0, BUTTON_TRAVEL))
+		Kit._coin_in(b)
+		if inset: b.draw_set_transform(Vector2.ZERO))
 	return b
 
 ## a quiet ✕ over the stone: a thin ring on a faint dark disc, a thin cross

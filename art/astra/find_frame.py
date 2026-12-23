@@ -90,47 +90,64 @@ def noise(rng, x, y, scale):
             + b * ((1-a)*grid[j+1, i] + a*grid[j+1, i+1]))
 
 
+def plate(x, y, w, h):
+    # Ease the eight edges of the cut plate where they meet.
+    a, b = np.minimum(x, w - x) - 1, np.minimum(y - 1, h - 3 - y)
+    flat, corner = np.minimum(a, b), (a + b - 8.5) / np.sqrt(2)
+    return np.minimum(flat, corner) - np.maximum(1 - abs(flat - corner), 0)**2 / 4
+
+
 def button(name, high, low, seed):
     w, h = 148, 48
     x, y = plane(w, h)
-    # Ease the eight edges of the cut plate where they meet. Its contact
-    # shadow and the upright gold wall below the face take the last 3 pt.
-    a, b = np.minimum(x, w - x) - 1, np.minimum(y - 1, h - 3 - y)
-    flat, corner = np.minimum(a, b), (a + b - 8.5) / np.sqrt(2)
-    d = np.minimum(flat, corner) - np.maximum(1 - abs(flat - corner), 0)**2 / 4
+    d = plate(x, y, w, h)
     ny, nx = np.gradient(-d * P)
     key = -.58 * nx - .815 * ny
     ref = (x + .68*y) / w
     gold = name == "gold"
     rng = np.random.default_rng(seed)
 
-    # A satin gold striking and three kinds of cleaved stone. Fine fractures
+    # Satin gold and three kinds of cleaved stone. Fine fractures
     # catch light on one side only. Keep the centre quiet behind the legend.
     u = x + .56*y
-    v = y + .24*x + 1.8*noise(rng, x, y, 7) + .36*noise(rng, x, y, 1.5)
+    v = y + .24*x + 1.4*noise(rng, x, y, 7) + .36*noise(rng, x, y, 1.5)
     bed = noise(rng, u, v*1.9, 17)
     grain = noise(rng, u, v*1.5, 4)
     chips = noise(rng, x, y, .83)
-    vein = bed + .21*grain + .07*chips
-    flake = 22*bell(vein, .4, .041) - 16*bell(vein, .32, .073)
+    vein = bed + .26*grain + .068*chips
+    flake = 19*bell(vein, .4, .044) - 16*bell(vein, .32, .068)
     flecks = rng.normal(size=x.shape)
-    relief = 6*bed + 4*grain + 3.8*chips + 4*flecks + flake
+    relief = 5*bed + 4*grain + 4.2*chips + 4*flecks + flake
     wash = .36*bell(ref, .3, .23) + .15*bell(ref, .91, .12)
     face = mix(low, high, np.clip(.72 - .62*y/h + wash, 0, 1))
     if gold:
-        relief = relief*.64 + 2.8*noise(rng, x*.18, y, .78)
+        # A brushed finish and light worn by the edge of the die.
+        relief = relief*.69 + 3.2*noise(rng, x*.18, y, .78)
+        relief += 12*bell(ref, .34, .12) - 9*bell(ref, .69, .14)
+    else:
+        # Short bright breaks in the layers of the stone.
+        relief += 12*bell(vein, .59, .037) + 32*bell(vein, .74, .034)*np.clip(grain, 0, 1)
     face += (relief * (.57 + .43*bell(d, 5, 8)))[..., None]
 
     # Raised bevel with a polished arris, seated in the same gold as the case.
-    shade = (16 + 34*key)*bell(d, 3.12, .68) - 24*bell(d, 2.13, .32)
-    shade += (12 + 25*key)*bell(d, 4.12, .21) - 15*bell(d, 4.46, .22)
-    rim = frame_gold(x, y, w, d*2.15, nx, ny)
-    plate = mix(rim, face + shade[..., None], edge(d, 2.13))
-    wall = metal(.12 + .22*wash + .15*bell(ref, .94, .08) + .019*flecks)
-    rgb = mix(wall, plate, edge(d))
-    rgb = mix([5, 5, 7], rgb, edge(d + 1.46*np.maximum(ny, 0), -.13))
-    alpha = np.maximum(edge(d, -.52), .92*edge(d + 2.35*ny, -.45))
+    shade = (12 + 39*key)*bell(d, 3.16, .78) - 28*bell(d, 2.13, .32)
+    shade += (18 + 26*key)*bell(d, 4.32, .23) - 19*bell(d, 4.67, .21)
+    rim = frame_gold(x, y, w, d*2.1, nx, ny)
+    cap = mix(rim, face + shade[..., None], edge(d, 2.21))
+    base = plate(x, y - 1.56, w, h)
+    wall = metal(.12 + .22*wash + .15*bell(ref, .94, .08) + .019*flecks
+                 + .09*bell(base, .24, .21))
+    seat = [5, 5, 7]
+    rgb = mix(mix(seat, wall, edge(base)), cap, edge(d))
+    down = plate(x, y - 2, w, h)
+    alpha = np.maximum(edge(d, -.52), .92*edge(down, -.52))
     write(name, rgb, alpha)
+
+    # At full travel the face meets its socket. Move the very same grain,
+    # hide the upright wall and let the upper lip shade the inset face.
+    dim = (.86 if gold else .74) - .38*bell(y, 3, 5) - .18*bell(down, 1, 2)
+    pressed = np.roll(cap, 2*P, axis=0) * dim[..., None]
+    write(name + "_down", mix(seat, pressed, edge(down)), alpha)
 
 
 def divider():
@@ -197,7 +214,7 @@ if __name__ == "__main__":
     frame()
     divider()
     controls()
-    button("gold", [236, 201, 140], [167, 126, 67], 43)
-    button("green", [39, 114, 78], [9, 52, 40], 47)
-    button("dark", [68, 67, 64], [27, 27, 30], 54)
-    button("ruby", [140, 50, 59], [67, 16, 29], 65)
+    button("gold", [225, 190, 129], [165, 126, 70], 43)
+    button("green", [35, 112, 78], [11, 48, 36], 47)
+    button("dark", [63, 64, 66], [25, 24, 24], 54)
+    button("ruby", [135, 47, 54], [65, 17, 26], 65)
