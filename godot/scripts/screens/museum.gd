@@ -51,22 +51,12 @@ func render() -> void:
 	root.size = size
 	root.add_theme_constant_override("separation", 0)
 	add_child(root)
-	var pad := MarginContainer.new()
-	for side in ["left", "right"]: pad.add_theme_constant_override("margin_" + side, 12)
-	pad.add_theme_constant_override("margin_top", 10 + int(UI.safe_top()))
-	pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(pad)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
-	pad.add_child(col)
-	col.add_child(Chrome.top_bar())
-	scroll = UI.scroller()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(scroll)
+	var under := Chrome.list_under_bar(self, root)
+	scroll = under.scroll
 	content = VBoxContainer.new()
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 10)
-	scroll.add_child(content)
+	(under.box as Control).add_child(content)
 	_head()
 	match tab:
 		"jw": _jewels()
@@ -74,11 +64,19 @@ func render() -> void:
 	var tail := Control.new()
 	tail.custom_minimum_size = Vector2(0, 16)
 	content.add_child(tail)
+	var nav := Chrome.nav_bar("museum", func(id: String): go.emit(id))
+	root.add_child(nav)
 	if tab == "spc":
 		var dup := _dupes()
 		if dup.size():
-			root.add_child(_sell_bar(dup))
-	root.add_child(Chrome.nav_bar("museum", func(id: String): go.emit(id)))
+			# over the list too: the stones slide under it
+			var sb := _sell_bar(dup)
+			sb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			add_child(sb)
+			var h := sb.get_combined_minimum_size().y
+			sb.size = Vector2(size.x, h)
+			sb.position = Vector2(0, size.y - nav.get_combined_minimum_size().y - h)
+			tail.custom_minimum_size.y += h
 	if keep_scroll:
 		await get_tree().process_frame
 		scroll.scroll_vertical = keep_scroll

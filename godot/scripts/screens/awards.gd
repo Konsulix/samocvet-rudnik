@@ -793,27 +793,12 @@ func render() -> void:
 	root.size = size
 	root.add_theme_constant_override("separation", 0)
 	add_child(root)
-	var pad := MarginContainer.new()
-	for side in ["left", "right"]: pad.add_theme_constant_override("margin_" + side, 12)
-	pad.add_theme_constant_override("margin_top", 10 + int(UI.safe_top()))
-	pad.add_theme_constant_override("margin_bottom", 6)
-	pad.z_index = 1
-	_bar = Chrome.top_bar()
-	pad.add_child(_bar)
-	root.add_child(pad)
-	var area := Control.new()
-	area.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	area.clip_contents = true
-	root.add_child(area)
+	var under := Chrome.list_under_bar(self, root, SIDE)
+	scroll = under.scroll
+	_bar = under.bar
 	root.add_child(Chrome.nav_bar("museum", func(id: String): go.emit(id)))
-	scroll = UI.scroller()
-	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
-	area.add_child(scroll)
-	var m := MarginContainer.new()
-	m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for side in ["left", "right"]: m.add_theme_constant_override("margin_" + side, int(SIDE))
+	var m: MarginContainer = under.box
 	m.add_theme_constant_override("margin_bottom", 18)
-	scroll.add_child(m)
 	list = VBoxContainer.new()
 	list.add_theme_constant_override("separation", 6)
 	m.add_child(list)
@@ -831,12 +816,28 @@ func render() -> void:
 		rows.append([k, rows.size(), e])
 	rows.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]) or (float(a[0]) == float(b[0]) and int(a[1]) < int(b[1])))
 	for r in rows: list.add_child(_strip(r[2], w))
-	# the tabs stick to the top once they would scroll away
+	# the tabs stick under the top bar once they would scroll away
 	sticky = _tabs(w)
-	sticky.position = Vector2(SIDE, 0)
+	sticky.position = Vector2(SIDE, float(under.top))
 	sticky.visible = false
-	area.add_child(sticky)
-	scroll.get_v_scroll_bar().value_changed.connect(func(_v: float): sticky.visible = scroll.scroll_vertical > tb.position.y)
+	add_child(sticky)
+	# (the parchment is light: behind the stuck tabs it has to go into the dark, or it shows in every gap between them)
+	var dark := TextureRect.new()
+	dark.texture = (under.shade as TextureRect).texture.duplicate(true)
+	var dg: Gradient = (dark.texture as GradientTexture2D).gradient
+	dg.set_color(0, Color(0.03, 0.025, 0.02, 0.97))
+	dg.set_color(1, Color(0.03, 0.025, 0.02, 0.95))
+	dg.set_offset(1, 0.84)
+	dg.set_color(2, Color(0.03, 0.025, 0.02, 0.0))
+	dark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dark.size = Vector2(size.x, float(under.top) + 92.0)
+	dark.visible = false
+	add_child(dark)
+	move_child(dark, (under.shade as Control).get_index())
+	scroll.get_v_scroll_bar().value_changed.connect(func(_v: float):
+		sticky.visible = scroll.scroll_vertical > tb.position.y
+		dark.visible = sticky.visible)
 	await get_tree().process_frame
 	scroll.scroll_vertical = keep if keep > 0 else start_scroll   # (start_scroll: the test key aw_scroll=N)
 

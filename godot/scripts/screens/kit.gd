@@ -184,13 +184,30 @@ static func label(text: String, size := 16, font: Font = null, col := CREAM) -> 
 ## flickering (KitLantern); `on` is a plain Control (not a container) holding the frame at its origin
 static func lantern(on: Control, height := 60.0) -> void:
 	var l := KitLantern.new(height)
-	l.hook = Vector2(40, 4)     # the hook, on the frame's top rim just past the corner plate
+	# the hook is behind the frame's rim: the chain comes out from under it and lies in its shade (24.12, the user: hung on
+	# the face of the brass, the lantern looked stuck on)
+	l.hook = Vector2(40, 1)
 	l.position = l.hook
 	# in an open card's holder: it follows the card's own opening (Ov.card fades and grows it)
 	for c in on.get_children():
 		if c is PanelContainer: l.follow = c
 	if l.follow:
 		l.modulate.a = l.follow.modulate.a
+		var strip := Control.new()     # the frame's top rim once more, over the chain (only the brass: its shade is not doubled)
+		strip.clip_contents = true
+		strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		strip.position = Vector2(-14, -l.hook.y)
+		strip.size = Vector2(28, KitLantern.RIM)
+		var fr := Control.new()
+		fr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fr.position = Vector2(14.0 - l.hook.x, 0)
+		var st := box("window", 0.0) as KitBox
+		st.fill = null
+		fr.draw.connect(func():
+			if is_instance_valid(l.follow): fr.draw_style_box(st, Rect2(Vector2.ZERO, l.follow.size)))
+		l.follow.resized.connect(fr.queue_redraw)
+		strip.add_child(fr)
+		l.add_child(strip)
 	on.add_child(l)
 
 ## a thin rule under a title: the bar with notched tails that runs under the genes (23.12: one line for all of the game)

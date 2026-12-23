@@ -8,6 +8,7 @@ const LINKS := 4
 const LINK := 5.4          # one chain link, points
 const G := 420.0           # how hard it hangs: a swing of about two seconds
 const STEP := 1.0 / 120.0
+const RIM := 5.0           # how deep the window's brass rim is, points (window_gold.png: 15 px)
 const FLAME := -0.585      # the flame's middle, in the lantern's own height
 var height := 60.0
 var links := LINKS         # a longer chain: `reach_top`
@@ -241,5 +242,18 @@ func _draw() -> void:
 	# the pool of light on the slate, the halo; the lantern; the flame's own light over its glass
 	draw_texture_rect(_glow, Rect2(glass - Vector2(150, 150), Vector2(300, 300)), false, Color(1.0, 0.7, 0.32, 0.2 * f))
 	draw_texture_rect(_glow, Rect2(glass - Vector2(height, height) * 0.7, Vector2(height, height) * 1.4), false, Color(1.0, 0.72, 0.34, 0.42 * f))
-	draw_texture_rect(_st.get_texture(), _r, false)
+	var tx := _st.get_texture()
+	if follow == null:
+		draw_texture_rect(tx, _r, false)
+	else:
+		# in a window it hangs from behind the rim: the rim's shade lies on the chain's first links
+		var ys: Array[float] = [_r.position.y, RIM - hook.y, RIM - hook.y + 7.0, _r.end.y]
+		var dim: Array[float] = [0.3, 0.3, 1.0, 1.0]
+		for i in 3:
+			var a := Color(dim[i], dim[i], dim[i])
+			var b := Color(dim[i + 1], dim[i + 1], dim[i + 1])
+			var u := (ys[i] - _r.position.y) / _r.size.y
+			var v := (ys[i + 1] - _r.position.y) / _r.size.y
+			draw_polygon(PackedVector2Array([Vector2(_r.position.x, ys[i]), Vector2(_r.end.x, ys[i]), Vector2(_r.end.x, ys[i + 1]), Vector2(_r.position.x, ys[i + 1])]),
+				PackedColorArray([a, a, b, b]), PackedVector2Array([Vector2(0, u), Vector2(1, u), Vector2(1, v), Vector2(0, v)]), tx)
 	draw_texture_rect(_glow, Rect2(glass - Vector2(height, height) * 0.3, Vector2(height, height) * 0.6), false, Color(1.0, 0.8, 0.45, 0.34 * f))

@@ -4,6 +4,49 @@ extends RefCounted
 
 ## the bar on top of every screen, the same everywhere (the drawn kit): the miner's portrait with the player's
 ## level and the lives under it, then coins, iron and the mine's own ore in brass-rimmed capsules, the gear on the right
+## a screen that is one long list: the list runs the whole height and slides under the top bar, which lies over it as it lies
+## over the mine (24.12, the user: it stood on a strip of its own, and the list was cut off along a line under it).
+## `root`: the screen's column, in its place already; the list takes its free room. Gives {scroll, box (what goes in the
+## list), bar, top (how much of the list's top the bar covers), shade}
+static func list_under_bar(host: Control, root: VBoxContainer, side := 12.0) -> Dictionary:
+	var scroll := UI.scroller()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(scroll)
+	var shade := TextureRect.new()
+	host.add_child(shade)
+	var pad := MarginContainer.new()
+	for s in ["left", "right"]: pad.add_theme_constant_override("margin_" + s, 12)
+	pad.add_theme_constant_override("margin_top", 10 + int(UI.safe_top()))
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host.add_child(pad)
+	var bar := top_bar()
+	pad.add_child(bar)
+	pad.size = Vector2(host.size.x, 0)
+	# a tap on a counter is not a tap on what slides under it
+	for c: Control in (bar.get_meta("caps") as Dictionary).values(): c.mouse_filter = Control.MOUSE_FILTER_STOP
+	var top := ceilf(pad.get_combined_minimum_size().y) + 8.0
+	var box := MarginContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for s in ["left", "right"]: box.add_theme_constant_override("margin_" + s, int(side))
+	box.add_theme_constant_override("margin_top", int(top))
+	scroll.add_child(box)
+	# the list dims as it goes under, so the figures stay easy to read
+	var gr := Gradient.new()
+	gr.set_color(0, Color(0.03, 0.03, 0.035, 0.9))
+	gr.set_color(1, Color(0.03, 0.03, 0.035, 0.0))
+	gr.add_point(0.5, Color(0.03, 0.03, 0.035, 0.62))
+	var gt := GradientTexture2D.new()
+	gt.gradient = gr
+	gt.width = 4
+	gt.height = 128
+	gt.fill_to = Vector2(0, 1)
+	shade.texture = gt
+	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shade.stretch_mode = TextureRect.STRETCH_SCALE
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.size = Vector2(host.size.x, top)
+	return {scroll = scroll, box = box, bar = bar, top = top, shade = shade}
+
 static func top_bar() -> HBoxContainer:
 	Save.tick_lives()
 	var h := HBoxContainer.new()

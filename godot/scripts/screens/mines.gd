@@ -11,6 +11,7 @@ signal pick(a: int)
 
 var scroll: ScrollContainer
 var _here: Control
+var _top := 0.0      # how much of the list the top bar covers
 
 func _ready() -> void:
 	size = get_viewport_rect().size
@@ -21,22 +22,13 @@ func _ready() -> void:
 	root.size = size
 	root.add_theme_constant_override("separation", 0)
 	add_child(root)
-	var pad := MarginContainer.new()
-	for side in ["left", "right"]: pad.add_theme_constant_override("margin_" + side, 12)
-	pad.add_theme_constant_override("margin_top", 10 + int(UI.safe_top()))
-	pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_child(pad)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
-	pad.add_child(col)
-	col.add_child(Chrome.top_bar())
-	scroll = UI.scroller()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(scroll)
+	var under := Chrome.list_under_bar(self, root)
+	scroll = under.scroll
+	_top = under.top
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 7)
-	scroll.add_child(list)
+	(under.box as Control).add_child(list)
 	var top := Control.new()
 	top.custom_minimum_size = Vector2(0, 2)
 	list.add_child(top)
@@ -53,7 +45,7 @@ func _ready() -> void:
 func _center() -> void:
 	await get_tree().process_frame
 	if not is_instance_valid(_here) or not scroll: return
-	var y := _here.position.y + _here.size.y / 2.0 - scroll.size.y / 2.0
+	var y := _here.position.y + _top + _here.size.y / 2.0 - (scroll.size.y + _top) / 2.0
 	scroll.scroll_vertical = int(maxf(0.0, y))
 
 ## one mine's banner; a = -1: the mines still to come
