@@ -192,7 +192,7 @@ func _plaque(t: String) -> PanelContainer:
 	p.add_theme_stylebox_override("panel", st)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.z_index = 1      # over the furniture that stands in front
-	var l := Kit.label(t.to_upper(), 10, UI.body_bold, Kit.CREAM)
+	var l := Kit.label(UI.sentence(t), 10, UI.body_bold, Kit.CREAM)
 	p.add_child(l)
 	return p
 

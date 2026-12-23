@@ -1586,10 +1586,11 @@ func _reward(e: Dictionary, fs: int, w: float, lead := "") -> HBoxContainer:
 	var fell := load(FELL) as Font
 	var gv := give_of(e)
 	var r := String(gv.get("unlock", ""))
+	if lead == "": r = UI.sentence(r)
 	var parts: Array = []
 	var coins := gv.has("coins")
 	if coins: parts.append(["res://assets/ui/kit/icons/coin.png", UI.fmt(int(gv.coins))])
-	if gv.has("geode"): parts.append(["res://assets/ui/geode/whole.png", ["geode", "fine geode", "rare geode"][clampi(int(gv.geode), 0, 2)]])
+	if gv.has("geode"): parts.append(["res://assets/ui/geode/whole.png", ["Geode", "Fine geode", "Rare geode"][clampi(int(gv.geode), 0, 2)]])
 	var bo: Dictionary = gv.get("boost", {})
 	for id in bo: parts.append(["res://assets/board/boosters/%s.png" % id, "×%d" % int(bo[id])])
 	if gv.has("lives"): parts.append(["res://assets/ui/kit/icons/heart.png", "×%d" % int(gv.lives)])

@@ -112,7 +112,7 @@ func _face(r: Rect2) -> void:
 	draw_string(f, Vector2(6, 14), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Kit.CREAM)
 	draw_polyline_colors(PackedVector2Array([Vector2(6.5, 18.7), Vector2(12, 18.7), Vector2(30, 18.7)]), PackedColorArray([rc.lightened(0.2), rc.lightened(0.2), Color(rc, 0.0)]), 1.6, true)
 	if gone:
-		var t := "sold"
+		var t := "Sold"
 		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
 		draw_string(f, Vector2((size.x - w) / 2.0, size.y - 6), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Kit.DIM)
 
@@ -149,7 +149,7 @@ func _back_side(r: Rect2) -> void:
 	draw_texture_rect(em, Rect2(Vector2((size.x - d) / 2.0, size.y * ry - d / 2.0), Vector2(d, d)), false, Color(1, 1, 1, 0.7 * a))
 	if open:
 		var f: Font = UI.body_bold
-		var t := "from %d m" % Data.depth_m(area, dl)
+		var t := "From %d m" % Data.depth_m(area, dl)
 		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
 		draw_string(f, Vector2((size.x - w) / 2.0 + 1, size.y - 13), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0, 0, 0, 0.8))
 		draw_string(f, Vector2((size.x - w) / 2.0, size.y - 14), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(Kit.AMBER, 0.85) if not deep else Color(Kit.DIM, 0.9))

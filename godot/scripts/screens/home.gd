@@ -416,7 +416,7 @@ func _play_button() -> Button:
 	_fit_text(t, 23, v)
 	var bits := (["rich vein!"] if def.get("rich", false) else []) + (["streak %d" % Save.d.streak] if Save.d.streak >= 2 else [])
 	if bits:
-		var s := Kit.label(" · ".join(bits), 12, UI.body_bold, Color("#d8f0c8"))
+		var s := Kit.label(UI.sentence(" · ".join(bits)), 12, UI.body_bold, Color("#d8f0c8"))
 		s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(s)
 		_fit_text(s, 12, v)
@@ -666,7 +666,7 @@ func _level_panel(dl: int, sel: Array) -> void:
 		var rn := Kit.label("Rich vein", 20, UI.display, Kit.AMBER)
 		rn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		rt.add_child(rn)
-		var rd := Kit.label("twice the ore stones this time", 12, UI.body, Kit.CREAM)
+		var rd := Kit.label("Twice the ore stones this time", 12, UI.body, Kit.CREAM)
 		rd.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		rt.add_child(rd)
 		for i in 3:
@@ -692,7 +692,7 @@ func _level_panel(dl: int, sel: Array) -> void:
 	m.setup(n, [], dl, {}, Save.area(), false, def)
 	if not m.find_plan.is_empty():
 		BoardSprites.find_shape = "%dx%d" % [int(m.find_plan.w), int(m.find_plan.h)]
-		goals.add_child(_goal_chip("find", 0, "specimen"))
+		goals.add_child(_goal_chip("find", 0, "Specimen"))
 	for g: Dictionary in m.goals:
 		var k: String = g.k
 		var colour: int = int(g.t)
@@ -727,7 +727,7 @@ func _level_panel(dl: int, sel: Array) -> void:
 	var dt := UI.label("Depth %d m" % Data.depth_m(ai(), dl), 16, UI.display, UI.GOLD)
 	dt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mid.add_child(dt)
-	var mods := "coins ×%s, stones worth more" % ("%.1f" % Data.depth_pay(dl)) if dl else "ordinary rewards"
+	var mods := "Coins ×%s, stones worth more" % ("%.1f" % Data.depth_pay(dl)) if dl else "Ordinary rewards"
 	var ds := Ov.text(mods, 12)
 	mid.add_child(ds)
 	drow.add_child(mid)
@@ -782,7 +782,7 @@ func _pre_row(sel: Array, free: Array, again: Callable) -> HBoxContainer:
 		var nl := Kit.label(p.n, 13, UI.body_bold)
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		bv.add_child(nl)
-		var sl := Kit.label("free" if fr else ("have %d" % have) if have else UI.coins(Data.priced(int(p.price))), 11, UI.body, UI.GOOD if fr else UI.MUTED)
+		var sl := Kit.label("Free" if fr else ("Have %d" % have) if have else UI.coins(Data.priced(int(p.price))), 11, UI.body, UI.GOOD if fr else UI.MUTED)
 		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		bv.add_child(sl)
 		b.add_child(bv)
@@ -853,7 +853,7 @@ func _veins_plaque(dl: int) -> Control:
 	box.add_theme_stylebox_override("panel", st)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 2)
-	var head := Kit.label("VEINS", 10, UI.body_bold, Color(Kit.AMBER, 0.8))
+	var head := Kit.label("Veins", 10, UI.body_bold, Color(Kit.AMBER, 0.8))
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(head)
 	var row := HBoxContainer.new()
@@ -873,7 +873,7 @@ func _veins_plaque(dl: int) -> Control:
 		nv.add_theme_constant_override("separation", -4)
 		var fc := Color(0.7, 0.66, 0.6) if out else Color("#e8904c") if low else Kit.CREAM
 		nv.add_child(Kit.label("–" if out else str(left), 18, UI.display, fc))
-		var sub := "worked out" if out else "almost out" if low else "of %d left" % stock
+		var sub := "Worked out" if out else "Almost out" if low else "of %d left" % stock
 		nv.add_child(Kit.label(sub, 10, UI.body_bold, Color("#e8904c", 0.9) if low else Color(UI.MUTED, 0.85)))
 		h.add_child(nv)
 		row.add_child(h)

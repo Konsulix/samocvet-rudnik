@@ -223,6 +223,10 @@ func marble_button(text: String, font_size := 18) -> Button:
 		Sfx.play("click"))
 	return b
 
+## how the game writes: the first letter big, the rest as in a sentence; names as names; never in capitals (24.12, the user)
+func sentence(t: String) -> String:
+	return t.substr(0, 1).to_upper() + t.substr(1)
+
 func label(text: String, size := 16, font: Font = null, col := INK) -> Label:
 	var l := Label.new()
 	l.text = text

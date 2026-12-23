@@ -161,7 +161,8 @@ func render() -> void:
 			var room := Control.new()
 			room.custom_minimum_size = Vector2(0, 26)
 			room.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			room.add_child(Kit.hanging((bd as AtlasPages).plate(), bar))
+			(bd as AtlasPages)._hung = Kit.hanging((bd as AtlasPages).plate(), bar)
+			room.add_child((bd as AtlasPages)._hung)
 			col.add_child(room)
 		root.add_child(bd)
 		root.add_child(Chrome.nav_bar("atlas", func(id: String): go.emit(id)))

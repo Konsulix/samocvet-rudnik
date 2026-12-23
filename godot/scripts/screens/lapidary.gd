@@ -1767,7 +1767,7 @@ func _draw_diag() -> void:
 	var r := 30.0 if _ledger else 28.0
 	var centres := [Vector2(42, 34), Vector2(258, 34)]
 	var cy := -1 if _ledger else -24
-	_diag.draw_string(UI.display, Vector2(76, cy), String(GemCuts.info(_cut)[1]).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 148, 12, _ink(true))
+	_diag.draw_string(UI.display, Vector2(76, cy), String(GemCuts.info(_cut)[1]), HORIZONTAL_ALIGNMENT_CENTER, 148, 12, _ink(true))
 	var gem := _gem_col()
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
 	for c in centres:
@@ -2162,7 +2162,7 @@ func _draw_grade(seal: Control, grade: String) -> void:
 			seal.draw_line(c+a*40,c+a*44,ink,0.9,true)
 	for r in [35,38]:
 		seal.draw_arc(c,r,0,TAU,96,ink,1.2,true)
-	seal.draw_string(UI.display, Vector2(0,37),"GRADE",HORIZONTAL_ALIGNMENT_CENTER,seal.size.x,10,ink)
+	seal.draw_string(UI.display, Vector2(0,37),"Grade",HORIZONTAL_ALIGNMENT_CENTER,seal.size.x,10,ink)
 	seal.draw_string(BOOK, Vector2(0,78),grade,HORIZONTAL_ALIGNMENT_CENTER,seal.size.x,48,ink)
 
 func _draw_appraisal(page: Control, perfect: int) -> void:

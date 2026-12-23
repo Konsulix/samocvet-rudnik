@@ -175,7 +175,7 @@ static func gulp_watch(view: SpecView, v: VBoxContainer, row: Control, taken: Ca
 static func gulp_info(v: VBoxContainer) -> void:
 	# the hunt, where the find's weight and worth were: its ribbon (HuntRibbon) and a line on where it stands
 	var hs := HuntRibbon.state()
-	var cap := Kit.label("THE HUNT", 13, UI.display, Kit.AMBER)
+	var cap := Kit.label("The hunt", 13, UI.display, Kit.AMBER)
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cap.add_theme_constant_override("outline_size", 0)
 	v.add_child(cap)
@@ -988,7 +988,7 @@ static func _stat(box: HBoxContainer, k: String, val: String, col := UI.INK) -> 
 ## GeneGlow runs 2.5 pt above the label's bottom.
 static func chip(t: String, rare := false, growth := false, on_find := false) -> Label:
 	var dim := Color("#b5bfca") if on_find else Kit.DIM
-	var l := Kit.label(t, 13, UI.body_bold, Kit.AMBER if rare else dim if growth else Kit.CREAM)
+	var l := Kit.label(UI.sentence(t), 13, UI.body_bold, Kit.AMBER if rare else dim if growth else Kit.CREAM)
 	l.set_meta("chip", true)    # (a butterfly off the card may sit on its bar: CardFlies)
 	l.add_theme_constant_override("outline_size", 2 if on_find else 3)
 	var st := StyleBoxEmpty.new()

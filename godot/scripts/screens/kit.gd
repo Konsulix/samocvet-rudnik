@@ -212,31 +212,24 @@ static func bar(c: CanvasItem, at: Rect2) -> void:
 	c.draw_texture_rect_region(t, Rect2(at.position + Vector2(ep, 0), Vector2(at.size.x - ep * 2, at.size.y)), Rect2(e, 0, ts.x - e * 2, ts.y))
 	c.draw_texture_rect_region(t, Rect2(at.position + Vector2(at.size.x - ep, 0), Vector2(ep, at.size.y)), Rect2(ts.x - e, 0, e, ts.y))
 
-## a screen's name (the mine's, the museum's…) on a slate plate in its brass frame, in the titles' font (Nunito Sans Black) set in spaced capitals
+## a screen's name (the mine's, the museum's…) on a slate plate in its frame; `sub`: a line under it (where the mine is)
 static func title_plate(n: String) -> Control:
 	var p := PanelContainer.new()
 	var st := box("title", 0.0)
 	st.content_margin_left = 16
 	st.content_margin_right = 16
-	st.content_margin_top = 2
+	st.content_margin_top = 1
 	st.content_margin_bottom = 3
 	p.add_theme_stylebox_override("panel", st)
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var font := FontVariation.new()
-	font.base_font = UI.display.base_font       # (a variation of a variation loses its weight: copy it over)
-	font.variation_opentype = UI.display.variation_opentype
-	font.spacing_glyph = 1
-	var l := label(n.to_upper(), 15, font, AMBER)
+	var l := label(n, UI.FIGURE, UI.display, AMBER)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_constant_override("outline_size", 5)
-	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
-	l.add_theme_constant_override("shadow_offset_y", 2)
 	p.add_child(l)
 	return p
 
 ## a plate hung under the top bar on two brass chains from the middles of its coins' and ore capsules (the bar's
-## "hooks"), as wide as the chains are apart; it hangs still
+## "hooks"), as wide as the chains are apart; it sways a touch about the chains' tops
 static func hanging(p: Control, bar: Control) -> Control:
 	var hooks: Array = bar.get_meta("hooks", [])
 	var slot := Control.new()
@@ -248,7 +241,25 @@ static func hanging(p: Control, bar: Control) -> Control:
 	var sw := Control.new()     # the plate (a plain Control, so nothing resets it)
 	sw.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	slot.add_child(sw)
-	sw.add_child(p)
+	# (24.12, the user: its edges ran in waves. Turned by half a degree, a rim is a stair of pixels, and the stairs crawl along
+	# it with the sway; the letters jump likewise. So the plate is a picture of its own, drawn straight and twice as fine as the
+	# screen, and that picture is turned: every edge comes out smooth)
+	const PAD := 5.0
+	var vp := SubViewport.new()
+	vp.transparent_bg = true
+	vp.gui_disable_input = true
+	vp.size_2d_override_stretch = true
+	vp.render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE
+	vp.add_child(p)
+	p.position = Vector2(PAD, PAD)
+	var pic := TextureRect.new()
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	pic.add_child(vp)
+	pic.position = Vector2(-PAD, -PAD)
+	sw.add_child(pic)
+	pic.texture = vp.get_texture()
 	const INSET := 24.0         # from the plate's ends to its chains
 	const LINKS_SHOWN := 4.0    # links of chain left showing between the capsules and the plate
 	const NARROW := 0.75        # the plate is this much of the chains' span: quieter, the chains lean in a little
@@ -270,6 +281,11 @@ static func hanging(p: Control, bar: Control) -> Control:
 		slot.custom_minimum_size = m
 		sw.size = m
 		p.size = m
+		var full := (m + Vector2(PAD, PAD) * 2.0).ceil()
+		pic.size = full
+		vp.size_2d_override = Vector2i(full)
+		var px := slot.get_viewport().get_screen_transform().get_scale().x if slot.is_inside_tree() else 3.0
+		vp.size = Vector2i((full * clampf(px, 1.0, 4.0) * 2.0).ceil())
 	bar.resized.connect(func(): fit.call_deferred())
 	# the bar over the chains: they come out from behind the capsules
 	bar.z_index = 1
@@ -285,6 +301,7 @@ static func hanging(p: Control, bar: Control) -> Control:
 		pull[0].call()
 	slot.item_rect_changed.connect(func(): place.call_deferred())
 	fit.call()
+	slot.tree_entered.connect(func(): fit.call_deferred())
 	pull[0] = func():
 		# in the slot's space: the hooks stay put, the chains' ends come down to the plate
 		var xs: Array = [sw.position.x + INSET, sw.position.x + sw.size.x - INSET]
@@ -298,8 +315,16 @@ static func hanging(p: Control, bar: Control) -> Control:
 		# down to the plate's own ends (it is narrower than the hooks are apart)
 		var at: Array = [INSET * NARROW, sw.size.x - INSET * NARROW]
 		ch.pull([[Vector2(float(xs[0]), top), xf * Vector2(float(at[0]), 5)], [Vector2(float(xs[1]), top), xf * Vector2(float(at[1]), 5)]])
-	# (24.12, the user: it hangs still. It used to sway half a degree for ever: the letters and the rim crept over the
-	# pixels, and it read as trembling, not as hanging)
+	var push := [0.0]
+	var swing := func(r: float):
+		sw.rotation = r + float(push[0])
+		pull[0].call()
+	var tw := sw.create_tween().set_loops()
+	tw.tween_method(swing, -0.012, 0.012, 2.2).set_trans(Tween.TRANS_SINE)
+	tw.tween_method(swing, 0.012, -0.012, 2.2).set_trans(Tween.TRANS_SINE)
+	# a push from the side (the atlas's page turned: AtlasPages): it swings off and settles
+	slot.set_meta("push", func(k: float) -> void:
+		sw.create_tween().tween_method(func(t: float) -> void: push[0] = k * 0.035 * sin(t * 6.0) * exp(-t * 2.2), 0.0, 2.6, 2.6))
 	return slot
 
 ## tabs in the kit: a row of slate tiles in iron, the chosen one lit warm in brass (Collection, Depot)

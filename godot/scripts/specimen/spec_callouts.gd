@@ -58,7 +58,7 @@ func setup(genes: Array) -> void:
 	_font = UI.body_bold.duplicate() as FontVariation
 	_font.spacing_glyph = 1
 	for g: Dictionary in genes:
-		var l := UI.label(g.name, FONT_PX, _font, INK)
+		var l := UI.label(UI.sentence(String(g.name)), FONT_PX, _font, INK)
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		l.visible = false
 		l.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING

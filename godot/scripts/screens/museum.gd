@@ -125,7 +125,7 @@ func _head() -> void:
 	content.add_child(head)
 
 static func h3(t: String) -> Label:
-	var l := UI.label(t.to_upper(), 11, UI.body_bold, Color("#c8b090"))
+	var l := UI.label(UI.sentence(t), 11, UI.body_bold, Color("#c8b090"))
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
 

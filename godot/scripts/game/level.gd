@@ -278,7 +278,7 @@ func _banner() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 0)
 	if hard_line != "":
-		var hl := Kit.label(hard_line.to_upper(), 15, UI.display, HARD_COL)
+		var hl := Kit.label(UI.sentence(hard_line), 15, UI.display, HARD_COL)
 		hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(hl)
 	var t := Kit.label(String(th[0]), 26, UI.display, Kit.AMBER)
@@ -470,7 +470,7 @@ func _build_hud() -> void:
 	var mv := VBoxContainer.new()
 	mv.alignment = BoxContainer.ALIGNMENT_CENTER
 	mv.add_theme_constant_override("separation", -8)
-	var small := Kit.label("MOVES", 9, UI.body_bold, Kit.DIM)
+	var small := Kit.label("Moves", 9, UI.body_bold, Kit.DIM)
 	_moves_cap = small
 	small.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mv.add_child(small)
@@ -667,7 +667,7 @@ func _render_moves() -> void:
 ## the clock of a timed level on the moves token: m:ss, red and throbbing for the last ten seconds
 func _render_time() -> void:
 	var s := ceili(maxf(0.0, model.timed))
-	if _moves_cap: _moves_cap.text = "TIME"
+	if _moves_cap: _moves_cap.text = "Time"
 	moves_label.text = "%d:%02d" % [s / 60, s % 60]
 	moves_label.add_theme_font_size_override("font_size", UI.TITLE)
 	var low := s <= 10 and not model.over

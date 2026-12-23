@@ -87,7 +87,7 @@ func _ready() -> void:
 	mvv.alignment = BoxContainer.ALIGNMENT_CENTER
 	mvv.add_theme_constant_override("separation", -7)
 	mvv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ml := Kit.label("MOVES", 8, UI.body_bold, Kit.DIM)
+	var ml := Kit.label("Moves", 8, UI.body_bold, Kit.DIM)
 	moves_label = Kit.label("0", 23, UI.display, Kit.AMBER)
 	for l: Label in [ml, moves_label]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -268,7 +268,7 @@ func _draw_bubble() -> void:
 	if own.has(intent.act): nm = [nm[0], String(own[intent.act])]
 	var tx := ic.x + 24
 	bubble.draw_string(UI.display, Vector2(tx, cy - 1), String(nm[0]), HORIZONTAL_ALIGNMENT_LEFT, r.end.x - 48 - tx, UI.TEXT, INK)
-	bubble.draw_string(UI.body_bold, Vector2(tx, cy + 13), String(nm[1]), HORIZONTAL_ALIGNMENT_LEFT, r.end.x - 46 - tx, UI.TINY, SUB)
+	bubble.draw_string(UI.body_bold, Vector2(tx, cy + 13), UI.sentence(String(nm[1])), HORIZONTAL_ALIGNMENT_LEFT, r.end.x - 46 - tx, UI.TINY, SUB)
 	var cc := Vector2(r.end.x - 25, cy)
 	bubble.draw_texture_rect(Kit.tex("ring"), Rect2(cc - Vector2(18, 18), Vector2(36, 36)), false)
 	# (a boss fought again at tier III does not say when: -1, a "?")
