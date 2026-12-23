@@ -585,11 +585,11 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 			Awards.saw_astra(s, p)
 			# (22.12: the worthiest five, brightest first — they stood as she built them, our butterflies last of all)
 			var ranked := AstraSpecies.ranked(s, an, grown)
-			# (23.12: the rarest, lit, is always among the five)
+			# (23.12: the rarest, lit, always stands first)
 			var lit0 := GeneGlow.pick(s, ranked.map(func(e: Array) -> String: return e[0]))
 			if lit0.size():
-				for i in range(CHIPS_MAX, ranked.size()):
-					if ranked[i][0] == lit0.id: ranked.insert(CHIPS_MAX - 1, ranked.pop_at(i))
+				for i in range(1, ranked.size()):
+					if ranked[i][0] == lit0.id: ranked.push_front(ranked.pop_at(i))
 			for e: Array in ranked:
 				var id := String(e[0])
 				if is_skull and id == "mineral": continue   # (23.12, the owner: the title says it)
@@ -625,7 +625,9 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 				forks = (p.get_meta("grown_forks", {}) as Dictionary).get(id, [])})
 		# (23.12, the user) the rarest gene of the find in its own light
 		var lit := GeneGlow.pick(s, chips.keys())
-		if lit.size(): GeneGlow.put(chips[lit.id], int(lit.tier))
+		if lit.size():
+			flow.move_child(chips[lit.id], 0)   # (and first in the row, the user)
+			GeneGlow.put(chips[lit.id], int(lit.tier))
 		# (a test key, `chips_drop`: only the first badge stays — the card must follow its content down, Ov.card)
 		if OS.get_cmdline_user_args().has("chips_drop"):
 			for id: String in chips.keys().slice(1):

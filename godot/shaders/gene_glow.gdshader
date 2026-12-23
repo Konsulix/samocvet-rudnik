@@ -34,7 +34,7 @@ void fragment() {
 		vec2 q = p - vec2(0.0, bar_y + 26.0);
 		float a = atan(q.x, -q.y);
 		float up = max(bar_y - p.y, 0.0);
-		float reach = 19.0 * (0.85 + 0.25 * breath) * (1.0 + 0.7 * flash);
+		float reach = 10.0 * (0.85 + 0.25 * breath) * (1.0 + 0.45 * flash);
 		float across = 1.0 - smoothstep(0.35, 1.12, abs(p.x) / (half_word.x + up * 0.55));
 		float rays = 0.30 + 0.9 * comb(a * 1.9 + sin(t * 0.22) * 0.35, t);
 		light = rays * exp(-up / reach) * across * (1.0 - smoothstep(-1.0, 1.5, p.y - bar_y)) * 0.56;
