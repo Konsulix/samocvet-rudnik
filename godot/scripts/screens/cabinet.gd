@@ -239,11 +239,11 @@ func _awards() -> void:
 		for x in lit: if x: n += 1
 		v.add_child(Ov.text("%s · %d/3 seals" % [Data.AREAS[a].n, n], 14))
 	v.add_child(Ov.text("Every species of a mine, its boss beaten, a legendary find.", 12, Kit.DIM))
-	v.add_child(Ov.btn("Close", "glass", func(): Ov.close()))
+	Ov.cross()
 
 func _artifacts() -> void:
 	Sfx.play("open")
 	var v := Ov.card(330)
 	v.add_child(UI.title("Artifacts", 22))
 	v.add_child(Ov.text("Three stands for the finds you take below. A stone's genes will work on the board: golden veins, gas bubbles, a rainbow film. Coming soon.", 13))
-	v.add_child(Ov.btn("Close", "glass", func(): Ov.close()))
+	Ov.cross()

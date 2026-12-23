@@ -22,6 +22,16 @@ func _ready() -> void:
 func is_open() -> bool:
 	return _card != null
 
+## the thin cross on the open card's top right corner: how every window is left (24.12, the user: no big Back or Close button)
+func cross() -> void:
+	var x := Reveal.thin_close()
+	x.pressed.connect(func(): close())
+	var h := holder()
+	h.add_child(x)
+	var place := func(): x.position = Vector2(h.size.x - 48, 14)
+	h.resized.connect(place)
+	place.call()
+
 ## the open card's holder (the card sits at its origin): Kit.lantern(Ov.holder()) hangs a lantern on its corner
 func holder() -> Control:
 	return _card.get_parent() as Control if _card else null

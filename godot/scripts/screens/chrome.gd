@@ -308,7 +308,7 @@ static func settings() -> void:
 	# for testing: the diagnostics log (errors, slow frames, FPS; Copy) and the tester's panel (any depth, the boss…)
 	v.add_child(Ov.btn("Logs", "glass", func(): Diag.show_card()))
 	v.add_child(Ov.btn("Admin", "glass", func(): Admin.open()))
-	v.add_child(Ov.btn("Close", "glass", func(): Ov.close()))
+	Ov.cross()
 
 ## the story so far: every scene already seen, to see again
 static func story_card() -> void:
@@ -323,7 +323,7 @@ static func story_card() -> void:
 			StoryScene.play(Ov.holder(), id)
 			Ov.close()))
 	if not any: v.add_child(Kit.label("Nothing yet.", 15, UI.body, Kit.DIM))
-	v.add_child(Ov.btn("Close", "glass", func(): Ov.close()))
+	Ov.cross()
 
 ## one resource plate: a dark rounded bar with its round badge sitting over the left end
 static func plate(kind: String, text: String) -> Control:

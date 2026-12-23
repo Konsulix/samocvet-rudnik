@@ -974,7 +974,7 @@ func _show_jewel(j: Dictionary, fresh := false) -> void:
 		Ov.close()
 		render())
 	v.add_child(sell)
-	v.add_child(Ov.btn("Close", "glass", func(): Ov.close()))
+	Ov.cross()
 
 ## a dark gallery: warm wood fading to black, wall panels, two spotlights from above
 class MuseumBg extends Control:

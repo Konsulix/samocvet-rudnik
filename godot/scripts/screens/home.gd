@@ -656,27 +656,9 @@ func _level_panel(dl: int, sel: Array) -> void:
 	_keep_clear()
 	v.add_child(UI.title("Level %d" % n, 26))
 	v.add_child(Kit.rule(220))
-	if def.get("rich", false):
-		# the rich vein: said before the start, and plain to see on the board
-		var rc := HBoxContainer.new()
-		rc.alignment = BoxContainer.ALIGNMENT_CENTER
-		rc.add_theme_constant_override("separation", 8)
-		var rt := VBoxContainer.new()
-		rt.add_theme_constant_override("separation", -2)
-		var rn := Kit.label("Rich vein", 20, UI.display, Kit.AMBER)
-		rn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		rt.add_child(rn)
-		var rd := Kit.label("Twice the ore stones this time", 12, UI.body, Kit.CREAM)
-		rd.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		rt.add_child(rd)
-		for i in 3:
-			if i == 1:
-				rc.add_child(rt)
-				continue
-			var ri := Kit.res_icon("ore", 30)
-			ri.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			rc.add_child(ri)
-		v.add_child(rc)
+	# (24.12, the user: the middle was four things in four manners. Now: the depth, chosen first, for all under it follows from
+	# it; what is asked; what it gives — one row, on the tiles' own columns)
+	v.add_child(_depth_row(dl, sel))
 	if def.get("intro", false):
 		var nk := LevelGen.new_kind(dl, ai())
 		var nk_n: String = {sand = "sandstone", granite = "granite", mud = "mud", gas = "firedamp gas", lock = "timbered stones",
@@ -706,48 +688,41 @@ func _level_panel(dl: int, sel: Array) -> void:
 			colour = 2 if sand and granite else 1 if granite else 0
 		goals.add_child(_goal_chip(k, colour, str(int(g.left))))
 	v.add_child(goals)
-	# depth: deeper is harder and pays more
-	var open: int = Save.d.depth[ai()]
-	var drow := HBoxContainer.new()
-	drow.add_theme_constant_override("separation", 10)
-	drow.alignment = BoxContainer.ALIGNMENT_CENTER
-	var minus := Kit.icon_button("minus", 46, "sq_dark")
-	# (nowhere to go that way: no button at all, its place kept — 23.12, the user)
-	minus.modulate.a = 0.0 if dl <= 0 else 1.0
-	minus.disabled = dl <= 0
-	minus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	minus.pressed.connect(func():
-		Save.d.depth_sel[ai()] = dl - 1
-		Save.persist()
-		_level_panel(dl - 1, sel))
-	drow.add_child(minus)
-	var mid := VBoxContainer.new()
-	mid.custom_minimum_size = Vector2(190, 0)
-	mid.add_theme_constant_override("separation", 0)
-	var dt := UI.label("Depth %d m" % Data.depth_m(ai(), dl), 16, UI.display, UI.GOLD)
-	dt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	mid.add_child(dt)
-	var mods := "Coins ×%s, stones worth more" % ("%.1f" % Data.depth_pay(dl)) if dl else "Ordinary rewards"
-	var ds := Ov.text(mods, 12)
-	mid.add_child(ds)
-	drow.add_child(mid)
-	var plus := Kit.icon_button("plus", 46, "sq_dark")
-	plus.modulate.a = 0.0 if dl >= open else 1.0
-	plus.disabled = dl >= open
-	plus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	plus.pressed.connect(func():
-		Save.d.depth_sel[ai()] = dl + 1
-		Save.persist()
-		_level_panel(dl + 1, sel))
-	drow.add_child(plus)
-	v.add_child(drow)
-	v.add_child(_veins_plaque(dl))
+	v.add_child(_gives_row(dl, def.get("rich", false)))
 	v.add_child(_pre_row(sel, free, func(): _level_panel(dl, sel)))
 	v.add_child(Ov.btn("Play", "green", func():
 		var sps := _pre_take(sel, free)
 		Ov.close()
 		play.emit(n, sps, dl)))
-	v.add_child(Ov.btn("Back", "glass", func(): Ov.close()))
+	Ov.cross()
+
+## the depth with − and + either side, on the edges of the tiles below; the way that is shut stays, faded
+func _depth_row(dl: int, sel: Array) -> Control:
+	var open: int = Save.d.depth[ai()]
+	var row := HBoxContainer.new()
+	var go := func(name: String, to: int) -> Button:
+		var b := Kit.icon_button(name, 46, "sq_dark")
+		b.disabled = to < 0 or to > open
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		# (one depth only, at the very start: nothing to choose yet)
+		b.modulate.a = 0.0 if open == 0 else 1.0
+		b.pressed.connect(func():
+			Save.d.depth_sel[ai()] = to
+			Save.persist()
+			_level_panel(to, sel))
+		return b
+	row.add_child(go.call("minus", dl - 1))
+	var mid := VBoxContainer.new()
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mid.add_theme_constant_override("separation", -4)
+	for t: Array in [["Depth", UI.NOTE, UI.body_bold, Kit.DIM], ["%d m" % Data.depth_m(ai(), dl), UI.TITLE, UI.display, Kit.AMBER]]:
+		var l := Kit.label(t[0], t[1], t[2], t[3])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		mid.add_child(l)
+	row.add_child(mid)
+	row.add_child(go.call("plus", dl + 1))
+	return row
 
 ## the specials to start with (Data.PRE): the streak's free ones lit, bought or kept ones toggled; `again` redraws the window
 func _pre_row(sel: Array, free: Array, again: Callable) -> HBoxContainer:
@@ -838,49 +813,50 @@ static func chest_text(c: Dictionary) -> String:
 	if c.get("bore_h", 0): return "rock drill"
 	return "a charge before the level"
 
-## what is left in the chosen depth's veins: a small inset tablet, iron and the mine's own ore side by side,
-## each an icon, the number left and "of N left"; nearly worked out — in rust, worked out — dim
-func _veins_plaque(dl: int) -> Control:
-	var cc := CenterContainer.new()
-	var box := PanelContainer.new()
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.03, 0.03, 0.035, 0.45)
-	st.border_color = Color(Kit.AMBER, 0.35)
-	st.set_border_width_all(1)
-	st.set_corner_radius_all(8)
-	st.content_margin_left = 14; st.content_margin_right = 14
-	st.content_margin_top = 4; st.content_margin_bottom = 6
-	box.add_theme_stylebox_override("panel", st)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 2)
-	var head := Kit.label("Veins", 10, UI.body_bold, Color(Kit.AMBER, 0.8))
-	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	col.add_child(head)
+## what the chosen depth gives, a cell over each of the three tiles: its iron and the mine's own ore still in the veins, and how
+## many times the coins. An ore nearly worked out in rust, worked out dim; a rich vein lit
+func _gives_row(dl: int, rich: bool) -> Control:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 22)
-	for i in 2:
-		var left := Level.vein_after(dl, i, 0)
-		var stock := maxi(Level.vein_stock(dl, i), left)
-		var fl := BoardModel.vein_floor(stock)
-		var out := left <= fl
-		var low := not out and float(left - fl) <= 0.25 * float(stock - fl)
+	row.add_theme_constant_override("separation", 8)
+	for i in 3:
+		var fig := "×" + ("%.1f" % Data.depth_pay(dl)).trim_suffix(".0")
+		var note := "coins"
+		var fc := Kit.CREAM
+		var nc := Kit.DIM
+		var ic := Kit.res_icon("coin" if i == 2 else "iron" if i == 0 else "ore", 30)
+		if i < 2:
+			var left := Level.vein_after(dl, i, 0)
+			var stock := maxi(Level.vein_stock(dl, i), left)
+			var fl := BoardModel.vein_floor(stock)
+			var out := left <= fl
+			var low := not out and float(left - fl) <= 0.25 * float(stock - fl)
+			fig = "–" if out else str(left)
+			note = "Worked out" if out else "Almost out" if low else "of %d left" % stock
+			if out:
+				ic.modulate = Color(1, 1, 1, 0.4)
+				fc = Kit.DIM
+			elif low:
+				fc = Color("#e8904c")
+				nc = fc
+			if rich and i == 1:
+				note = "Rich vein ×2"
+				fc = Kit.AMBER
+				nc = Kit.AMBER
 		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 6)
-		var ic := Kit.res_icon("iron" if i == 0 else "ore", 30)
-		if out: ic.modulate = Color(1, 1, 1, 0.4)
+		h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.custom_minimum_size = Vector2(1, 0)
+		h.size_flags_stretch_ratio = 1.0
+		h.alignment = BoxContainer.ALIGNMENT_CENTER
+		h.add_theme_constant_override("separation", 5)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(ic)
 		var nv := VBoxContainer.new()
 		nv.add_theme_constant_override("separation", -4)
-		var fc := Color(0.7, 0.66, 0.6) if out else Color("#e8904c") if low else Kit.CREAM
-		nv.add_child(Kit.label("–" if out else str(left), 18, UI.display, fc))
-		var sub := "Worked out" if out else "Almost out" if low else "of %d left" % stock
-		nv.add_child(Kit.label(sub, 10, UI.body_bold, Color("#e8904c", 0.9) if low else Color(UI.MUTED, 0.85)))
+		nv.add_child(Kit.label(fig, UI.FIGURE, UI.display, fc))
+		nv.add_child(Kit.label(note, UI.TINY, UI.body_bold, nc))
 		h.add_child(nv)
 		row.add_child(h)
-	col.add_child(row)
-	box.add_child(col)
-	cc.add_child(box)
-	return cc
+	return row
 
 ## the checklist for the next depth: this depth's job, the drill's iron and coins, each ticked off; Dig down
 ## once all three are met. At the last depth: its job, then the next mine.
@@ -951,13 +927,7 @@ func _open_next() -> void:
 	elif st.job_done and Data.has_next(a):
 		v.add_child(_next_mine_btn(a))
 	# (18.11: no All jobs, no Close, no line on where iron comes from — the cross on the corner closes it, as the profile's)
-	var x := Reveal.thin_close()
-	x.pressed.connect(func(): Ov.close())
-	var holder := Ov.holder()
-	holder.add_child(x)
-	var place := func(): x.position = Vector2(holder.size.x - 48, 14)
-	holder.resized.connect(place)
-	place.call()
+	Ov.cross()
 
 ## the mine has a boss and it is not beaten yet
 func _boss_waits() -> bool:
@@ -1013,7 +983,7 @@ func _boss_panel(sel: Array) -> void:
 		var sps := _pre_take(sel, free)
 		Ov.close()
 		play.emit(Save.d.level, sps, Data.depths(ai()).size())))
-	v.add_child(Ov.btn("Back", "glass", func(): Ov.close()))
+	Ov.cross()
 
 ## the first time the window can build: a note on its Build button, once the window has come up
 ## (22.11: a quick tap could close the window before the note came, or under it — the note hung on the bare mine,
