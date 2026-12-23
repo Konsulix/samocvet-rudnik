@@ -338,6 +338,7 @@ func _tasks_button() -> Button:
 	var st := next_step()
 	var all_done: bool = st.last and st.job_done
 	var boss := _boss_waits()
+	if all_done: return _done_button(a, boss)
 	# the green button's slate twin (the same brass rim and end rivets). (22.11) The building icon beside the heading, not
 	# down the left: the ticks get the whole width — with the icon on the left a big drill price ("24.6k") ran off the plate
 	var b := Kit.button("", "btn_dark", 14, 0.0)
@@ -349,7 +350,7 @@ func _tasks_button() -> Button:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_theme_constant_override("separation", 3)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var head := ("Below %d m" % Data.depth_m(a, int(st.k)) if boss else "Mine fitted out") if all_done else "Last depth" if st.last else "Next: %d m" % Data.depth_m(a, int(st.k) + 1)
+	var head := "Last depth" if st.last else "Next: %d m" % Data.depth_m(a, int(st.k) + 1)
 	var hr := HBoxContainer.new()
 	hr.alignment = BoxContainer.ALIGNMENT_CENTER
 	hr.add_theme_constant_override("separation", 5)
@@ -364,15 +365,46 @@ func _tasks_button() -> Button:
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_theme_constant_override("separation", 9)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if all_done:
-		h.add_child(UI.label(("%s ›" % Data.AREAS[a].boss.n) if boss else "Next mine ›" if Data.has_next(a) else "The tale ›" if a == Data.CHAIN - 1 else "✓", 14, UI.body_bold, Color("#ff8a70") if boss else UI.GOLD))
-	else:
-		h.add_child(_tick("ore", "✓" if st.job_done else "%d/%d" % [mini(Save.d.ore, int(st.job[2])), int(st.job[2])], st.job_done))
-		if not st.last:
-			var fe_ok: bool = Save.d.fe >= int(st.fe)
-			h.add_child(_tick("iron", "✓" if fe_ok else "%d/%d" % [mini(Save.d.fe, int(st.fe)), int(st.fe)], fe_ok))
-			h.add_child(_tick("coin", "✓" if Save.d.coins >= int(st.coins) else UI.fmt(int(st.coins)), Save.d.coins >= int(st.coins)))
+	h.add_child(_tick("ore", "✓" if st.job_done else "%d/%d" % [mini(Save.d.ore, int(st.job[2])), int(st.job[2])], st.job_done))
+	if not st.last:
+		var fe_ok: bool = Save.d.fe >= int(st.fe)
+		h.add_child(_tick("iron", "✓" if fe_ok else "%d/%d" % [mini(Save.d.fe, int(st.fe)), int(st.fe)], fe_ok))
+		h.add_child(_tick("coin", "✓" if Save.d.coins >= int(st.coins) else UI.fmt(int(st.coins)), Save.d.coins >= int(st.coins)))
 	v.add_child(h)
+	b.add_child(v)
+	b.pressed.connect(_open_next)
+	return b
+
+## everything built: where to go from here, in the Level button's own shape — a mark on the left, the name big, a line under it
+## (24.12, the user: it kept the building's icon and a small pink name). The boss: his sign, on the ruby of the Fight button
+func _done_button(a: int, boss: bool) -> Button:
+	var B: Dictionary = Data.AREAS[a].get("boss", {})
+	var b := Kit.button("", "btn_ruby" if boss else "btn_dark", 20, 0.0)
+	b.custom_minimum_size = Vector2(0, 70)
+	var pic := Kit.icon("map" if Data.has_next(a) else "collection", 34)
+	var big := "Next mine" if Data.has_next(a) else "The tale" if a == Data.CHAIN - 1 else "All built"
+	var small: String = String(Data.AREAS[a + 1].n) if Data.has_next(a) else "Mine fitted out"
+	if boss:
+		pic.texture = load("res://assets/atlas/emblem_%s.png" % B.id)
+		pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		big = String(B.n)
+		small = "Boss · %d m" % int(B.m)
+	var d := 46.0 if boss else 34.0
+	pic.size = Vector2(d, d)
+	pic.position = Vector2(34.0 - d / 2, 35.0 - d / 2)
+	b.add_child(pic)
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 58
+	v.offset_right = -14
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", -3)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for t: Array in [[big, UI.FIGURE, UI.display, Kit.ON_GREEN if boss else Kit.CREAM], [small, UI.NOTE, UI.body_bold, Color("#f0c8c4") if boss else Kit.DIM]]:
+		var l := Kit.label(t[0], t[1], t[2], t[3])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
+		_fit_text(l, t[1], v)
 	b.add_child(v)
 	b.pressed.connect(_open_next)
 	return b
@@ -687,6 +719,7 @@ func _level_panel(dl: int, sel: Array) -> void:
 			colour = 2 if sand and granite else 1 if granite else 0
 		goals.add_child(_goal_chip(k, colour, str(int(g.left))))
 	v.add_child(goals)
+	v.add_child(Kit.rule(220))
 	v.add_child(_depth_row(dl, sel))
 	v.add_child(_pre_row(sel, free, func(): _level_panel(dl, sel)))
 	var pb := Ov.btn("", "green", func():
@@ -812,43 +845,66 @@ static func chest_text(c: Dictionary) -> String:
 	if c.get("bore_h", 0): return "rock drill"
 	return "a charge before the level"
 
-## the Play button's face: the word, and under it what the chosen depth holds: its iron and the mine's own ore still in the veins
-## ("left": bare figures by a button read as its price), how many times the coins; a rich vein in gold
+## the Play button's face: the mark of the mine screen's Level button, a groove, and what the chosen depth holds — its iron and
+## the mine's own ore still in the veins ("left": bare figures by a button read as its price), how many times the coins; a
+## rich vein in gold
 func _play_face(b: Button, dl: int, rich: bool) -> void:
-	b.custom_minimum_size.y = 74
-	var v := VBoxContainer.new()
-	v.set_anchors_preset(Control.PRESET_FULL_RECT)
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 0)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var pl := Kit.label("Play", UI.TITLE, UI.display, Kit.ON_GREEN)
-	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(pl)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 4)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	const SOFT := Color("#d8f0c8")
-	var say := func(t: String, col: Color) -> void: row.add_child(Kit.label(t, UI.NOTE, UI.body_bold, col))
-	var gap := func() -> void:
-		var g := Control.new()
-		g.custom_minimum_size = Vector2(8, 0)
-		row.add_child(g)
-	for i in 2:
-		var left := Level.vein_after(dl, i, 0)
-		var out := left <= BoardModel.vein_floor(maxi(Level.vein_stock(dl, i), left))
-		var ic := Kit.res_icon("iron" if i == 0 else "ore", 20)
-		if out: ic.modulate.a = 0.5
-		row.add_child(ic)
-		say.call("–" if out else str(left), Color(SOFT, 0.6) if out else Kit.AMBER if rich and i == 1 else SOFT)
-		if i == 0: gap.call()
-	if rich: say.call("Rich vein ×2", Kit.AMBER)
-	else: say.call("left", SOFT)
-	gap.call()
-	row.add_child(Kit.res_icon("coin", 20))
-	say.call("×" + ("%.1f" % Data.depth_pay(dl)).trim_suffix(".0"), SOFT)
-	v.add_child(row)
-	b.add_child(v)
+	var h := HBoxContainer.new()
+	h.set_anchors_preset(Control.PRESET_FULL_RECT)
+	h.offset_left = 17
+	h.offset_right = -8
+	h.add_theme_constant_override("separation", 0)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mark := Kit.icon("play", 34)
+	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(mark)
+	# the groove cut in the stone: its dark side and its lit one
+	var cut := Control.new()
+	cut.custom_minimum_size = Vector2(22, 0)
+	cut.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cut.draw.connect(func():
+		var x := roundf(cut.size.x * 0.6)
+		cut.draw_rect(Rect2(x - 1, 13, 1.2, cut.size.y - 26), Color(0, 0.05, 0.03, 0.55))
+		cut.draw_rect(Rect2(x + 0.2, 13, 1, cut.size.y - 26), Color(0.75, 1.0, 0.85, 0.22)))
+	h.add_child(cut)
+	for i in 3:
+		var fig := "×" + ("%.1f" % Data.depth_pay(dl)).trim_suffix(".0")
+		var note := "coins"
+		var col := Kit.ON_GREEN
+		var nc := SOFT
+		var ic := Kit.res_icon("coin" if i == 2 else "iron" if i == 0 else "ore", 24)
+		if i < 2:
+			var left := Level.vein_after(dl, i, 0)
+			fig = str(left)
+			note = "left"
+			if left <= BoardModel.vein_floor(maxi(Level.vein_stock(dl, i), left)):
+				fig = "–"
+				note = "none"
+				ic.modulate.a = 0.5
+				col = Color(SOFT, 0.6)
+				nc = col
+			elif rich and i == 1:
+				note = "rich ×2"
+				col = Kit.AMBER
+				nc = Kit.AMBER
+		var cell := HBoxContainer.new()
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.custom_minimum_size = Vector2(1, 0)
+		cell.alignment = BoxContainer.ALIGNMENT_CENTER
+		cell.add_theme_constant_override("separation", 4)
+		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		cell.add_child(ic)
+		var nv := VBoxContainer.new()
+		nv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		nv.add_theme_constant_override("separation", -5)
+		nv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		nv.add_child(Kit.label(fig, UI.FIGURE, UI.display, col))
+		nv.add_child(Kit.label(note, UI.TINY, UI.body_bold, nc))
+		cell.add_child(nv)
+		h.add_child(cell)
+	b.add_child(h)
 
 ## the checklist for the next depth: this depth's job, the drill's iron and coins, each ticked off; Dig down
 ## once all three are met. At the last depth: its job, then the next mine.
