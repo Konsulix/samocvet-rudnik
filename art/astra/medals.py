@@ -83,6 +83,7 @@ BOSSES = {
     "poloz": ((1.17, 0), (1.065, 13)),
     "mistress": ((1.15, 0), (1.035, 14)),
     "kraken": ((1.135, 0), (1.0, 18)),
+    "brontes": ((1.15, 0), (1.055, 13)),
 }
 
 
@@ -135,6 +136,12 @@ def relief(name, board, x, y, stone):
         water = (1 - smooth((value - 42)/48)) * (1 - metal)
         art = mix(art, stone, .88 * spray)
         art += (water * bell(v, -25, 92))[..., None] * [-5, 5, 11]
+    elif name == "brontes":
+        # Violet enamel and a warm reflection of the forge in the eye.
+        bolt = smooth((b - g - 3)/16) * smooth((b - .52*r)/15)
+        art = mix(art, rgb * [1.32, 1.24, 1.5] + [15, 7, 28], bolt)
+        iris = smooth((17.5 - np.hypot(u + 2.5, v + 56.5))/3)
+        art = mix(art, rgb * [1.37, 1.09, .86], iris * .83)
     # Stop inside the old ring. Fade out the old contact shadow, masking the
     # four stud heads independently so a relief can reach into the diagonals.
     radius = np.hypot(u, v)
