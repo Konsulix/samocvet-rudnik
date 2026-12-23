@@ -361,7 +361,7 @@ static func _rename() -> void:
 	f.add_theme_color_override("font_color", Kit.CREAM)
 	f.add_theme_color_override("font_placeholder_color", Kit.DIM)
 	f.add_theme_color_override("caret_color", Kit.AMBER)
-	for st in ["normal", "focus", "read_only"]: f.add_theme_stylebox_override(st, Kit.box("btn_dark", 8.0))
+	for st in ["normal", "focus", "read_only"]: f.add_theme_stylebox_override(st, Kit.box("title", 8.0))
 	v.add_child(f)
 	var save := func():
 		Profile._prof()["name"] = f.text.strip_edges().substr(0, Profile.NAME_MAX)
@@ -385,7 +385,7 @@ static func _tabs() -> Control:
 	h.add_theme_constant_override("separation", 6)
 	for t: Array in [["faces", "Portrait"], ["frames", "Frame"], ["titles", "Title"]]:
 		var id := String(t[0])
-		var b := Kit.button(String(t[1]), "btn_green" if tab == id else "btn_dark", 15, 4.0)
+		var b := Kit.button(String(t[1]), "tab_on" if tab == id else "tab", 15, 4.0)
 		b.custom_minimum_size = Vector2(100, 38)
 		var dot := false
 		for k: String in _new:

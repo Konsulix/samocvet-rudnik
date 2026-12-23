@@ -315,6 +315,44 @@ def glyphs():
         Image.fromarray(np.clip(rgba + .5, 0, 255).astype("uint8")).save(DEST / "icons" / (name + ".png"), optimize=True)
 
 
+def chain():
+    # Two links of the chains, face-on and edge-on: round wire in the interface's gold, 8 x 10 pt cells, 6 px a point.
+    q = 6
+    yy, xx = np.indices((10 * q, 8 * q), dtype=float)
+    x, y = (xx + .5) / q - 4, (yy + .5) / q - 5
+    cells = []
+    for half, r in [(1.75, .72), (0, .8)]:   # the wire's middle line: a stadium half a wide; its radius
+        run = 2.55 - half
+        v = y - np.clip(y, -run, run)
+        along = np.hypot(x, v)
+        off = along - half
+        sx, sy = x / np.maximum(along, 1e-3) * off / r, v / np.maximum(along, 1e-3) * off / r
+        key = -.55 * sx - .83 * sy
+        top = np.sqrt(np.clip(1 - (off / r) ** 2, 0, 1))
+        rgb = ramp(np.clip(.2 + .36 * top + .42 * np.clip(key, -.5, 1) + .2 * bell(key, .55, .2), 0, 1.17), "calm")
+        body = np.clip((r - abs(off)) * q + .5, 0, 1)
+        halo = .8 * np.clip((r + .55 - abs(off)) * q * .6 + .5, 0, 1)
+        cells.append(np.dstack((mix([12, 9, 7], rgb, body), 255 * np.maximum(body, halo))))
+    Image.fromarray(np.clip(np.hstack(cells) + .5, 0, 255).astype("uint8")).save(DEST / "chain.png", optimize=True)
+
+
+def lantern():
+    # The drawn lantern (art/ui_kit/lantern_drawn.png) with its orange brass turned into the interface's gold; the
+    # glass, the flame and the light they throw stay as drawn, the rope goes to plain hemp.
+    src = Path(__file__).resolve().parents[1] / "ui_kit" / "lantern_drawn.png"
+    im = np.array(Image.open(src).convert("RGBA"), float)
+    rgb = im[..., :3]
+    light = np.max(rgb, axis=2) / 255 * .55 + rgb @ [.3, .59, .11] / 255 * .45
+    brass = ramp(np.clip(light, 0, 1.17), "calm") * [1.03, .96, .83]
+    y, x = np.indices(light.shape)
+    glass = np.clip((1 - np.hypot((x - 135) / 52, (y - 184) / 56)) * 6, 0, 1)
+    rope = np.clip((76 - x) / 6, 0, 1)
+    hemp = np.stack([np.interp(light, [0, .3, .6, 1], c) for c in ([12, 74, 142, 205], [9, 58, 116, 178], [8, 42, 86, 138])], -1)
+    out = mix(mix(brass, hemp, rope), rgb, glass)
+    im[..., :3] = out
+    Image.fromarray(np.clip(im + .5, 0, 255).astype("uint8")).save(DEST / "icons" / "lantern.png", optimize=True)
+
+
 if __name__ == "__main__":
     KIT = DEST.parent
     for NOW in ["bronze", "silver", "gold", "rose", "oxide"]:
@@ -345,3 +383,5 @@ if __name__ == "__main__":
     NOW = "calm_dim"
     fitting("tab", 287, 277, 3.4, 10, 3.0, "slate")
     glyphs()
+    chain()
+    lantern()

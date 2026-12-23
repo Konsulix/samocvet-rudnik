@@ -69,25 +69,14 @@ func _draw() -> void:
 	var glass := rot * (top + Vector2(w * 0.6, height * 0.56))
 	# the pool of light on the slate, then the hook, the chain and the lantern swinging from the hook
 	draw_texture_rect(_glow, Rect2(glass - Vector2(150, 150), Vector2(300, 300)), false, Color(1.0, 0.7, 0.32, 0.2 * f))
-	var brass := Color("#c99a4a")
+	var brass := Color("#c8a878")
 	var dark := Color("#2a1a08")
 	draw_arc(Vector2(0, -1), 3.2, PI * 0.05, PI * 0.95, 10, dark, 2.6, true)
 	draw_arc(Vector2(0, -1), 3.2, PI * 0.05, PI * 0.95, 10, brass, 1.4, true)
+	Kit.chain(self, Vector2.ZERO, rot * Vector2(0, chain), LINK)
 	draw_set_transform_matrix(rot)
-	for i in links:
-		var c := Vector2(0, i * LINK + LINK * 0.5)
-		var r := Vector2(1.6, LINK * 0.62) if i % 2 == 0 else Vector2(0.7, LINK * 0.62)
-		_ellipse(c, r + Vector2(0.8, 0.8), dark, 1.6)
-		_ellipse(c, r, brass, 1.0)
 	draw_texture_rect(_glow, Rect2(top + Vector2(w * 0.6, height * 0.56) - Vector2(height, height) * 0.7, Vector2(height, height) * 1.4), false, Color(1.0, 0.78, 0.4, 0.55 * f))
 	draw_texture_rect(_tex, Rect2(top, Vector2(w, height)), false, Color(0.82 + 0.18 * f, 0.8 + 0.16 * f, 0.76 + 0.1 * f))
 	# the flame itself brightening and dimming behind the glass
 	draw_texture_rect(_glow, Rect2(top + Vector2(w * 0.6, height * 0.56) - Vector2(9, 12), Vector2(18, 24)), false, Color(1.0, 0.86, 0.5, 0.75 * f))
 	draw_set_transform_matrix(Transform2D.IDENTITY)
-
-func _ellipse(c: Vector2, r: Vector2, col: Color, wd: float) -> void:
-	var pts := PackedVector2Array()
-	for k in 13:
-		var t := TAU * k / 12.0
-		pts.append(c + Vector2(cos(t) * r.x, sin(t) * r.y))
-	draw_polyline(pts, col, wd, true)

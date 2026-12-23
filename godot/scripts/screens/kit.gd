@@ -210,23 +210,18 @@ static func bar(c: CanvasItem, at: Rect2) -> void:
 	c.draw_texture_rect_region(t, Rect2(at.position + Vector2(ep, 0), Vector2(at.size.x - ep * 2, at.size.y)), Rect2(e, 0, ts.x - e * 2, ts.y))
 	c.draw_texture_rect_region(t, Rect2(at.position + Vector2(at.size.x - ep, 0), Vector2(ep, at.size.y)), Rect2(ts.x - e, 0, e, ts.y))
 
-## a brass chain from a to b (the name plate's chains): links in turn face-on and edge-on
+## a chain from a to b in the frames' gold (the name plate's, the lantern's): links in turn face-on and edge-on
 static func chain(ci: CanvasItem, a: Vector2, b: Vector2, link := 5.0) -> void:
-	var brass := Color("#b6945f")
-	var dark := Color("#2a1a08")
+	var t := tex("chain")
 	var d := b - a
 	var n := maxi(1, int(d.length() / link))
-	var ang := d.angle() - PI / 2
-	for i in n:
-		var c := a + d * (i + 0.5) / n
-		var r := Vector2(1.7, link * 0.62) if i % 2 == 0 else Vector2(0.7, link * 0.62)
-		for pass_i in 2:
-			var rr := r + Vector2(0.8, 0.8) if pass_i == 0 else r
-			var pts := PackedVector2Array()
-			for k in 13:
-				var t := TAU * k / 12.0
-				pts.append(c + Vector2(cos(t) * rr.x, sin(t) * rr.y).rotated(ang))
-			ci.draw_polyline(pts, dark if pass_i == 0 else brass, 1.6 if pass_i == 0 else 1.0, true)
+	ci.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	# (edge-on links first: the face-on ones hold them)
+	for face: int in [1, 0]:
+		for i in range(face, n, 2):
+			ci.draw_set_transform(a + d * (i + 0.5) / n, d.angle() - PI / 2)
+			ci.draw_texture_rect_region(t, Rect2(-4, -5, 8, 10), Rect2(48 * face, 0, 48, 60))
+	ci.draw_set_transform(Vector2.ZERO)
 
 ## a screen's name (the mine's, the museum's…) on a slate plate in its brass frame, in the titles' font (Nunito Sans Black) set in spaced capitals
 static func title_plate(n: String) -> Control:

@@ -270,7 +270,7 @@ static func _picture_box(a: int, h: float, dark: float) -> PanelContainer:
 	var inner := PanelContainer.new()
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color("#15110d")
-	st.set_corner_radius_all(13)
+	st.set_corner_radius_all(22)
 	st.anti_aliasing = true
 	inner.add_theme_stylebox_override("panel", st)
 	inner.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
@@ -300,13 +300,10 @@ static func _picture_box(a: int, h: float, dark: float) -> PanelContainer:
 		if dark > 0.0:
 			pic.draw_rect(Rect2(Vector2.ZERO, s), Color(0.02, 0.015, 0.01, dark)))
 	inner.add_child(pic)
-	# the rim: the kit's window frame (calm brass, riveted corner brackets), drawn smaller than on a window
+	# the rim: the windows' own frame, hollow over the picture (23.12)
 	var rim := Panel.new()
-	var rs := KitBox.new()
-	rs.tex = load("res://assets/atlas/banner_frame.png")   # the window frame without its inner slate shade (looked like fog on a picture)
-	rs.margin = Vector4(86, 86, 86, 86)
-	rs.s = 4.4
-	rs.tile = false
+	var rs := Kit.box("window", 0.0)
+	rs.fill = null
 	rs.modulate = Color.WHITE if a >= 0 else Color(0.6, 0.58, 0.55)
 	rim.add_theme_stylebox_override("panel", rs)
 	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
