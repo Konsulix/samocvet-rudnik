@@ -82,6 +82,7 @@ ROOT = Path(__file__).resolve().parents[2]
 BOSSES = {
     "poloz": ((1.17, 0), (1.065, 13)),
     "mistress": ((1.15, 0), (1.035, 14)),
+    "kraken": ((1.135, 0), (1.0, 18)),
 }
 
 
@@ -101,8 +102,10 @@ def relief(name, board, x, y, stone):
     scale, dy = BOSSES[name][board]
     k = 1 / scale
     affine = (k, 0, 152 - 152*k, 0, k, 152 - (152 + dy)*k)
-    src = original("emblem_" + name).transform((304, 304), Image.Transform.AFFINE,
-                                                affine, Image.Resampling.BICUBIC)
+    # Only the atlas die has the entire tentacle below the trident.
+    prefix = "board/" if name == "kraken" else ""
+    src = original(prefix + "emblem_" + name).transform(
+        (304, 304), Image.Transform.AFFINE, affine, Image.Resampling.BICUBIC)
     rgb = np.asarray(src, float)
     r, g, b = rgb.transpose(2, 0, 1)
     u, v = x * kit.P * k, (y * kit.P - dy) * k
@@ -125,11 +128,21 @@ def relief(name, board, x, y, stone):
         # Malachite, emerald inlays and the lizard's eye.
         green = smooth((g-r+1)/10) * smooth((g-b+2)/14)
         art = mix(art, rgb * [.92, 1.18, 1.26] + [1, 4, 6], green)
+    elif name == "kraken":
+        # Cool reflections on the slate behind the three points. Soften the
+        # distant spray at the left, especially at the size of an atlas tab.
+        spray = smooth((-u - 56)/17) * smooth((-v - 23)/21)
+        water = (1 - smooth((value - 42)/48)) * (1 - metal)
+        art = mix(art, stone, .88 * spray)
+        art += (water * bell(v, -25, 92))[..., None] * [-5, 5, 11]
     # Stop inside the old ring. Fade out the old contact shadow, masking the
     # four stud heads independently so a relief can reach into the diagonals.
     radius = np.hypot(u, v)
-    stud = np.hypot(np.maximum(abs(u), abs(v)) - 130, np.minimum(abs(u), abs(v)))
-    mask = smooth((115 - radius)/4) * smooth((stud - 20)/3)
+    if name == "kraken":
+        mask = smooth((120 - radius)/3)
+    else:
+        stud = np.hypot(np.maximum(abs(u), abs(v)) - 130, np.minimum(abs(u), abs(v)))
+        mask = smooth((115 - radius)/4) * smooth((stud - 20)/3)
     mask *= 1 - smooth((radius - 99)/16) * (1 - smooth((value-24)/38))
     return mix(stone, art, mask)
 
