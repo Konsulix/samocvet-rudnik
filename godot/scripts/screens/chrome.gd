@@ -218,8 +218,8 @@ static func _new_dot(f: float) -> Control:
 	return d
 
 ## a capsule's number sits between these insets (points): clear of the icon on the left, of the rivet on the right
-const CAP_L := 24.0
-const CAP_R := 12.0
+const CAP_L := 30.0
+const CAP_R := 5.0
 
 ## where along a capsule `w` points wide the middle of its slate is (the name plate's chains hang from there)
 static func capsule_mid(w: float) -> float:
@@ -243,7 +243,8 @@ static func capsule(kind: String, text: String) -> Control:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.set_anchors_preset(Control.PRESET_FULL_RECT)
-	# centred on the capsule's slate (its rims are as wide at both ends), clear of the icon over the left one
+	# centred on the slate that shows: from the icon's edge to the right rim (24.12, the user: centred on the whole capsule, a long
+	# number clung to the icon with room to spare on its right)
 	l.offset_left = CAP_L
 	l.offset_right = -CAP_R
 	l.clip_text = true

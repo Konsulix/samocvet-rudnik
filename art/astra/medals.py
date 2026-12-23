@@ -12,7 +12,7 @@ from find_frame import bell, edge, mix, noise
 
 
 ATLAS = kit.DEST.parents[2] / "atlas"
-SLATE = kit.DEST.parent / "slate.png"
+STONE = kit.DEST.parent / "stone_big.png"     # (24.12: the slate is gone from the interface)
 
 
 def disc(pixels, width, rim, margin):
@@ -30,7 +30,7 @@ def disc(pixels, width, rim, margin):
 
 def slate(x, y):
     # A quiet pool of reflected light on cleaved slate, even when the sign is absent.
-    stone = np.array(Image.open(SLATE).convert("RGB"), float)
+    stone = np.array(Image.open(STONE).convert("RGB"), float)
     i = (stone.shape[1] / 2 + x * 3.6).astype(int)
     j = (stone.shape[0] / 2 + y * 3.6).astype(int)
     wash = bell(x + .65*y, -11, 24) * bell(y, -6, 32)

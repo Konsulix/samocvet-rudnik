@@ -794,7 +794,7 @@ func _on_back(p: Vector2) -> Vector2:
 
 func _draw_back_slate() -> void:
 	if _cells.is_empty() or not _done_once: return
-	var tex := Kit.tex("slate")
+	var tex := Kit.tex("stone_big")
 	var k := 3.0   # (the slate's pixels a point, as the kit lays it)
 	for c: Dictionary in _cells:
 		if not c.down: continue

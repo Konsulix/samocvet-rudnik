@@ -24,8 +24,9 @@ const FIT_H := ["capsule", "bar", "bar_bed", "bar_fill"]
 const PIN := {}
 ## panels drawn as a hollow frame over a tiled slate (art/ui_kit/slate_fill.py, hollow_frame.py; the tile —
 ## slate_tile.py): frame -> [frame picture, tile, how far in the tile starts (picture px)]. Their own slate middle,
-## repeated to fit, showed its joins as stripes (playtest 31.10). The windows: on the screens' own stone (24.12, the user)
-const FILLS := {window = ["window_gold", "stone_big", 13.0, 59.0], card = ["card", "slate", 8.0, 26.0], title = ["title", "slate", 7.0, 20.0]}
+## repeated to fit, showed its joins as stripes (playtest 31.10).
+## (24.12, the user) the screens' own stone under all of them; a card (a row or a cell in a window) a shade deeper, as sunk in it
+const FILLS := {window = ["window_gold", "stone_big", 13.0, 59.0], card = ["card", "stone_big", 8.0, 26.0], title = ["title", "stone_big", 7.0, 20.0]}
 ## frames whose middle is seamless (art/ui_kit/seam_mid.py) and repeats along these axes instead of stretching
 const TILE := {}
 const CREAM := Color("#f3e6c8")       # text on slate
@@ -60,6 +61,7 @@ static func box(name: String, pad := -1.0, tint := Color.WHITE) -> KitBox:
 		b.fill = tex(fl[1])
 		b.fill_inset = float(fl[2])
 		b.fill_r = float(fl[3])
+		if name == "card": b.fill_tint = Color(0.74, 0.74, 0.75)
 	b.margin = Vector4(float(f[0]), float(f[1]), float(f[2]), float(f[3]))
 	b.s = float(f[4])
 	b.modulate = tint

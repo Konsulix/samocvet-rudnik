@@ -274,7 +274,7 @@ def cut_contour(x, y, w, h, c):
 
 def fitting(name, w, h, px, r, rim, look, cut=0):
     # The kit's smaller pieces (23.12), on the old pictures' sizes: w x h pixels at px per point, r — the corner, rim — the
-    # metal's width, points. look: "hollow" over the kit's tiled slate (KitBox.fill), "slate", "lit" (chosen: warm light
+    # metal's width, points. look: "hollow" over the screens' stone (KitBox.fill), "stone", "lit" (chosen: warm light
     # comes in from the rim), "ring" (hollow, no fill under it).
     global P
     P = px
@@ -288,7 +288,7 @@ def fitting(name, w, h, px, r, rim, look, cut=0):
         alpha = edge(d, .1) * shade(deep)
         write(name, rgb, alpha)
     else:
-        stone = np.array(Image.open(DEST / "slate.png").convert("RGB"), float)
+        stone = np.array(Image.open(DEST / "stone_big.png").convert("RGB"), float)
         i, j = (x * 3).astype(int) % stone.shape[1], (y * 3).astype(int) % stone.shape[0]
         face = stone[j, i] * (1 - shade(np.maximum(deep, 0)))[..., None]
         if look == "lit":
@@ -392,7 +392,7 @@ def speech():
     n = np.maximum(np.hypot(gx, gy), .3)
     rim = 3.1
     gold = frame_gold(x, y, w, d * 5 / rim, gx / n, gy / n)
-    stone = np.array(Image.open(DEST / "slate.png").convert("RGB"), float)
+    stone = np.array(Image.open(DEST / "stone_big.png").convert("RGB"), float)
     face = stone[(y * 3).astype(int) % stone.shape[0], (x * 3).astype(int) % stone.shape[1]]
     face = face * (1 - shade(np.maximum(d - rim, 0)))[..., None]
     write("speech", mix(gold, face, edge(d - rim, -.35)), edge(d, .1))
@@ -499,9 +499,9 @@ if __name__ == "__main__":
     button("gold", [225, 190, 129], [165, 126, 70], 32, 46, 46, "sq_gold")
     fitting("card", 286, 277, 3.4, 10, 3.1, "hollow")
     tabs("tab_on", "tile")
-    fitting("capsule", 456, 122, 3.2, 60, 3.0, "slate")
+    fitting("capsule", 456, 122, 3.2, 60, 3.0, "stone")
     fitting("title", 341, 97, 3.0, 9, 3.0, "hollow")
-    fitting("ring", 279, 280, 3.4, 99, 4.6, "slate")
+    fitting("ring", 279, 280, 3.4, 99, 4.6, "stone")
     fitting("ring_hollow", 279, 280, 3.4, 99, 4.6, "ring")
     NOW = "calm_dim"
     tabs("tab")

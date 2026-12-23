@@ -403,9 +403,9 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	slate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	slate.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	slate.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var rock := Kit.tex("slate")
+	var rock := Kit.tex("stone_big")
 	slate.draw.connect(func():
-		const S := 3.6               # tile px per point, as the window draws it (Kit.FRAMES.window)
+		const S := 3.0               # tile px per point, as the window draws it (Kit.FRAMES.window)
 		slate.draw_set_transform(-slate.position, 0.0, Vector2.ONE / S)
 		slate.draw_texture_rect(rock, Rect2(Vector2.ZERO, info.size * S), true)
 		slate.draw_set_transform(-slate.position, 0.0, Vector2.ONE)
