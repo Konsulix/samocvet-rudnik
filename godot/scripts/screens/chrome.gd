@@ -31,23 +31,23 @@ static func list_under_bar(host: Control, root: VBoxContainer, side := 12.0, pla
 		var room := Control.new()
 		room.custom_minimum_size = Vector2(0, 14)
 		room.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var hung := Kit.hanging(plate, bar, true)
-		room.add_child(hung)
-		# the way back: the button is drawn on the plate (a picture, it takes no touches); this one over it, swaying with it,
-		# takes them
+		const BACK := 38.0
+		room.add_child(Kit.hanging(plate, bar, 7.0 + BACK + 5.0 if back.is_valid() else 4.0))
+		# the way back: a button by itself, before the plate and as tall (24.12, the user: not a button on a plate)
 		if back.is_valid():
-			var look: Button = plate.get_meta("back_btn")
-			var hit := Button.new()
-			for s in ["normal", "hover", "pressed", "focus"]: hit.add_theme_stylebox_override(s, StyleBoxEmpty.new())
-			hit.size = Vector2(48, 44)
-			hit.position = Vector2(-4, -2)
-			hit.button_down.connect(func(): look.modulate = Color(0.7, 0.7, 0.7))
-			hit.button_up.connect(func(): look.modulate = Color.WHITE)
-			hit.pressed.connect(func():
-				Sfx.buzz(8)
+			var bk := Kit.icon_button("back", BACK)
+			bk.size = Vector2(BACK, BACK)
+			bk.pressed.connect(func():
 				Sfx.play("tab")
 				back.call())
-			(hung.get_meta("plate") as Control).add_child(hit)
+			room.add_child(bk)
+			var first: Control = (bar.get_meta("caps") as Dictionary).coin
+			var stand := func() -> void:
+				if not bk.is_inside_tree(): return
+				bk.global_position = Vector2(first.global_position.x + 7.0, first.get_global_rect().end.y + 13.0)
+			bar.resized.connect(func(): stand.call_deferred())
+			room.item_rect_changed.connect(func(): stand.call_deferred())
+			stand.call_deferred()
 		col.add_child(room)
 		pad.add_child(col)
 	pad.size = Vector2(host.size.x, 0)
