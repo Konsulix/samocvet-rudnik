@@ -641,6 +641,15 @@ func _ready() -> void:
 				our.free()
 		get_tree().quit()
 		return
+	if args.has("astra_fx_inv"):
+		# Astra's own legendary effects on her stones: `-- save=x screen=stones astra_fx_inv ui=open_n card=N`
+		Save.d.coll = []
+		for fx: String in Reveal.ASTRA_FX:
+			Admin.a_fx = fx
+			Admin._astra_fx(Admin.astra_add("amethyst2", "amethyst", [76]))
+			Admin._astra_fx(Admin.astra_add("quartz", "quartz", [155]))
+			Admin._astra_fx(Admin.astra_add("skull", "", [508]))
+		Admin.a_fx = ""
 	if args.has("astra_inv"):
 		# (astra experiment) Astra's finds in the inventory: `-- save=astra_inv screen=stones astra_inv`; old ones replaced
 		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.has("astra"))

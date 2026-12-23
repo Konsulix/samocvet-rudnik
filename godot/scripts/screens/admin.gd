@@ -842,6 +842,7 @@ static var ASTRA_SP: Array = AstraSpecies.LIST.keys().map(func(sid: String) -> A
 	["skull@alligator", "", "alligator skulls"], ["skull@other", "", "other beasts' skulls"]]
 static var a_sp := "quartz"
 static var a_genes: Array = []
+static var a_fx := ""          # her own legendary effect for the stones added (Reveal.ASTRA_FX)
 static var _gidx: Dictionary = {}
 
 ## which seeds carry which of her genes (tests/astra_census.tscn writes it)
@@ -878,6 +879,19 @@ static func pick_astra() -> void:
 			a_genes = []
 			pick_astra()))
 	v.add_child(top)
+	v.add_child(_head("Her legendary effect"))
+	var frow := _row()
+	for f: Array in [["", "None"]] + Reveal.ASTRA_FX.keys().map(func(k: String) -> Array: return [k, Reveal.ASTRA_FX[k]]):
+		var fk := String(f[0])
+		frow.add_child(_btn(String(f[1]), a_fx == fk, func():
+			a_fx = fk
+			pick_astra()))
+	v.add_child(frow)
+	var any := _row()
+	any.add_child(_btn("+1 stone, any genes", false, func():
+		_astra_fx(astra_add(a_sp, _astra_sid(a_sp), [1 + randi() % 999999]))
+		Ov.toast("Added one" + (" with " + String(Reveal.ASTRA_FX[a_fx]).to_lower() if a_fx != "" else ""))))
+	v.add_child(any)
 	var sp: Dictionary = gene_index().get(a_sp, {})
 	if sp.is_empty():
 		v.add_child(Ov.text("No gene index for this species yet (tests/astra_census.tscn).", 12))
@@ -890,7 +904,7 @@ static func pick_astra() -> void:
 		if both.is_empty():
 			Ov.toast("No seed carries all of these")
 			return
-		astra_add(a_sp, _astra_sid(a_sp), [both[randi() % both.size()]])
+		_astra_fx(astra_add(a_sp, _astra_sid(a_sp), [both[randi() % both.size()]]))
 		Ov.toast("Added one: " + ", ".join(a_genes.map(func(k): return String((g[k] as Dictionary).n))))
 		pick_astra()))
 	act.add_child(_btn("+1 of each gene", false, func():
@@ -898,7 +912,7 @@ static func pick_astra() -> void:
 		for k: String in g:
 			var s: Array = (g[k] as Dictionary).seeds
 			if s.size(): seeds.append(s[randi() % s.size()])
-		astra_add(a_sp, _astra_sid(a_sp), seeds)
+		_astra_fx(astra_add(a_sp, _astra_sid(a_sp), seeds))
 		Ov.toast("Added %d, one per gene" % seeds.size())
 		pick_astra()))
 	act.add_child(_btn("Clear ticks", false, func():
@@ -921,6 +935,15 @@ static func pick_astra() -> void:
 				else: a_genes.append(key)
 				pick_astra()))
 		v.add_child(row)
+
+## the last `n` stones added take her effect ticked in the panel
+static func _astra_fx(n: int) -> void:
+	if a_fx == "": return
+	for i in n:
+		var st: Dictionary = Save.d.coll[-1 - i]
+		st.astra_fx = a_fx
+		st.tier = 4
+	Save.persist()
 
 static func _astra(script: String, sid: String, seeds: Array) -> void:
 	var n := astra_add(script, sid, seeds)

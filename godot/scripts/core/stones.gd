@@ -685,6 +685,7 @@ static var _sp_tier := {}
 static func regrade(s: Dictionary, ids: Array) -> bool:
 	var t := tier_of(String(s.sid), int(s.get("gi", 0)), bool(s.get("legend", false)))
 	if String(s.get("form", "")) == "skull": t = maxi(t, int(SKULL_TIER.get(String(s.get("skin", "bone")), 1)))
+	if s.has("astra_fx"): t = 4     # (Astra's own legend on her stone: the tester's panel only, Reveal.ASTRA_FX)
 	if t < 4: t = maxi(t, GeneGlow.grade(s, ids))
 	if int(s.get("tier", -1)) == t: return false
 	s.tier = t

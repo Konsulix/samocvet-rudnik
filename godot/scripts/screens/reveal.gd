@@ -288,6 +288,10 @@ static func is_record(s: Dictionary) -> bool:
 	var e: Dictionary = Save.d.atlas.get(Stones.atlas_id(s), {})
 	return e.has("best") and int(e.best.id) == int(s.id)
 
+## (24.12) Astra's own legendary effects of the card (her round 7, art/astra: res://scripts/astra/card_<id>.gd, `attach`), on a
+## stone of her builders: the record's `astra_fx`. Only the tester's panel gives them (Admin.pick_astra), the game does not yet
+const ASTRA_FX := {lightning = "Living lightning", lava = "Lava"}
+
 ## mark: the record's ribbon may show (the atlas passes false for a record that was sold)
 static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close := Callable(), mark := true) -> SpecView:
 	# the card's own box becomes the info panel's content: the stone goes above it, edge to edge
@@ -582,6 +586,11 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	# the chameleon on its twig in the window's corner (CardChameleon); on a skull, its skeleton
 	var sk_cham := String(gene.get("form", "")) == "skull"
 	view.built.connect(func(_p: Node3D) -> void: CardChameleon.attach(card, view, info, kin_fx, sk_cham))
+	if ASTRA_FX.has(String(s.get("astra_fx", ""))):
+		view.built.connect(func(p: Node3D) -> void:
+			view.live.set_meta("astra_tap", true)
+			(load("res://scripts/astra/card_%s.gd" % String(s.astra_fx)) as GDScript).call("attach", {card = card, view = view,
+				info = info, box = v, price = vl, name = name_l.get_parent(), stone = p, cam = view.studio.cam, data = s}))
 	# (just mended by one: the gold runs in)
 	if s.get("mended", false) and int(s.get("id", -2)) == CardKintsugi.pour_id:
 		CardKintsugi.pour_id = -1
@@ -715,13 +724,18 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 		if lit.size():
 			flow.move_child(chips[lit.id], 0)   # (and first in the row, the user)
 			GeneGlow.put(chips[lit.id], int(lit.tier))
+		var own_fx := String(ASTRA_FX.get(String(s.get("astra_fx", "")), ""))
+		if own_fx != "":
+			flow.visible = true
+			flow.add_child(chip(own_fx, true, false, true))
+			flow.move_child(flow.get_child(-1), 0)
 		# (a test key, `chips_drop`: only the first badge stays — the card must follow its content down, Ov.card)
 		if OS.get_cmdline_user_args().has("chips_drop"):
 			for id: String in chips.keys().slice(1):
 				(chips[id] as Label).queue_free()
 				chips.erase(id)
 		if list.is_empty():
-			flow.queue_free()
+			if own_fx == "": flow.queue_free()
 			return
 		var co := SpecCallouts.attach(view)
 		co.top_clear = TITLE_H - 10.0
@@ -734,7 +748,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 		# (an alexandrite's tap is its lamp, SpecView._lamp: its callouts open from the chips only; one already open closes)
 		view.tapped.connect(func() -> void:
 			if co.open: co.hide_all()
-			elif not (is_instance_valid(view.live) and (view.live.get_meta("alex", false) or view.live.get_meta("sprout", false) or view.live.get_meta("wolfmoon", false) or view.live.get_meta("fox_tap", false) or view.live.get_meta("deer_tap", false) or view.live.get_meta("bull_tap", false) or view.live.get_meta("steed_tap", false) or view.live.get_meta("rex_tap", false) or view.live.get_meta("roar_tap", false) or view.live.get_meta("den_tap", false) or view.live.get_meta("lurk_tap", false) or view.live.get_meta("spring_tap", false) or view.live.get_meta("amber_tap", false) or view.live.get_meta("yaga_tap", false) or view.live.get_meta("ff_tap", false) or view.live.get_meta("candle_tap", false) or view.live.get_meta("deathless_tap", false))): co.show_all())
+			elif not (is_instance_valid(view.live) and (view.live.get_meta("astra_tap", false) or view.live.get_meta("alex", false) or view.live.get_meta("sprout", false) or view.live.get_meta("wolfmoon", false) or view.live.get_meta("fox_tap", false) or view.live.get_meta("deer_tap", false) or view.live.get_meta("bull_tap", false) or view.live.get_meta("steed_tap", false) or view.live.get_meta("rex_tap", false) or view.live.get_meta("roar_tap", false) or view.live.get_meta("den_tap", false) or view.live.get_meta("lurk_tap", false) or view.live.get_meta("spring_tap", false) or view.live.get_meta("amber_tap", false) or view.live.get_meta("yaga_tap", false) or view.live.get_meta("ff_tap", false) or view.live.get_meta("candle_tap", false) or view.live.get_meta("deathless_tap", false))): co.show_all())
 		for it: Dictionary in list:
 			var id: String = it.id
 			if not chips.has(id): continue
