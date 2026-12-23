@@ -788,12 +788,7 @@ static func thin_close(on_find := false) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	for st in ["normal", "hover", "pressed", "focus"]: b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 	b.draw.connect(func():
-		if on_find:
-			_find_disc(b)
-			for d in [Vector2(4.5, 4.5), Vector2(4.5, -4.5)]:
-				b.draw_line(b.size * 0.5 - d, b.size * 0.5 + d, Kit.CREAM, 1.5, true)
-				for pt in [b.size * 0.5 - d, b.size * 0.5 + d]:
-					b.draw_circle(pt, 0.75, Kit.CREAM, true, -1.0, true)
+		if on_find: _find_disc(b, 0)
 		else: draw_thin_close(b))
 	b.set_meta("thin_close", true)   # (CardDeathless: it falls with the rest, a copy drawn the same way)
 	b.pressed.connect(func():
@@ -811,11 +806,13 @@ static func draw_thin_close(b: Button) -> void:
 	for v2: Vector2 in [Vector2(d, d), Vector2(d, -d)]:
 		b.draw_line(c - v2, c + v2, Color(Kit.CREAM, 0.9 * k), 1.4, true)
 
-static func _find_disc(b: Button) -> void:
-	var c := b.size * 0.5
-	b.draw_circle(c, 15.5, Color("#293039") if b.button_pressed else Color("#10151bd9"), true, -1.0, true)
-	b.draw_arc(c, 15.5, 0, TAU, 64, Color(Kit.AMBER, 0.48), 0.75, true)
-	b.draw_arc(c, 15.5, PI, 1.64 * PI, 24, Color(Kit.CREAM, 0.44), 0.75, true)
+## The 36 pt enamel discs sit in 44 pt hit areas. The three glyphs share one strip.
+static func _find_disc(b: Button, index: int) -> void:
+	var tex := Kit.tex("find/controls")
+	var px := tex.get_height()
+	var dst := Rect2(b.size * 0.5 - Vector2(18, 18), Vector2(36, 36))
+	var tint := Color(0.7, 0.7, 0.7) if b.button_pressed else Color.WHITE
+	b.draw_texture_rect_region(tex, dst, Rect2(index * px, 0, px, px), tint)
 
 ## the classic heart curve, point down, 32 k across
 static func heart(c: Vector2, k: float) -> PackedVector2Array:
@@ -832,25 +829,7 @@ static func thin_heart(s: Dictionary) -> Button:
 	b.custom_minimum_size = b.size
 	b.focus_mode = Control.FOCUS_NONE
 	for st in ["normal", "hover", "pressed", "focus"]: b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
-	b.draw.connect(func():
-		var c := b.size / 2
-		var k := 0.75 if b.button_pressed else 1.0
-		_find_disc(b)
-		var pts := PackedVector2Array()
-		for side in [-1, 1]:
-			var top := Vector2(0, -3.2)
-			var outer := Vector2(side * 6.7, -1.7)
-			var bottom := Vector2(0, 6.0)
-			for i in 24:
-				var f := (i if side < 0 else 24 - i) / 12.0
-				if f < 1:
-					pts.append(c + top.bezier_interpolate(Vector2(2.4 * side, -7.2), Vector2(6.7 * side, -5.8), outer, f))
-				else:
-					pts.append(c + outer.bezier_interpolate(Vector2(6.7 * side, 1.5), Vector2(2 * side, 4.5), bottom, f - 1))
-		if bool(s.get("fav", false)):
-			b.draw_colored_polygon(pts, Color(Kit.AMBER, k))
-		pts.append(pts[0])
-		b.draw_polyline(pts, Color(Kit.CREAM, 0.9 * k), 1.4, true))
+	b.draw.connect(func(): _find_disc(b, 2 if s.get("fav", false) else 1))
 	b.pressed.connect(func():
 		s.fav = not bool(s.get("fav", false))
 		Sfx.buzz(8)
@@ -924,13 +903,13 @@ static func _stat(box: HBoxContainer, k: String, val: String, col := UI.INK) -> 
 	box.add_child(c)
 	return out
 
-## a gene's tag: just the word over a thin brass bar whose ends flare into notched tails, no box (chosen from GPT's
-## sheet art/ui_kit/chips/ideas_a.png, no. 2; the bar is a texture, art/ui_kit/chips/underline.py: its ends stay as
-## drawn, its middle stretches). rare (a valuable trait): amber, the brass full; growth (what grew on the stone): dim
+## A gene over its metal bar. Keep the original kit bar for the other screens (Home, Museum).
+## On a find its tiny facets are baked at 3x. GeneGlow runs 2.5 pt above the label's bottom.
 static func chip(t: String, rare := false, growth := false, on_find := false) -> Label:
-	var l := Kit.label(t, 13, UI.body_bold, Kit.AMBER if rare else Kit.DIM if growth else Kit.CREAM)
+	var dim := Color("#b5bfca") if on_find else Kit.DIM
+	var l := Kit.label(t, 13, UI.body_bold, Kit.AMBER if rare else dim if growth else Kit.CREAM)
 	l.set_meta("chip", true)    # (a butterfly off the card may sit on its bar: CardFlies)
-	l.add_theme_constant_override("outline_size", 3)
+	l.add_theme_constant_override("outline_size", 2 if on_find else 3)
 	var st := StyleBoxEmpty.new()
 	st.content_margin_left = 8
 	st.content_margin_right = 8
@@ -938,24 +917,15 @@ static func chip(t: String, rare := false, growth := false, on_find := false) ->
 	st.content_margin_bottom = 7
 	l.add_theme_stylebox_override("normal", st)
 	l.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	if on_find:
-		l.add_theme_constant_override("outline_size", 2)
-		if growth and not rare: l.add_theme_color_override("font_color", Color("#b5bfca"))
-		var metal := Color("#dcb571") if rare else Color("#74808d") if growth else Color("#bca984")
-		l.draw.connect(func():
-			# GeneGlow's streak and dawn are centred 2.5 pt above the bottom.
-			var y := l.size.y - 2.5
-			l.draw_line(Vector2(2, y), Vector2(l.size.x - 2, y), Color(metal, 0.72), 0.7, true)
-			for x in [2.0, l.size.x - 2.0]:
-				_gem(l, Vector2(x, y), 2.1, 1.3, metal))
-		return l
-	var tex := Kit.tex("underline")
+	var tex := Kit.tex("find/underline" if on_find else "underline")
 	var tint := Color.WHITE if rare else Color(0.4, 0.37, 0.33, 0.55) if growth else Color(0.85, 0.8, 0.74, 0.85)
+	if on_find:
+		tint = Color("#dcb571") if rare else Color("#74808d") if growth else Color("#bca984")
 	l.draw.connect(func():
-		const H := 6.0           # points; the texture is 8 pt tall, its ends 4 of its 64 pt long
+		const H := 6.0
 		var ts := tex.get_size()
-		var e := ts.y * 4.0 / 8.0          # one end, in texture px
-		var ep := H * 4.0 / 8.0            # one end, in points
+		var ep := 5.0 if on_find else 3.0
+		var e := ts.y * ep / H
 		var y := l.size.y - H + 0.5
 		var w := l.size.x
 		l.draw_texture_rect_region(tex, Rect2(0, y, ep, H), Rect2(0, 0, e, ts.y), tint)
