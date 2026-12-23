@@ -594,6 +594,10 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 				ac.modulate.a = 0.0
 				chips[id] = ac
 				flow.add_child(ac)
+				for arg: String in OS.get_cmdline_user_args():   # (a trial, 23.12: gene_glow=<look>:<gene>[:big])
+					if arg.begins_with("gene_glow=") and arg.get_slice("=", 1).get_slice(":", 1) == id:
+						GeneGlow.look = int(arg.get_slice("=", 1))
+						GeneGlow.put(ac, arg.ends_with(":big"))
 			flow.visible = order.size() > 0
 		else:
 			Awards.saw_grown(s, grown)
