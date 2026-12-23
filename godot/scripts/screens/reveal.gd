@@ -12,7 +12,6 @@ signal replied    # the reply button was pressed (see `reply`)
 var name_as := ""
 var reply := ""
 var _btn_row: Control
-var _row_make: Callable
 static var _name_l: Label   # the last card's name, for unmask()
 
 ## the reveal: a live specimen, its label, sell or keep. `others` were the stones not chosen.
@@ -60,7 +59,9 @@ func show_stone(s: Dictionary, others := []) -> void:
 		await Awards.say_after_find(says_before)
 		finished.emit()
 	# (a new record says so by its ribbon - a tap on it tells the rule the first time - not by a line on every find)
-	_row_make = func() -> Control: return action_row(find_button("Sell" + UI.price(roundi(float(s.value) * Save.coin_mul())), "gold", 16), sell, find_button("Keep", "green"), keep)
+	var make_row := func() -> Control:
+		var price := roundi(float(s.value) * Save.coin_mul())
+		return action_row(find_button("Sell" + UI.price(price), "gold", 16), sell, find_button("Keep", "green"), keep)
 	# (the card weighed it by its model — Stones.settle on `shown`: the find takes the weight and price, the Sell button too)
 	view.built.connect(func(_p: Node3D) -> void:
 		# (22.12: an Astra skull is priced by its genes too, but not weighed — its Value moved and Sell kept the old price)
@@ -76,13 +77,16 @@ func show_stone(s: Dictionary, others := []) -> void:
 			sell_text(_btn_row, roundi(float(s.value) * Save.coin_mul())))
 	if reply != "":
 		var b := find_button(reply, "gold")
+		# Only the prologue needs the row later. Both callbacks hold this Reveal through
+		# finished, so keeping their factory on the Reveal itself would retain every find.
+		b.set_meta("make_row", make_row)
 		b.custom_minimum_size = Vector2(0, 48)
 		b.pressed.connect(func():
 			b.disabled = true
 			replied.emit())
 		_btn_row = b
 	else:
-		_btn_row = _row_make.call()
+		_btn_row = make_row.call()
 	v.add_child(_btn_row)
 	# once in a game: the first find a plesiosaur circles, it swallows — there, on its card (Swim.gulp). The card stays,
 	# the plesiosaur alone on it; the find is the player's still, to be won back (hunt)
@@ -197,11 +201,12 @@ func unmask(s: Dictionary) -> void:
 		TitleStrip.fit(_name_l, float(_name_l.get_meta("fit_w", 0.0)))
 		_name_l.visible_ratio = 0.0
 		_name_l.create_tween().tween_property(_name_l, "visible_ratio", 1.0, 0.6)
-	if is_instance_valid(_btn_row):
+	if is_instance_valid(_btn_row) and _btn_row.has_meta("make_row"):
 		var parent := _btn_row.get_parent()
 		var at := _btn_row.get_index()
+		var make_row: Callable = _btn_row.get_meta("make_row")
 		_btn_row.queue_free()
-		_btn_row = _row_make.call()
+		_btn_row = make_row.call()
 		parent.add_child(_btn_row)
 		parent.move_child(_btn_row, at)
 
