@@ -656,9 +656,8 @@ func _level_panel(dl: int, sel: Array) -> void:
 	_keep_clear()
 	v.add_child(UI.title("Level %d" % n, 26))
 	v.add_child(Kit.rule(220))
-	# (24.12, the user: the middle was four things in four manners. Now: the depth, chosen first, for all under it follows from
-	# it; what is asked; what it gives — one row, on the tiles' own columns)
-	v.add_child(_depth_row(dl, sel))
+	# (24.12, the user: the middle was four things in four manners. Now: what is asked, the depth, what to take along, and Play,
+	# which says what lies down there)
 	if def.get("intro", false):
 		var nk := LevelGen.new_kind(dl, ai())
 		var nk_n: String = {sand = "sandstone", granite = "granite", mud = "mud", gas = "firedamp gas", lock = "timbered stones",
@@ -688,12 +687,14 @@ func _level_panel(dl: int, sel: Array) -> void:
 			colour = 2 if sand and granite else 1 if granite else 0
 		goals.add_child(_goal_chip(k, colour, str(int(g.left))))
 	v.add_child(goals)
-	v.add_child(_gives_row(dl, def.get("rich", false)))
+	v.add_child(_depth_row(dl, sel))
 	v.add_child(_pre_row(sel, free, func(): _level_panel(dl, sel)))
-	v.add_child(Ov.btn("Play", "green", func():
+	var pb := Ov.btn("", "green", func():
 		var sps := _pre_take(sel, free)
 		Ov.close()
-		play.emit(n, sps, dl)))
+		play.emit(n, sps, dl))
+	_play_face(pb, dl, def.get("rich", false))
+	v.add_child(pb)
 	Ov.cross()
 
 ## the depth with − and + either side, on the edges of the tiles below; the way that is shut stays, faded
@@ -813,50 +814,43 @@ static func chest_text(c: Dictionary) -> String:
 	if c.get("bore_h", 0): return "rock drill"
 	return "a charge before the level"
 
-## what the chosen depth gives, a cell over each of the three tiles: its iron and the mine's own ore still in the veins, and how
-## many times the coins. An ore nearly worked out in rust, worked out dim; a rich vein lit
-func _gives_row(dl: int, rich: bool) -> Control:
+## the Play button's face: the word, and under it what the chosen depth holds: its iron and the mine's own ore still in the veins
+## ("left": bare figures by a button read as its price), how many times the coins; a rich vein in gold
+func _play_face(b: Button, dl: int, rich: bool) -> void:
+	b.custom_minimum_size.y = 74
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 0)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pl := Kit.label("Play", UI.TITLE, UI.display, Kit.ON_GREEN)
+	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(pl)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	for i in 3:
-		var fig := "×" + ("%.1f" % Data.depth_pay(dl)).trim_suffix(".0")
-		var note := "coins"
-		var fc := Kit.CREAM
-		var nc := Kit.DIM
-		var ic := Kit.res_icon("coin" if i == 2 else "iron" if i == 0 else "ore", 30)
-		if i < 2:
-			var left := Level.vein_after(dl, i, 0)
-			var stock := maxi(Level.vein_stock(dl, i), left)
-			var fl := BoardModel.vein_floor(stock)
-			var out := left <= fl
-			var low := not out and float(left - fl) <= 0.25 * float(stock - fl)
-			fig = "–" if out else str(left)
-			note = "Worked out" if out else "Almost out" if low else "of %d left" % stock
-			if out:
-				ic.modulate = Color(1, 1, 1, 0.4)
-				fc = Kit.DIM
-			elif low:
-				fc = Color("#e8904c")
-				nc = fc
-			if rich and i == 1:
-				note = "Rich vein ×2"
-				fc = Kit.AMBER
-				nc = Kit.AMBER
-		var h := HBoxContainer.new()
-		h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.custom_minimum_size = Vector2(1, 0)
-		h.size_flags_stretch_ratio = 1.0
-		h.alignment = BoxContainer.ALIGNMENT_CENTER
-		h.add_theme_constant_override("separation", 5)
-		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(ic)
-		var nv := VBoxContainer.new()
-		nv.add_theme_constant_override("separation", -4)
-		nv.add_child(Kit.label(fig, UI.FIGURE, UI.display, fc))
-		nv.add_child(Kit.label(note, UI.TINY, UI.body_bold, nc))
-		h.add_child(nv)
-		row.add_child(h)
-	return row
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 4)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	const SOFT := Color("#d8f0c8")
+	var say := func(t: String, col: Color) -> void: row.add_child(Kit.label(t, UI.NOTE, UI.body_bold, col))
+	var gap := func() -> void:
+		var g := Control.new()
+		g.custom_minimum_size = Vector2(8, 0)
+		row.add_child(g)
+	for i in 2:
+		var left := Level.vein_after(dl, i, 0)
+		var out := left <= BoardModel.vein_floor(maxi(Level.vein_stock(dl, i), left))
+		var ic := Kit.res_icon("iron" if i == 0 else "ore", 20)
+		if out: ic.modulate.a = 0.5
+		row.add_child(ic)
+		say.call("–" if out else str(left), Color(SOFT, 0.6) if out else Kit.AMBER if rich and i == 1 else SOFT)
+		if i == 0: gap.call()
+	if rich: say.call("Rich vein ×2", Kit.AMBER)
+	else: say.call("left", SOFT)
+	gap.call()
+	row.add_child(Kit.res_icon("coin", 20))
+	say.call("×" + ("%.1f" % Data.depth_pay(dl)).trim_suffix(".0"), SOFT)
+	v.add_child(row)
+	b.add_child(v)
 
 ## the checklist for the next depth: this depth's job, the drill's iron and coins, each ticked off; Dig down
 ## once all three are met. At the last depth: its job, then the next mine.
