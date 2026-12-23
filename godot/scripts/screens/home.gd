@@ -574,7 +574,7 @@ func _view_input(e: InputEvent) -> void:
 			if not stone.is_empty():
 				# the find on its pedestal: its card, as in the museum
 				Sfx.play("open")
-				var v := Ov.card(350, Data.rarity_color(int(stone.tier)))
+				var v := Ov.find_card()
 				Reveal.stone_card(v, stone, 400, func(): Ov.close())
 				v.add_child(Ov.text("Found at %d m" % Data.depth_m(ai(), int(stone.get("dl", 0))), 13))
 				accept_event()

@@ -547,7 +547,7 @@ func _open_record() -> void:
 ## group: the stones of one species in the showcase's order; a sideways swipe over the info panel brings the next one
 ## (the stone itself turns under the finger, so the swipe is taken below it), from: -1 / 1 the side it slides in from
 func _open_stone(s: Dictionary, group := [], from := 0) -> void:
-	var v := Ov.card(350, Data.rarity_color(int(s.tier)))
+	var v := Ov.find_card()
 	# (a kintsugi stone's back mends another and opens its card: CardKintsugi)
 	v.set_meta("open_stone", func(x: Dictionary) -> void: _open_stone(x))
 	var view := Reveal.stone_card(v, s, 400, func(): Ov.close())
@@ -576,7 +576,7 @@ func _open_stone(s: Dictionary, group := [], from := 0) -> void:
 	# (get_meta with a null default still errors when the key is missing: has_meta first)
 	var rib: RecordRibbon = v.get_meta("ribbon_last") if v.has_meta("ribbon_last") else (v.get_meta("ribbon_rec") if v.has_meta("ribbon_rec") else null)
 	var armed := [rib == null and not bool(s.get("fav", false))]
-	var sell_b := Kit.button("Sell" + UI.price(price), "btn_gold", 16, 4.0)
+	var sell_b := Reveal.find_button("Sell" + UI.price(price), "gold", 16)
 	var sell := func():
 		if not armed[0]:
 			armed[0] = true
@@ -608,7 +608,7 @@ func _open_stone(s: Dictionary, group := [], from := 0) -> void:
 		sell_b.pressed.connect(sell)
 		v.add_child(sell_b)
 	else:
-		v.add_child(Reveal.action_row(Kit.button("Cut", "btn_dark", 17, 4.0), func(): _cut_panel(s), sell_b, sell))
+		v.add_child(Reveal.action_row(Reveal.find_button("Cut", "dark"), func(): _cut_panel(s), sell_b, sell))
 	# (a find the plesiosaur has not met yet — found before it could: it comes for it here, once in a game)
 	Reveal.gulp_watch(view, v, v.get_child(v.get_child_count() - 1) as Control, func() -> Control:
 		s.gulp = true

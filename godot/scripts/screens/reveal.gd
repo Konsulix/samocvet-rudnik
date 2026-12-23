@@ -29,7 +29,7 @@ func show_stone(s: Dictionary, others := []) -> void:
 	Save.count_find(Save.area())
 	Save.note_find(s, Save.area(), mini(int(Save.d.depth_sel[Save.area()]), int(Save.d.depth[Save.area()])))
 	Save.persist()
-	var v := Ov.card(350, Data.rarity_color(tier))
+	var v := Ov.find_card()
 	var traits: Array = s.get("traits", [])
 	var shown := s.duplicate()
 	if name_as != "": shown.name_as = name_as
@@ -60,7 +60,7 @@ func show_stone(s: Dictionary, others := []) -> void:
 		await Awards.say_after_find(says_before)
 		finished.emit()
 	# (a new record says so by its ribbon - a tap on it tells the rule the first time - not by a line on every find)
-	_row_make = func() -> Control: return action_row(Kit.button("Sell" + UI.price(roundi(float(s.value) * Save.coin_mul())), "btn_gold", 16, 4.0), sell, Kit.button("Keep", "btn_green", 17, 4.0), keep)
+	_row_make = func() -> Control: return action_row(find_button("Sell" + UI.price(roundi(float(s.value) * Save.coin_mul())), "gold", 16), sell, find_button("Keep", "green"), keep)
 	# (the card weighed it by its model — Stones.settle on `shown`: the find takes the weight and price, the Sell button too)
 	view.built.connect(func(_p: Node3D) -> void:
 		# (22.12: an Astra skull is priced by its genes too, but not weighed — its Value moved and Sell kept the old price)
@@ -75,7 +75,7 @@ func show_stone(s: Dictionary, others := []) -> void:
 		if is_instance_valid(_btn_row):
 			sell_text(_btn_row, roundi(float(s.value) * Save.coin_mul())))
 	if reply != "":
-		var b := Kit.button(reply, "btn_gold", 17, 4.0)
+		var b := find_button(reply, "gold")
 		b.custom_minimum_size = Vector2(0, 48)
 		b.pressed.connect(func():
 			b.disabled = true
@@ -92,7 +92,7 @@ func show_stone(s: Dictionary, others := []) -> void:
 				area = Save.area(), dl = mini(int(Save.d.depth_sel[Save.area()]), int(Save.d.depth[Save.area()])), gulp = true}))
 			Save.paid(s.get("id", -1))
 			Diag.note("the plesiosaur swallowed " + Stones.name_of(s))
-			return action_row(Kit.button("Later", "btn_dark", 17, 4.0), func():
+			return action_row(find_button("Later", "dark"), func():
 				Ov.close()
 				await Awards.say_after_find(says_before)
 				finished.emit(), hunt_button(), hunt))
@@ -181,7 +181,7 @@ static func gulp_info(v: VBoxContainer) -> void:
 
 static func hunt_button() -> Button:
 	var hs := HuntRibbon.state()
-	return Kit.button(HuntRibbon.button_text(hs), "btn_gold" if HuntRibbon.at_geode(hs) else "btn_ruby", 17, 4.0)
+	return find_button(HuntRibbon.button_text(hs), "gold" if HuntRibbon.at_geode(hs) else "ruby")
 
 ## after the plesiosaur, for the find (the hunt itself is not made yet)
 static func hunt() -> void:
@@ -205,16 +205,11 @@ func unmask(s: Dictionary) -> void:
 		parent.add_child(_btn_row)
 		parent.move_child(_btn_row, at)
 
-## the stone is the star: the live specimen fills the whole card under the frame (drag it anywhere above the info),
-## its name in the top left corner over a soft shade, a thin ✕ in the top right; below, an info panel with rounded
-## top corners laps over the stone: weight, grade and soundness, the gene tags, and whatever the caller adds to `v`
-## (the card's box now sits inside that panel). Rarity is the colour of the card's glow. Shared with the museum.
-## on_close: the ✕ (the museum's card), instead of a Close button
-const CARD_PAD := 7.0        # the card's frame to the stone: just inside the brass rim
-## (27.11) the card frame's outer corner: window_frame.png, ~70 px of its picture at 3.6 px a point (effects drawn
-## on the brass follow it — at 12 they stood out past the corners)
-const CARD_R := 19.5
-const INFO_R := 22.0         # the info panel's top corners
+## One continuous bezel around both the specimen and its label. The window still extends
+## behind the panel so rotating a tall specimen cannot expose the back of the case.
+const CARD_PAD := 5.0
+const CARD_R := 24.0
+const INFO_R := 22.0         # overlap, also used by callouts and legendary effects
 const TITLE_H := 64.0        # the name in the corner covers this much of the stone's frame
 const CHIPS_MAX := 5
 ## a skull's crystals of its mineral (its title names the mineral), and what is not named on a skull at all: how
@@ -236,7 +231,7 @@ static func is_record(s: Dictionary) -> bool:
 static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close := Callable(), mark := true) -> SpecView:
 	# the card's own box becomes the info panel's content: the stone goes above it, edge to edge
 	var card := v.get_parent() as PanelContainer
-	card.add_theme_stylebox_override("panel", Kit.box("window", CARD_PAD))
+	card.add_theme_stylebox_override("panel", _find_box("frame", CARD_PAD))
 	card.remove_child(v)
 	var outer := VBoxContainer.new()
 	outer.add_theme_constant_override("separation", int(-INFO_R))
@@ -253,8 +248,8 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	var frame := PanelContainer.new()
 	var fst := StyleBoxFlat.new()
 	fst.bg_color = Color.WHITE
-	fst.corner_radius_top_left = 15
-	fst.corner_radius_top_right = 15
+	fst.corner_radius_top_left = int(CARD_R - CARD_PAD)
+	fst.corner_radius_top_right = int(CARD_R - CARD_PAD)
 	fst.anti_aliasing = true
 	frame.add_theme_stylebox_override("panel", fst)
 	frame.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
@@ -287,10 +282,10 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	view.add_child(shade)
 	var head := VBoxContainer.new()
-	head.position = Vector2(18, 14)
+	head.position = Vector2(20, 15)
 	head.add_theme_constant_override("separation", 2)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var name_l := Kit.label(String(s.get("name_as", Stones.name_of(s))), 30, UI.display, Kit.CREAM)
+	var name_l := Kit.label(String(s.get("name_as", Stones.name_of(s))), 26, UI.body_bold, Color("#f6eddb"))
 	_name_l = name_l
 	name_l.add_theme_constant_override("outline_size", 0)
 	name_l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
@@ -305,11 +300,11 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	head.add_child(rule)
 	view.add_child(head)
 	# (a long name would run under the ✕: one line still, its end fading out before the ✕, slid along with a finger)
-	var fit := func() -> void: TitleStrip.fit(name_l, view.size.x - 18.0 - (100.0 if on_close.is_valid() else 18.0))   # (the ✕ and the heart left of it)
+	var fit := func() -> void: TitleStrip.fit(name_l, view.size.x - 20.0 - (100.0 if on_close.is_valid() else 20.0))   # (the ✕ and the heart left of it)
 	view.resized.connect(fit)
 	fit.call_deferred()
 	if on_close.is_valid():
-		var x := thin_close()
+		var x := thin_close(true)
 		x.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 		x.position = Vector2(-48, 14)
 		x.pressed.connect(on_close)
@@ -320,37 +315,25 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 		fav.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 		fav.position = Vector2(-90, 14)
 		view.add_child(fav)
-	# the info panel: the card's own slate (the window's tile at its size), rounded on top, lapping over the stone's
-	# lower edge; its rounded shape is a mask (clip_children), the slate and a soft shade along its top are drawn in it
+	# Midnight-blue lining under the figures. Leave both shoulders square, flush to the bezel.
 	var info := PanelContainer.new()
 	var ist := StyleBoxFlat.new()
 	ist.bg_color = Color.WHITE
-	ist.corner_radius_top_left = int(INFO_R)
-	ist.corner_radius_top_right = int(INFO_R)
-	ist.corner_radius_bottom_left = 15
-	ist.corner_radius_bottom_right = 15
-	ist.anti_aliasing = true
-	ist.content_margin_left = 14
-	ist.content_margin_right = 14
+	ist.corner_radius_bottom_left = int(CARD_R - CARD_PAD)
+	ist.corner_radius_bottom_right = int(CARD_R - CARD_PAD)
+	ist.content_margin_left = 16
+	ist.content_margin_right = 16
 	ist.content_margin_top = 16
-	ist.content_margin_bottom = 12
+	ist.content_margin_bottom = 14
 	info.add_theme_stylebox_override("panel", ist)
 	info.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
 	var slate := Control.new()
 	slate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	slate.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	slate.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var tile := Kit.tex("slate")
+	var tile := Kit.tex("find/lining")
 	slate.draw.connect(func():
-		const S := 3.6               # tile px per point, as the window draws it (Kit.FRAMES.window)
-		slate.draw_set_transform(-Vector2(14, 16), 0.0, Vector2.ONE / S)
-		slate.draw_texture_rect(tile, Rect2(Vector2.ZERO, info.size * S), true)
-		slate.draw_set_transform(-Vector2(14, 16), 0.0, Vector2.ONE)
-		# the stone's shade fading down into the panel
-		for i in 10:
-			slate.draw_rect(Rect2(0, i, info.size.x, 1), Color(0, 0, 0, 0.3 * (1.0 - i / 10.0))))
+		slate.draw_texture_rect(tile, Rect2(-slate.position, info.size), false))
 	info.add_child(slate)
-	info.resized.connect(func(): slate.queue_redraw())
+	info.resized.connect(slate.queue_redraw)
 	info.add_child(v)
 	if info_h > 0.0:
 		info.custom_minimum_size.y = info_h
@@ -364,10 +347,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 			v.add_child(gap)
 			v.move_child(gap, v.get_child_count() - 2)).call_deferred()
 	outer.add_child(info)
-	# the panel's brass rim, a layer of its own over the whole card: it rises out of the card's rim on each side,
-	# turns round the panel's rounded corner and runs across its top — one ribbon, no joint
-	# the species' record (its atlas page): a silk bookmark tucked into the panel's corner, fluttering as the card
-	# opens; inside the panel, so its rounded clip cuts the ribbon's top, the rim lies over it
+	# The record bookmarks hang just behind the fine gold wire across the top.
 	var gulp: bool = s.get("gulp", false)
 	if mark and chips_max == 0 and not s.has("name_as") and not gulp and is_record(s):
 		var rr := RecordRibbon.make(card, info)
@@ -407,7 +387,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	# (by its place in the list, not the old thresholds: Pristine is 88 and up now, Fine 70 — 20.11)
 	var cix := Stones.CONDITION.find(cond)
 	if s.get("mended", false): _stat(stats, "Condition", "Mended", UI.GOLD)
-	else: _stat(stats, "Condition", String(cond[1]), [UI.GOOD, Kit.CREAM, Color("#f0b040"), Color("#ff6a5a")][clampi(cix, 0, 3)])
+	else: _stat(stats, "Condition", String(cond[1]), [Color("#8bdabb"), Kit.CREAM, Color("#f0b040"), Color("#ff8071")][clampi(cix, 0, 3)])
 	var vl := _stat(stats, "Value", UI.fmt(int(s.value)), UI.GOLD)
 	v.add_child(stats)
 	# lightning in the stone does not keep to its frame (CardBolt): it leaps to the card's rim, a button, the price
@@ -561,7 +541,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	var badged := []
 	for id: String in order:
 		var rare: bool = genes[id][1] or (not id in traits and id != "fx" and Worth.rank(id, gene) >= 2.0)
-		var c := chip(genes[id][0], rare, not (id in traits) and id != "fx")
+		var c := chip(genes[id][0], rare, not (id in traits) and id != "fx", true)
 		c.modulate.a = 0.0
 		c.visible = badged.size() < CHIPS_MAX
 		chips[id] = c
@@ -596,7 +576,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 				var bright := float(e[1]) >= 1.99
 				genes[id] = [String(an[id]), bright]
 				order.append(id)
-				var ac := chip(String(an[id]), bright, float(e[1]) < 1.2)
+				var ac := chip(String(an[id]), bright, float(e[1]) < 1.2, true)
 				ac.modulate.a = 0.0
 				chips[id] = ac
 				flow.add_child(ac)
@@ -719,59 +699,76 @@ static func draw_on_rim(ci: CanvasItem, cg: Rect2, ig: Rect2, col: Color, wide :
 		ci.draw_primitive(PackedVector2Array([p0 - n0 * wide / 2.0, p1 - n1 * wide / 2.0, p1 + n1 * wide / 2.0, p0 + n0 * wide / 2.0]),
 			PackedColorArray([c0, c1, c1, c0]), PackedVector2Array())
 
-## the info panel's rim over the card (stone_card): a ribbon of the frame's own brass (art/ui_kit/rule.png is cut
-## from its top edge: dark outline, brass band, inner shade) laid on the card's rim on either side — fading in up it,
-## exactly over it — then round the panel's top corners (outside them: its inner edge is the panel's edge) and across
+## A fine wire meets the inside of the case at a right angle. The little lozenge is cut
+## in four planes, catching the same upper-left light as the bezel.
+static func _gem(ci: CanvasItem, c: Vector2, w: float, h: float, col: Color) -> void:
+	var p := PackedVector2Array([c + Vector2(-w, 0), c + Vector2(0, -h), c + Vector2(w, 0), c + Vector2(0, h)])
+	var faces := [col.lightened(0.5), col, col.darkened(0.5), col.darkened(0.2)]
+	for i in 4:
+		ci.draw_colored_polygon(PackedVector2Array([p[i], p[(i + 1) % 4], c]), faces[i])
+
 static func _info_rim(card: Control, info: Control) -> Control:
 	var rim := Control.new()
 	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rim.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var tex := Kit.tex("rule")
-	const WIDE := RIM_WIDE
-	const UP := RIM_UP
 	rim.draw.connect(func():
-		# all in this layer's own space, through the transforms (the card opens with a scale tween: global rects
-		# taken mid-way would be off once it settles)
-		var to_me := rim.get_global_transform().affine_inverse()
-		var cg: Rect2 = to_me * card.get_global_transform() * Rect2(Vector2.ZERO, card.size)
-		var ig: Rect2 = to_me * info.get_global_transform() * Rect2(Vector2.ZERO, info.size)
-		var top := ig.position.y
-		var R := INFO_R
-		var path := rim_path(cg, ig)
-		var lens := [0.0]
-		for i in range(1, path.size()): lens.append(float(lens[i - 1]) + path[i].distance_to(path[i - 1]))
-		var total: float = lens[-1]
-		var nrm := func(i: int) -> Vector2:
-			var a := path[maxi(0, i - 1)]
-			var b := path[mini(path.size() - 1, i + 1)]
-			return (b - a).normalized().orthogonal() * -1.0     # inwards, towards the panel
-		for i in range(path.size() - 1):
-			var p0 := path[i]
-			var p1 := path[i + 1]
-			var n0: Vector2 = nrm.call(i)
-			var n1: Vector2 = nrm.call(i + 1)
-			# along the ribbon: the strip's even middle (its ends fade out), once over the whole length
-			var u0 := 0.3 + 0.4 * float(lens[i]) / total
-			var u1 := 0.3 + 0.4 * float(lens[i + 1]) / total
-			var f0 := clampf((top + R + UP - p0.y) / UP, 0.0, 1.0)
-			var f1 := clampf((top + R + UP - p1.y) / UP, 0.0, 1.0)
-			var c0 := Color(1, 1, 1, f0 * f0)
-			var c1 := Color(1, 1, 1, f1 * f1)
-			rim.draw_primitive(PackedVector2Array([p0 - n0 * WIDE / 2.0, p1 - n1 * WIDE / 2.0, p1 + n1 * WIDE / 2.0, p0 + n0 * WIDE / 2.0]),
-				PackedColorArray([c0, c1, c1, c0]),
-				PackedVector2Array([Vector2(u0, 0.0), Vector2(u1, 0.0), Vector2(u1, 1.0), Vector2(u0, 1.0)]), tex))
-	info.item_rect_changed.connect(func(): rim.queue_redraw())
-	card.item_rect_changed.connect(func(): rim.queue_redraw())
+		var ig: Rect2 = rim.get_global_transform().affine_inverse() * info.get_global_transform() * Rect2(Vector2.ZERO, info.size)
+		var c := Vector2(ig.get_center().x, ig.position.y)
+		for side in [-1, 1]:
+			var end := c + Vector2(side * ig.size.x / 2.0, 0)
+			var start := c + Vector2(side * 9.0, 0)
+			rim.draw_line(start, end, Color("#967548"), 0.8, true)
+			rim.draw_line(start, c.lerp(end, 0.36), Color("#e2c489"), 0.65, true)
+		_gem(rim, c, 6.5, 3.8, Kit.AMBER))
+	info.item_rect_changed.connect(rim.queue_redraw)
+	card.resized.connect(rim.queue_redraw)
 	return rim
 
+## The case and its enamel buttons share a baked finish (art/astra/find_frame.py).
+static func _find_box(kind: String, pad: float, tint := Color.WHITE) -> KitBox:
+	var b := KitBox.new()
+	b.tex = Kit.tex("find/" + kind)
+	b.margin = Vector4.ONE * (78.0 if kind == "frame" else 42.0)
+	b.s = 3.0
+	b.tile = false
+	b.modulate = tint
+	b.set_content_margin_all(pad)
+	return b
+
+static func find_button(text: String, kind: String, font_size := 17) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.add_theme_font_override("font", UI.body_bold)
+	b.add_theme_font_size_override("font_size", font_size)
+	var ink := Color("#ffe4aa") if kind == "gold" else Color("#f3f5e9")
+	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(key, ink)
+	b.add_theme_color_override("font_disabled_color", Color(ink, 0.48))
+	b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.36))
+	b.add_theme_constant_override("outline_size", 2)
+	b.add_theme_stylebox_override("normal", _find_box(kind, 4))
+	b.add_theme_stylebox_override("hover", _find_box(kind, 4))
+	b.add_theme_stylebox_override("pressed", _find_box(kind, 4, Color(0.73, 0.73, 0.73)))
+	b.add_theme_stylebox_override("disabled", _find_box(kind, 4, Color(0.6, 0.6, 0.6, 0.75)))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.pressed.connect(func():
+		Sfx.buzz(8)
+		Sfx.play("click"))
+	b.draw.connect(func(): Kit._coin_in(b))
+	return b
+
 ## a quiet ✕ over the stone: a thin ring on a faint dark disc, a thin cross
-static func thin_close() -> Button:
+static func thin_close(on_find := false) -> Button:
 	var b := Button.new()
 	b.size = Vector2(34, 34)
 	b.custom_minimum_size = Vector2(34, 34)
 	b.focus_mode = Control.FOCUS_NONE
 	for st in ["normal", "hover", "pressed", "focus"]: b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
-	b.draw.connect(func(): draw_thin_close(b))
+	b.draw.connect(func():
+		if on_find:
+			_find_disc(b)
+			for d in [Vector2(5, 5), Vector2(5, -5)]:
+				b.draw_line(b.size * 0.5 - d, b.size * 0.5 + d, Kit.CREAM, 1.5, true)
+		else: draw_thin_close(b))
 	b.set_meta("thin_close", true)   # (CardDeathless: it falls with the rest, a copy drawn the same way)
 	b.pressed.connect(func():
 		Sfx.buzz(8)
@@ -787,6 +784,12 @@ static func draw_thin_close(b: Button) -> void:
 	var d := 5.5
 	for v2: Vector2 in [Vector2(d, d), Vector2(d, -d)]:
 		b.draw_line(c - v2, c + v2, Color(Kit.CREAM, 0.9 * k), 1.4, true)
+
+static func _find_disc(b: Button) -> void:
+	var c := b.size * 0.5
+	b.draw_circle(c, 15.5, Color("#293039") if b.button_pressed else Color("#10151bd9"), true, -1.0, true)
+	b.draw_arc(c, 15.5, 0, TAU, 64, Color(Kit.AMBER, 0.6), 0.75, true)
+	b.draw_arc(c, 15.5, PI, 1.64 * PI, 24, Color(Kit.CREAM, 0.6), 0.75, true)
 
 ## the classic heart curve, point down, 32 k across
 static func heart(c: Vector2, k: float) -> PackedVector2Array:
@@ -806,11 +809,10 @@ static func thin_heart(s: Dictionary) -> Button:
 	b.draw.connect(func():
 		var c := b.size / 2
 		var k := 0.75 if b.button_pressed else 1.0
-		b.draw_circle(c, 16.0, Color(0, 0, 0, 0.35), true, -1.0, true)
-		b.draw_arc(c, 16.0, 0, TAU, 40, Color(Kit.CREAM, 0.45 * k), 1.0, true)
-		var pts := heart(c + Vector2(0, 0.6), 0.36)
+		_find_disc(b)
+		var pts := heart(c + Vector2(0, 0.6), 0.41)
 		if bool(s.get("fav", false)):
-			b.draw_colored_polygon(pts, Color(Kit.CREAM, 0.9 * k))
+			b.draw_colored_polygon(pts, Color(Kit.AMBER, k))
 		b.draw_polyline(pts, Color(Kit.CREAM, 0.9 * k), 1.4, true))
 	b.pressed.connect(func():
 		s.fav = not bool(s.get("fav", false))
@@ -888,7 +890,7 @@ static func _stat(box: HBoxContainer, k: String, val: String, col := UI.INK) -> 
 ## a gene's tag: just the word over a thin brass bar whose ends flare into notched tails, no box (chosen from GPT's
 ## sheet art/ui_kit/chips/ideas_a.png, no. 2; the bar is a texture, art/ui_kit/chips/underline.py: its ends stay as
 ## drawn, its middle stretches). rare (a valuable trait): amber, the brass full; growth (what grew on the stone): dim
-static func chip(t: String, rare := false, growth := false) -> Label:
+static func chip(t: String, rare := false, growth := false, on_find := false) -> Label:
 	var l := Kit.label(t, 13, UI.body_bold, Kit.AMBER if rare else Kit.DIM if growth else Kit.CREAM)
 	l.set_meta("chip", true)    # (a butterfly off the card may sit on its bar: CardFlies)
 	l.add_theme_constant_override("outline_size", 3)
@@ -899,6 +901,17 @@ static func chip(t: String, rare := false, growth := false) -> Label:
 	st.content_margin_bottom = 7
 	l.add_theme_stylebox_override("normal", st)
 	l.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if on_find:
+		l.add_theme_constant_override("outline_size", 2)
+		if growth and not rare: l.add_theme_color_override("font_color", Color("#b5bfca"))
+		var metal := Color("#dcb571") if rare else Color("#74808d") if growth else Color("#bca984")
+		l.draw.connect(func():
+			# GeneGlow's streak and dawn are centred 2.5 pt above the bottom.
+			var y := l.size.y - 2.5
+			l.draw_line(Vector2(2, y), Vector2(l.size.x - 2, y), Color(metal, 0.72), 0.7, true)
+			for x in [2.0, l.size.x - 2.0]:
+				_gem(l, Vector2(x, y), 2.1, 1.3, metal))
+		return l
 	var tex := Kit.tex("underline")
 	var tint := Color.WHITE if rare else Color(0.4, 0.37, 0.33, 0.55) if growth else Color(0.85, 0.8, 0.74, 0.85)
 	l.draw.connect(func():

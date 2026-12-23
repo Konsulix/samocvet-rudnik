@@ -1700,7 +1700,7 @@ func _open_find(it: Array) -> void:
 		Ov.toast(String(it[3]) if it.size() > 3 else "Found")
 		return
 	Sfx.play("open")
-	var v := Ov.card(350, Data.rarity_color(int(best.tier)))
+	var v := Ov.find_card()
 	var view := Reveal.stone_card(v, best, 380, func(): Ov.close(), kept)
 	if not kept: view.hold_grey()
 	var ba := int(best.get("area", 0))

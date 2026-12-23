@@ -265,7 +265,7 @@ static func _flat_button(sz: Vector2) -> Button:
 	return b
 
 static func _open_stone(s: Dictionary) -> void:
-	var v := Ov.card(350, Data.rarity_color(int(s.tier)))
+	var v := Ov.find_card()
 	Reveal.stone_card(v, s, 400, func(): _build())
 
 ## the four records: an icon, its word, the number on a dark plate

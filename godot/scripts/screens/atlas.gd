@@ -688,7 +688,7 @@ static func _sample(id: String) -> Dictionary:
 func _open_species(id: String) -> void:
 	var e: Dictionary = Save.d.atlas[id]
 	var best: Dictionary = e.best
-	var v := Ov.card(350, Data.rarity_color(int(best.tier)))
+	var v := Ov.find_card()
 	var view := Reveal.stone_card(v, best, 380, func(): Ov.close(), best_kept(id))
 	if FACTS.has(id):
 		var f := Kit.label(FACTS[id], 12, UI.body, Kit.DIM)
@@ -720,7 +720,7 @@ func _open_species(id: String) -> void:
 	Reveal._stat(rec, "Heaviest", Stones.fmt_weight(int(e.max_g)))
 	Reveal._stat(rec, "Most valuable", UI.fmt(int(e.max_v)), UI.GOLD)
 	v.add_child(rec)
-	var inv := Kit.button(("You have %d · Inventory ›" % kept) if kept else "None kept · Inventory ›", "btn_dark", 15, 4.0)
+	var inv := Reveal.find_button(("You have %d · Inventory ›" % kept) if kept else "None kept · Inventory ›", "dark", 15)
 	inv.custom_minimum_size = Vector2(0, 44)
 	inv.pressed.connect(func():
 		Ov.close()

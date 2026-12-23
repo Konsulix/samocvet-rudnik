@@ -76,6 +76,25 @@ func card(width := 340.0, glow := Color.TRANSPARENT) -> VBoxContainer:
 		tw.tween_property(_card, "modulate:a", 1.0, 0.16)
 	return v
 
+## The specimen's case casts a soft shadow. Rarity lives inside the frame, under its name.
+func find_card() -> VBoxContainer:
+	var v := card(350)
+	var shade := Panel.new()
+	shade.set_meta("halo", true)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var shadow := StyleBoxFlat.new()
+	shadow.set_corner_radius_all(int(Reveal.CARD_R))
+	shadow.bg_color = Color.TRANSPARENT
+	shadow.shadow_color = Color(0, 0, 0, 0.88)
+	shadow.shadow_size = 18
+	shadow.shadow_offset = Vector2(0, 5)
+	shade.add_theme_stylebox_override("panel", shadow)
+	var frame := _card
+	frame.resized.connect(func(): shade.size = frame.size)
+	holder().add_child(shade)
+	holder().move_child(shade, 0)
+	return v
+
 ## a card with a title, text and buttons [[label, kind, callable, enabled], ...]
 func panel(title_text: String, body_text: String, buttons: Array) -> VBoxContainer:
 	var v := card()
