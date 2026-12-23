@@ -90,13 +90,6 @@ func show_spec(o: Dictionary) -> void:
 	_stand_in(null)
 	live = p
 	_life_sway = LifeSway.for_card(p)
-	# (alive: anything in it running its own process — a moving thing, drawn at full rate)
-	if "calm_off" in OS.get_cmdline_user_args(): calm_off = true
-	_lively = false
-	for n in p.find_children("*", "", true, false):
-		if n.is_processing() or n.is_physics_processing():
-			_lively = true
-			break
 	_aim = NAN   # (the next zoom aims anew at this stone)
 	# (a swimmer of the old seas may strike the card's glass: SpecReef.Swim)
 	for n in p.find_children("*", "Node3D", true, false):
@@ -345,23 +338,6 @@ static func _dust_tex(cloud: bool) -> Texture2D:
 	_dust_tx[cloud] = t
 	return t
 
-## (13.12) how often the stone is drawn: half as often (CALM_FPS) only while nothing about it moves fast — it just
-## drifts round, no finger on it, no zoom or shake, and nothing alive in it (no node of the find runs its own
-## process: butterflies, swimmers, flames, swarms, ghosts…); else at FPS. The studio was 3–5 ms of a desktop GPU a
-## frame, the most of any card. `fast(s)`: at FPS for s seconds (an effect's quick moment)
-const CALM_FPS := 30.0
-var _lively := false
-var _fast_ms := 0
-func fast(s := 0.6) -> void:
-	_fast_ms = maxi(_fast_ms, Time.get_ticks_msec() + int(s * 1000.0))
-
-func _rate() -> float:
-	if _lively or _drag or not _touch.is_empty() or absf(spin_v) > 0.6 or absf(_zoom - _zoom_to) > 0.001 \
-			or _shake > 0.0 or _lean_on or Time.get_ticks_msec() < _fast_ms or calm_off:
-		return FPS
-	return CALM_FPS
-static var calm_off := false   # (a test key, `calm_off`: always at FPS — to compare)
-
 func _process(dt: float) -> void:
 	_since += dt
 	# (alexandrite's lamp: the flame breathes, its glow at the card's edge with it)
@@ -376,7 +352,7 @@ func _process(dt: float) -> void:
 		if jerk > SHAKE_G:
 			_shake_cd = 1.0
 			shake_find(clampf(jerk / SHAKE_G - 0.4, 0.6, 1.6))
-	if _since >= 1.0 / _rate() - 0.002 and is_visible_in_tree():
+	if _since >= 1.0 / FPS - 0.002 and is_visible_in_tree():
 		_since = 0.0
 		studio.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	# (the camera's own rise is kept while the stone is not zoomed: the card sets it as it lays itself out)
