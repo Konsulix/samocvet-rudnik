@@ -411,6 +411,22 @@ def speech():
     P = 3
 
 
+def tab_glow():
+    # The light round an awards' bookmark with something to claim: its own outline, spread (24.12; it was a square one).
+    from PIL import ImageFilter
+    folder, pad = DEST.parents[2] / "awards", 56
+    if not (folder / "tab.png").exists():
+        folder = Path(__file__).resolve().parents[2] / "godot/assets/awards"
+    a = Image.open(folder / "tab.png").getchannel("A")
+    mask = Image.new("L", (a.width + pad * 2, a.height + pad * 2))
+    mask.paste(a.point(lambda v: 255 if v > 90 else 0), (pad, pad))
+    near = np.array(mask.filter(ImageFilter.GaussianBlur(9)), float) / 255
+    far = np.array(mask.filter(ImageFilter.GaussianBlur(22)), float) / 255
+    light = np.clip(1.15 * near, 0, 1) * .5 + np.clip(1.5 * far, 0, 1) * .5
+    out = np.dstack([np.full(light.shape, v) for v in (255, 255, 255)] + [np.clip(light, 0, 1) * 255])
+    Image.fromarray(out.astype("uint8")).save(folder / "tab_glow.png", optimize=True)
+
+
 def gem():
     # A cut stone's sign on its tile, beside the heart and of its gold: a brilliant from the side, its facets set apart by
     # light and thin dark seams. The heart's cell and size.
@@ -496,3 +512,4 @@ if __name__ == "__main__":
     speech()
     NOW = "gold"
     gem()
+    tab_glow()

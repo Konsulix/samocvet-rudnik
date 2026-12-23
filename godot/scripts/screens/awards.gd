@@ -1216,10 +1216,11 @@ func _strip(e: Dictionary, w: float) -> Control:
 		glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		glow.size = s.size
 		glow.draw.connect(func():
-			for i in 6:
-				var g := 1.0 + i * 2.0
-				var r := Rect2(Vector2(-g, -g), s.size + Vector2(g, g) * 2.0)
-				glow.draw_style_box(_round(Color(1.0, 0.7, 0.25, 0.55 - i * 0.085), 12.0 + g), r))
+			# (one soft light, not six rings of it)
+			var sh := _round(Color(1.0, 0.7, 0.25, 0.5), 12.0)
+			sh.shadow_color = Color(1.0, 0.7, 0.25, 0.5)
+			sh.shadow_size = 13
+			glow.draw_style_box(sh, Rect2(Vector2.ZERO, s.size)))
 		s.add_child(glow)
 		var tw := glow.create_tween().set_loops()
 		tw.tween_property(glow, "modulate:a", 0.45, 1.1).set_trans(Tween.TRANS_SINE)
@@ -1400,10 +1401,12 @@ func _tabs(w: float) -> Control:
 			gl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			gl.size = Vector2(tw, 72)
 			gl.show_behind_parent = true
+			# (24.12, the user: along its own outline, point and all — art/astra/find_frame.py, tab_glow: 56 px round the tab's picture)
+			var gx := _tex("tab_glow")
+			var ts := _tex("tab").get_size()
 			gl.draw.connect(func():
-				for i in 5:
-					var g := 1.0 + i * 2.0
-					gl.draw_style_box(_round(Color(1.0, 0.68, 0.22, 0.5 - i * 0.09), 8.0 + g), Rect2(Vector2(-g, -g), Vector2(tw, 60) + Vector2(g, g) * 2.0)))
+				var k := Vector2(tw, 72) / ts
+				gl.draw_texture_rect(gx, Rect2(-k * 56.0, gx.get_size() * k), false, Color(1.0, 0.70, 0.26, 0.9)))
 			b.add_child(gl)
 			b.move_child(gl, 0)
 			var gt := gl.create_tween().set_loops()

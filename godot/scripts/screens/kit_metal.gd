@@ -225,6 +225,11 @@ class Taut extends Control:
 			var b: Vector2 = ends[i][1]
 			var n := maxi(1, roundi(a.distance_to(b) / PITCH))
 			while _mm.size() <= i: _mm.append(null)
+			# (its links are counted once: the sway draws the chain a point longer and shorter, and a link came and went with it —
+			# 24.12, the user. They sit a hair closer or wider instead)
+			if _mm[i]:
+				var was: int = (_mm[i] as MultiMeshInstance3D).multimesh.instance_count
+				if absf(a.distance_to(b) / PITCH - was) < 1.2: n = was
 			if _mm[i] == null or (_mm[i] as MultiMeshInstance3D).multimesh.instance_count != n:
 				if _mm[i]: (_mm[i] as Node).queue_free()
 				_mm[i] = KitMetal.links(n, PITCH, _st.root)
