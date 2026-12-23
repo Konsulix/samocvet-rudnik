@@ -14,7 +14,11 @@ env:
 
 jobs:
   ios:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]   # whichever pool has a Mac free
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -66,6 +70,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: samocvet-rudnik-ipa
+          name: samocvet-rudnik-ipa-${{ matrix.os }}
           path: godot/build/ios/samocvet-rudnik.ipa
           retention-days: 14
