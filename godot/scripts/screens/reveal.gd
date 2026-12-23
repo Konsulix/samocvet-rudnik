@@ -584,7 +584,13 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 			var an: Dictionary = p.get_meta("astra_genes", {})
 			Awards.saw_astra(s, p)
 			# (22.12: the worthiest five, brightest first — they stood as she built them, our butterflies last of all)
-			for e: Array in AstraSpecies.ranked(s, an, grown):
+			var ranked := AstraSpecies.ranked(s, an, grown)
+			# (23.12: the rarest, lit, is always among the five)
+			var lit0 := GeneGlow.pick(s, ranked.map(func(e: Array) -> String: return e[0]))
+			if lit0.size():
+				for i in range(CHIPS_MAX, ranked.size()):
+					if ranked[i][0] == lit0.id: ranked.insert(CHIPS_MAX - 1, ranked.pop_at(i))
+			for e: Array in ranked:
 				var id := String(e[0])
 				if is_skull and id == "mineral": continue   # (23.12, the owner: the title says it)
 				var bright := float(e[1]) >= 1.99
@@ -594,10 +600,6 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 				ac.modulate.a = 0.0
 				chips[id] = ac
 				flow.add_child(ac)
-				for arg: String in OS.get_cmdline_user_args():   # (a trial, 23.12: gene_glow=<look>:<gene>[:big])
-					if arg.begins_with("gene_glow=") and arg.get_slice("=", 1).get_slice(":", 1) == id:
-						GeneGlow.look = int(arg.get_slice("=", 1))
-						GeneGlow.put(ac, arg.ends_with(":big"))
 			flow.visible = order.size() > 0
 		else:
 			Awards.saw_grown(s, grown)
@@ -621,6 +623,9 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 					continue
 			list.append({id = id, name = genes[id][0], rare = genes[id][1], pts = grown[id],
 				forks = (p.get_meta("grown_forks", {}) as Dictionary).get(id, [])})
+		# (23.12, the user) the rarest gene of the find in its own light
+		var lit := GeneGlow.pick(s, chips.keys())
+		if lit.size(): GeneGlow.put(chips[lit.id], int(lit.tier))
 		# (a test key, `chips_drop`: only the first badge stays — the card must follow its content down, Ov.card)
 		if OS.get_cmdline_user_args().has("chips_drop"):
 			for id: String in chips.keys().slice(1):

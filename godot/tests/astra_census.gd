@@ -17,6 +17,7 @@ func _ready() -> void:
 		a[kv[0]] = kv[1] if kv.size() > 1 else ""
 	if a.has("names"):
 		_names()
+		GeneGlow.bake()
 		get_tree().quit()
 		return
 	if a.has("skulls"):
@@ -30,6 +31,7 @@ func _ready() -> void:
 		return
 	if a.has("merge"):
 		_merge(String(a.merge).split(","))
+		GeneGlow.bake()   # (how rare each gene is, for the badges' light)
 		get_tree().quit()
 		return
 	if a.has("seeds"):

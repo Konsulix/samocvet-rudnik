@@ -1,18 +1,73 @@
 class_name GeneGlow
 extends ColorRect
 ## (23.12, the user: "let the player see that a gene is truly rare — a light, not another colour") the light behind a rare
-## gene's badge on the find's card: under the word, over the slate. One a card, the rarest (Reveal). shaders/gene_glow.
+## gene's badge on the find's card: under the word, over the slate. One a card, the rarest (Reveal). RARE — a spark running
+## along the brass bar; SUPER — a dawn rising out of it (the user's choice of four, art/gene_glow_variants).
+## How rare: the share of Astra's stones of that species that carry the gene (assets/astra/gene_rarity.json, baked off
+## gene_index.json: bake()); the older mines' finds by the short lists here.
 
+enum {NONE, RARE, SUPER}
+const RARE_P := 5.0          # % of the species' stones: under this
+const SUPER_P := 3.0
+const TABLE := "res://assets/astra/gene_rarity.json"
+## by hand: the butterflies that come once in a hundred stones (LifeFlight.RARE); a planet (each kind far under 1%)
+const SUPER_IDS := ["planet", "king", "fx", "life_fly_bluetiger", "life_fly_hawkmoth", "life_fly_bluebottle", "life_fly_silkmoth",
+	"life_fly_spangle", "fly_bluetiger", "fly_hawkmoth", "fly_bluebottle", "fly_silkmoth", "fly_spangle"]
+## no light for these, however seldom they fall: small growths, colours, a stone's plain build
+const PLAIN := ["bubbles", "crust", "coral", "tufts", "druzy", "clear", "silver", "floater", "atypical", "mineral"]
+## ours (the mines Astra has not reached): what is seldom there and worth a look
+const OURS := ["sprout", "anomaly", "aurora", "enhydro", "scepter", "trapiche", "cats_eye", "tm_paraiba", "tm_blue_cap", "ob_rainbow", "inner_light"]
 const PAD := Vector2(38, 26)
-static var look := 1
 
-## chip: the badge (Reveal.chip); big: the rarest of all, its rays longer and turning
-static func put(chip: Label, big := false) -> GeneGlow:
+static var _table := {}
+
+## s: the find; id: its gene's key on the card. [NONE | RARE | SUPER, its share in % (100: not known)]
+static func tier(s: Dictionary, id: String) -> Array:
+	if id in SUPER_IDS: return [SUPER, 0.5]
+	if not s.has("astra"):
+		if id.begins_with("sea:swim_"): return [SUPER, 0.5]
+		return [RARE, 3.0] if id in OURS else [NONE, 100.0]
+	if id in PLAIN or id.begins_with("life_"): return [NONE, 100.0]
+	if _table.is_empty(): _table = JSON.parse_string(FileAccess.get_file_as_string(TABLE))
+	var p := float((_table.get(String(s.astra), {}) as Dictionary).get(id, 100.0))
+	if p < SUPER_P: return [SUPER, p]
+	if p < RARE_P or AstraSpecies.MISTRESS.has(id): return [RARE, p]
+	return [NONE, p]
+
+## the one gene of these to be lit: {id, tier}, or {} — the rarest
+static func pick(s: Dictionary, ids: Array) -> Dictionary:
+	var out := {}
+	var least := 1e9
+	for id: String in ids:
+		var t := tier(s, id)
+		if int(t[0]) == NONE: continue
+		var k := float(t[1]) - 100.0 * int(t[0])
+		if k < least:
+			least = k
+			out = {id = id, tier = int(t[0])}
+	return out
+
+## the small table the cards read, off the admin's big index: after every census (tests/astra_census)
+static func bake() -> void:
+	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/astra/gene_index.json"))
+	var out := {}
+	for sp: String in all:
+		if sp.begins_with("skull"): continue
+		var row := {}
+		for k: String in all[sp].genes:
+			if k.begins_with("life_") or ":" in k: continue
+			var p := 100.0 * float(all[sp].genes[k].count) / float(all[sp].get("seeds", 1500))
+			if p < 10.0: row[k] = snappedf(p, 0.1)
+		out[sp] = row
+	var f := FileAccess.open(TABLE, FileAccess.WRITE)
+	f.store_string(JSON.stringify(out, "\t"))
+
+## chip: the badge (Reveal.chip)
+static func put(chip: Label, t: int) -> GeneGlow:
 	var g := GeneGlow.new()
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/gene_glow.gdshader")
-	m.set_shader_parameter("look", look)
-	m.set_shader_parameter("big", 1.0 if big else 0.0)
+	m.set_shader_parameter("dawn", t == SUPER)
 	m.set_shader_parameter("seed", float(chip.text.hash() % 97) * 0.13)
 	m.set_shader_parameter("shown", 0.0)
 	g.material = m
