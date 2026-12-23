@@ -147,24 +147,25 @@ static func _portrait_sq() -> Control:
 ## opens its card
 static func _find_sq(s: Dictionary) -> Control:
 	const C := SQ * 0.92
+	const IN := 2.0      # in under the rim's metal (3 pt): the ribbon hangs from it, not from the air below it
 	var w := PanelContainer.new()
 	w.custom_minimum_size = Vector2(C, C)
-	w.add_theme_stylebox_override("panel", Kit.box("card", 5.0))
+	w.add_theme_stylebox_override("panel", Kit.box("card", IN))
 	var inner := Control.new()
-	inner.custom_minimum_size = Vector2(C - 10, C - 10)
+	inner.custom_minimum_size = Vector2(C - IN * 2, C - IN * 2)
 	inner.clip_contents = true
 	w.add_child(inner)
 	if s.is_empty():
 		var l := Kit.label("Your best find\nwill stand here", 12, UI.body_bold, Kit.DIM)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		l.size = Vector2(C - 10, C - 10)
+		l.size = Vector2(C - IN * 2, C - IN * 2)
 		inner.add_child(l)
 		return w
 	var glow := TextureRect.new()
 	glow.texture = FxLayer.puff()
 	glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	glow.size = Vector2(C - 10, C - 10)
+	glow.size = Vector2(C - IN * 2, C - IN * 2)
 	glow.modulate = Color(Data.rarity_color(int(s.tier)), 0.45)
 	glow.material = FxLayer.add_material()
 	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -172,8 +173,8 @@ static func _find_sq(s: Dictionary) -> Control:
 	var img := TextureRect.new()
 	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	img.position = Vector2(C - 10, C - 10) * 0.08
-	img.size = Vector2(C - 10, C - 10) * 0.84
+	img.position = Vector2(C - IN * 2, C - IN * 2) * 0.08
+	img.size = Vector2(C - IN * 2, C - IN * 2) * 0.84
 	img.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inner.add_child(img)
 	# (the builder's description of it, not the inventory's entry: given the entry, its seed was missing — another
@@ -182,7 +183,7 @@ static func _find_sq(s: Dictionary) -> Control:
 	var have := Atlas.cached(so)
 	if have: img.texture = have
 	else: Atlas.cutout(so, func(t: Texture2D): if is_instance_valid(img): img.texture = t, img)
-	var tap := _flat_button(Vector2(C - 10, C - 10))
+	var tap := _flat_button(Vector2(C - IN * 2, C - IN * 2))
 	tap.pressed.connect(func():
 		Sfx.play("click")
 		_open_stone(s))
@@ -198,8 +199,8 @@ static func _find_sq(s: Dictionary) -> Control:
 	# the costliest stone's ribbon in the top right corner, its top cut by the card's edge (as the record's on a find)
 	var rr := RecordRibbon.make(w, inner)
 	rr.cup = true
-	rr.len_ = 40.0
-	rr.in_x = 26.0
+	rr.len_ = 43.0
+	rr.in_x = 29.0
 	rr.head = "Your costliest stone"
 	rr.lines = PackedStringArray(["The most valuable find you keep"])
 	inner.add_child(rr)
