@@ -748,7 +748,7 @@ static func _info_rim(card: Control, info: Control) -> Control:
 	card.resized.connect(rim.queue_redraw)
 	return rim
 
-## The case and its enamel buttons share a baked finish (art/astra/find_frame.py).
+## The case and its inset buttons share a baked finish (art/astra/find_frame.py).
 static func _find_box(kind: String, pad: float, tint := Color.WHITE) -> KitBox:
 	var b := KitBox.new()
 	b.tex = Kit.tex("find/" + kind)
@@ -767,16 +767,17 @@ static func find_button(text: String, kind: String, font_size := 17) -> Button:
 	b.text = text
 	b.add_theme_font_override("font", UI.body_bold)
 	b.add_theme_font_size_override("font_size", font_size)
-	var ink := Color("#ffe4aa") if kind == "gold" else Color("#f3f5e9")
+	var ink := Color("#291b0e") if kind == "gold" else Color("#fff3da")
 	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(key, ink)
-	b.add_theme_color_override("font_disabled_color", Color(ink, 0.48))
-	b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.36))
-	b.add_theme_constant_override("outline_size", 2)
-	b.add_theme_stylebox_override("normal", _find_box(kind, 4))
-	b.add_theme_stylebox_override("hover", _find_box(kind, 4))
-	b.add_theme_stylebox_override("pressed", _find_box(kind, 4, Color(0.73, 0.73, 0.73)))
-	b.add_theme_stylebox_override("disabled", _find_box(kind, 4, Color(0.6, 0.6, 0.6, 0.75)))
+	b.add_theme_color_override("font_disabled_color", Color("#94928b"))
+	b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.42))
+	b.add_theme_constant_override("outline_size", 0 if kind == "gold" else 2)
+	var plate := _find_box(kind, 7)
+	b.add_theme_stylebox_override("normal", plate)
+	b.add_theme_stylebox_override("hover", plate)
+	b.add_theme_stylebox_override("pressed", _find_box(kind, 7, Color(0.76, 0.76, 0.76)))
+	b.add_theme_stylebox_override("disabled", _find_box("dark", 7, Color(0.6, 0.6, 0.6, 0.73)))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.pressed.connect(func():
 		Sfx.buzz(8)
