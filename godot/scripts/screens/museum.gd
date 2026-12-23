@@ -565,7 +565,11 @@ func _open_stone(s: Dictionary, group := [], from := 0) -> void:
 		return
 	var cut_done: bool = s.get("cut", "") != ""
 	if cut_done:
-		v.add_child(Ov.text("Cut: " + (String(Data.CUTN[s.cut]) if Data.CUTN.has(s.cut) else String(GemCuts.info(String(s.cut))[1]) + ", grade " + String(s.get("grade", "?"))), 13))
+		# (23.12, the user: a plate like a gene's - how it was cut is as much the stone's as its genes; a row of its own)
+		var word := String(Data.CUTN[s.cut]) if Data.CUTN.has(s.cut) else "%s cut · %s" % [String(GemCuts.info(String(s.cut))[1]).to_lower(), String(s.get("grade", "?"))]
+		var plate := Reveal.chip(word, false, false, true)
+		plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(plate)
 	var price := roundi(float(s.value) * Save.coin_mul())
 	# the last kept stone with an achievement's gene, or the species' record: the first press opens its ribbon's sheet
 	# (what would be lost), the second sells
