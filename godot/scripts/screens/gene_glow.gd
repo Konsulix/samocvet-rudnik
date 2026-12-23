@@ -78,6 +78,13 @@ static func bake() -> void:
 	var f := FileAccess.open(TABLE, FileAccess.WRITE)
 	f.store_string(JSON.stringify(out, "\t"))
 
+## its light is of the card's metal, as the bar it runs along (23.12, the user; Reveal.wear)
+const TINT := {bronze = Vector3(1.0, 0.62, 0.42), silver = Vector3(0.72, 0.82, 1.0), gold = Vector3(1.0, 0.72, 0.34),
+	rose = Vector3(1.0, 0.6, 0.48), oxide = Vector3(0.68, 0.76, 0.92)}
+func take_metal() -> void:
+	var c: Vector3 = TINT[get_meta("metal", "gold")]
+	(material as ShaderMaterial).set_shader_parameter("tint", c)
+
 ## chip: the badge (Reveal.chip)
 static func put(chip: Label, t: int) -> GeneGlow:
 	var g := GeneGlow.new()
@@ -89,6 +96,8 @@ static func put(chip: Label, t: int) -> GeneGlow:
 	g.material = m
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	g.show_behind_parent = true
+	g.set_meta("metal", chip.get_meta("metal", "gold"))
+	g.take_metal()
 	chip.add_child(g)
 	var fit := func() -> void:
 		g.position = -PAD

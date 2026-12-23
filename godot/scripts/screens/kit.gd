@@ -7,9 +7,11 @@ const DIR := "res://assets/ui/kit/"
 ## frame -> [left, top, right, bottom corners (picture px), picture px per point]
 const FRAMES := {
 	window = [78, 78, 78, 78, 3.0], card = [48, 48, 48, 48, 3.4], tab = [48, 48, 48, 48, 3.4],
-	tab_on = [50, 50, 50, 50, 3.4], btn_green = [66, 44, 66, 44, 3.0], btn_ruby = [66, 44, 66, 44, 3.0], btn_slate = [66, 44, 66, 44, 3.0], btn_gold = [56, 44, 56, 44, 3.0],
-	btn_dark = [46, 38, 46, 38, 3.0], title = [56, 36, 56, 36, 3.0], capsule = [72, 44, 72, 44, 3.2],
-	sq_gold = [36, 36, 36, 36, 3.0], sq_dark = [36, 36, 36, 36, 3.0],
+	tab_on = [50, 50, 50, 50, 3.4],
+	# (23.12) the buttons: the find card's, in the windows' calm gold (art/astra/find_frame.py); "<frame>_down": pressed
+	btn_green = [42, 42, 42, 42, 3.0], btn_ruby = [42, 42, 42, 42, 3.0], btn_gold = [42, 42, 42, 42, 3.0], btn_dark = [42, 42, 42, 42, 3.0],
+	 title = [56, 36, 56, 36, 3.0], capsule = [72, 44, 72, 44, 3.2],
+	sq_gold = [42, 42, 42, 42, 3.0], sq_dark = [42, 42, 42, 42, 3.0],
 	bubble = [46, 46, 46, 46, 3.0],
 	# the same parchment drawn as a tall sheet (an achievement's sheet): its middle hardly stretches
 	# (art/ui_kit/gen_parchment_tall.sh → cut_parchment.py)
@@ -18,13 +20,13 @@ const FRAMES := {
 ## plates whose round ends must keep their shape: scaled to the height, stretched only sideways (KitBox.fit_h)
 const FIT_H := ["capsule"]
 ## plates with a round rivet on each short end: half the rivet's height in picture px, kept as drawn (KitBox.pin)
-const PIN := {btn_green = 18.0, btn_ruby = 18.0, btn_slate = 18.0, title = 15.0}
+const PIN := {title = 15.0}
 ## panels drawn as a hollow frame over a tiled slate (art/ui_kit/slate_fill.py, hollow_frame.py; the tile —
 ## slate_tile.py): frame -> [frame picture, tile, how far in the tile starts (picture px)]. Their own slate middle,
 ## repeated to fit, showed its joins as stripes (playtest 31.10)
-const FILLS := {window = ["window_gold", "slate", 25.0], btn_dark = ["btn_dark_frame", "btn_dark_slate", 14.0]}
+const FILLS := {window = ["window_gold", "slate", 25.0]}
 ## frames whose middle is seamless (art/ui_kit/seam_mid.py) and repeats along these axes instead of stretching
-const TILE := {btn_green = "x", btn_ruby = "x", btn_slate = "x", title = "x", card = "xy", tab = "xy"}
+const TILE := {title = "x", card = "xy", tab = "xy"}
 const CREAM := Color("#f3e6c8")       # text on slate
 const AMBER := Color("#e6c47e")       # calm brass, like the frames (was #ffc95a)
 const DIM := Color("#a89c86")
@@ -47,7 +49,7 @@ static func tex(name: String) -> Texture2D:
 ## "<frame>_calm" is the same frame with calmer brass, matching the card frame's rim (art/ui_kit/calm_rim.py)
 static func box(name: String, pad := -1.0, tint := Color.WHITE) -> KitBox:
 	var pic := name
-	name = name.trim_suffix("_calm")
+	name = name.trim_suffix("_calm").trim_suffix("_down")
 	var f: Array = FRAMES[name]
 	var b := KitBox.new()
 	b.tex = tex(pic)
@@ -71,6 +73,11 @@ static func box(name: String, pad := -1.0, tint := Color.WHITE) -> KitBox:
 	b.content_margin_top = m.y
 	b.content_margin_right = m.z
 	b.content_margin_bottom = m.w
+	# (a button's face sits a point high on its socket, and goes two down when pressed: the words with it)
+	if name.begins_with("btn_") or name.begins_with("sq_"):
+		var dy := 1.0 if pic.ends_with("_down") else -1.0
+		b.content_margin_top = maxf(0.0, m.y + dy)
+		b.content_margin_bottom = maxf(0.0, m.w - dy)
 	return b
 
 ## an icon from the kit (icons/<name>), fitted into a square of `size` points
@@ -102,16 +109,18 @@ static func button(text: String, frame := "btn_dark", font_size := 18, pad := -1
 	b.add_theme_font_override("font", UI.display)
 	b.add_theme_font_size_override("font_size", font_size)
 	var kind := frame.trim_suffix("_calm")
-	var fc := ON_GREEN if kind in ["btn_green", "btn_ruby"] else Color("#2b1a04") if kind in ["btn_gold", "sq_gold"] else CREAM
-	for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+	var fc := ON_GREEN if kind in ["btn_green", "btn_ruby"] else Color("#211606") if kind in ["btn_gold", "sq_gold"] else CREAM
+	for st in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(st, fc)
 	b.add_theme_color_override("font_disabled_color", Color(fc, 0.4))
-	b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.55) if kind != "btn_gold" else Color(1, 0.9, 0.6, 0.3))
-	b.add_theme_constant_override("outline_size", 5 if kind != "btn_gold" else 0)
+	b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.42))
+	b.add_theme_constant_override("outline_size", 3 if kind != "btn_gold" else 0)
 	b.add_theme_stylebox_override("normal", box(frame, pad))
 	b.add_theme_stylebox_override("hover", box(frame, pad))
-	b.add_theme_stylebox_override("pressed", box(frame, pad, Color(0.78, 0.74, 0.68)))
-	b.add_theme_stylebox_override("disabled", box(frame, pad, Color(0.5, 0.5, 0.5, 0.75)))
+	var down := kind + "_down" if kind.begins_with("btn_") or kind.begins_with("sq_") else frame
+	for st in ["pressed", "hover_pressed"]:
+		b.add_theme_stylebox_override(st, box(down, pad, Color.WHITE if down != frame else Color(0.78, 0.74, 0.68)))
+	b.add_theme_stylebox_override("disabled", box("btn_dark_down" if kind.begins_with("btn_") else down, pad, Color(0.7, 0.7, 0.7, 0.76)))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	b.pressed.connect(func():
 		Sfx.buzz(8)

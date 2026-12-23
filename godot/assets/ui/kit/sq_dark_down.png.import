@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cjvhrmqlkpdjp"
-path="res://.godot/imported/btn_slate.png-97c1ae76e823fed7c56d930a63d195e7.ctex"
+uid="uid://ce4jxe5q3nd3c"
+path="res://.godot/imported/sq_dark_down.png-da3ce97fe0a9422853761ff1e31329bf.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/kit/btn_slate.png"
-dest_files=["res://.godot/imported/btn_slate.png-97c1ae76e823fed7c56d930a63d195e7.ctex"]
+source_file="res://assets/ui/kit/sq_dark_down.png"
+dest_files=["res://.godot/imported/sq_dark_down.png-da3ce97fe0a9422853761ff1e31329bf.ctex"]
 
 [params]
 

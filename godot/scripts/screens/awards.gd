@@ -1556,7 +1556,7 @@ func _sheet(e: Dictionary) -> void:
 		var wait := 0
 		if String(e.n) == "Where She Danced":
 			wait = maxi(0, int(Save.d.maiden_day) + 7 - int(Time.get_unix_time_from_system() / 86400.0))
-		var b := Kit.button(("Play: " + String(e.r)) if wait == 0 else "She dances again in %d day%s" % [wait, "" if wait == 1 else "s"], "btn_green" if wait == 0 else "btn_slate", 17)
+		var b := Kit.button(("Play: " + String(e.r)) if wait == 0 else "She dances again in %d day%s" % [wait, "" if wait == 1 else "s"], "btn_green" if wait == 0 else "btn_dark", 17)
 		b.custom_minimum_size = Vector2(0, 48)
 		b.pressed.connect(func():
 			if String(e.n) == "Where She Danced":

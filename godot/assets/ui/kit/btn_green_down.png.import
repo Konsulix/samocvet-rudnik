@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c5v5xdhwosl1a"
-path="res://.godot/imported/btn_dark_frame.png-7f73fb5ca6ab5fbb22df772b5ed6c155.ctex"
+uid="uid://cr5xn1o2w101g"
+path="res://.godot/imported/btn_green_down.png-36ad16be4cbe494df6250e8da94ac992.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/kit/btn_dark_frame.png"
-dest_files=["res://.godot/imported/btn_dark_frame.png-7f73fb5ca6ab5fbb22df772b5ed6c155.ctex"]
+source_file="res://assets/ui/kit/btn_green_down.png"
+dest_files=["res://.godot/imported/btn_green_down.png-36ad16be4cbe494df6250e8da94ac992.ctex"]
 
 [params]
 

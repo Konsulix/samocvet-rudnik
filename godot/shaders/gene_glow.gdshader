@@ -34,13 +34,13 @@ void fragment() {
 		vec2 q = p - vec2(0.0, bar_y + 26.0);
 		float a = atan(q.x, -q.y);
 		float up = max(bar_y - p.y, 0.0);
-		float reach = 10.0 * (0.85 + 0.25 * breath) * (1.0 + 0.45 * flash);
+		float reach = 7.0 * (0.85 + 0.25 * breath) * (1.0 + 0.45 * flash);
 		float across = 1.0 - smoothstep(0.35, 1.12, abs(p.x) / (half_word.x + up * 0.55));
 		float rays = 0.30 + 0.9 * comb(a * 1.9 + sin(t * 0.22) * 0.35, t);
-		light = rays * exp(-up / reach) * across * (1.0 - smoothstep(-1.0, 1.5, p.y - bar_y)) * 0.56;
+		light = rays * exp(-up / reach) * across * (1.0 - smoothstep(-1.0, 1.5, p.y - bar_y)) * 0.42;
 		float g = (p.y - bar_y) / 5.0;
-		light += 0.16 * exp(-g * g) * across + line * 0.85;
-		white = line * 0.25;
+		light += 0.11 * exp(-g * g) * across + line * 0.7;
+		white = line * 0.16;
 	} else {
 		float run = fract(t / 4.2 + seed) * 1.7 - 0.35;
 		float x = p.x / (2.0 * half_word.x) + 0.5;
@@ -55,5 +55,5 @@ void fragment() {
 		light += 0.17 * exp(-dot(e, e) * 1.3) * (0.8 + 0.2 * breath);
 	}
 	light *= shown * edge * (1.0 + 0.9 * flash);
-	COLOR = vec4(tint * light + vec3(1.0, 0.95, 0.84) * white * shown * edge, 1.0);
+	COLOR = vec4(tint * light + mix(vec3(1.0), tint, 0.3) * white * shown * edge, 1.0);
 }

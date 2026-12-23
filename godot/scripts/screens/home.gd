@@ -195,7 +195,7 @@ func render() -> void:
 	row.add_child(play)
 	var task := _tasks_button()
 	_tasks = task
-	task.set_meta("coach_cham", 11.5)   # (btn_slate's cut corners: a tip's hole of its shape — Coach)
+	task.set_meta("coach_cham", 10.0)   # (the plate's cut corners: a tip's hole of its shape — Coach)
 	task.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(task)
 	col.add_child(row)
@@ -340,7 +340,7 @@ func _tasks_button() -> Button:
 	var boss := _boss_waits()
 	# the green button's slate twin (the same brass rim and end rivets). (22.11) The building icon beside the heading, not
 	# down the left: the ticks get the whole width — with the icon on the left a big drill price ("24.6k") ran off the plate
-	var b := Kit.button("", "btn_slate", 14, 0.0)
+	var b := Kit.button("", "btn_dark", 14, 0.0)
 	b.custom_minimum_size = Vector2(0, 70)
 	var v := VBoxContainer.new()
 	v.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1021,7 +1021,7 @@ func _boss_panel(sel: Array) -> void:
 func _coach_build(bt: Button) -> void:
 	await get_tree().create_timer(0.55).timeout
 	if not (is_instance_valid(bt) and bt.is_visible_in_tree() and Ov.is_open()) or _bubble: return
-	bt.set_meta("coach_cham", 9.0)   # (btn_gold's cut corners: Coach's hole of its shape)
+	bt.set_meta("coach_cham", 10.0)   # (btn_gold's cut corners: Coach's hole of its shape)
 	var c := Coach.note(self, "c_build", "Build: the ore goes into the mine, and you see it change.", bt.get_global_rect(), 21, bt)
 	if c == null: return
 	var gone := func() -> void: if is_instance_valid(c): c.drop()

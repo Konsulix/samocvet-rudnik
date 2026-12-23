@@ -99,8 +99,8 @@ def noise(rng, x, y, scale):
     # Smooth changes of mineral tone, from broad bedding down to small pits.
     grid = rng.normal(size=(256, 256))
     u, v = x / scale, y / scale
-    i, j = np.floor(u).astype(int), np.floor(v).astype(int)
-    a, b = u - i, v - j
+    i, j = np.floor(u).astype(int) % 255, np.floor(v).astype(int) % 255
+    a, b = u % 1, v % 1
     a, b = a*a*(3-2*a), b*b*(3-2*b)
     return ((1-b) * ((1-a)*grid[j, i] + a*grid[j, i+1])
             + b * ((1-a)*grid[j+1, i] + a*grid[j+1, i+1]))
@@ -113,8 +113,8 @@ def plate(x, y, w, h):
     return np.minimum(flat, corner) - np.maximum(1 - abs(flat - corner), 0)**2 / 4
 
 
-def button(name, high, low, seed):
-    w, h = 148, 48
+def button(name, high, low, seed, w=148, h=48, out=None):
+    out = out or name
     x, y = plane(w, h)
     d = plate(x, y, w, h)
     ny, nx = np.gradient(-d * P)
@@ -157,13 +157,13 @@ def button(name, high, low, seed):
     rgb = mix(mix(seat, wall, edge(base)), cap, edge(d))
     down = plate(x, y - 2, w, h)
     alpha = np.maximum(edge(d, -.52), .92*edge(down, -.52))
-    write(name, rgb, alpha)
+    write(out, rgb, alpha)
 
     # At full travel the face meets its socket. Move the very same grain,
     # hide the upright wall and let the upper lip shade the inset face.
     dim = (.86 if gold else .74) - .38*bell(y, 3, 5) - .18*bell(down, 1, 2)
     pressed = np.roll(cap, 2*P, axis=0) * dim[..., None]
-    write(name + "_down", mix(seat, pressed, edge(down)), alpha)
+    write(out + "_down", mix(seat, pressed, edge(down)), alpha)
 
 
 def divider():
@@ -268,5 +268,11 @@ if __name__ == "__main__":
         button("green", [35, 112, 78], [11, 48, 36], 47)
         button("dark", [63, 64, 66], [25, 24, 24], 54)
         button("ruby", [135, 47, 54], [65, 17, 26], 65)
+    # every other window and button of the game: calm gold (Kit)
     NOW, DEST = "calm", KIT
     window()
+    for name, high, low, seed in [("gold", [225, 190, 129], [165, 126, 70], 43), ("green", [35, 112, 78], [11, 48, 36], 47),
+                                  ("dark", [63, 64, 66], [25, 24, 24], 54), ("ruby", [135, 47, 54], [65, 17, 26], 65)]:
+        button(name, high, low, seed, 220, 52, "btn_" + name)
+    button("dark", [63, 64, 66], [25, 24, 24], 31, 46, 46, "sq_dark")
+    button("gold", [225, 190, 129], [165, 126, 70], 32, 46, 46, "sq_gold")

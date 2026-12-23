@@ -256,6 +256,7 @@ static func wear(card: Control, m: String, flash := true) -> void:
 			(c as RecordRibbon).queue_redraw()
 		if not c.has_meta("metal"): continue
 		c.set_meta("metal", m)
+		if c is GeneGlow: (c as GeneGlow).take_metal()
 		if c.has_meta("find_kind"):
 			var kind := String(c.get_meta("find_kind"))
 			for st: Array in [["normal", kind], ["pressed", kind + "_down"], ["disabled", "dark_down"]]:
