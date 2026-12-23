@@ -492,7 +492,7 @@ static func saw_grown(s: Dictionary, grown: Dictionary) -> void:
 		if not first.is_empty() and int(first.get("id", -1)) != id: continue
 		var other: Dictionary = {}
 		for o in Save.d.coll:
-			if int(o.get("id", 0)) != id and _genes_cached(o).has(t):
+			if int(o.get("id", 0)) != id and genes_of(o).has(t):
 				other = o
 				break
 		if other.is_empty():
@@ -642,12 +642,32 @@ static func tracked() -> Dictionary:
 			if not _tracked.has("fx:" + k): _tracked["fx:" + k] = String(SpecLegend.FX_N[k]).capitalize()
 	return _tracked
 
-## a stone's genes never change: worked out once per stone (genes_of builds its genome)
+## (23.12) the genes a kept stone can be SHOWN by now. genes_of is what it was found with, and that counts for the achievements
+## for good; a gem cut from it left its mushrooms, moss and rock at the wheel: it shows only what is seen through its facets —
+## the genes its own card names (Stones.gem_inner) — and is no last example, picture or keeper of the rest
+static func shows(s: Dictionary) -> Array:
+	if String(s.get("cut", "")) in ["", "broken"]: return genes_of(s)
+	if String(s.get("form", "")) == "skull": return []   # (the old cutting table makes a plain gem of it)
+	if s.has("astra"): return _record_tags(s, Stones.gem_inner(s)) if s.has("facets") else []
+	return genes_of(s).filter(func(t: String) -> bool:
+		if t.get_slice(":", 0) in ["shroom", "flora", "fly", "own", "pair", "perched", "sea"] or t in ["tr:moss", "tr:coral", "tr:silver", "tr:druzy", "tr:bubbles"]: return false
+		return not (t.begins_with("acc:") and t.substr(4) in ODD_ACC and not t in ["acc:inkspots", "acc:clouds"]))
+
+## worked out once per stone, and again once it is cut (genes_of builds its genome)
 static var _gof: Dictionary = {}
-static func _genes_cached(s: Dictionary) -> Array:
+static func _shows_cached(s: Dictionary) -> Array:
 	var id := int(s.get("id", 0))
-	if not _gof.has(id): _gof[id] = genes_of(s)
-	return _gof[id]
+	var cut := String(s.get("cut", ""))
+	if not _gof.has(id) or String(_gof[id][0]) != cut: _gof[id] = [cut, shows(s)]
+	return _gof[id][1]
+
+## the achievements' genes that no kept stone would show once this one is cut (the question before the wheel: Museum)
+static func lost_by_cut(s: Dictionary) -> PackedStringArray:
+	var gem := s.duplicate()
+	gem.cut = "brilliant"
+	if Lapidary.can_cut(s): gem.facets = []
+	var stay := shows(gem)
+	return last_genes(s, stay)
 
 ## ids of the stones that keep an achievement's gene in the inventory (selling duplicates leaves them): a gene that a
 ## stone staying anyway shows (`safe`: ids — the best of its species, legendary, cut…) needs no other; otherwise the
@@ -657,7 +677,7 @@ static func keepers(safe: Dictionary = {}) -> Dictionary:
 	var covered := {}
 	var tr := tracked()
 	for o in Save.d.coll:
-		for t in _genes_cached(o):
+		for t in _shows_cached(o):
 			if not tr.has(t): continue
 			if safe.has(int(o.get("id", 0))): covered[t] = true
 			elif not best.has(t) or int(o.value) > int(best[t].value): best[t] = o
@@ -668,7 +688,7 @@ static func keepers(safe: Dictionary = {}) -> Dictionary:
 
 ## the genes an achievement shows that no other kept stone has: sold, the achievement's picture of them turns grey.
 ## The card hangs a green ribbon for it (RecordRibbon, last_of), names them, and Sell warns.
-static func last_genes(s: Dictionary) -> PackedStringArray:
+static func last_genes(s: Dictionary, but: Array = []) -> PackedStringArray:
 	var out := PackedStringArray()
 	if not s.has("id"): return out
 	var mine := int(s.id)
@@ -677,18 +697,18 @@ static func last_genes(s: Dictionary) -> PackedStringArray:
 		if int(o.get("id", 0)) == mine: kept = true
 	if not kept: return out
 	var tr := tracked()
-	for t in _genes_cached(s):
-		if not tr.has(t): continue
+	for t in _shows_cached(s):
+		if not tr.has(t) or but.has(t): continue
 		var other := false
 		for o in Save.d.coll:
-			if int(o.get("id", 0)) != mine and _genes_cached(o).has(t):
+			if int(o.get("id", 0)) != mine and _shows_cached(o).has(t):
 				other = true
 				break
 		# (a pseudomorph by the stone itself, "Chrysocolla, cuprite-shaped": the achievement's own line, "Chrysocolla",
 		# read as the species)
 		var nm := String(tr[t])
 		if t.begins_with("pseudo:"):
-			for g2: String in _genes_cached(s):
+			for g2: String in _shows_cached(s):
 				if g2.begins_with(t + ":"):
 					nm = "%s, %s-shaped" % [String(Data.SP[t.substr(7)].n), String(Data.SP[g2.substr(t.length() + 1)].n).to_lower()]
 		if not other and not out.has(nm): out.append(nm)
@@ -698,7 +718,7 @@ static func kept_best() -> Dictionary:
 	if _kept.is_empty():
 		_kept = {none = true}
 		for s in Save.d.coll:
-			for t in genes_of(s):
+			for t in _shows_cached(s):
 				if not _kept.has(t) or int(s.value) > int(_kept[t].value): _kept[t] = s
 	return _kept
 

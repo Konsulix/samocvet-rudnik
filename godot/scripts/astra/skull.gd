@@ -130,6 +130,7 @@ var focus := []
 var best_focus := -INF
 var volume := 0.0
 var best_skin := -INF
+var bared := 0   # bone that has come through the slab (tests/skull_bared)
 
 func _make(sd: int, g: Dictionary) -> Node3D:
     traits = g
@@ -243,6 +244,7 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     for mesh in root.get_children():
         if not mesh is MeshInstance3D: continue
         bounds = bounds.merge(mesh.get_aabb()) if bounds.has_volume() else mesh.get_aabb()
+    root.set_meta("bared",bared)
     root.set_meta("mass",{rock=growth.rock_volume, min=volume+growth.quartz_volume, span=bounds.get_longest_axis_size(),
         bone_volume=volume, quartz_volume=growth.quartz_volume})
     root.set_meta("astra_genes",chips)
@@ -286,7 +288,16 @@ func _surface(key: String, part: Scan, growth: Growth, front: PackedVector2Array
         if growth.rock:
             var seat := growth.rock.hit(pose*p)
             if not seat.is_empty():
-                ao *= 0.18+0.82*smoothstep(0.0,0.106,(pose*p).y-seat.position.y)
+                # (23.12) all bone below the slab's roof was in its shadow, black, though the slab is thin: a jaw or an
+                # occiput that comes out of its front or underside is in the light again, dark only at the joint
+                var above: float = (pose*p).y-seat.position.y
+                var lit := smoothstep(0.0,0.106,above)
+                if above<0.0:
+                    var out_by: float = growth.rock.below(pose*p)
+                    if out_by>0.0: bared += 1
+                    # (from a little inside: the scan is coarse, a black buried point would draw its shade over the edge)
+                    lit = smoothstep(-0.11,0.015,out_by)*smoothstep(0.0,0.05,-above)
+                ao *= 0.18+0.82*lit
         tint.append(Color(ao,ridge,bed,chip))
         uv.append(Vector2(part.horn[i] if key=="horns" else flag,enamel))
         xyz[i] = pose*p
