@@ -352,7 +352,6 @@ func _ready() -> void:
 				if args.has("lustre"): e.lustre = String(args.lustre)
 				# how well it came out of the rock (0..100: the damage of a careless dig, SpecimenBuilder)
 				if args.has("integ"): e.integ = int(args.integ)
-				if args.has("fl_old"): e.fl_old = true
 				if args.has("mend"): e.mend = true   # (mended with gold: CardKintsugi)
 				# cut=brilliant [cq=0..1] [cstage=0..11]: the stone as a cut gem (SpecGem), its cut quality, how far cut
 				if args.has("cut"): e.cut = String(args.cut)

@@ -18,8 +18,8 @@ const GEM_SCALE := {drawn_natural = 0.82, drawn_faceted = 0.82}
 const ORE_LOOKS := {rendered = "Inside", veins = "Veins", badge = "Badge"}
 ## timber locks: rendered (special_kit.py), drawn (PNG), or the first board's
 const LOCK_STYLES := {rendered = "Rendered", drawn = "Drawn", classic = "Classic"}
-## the big blocks (geodes, the sealed find): rendered by zone_kit.py in two looks, or the first board's drawing
-const ZONE_STYLES := {hewn = "Hewn", pillow = "Pillow", classic = "Classic"}
+## the big blocks (geodes, the sealed find): rendered by zone_kit.py, or the first board's drawing
+const ZONE_STYLES := {hewn = "Hewn", classic = "Classic"}
 ## the board's look: faceted stones, the ore inside them, hewn blocks, drawn timber
 const LOOK := {gem_style = "faceted", ore_look = "rendered", lock_style = "drawn", zone_style = "hewn"}
 ## the stones an award gives (Awards: Mad Alchemist), picked in the settings once won: the rough set

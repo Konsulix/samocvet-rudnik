@@ -380,7 +380,7 @@ static func astra_mark(st: Dictionary) -> bool:
 	var sid := String(st.get("sid", ""))
 	if not ASTRA_OF.has(sid): return false
 	if bool(st.get("legend", false)) or st.has("fx") or String(st.get("cut", "")) != "" or st.get("gulp", false) \
-			or st.get("fl_old", false) or String(st.get("kind", "")) == "fossil" or st.has("jewel"):
+			or String(st.get("kind", "")) == "fossil" or st.has("jewel"):
 		return false
 	if String(st.get("form", "")) == "skull":
 		if not AstraSpecies.on_skull(sid): return false   # (her skull has not this mineral yet: ours)

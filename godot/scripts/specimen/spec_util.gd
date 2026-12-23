@@ -260,3 +260,13 @@ static func _batch(n: Node, skip: Dictionary) -> void:
 		for mi: MultiMeshInstance3D in list:
 			n.remove_child(mi)
 			mi.free()
+
+## a soup of points as our Geo, the array itself (no copy point by point)
+static func geo_of(pos: PackedVector3Array) -> Geo:
+	var g := Geo.new()
+	g.v = pos
+	var ix := PackedInt32Array()
+	ix.resize(pos.size())
+	for i in pos.size(): ix[i] = i
+	g.idx = ix
+	return g

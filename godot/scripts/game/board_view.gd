@@ -20,7 +20,6 @@ var gems: Node2D
 var gem_clip: Control   # the stones' clip: from the top of the first row down (_fit_clip)
 var over: Node2D             # timber locks sit on top of their stones
 var marks: Array = []        # cells the boss is about to hit (LevelBoss)
-var board3d: Board3D         # the stones themselves, faceted 3D gems seen from straight above
 var find_tex: Texture2D       # the sealed specimen, rendered in 3D when available
 var find_hit_at := -10.0
 var find_done_at := -10.0

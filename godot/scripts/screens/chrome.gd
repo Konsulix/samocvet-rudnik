@@ -411,10 +411,6 @@ static func tab_icon(ci: CanvasItem, id: String, col: Color) -> void:
 			arch.append(Vector2(21, 22))
 			ci.draw_polyline(arch, col, w, true)
 			ci.draw_polyline(PackedVector2Array([Vector2(10, 22), Vector2(10, 16), Vector2(16, 16), Vector2(16, 22)]), col, w, true)
-		"depot":
-			ci.draw_polyline(PackedVector2Array([Vector2(15, 5), Vector2(21, 11), Vector2(18, 12), Vector2(14, 8), Vector2(15, 5)]), col, w, true)
-			ci.draw_polyline(PackedVector2Array([Vector2(14, 8), Vector2(5, 17), Vector2(9, 21), Vector2(18, 12)]), col, w, true)
-			ci.draw_line(Vector2(7, 19), Vector2(4, 22), col, w, true)
 		_:
 			var pts := PackedVector2Array([Vector2(7, 4), Vector2(19, 4), Vector2(23, 10), Vector2(13, 23), Vector2(3, 10)])
 			ci.draw_polyline(GemArt.closed(pts), col, w, true)

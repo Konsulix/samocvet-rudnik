@@ -244,7 +244,6 @@ static func key_of(o: Dictionary) -> String:
 		tail = "|skull" + ("|" + String(o.beast) if o.has("beast") else "")
 	if int(o.get("integ", 100)) < 100: tail += "|i%d" % int(o.integ)
 	if o.get("gulp", false): tail += "|gulp"
-	if o.get("fl_old", false): tail += "|flold"
 	if o.has("astra"): tail += "|astra:" + String(o.astra) + ("|" + str(o.astra_opts) if o.has("astra_opts") else "")
 	if o.get("mend", false): tail += "|mend"
 	if o.has("cq"): tail += "|q%d" % roundi(float(o.cq) * 100)
@@ -279,7 +278,6 @@ static func of_stone(s: Dictionary) -> Dictionary:
 	# (the plesiosaur swallowed it: its card shows the plesiosaur alone)
 	if s.get("gulp", false): o.gulp = true
 	# (18.12: a fluorite built by our body before Astra's crystal was ported — admin «+6 fluorites, before Astra»)
-	if s.get("fl_old", false): o.fl_old = true
 	# (mended with gold by a kintsugi stone: its breaks filled with gold — CardKintsugi)
 	if s.get("mended", false): o.mend = true
 	# (16.12) how well the lapidary's minigame cut it (SpecGem): 0..1

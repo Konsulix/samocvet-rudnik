@@ -21,8 +21,6 @@ var sp := ""
 var item := ""
 var ore := ""                 # the model stone's ore: "", iron, ore
 var S := 46.0
-var b3: Board3D               # when set, plain stones are drawn as 3D gems that follow this node
-var stone: MeshInstance3D
 var ore_glow: Sprite2D        # an ore-bearing stone's veins, shimmering on top of it
 var live_fx: Array[Sprite2D] = []   # a special's live touches: its fuse sparking, its radar sweeping
 
@@ -58,10 +56,6 @@ func setup(gem: BoardModel.Gem, size: float) -> GemNode:
 	ore = gem.ore
 	S = size
 	material = _mat_special if sp != "" else _mat_plain
-	if b3 and Board3D.STYLE >= 99 and sp == "" and item != "nug" and t >= 0:
-		stone = b3.make_stone(t)
-		_sync()
-	set_process(stone != null)
 	_ore_glow(ore_kind())
 	_special_fx()
 	queue_redraw()
@@ -133,35 +127,12 @@ func restyle() -> void:
 	_ore_glow(ore_kind())
 	queue_redraw()
 
-func _process(_dt: float) -> void:
-	if stone: _sync()
-
-## carry the 3D stone along: position, squash-and-stretch, fading
-func _sync() -> void:
-	var p := get_parent() as Node2D
-	var at := position if p == null else p.position + position
-	stone.position = b3.to_world(at)
-	var s := scale
-	stone.scale = Vector3(s.x, (s.x + s.y) * 0.5, s.y) * (S / b3.TS)
-	stone.rotation.y = -rotation
-	stone.transparency = clampf(1.0 - modulate.a * self_modulate.a, 0.0, 1.0)
-	stone.visible = visible and modulate.a > 0.01
-
-func _exit_tree() -> void:
-	if stone:
-		stone.queue_free()
-		stone = null
-
 ## a stone the ore bucket tipped a nugget onto: it is that nugget now
 func become_nugget() -> void:
 	item = "nug"
 	t = -1
 	ore = ""
 	_ore_glow("")
-	if stone:
-		stone.queue_free()
-		stone = null
-	set_process(false)
 	scale = Vector2(0.4, 0.4)
 	create_tween().tween_property(self, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	queue_redraw()
@@ -171,10 +142,6 @@ func become(new_sp: String) -> void:
 	_ore_glow("")
 	_special_fx()
 	material = _mat_special
-	if stone:
-		stone.queue_free()
-		stone = null
-	set_process(false)
 	queue_redraw()
 
 func _draw() -> void:
@@ -182,7 +149,7 @@ func _draw() -> void:
 		BoardSprites.draw(self, BoardSprites.tex("nug"), Vector2.ZERO, S)
 	elif sp != "":
 		BoardSprites.draw(self, BoardSprites.tex(sp), Vector2.ZERO, S)
-	elif t >= 0 and not stone:
+	elif t >= 0:
 		var kind := ore_kind()
 		var look := BoardSprites.ore_look_now()
 		var tx := BoardSprites.gem_ore(t, kind) if kind != "" and look == "rendered" else BoardSprites.gem(t)

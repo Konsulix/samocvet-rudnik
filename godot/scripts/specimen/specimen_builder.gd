@@ -848,8 +848,7 @@ func _astra_amethyst(tr: Array, gs: float, seed_v: int, st: Dictionary, gene: Di
 			keep_out.append([xf * (a0 + sp * (float(k) / n)), r * K * 1.15])
 	return _astra_leader(A, xf)
 
-## (17.12) fluorite as a composed museum specimen (scripts/specimen/fluorite.gd): its looks, its faceted cubes, their
-## traced insides; what it shows of our genes it shows itself (twin, phantom, zoned, atypical, druzy, the inclusions)
+## (17.12) what the fluorite shows of our genes it shows itself (twin, phantom, zoned, atypical, druzy, the inclusions)
 const FL_SHOWN := ["twin", "phantom", "zoned", "atypical", "druzy", "inkspots", "clouds", "chlorite", "limonite", "anomaly"]
 ## the legends a fluorite keeps its new body under (they live round it, not in our glass)
 ## how big the shared layer's life grows against the find (a fluorite's: its crystals the point, ferns not over them)
@@ -857,11 +856,8 @@ var life_k := 1.0
 const FL_FX_OK := ["jellyfish", "fireflies", "flutter"]
 
 ## (18.12) Astra's fluorite ported (scripts/specimen/astra/fluorite.gd) on our plate, with our nests and our genes;
-## a stone marked fl_old (admin «+6 fluorites, before Astra») keeps our own museum body (_fluorite, below)
-var fl_old := false
 var pal_i := -1
 const FL_HER := {twins = "twin", octa = "atypical", tidal = "zoned", dusk = "phantom", iris = "clouds", silver = "inkspots", druzy = "druzy", hopper = "hopper"}
-const FLM := preload("res://scripts/specimen/fluorite.gd")
 const FL_PLATE := [Color(0.5, 0.46, 0.38), Color(0.54, 0.42, 0.32), Color(0.66, 0.66, 0.68), Color(0.1, 0.1, 0.1), Color(0.16, 0.08, 0.04)]
 
 func _astra_fluorite(tr: Array, gs: float, seed_v: int, st: Dictionary, gene: Dictionary, layout: String, body: Color) -> MeshInstance3D:
@@ -887,9 +883,9 @@ func _astra_fluorite(tr: Array, gs: float, seed_v: int, st: Dictionary, gene: Di
 	elif "clouds" in tr: opts.inclusion = 1
 	A.make(root, seed_v, xf, opts)
 	var bed = A.bed
-	bed.stone_mi.set_meta("geo", FLM.geo_of(bed.all_pos))
+	bed.stone_mi.set_meta("geo", SpecUtil.geo_of(bed.all_pos))
 	bed.stone_mi.set_meta("base", Color(0.2, 0.2, 0.2))
-	A.glass_mi.set_meta("geo", FLM.geo_of(A.glass_pos))
+	A.glass_mi.set_meta("geo", SpecUtil.geo_of(A.glass_pos))
 	for mi: MeshInstance3D in [bed.stone_mi, A.glass_mi]:
 		mi.set_meta("astra", true)
 	A.glass_mi.set_meta("col", true)
@@ -940,67 +936,7 @@ func _astra_fluorite(tr: Array, gs: float, seed_v: int, st: Dictionary, gene: Di
 	mi.transparency = 1.0
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.transform = xf
-	mi.set_meta("geo", FLM.geo_of(b.positions))
-	mi.set_meta("col", true)
-	root.add_child(mi)
-	return mi
-
-func _fluorite(tr: Array, gs: float, seed_v: int, st: Dictionary, gene: Dictionary, layout: String, body: Color, core: Color) -> MeshInstance3D:
-	var F = preload("res://scripts/specimen/fluorite.gd").new()
-	life_k = 0.42
-	var K := 0.5 * gs
-	var side := UP.cross(VIEW_DIR).normalized()
-	var xf := Transform3D(Basis(side, UP, VIEW_DIR).scaled(Vector3(K, K, K)), Vector3.ZERO)
-	F.make(root, seed_v, xf, {form = layout, twin = "twin" in tr, atypical = "atypical" in tr or String(gene.get("habit", "")) == "octa",
-		druzy = "druzy" in tr, body = body, core = core, zoned = 1.0 if "zoned" in tr else 0.0, phantom = 1.0 if "phantom" in tr else 0.0,
-		clouds = 1.0 if "clouds" in tr else 0.0, ink = 1.0 if "inkspots" in tr else 0.0, chlorite = 1.0 if "chlorite" in tr else 0.0,
-		rust = 1.0 if "limonite" in tr else 0.0})
-	F.stone_mi.set_meta("geo", F.geo_of(F.stone_pos))
-	F.solid_mi.set_meta("geo", F.geo_of(F.solid.positions))
-	for mi: MeshInstance3D in [F.stone_mi, F.solid_mi]:
-		mi.set_meta("astra", true)
-	F.solid_mi.set_meta("col", true)
-	F.stone_mi.set_meta("base", Color(0.2, 0.2, 0.2))
-	var lc: Vector3 = F.boxes[F.lead][0]
-	var lh: Vector3 = F.boxes[F.lead][2]
-	for id: String in F.marks:
-		if id in tr:
-			var m: Array = F.marks[id]
-			_mark(id, xf * (m[0] as Vector3), (xf.basis * (m[1] as Vector3)).normalized())
-	for e: Array in [["inkspots", 0.2], ["clouds", -0.2], ["chlorite", 0.0], ["anomaly", 0.4]]:
-		if String(e[0]) in tr:
-			_mark(String(e[0]), xf * (lc + Vector3(0, float(e[1]), 0.9) * lh), xf.basis.z.normalized())
-	if "limonite" in tr:
-		_mark("limonite", xf * (F.stone.surface(PI * 0.5, 0.9) as Vector3), UP)
-	# the rock for our genes' life: the stone's top
-	var stone = F.stone
-	var nrm_her := func(p: Vector3) -> Vector3:
-		var e := 0.01
-		var hx: float = (stone.point(p.x + e, p.z) as Vector3).y - (stone.point(p.x - e, p.z) as Vector3).y
-		var hz: float = (stone.point(p.x, p.z + e) as Vector3).y - (stone.point(p.x, p.z - e) as Vector3).y
-		return Vector3(-hx / (2.0 * e), 1.0, -hz / (2.0 * e)).normalized()
-	var inv := xf.affine_inverse()
-	st.rocky = true
-	st.rock = F.stone_mi
-	var rg := Geo.new()
-	for v: Vector3 in stone.crown_faces: rg.v.append(xf * v)
-	st.rock_geo = rg
-	st.pick = func() -> Vector3: return xf * (stone.surface(rng.next() * TAU, sqrt(rng.next()) * 0.95) as Vector3)
-	st.nrm = func(w: Vector3) -> Vector3: return (xf.basis * (nrm_her.call(inv * w) as Vector3)).normalized()
-	var hol := []
-	for i in 60:
-		var p: Vector3 = stone.surface(rng.next() * TAU, 0.4 + rng.next() * 0.55)
-		if F.exposure(p, Vector3.UP) < 0.7: hol.append([xf * p, (xf.basis * (nrm_her.call(p) as Vector3)).normalized()])
-	st.hollows = hol
-	for bx: Array in F.boxes:
-		var hv: Vector3 = bx[2]
-		keep_out.append([xf * (bx[0] as Vector3), hv.length() * K * 1.05])
-	var mi := MeshInstance3D.new()
-	mi.mesh = F.leader_mesh()
-	mi.transparency = 1.0
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.transform = xf
-	mi.set_meta("geo", F.geo_of(F.lead_pos))
+	mi.set_meta("geo", SpecUtil.geo_of(b.positions))
 	mi.set_meta("col", true)
 	root.add_child(mi)
 	return mi
@@ -1535,7 +1471,6 @@ func _rot_inst(p: Vector3, e: Vector3, sc: Vector3) -> Transform3D:
 
 func _specimen(o: Dictionary) -> Node3D:
 	life_k = 1.0
-	fl_old = bool(o.get("fl_old", false))
 	var seed_v: int = int(o.get("seed", 1))
 	if seed_v == 0: seed_v = 1
 	seed0 = seed_v
@@ -1831,7 +1766,7 @@ func _specimen(o: Dictionary) -> Node3D:
 	var ca_new: bool = (load("res://scripts/specimen/calcite.gd") as GDScript).takes(sid, layout, tr, SpecLegend.both(gene))
 	var py_new := sid == "pyrite" and OS.get_environment("PY_OLD") == "" and String(gene.get("pseudo", "")) == "" and not layout in ["geode", "skull"] \
 		and SpecLegend.both(gene).all(func(f: String) -> bool: return f in PY_FX_OK)
-	match "astra" if astra_am else "fluorite_new" if fl_new and fl_old else "fluorite_astra" if fl_new else "quartz_new" if qz_new else "calcite_new" if ca_new else "pyrite_new" if py_new else layout:
+	match "astra" if astra_am else "fluorite_astra" if fl_new else "quartz_new" if qz_new else "calcite_new" if ca_new else "pyrite_new" if py_new else layout:
 		"fluorite_astra":
 			main = _astra_fluorite(tr, gs, seed_v, st, gene, layout, col)
 			tr = tr.filter(func(t: String) -> bool: return not t in FL_SHOWN)
@@ -1845,9 +1780,6 @@ func _specimen(o: Dictionary) -> Node3D:
 		"pyrite_new":
 			main = _pyrite(tr, gs, seed_v, st, gene, layout)
 			tr = tr.filter(func(t: String) -> bool: return not t in PY_SHOWN)
-		"fluorite_new":
-			main = _fluorite(tr, gs, seed_v, st, gene, layout, col, SpecMat.lin(core_hex))
-			tr = tr.filter(func(t: String) -> bool: return not t in FL_SHOWN)
 		"astra":
 			main = _astra_amethyst(tr, gs, seed_v, st, gene, layout)
 			tr = tr.filter(func(t: String) -> bool: return not t in ASTRA_SHOWN)

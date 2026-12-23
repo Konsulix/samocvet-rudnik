@@ -6,7 +6,7 @@ extends Node
 ## the stone's oval clear. Only decoration (22.11: the first take froze the buttons and was wiped with a finger — no),
 ## and only the card's ground frosts: the frost is laid in two pieces under what is on the card — over the stone's
 ## frame under its name, over the info panel's slate under its words and buttons (shaders/card_frost.gdshader, one
-## pattern across both). The frost itself is assets/fx/frost_ferns.png (art/frost_card/gen.sh, GPT).
+## pattern across both). The frost itself is assets/fx/frost_strip.png (art/frost_card/gen.sh, GPT).
 
 ## the frost grows in from an edge: a strip rooted on its bottom edge (art/frost_card/gen_strip.sh, GPT), laid along
 ## every side of a zone roots-outward (22.11: a photo of frost revealed near the rim pointed its fronds anywhere)
@@ -45,17 +45,11 @@ var _ticks := 0                 # drops left to tick as they freeze
 var _snapped := true            # the big crack sounded
 var view: Control
 var info: Control
-## the photo strip (GPT) through shaders/card_frost.gdshader — or, `-- frost_code`, the frost drawn by code
-## (FrostFronds; 22.11: tried, "bad" — a vector drawing beside the photo)
-static var photo := true
-var _fronds: Array[FrostFronds] = []
-
 var card: Control
 var phase := 0.0
 var period := 16.0
 var _pieces: Array[ColorRect] = []
 var _was_t := 2.0
-var _was_t2 := 2.0
 ## its own clock, by the frames (the stone's frost runs on the shader's TIME, which a recording slows with the game;
 ## the wall clock it was read from ran ahead of a recording)
 var _now := Time.get_ticks_msec() / 1000.0
@@ -79,35 +73,10 @@ static func attach(card_: Control, view: Control, info: Control, p: Node3D) -> v
 	if cf.aurora < 0.5 and String(p.get_meta("pair", "")) == "": cf._make_top()
 	card_.set_meta("frost_card", true)
 	var at := (view as SpecView)._img.get_index() + 1 if view is SpecView else 1
-	if not photo:
-		# over the stone's picture, under the name...: from the frame's left, top and right; the stone's oval clear
-		cf._fronds_in(view, at, 14, DEPTH, false)
-		# over the panel's slate, under its words and buttons: from all four of its sides, shallower
-		cf._fronds_in(info, 1, 15, DEPTH * 0.4, true)
-		return
 	# over the stone's picture, under the name, the shade, the ✕ and the callouts
 	cf._piece(view, at)
 	# over the panel's slate (its first child), under its words and buttons — a zone of its own: from its own four sides
 	cf._piece(info, 1).set_meta("zone", 1.0)
-
-func _fronds_in(host: Control, at: int, sides: int, depth: float, panel: bool) -> void:
-	var f := FrostFronds.new()
-	f.sides = sides
-	f.depth = depth
-	f.rng.randomize()
-	if panel:
-		var hold := Control.new()
-		hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		host.add_child(hold)
-		host.move_child(hold, mini(at, host.get_child_count() - 1))
-		hold.add_child(f)
-		f.set_meta("whole", host)
-	else:
-		host.add_child(f)
-		host.move_child(f, mini(at, host.get_child_count() - 1))
-		f.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		f.set_meta("oval", true)
-	_fronds.append(f)
 
 func _piece(host: Control, at: int) -> ColorRect:
 	var r := ColorRect.new()
@@ -340,20 +309,6 @@ func _process(dt: float) -> void:
 		_snap.visible = not (settled and rime <= 0.0)
 		_drops_run(dt, t > 0.74 and t < 0.995)
 	var inv := card.get_global_transform().affine_inverse()
-	for f in _fronds:
-		if not is_instance_valid(f): continue
-		if f.has_meta("whole"):
-			var whole: Control = f.get_meta("whole")
-			f.global_position = whole.global_position
-			f.size = whole.size
-		if t < _was_t2: f.regrow()
-		if f.has_meta("oval"):
-			# the stone's oval, in the frond layer's own space
-			var o := inv * f.global_position
-			f.avoid = Rect2(card.size * Vector2(0.5 - 0.36, 0.34 - 0.22) - o, card.size * Vector2(0.72, 0.44))
-		# grown out along the fronds as it grows, back along them as it thaws
-		f.g = f.full() * minf(1.0, grow / maxf(CAP, 0.001)) * (1.0 - thaw)
-	_was_t2 = t
 	for r in _pieces:
 		if not is_instance_valid(r): continue
 		if r.has_meta("whole"):

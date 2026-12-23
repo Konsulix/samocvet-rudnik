@@ -7,8 +7,6 @@ extends Control
 signal play(n: int, pre: Array, dl: int)
 signal go(screen: String)
 
-var scene: MineScene
-var scene_holder: Node2D
 var ui_root: VBoxContainer
 const COPPER_VIEW := "res://scripts/screens/mine_view_copper.gd"
 const SEA_VIEW := "res://scripts/screens/mine_view_sea.gd"
@@ -18,7 +16,7 @@ const WEB_VIEW := "res://scripts/screens/mine_view_web.gd"
 const BARROW_VIEW := "res://scripts/screens/mine_view_barrow.gd"
 const SEAM_VIEW := "res://scripts/screens/mine_view_seam.gd"
 var _views := {}            # area -> its drawn mine
-var view: MineView          # the drawn mine (Old Adit), scrolled with a finger; null where the old scene is used
+var view: MineView          # the drawn mine (Old Adit), scrolled with a finger
 var scroll := -1.0          # how far the drawn mine is scrolled down, screen units (-1: not placed yet)
 static var start_scroll := -1.0   # a test key puts the first view here (-- scroll=N)
 ## the prologue's gift: pyrites picked by eye (`-- find_seeds=pyrite,1500`, then `reveal=<seed>`), each as `reveal` rolls it
@@ -45,10 +43,6 @@ func _ready() -> void:
 	bg.size = get_viewport_rect().size
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
-	scene_holder = Node2D.new()
-	add_child(scene_holder)
-	scene = MineScene.new()
-	scene_holder.add_child(scene)
 	# the drawn mine of each area that has one: Old Adit (MineView) and, once its screen exists, Copper Mountain
 	# (CopperView in mine_view_copper.gd - extends MineView, so Home talks to it the same way)
 	if MineView.available():
@@ -138,17 +132,12 @@ func render() -> void:
 	var vp := get_viewport_rect().size
 	position = Vector2.ZERO
 	size = vp
-	var hv := roundf(clampf(360.0 * vp.y / maxf(1.0, vp.x), 600.0, 1000.0))
-	var s := minf(vp.x / 360.0, vp.y / hv)
-	scene_holder.scale = Vector2(s, s)
-	scene_holder.position = Vector2((vp.x - 360.0 * s) / 2, (vp.y - hv * s) / 2)
 	if _views.has(ai()) and view != _views[ai()]:
 		view = _views[ai()]
 		scroll = -1.0
 	for a in _views:
 		(_views[a] as MineView).visible = false
 	var drawn := uses_view()
-	scene_holder.visible = not drawn
 	if view:
 		view.visible = drawn
 		_top_shade.visible = drawn
@@ -167,8 +156,6 @@ func render() -> void:
 		if MineView.force_event != "" and view.has_method("event_y"):
 			var ey: float = view.call("event_y", MineView.force_event)
 			if ey >= 0.0: _glide_to(ey * view.scale.y - vp.y * 0.45)
-	else:
-		scene.setup(ai(), Save.d.built[ai()], int(Save.d.depth[ai()]), dl_sel(), hv)
 	# the awards waiting to be claimed at the right edge, under the gear (not in the trailer's dive or the prologue's rise)
 	rail.visible = not rise and dive <= 0.0
 	rail.position = Vector2(vp.x - 10.0 - AwardsRail.D, 62.0 + UI.safe_top())
@@ -485,26 +472,7 @@ func _scroll_to(v: float) -> void:
 	view.position = Vector2(0, -scroll)
 
 func _gui_input(e: InputEvent) -> void:
-	if uses_view():
-		_view_input(e)
-		return
-	var tap: bool = e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT
-	if not tap:
-		return
-	var p: Vector2 = scene_holder.get_global_transform().affine_inverse() * (e.position as Vector2)
-	var k := scene.band_at(p)
-	if k < 0:
-		return
-	accept_event()
-	if k <= int(Save.d.depth[ai()]):
-		if int(Save.d.depth_sel[ai()]) != k:
-			Save.d.depth_sel[ai()] = k
-			Save.persist()
-			Sfx.play("swap")
-			render()
-			Ov.toast("Digging at %d m" % Data.depth_m(ai(), k))
-	else:
-		_open_next()
+	if uses_view(): _view_input(e)
 
 ## test key (-- ui=demo_build): the next step of the mine, paid for - a job's step, or the drill down
 func _demo_build() -> void:
@@ -1257,16 +1225,10 @@ static func ore_tag(kind: String, n: int, fs: int) -> HBoxContainer:
 	h.add_child(UI.label(str(n), fs, UI.display, UI.GOLD))
 	return h
 
-## a little thump of the picture and a burst of sparks when something gets built
+## a burst of sparks when something gets built
 func _build_pop() -> void:
-	var tw := create_tween()
-	var base := scene_holder.scale
-	tw.tween_property(scene_holder, "scale", base * 0.985, 0.08)
-	tw.tween_property(scene_holder, "scale", base, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var p := CPUParticles2D.new()
-	p.position = scene_holder.position + Vector2(160, 170 + scene.OFF) * scene_holder.scale.x
-	if uses_view():
-		p.position = get_viewport_rect().size * Vector2(0.5, 0.45)
+	p.position = get_viewport_rect().size * Vector2(0.5, 0.45)
 	p.one_shot = true
 	p.explosiveness = 0.9
 	p.amount = 60

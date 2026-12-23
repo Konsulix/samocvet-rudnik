@@ -1,5 +1,5 @@
 extends Node
-## The app: switches between screens (home, level, depot, museum) and owns the HDR glow pass.
+## The app: switches between screens (home, level, museum) and owns the HDR glow pass.
 ## Command-line extras after `--` for testing:  level=5  depth=2  shot=user://shot.png  after=3.5  autoplay=6
 
 var screen: Node
@@ -137,7 +137,6 @@ func _ready() -> void:
 	if args.has("notch"):
 		var ins: PackedStringArray = String(args.notch).split(",")
 		UI.fake_insets = Vector2(float(ins[0]), float(ins[1]) if ins.size() > 1 else 0.0)
-	if args.has("style"): Board3D.STYLE = int(args.style)
 	if args.has("rock"): BoardKit.force_rock = args.rock
 	if args.has("gems"): BoardSprites.gem_style = "" if args.gems == "classic" else args.gems
 	if args.has("ore_look"): BoardSprites.ore_look = args.ore_look
@@ -201,7 +200,6 @@ func _ready() -> void:
 	if args.has("bloom_taps"): CardBloom.test_taps = int(args.bloom_taps)
 	if args.has("bloom_push"): CardBloom.test_push = true
 	if args.has("flies_spot"): CardFlies.test_spot = int(args.flies_spot)
-	if args.has("frost_code"): CardFrost.photo = false
 	# (the hunt's ribbon in a state, for pictures: hunt=N fights won, +g the geode opened, +x just lost — hunt=3, hunt=4g, hunt=4gx)
 	if args.has("hunt_step"):
 		HuntRibbon.step = true
@@ -643,61 +641,9 @@ func _ready() -> void:
 				our.free()
 		get_tree().quit()
 		return
-	if args.has("skull_copper"):
-		# (astra-skulls-copper) the seven Copper Mountain minerals: the sheet's mouflon, alligator, man, then any beast: `-- save=skull_copper screen=stones skull_copper`
-		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.has("astra"))
-		for e: Array in [["malachite", 480, 619, 787], ["chrysocolla", 940, 238, 580], ["nativecu", 365, 951, 1805], ["azurite", 132, 717, 1119],
-				["cuprite", 150, 223, 1762], ["aquamarine", 377, 594, 592], ["emerald", 11, 72, 438]]:
-			Admin.astra_add("skull_cu/%s_mouflon" % e[0], e[0], [e[1]])
-			Admin.astra_add("skull_cu/%s_alligator" % e[0], e[0], [e[2]])
-			Admin.astra_add("skull_cu/%s_human" % e[0], e[0], [e[3]])
-			Admin.astra_add("skull_cu/%s_any" % e[0], e[0], [1, 2, 3, 4])
-	if args.has("skull_inv7"):
-		# (astra-skulls, iteration 7) unforced finds: on rock first, then loose: `-- save=skull_inv7 screen=stones skull_inv7`
-		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.has("astra"))
-		Admin.astra_add("skull_roll", "amethyst", [721, 10, 12, 149, 95, 187, 1, 2, 7, 14, 18, 23, 25, 27, 28, 32, 33, 35, 39, 41, 45, 47, 53, 55])
-		Admin.astra_add("skull_roll", "amethyst", [1990, 717, 24, 34, 3, 4, 5, 6, 8, 9, 11, 13])
-	if args.has("skull_inv6"):
-		# (astra-skulls) every bone kind, then marrow pulse: `-- save=skull_inv6 screen=stones skull_inv6`
-		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.has("astra"))
-		Admin.astra_add("skull_wolf_amethyst2", "amethyst", [168, 109, 16, 33, 68, 142, 130, 163, 167, 179])
-		Admin.astra_add("skull_human_quartz", "quartz", [179, 33, 130, 168])
-		Admin.astra_add("skull_wolf_amethyst2", "amethyst", [3, 4, 20, 29, 2, 9, 70, 21, 15, 12, 62, 7, 1])
-		Admin.astra_add("skull_human_quartz", "quartz", [1, 4, 20, 29, 2, 9, 70, 21, 15, 12, 62, 7])
-	if args.has("skull_inv5"):
-		# (astra-skulls, iteration 5) nine minerals on skulls, rare genes first: `-- save=skull_inv5 screen=stones skull_inv5`
-		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.has("astra"))
-		Admin.astra_add("skull_human_amethyst2", "amethyst", [8, 13])
-		Admin.astra_add("skull_wolf_amethyst2", "amethyst", [42, 289])
-		Admin.astra_add("skull_human_quartz", "quartz", [1, 60])
-		Admin.astra_add("skull_wolf_quartz", "quartz", [33, 3])
-		Admin.astra_add("skull_human_smoky", "smoky", [171, 26])
-		Admin.astra_add("skull_wolf_smoky", "smoky", [42, 64])
-		Admin.astra_add("skull_human_fluorite", "fluorite", [8, 24])
-		Admin.astra_add("skull_wolf_fluorite", "fluorite", [136, 89])
-		Admin.astra_add("skull_human_garnet", "garnet", [339, 11])
-		Admin.astra_add("skull_wolf_garnet", "garnet", [289, 17])
-		Admin.astra_add("skull_human_gold", "gold", [398, 84])
-		Admin.astra_add("skull_wolf_gold", "gold", [276, 91])
-		Admin.astra_add("skull_human_alexandrite", "alexandrite", [134, 10])
-		Admin.astra_add("skull_wolf_alexandrite", "alexandrite", [289, 113])
-		Admin.astra_add("skull_human_calcite", "calcite", [8, 154])
-		Admin.astra_add("skull_wolf_calcite", "calcite", [98, 136])
-		Admin.astra_add("skull_human_pyrite", "pyrite", [184, 27, 95])
-		Admin.astra_add("skull_wolf_pyrite", "pyrite", [188])
-	if args.has("skull_inv"):
-		# (astra-skulls) Astra's feathered skulls in the inventory: `-- save=skull_inv screen=stones skull_inv`
-		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.has("astra"))
-		Admin.astra_add("skull_wolf", "amethyst", [203, 273, 296, 1889, 997, 289])
-		Admin.astra_add("skull_ram", "amethyst", [1502, 864, 163, 1199, 1231, 1889])
-		Admin.astra_add("skull_raven", "amethyst", [1426, 1231, 175, 1502])
-		Admin.astra_add("skull_triceratops", "amethyst", [1199, 1889, 525])
-		Admin.astra_add("skull_deer", "amethyst", [1502, 740, 286])
-		Admin.astra_add("skull_human", "amethyst", [150, 110, 1068, 407])
 	if args.has("astra_inv"):
 		# (astra experiment) Astra's finds in the inventory: `-- save=astra_inv screen=stones astra_inv`; old ones replaced
 		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.has("astra"))
-		Admin.astra_add("amethyst", "amethyst", [84, 3, 4, 38, 21, 37, 8, 42, 23, 75])
 		Admin.astra_add("own", "opal", [25, 9, 38, 20, 22, 93])
 		Admin.astra_add("fluorite", "fluorite", [106, 124, 258, 210, 36, 33, 9, 65, 3, 2, 14, 134, 242, 96, 48, 38, 181, 16, 26, 770, 121])
 		Admin.astra_add("garnet", "garnet", [121, 1, 67, 68, 133, 43, 157, 65, 11, 9, 13, 34, 4, 66, 22, 19, 79])
@@ -1133,19 +1079,6 @@ func _ready() -> void:
 			st.fl_test = true
 			st.test = true
 			Save.d.coll.append(st)
-		# (18.12) and with fl_old six of them again by our body before Astra's crystal was ported
-		if args.has("fl_old"):
-			for i in 6:
-				var st := Stones.roll(810001 + i * 41, 0, 0.8, 2)
-				st.id = 830001 + i
-				st.sid = "fluorite"
-				st.kind = "druse" if i % 3 else "crystal"
-				st.traits = genes[i % genes.size()]
-				st.integ = 100
-				st.fl_test = true
-				st.fl_old = true
-				st.test = true
-				Save.d.coll.append(st)
 		print("fluorites: 30")
 	if args.has("calcites"):
 		# test data (17.12, calcite as a museum specimen — scripts/specimen/calcite.gd): 30 calcites, every look (its
@@ -1649,10 +1582,6 @@ func go(id: String) -> void:
 			mn.go.connect(go)
 			mn.pick.connect(_go_mine)
 		"home": show_home()
-		"depot":
-			var d := Depot.new()
-			_swap(d)
-			d.go.connect(go)
 		"atlas":
 			var at := Atlas.new()
 			_swap(at)
