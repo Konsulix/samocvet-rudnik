@@ -192,7 +192,7 @@ func _fall() -> void:
 			var xc := Button.new()
 			xc.size = xb.size
 			for st in ["normal", "hover", "pressed", "focus"]: xc.add_theme_stylebox_override(st, StyleBoxEmpty.new())
-			xc.draw.connect(func() -> void: Reveal.draw_thin_close(xc))
+			xc.draw.connect(func() -> void: Reveal._find_disc(xc, 0))
 			_add(xc, to_me * xb.get_global_rect().get_center(), xb.size, "bit", null)
 			_hidden.append([xb, xb.modulate.a, xb.mouse_filter])
 			xb.modulate.a = 0.0

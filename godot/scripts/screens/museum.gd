@@ -363,10 +363,11 @@ func _tile(g: Array, w: float) -> Control:
 		ht.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ht.size = Vector2(14, 14)
 		ht.position = Vector2(w - lift - 21 - (14 if cut_ok(s0) else 0), 7)
+		ht.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		ht.draw.connect(func():
-			var hp := Reveal.heart(Vector2(7, 7), 0.3)
-			ht.draw_colored_polygon(hp, Kit.CREAM)
-			ht.draw_polyline(hp, Kit.CREAM, 1.0, true))
+			var tex := Kit.tex("find/controls")   # (the card's own filled heart, Reveal._find_disc)
+			var px := tex.get_height()
+			ht.draw_texture_rect_region(tex, Rect2(-4, -4, 22, 22), Rect2(2 * px, 0, px, px)))
 		b.add_child(ht)
 		nl.custom_minimum_size.x -= 8 + (14 if cut_ok(s0) else 0)
 	var price := Kit.label(UI.fmt(int(s0.value)), 11, UI.body_bold, Kit.AMBER)

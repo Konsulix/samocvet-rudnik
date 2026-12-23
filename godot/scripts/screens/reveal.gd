@@ -858,14 +858,6 @@ static func _find_disc(b: Button, index: int) -> void:
 	var tint := Color(0.7, 0.7, 0.7) if b.button_pressed else Color.WHITE
 	b.draw_texture_rect_region(tex, dst, Rect2(index * px, 0, px, px), tint)
 
-## the classic heart curve, point down, 32 k across
-static func heart(c: Vector2, k: float) -> PackedVector2Array:
-	var pts := PackedVector2Array()
-	for i in 49:
-		var t := TAU * i / 48.0
-		pts.append(c + Vector2(16.0 * pow(sin(t), 3), -(13.0 * cos(t) - 5.0 * cos(2 * t) - 2.0 * cos(3 * t) - cos(4 * t))) * k)
-	return pts
-
 ## the favourite heart beside the ✕: same circle and rim, a heart outline; on, the heart is filled in the rim colour
 static func thin_heart(s: Dictionary) -> Button:
 	var b := Button.new()
