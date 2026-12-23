@@ -24,11 +24,14 @@ varying flat vec4 bud_chip;
 
 #include "res://shaders/astra/common/sprout.gdshaderinc"
 
+varying vec3 grown_n;
+
 void vertex() {
     frame = optical_frame(mat3(MODELVIEW_MATRIX),CUSTOM1);
     site = VERTEX;
     cell = CUSTOM0;
     spin = CUSTOM1;
+    grown_n = rotate_by(vec4(-spin.xyz,spin.w),NORMAL);
     int index = int(round(UV.x));
     bud_width = texelFetch(geometry,ivec2(0,index),0);
     bud_crown = texelFetch(geometry,ivec2(1,index),0);
@@ -37,8 +40,11 @@ void vertex() {
 
 void fragment() {
     if (grow_on>0.5 && grow_h< -999.0) discard;
-    vec3 face = normalize(transpose(frame)*NORMAL);
-    vec3 u = normalize(vec3(face.z+0.00001,0,-face.x));
+    // (23.12) A flat top stands square to the axis: its pattern was laid by the last digits of the normal, and the phone's
+    // coarse (16-bit) normals turned it a new way every frame. The normal comes from the vertices in the crystal's own
+    // axes, the same at every turn, and a true top has its own fixed direction.
+    vec3 face = normalize(grown_n);
+    vec3 u = abs(face.y)>0.99995 ? vec3(1,0,0) : normalize(vec3(face.z+0.00001,0,-face.x));
     vec3 v = cross(face,u);
     vec2 uv = vec2(dot(cell.xyz,u),dot(cell.xyz,v));
     vec2 shift = COLOR.rg+face.xz*0.32;

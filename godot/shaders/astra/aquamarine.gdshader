@@ -30,6 +30,7 @@ varying flat mat3 frame;
 varying flat vec3 gravity;
 varying vec4 cell;
 varying vec3 site;
+varying vec3 grown_n;
 
 #include "res://shaders/astra/common/optics.gdshaderinc"
 #include "res://shaders/astra/common/enhydro.gdshaderinc"
@@ -44,6 +45,7 @@ varying vec3 site;
 
 void vertex() {
     spin = CUSTOM1;
+    grown_n = rotate_by(vec4(-spin.xyz,spin.w),NORMAL);
     cell = CUSTOM0;
     site = VERTEX;
     mat3 m = mat3(MODELVIEW_MATRIX);
@@ -243,11 +245,14 @@ void fragment() {
     float inner = step(0.45,COLOR.b)-bevel;
     mat3 inv = transpose(frame);
     vec3 view = normalize(inv*VIEW);
-    vec3 n = normalize(inv*NORMAL);
+    // (23.12) A flat top stands square to the axis: its pattern was laid by the last digits of the normal, and the phone's
+    // coarse (16-bit) normals turned it a new way every frame. The normal comes from the vertices in the crystal's own
+    // axes, the same at every turn, and a true top has its own fixed direction.
+    vec3 n = normalize(grown_n);
     vec3 p = cell.xyz-n*(0.008+0.006*bevel);
     float pixel = clamp(length(fwidth(p))*0.52,0.001,0.093);
     float side = (1.0-smoothstep(0.04,0.22,abs(n.y)))*(1.0-bevel);
-    vec3 u = normalize(vec3(n.z+0.0001,0,-n.x));
+    vec3 u = abs(n.y)>0.99995 ? vec3(1,0,0) : normalize(vec3(n.z+0.0001,0,-n.x));
     vec3 v = cross(n,u);
     vec2 uv = vec2(dot(cell.xyz,u),dot(cell.xyz,v));
     vec2 offset = vec2(seed,haze)+vec2(n.z*0.33,n.x*0.29);

@@ -41,11 +41,14 @@ uniform int phantom_style; // Green, snow, silver, nested
 
 #include "res://shaders/astra/common/planet.gdshaderinc"
 
+varying vec3 grown_n;
+
 void vertex() {
     frame = optical_frame(mat3(MODELVIEW_MATRIX),CUSTOM1);
     site = VERTEX;
     cell = CUSTOM0;
     spin = CUSTOM1;
+    grown_n = rotate_by(vec4(-spin.xyz,spin.w),NORMAL);
 }
 
 // The red channel is elevation above the dip plane. Zero means air.
@@ -389,7 +392,10 @@ void fragment() {
     float bevel = step(0.85,COLOR.b);
     float scar = step(0.21,COLOR.b)-bevel;
     mat3 inverse_frame = transpose(frame);
-    vec3 n = normalize(inverse_frame*NORMAL);
+    // (23.12) A flat top stands square to the axis: its pattern was laid by the last digits of the normal, and the phone's
+    // coarse (16-bit) normals turned it a new way every frame. The normal comes from the vertices in the crystal's own
+    // axes, the same at every turn, and a true top has its own fixed direction.
+    vec3 n = normalize(grown_n);
     vec3 view = normalize(inverse_frame*VIEW);
     vec4 r = widths[owner];
     vec4 crown = crowns[owner];
@@ -399,7 +405,7 @@ void fragment() {
 
     // Quartz growth striae run perpendicular to the c axis, and stop at
     // the prism / rhomb junction. Perturb both reflection and refraction.
-    vec3 u = normalize(vec3(n.z+0.00001,0,-n.x));
+    vec3 u = abs(n.y)>0.99995 ? vec3(1,0,0) : normalize(vec3(n.z+0.00001,0,-n.x));
     vec3 v = cross(n,u);
     vec2 uv = vec2(dot(cell.xyz,u),dot(cell.xyz,v));
     vec2 offset = vec2(seed,haze)+vec2(n.z*0.29,n.x*0.23);
