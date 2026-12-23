@@ -2,7 +2,7 @@ class_name AtlasPages
 extends Control
 ## The atlas as pages, one mine a page, swiped left and right (the pannable board of islands, AtlasBoard, did not work
 ## on a phone: one island in the middle of empty slate, small blurry stones, a useless far view).
-## On top a strip with every mine's boss medallion (locked ones with a lock): how many there are, tap to jump.
+## Under the page's name a strip with every mine's boss medallion (locked ones with a lock): how many there are, tap to jump.
 ## A page is a spread of a collector's album: the mine's 8 species as collectible cards 3 x 3 round the boss's
 ## medallion (three ruby sockets - a ruby per beaten difficulty, AtlasBoard.rubies - n/m and Replay in the middle).
 ## Found - a small copy of the specimen card; not found - the card's back with where it turns up (AlbumCard). Cards
@@ -10,6 +10,9 @@ extends Control
 ## Taps are hit-tested here (the cards ignore the mouse), so a swipe that starts on a card still turns the page.
 
 const STRIP_H := 50.0
+const STRIP_Y := 46.0      # under the mine's name (24.12, the user: the name heads the page, the strip leafs through it)
+const TOP := STRIP_Y + STRIP_H + 2.0     # where a page's cards begin
+const FOOT := 10.0
 const CARD_K := 1.36       # a card's height to its width
 const SIGN := 78.0         # the medallion's size on a page
 const GAP := 8.0
@@ -58,17 +61,17 @@ func _build() -> void:
 	_strip = HBoxContainer.new()
 	_strip.alignment = BoxContainer.ALIGNMENT_CENTER
 	_strip.add_theme_constant_override("separation", 4 if _skulls < 0 else 1)
-	_strip.position = Vector2(0, 4)
+	_strip.position = Vector2(0, STRIP_Y)
 	_strip.size = Vector2(size.x, STRIP_H - 6)
 	_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_strip)
 	for a in _count():
 		_strip.add_child(_dot(a))
 	_track = Control.new()
-	_track.position = Vector2(0, STRIP_H)
 	_track.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_track)
-	var ph := size.y - STRIP_H
+	move_child(_strip, -1)     # (it stands still over the pages sliding by)
+	var ph := size.y
 	# the page in view first, so its stones are the first rendered
 	var order: Array[int] = [page]
 	for a in _count():
@@ -142,26 +145,25 @@ func _page(a: int, sz: Vector2) -> Control:
 	# the mine's name and where it is
 	var nm := Atlas._shadowed(String(A.n), 22, Kit.CREAM if open else Kit.DIM)
 	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nm.position = Vector2(0, 2)
+	nm.position = Vector2(0, 0)
 	nm.size = Vector2(sz.x, 28)
 	p.add_child(nm)
 	var sub := Kit.label(String(A.get("sub", "")) if open else "Locked", 11, UI.body, Kit.DIM)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.position = Vector2(0, 30)
+	sub.position = Vector2(0, 27)
 	sub.size = Vector2(sz.x, 16)
 	p.add_child(sub)
 	# 3 x 3 cards, the boss's medallion in the middle one
 	var ids: Array = A.pool.keys()
 	ids.sort_custom(func(x, y): return int(Data.SP[x].r) < int(Data.SP[y].r) or (int(Data.SP[x].r) == int(Data.SP[y].r) and float(A.pool[x]) > float(A.pool[y])))
 	var at := Stones.opens_at(a)
-	var top := 54.0
-	var foot := 30.0
+	var top := TOP
 	# the mine's beasts' skulls (Stones.BEAST_AREAS): a fourth row under the species, a counter between them
 	var beasts: Array = Stones.BEAST_AREAS.get(a, [])
 	var rows := 4 if beasts.size() else 3
 	var cw := (sz.x - PAD * 2 - GAP * 2) / 3.0
 	var ch := cw * CARD_K
-	var room := sz.y - top - foot
+	var room := sz.y - top - FOOT
 	if ch * rows + GAP * (rows - 1) > room:
 		ch = (room - GAP * (rows - 1)) / rows
 		cw = ch / CARD_K
@@ -169,7 +171,7 @@ func _page(a: int, sz: Vector2) -> Control:
 	var slots := [0, 1, 2, 3, 5, 6, 7, 8]
 	var n := Atlas.found_in(a) if open else 0
 	# (7.12: no box of warm light round the sealed spread any more - it framed the empty cells too and read as a
-	# stray frame; the seal says itself in the amber count and the line under the page)
+	# stray frame; the seal says itself in the amber count)
 	var done := open and n == ids.size()
 	for i in slots.size():
 		var cell: int = slots[i]
@@ -217,11 +219,6 @@ func _page(a: int, sz: Vector2) -> Control:
 		bl.position = Vector2(x0 + cw + GAP, y)
 		bl.size = Vector2(cw, ch)
 		p.add_child(bl)
-	var ft := Kit.label(("%s sealed: every kind found" if done else "Find every kind of %s to seal it") % String(A.n), 11, UI.body, Kit.AMBER if done else Kit.DIM)
-	ft.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ft.position = Vector2(0, top + ch * rows + GAP * (rows - 1) + 8)
-	ft.size = Vector2(sz.x, 18)
-	p.add_child(ft)
 	return p
 
 ## (22.12) the men's skulls, by what they are cast in: a page of their own, there only once one is found. They belong to no
@@ -250,21 +247,21 @@ func _skull_page(sz: Vector2) -> Control:
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var nm := Atlas._shadowed("Skulls", 22, Kit.CREAM)
 	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	nm.position = Vector2(0, 2)
+	nm.position = Vector2(0, 0)
 	nm.size = Vector2(sz.x, 28)
 	p.add_child(nm)
 	var sub := Kit.label("They came down before you", 11, UI.body, Kit.DIM)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.position = Vector2(0, 30)
+	sub.position = Vector2(0, 27)
 	sub.size = Vector2(sz.x, 16)
 	p.add_child(sub)
 	# as a mine's page: three across, the count in the middle of the first three rows, a row more past eight kinds
 	var ids := skull_ids()
-	var top := 54.0
+	var top := TOP
 	var rows := maxi(3, ceili((ids.size() + 1) / 3.0))
 	var cw := (sz.x - PAD * 2 - GAP * 2) / 3.0
 	var ch := cw * CARD_K
-	var room := sz.y - top - 30.0
+	var room := sz.y - top - FOOT
 	if ch * rows + GAP * (rows - 1) > room:
 		ch = (room - GAP * (rows - 1)) / rows
 		cw = ch / CARD_K
