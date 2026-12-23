@@ -85,6 +85,7 @@ BOSSES = {
     "kraken": ((1.135, 0), (1.0, 18)),
     "brontes": ((1.15, 0), (1.055, 13)),
     "apprentice": ((1.14, 1), (1.055, 13)),
+    "shubin": ((1.09, 8),),
 }
 
 
@@ -155,6 +156,21 @@ def relief(name, board, x, y, stone):
         glass = smooth((19 - abs(u + .8))/4) * smooth((15 - abs(v + 63))/3)
         art = mix(art, rgb * [1.2, 1.08, .78], glass)
         art += bell(np.hypot(u + .8, v + 60), 0, 17)[..., None] * [44, 21, 4]
+    elif name == "shubin":
+        # The canary and the wisps of mine gas behind the bars.
+        head = np.hypot((u-25)/17, (v+19)/16)
+        body = np.hypot((u-8)/35, (v + .69*u - 1)/23)
+        tail = np.maximum(abs(v + .81*u - 2)/7, abs(u+31)/30)
+        bird = smooth((1.13 - np.minimum(np.minimum(head, body), tail))/.21)
+        bars = smooth((abs(u)-1.9)/1.2) * smooth((abs(u+25)-1.8)/1.6)
+        bars *= smooth((abs(u+51.5)-1.9)/1.2)
+        art = mix(art, rgb * [1.08, 1.07, .88] + [3, 1, 18],
+                  .86 * bird * bars * smooth((r-28)/50))
+        gas = smooth((g - .8*r)/(.13*r+2)) * smooth((r-28)/39) * smooth((.87*g-b)/15)
+        left = smooth(-u/9) * smooth((v+43)/8) * smooth((34-v)/10)
+        right = smooth(u/10) * smooth((-v-40)/8)
+        gas *= (left + right) * smooth((225-r)/46)
+        art = mix(art, rgb * [.84, 1.15, 1.28] + [5, 6, 9], gas)
     # Stop inside the old ring. Fade out the old contact shadow, masking the
     # four stud heads independently so a relief can reach into the diagonals.
     radius = np.hypot(u, v)
@@ -163,6 +179,9 @@ def relief(name, board, x, y, stone):
     else:
         stud = np.hypot(np.maximum(abs(u), abs(v)) - 130, np.minimum(abs(u), abs(v)))
         mask = smooth((115 - radius)/4) * smooth((stud - 20)/3)
+    if name == "shubin":
+        hook = smooth((18-abs(u))/3) * smooth((-v-87)/5)
+        mask = np.maximum(mask, hook * smooth((v+116)/2))
     if name == "apprentice":
         # The lamp's handle passed through the old stud. Keep just the handle.
         handle = smooth((14-abs(u+1))/2) * smooth((-v-90)/5)
@@ -174,7 +193,9 @@ def relief(name, board, x, y, stone):
 def emblem(name):
     x, y, gold, deep, alpha = disc(304, 78, 3.6, 1.35)
     stone = slate(x, y)
-    for folder in (ATLAS, ATLAS / "board"):
+    # Shubin has a single original shared by AtlasBoard and the mine banner.
+    folders = (ATLAS,) if name == "shubin" else (ATLAS, ATLAS / "board")
+    for folder in folders:
         face = stone
         if name == "lock":
             face = lock(x, y, stone)
