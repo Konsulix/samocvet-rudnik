@@ -94,7 +94,9 @@ func hand(from: Vector2, to: Vector2) -> void:
 ## a first-time note, once (Save.told(id)): the screen dims but for `hole` (if any), `text` on a card; a touch on the
 ## hole goes through to it, with no hole any touch closes it. Over everything but the windows (layer 19)
 ## (layer_n: over a window — Ov is layer 20 — a note on its button goes above it)
-static func note(at: Node, id: String, text: String, hole := Rect2(), layer_n := 19, target: CanvasItem = null) -> Coach:
+## any: the hole only shows the thing, a touch anywhere takes the note away and does nothing else (the lapidary's: the
+## game waits under it)
+static func note(at: Node, id: String, text: String, hole := Rect2(), layer_n := 19, target: CanvasItem = null, any := false) -> Coach:
 	if off or Save.told(id) or not at.is_inside_tree(): return null
 	Save.tell(id)
 	var layer := CanvasLayer.new()
@@ -102,8 +104,8 @@ static func note(at: Node, id: String, text: String, hole := Rect2(), layer_n :=
 	at.add_child(layer)
 	var c := Coach.new()
 	layer.add_child(c)
-	c.open([hole] if hole.has_area() else [], text, not hole.has_area(), [target] if target else [])
-	c.close_on_hole = true
+	c.open([hole] if hole.has_area() else [], text, any or not hole.has_area(), [target] if target else [])
+	c.close_on_hole = not any
 	c.add_to_group("coach_note")
 	c.dismissed.connect(layer.queue_free)
 	return c

@@ -172,11 +172,13 @@ var _zone_w := 0.2
 var _speed := 1.0
 ## (22.12, the user: a cut with no clock is no task) the stone heats on the wheel: the needle's passes are numbered.
 ## The first finds the whole zone, each next a narrower one; after HEAT_PASSES the stone overheats and chips by itself.
-## It cools between facets, never by turning to another. The first gem ever cut is spared (_hot).
+## It cools between facets, never by turning to another. (23.12, the user: from the first gem on — but there it starts
+## with the note that tells of it, on the second facet.) While a note is up the needle and the heat stand (_held).
 const HEAT_PASSES := 3.0
 const HEAT_ZONE := 0.35           # how much of the zone the heat takes in the end
 var _heat := 0.0
 var _hot := true
+var _note_due := false             # the first note is on its way: the needle waits for it
 var _heat_hold := -1.0
 var _busy := false
 var _over := false
@@ -1098,10 +1100,14 @@ func _water_mat(mode: int) -> ShaderMaterial:
 func _zone() -> float:
 	return _zone_w * (1.0 - HEAT_ZONE * smoothstep(0.5, 0.97, _heat))
 
+## a note is read, or about to come: nothing runs and nothing is ground
+func _held() -> bool:
+	return _note_due or Coach.up(self)
+
 func _warm(dt: float) -> void:
 	if _busy or _over or _choosing:
 		_heat = move_toward(_heat, 0.0, dt * 2.6)
-	elif _hot and not Coach.up(self):
+	elif _hot and not _held() and (Coach.off or auto >= 0.0 or Save.told("t_lapi_heat")):
 		var was := _heat
 		_heat += dt * _speed / HEAT_PASSES
 		if was < 0.667 and _heat >= 0.667: Sfx.buzz(15)
@@ -1110,7 +1116,7 @@ func _warm(dt: float) -> void:
 	_mat.set_shader_parameter("heat", _heat)
 
 func _process(dt: float) -> void:
-	_t += dt * _speed
+	if not _held(): _t += dt * _speed
 	var u := fmod(_t, 2.0)
 	_mark = u if u < 1.0 else 2.0 - u
 	if _bar: _bar.queue_redraw()
@@ -1340,7 +1346,7 @@ func _extent(n: Vector3, limit: float) -> float:
 	return limit
 
 func _hit(burnt := false) -> void:
-	if _busy or _over: return
+	if _busy or _over or _held(): return
 	_busy = true
 	_auto_t = 0.0
 	var d := 9.0 if burnt else absf(_mark - _zone_c) / (_zone() * 0.5)
@@ -2010,21 +2016,23 @@ func _draw_glints() -> void:
 # ---------------------------------------------------------------- teaching
 
 func _coach_tap() -> void:
-	if auto >= 0.0: return
+	if auto >= 0.0 or Coach.off or Save.told("t_lapi_tap"): return
+	_note_due = true
 	await get_tree().create_timer(0.8).timeout
+	_note_due = false
 	if not is_inside_tree() or _over: return
 	var scale_rect := _bar.get_global_transform() * Rect2(Vector2.ZERO, _bar.size)
-	Coach.note(self, "t_lapi_tap", "Tap when the needle is in the green: the wheel grinds the glowing facet. Gold middle — Perfect.", scale_rect.grow(8), 31)
+	Coach.note(self, "t_lapi_tap", "Tap when the needle is in the green: the wheel grinds the glowing facet. Gold middle — Perfect.", scale_rect.grow(8), 31, null, true)
 
 func _coach_heat() -> void:
 	if auto >= 0.0 or not _hot: return
 	var scale_rect := _bar.get_global_transform() * Rect2(Vector2.ZERO, _bar.size)
-	Coach.note(self, "t_lapi_heat", "The wheel heats the stone. Don't wait: every pass the green gets narrower, and an overheated stone chips.", scale_rect.grow(8), 31)
+	Coach.note(self, "t_lapi_heat", "The wheel heats the stone. Don't wait: every pass the green gets narrower, and an overheated stone chips.", scale_rect.grow(8), 31, null, true)
 
 func _coach_swipe() -> void:
 	if auto >= 0.0: return
 	var vs := _root.get_viewport_rect().size
-	Coach.note(self, "t_lapi_swipe", "Swipe to turn the stone: cut the facets in any order. The one opposite the last is easier.", Rect2(0, vs.y * 0.2, vs.x, vs.y * 0.4), 31)
+	Coach.note(self, "t_lapi_swipe", "Swipe to turn the stone: cut the facets in any order. The one opposite the last is easier.", Rect2(0, vs.y * 0.2, vs.x, vs.y * 0.4), 31, null, true)
 
 func _grade(q: float) -> String:
 	for g in GRADES:
@@ -2034,7 +2042,6 @@ func _grade(q: float) -> String:
 
 func _finish(cracked: bool) -> void:
 	if _over: return
-	if not Coach.off: Save.tell("lapi_first")
 	if not _anim.is_empty():
 		for j in _anim.idx.size():
 			_cuts[_anim.idx[j]][0].w = _anim.to[j]
@@ -2491,7 +2498,7 @@ func _set_mode(choosing: bool) -> void:
 func _start_cutting() -> void:
 	if not _choosing: return
 	_heat_hold = -1.0
-	_hot = Save.told("lapi_first") or (Save.d.coll as Array).any(func(s: Dictionary) -> bool: return s.has("facets"))
+	_hot = true
 	for a in OS.get_cmdline_user_args():
 		# (test key lapi_heat=0|1 — off, on; 0.9 — held at that)
 		if a.begins_with("lapi_heat="):
