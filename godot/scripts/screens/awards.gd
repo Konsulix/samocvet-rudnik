@@ -795,7 +795,7 @@ func render() -> void:
 	add_child(root)
 	var done := 0
 	for e in LIST: if _state(e) in ["done", "ready"]: done += 1
-	var under := Chrome.list_under_bar(self, root, SIDE, Kit.title_plate("Awards", "%d of %d" % [done, LIST.size()]), func(): go.emit("museum"))
+	var under := Chrome.list_under_bar(self, root, SIDE, Kit.head_plate("Awards", "%d of %d" % [done, LIST.size()]), func(): go.emit("museum"))
 	scroll = under.scroll
 	_bar = under.bar
 	root.add_child(Chrome.nav_bar("museum", func(id: String): go.emit(id)))

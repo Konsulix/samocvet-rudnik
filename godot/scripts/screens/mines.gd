@@ -83,7 +83,7 @@ func _banner(a: int) -> Control:
 	over.add_child(Atlas._emblem(Atlas._sign(a, open), 0.58, b))
 	if cur:
 		_here = b
-		_lit(b, over)
+		_lit(b)
 	if open:
 		b.gui_input.connect(func(e: InputEvent): if Atlas._tapped(e):
 			Sfx.play("tab")
@@ -93,22 +93,19 @@ func _banner(a: int) -> Control:
 	return b
 
 ## the mine you work in: a warm glow round its frame, breathing, and a lantern hanging in its corner
-func _lit(b: Control, over: Control) -> void:
-	# rings of brass light drawn round the frame, fainter outward (a filled shadow would cover the picture)
+func _lit(b: Control) -> void:
+	# one soft light behind the frame, round as the frame is (24.12, the user: it was six drawn rings over it, their corners
+	# tighter than the brass)
 	var ring := Control.new()
-	ring.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ring.draw.connect(func():
-		for i in 6:
-			var st := StyleBoxFlat.new()
-			st.draw_center = false
-			st.set_corner_radius_all(15 + i * 2)
-			st.set_border_width_all(2)
-			st.set_expand_margin_all(i * 2.0 - 1.0)
-			st.border_color = Color(1.0, 0.74, 0.32, 0.85 if i == 0 else 0.28 * pow(0.62, i))
-			st.anti_aliasing = true
-			ring.draw_style_box(st, Rect2(Vector2.ZERO, ring.size)))
-	over.add_child(ring)
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(1.0, 0.7, 0.3, 0.5)
+	st.set_corner_radius_all(24)
+	st.shadow_color = Color(1.0, 0.7, 0.3, 0.42)
+	st.shadow_size = 9
+	ring.draw.connect(func(): ring.draw_style_box(st, Rect2(Vector2.ONE, ring.size - Vector2.ONE * 2.0)))
+	b.add_child(ring)
+	b.move_child(ring, 0)
 	var tw := ring.create_tween().set_loops()
 	tw.tween_property(ring, "modulate:a", 0.5, 1.4).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(ring, "modulate:a", 1.0, 1.4).set_trans(Tween.TRANS_SINE)
@@ -122,4 +119,4 @@ func _lit(b: Control, over: Control) -> void:
 	under.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	under.add_child(l)
 	b.add_child(under)
-	b.move_child(under, 1)
+	b.move_child(under, 2)

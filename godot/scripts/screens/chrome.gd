@@ -29,18 +29,25 @@ static func list_under_bar(host: Control, root: VBoxContainer, side := 12.0, pla
 		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(bar)
 		var room := Control.new()
-		room.custom_minimum_size = Vector2(0, 28)
+		room.custom_minimum_size = Vector2(0, 14)
 		room.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		room.add_child(Kit.hanging(plate, bar))
-		# the way back, under the portrait beside the plate: it stays while the list goes
+		var hung := Kit.hanging(plate, bar, true)
+		room.add_child(hung)
+		# the way back: the button is drawn on the plate (a picture, it takes no touches); this one over it, swaying with it,
+		# takes them
 		if back.is_valid():
-			var bk := Kit.icon_button("back", 32)
-			bk.size = Vector2(32, 32)
-			bk.position = Vector2(0, 2)
-			bk.pressed.connect(func():
+			var look: Button = plate.get_meta("back_btn")
+			var hit := Button.new()
+			for s in ["normal", "hover", "pressed", "focus"]: hit.add_theme_stylebox_override(s, StyleBoxEmpty.new())
+			hit.size = Vector2(48, 44)
+			hit.position = Vector2(-4, -2)
+			hit.button_down.connect(func(): look.modulate = Color(0.7, 0.7, 0.7))
+			hit.button_up.connect(func(): look.modulate = Color.WHITE)
+			hit.pressed.connect(func():
+				Sfx.buzz(8)
 				Sfx.play("tab")
 				back.call())
-			room.add_child(bk)
+			(hung.get_meta("plate") as Control).add_child(hit)
 		col.add_child(room)
 		pad.add_child(col)
 	pad.size = Vector2(host.size.x, 0)

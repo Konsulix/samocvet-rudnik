@@ -253,6 +253,28 @@ static func title_plate(n: String, sub := "") -> Control:
 	p.add_child(v)
 	return p
 
+## the head of a screen that is a list (24.12, the user): one plate the whole way under the counters, so nothing is left bare
+## beside the portrait — the way back on its left end, the name, a figure on the right. `back_btn` in its meta is the button's look
+static func head_plate(n: String, note: String) -> Control:
+	var p := PanelContainer.new()
+	var st := box("title", 0.0)
+	st.content_margin_left = 6
+	st.content_margin_right = 14
+	st.content_margin_top = 5
+	st.content_margin_bottom = 5
+	p.add_theme_stylebox_override("panel", st)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	var bk := icon_button("back", 30)
+	h.add_child(bk)
+	p.set_meta("back_btn", bk)
+	var l := label(n, UI.FIGURE, UI.display, AMBER)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(l)
+	h.add_child(label(note, UI.NOTE, UI.body_bold, DIM))
+	p.add_child(h)
+	return p
+
 ## a small label standing on a picture: the depth marks' own cast plate, an icon if there is one, a word or a count
 static func plaque(text: String, ic := "", size := UI.NOTE) -> PanelContainer:
 	var p := PanelContainer.new()
@@ -275,7 +297,8 @@ static func plaque(text: String, ic := "", size := UI.NOTE) -> PanelContainer:
 
 ## a plate hung under the top bar on two brass chains from the middles of its coins' and ore capsules (the bar's
 ## "hooks"), as wide as the chains are apart; it sways a touch about the chains' tops
-static func hanging(p: Control, bar: Control) -> Control:
+## `wide`: from the first counter to the bar's end (head_plate), its chains straight down
+static func hanging(p: Control, bar: Control, wide := false) -> Control:
 	var hooks: Array = bar.get_meta("hooks", [])
 	var slot := Control.new()
 	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -318,10 +341,12 @@ static func hanging(p: Control, bar: Control) -> Control:
 		# under the middle of the capsule's slate, where its number is centred (Chrome.capsule)
 		return [ga.position.x + Chrome.capsule_mid(ga.size.x) - o.x, gb.position.x + Chrome.capsule_mid(gb.size.x) - o.x, ga.end.y - 5.0 - o.y]
 	var fit := func():
+		p.custom_minimum_size.x = 0.0     # (its own need, not the width given before the bar was laid out)
 		var m := p.get_combined_minimum_size()
 		if hooks.size() == 2:
 			var apart: float = (hooks[1] as Control).get_global_rect().get_center().x - (hooks[0] as Control).get_global_rect().get_center().x
 			m.x = maxf(m.x, (apart + INSET * 2) * NARROW)
+			if wide: m.x = maxf(m.x, bar.get_global_rect().end.x - (hooks[0] as Control).get_global_rect().position.x - 4.0)
 		p.custom_minimum_size.x = m.x
 		slot.custom_minimum_size = m
 		sw.size = m
@@ -341,7 +366,8 @@ static func hanging(p: Control, bar: Control) -> Control:
 			var e: Array = ends.call()
 			sw.position.x = (float(e[0]) + float(e[1])) / 2 - sw.size.x / 2
 			# pulled up close under the capsules: two links of chain show between them and the plate
-			sw.position.y = float(e[2]) + 5.0 + LINKS_SHOWN * 5.0 - 2.0
+			sw.position.y = float(e[2]) + 5.0 + (LINKS_SHOWN - (1.0 if wide else 0.0)) * 5.0 - 2.0
+			if wide: sw.position.x = (hooks[0] as Control).get_global_rect().position.x + 4.0 - slot.get_global_rect().position.x
 			sw.position = sw.position.round()
 		pull[0].call()
 	slot.item_rect_changed.connect(func(): place.call_deferred())
@@ -359,6 +385,7 @@ static func hanging(p: Control, bar: Control) -> Control:
 		var xf := sw.get_transform()
 		# down to the plate's own ends (it is narrower than the hooks are apart)
 		var at: Array = [INSET * NARROW, sw.size.x - INSET * NARROW]
+		if wide: at = [float(xs[0]) - sw.position.x, float(xs[1]) - sw.position.x]
 		ch.pull([[Vector2(float(xs[0]), top), xf * Vector2(float(at[0]), 5)], [Vector2(float(xs[1]), top), xf * Vector2(float(at[1]), 5)]])
 	var push := [0.0]
 	var swing := func(r: float):
@@ -368,6 +395,7 @@ static func hanging(p: Control, bar: Control) -> Control:
 	tw.tween_method(swing, -0.012, 0.012, 2.2).set_trans(Tween.TRANS_SINE)
 	tw.tween_method(swing, 0.012, -0.012, 2.2).set_trans(Tween.TRANS_SINE)
 	# a push from the side (the atlas's page turned: AtlasPages): it swings off and settles
+	slot.set_meta("plate", sw)
 	slot.set_meta("push", func(k: float) -> void:
 		sw.create_tween().tween_method(func(t: float) -> void: push[0] = k * 0.035 * sin(t * 6.0) * exp(-t * 2.2), 0.0, 2.6, 2.6))
 	return slot

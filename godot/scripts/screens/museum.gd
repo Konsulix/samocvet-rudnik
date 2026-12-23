@@ -53,10 +53,8 @@ func render() -> void:
 	add_child(root)
 	var worth := 0
 	for st in Save.d.coll: worth += int(st.value)
-	var plate := Kit.title_plate("Stones", "%d · worth %s" % [Save.d.coll.size(), UI.fmt(worth)]) if tab == "spc" else Kit.title_plate("Workshop", "Jewellery · %d" % Save.d.jewels.size())
+	var plate := Kit.head_plate("Stones", "%d · worth %s" % [Save.d.coll.size(), UI.fmt(worth)]) if tab == "spc" else Kit.head_plate("Workshop", "Jewellery · %d" % Save.d.jewels.size())
 	var under := Chrome.list_under_bar(self, root, 12.0, plate, func(): go.emit("museum"))
-	# (the pickers go up beside the back button)
-	if tab == "spc": (under.box as Control).add_theme_constant_override("margin_top", int(under.top) - 12)
 	scroll = under.scroll
 	content = VBoxContainer.new()
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -89,9 +87,6 @@ func render() -> void:
 func _head() -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 12)
-	var clear := Control.new()     # (the back button's place: Chrome.list_under_bar)
-	clear.custom_minimum_size = Vector2(32, 0)
-	head.add_child(clear)
 	if tab == "spc":
 		# two pickers instead of rows of buttons: they hold any number of mines
 		var sort_n := ""
@@ -99,9 +94,8 @@ func _head() -> void:
 			if o[0] == sort: sort_n = o[1]
 		var sp := _picker(sort_n, SORTS, sort, func(id: String): sort = id)
 		var picks := HBoxContainer.new()
-		picks.alignment = BoxContainer.ALIGNMENT_CENTER
 		picks.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		picks.add_theme_constant_override("separation", 14)
+		picks.add_theme_constant_override("separation", 8)
 		head.add_child(picks)
 		var mines := [[-1, "All mines"]]
 		for a in Data.AREAS.size():
@@ -186,31 +180,9 @@ func _cases() -> void:
 
 ## a small chip with the current choice and ▾; tapped, a short list of the choices
 func _picker(label: String, opts: Array, cur: Variant, pick: Callable) -> Button:
-	var b := Button.new()
-	b.text = label + " ▾"
-	b.add_theme_font_override("font", UI.body_bold)
-	b.add_theme_font_size_override("font_size", UI.NOTE)
-	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		b.add_theme_color_override(c, Kit.AMBER)
-	var st := StyleBoxEmpty.new()
-	st.content_margin_left = 8
-	st.content_margin_right = 8
-	st.content_margin_bottom = 7
-	for k in ["normal", "hover", "pressed", "focus"]: b.add_theme_stylebox_override(k, st)
-	b.custom_minimum_size = Vector2(0, 30)
-	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var tex := Kit.tex("underline")
-	b.draw.connect(func():
-		const H := 6.0           # as Reveal.chip: the texture 8 pt tall, its ends 4 of its 64 pt
-		var ts := tex.get_size()
-		var e := ts.y * 4.0 / 8.0
-		var ep := H * 4.0 / 8.0
-		var y := b.size.y - H + 0.5
-		var w := b.size.x
-		b.draw_texture_rect_region(tex, Rect2(0, y, ep, H), Rect2(0, 0, e, ts.y))
-		b.draw_texture_rect_region(tex, Rect2(ep, y, w - ep * 2, H), Rect2(e, 0, ts.x - e * 2, ts.y))
-		b.draw_texture_rect_region(tex, Rect2(w - ep, y, ep, H), Rect2(ts.x - e, 0, e, ts.y)))
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var b := Kit.button(label + " ▾", "btn_dark", UI.TEXT, 2.0)
+	b.custom_minimum_size = Vector2(1, 36)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(func():
 		var v := Ov.card(280)
 		for o in opts:
