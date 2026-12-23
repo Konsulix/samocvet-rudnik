@@ -744,14 +744,13 @@ func _depth_row(dl: int, sel: Array) -> Control:
 			_level_panel(to, sel))
 		return b
 	row.add_child(go.call("minus", dl - 1))
-	var mid := VBoxContainer.new()
+	var mid := HBoxContainer.new()
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	mid.add_theme_constant_override("separation", -4)
-	for t: Array in [["Depth", UI.NOTE, UI.body_bold, Kit.DIM], ["%d m" % Data.depth_m(ai(), dl), UI.TITLE, UI.display, Kit.AMBER]]:
-		var l := Kit.label(t[0], t[1], t[2], t[3])
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		mid.add_child(l)
+	mid.alignment = BoxContainer.ALIGNMENT_CENTER
+	mid.add_theme_constant_override("separation", 6)
+	mid.add_child(Kit.label("Depth:", UI.TITLE, UI.display, Kit.CREAM))
+	mid.add_child(Kit.label("%d m" % Data.depth_m(ai(), dl), UI.TITLE, UI.display, Kit.AMBER))
 	row.add_child(mid)
 	row.add_child(go.call("plus", dl + 1))
 	return row
@@ -859,14 +858,14 @@ func _play_face(b: Button, dl: int, rich: bool) -> void:
 	var mark := Kit.icon("play", 34)
 	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(mark)
-	# the groove cut in the stone: its dark side and its lit one
+	# the same bar as every divider of the game, on end
 	var cut := Control.new()
 	cut.custom_minimum_size = Vector2(22, 0)
 	cut.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cut.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	cut.draw.connect(func():
-		var x := roundf(cut.size.x * 0.6)
-		cut.draw_rect(Rect2(x - 1, 13, 1.2, cut.size.y - 26), Color(0, 0.05, 0.03, 0.55))
-		cut.draw_rect(Rect2(x + 0.2, 13, 1, cut.size.y - 26), Color(0.75, 1.0, 0.85, 0.22)))
+		cut.draw_set_transform(Vector2(roundf(cut.size.x * 0.6) + 3.0, 9), PI / 2)
+		Kit.bar(cut, Rect2(0, 0, cut.size.y - 18, 6)))
 	h.add_child(cut)
 	for i in 3:
 		var fig := "×" + ("%.1f" % Data.depth_pay(dl)).trim_suffix(".0")
@@ -902,6 +901,7 @@ func _play_face(b: Button, dl: int, rich: bool) -> void:
 		nv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		nv.add_child(Kit.label(fig, UI.FIGURE, UI.display, col))
 		nv.add_child(Kit.label(note, UI.TINY, UI.body_bold, nc))
+		for l: Label in nv.get_children(): l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cell.add_child(nv)
 		h.add_child(cell)
 	b.add_child(h)
