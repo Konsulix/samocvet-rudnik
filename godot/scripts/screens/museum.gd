@@ -53,7 +53,7 @@ func render() -> void:
 	add_child(root)
 	var worth := 0
 	for st in Save.d.coll: worth += int(st.value)
-	var plate := Kit.head_plate("Stones", "%d · worth %s" % [Save.d.coll.size(), UI.fmt(worth)]) if tab == "spc" else Kit.head_plate("Workshop", "Jewellery · %d" % Save.d.jewels.size())
+	var plate := Kit.head_plate("Stones", str(Save.d.coll.size()), UI.fmt(worth)) if tab == "spc" else Kit.head_plate("Workshop", "Jewellery · %d" % Save.d.jewels.size())
 	var under := Chrome.list_under_bar(self, root, 12.0, plate, func(): go.emit("museum"))
 	scroll = under.scroll
 	content = VBoxContainer.new()
@@ -94,6 +94,7 @@ func _head() -> void:
 			if o[0] == sort: sort_n = o[1]
 		var sp := _picker(sort_n, SORTS, sort, func(id: String): sort = id)
 		var picks := HBoxContainer.new()
+		picks.alignment = BoxContainer.ALIGNMENT_CENTER
 		picks.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		picks.add_theme_constant_override("separation", 8)
 		head.add_child(picks)
@@ -181,8 +182,9 @@ func _cases() -> void:
 ## a small chip with the current choice and ▾; tapped, a short list of the choices
 func _picker(label: String, opts: Array, cur: Variant, pick: Callable) -> Button:
 	var b := Kit.button(label + " ▾", "btn_dark", UI.TEXT, 2.0)
-	b.custom_minimum_size = Vector2(1, 36)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# (as wide as its word: 24.12, the user)
+	var tw := UI.display.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.TEXT).x
+	b.custom_minimum_size = Vector2(ceilf(tw) + 32.0, 34)
 	b.pressed.connect(func():
 		var v := Ov.card(280)
 		for o in opts:

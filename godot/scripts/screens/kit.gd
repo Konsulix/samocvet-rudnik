@@ -255,7 +255,8 @@ static func title_plate(n: String, sub := "") -> Control:
 
 ## the head of a screen that is a list (24.12, the user): one plate the whole way under the counters, so nothing is left bare
 ## beside the portrait — the name, a figure on the right. The way back is a button of its own before it (Chrome.list_under_bar)
-static func head_plate(n: String, note: String) -> Control:
+## `worth`: a sum after the note, with the coin
+static func head_plate(n: String, note: String, worth := "") -> Control:
 	var p := PanelContainer.new()
 	var st := box("title", 0.0)
 	st.content_margin_left = 16
@@ -269,6 +270,12 @@ static func head_plate(n: String, note: String) -> Control:
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(l)
 	h.add_child(label(note, UI.NOTE, UI.body_bold, DIM))
+	if worth != "":
+		var c := HBoxContainer.new()
+		c.add_theme_constant_override("separation", 3)
+		c.add_child(icon("coin", 16))
+		c.add_child(label(worth, UI.NOTE, UI.body_bold, AMBER))
+		h.add_child(c)
 	p.add_child(h)
 	return p
 
@@ -294,10 +301,13 @@ static func plaque(text: String, ic := "", size := UI.NOTE) -> PanelContainer:
 
 ## a plate hung under the top bar on two brass chains from the middles of its coins' and ore capsules (the bar's
 ## "hooks"), as wide as the chains are apart; it sways a touch about the chains' tops
-## `from` (0 or more): a wide one (head_plate), from this far past the first counter's left end to the bar's end
+## `from` (0 or more): a wide one (head_plate): on the two ores' counters, from this far past the iron's left end to the bar's end
 static func hanging(p: Control, bar: Control, from := -1.0) -> Control:
 	var wide := from >= 0.0
 	var hooks: Array = bar.get_meta("hooks", [])
+	if wide:
+		var caps: Dictionary = bar.get_meta("caps")
+		hooks = [caps.iron, caps.ore]
 	var slot := Control.new()
 	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

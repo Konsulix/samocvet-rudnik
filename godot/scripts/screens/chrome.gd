@@ -32,7 +32,7 @@ static func list_under_bar(host: Control, root: VBoxContainer, side := 12.0, pla
 		room.custom_minimum_size = Vector2(0, 14)
 		room.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		const BACK := 38.0
-		room.add_child(Kit.hanging(plate, bar, 7.0 + BACK + 5.0 if back.is_valid() else 4.0))
+		room.add_child(Kit.hanging(plate, bar, 2.0))
 		# the way back: a button by itself, before the plate and as tall (24.12, the user: not a button on a plate)
 		if back.is_valid():
 			var bk := Kit.icon_button("back", BACK)
@@ -41,10 +41,14 @@ static func list_under_bar(host: Control, root: VBoxContainer, side := 12.0, pla
 				Sfx.play("tab")
 				back.call())
 			room.add_child(bk)
-			var first: Control = (bar.get_meta("caps") as Dictionary).coin
+			var caps: Dictionary = bar.get_meta("caps")
+			var coin: Control = caps.coin
+			var iron: Control = caps.iron
 			var stand := func() -> void:
 				if not bk.is_inside_tree(): return
-				bk.global_position = Vector2(first.global_position.x + 7.0, first.get_global_rect().end.y + 13.0)
+				# in the middle between the heart on the portrait and the plate
+				var l: float = coin.global_position.x - 4.0
+				bk.global_position = Vector2(roundf((l + iron.global_position.x + 2.0 - BACK) / 2.0), coin.get_global_rect().end.y + 13.0)
 			bar.resized.connect(func(): stand.call_deferred())
 			room.item_rect_changed.connect(func(): stand.call_deferred())
 			stand.call_deferred()
