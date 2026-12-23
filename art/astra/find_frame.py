@@ -53,10 +53,7 @@ def metal(light):
                      for channel in palette.T], axis=-1)
 
 
-def frame():
-    w, h = 350, 312
-    x, y = plane(w, h)
-    d, nx, ny = contour(x, y, w, h, 24)
+def frame_gold(x, y, w, d, nx, ny):
     rng = np.random.default_rng(42)
     key = -.58 * nx - .815 * ny
     across = (x + .68 * y) / w
@@ -71,7 +68,14 @@ def frame():
     rough = rng.normal(0, .022, d.shape) + .02 * np.sin(28 * d + .1 * x + .2 * y)
     light = profile + face * key + (soft + glint + rough) * edge(d, .44) * edge(3.21 - d)
     light += (.09 + .24 * soft) * bell(d, 4.08, .27)
-    rgb = mix(metal(light), [7, 10, 14], edge(d, 4.54))
+    return mix(metal(light), [7, 10, 14], edge(d, 4.54))
+
+
+def frame():
+    w, h = 350, 312
+    x, y = plane(w, h)
+    d, nx, ny = contour(x, y, w, h, 24)
+    rgb = frame_gold(x, y, w, d, nx, ny)
     write("frame", rgb, edge(d, .14))
 
 
@@ -130,25 +134,29 @@ def underline():
 
 
 def divider():
-    # One wire, brightest beside the centre setting. The narrow shadow seats it
-    # on the lining. Bake the whole width so the specular edge stays sub-point.
-    x, y = plane(340, 14)
-    x, y = x - 170, y - 7
-    u, v = abs(x), abs(y)
-    light = .23 + .43 * bell(u, 0, 94) + .18 * bell(u, 15, 23)
-    wire = edge(.42 - v) * edge(u, 10)
-    shade = .39 * bell(y, .65, .91) * edge(u, 9.5)
-    rgb = mix([3, 5, 6], metal(light - .32 * y), np.clip(wire * 2, 0, 1))
-    # Sloping gold facets around a polished dark stone.
-    d = (1 - u / 8.3 - v / 4.65) * 4.06
-    key = -.36 * np.sign(x) - .64 * np.sign(y)
-    gold = metal(.53 + .25 * key + .36 * bell(d, .3, .19) - .26 * bell(d, 1.18, .24))
-    a = .11 + .16 * (key + 1) + .24 * bell(x + .8*y, -2.4, 1.15)
-    jewel = mix([6, 8, 15], [122, 148, 174], a)
-    jewel = mix(jewel, [19, 26, 34], edge(d, 2.45))
-    rgb = mix(rgb, mix(gold, jewel, edge(d, 1.17)), edge(d, -.5))
-    shadow = np.maximum(shade, .45 * edge(d, -.82) * edge(y))
-    write("divider", rgb, np.maximum(edge(d), np.maximum(wire, shadow)))
+    # The panel starts 5 pt below the top of the band. Its 22 pt inside radius
+    # gives an outside radius of 27, tangent to the very edge of the case.
+    w, h = 350, 48
+    x, y = plane(w, h)
+    d, nx, ny = contour(x, y, w, 2 * h, 27)
+    side = np.minimum(x, w - x)
+
+    # Round the fork facing the stone as a single recess. Blend the two
+    # bevels along its normal, leaving the outside and panel edges continuous.
+    k = 2.5
+    t = np.clip(.5 + .5 * (side - 5 + d) / k, 0, 1)
+    recess = (1 - t) * (side - 5) - t * d - k * t * (1 - t)
+    rail = np.minimum(side, np.maximum(1.7, 5 + recess))
+    lip = np.maximum(d, np.minimum(1.7, -recess))
+    # Sample the lighting at the lower third of the frame's stretched sides.
+    row = 207 + .48 * (y - 5)
+    straight = frame_gold(x, row, w, rail, np.sign(x - w / 2), 0)
+    curved = frame_gold(x, row, w, lip, nx, ny)
+    rgb = mix(straight, curved, t)
+    # Fade into the unmodified sides beyond the tangent, for any card height.
+    alpha = edge(-recess) * edge(5.2 - d)
+    alpha *= np.clip((d + k) / k, 0, 1) * np.clip((h - y) / (h - 27), 0, 1)
+    write("divider", rgb, alpha)
 
 
 def heart(x, y):

@@ -296,17 +296,15 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	name_l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
 	name_l.add_theme_constant_override("shadow_offset_y", 1)
 	head.add_child(TitleStrip.wrap(name_l))
-	# A small cut stone at the end of a hairline carries the rarity colour.
 	var hue := Data.rarity_color(int(s.tier)).lightened(0.15)
 	var rule := ColorRect.new()
 	rule.color = Color.TRANSPARENT
-	rule.custom_minimum_size = Vector2(64, 8)
+	rule.custom_minimum_size = Vector2(52, 8)
 	rule.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rule.draw.connect(func():
-		rule.draw_polyline_colors(PackedVector2Array([Vector2(12, 4), Vector2(24, 4), Vector2(64, 4)]),
-			PackedColorArray([hue.lightened(0.4), hue, Color(hue, 0)]), 1.0, true)
-		_gem(rule, Vector2(5, 4), 5, 3.5, hue))
+		rule.draw_polyline_colors(PackedVector2Array([Vector2(0, 4), Vector2(12, 4), Vector2(52, 4)]),
+			PackedColorArray([hue, hue, Color(hue, 0)]), 1.0, true))
 	rule.set_meta("name_rule", true)   # (CardDeathless: it falls with the name)
 	head.add_child(rule)
 	view.add_child(head)
@@ -326,10 +324,13 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 		fav.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 		fav.position = Vector2(-96, 9)
 		view.add_child(fav)
-	# Midnight-blue lining under the figures. Leave both shoulders square, flush to the bezel.
+	# The lining overlaps the stone by the radius of its two upper corners.
 	var info := PanelContainer.new()
 	var ist := StyleBoxFlat.new()
 	ist.bg_color = Color.WHITE
+	ist.corner_radius_top_left = int(INFO_R)
+	ist.corner_radius_top_right = int(INFO_R)
+	ist.corner_detail = 24
 	ist.corner_radius_bottom_left = int(CARD_R - CARD_PAD)
 	ist.corner_radius_bottom_right = int(CARD_R - CARD_PAD)
 	ist.content_margin_left = 16
@@ -373,7 +374,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 		view.custom_minimum_size.y = minf(view_h, maxf(1.0, room - top - bottom)) + INFO_R
 	info.minimum_size_changed.connect(fit_height)
 	fit_height.call_deferred()
-	# The record bookmarks hang just behind the fine gold wire across the top.
+	# The record bookmarks tuck under the rim, clipped to the lining.
 	var gulp: bool = s.get("gulp", false)
 	if mark and chips_max == 0 and not s.has("name_as") and not gulp and is_record(s):
 		var rr := RecordRibbon.make(card, info)
@@ -731,24 +732,16 @@ static func draw_on_rim(ci: CanvasItem, cg: Rect2, ig: Rect2, col: Color, wide :
 		ci.draw_primitive(PackedVector2Array([p0 - n0 * wide / 2.0, p1 - n1 * wide / 2.0, p1 + n1 * wide / 2.0, p0 + n0 * wide / 2.0]),
 			PackedColorArray([c0, c1, c1, c0]), PackedVector2Array())
 
-## The title's four faces take their colour from the find.
-static func _gem(ci: CanvasItem, c: Vector2, w: float, h: float, col: Color) -> void:
-	var p := PackedVector2Array([c + Vector2(-w, 0), c + Vector2(0, -h), c + Vector2(w, 0), c + Vector2(0, h)])
-	var faces := [col.lightened(0.5), col, col.darkened(0.5), col.darkened(0.2)]
-	p.append(p[0])
-	for i in 4:
-		ci.draw_primitive(PackedVector2Array([p[i], p[i + 1], c]), PackedColorArray([faces[i]]), PackedVector2Array())
-	ci.draw_polyline(p, Color(col.lightened(0.32), 0.8), 0.45, true)
-
-## The wire meets the inside of the case. Draw across the whole panel in one pass,
-## using local coordinates even while the opening tween scales the card.
+## The rim includes both junctions with the sides. Keep it in card coordinates
+## even while the opening tween scales the card.
 static func _info_rim(card: Control, info: Control) -> Control:
 	var rim := Control.new()
 	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var wire := Kit.tex("find/divider")
+	var band := Kit.tex("find/divider")
 	rim.draw.connect(func():
 		var ig: Rect2 = rim.get_global_transform().affine_inverse() * info.get_global_transform() * Rect2(Vector2.ZERO, info.size)
-		rim.draw_texture_rect(wire, Rect2(ig.position - Vector2(0, 7), Vector2(ig.size.x, 14)), false))
+		var origin := ig.position - Vector2(CARD_PAD, CARD_PAD)
+		rim.draw_texture_rect(band, Rect2(origin, Vector2(ig.size.x + 2 * CARD_PAD, band.get_height() / 3.0)), false))
 	info.item_rect_changed.connect(rim.queue_redraw)
 	card.resized.connect(rim.queue_redraw)
 	return rim
