@@ -206,6 +206,46 @@ def emblem(name):
         kit.write("emblem_" + name, mix(gold, face, edge(deep, -.16)), alpha)
 
 
+def setting():
+    # AtlasBoard draws this at a quarter of the medal's width. The empty
+    # seat and all three rose cuts have exactly the same footprint and lip.
+    x, y, gold, deep, alpha = disc(128, 19.5, 1.65, 1.65)
+    kit.DEST = ATLAS / "board"
+    seat = slate(x * 3, y * 3) * .79
+    reflection = bell(deep, .94, 1.27) * smooth((y + .7*x)/6)
+    seat += reflection[..., None] * [29, 25, 19]
+    shade = kit.shade(np.maximum(deep, 0) * 2.6)
+    seat *= (1 - shade)[..., None]
+    kit.write("socket", mix(gold, seat, edge(deep, -.08)), alpha)
+
+    for cut, count in enumerate([8, 6, 12], 1):
+        name = f"ruby_{cut}"
+        # Retain the facets and flash at the centre, where ruby_glint expects
+        # them. The outer facets replace the old setting below the four studs.
+        src = original("board/" + name).transform(
+            (128, 128), Image.Transform.AFFINE, (.98, 0, 1.28, 0, .98, 1.28),
+            Image.Resampling.BICUBIC)
+        face = np.asarray(src, float) * [1.035, .96, 1.12] + [4, 1, 8]
+        # Light coming back up through the pavilion on the side opposite the key.
+        t = np.arctan2(x, -y) * count / (2*np.pi)
+        slope = abs(t % 1 - .5) * 2
+        bounce = smooth((.75*x + y + 1)/6) * bell(deep, 1.2, 1.86)
+        face += (bounce * (.44 + .56*slope))[..., None] * [114, 7, 29]
+        # A second set of cuts around the girdle. Their tips alternate with
+        # the ridges on the crown, catching short reflections of the light.
+        bevel = 1.34 - .69*slope - deep
+        side = (np.floor(2*t) + .5) * np.pi / count
+        ref = .56 + .30*np.cos(2*side + .83) + .27*np.sin(3*side - .7)
+        facets = mix([66, 0, 10], [248, 20, 46], ref + .18*bounce - .09*slope)
+        facets += (bell(bevel, .05, .11) * ref)[..., None] * [89, 84, 79]
+        face = mix(face, facets, smooth((bevel+.17)/.39))
+        gleam = bell(x, -3.1, .34) * bell(y, -3.7, 1.06) + bell(x, -3.1, 1.05) * bell(y, -3.7, .33)
+        face += gleam[..., None] * [83, 146, 115]
+        face *= (1 - .72*shade)[..., None]
+        kit.write(name, mix(gold, face, edge(deep, -.08)), alpha)
+
+
 if __name__ == "__main__":
     for name in ("empty", "lock", *BOSSES):
         emblem(name)
+    setting()
