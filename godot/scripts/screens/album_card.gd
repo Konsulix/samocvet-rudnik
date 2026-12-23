@@ -35,7 +35,7 @@ func setup(sid: String, sz: Vector2, o: bool, a: int, d: int, g: bool, sold: boo
 	var e: Dictionary = Save.d.atlas.get(id, {})
 	var bone := _is_bone(id)
 	_col = Color(0.55, 0.54, 0.52) if gone else (Stones.SKULL_COL.get(String(e.best.get("skin", "bone")) if got else id.trim_prefix("skull_") if id.begins_with("skull_") else "bone", Stones.SKULL_COL.bone) as Color) if bone else Data.sp_color(id)
-	_tier = int(e.best.tier) if got else int(Stones.SKULL_TIER[id.trim_prefix("skull_")]) if id.begins_with("skull_") else 2 if bone else int(Data.SP[id].r)
+	_tier = int(e.best.tier) if got else int(Stones.SKULL_TIER[id.trim_prefix("skull_")]) if id.begins_with("skull_") else 2 if bone else Stones.tier_of(id, 0, false)
 
 static func _is_bone(sid: String) -> bool:
 	return sid.begins_with("beast_") or sid.begins_with("skull_")

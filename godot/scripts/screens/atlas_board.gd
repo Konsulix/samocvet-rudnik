@@ -305,7 +305,7 @@ func _tap(p: Vector2) -> void:
 					Sfx.play("open")
 					atlas._open_species(id)
 				else:
-					Ov.toast("Not found yet · %s" % Data.RAR[int(Data.SP[id].r)])
+					Ov.toast("Not found yet · %s" % Data.RAR[Stones.tier_of(id, 0, false)])
 				return
 		if not isl.open: continue
 		# the name under the sign: the mine's own page (the old one, for now)
@@ -497,7 +497,7 @@ func _species(id: String, p: Vector2, open: bool, _names: bool) -> void:
 	var tp := r.position + Vector2(6, 12)
 	draw_string(fnt, tp + Vector2(0, 1), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0, 0, 0, 0.7))
 	draw_string(fnt, tp, nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Kit.CREAM if got else Color(Kit.DIM, 0.8 if open else 0.45))
-	var tier: int = int(e.best.tier) if got else int(Data.SP[id].r)
+	var tier: int = int(e.best.tier) if got else Stones.tier_of(id, 0, false)
 	var rc := Data.rarity_color(tier)
 	if got:
 		draw_rect(Rect2(tp + Vector2(0, 3), Vector2(12, 1.2)), rc.lightened(0.15))

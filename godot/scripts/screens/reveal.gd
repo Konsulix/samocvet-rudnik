@@ -47,7 +47,7 @@ func show_stone(s: Dictionary, others := []) -> void:
 		finished.emit()
 	var keep := func():
 		# where it was found: the mine's screen puts the best find of each depth on its pedestal
-		Save.d.coll.append(kept_entry(s, {id = s.id, sid = s.sid, kind = s.get("kind", "crystal"), gi = s.gi, traits = traits, legend = s.get("legend", false), g = s.g, value = s.value, tier = tier,
+		Save.d.coll.append(kept_entry(s, {id = s.id, sid = s.sid, kind = s.get("kind", "crystal"), gi = s.gi, traits = traits, legend = s.get("legend", false), g = s.g, value = s.value, tier = s.tier,
 			area = Save.area(), dl = mini(int(Save.d.depth_sel[Save.area()]), int(Save.d.depth[Save.area()]))}))
 		Save.paid(s.get("id", -1))
 		Save.persist()
@@ -63,6 +63,7 @@ func show_stone(s: Dictionary, others := []) -> void:
 		var price := roundi(float(s.value) * Save.coin_mul())
 		return action_row(find_button("Sell" + UI.price(price), "gold", 16), sell, find_button("Keep", "green"), keep)
 	# (the card weighed it by its model — Stones.settle on `shown`: the find takes the weight and price, the Sell button too)
+	view.built.connect(func(_p: Node3D) -> void: s.tier = shown.tier)
 	view.built.connect(func(_p: Node3D) -> void:
 		# (22.12: an Astra skull is priced by its genes too, but not weighed — its Value moved and Sell kept the old price)
 		if s.has("astra") and String(s.get("form", "")) == "skull" and int(shown.value) != int(s.value):
@@ -232,6 +233,40 @@ const CARD_R := 24.0
 const INFO_R := 22.0         # overlap, also used by callouts and legendary effects
 const TITLE_H := 64.0        # the name in the corner covers this much of the stone's frame
 const CHIPS_MAX := 5
+## (23.12, the owner) the card's metal tells how rare the find is (Stones.tier_of, regrade): the frame, the rims of the
+## buttons and of the bookmarks, the bars under the genes, the cross and the heart. Not the meaning's own colours: a gold
+## Sell, a green Keep, the price, a rare gene's word. Oxidised silver for a legend: quiet, its effect burns on it.
+## Pictures: assets/ui/kit/find/<metal>/, baked by art/astra/find_frame.py
+const METALS := ["bronze", "silver", "gold", "rose", "oxide"]
+static var metal := "gold"    # of the card being built: what its caller adds after stone_card wears it too
+
+static func _worn(n: Object, kind: String) -> Texture2D:
+	return Kit.tex("find/%s/%s" % [n.get_meta("metal", "gold"), kind])
+
+## the whole card into another metal: a rare gene came out as the stone was built (a flash runs over the frame)
+static func wear(card: Control, m: String, flash := true) -> void:
+	metal = m
+	if String(card.get_meta("metal", "")) == m: return
+	card.set_meta("metal", m)
+	(card.get_theme_stylebox("panel") as KitBox).tex = _worn(card, "frame")
+	card.queue_redraw()
+	for c: Node in card.find_children("*", "Control", true, false):
+		if c is RecordRibbon:
+			(c as RecordRibbon).metal = m
+			(c as RecordRibbon).queue_redraw()
+		if not c.has_meta("metal"): continue
+		c.set_meta("metal", m)
+		if c.has_meta("find_kind"):
+			var kind := String(c.get_meta("find_kind"))
+			for st: Array in [["normal", kind], ["pressed", kind + "_down"], ["disabled", "dark_down"]]:
+				((c as Button).get_theme_stylebox(st[0]) as KitBox).tex = _worn(c, st[1])
+		(c as Control).queue_redraw()
+		if flash and (c.has_meta("find_rim")): _flash(c as Control)
+	if flash: _flash(card)
+
+static func _flash(c: Control) -> void:
+	c.self_modulate = Color(2.2, 2.2, 2.2)
+	c.create_tween().tween_property(c, "self_modulate", Color.WHITE, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 ## a skull's crystals of its mineral (its title names the mineral), and what is not named on a skull at all: how
 ## clear those crystals are, specks and clouds inside them
 const SKULL_STONE := ["sk_crown", "sk_eyes", "sk_fangs", "sk_maw"]
@@ -251,6 +286,8 @@ static func is_record(s: Dictionary) -> bool:
 static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close := Callable(), mark := true) -> SpecView:
 	# the card's own box becomes the info panel's content: the stone goes above it, edge to edge
 	var card := v.get_parent() as PanelContainer
+	metal = METALS[clampi(int(s.get("tier", 0)), 0, 4)]
+	card.set_meta("metal", metal)
 	card.add_theme_stylebox_override("panel", _find_box("frame", CARD_PAD))
 	card.remove_child(v)
 	var outer := VBoxContainer.new()
@@ -313,7 +350,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	head.add_child(TitleStrip.wrap(name_l))
 	# (23.12: close under the name, as its underline)
 	head.add_theme_constant_override("separation", -5)
-	var hue := Data.rarity_color(int(s.tier)).lightened(0.2)
+	var hue := [Data.rarity_color(int(s.tier)).lightened(0.2)]   # (an array: the built stone may turn out rarer)
 	var rule := ColorRect.new()
 	rule.color = Color.TRANSPARENT
 	rule.custom_minimum_size = Vector2(52, 8)
@@ -322,7 +359,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	rule.draw.connect(func():
 		var x := _ink_left(name_l)
 		rule.draw_polyline_colors(PackedVector2Array([Vector2(x, 4), Vector2(x + 12, 4), Vector2(x + 52, 4)]),
-			PackedColorArray([hue, hue, Color(hue, 0)]), 1.6, true))
+			PackedColorArray([hue[0], hue[0], Color(hue[0], 0)]), 1.6, true))
 	name_l.draw.connect(rule.queue_redraw)   # (another name, another first letter: unmask)
 	rule.set_meta("name_rule", true)   # (CardDeathless: it falls with the name)
 	head.add_child(rule)
@@ -405,6 +442,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	var gulp: bool = s.get("gulp", false)
 	if mark and chips_max == 0 and not s.has("name_as") and not gulp and is_record(s):
 		var rr := RecordRibbon.make(card, info)
+		rr.metal = metal
 		rr.head = "Atlas record"
 		rr.lines = PackedStringArray(["Your finest " + String(Data.SP[s.sid].n)])
 		# (the atlas's own first note says it already)
@@ -417,6 +455,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	if not lastg.is_empty():
 		# a tap on it names them (many have no badge: the life on a stone is shown by its callouts only)
 		var lr := RecordRibbon.make(card, info, true)
+		lr.metal = metal
 		lr.head = "Last examples of:"
 		for t in lastg: lr.lines.append(t.substr(0, 1).to_upper() + t.substr(1))
 		lr.rule_id = "rule_awards"
@@ -609,6 +648,14 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	# and a tap on a badge (or on the stone) draws threads from name plates to where each grew
 	view.built.connect(func(p: Node3D) -> void:
 		var grown: Dictionary = p.get_meta("grown", {})
+		# what grew on it says how rare it is: the card takes its metal (23.12)
+		var an0: Dictionary = p.get_meta("astra_genes", {})
+		if not s.has("name_as") and Stones.regrade(s, (an0 if s.has("astra") else grown).keys().filter(func(k: String) -> bool: return grown.has(k) or grown.is_empty())):
+			Save.note_price(s)
+			if s in Save.d.coll: Save.persist()
+			hue[0] = Data.rarity_color(int(s.tier)).lightened(0.2)
+			rule.queue_redraw()
+			wear(card, METALS[clampi(int(s.tier), 0, 4)])
 		# (astra experiment) its own genes: the root's meta astra_genes {id: name}, where each grew in `grown`
 		if s.has("astra"):
 			for c0 in chips.values(): (c0 as Label).queue_free()
@@ -758,8 +805,10 @@ static func draw_on_rim(ci: CanvasItem, cg: Rect2, ig: Rect2, col: Color, wide :
 static func _info_rim(card: Control, info: Control) -> Control:
 	var rim := Control.new()
 	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var band := Kit.tex("find/divider")
+	rim.set_meta("metal", metal)
+	rim.set_meta("find_rim", true)
 	rim.draw.connect(func():
+		var band := _worn(rim, "divider")
 		var ig: Rect2 = rim.get_global_transform().affine_inverse() * info.get_global_transform() * Rect2(Vector2.ZERO, info.size)
 		var origin := ig.position - Vector2(CARD_PAD, CARD_PAD)
 		rim.draw_texture_rect(band, Rect2(origin, Vector2(ig.size.x + 2 * CARD_PAD, band.get_height() / 3.0)), false))
@@ -773,7 +822,7 @@ static var _price_coin: ImageTexture
 
 static func _find_box(kind: String, pad: float, tint := Color.WHITE) -> KitBox:
 	var b := KitBox.new()
-	b.tex = Kit.tex("find/" + kind)
+	b.tex = Kit.tex("find/%s/%s" % [metal, kind])
 	b.margin = Vector4.ONE * (78.0 if kind == "frame" else 42.0)
 	b.s = 3.0
 	b.tile = false
@@ -787,6 +836,8 @@ static func _find_box(kind: String, pad: float, tint := Color.WHITE) -> KitBox:
 
 static func find_button(text: String, kind: String, font_size := 17) -> Button:
 	var b := Button.new()
+	b.set_meta("metal", metal)
+	b.set_meta("find_kind", kind)
 	b.text = text
 	b.add_theme_font_override("font", UI.body_bold)
 	b.add_theme_font_size_override("font_size", font_size)
@@ -824,35 +875,24 @@ static func find_button(text: String, kind: String, font_size := 17) -> Button:
 			if inset: b.draw_set_transform(Vector2.ZERO))
 	return b
 
-## a quiet ✕ over the stone: a thin ring on a faint dark disc, a thin cross
+## a quiet ✕ over the stone or in a window's corner: the bare glyph (23.12: it had a ring on a dark disc)
 static func thin_close(on_find := false) -> Button:
 	var b := Button.new()
 	b.size = Vector2(44, 44) if on_find else Vector2(34, 34)
 	b.custom_minimum_size = b.size
 	b.focus_mode = Control.FOCUS_NONE
 	for st in ["normal", "hover", "pressed", "focus"]: b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
-	b.draw.connect(func():
-		if on_find: _find_disc(b, 0)
-		else: draw_thin_close(b))
+	b.set_meta("metal", metal if on_find else "gold")
+	b.draw.connect(func(): _find_disc(b, 0))
 	b.set_meta("thin_close", true)   # (CardDeathless: it falls with the rest, a copy drawn the same way)
 	b.pressed.connect(func():
 		Sfx.buzz(8)
 		Sfx.play("click"))
 	return b
 
-static func draw_thin_close(b: Button) -> void:
-	var c := b.size / 2
-	var r := 16.0
-	var k := 0.75 if b.button_pressed else 1.0
-	b.draw_circle(c, r, Color(0, 0, 0, 0.35), true, -1.0, true)
-	b.draw_arc(c, r, 0, TAU, 40, Color(Kit.CREAM, 0.45 * k), 1.0, true)
-	var d := 5.5
-	for v2: Vector2 in [Vector2(d, d), Vector2(d, -d)]:
-		b.draw_line(c - v2, c + v2, Color(Kit.CREAM, 0.9 * k), 1.4, true)
-
 ## The 36 pt cells (a bare glyph each) sit in 44 pt hit areas. The three glyphs share one strip.
 static func _find_disc(b: Button, index: int) -> void:
-	var tex := Kit.tex("find/controls")
+	var tex := _worn(b, "controls")
 	var px := tex.get_height()
 	var dst := Rect2(b.size * 0.5 - Vector2(18, 18), Vector2(36, 36))
 	var tint := Color(0.7, 0.7, 0.7) if b.button_pressed else Color.WHITE
@@ -865,6 +905,7 @@ static func thin_heart(s: Dictionary) -> Button:
 	b.custom_minimum_size = b.size
 	b.focus_mode = Control.FOCUS_NONE
 	for st in ["normal", "hover", "pressed", "focus"]: b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	b.set_meta("metal", metal)
 	b.draw.connect(func(): _find_disc(b, 2 if s.get("fav", false) else 1))
 	b.pressed.connect(func():
 		s.fav = not bool(s.get("fav", false))
@@ -953,11 +994,12 @@ static func chip(t: String, rare := false, growth := false, on_find := false) ->
 	st.content_margin_bottom = 7
 	l.add_theme_stylebox_override("normal", st)
 	l.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var tex := Kit.tex("underline")
+	l.set_meta("metal", metal if on_find else "gold")
 	var tint := Color.WHITE if rare else Color(0.4, 0.37, 0.33, 0.55) if growth else Color(0.85, 0.8, 0.74, 0.85)
 	if on_find and growth and not rare: tint = Color(0.62, 0.6, 0.58, 0.75)   # (its word is lighter here too)
 	l.draw.connect(func():
 		const H := 6.0
+		var tex := _worn(l, "underline") if on_find else Kit.tex("underline")
 		var ts := tex.get_size()
 		var ep := H * 4.0 / 8.0            # one end, its notched tail, in points
 		var e := ts.y * ep / H

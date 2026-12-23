@@ -34,6 +34,22 @@ static func tier(s: Dictionary, id: String) -> Array:
 	if p < RARE_P or AstraSpecies.MISTRESS.has(id): return [RARE, p]
 	return [NONE, p]
 
+## how high these genes lift their find's tier (Stones.regrade): 3 — one of the very rare, 2 — a rare one, 1 — a seldom one
+const SELDOM_P := 7.0
+static func grade(s: Dictionary, ids: Array) -> int:
+	var out := 0
+	for id: String in ids:
+		var t := tier(s, id)
+		out = maxi(out, 3 if int(t[0]) == SUPER else 2 if int(t[0]) == RARE else 1 if float(t[1]) < SELDOM_P else 0)
+	# (a find of ours has no table of shares: what its price is paid for — an ammonite's fire, a pearl oyster by a trilobite)
+	if not s.has("astra") and out < 2 and String(s.get("form", "")) != "skull":
+		var gene := SpecGenome.of(Spec.of_stone(s))
+		for id: String in ids:
+			if id in ["fx", "mended"]: continue
+			var w := Worth.rank(id, gene)
+			out = maxi(out, 2 if w >= 3.5 else 1 if w >= 2.6 else 0)
+	return out
+
 ## the one gene of these to be lit: {id, tier}, or {} — the rarest
 static func pick(s: Dictionary, ids: Array) -> Dictionary:
 	var out := {}

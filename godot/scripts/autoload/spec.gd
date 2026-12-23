@@ -165,6 +165,10 @@ func _warm() -> void:
 	CardChameleon.prewarm()
 	for path: String in Keep.PATHS:
 		Keep.res(path)
+	# (23.12) the find card's five metals: a frame changes its own as the stone is built, not a moment for the disk
+	for m: String in Reveal.METALS:
+		for k: String in ["frame", "divider", "controls", "underline", "gold", "gold_down", "green", "green_down", "dark", "dark_down"]:
+			Kit.tex("find/%s/%s" % [m, k])
 	BoardSprites.preload_all()
 	# (14.12) and the sounds: each was read off disk the first time it played — 10–15 ms on the PC right at an effect's
 	# moment (the phoenix's blaze, its rewind); all of them, ~3 MB, read meanwhile on worker threads — taken now

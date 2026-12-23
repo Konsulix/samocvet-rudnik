@@ -365,7 +365,7 @@ func _tile(g: Array, w: float) -> Control:
 		ht.position = Vector2(w - lift - 21 - (14 if cut_ok(s0) else 0), 7)
 		ht.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		ht.draw.connect(func():
-			var tex := Kit.tex("find/controls")   # (the card's own filled heart, Reveal._find_disc)
+			var tex := Kit.tex("find/gold/controls")   # (the card's own filled heart, Reveal._find_disc)
 			var px := tex.get_height()
 			ht.draw_texture_rect_region(tex, Rect2(-4, -4, 22, 22), Rect2(2 * px, 0, px, px)))
 		b.add_child(ht)

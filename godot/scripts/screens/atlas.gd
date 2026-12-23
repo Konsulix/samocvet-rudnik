@@ -593,7 +593,7 @@ func _tile(id: String, w: float) -> Control:
 	var got := e.has("best")
 	var gone := got and not best_kept(id)
 	var skin := id.trim_prefix("skull_") if id.begins_with("skull_") else ""
-	var tier: int = int(e.best.tier) if got else int(Stones.SKULL_TIER[skin]) if skin != "" else int(Data.SP[id].r)
+	var tier: int = int(e.best.tier) if got else int(Stones.SKULL_TIER[skin]) if skin != "" else Stones.tier_of(id, 0, false)
 	var rc := Data.rarity_color(tier)
 	var b := PanelContainer.new()
 	b.custom_minimum_size = Vector2(w, w * 1.08)

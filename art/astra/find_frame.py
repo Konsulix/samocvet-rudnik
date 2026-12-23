@@ -45,12 +45,28 @@ def contour(x, y, w, h, r):
     return r - d - np.minimum(np.maximum(a, b), 0), nx, ny
 
 
-def metal(light):
+# (23.12) the card's metal says how rare its find is (Stones.tier_of, GeneGlow.grade): five of them, darkest to
+# brightest, sRGB; "calm" is the one metal of all the other windows.
+METALS = {
+    "bronze": [[12, 8, 8], [38, 24, 19], [74, 47, 34], [108, 72, 52], [150, 106, 80], [204, 168, 138]],
+    "silver": [[16, 18, 22], [56, 62, 72], [112, 120, 132], [172, 180, 190], [226, 232, 238], [255, 255, 255]],
     # Champagne gold in the light, umber in the reflections.
-    palette = np.array([[25, 16, 15], [79, 52, 33], [153, 111, 63],
-                        [213, 176, 113], [255, 233, 178], [255, 252, 235]])
+    "gold": [[25, 16, 15], [79, 52, 33], [153, 111, 63], [213, 176, 113], [255, 233, 178], [255, 252, 235]],
+    "rose": [[28, 14, 15], [88, 48, 44], [160, 98, 84], [214, 156, 134], [250, 212, 192], [255, 244, 236]],
+    # oxidised silver: nearly black, only its edges lit, so a legendary effect burns on it
+    "oxide": [[7, 8, 11], [22, 25, 31], [48, 53, 62], [96, 103, 114], [188, 197, 207], [250, 252, 255]],
+    "calm": [[22, 15, 14], [70, 48, 32], [132, 98, 58], [182, 148, 96], [222, 196, 146], [246, 232, 204]],
+}
+NOW = "gold"
+
+
+def ramp(light, name):
     return np.stack([np.interp(light, [0, .25, .48, .68, .92, 1.17], channel)
-                     for channel in palette.T], axis=-1)
+                     for channel in np.array(METALS[name], float).T], axis=-1)
+
+
+def metal(light):
+    return ramp(light, NOW)
 
 
 def frame_gold(x, y, w, d, nx, ny):
@@ -203,18 +219,54 @@ def controls():
     t = np.minimum(4.5, (abs(x) + abs(y)) * .5)
     cross = .7 - np.hypot(abs(x) - t, abs(y) - t)
     h = heart(x, y)
-    ivory = mix([255, 244, 216], [212, 196, 163], np.clip((y + 6) / 13, 0, 1))
-    gold = metal(.78 + .13 * np.tanh(-y / 3) + .09 * bell(x + y * .65, -3, 1.9))
+    top, foot = np.array([255, 244, 216.]), np.array([212, 196, 163.])
+    if NOW != "gold":
+        # the glyphs take a light tone of the card's metal (oxidised silver is too dark for them: silver's)
+        p = np.array(METALS["silver" if NOW == "oxide" else NOW], float)
+        if NOW == "bronze":
+            p = np.array(METALS["rose"], float) * .5 + np.array(METALS["gold"], float) * .5
+        top, foot = .6 * p[4] + .4 * p[5], .45 * p[3] + .55 * p[4]
+    ivory = mix(top, foot, np.clip((y + 6) / 13, 0, 1))
+    # a favourite's heart is gold on every card: it is a sign, not a fitting
+    gold = lambda light: ramp(light, "gold")
+    gold = gold(.78 + .13 * np.tanh(-y / 3) + .09 * bell(x + y * .65, -3, 1.9))
     write("controls", np.hstack([ivory, ivory, gold]),
           np.hstack([edge(cross * k), edge((.65 - abs(h)) * k), edge((h + .58) * k)]))
 
 
+def underline():
+    # the kit's bar under a gene, its light and dark in the card's metal
+    kit = np.array(Image.open(DEST.parents[1] / "underline.png").convert("RGBA"), float)
+    if NOW != "gold":
+        light = np.clip(kit[..., :3] @ [.3, .59, .11] / 255 * 1.15, 0, 1.17)
+        kit[..., :3] = ramp(light, {"oxide": "silver", "bronze": "rose"}.get(NOW, NOW))
+        if NOW == "bronze":
+            kit[..., :3] *= [.86, .84, .8]
+    write("underline", kit[..., :3], kit[..., 3] / 255)
+
+
+def window():
+    # The other windows: the same case, hollow, over the kit's tiled slate (KitBox.fill starts 8 pt in, square, so the
+    # picture covers it to there and lets go of it in a soft inner shade).
+    w, h = 350, 312
+    x, y = plane(w, h)
+    d, nx, ny = contour(x, y, w, h, 24)
+    rgb = mix(frame_gold(x, y, w, d, nx, ny), [15, 15, 18], edge(d, 4.54))
+    write("window_gold", rgb, edge(d, .14) * np.clip((15 - d) / 6.4, 0, 1) ** 1.5)
+
+
 if __name__ == "__main__":
-    DEST.mkdir(exist_ok=True)
-    frame()
-    divider()
-    controls()
-    button("gold", [225, 190, 129], [165, 126, 70], 43)
-    button("green", [35, 112, 78], [11, 48, 36], 47)
-    button("dark", [63, 64, 66], [25, 24, 24], 54)
-    button("ruby", [135, 47, 54], [65, 17, 26], 65)
+    KIT = DEST.parent
+    for NOW in ["bronze", "silver", "gold", "rose", "oxide"]:
+        DEST = KIT / "find" / NOW
+        DEST.mkdir(parents=True, exist_ok=True)
+        frame()
+        divider()
+        controls()
+        underline()
+        button("gold", [225, 190, 129], [165, 126, 70], 43)
+        button("green", [35, 112, 78], [11, 48, 36], 47)
+        button("dark", [63, 64, 66], [25, 24, 24], 54)
+        button("ruby", [135, 47, 54], [65, 17, 26], 65)
+    NOW, DEST = "calm", KIT
+    window()

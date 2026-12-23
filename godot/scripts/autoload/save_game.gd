@@ -133,6 +133,7 @@ func _ready() -> void:
 		for s in d.coll:
 			note_find(s, int(s.get("area", 0)), int(s.get("dl", 0)))
 	_mend_beasts()
+	_mend_tiers()
 	_kintsugi_skulls()
 	_astra_port()
 	_gene_table()
@@ -245,6 +246,15 @@ func _by_table(sid: String, rec: Dictionary) -> Dictionary:
 ## (18.11) before the fix a beast's skull lost its genes on the way: the atlas kept it as a man's skull (no `beast`), and
 ## Keep put it into the inventory as a plain crystal (no `form` either) — its page then read "sold". The page's own name
 ## tells the beast: its best gets it back, and the kept stone with the same id gets the best's skull fields
+## (23.12) a find's tier counts its genes now, and its species by its mine (Stones.tier_of, regrade): the finds of before, once
+func _mend_tiers() -> void:
+	if d.get("tier_v", 0) >= 1: return
+	d.tier_v = 1
+	for s: Dictionary in d.coll: Stones.regrade(s, Stones.known_genes(s))
+	for aid: String in d.atlas:
+		var best: Dictionary = (d.atlas[aid] as Dictionary).get("best", {})
+		if best.has("sid"): Stones.regrade(best, Stones.known_genes(best))
+
 func _mend_beasts() -> void:
 	var mended := 0
 	for aid: String in d.atlas:
@@ -330,7 +340,9 @@ func note_price(s: Dictionary) -> void:
 	var e: Dictionary = d.atlas.get(Stones.atlas_id(s), {})
 	if not e.has("best"): return
 	e.max_v = maxi(int(e.max_v), int(s.value))
-	if int(e.best.get("id", 0)) == int(s.get("id", -1)): e.best.value = s.value
+	if int(e.best.get("id", 0)) == int(s.get("id", -1)):
+		e.best.value = s.value
+		e.best.tier = s.get("tier", e.best.get("tier", 0))
 	elif int(s.value) > int(e.best.value): e.best = _best_copy(s, int(s.get("area", area())), int(s.get("dl", 0)))
 
 func mend_best(aid: String) -> void:

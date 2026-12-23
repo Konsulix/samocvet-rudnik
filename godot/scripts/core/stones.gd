@@ -665,11 +665,37 @@ static func fossil_m(seed_id: int, sid: String, traits: Array) -> float:
 		if int(fg.get("count", 1)) > 1: fm *= 1.5
 	return fm
 
-## a legendary find is always the top tier, whatever its body
-static func tier_of(sid: String, gi: int, legend: bool) -> int:
-	if legend:
-		return 4
-	return mini(4, int(Data.SP[sid].r))
+## how rare a find is, 0..4: the metal of its card's frame and the stroke under its name (Reveal.METALS). A legendary find
+## is always the top one, whatever its body. (23.12) The species by its share of its own mine's finds — by the old `r` of
+## the data three finds of four in the cove were of one tier; its genes raise it once they are known (regrade)
+static func tier_of(sid: String, _gi: int, legend: bool) -> int:
+	if legend: return 4
+	if not _sp_tier.has(sid):
+		var p := 0.0
+		for A: Dictionary in Data.AREAS:
+			if not (A.pool as Dictionary).has(sid): continue
+			var sum := 0.0
+			for w: Variant in (A.pool as Dictionary).values(): sum += float(w)
+			p = maxf(p, 100.0 * float(A.pool[sid]) / sum)
+		_sp_tier[sid] = mini(3, int(Data.SP[sid].r)) if p == 0.0 else 0 if p > 15.0 else 1 if p > 6.0 else 2 if p > 2.0 else 3
+	return int(_sp_tier[sid])
+static var _sp_tier := {}
+
+## the find's tier with its genes (ids: what really grew on it): the rarer of the body and its rarest gene. True if it moved
+static func regrade(s: Dictionary, ids: Array) -> bool:
+	var t := tier_of(String(s.sid), int(s.get("gi", 0)), bool(s.get("legend", false)))
+	if String(s.get("form", "")) == "skull": t = maxi(t, int(SKULL_TIER.get(String(s.get("skin", "bone")), 1)))
+	if t < 4: t = maxi(t, GeneGlow.grade(s, ids))
+	if int(s.get("tier", -1)) == t: return false
+	s.tier = t
+	return true
+
+## the genes of a kept find as far as they are known without building it (regrade: Save, once, for finds of before 23.12)
+static func known_genes(s: Dictionary) -> Array:
+	if s.has("astra"):
+		var had: Variant = (Save.d.get("astra_g", {}) as Dictionary).get(str(int(s.get("id", 0))))
+		return (had as Dictionary).keys().filter(func(k: String) -> bool: return not k.begins_with("_")) if had is Dictionary else []
+	return (s.get("traits", []) as Array) + (SpecGenome.of(Spec.of_stone(s)).get("accents", []) as Array)
 
 static func fmt_weight(g: int) -> String:
 	if g >= 1000:

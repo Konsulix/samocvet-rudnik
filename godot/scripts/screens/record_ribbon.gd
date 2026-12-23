@@ -28,6 +28,8 @@ var info: Control
 ## the second ribbon (last_of): the last kept stone with a gene an achievement shows - in the left corner, moss green,
 ## as long as the record's, a brass butterfly instead of the wreath (the awards' Finds, where those genes are collected)
 var left := false
+## the edging is of the card's own metal (23.12, Reveal.METALS); the wreath and the butterfly stay gold: they are the sign
+var metal := "gold"
 ## the profile's costliest stone (ProfileCard): royal-blue silk and a brass cup instead of the wreath
 var cup := false:
 	set(v):
@@ -208,9 +210,15 @@ static func silk() -> ImageTexture:
 ## the brass edging, once: a strip (u along, repeating; v across 0..1): a dark line each side, a rounded gilt bead
 ## between, lit a little above its middle; along it the metal is uneven - brighter and duller stretches, small dark
 ## a few bright specks (the reference's edging is worked brass, not a flat line)
-static var _brass: ImageTexture
-static func brass() -> ImageTexture:
-	if _brass == null:
+static var _brass := {}
+## metal -> its light, middle and dark (gold: the kit's own calm brass, sampled from rule.png)
+const EDGES := {gold = [Color(0.86, 0.8, 0.69), Color(0.63, 0.56, 0.45), Color(0.34, 0.29, 0.22)],
+	bronze = [Color(0.67, 0.48, 0.37), Color(0.44, 0.3, 0.22), Color(0.24, 0.155, 0.115)],
+	silver = [Color(0.86, 0.89, 0.92), Color(0.6, 0.63, 0.67), Color(0.33, 0.36, 0.4)],
+	rose = [Color(0.96, 0.8, 0.72), Color(0.77, 0.54, 0.46), Color(0.47, 0.285, 0.25)],
+	oxide = [Color(0.67, 0.7, 0.75), Color(0.35, 0.38, 0.42), Color(0.17, 0.185, 0.215)]}
+static func brass(of := "gold") -> ImageTexture:
+	if not _brass.has(of):
 		const TW := 192
 		const TH := 16
 		var along := FastNoiseLite.new()
@@ -219,10 +227,9 @@ static func brass() -> ImageTexture:
 		along.fractal_octaves = 2
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 88
-		# the card frame's own calm brass (sampled from rule.png, the rim's strip): the edging is the same metal as the rim
-		var hi := Color(0.86, 0.8, 0.69)
-		var md := Color(0.63, 0.56, 0.45)
-		var lo := Color(0.34, 0.29, 0.22)
+		var hi: Color = EDGES[of][0]
+		var md: Color = EDGES[of][1]
+		var lo: Color = EDGES[of][2]
 		var dk := Color(0.06, 0.03, 0.015)
 		var img := Image.create(TW, TH, true, Image.FORMAT_RGBA8)
 		for x in TW:
@@ -240,8 +247,8 @@ static func brass() -> ImageTexture:
 					if rng.randf() < 0.012: c = c.lerp(Color.WHITE, 0.5)   # a speck
 				img.set_pixel(x, y, c)
 		img.generate_mipmaps()
-		_brass = ImageTexture.create_from_image(img)
-	return _brass
+		_brass[of] = ImageTexture.create_from_image(img)
+	return _brass[of]
 
 ## a textured strip along `pts` (open), `wd` across: mitred at the corners, u by length (`per` points a repeat)
 func _strip(pts: PackedVector2Array, wd: float, tex: Texture2D, per: float) -> void:
@@ -347,7 +354,7 @@ func _draw() -> void:
 				uv.append(Vector2(float(ACROSS[cc]) + 0.5, float(row) / N))
 			draw_primitive(pts, cl, uv, tex)
 	# the worked brass edging down both sides and round the swallowtail, on the silk's edge
-	_strip(outline, EDGE_W, brass(), 40.0)    # ~as many texels along as across: no muddy mipmap
+	_strip(outline, EDGE_W, brass(metal), 40.0)    # ~as many texels along as across: no muddy mipmap
 	# the laurel near the end, turning with the silk
 	var at := int(round(N * (1.0 - (NOTCH + 10.5) / len_)))
 	var tilt := -atan(lean[at])
