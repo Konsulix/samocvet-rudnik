@@ -705,8 +705,6 @@ func _depth_row(dl: int, sel: Array) -> Control:
 		var b := Kit.icon_button(name, 46, "sq_dark")
 		b.disabled = to < 0 or to > open
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		# (one depth only, at the very start: nothing to choose yet)
-		b.modulate.a = 0.0 if open == 0 else 1.0
 		b.pressed.connect(func():
 			Save.d.depth_sel[ai()] = to
 			Save.persist()
