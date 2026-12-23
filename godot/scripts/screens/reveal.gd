@@ -210,6 +210,21 @@ func unmask(s: Dictionary) -> void:
 		parent.add_child(_btn_row)
 		parent.move_child(_btn_row, at)
 
+## where the ink of a label's first letter begins: a letter stands a little in from its line's edge, each by its own
+## measure (23.12: the rarity stroke stood out to the left of the name)
+static func _ink_left(l: Label) -> float:
+	var line := TextLine.new()
+	line.add_string(l.text, l.get_theme_font("font"), l.get_theme_font_size("font_size"))
+	var ts := TextServerManager.get_primary_interface()
+	var gl := ts.shaped_text_get_glyphs(line.get_rid())
+	if gl.is_empty(): return 0.0
+	var g: Dictionary = gl[0]
+	var pts: PackedVector3Array = ts.font_get_glyph_contours(g.font_rid, int(g.font_size), int(g.index)).get("points", PackedVector3Array())
+	if pts.is_empty(): return 0.0
+	var x := INF
+	for p in pts: x = minf(x, p.x)
+	return x + (g.offset as Vector2).x
+
 ## One continuous bezel around both the specimen and its label. The window still extends
 ## behind the panel so rotating a tall specimen cannot expose the back of the case.
 const CARD_PAD := 5.0
@@ -305,8 +320,10 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	rule.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rule.draw.connect(func():
-		rule.draw_polyline_colors(PackedVector2Array([Vector2(0, 4), Vector2(12, 4), Vector2(52, 4)]),
+		var x := _ink_left(name_l)
+		rule.draw_polyline_colors(PackedVector2Array([Vector2(x, 4), Vector2(x + 12, 4), Vector2(x + 52, 4)]),
 			PackedColorArray([hue, hue, Color(hue, 0)]), 1.6, true))
+	name_l.draw.connect(rule.queue_redraw)   # (another name, another first letter: unmask)
 	rule.set_meta("name_rule", true)   # (CardDeathless: it falls with the name)
 	head.add_child(rule)
 	view.add_child(head)
