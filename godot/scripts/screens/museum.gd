@@ -964,5 +964,3 @@ func _show_jewel(j: Dictionary, fresh := false) -> void:
 		render())
 	v.add_child(sell)
 	Ov.cross()
-
-## a dark gallery: warm wood fading to black, wall panels, two spotlights from above
