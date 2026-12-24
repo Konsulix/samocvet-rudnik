@@ -115,7 +115,16 @@ def plate(x, y, w, h):
     return np.minimum(flat, corner) - np.maximum(1 - abs(flat - corner), 0)**2 / 4
 
 
-def button(name, high, low, seed, w=148, h=48, out=None):
+def bookmark(x, y, w, h):
+    # The awards' bookmark (24.12): the cut plate, its foot drawn to a point.
+    a, b = np.minimum(x, w - x) - 1, y - 1
+    k = 17 / (w / 2)                       # the foot's slope: 17 points down over half its width
+    foot = (h - 3 - y - np.abs(x - w / 2) * k) / np.hypot(1, k)
+    flat, corner = np.minimum(a, b), (a + b - 5.5) / np.sqrt(2)
+    return np.minimum(np.minimum(flat, corner), foot)
+
+
+def button(name, high, low, seed, w=148, h=48, out=None, plate=plate, down_too=True):
     out = out or name
     x, y = plane(w, h)
     d = plate(x, y, w, h)
@@ -161,6 +170,8 @@ def button(name, high, low, seed, w=148, h=48, out=None):
     alpha = np.maximum(edge(d, -.52), .92*edge(down, -.52))
     write(out, rgb, alpha)
 
+    if not down_too:
+        return
     # At full travel the face meets its socket. Move the very same grain,
     # hide the upright wall and let the upper lip shade the inset face.
     dim = (.86 if gold else .74) - .38*bell(y, 3, 5) - .18*bell(down, 1, 2)
@@ -413,11 +424,19 @@ def speech():
 
 
 def tab_glow():
+    # The awards' bookmarks: the foot bar's stone and metal, theirs the shape. And the light round one
     # The light round an awards' bookmark with something to claim: its own outline, spread (24.12; it was a square one).
+    global DEST, NOW, P
     from PIL import ImageFilter
     folder, pad = DEST.parents[2] / "awards", 56
     if not (folder / "tab.png").exists():
         folder = Path(__file__).resolve().parents[2] / "godot/assets/awards"
+    was, DEST, P = (DEST, NOW), folder, 4
+    NOW = "calm_dim"
+    button("dark", [63, 64, 66], [25, 24, 24], 85, 58, 72, "tab", bookmark, False)
+    NOW = "calm"
+    button("dark", [134, 97, 56], [58, 39, 24], 85, 58, 72, "tab_on", bookmark, False)
+    (DEST, NOW), P = was, 3
     a = Image.open(folder / "tab.png").getchannel("A")
     mask = Image.new("L", (a.width + pad * 2, a.height + pad * 2))
     mask.paste(a.point(lambda v: 255 if v > 90 else 0), (pad, pad))

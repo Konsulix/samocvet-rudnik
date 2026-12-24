@@ -24,12 +24,7 @@ const KINDS := {
 const NAME := {monarch = "monarch", apollo = "Apollo", peacock = "peacock", swallowtail = "swallowtail",
 	bluetiger = "blue tiger", hawkmoth = "hawk-moth", chestnut = "chestnut tiger", bluebottle = "bluebottle",
 	silkmoth = "oak silkmoth", spangle = "spangle"}
-## which of them live by each mine (its area): Old Adit's meadows (peacock, swallowtail), the Alpine Apollo of the copper
-## mountain, the hawk-moth of the Sicilian sulphur and of the coal seam (with the big oak silkmoth), the Edo valley's
-## Japanese ones — blue tiger, chestnut tiger, bluebottle, long-tailed spangle, oak silkmoth; the barrow's skulls have
-## all of them (SpecSkull). The sea cove and the polar pit: none.
-const AREA_KINDS := {0: ["peacock", "swallowtail"], 1: ["apollo"], 3: ["hawkmoth"], 5: ["bluetiger", "chestnut", "bluebottle", "spangle", "silkmoth"],
-	6: ["monarch", "apollo", "peacock", "swallowtail", "bluetiger", "hawkmoth", "chestnut", "bluebottle", "silkmoth", "spangle"], 7: ["hawkmoth", "silkmoth"]}
+## (which of them live by each mine: Nature.FLIES, 24.12)
 ## how often a find (not a skull: those decide their own) has butterflies on it
 const FIND_P := 0.06
 
@@ -79,21 +74,16 @@ static func area_of(sid: String) -> int:
 
 ## the butterflies on a find (its species' mine decides which), on their own random stream so no other gene moves;
 ## pinned from outside: flies=N (0 none), fly_kind=<kind>
-static func for_find(seed_v: int, sid: String, o: Dictionary, cloud := false) -> Array:
-	var ks: Array = AREA_KINDS.get(area_of(sid), [])
-	if ks.is_empty() and cloud: ks = KINDS.keys()
-	if o.has("fly_kind") and KINDS.has(String(o.fly_kind)): ks = [String(o.fly_kind)]
-	if ks.is_empty(): return []
+static func for_find(seed_v: int, sid: String, o: Dictionary) -> Array:
+	var only := String(o.get("fly_kind", ""))
+	var home := area_of(sid)
 	var r := Rng32.new((seed_v * 2654435761 + 433) % 4294967296)
 	var n := 0 if r.next() >= FIND_P else 1 + int(pow(r.next(), 1.6) * 3.0)
 	if o.has("flies"): n = int(o.flies)
 	var out: Array = []
-	var one := String(_pick_of(r, ks)) if r.next() < 0.7 else ""
-	for k in n: out.append(one if one != "" else _pick_of(r, ks))
+	var one := only if KINDS.has(only) else Nature.fly(home, seed_v) if r.next() < 0.7 else ""
+	for k in n: out.append(one if one != "" else Nature.fly(home, seed_v, k + 1))
 	return out
-
-static func _pick_of(r: Rng32, ks: Array) -> String:
-	return Stones.pick_w(ks.map(func(k: String) -> Array: return [k, float(KINDS[k].w)]), r)
 
 static func pick(rng: Rng32) -> String:
 	return Stones.pick_w(KINDS.keys().map(func(k: String) -> Array: return [k, float(KINDS[k].w)]), rng)

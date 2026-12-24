@@ -663,8 +663,10 @@ static func genes(seed_v: int, o: Dictionary) -> Dictionary:
 	# (8.11; until then the builder picked them on its own stream - the skulls' butterflies changed then)
 	var kinds: Array = []
 	var fk := Rng32.new(int(g.fly_seed) * 31 + 17)
-	var one: String = String(g.fly_kind) if String(g.fly_kind) != "" else ("" if fk.next() < 0.3 else SpecButterfly.pick(fk))
-	for k in int(g.flies): kinds.append(one if one != "" else SpecButterfly.pick(fk))
+	# (24.12: of its mineral's mine, Nature)
+	var home := int(o.get("fly_area", -1))
+	var one: String = String(g.fly_kind) if String(g.fly_kind) != "" else ("" if fk.next() < 0.3 else Nature.fly(home, int(g.fly_seed)))
+	for k in int(g.flies): kinds.append(one if one != "" else Nature.fly(home, int(g.fly_seed), k + 1))
 	g.fly_kinds = kinds
 	g.fly_at = {}
 	if int(g.trees) < 0:

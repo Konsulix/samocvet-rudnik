@@ -13,16 +13,18 @@ const RARE_P := 0.36   # of the flocks of two or three
 # (22.12, owner: always one, and called just "Butterflies") The kinds that fly round this stone, the first as it always
 # was by the seed, up to two more on a stream of their own: 30 % one, 40 % two, 30 % three. They are mostly of its kind;
 # the monarch's model is five times heavier, so beside one fly others. One that finds no perch of its own only flies.
-static func flock(sd: int) -> Array[String]:
-    var out: Array[String] = [TYPES[posmod(sd,TYPES.size())]]
+# (24.12, owner) area - the mine of the find's mineral: only what flies there (Nature); -1 - any, as before.
+static func flock(sd: int, area := -1) -> Array[String]:
+    var out: Array[String] = [TYPES[posmod(sd,TYPES.size())] if area<0 else Nature.fly(area,sd)]
     var rng_v := RandomNumberGenerator.new()
     rng_v.seed = sd ^ 0x3c6ef1b7
     var roll := rng_v.randf()
     var count := 1 if roll<0.30 else (2 if roll<0.70 else 3)
     var same := rng_v.randf()<0.62 and out[0]!="monarch"
     for k in count-1:
-        out.append(out[0] if same else TYPES[rng_v.randi_range(1,TYPES.size()-1)])
-    if count>1 and rng_v.randf()<RARE_P: out[-1] = RARE[rng_v.randi_range(0,RARE.size()-1)]
+        if area>=0: out.append(out[0] if same else Nature.fly(area,sd,k+1))
+        else: out.append(out[0] if same else TYPES[rng_v.randi_range(1,TYPES.size()-1)])
+    if area<0 and count>1 and rng_v.randf()<RARE_P: out[-1] = RARE[rng_v.randi_range(0,RARE.size()-1)]
     return out
 
 static var models := {}
@@ -30,7 +32,7 @@ static var loading := Mutex.new()
 
 static func prepare() -> void:
     loading.lock()
-    for kind: String in TYPES:
+    for kind: String in Nature.FLIES[0]+Nature.FLIES[1]:   # (the mines that have her stones; another when first met)
         if models.has(kind): continue
         var path: String = SpecButterfly.DIR+SpecButterfly.MODELS[kind].file
         if ResourceLoader.load_threaded_request(path)==OK: models[kind]=path
@@ -94,7 +96,7 @@ var _held := 0.0
 func setup(root: Node3D, sd: int, width: float, tips: Array, obstacles: Array) -> void:
     rng.seed = sd ^ 0x7db39a71
     span = width
-    var kind: String = TYPES[posmod(sd,TYPES.size())]
+    var kind: String = flock(sd,int(root.get_meta("life_mine",-1)))[0]
     var style: Dictionary = _style(kind)
     wings = span*0.105*style.span
     var survey := Survey.new()

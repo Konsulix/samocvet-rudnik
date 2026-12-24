@@ -10,9 +10,8 @@ enum {NONE, RARE, SUPER}
 const RARE_P := 5.0          # % of the species' stones: under this
 const SUPER_P := 3.0
 const TABLE := "res://assets/astra/gene_rarity.json"
-## by hand: the butterflies that come once in a hundred stones (LifeFlight.RARE); a planet (each kind far under 1%)
-const SUPER_IDS := ["planet", "king", "fx", "life_fly_bluetiger", "life_fly_hawkmoth", "life_fly_bluebottle", "life_fly_silkmoth",
-	"life_fly_spangle", "fly_bluetiger", "fly_hawkmoth", "fly_bluebottle", "fly_silkmoth", "fly_spangle"]
+## by hand: a planet (each kind far under 1%). (24.12: no butterfly here - each is at home in some mine, Nature)
+const SUPER_IDS := ["planet", "king", "fx"]
 ## no light for these, however seldom they fall: small growths, colours, a stone's plain build
 const PLAIN := ["bubbles", "crust", "coral", "tufts", "druzy", "clear", "silver", "floater", "atypical", "mineral"]
 ## ours (the mines Astra has not reached): what is seldom there and worth a look

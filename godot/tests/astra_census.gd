@@ -62,7 +62,7 @@ func _ready() -> void:
 					if not Stones.astra_plain(String(Stones.ASTRA_OF.find_key(sp)), String(k)): qrow.append(qk)
 					_note(genes, qk, String(qg[k]), sd)
 				rows.append(qrow)
-				for lk: String in OL.call("roll", sd): _life(genes, OL, lk, sd)
+				for lk: String in OL.call("roll", sd): _life(genes, OL, lk, sd, Nature.area_of(AstraSpecies.sid_of(sp)))
 				continue
 			var r: Node3D = A.call("build", sd)
 			var g: Dictionary = r.get_meta("astra_genes", {})
@@ -85,7 +85,7 @@ func _ready() -> void:
 				_note(genes, "planet:" + String(g[k]) if String(k) == "planet" else String(k), String(g[k]), sd)
 			r.free()
 			for lk: String in OL.call("roll", sd):
-				_life(genes, OL, lk, sd)
+				_life(genes, OL, lk, sd, Nature.area_of(AstraSpecies.sid_of(sp)))
 		out[sp] = {"seeds": n, "genes": genes, "from": from, "rows": rows}
 		print("ANOMALY %s: n=%d before %.1f%% now %.1f%%, scene and badge differ: %s" % [sp, n, 100.0 * (drawn + cut) / n, 100.0 * drawn / n, str(odd)])
 		print("CENSUS %s: %d seeds, %d genes, %d s" % [sp, n, genes.size(), (Time.get_ticks_msec() - t0) / 1000])
@@ -109,7 +109,7 @@ func _names() -> void:
 			if k.begins_with("life_"): g.erase(k)
 			else: g[k].n = AstraSpecies.label(sp, k, String(g[k].n))
 		for sd in range(1, int(all[sp].seeds) + 1):
-			for lk: String in OL.call("roll", sd): _life(g, OL, lk, sd)
+			for lk: String in OL.call("roll", sd): _life(g, OL, lk, sd, Nature.area_of(AstraSpecies.sid_of(sp)))
 		if sp == "gold":
 			g.erase("hopper")
 			for sd in range(1, int(all[sp].seeds) + 1):
@@ -153,15 +153,15 @@ func skulls(n := 1500) -> Dictionary:
 	return out
 
 ## butterflies by kind, each of the flock
-func _life(genes: Dictionary, OL: GDScript, lk: String, sd: int) -> void:
+func _life(genes: Dictionary, OL: GDScript, lk: String, sd: int, area: int) -> void:
 	if lk in ["flowers", "fungi"]:   # (by kind: each a row of its own)
-		_note(genes, "life_%s_%d" % [lk, posmod(sd, 8)], String(OL.call("kind_name", lk, sd)) + " (life)", sd)
+		_note(genes, "life_%s_%d" % [lk, int((load("res://scripts/astra/life_plants.gd") as GDScript).call("our_kind", "flowers" if lk == "flowers" else "mushrooms", sd, area))], String(OL.call("kind_name", lk, sd, area)) + " (life)", sd)
 		return
 	if lk != "flies":
 		_note(genes, "life_" + lk, String(OL.get("CHIP").get(lk, lk.capitalize())) + " (life)", sd)
 		return
 	var done := {}
-	for kind: String in (load("res://scripts/astra/life_flight.gd") as GDScript).call("flock", sd):
+	for kind: String in (load("res://scripts/astra/life_flight.gd") as GDScript).call("flock", sd, area):
 		if not done.has(kind): _note(genes, "life_fly_" + kind, SpecButterfly.label(kind, 1).substr(0, 1).to_upper() + SpecButterfly.label(kind, 1).substr(1) + " (life)", sd)
 		done[kind] = true
 
@@ -225,7 +225,7 @@ func _merge(parts: PackedStringArray) -> void:
 			if k.begins_with("life_"): g.erase(k)
 		for sd in range(1, int(all[sp].seeds) + 1):
 			for lk: String in OL.call("roll", sd):
-				_life(g, OL, lk, sd)
+				_life(g, OL, lk, sd, Nature.area_of(AstraSpecies.sid_of(sp)))
 	for sp: String in all: (all[sp] as Dictionary).erase("rows")   # (those go to seed_genes.json)
 	all.merge(skulls(), true)
 	var f := FileAccess.open("res://assets/astra/gene_index.json", FileAccess.WRITE)

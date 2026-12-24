@@ -383,13 +383,12 @@ static func _record_tags(s: Dictionary, rec: Dictionary) -> Array:
 	# what our life layer grew on it — which flower, which mushroom, which butterfly: by its seed, as the bridge picks
 	# them (life_plants.gd, life_flight.gd) — Rock Garden, Fairy Ring, Pinned by Nature
 	var sd := int(s.get("astra_seed", s.get("id", 0)))
-	if rec.has("life_flowers"): out.append("flora:%d" % posmod(sd, SpecFlora.KINDS.size()))
-	if rec.has("life_mushrooms"): out.append("shroom:%d" % posmod(sd, SpecFungi.KINDS.size()))
+	var home := Nature.area_of(sid)
+	if home >= 0:
+		if rec.has("life_flowers"): out.append("flora:%d" % Nature.flower(home, sd))
+		if rec.has("life_mushrooms"): out.append("shroom:%d" % Nature.mushroom(home, sd))
 	for k: String in rec:
 		if k.begins_with("life_fly_"): out.append("fly:" + k.trim_prefix("life_fly_"))
-	if rec.has("life_butterflies"):   # (a record from before 22.12: one butterfly, its kind not named)
-		var fly_types: Array = (load("res://scripts/astra/life_flight.gd") as GDScript).get_script_constant_map().get("TYPES", [])
-		if fly_types.size(): out.append("fly:" + String(fly_types[posmod(sd, fly_types.size())]))
 	# a skull: the bird its feathers came from, three quarters cloaked, crystals in its jaws (Birds of a Feather,
 	# Fully Fledged, Bite Down)
 	if rec.has("_feather_pal"):
@@ -748,7 +747,8 @@ func _shown(item: String) -> Array:
 ## the genes of every find kept before the achievements came: read once (gver 3: the first finds as summaries,
 ## so a tap can open their card)
 static func backfill() -> void:
-	if int(Save.d.get("gver", 0)) >= 13: return
+	if int(Save.d.get("gver", 0)) >= 14: return
+	_by_mine()
 	# (gver 13: the Mistress's things, the hoppers and gold's ways of growing, off the records of Astra's stones already kept)
 	for s: Dictionary in Save.d.coll:
 		var rec: Variant = (Save.d.get("astra_g", {}) as Dictionary).get(str(int(s.get("id", 0))))
@@ -773,8 +773,36 @@ static func backfill() -> void:
 	Save.d.aw_ev.pairs = seen.filter(func(t: String) -> bool: return t.begins_with("pair:")).size()
 	# (gver 8: hopper fluorite for Matryoshka; gver 9: the kinds of flowers for Rock Garden; gver 10: every model held
 	# in amber and quartz — bug:, sprig:, quartz:; gver 11: the living sea floor — sea:; gver 12: its small fish)
-	Save.d.gver = 13
+	Save.d.gver = 14
 	Save.persist()
+
+## (gver 14, 24.12) the flowers, mushrooms and butterflies are of the find's mine now (Nature): what was collected of them
+## before is forgotten and read again off the stones kept, and the records of Astra's stones say what grows on them now
+static func _by_mine() -> void:
+	var gone := func(t: String) -> bool: return t.get_slice(":", 0) in ["flora", "shroom", "fly"]
+	Save.d.genes = (Save.d.get("genes", []) as Array).filter(func(t: String) -> bool: return not gone.call(t))
+	var first: Dictionary = Save.d.get("gfirst", {})
+	for t: String in first.keys():
+		if gone.call(t): first.erase(t)
+	var OL := load("res://scripts/astra/our_life.gd") as GDScript
+	var Flight := load("res://scripts/astra/life_flight.gd") as GDScript
+	for s: Dictionary in Save.d.coll:
+		var rec: Variant = (Save.d.get("astra_g", {}) as Dictionary).get(str(int(s.get("id", 0))))
+		var home := Nature.area_of(String(s.get("sid", "")))
+		if not rec is Dictionary or home < 0: continue
+		var r := rec as Dictionary
+		var sd := int(s.get("astra_seed", s.get("id", 0)))
+		if r.has("life_flowers"): r.life_flowers = OL.call("kind_name", "flowers", sd, home)
+		if r.has("life_mushrooms"): r.life_mushrooms = OL.call("kind_name", "mushrooms", sd, home)
+		var flew := false
+		for k: String in r.keys():
+			if k.begins_with("life_fly_") or k == "life_butterflies":
+				r.erase(k)
+				flew = true
+		if not flew: continue
+		var many := {}
+		for k: String in Flight.call("flock", sd, home): many[k] = int(many.get(k, 0)) + 1
+		for k: String in many: r["life_fly_" + k] = UI.sentence(SpecButterfly.label(k, many[k]))
 
 ## one award's sheet alone, over another screen (the mine screen's medallions, AwardsRail): no list behind it.
 ## closed: the sheet went (claimed or not); the host lays itself out again
@@ -1073,6 +1101,11 @@ static func give_of(e: Dictionary) -> Dictionary:
 	if out.is_empty(): out.unlock = r
 	return out
 
+## what is asked for, where `r` says that: beside a `give` it does, unless it names the reward itself (24.12: "coins and a
+## rare geode" stood over "Reward: 900 + Rare geode")
+static func _task(e: Dictionary) -> String:
+	return String(e.r) if e.has("give") and not String(e.r).begins_with("coins") else ""
+
 ## the reward handed over: kept in the save at once (so a crash halfway never pays twice), then the geode opened
 static func claim(e: Dictionary) -> void:
 	if _state(e) != "ready": return
@@ -1271,12 +1304,8 @@ func _strip(e: Dictionary, w: float) -> Control:
 	if not hidden:
 		var c := _count(e)
 		# no "3/8": the niches show how far it is, the names stay secret until found
-		if e.has("give"):
-			var cl := UI.label(String(e.r), 12, load(FELL) as Font, INK_SOFT)
-			cl.clip_text = true
-			cl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			cl.custom_minimum_size = Vector2(t.size.x, 0)
-			t.add_child(cl)
+		if _task(e) != "":
+			t.add_child(Marquee.wrap(UI.label(_task(e), 12, load(FELL) as Font, INK_SOFT), t.size.x, false))
 		else: t.add_child(_reward(e, 12, t.size.x))
 	if st == "ready":
 		# ready to claim: a warm rim right on the parchment's edge, breathing
@@ -1483,8 +1512,8 @@ func _sheet(e: Dictionary) -> void:
 	var tl := UI.label("???" if hidden else String(e.n), 22, UI.display, INK)
 	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(tl)
-	if not hidden and e.has("give"):
-		var cn := UI.label(String(e.r), 15, load(FELL) as Font, INK)
+	if not hidden and _task(e) != "":
+		var cn := UI.label(_task(e), 15, load(FELL) as Font, INK)
 		cn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cn.custom_minimum_size = Vector2(w - 44, 0)
@@ -1527,11 +1556,7 @@ func _sheet(e: Dictionary) -> void:
 			cell.add_theme_constant_override("separation", 1)
 			cell.add_child(ni)
 			var nm := UI.label(String(it[3]) if bool(it[1]) else "?", 10, UI.body_bold, INK if bool(it[1]) else Color(INK_SOFT, 0.7))
-			nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			nm.custom_minimum_size = Vector2(cs, 0)
-			nm.clip_text = true
-			nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			cell.add_child(nm)
+			cell.add_child(Marquee.wrap(nm, cs))
 			grid.add_child(cell)
 		gs = DragScroll.new()
 		gs.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1637,15 +1662,13 @@ func _where(e: Dictionary, item: String) -> String:
 		if kind == "fx" and tag.trim_prefix("fx:") in SpecBeastFx.ALL: return "Only a legendary beast's skull has it. Dig deep."
 		if kind == "fx": return "Only a legendary find has it. Every mine keeps a few."
 		if kind == "fly":
-			var fa: Array = []
-			for a in SpecButterfly.AREA_KINDS:
-				if (SpecButterfly.AREA_KINDS[a] as Array).has(tag.trim_prefix("fly:")): fa.append(a)
-			return _in_mines([], "It lands on the finds %s - and now and then on old bones anywhere.", fa)
+			return _in_mines([], "It lands on the finds %s.", Nature.homes(Nature.FLIES, tag.trim_prefix("fly:")))
 		if kind == "feather": return "A bird lends its coat to a beast's skull now and then, in any mine. Dig deep."
 		if tag == "shroom:4": return "It feeds on old wood. Look at the petrified kind."
 		if tag.begins_with("acc:tm_"): return _in_mines(["tourmaline"], "A tourmaline's colour runs along it, a different way each time. Look %s.")
-		if kind == "flora": return "It flowers on the rock around a find, where the crystals leave it room. Any mine may have it."
-		if kind in ["shroom", "tr", "acc"]: return "It grows on the rock around a find. Damp, deep places suit it."
+		if kind == "flora": return _in_mines([], "It flowers on the rock around the finds %s.", Nature.homes(Nature.FLOWERS, int(tag.get_slice(":", 1))))
+		if kind == "shroom": return _in_mines([], "It grows on the rock around the finds %s.", Nature.homes(Nature.MUSHROOMS, int(tag.get_slice(":", 1))))
+		if kind in ["tr", "acc"]: return "It grows on the rock around a find. Damp, deep places suit it."
 		if kind == "pal" or kind == "pseudo": sids = [tag.get_slice(":", 1)]
 		elif kind == "pair": sids = Array(tag.get_slice(":", 1).split("+"))
 		else: sids = GENE_SP.get(kind, [])
