@@ -21,10 +21,16 @@ void vertex() {
 	float z = d.y * sin(pit) + z0 * cos(pit);
 	float s = INSTANCE_CUSTOM.w;
 	big = smoothstep(2.6, 7.0, s);
-	// the air near the ground dims and shakes them
+	// each twinkles in its own time: most a little, one in four down to almost nothing and back in a flash; the air near the
+	// ground dims them all and shakes them harder
 	float low = smoothstep(-0.16, 0.30, d.y);
 	float n = fract(sin(dot(d.xy, vec2(127.1, 311.7))) * 43758.5);
-	dim = (0.35 + 0.65 * low) * (1.0 - (0.12 + 0.30 * (1.0 - low)) * (0.5 + 0.5 * sin(TIME * (1.3 + 3.0 * n) + n * 60.0)));
+	float m = fract(n * 37.7);
+	float rate = 0.9 + 2.6 * m;
+	float tw = 0.5 + 0.5 * sin(TIME * rate + n * 60.0) * (0.55 + 0.45 * sin(TIME * rate * 0.37 + m * 40.0));
+	float deep = mix(mix(0.38, 0.92, step(0.74, n)), 0.95, (1.0 - low) * 0.5);
+	dim = (0.45 + 0.75 * low) * (1.0 - deep + deep * 1.35 * tw * tw * (3.0 - 2.0 * tw));
+	s *= 1.0 + step(0.74, n) * 0.45 * (tw - 0.4);
 	if (z < 0.08) {
 		VERTEX = vec2(-9999.0);
 	} else {

@@ -1,5 +1,7 @@
 class_name Mines
 extends Control
+## (24.12) The second look of the tab: the first is the night sky (MinesSky); the button under the gear goes between them,
+## the choice is kept (Save.d.mines_list).
 ## The Mines tab (16.12): a screen of its own, like the other tabs (it was a card over the mine). The mines in order,
 ## each a banner of its own painted picture (the atlas's banners, assets/atlas/banner_<a>.png) in a brass frame: its
 ## name, the kinds found, the boss's sign (an empty socket while he stands, a lock on a mine not
@@ -8,6 +10,9 @@ extends Control
 
 signal go(screen: String)
 signal pick(a: int)
+signal view
+
+const LOW := 50.0
 
 var scroll: ScrollContainer
 var _here: Control
@@ -24,7 +29,11 @@ func _ready() -> void:
 	add_child(root)
 	var under := Chrome.list_under_bar(self, root)
 	scroll = under.scroll
-	_top = under.top
+	_top = under.top + LOW
+	# (the row beside the portrait's foot is the view button's: the list starts under it)
+	(under.box as Control).add_theme_constant_override("margin_top", int(_top))
+	(under.shade as Control).size.y = _top
+	add_child(MinesSky.view_button(self, under.bar, "view_sky"))
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 7)

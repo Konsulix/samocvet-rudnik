@@ -1609,12 +1609,14 @@ func _go_mine(a: int) -> void:
 func go(id: String) -> void:
 	match id:
 		"map":
-			# (24.12: the night sky, a constellation for each mine reached; `mines_old`: the list of banners it was)
-			if not args.has("mines_old"):
+			# (24.12: the night sky, a constellation for each mine reached, or the list of banners, as the player chose;
+			# `mines_old`: the list anyway)
+			if not args.has("mines_old") and not bool(Save.d.get("mines_list", false)):
 				var sky := MinesSky.new()
 				_swap(sky)
 				sky.go.connect(go)
 				sky.pick.connect(_go_mine)
+				sky.view.connect(_mines_view)
 				sky.replay.connect(func(a: int) -> void:
 					_replay_from = "map"
 					_replay_boss(a))
@@ -1623,6 +1625,7 @@ func go(id: String) -> void:
 			_swap(mn)
 			mn.go.connect(go)
 			mn.pick.connect(_go_mine)
+			mn.view.connect(_mines_view)
 		"home": show_home()
 		"atlas":
 			var at := Atlas.new()
@@ -1717,6 +1720,12 @@ func _replay_boss(a: int) -> void:
 	if _replay_tier > 1:
 		# (27.11: and he tells less of what is coming — II: no cells outlined, III: not even when)
 		Ov.toast("%s %s: more health, fewer moves, %s" % [Awards.TIER_N[_replay_tier], Data.AREAS[a].boss.n, "no warnings where he strikes" if _replay_tier == 2 else "no warnings where or when"])
+
+## the Mines tab's other look (the sky / the list), kept
+func _mines_view() -> void:
+	Save.d.mines_list = not bool(Save.d.get("mines_list", false))
+	Save.persist()
+	go("map")
 
 ## the prologue plays once, for a new game in the first mine (`prologue` shows it anyway; test runs go without it)
 func _prologue_due() -> bool:

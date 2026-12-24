@@ -11,6 +11,7 @@ extends Control
 signal go(screen: String)
 signal pick(a: int)
 signal replay(a: int)
+signal view                    # to the list of banners (Mines) and back
 
 const DIR := "res://assets/ui/sky/"
 const SIGNS := {0: "poloz", 1: "mistress", 2: "kraken", 3: "brontes", 4: "apprentice", 7: "shubin"}
@@ -36,7 +37,6 @@ const CARD_H := 446.0
 const PIC_TOP := [0.27, 0.25, 0.17, 0.22, 0.20, 0.14, 0.20, 0.42]   # where each mine's picture is cut from, in its widths
 const AIM := 5.0               # a mine turned to stands this much under the middle
 
-static var _land: ImageTexture
 static var _stars: MultiMesh
 
 var yaw := 0.0
@@ -65,6 +65,7 @@ var _nav := 84.0
 var _tx := {}
 var _dark: ColorRect
 var _shade: GradientTexture2D
+var _panes: Array = []         # the settlement's windows: x, y, w, h in shares of its picture
 static var test_look := []     # (a snapshot key: `sky_at=lon,lat`)
 
 static func place(a: int) -> Vector2:
@@ -76,6 +77,7 @@ func _ready() -> void:
 	var bg := ColorRect.new()
 	_layer(bg, "sky_night")
 	_mats[0].set_shader_parameter("night", load(DIR + "night.png"))
+	_mats[0].set_shader_parameter("noise", load(DIR + "noise.png"))
 	var st := MultiMeshInstance2D.new()
 	st.multimesh = _make_stars()
 	var sm := ShaderMaterial.new()
@@ -86,7 +88,10 @@ func _ready() -> void:
 	RenderingServer.canvas_item_set_custom_rect(st.get_canvas_item(), true, Rect2(-20000, -20000, 40000, 40000))
 	var ridge := ColorRect.new()
 	_layer(ridge, "sky_ridge")
-	_mats[2].set_shader_parameter("land", _make_land())
+	for n: Array in [["far", "far"], ["middle", "mid"], ["near", "near"], ["noise", "noise"]]:
+		_mats[2].set_shader_parameter(n[0], load(DIR + String(n[1]) + ".png"))
+	# (the strips are drawn for a phone's points: on a coarser screen their smaller copies, or they would crawl)
+	_mats[2].set_shader_parameter("lod", maxf(0.0, log(1700.0 / 90.0 * 57.3 / (_focal() * get_viewport_transform().get_scale().y)) / log(2.0)))
 	_fig = Control.new()
 	_fig.size = size
 	_fig.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -94,6 +99,8 @@ func _ready() -> void:
 	_fig.draw.connect(_draw_figures)
 	add_child(_fig)
 	_tx.star = load(DIR + "star.png")
+	_tx.hamlet = load(DIR + "hamlet.png")
+	_panes = JSON.parse_string(FileAccess.get_file_as_string(DIR + "hamlet.json"))
 	# only the engravings there are to show
 	for a: int in SIGNS:
 		if not Atlas.is_open(a) or wins(a) == 0: continue
@@ -173,52 +180,6 @@ static func _make_stars() -> MultiMesh:
 	_stars = mm
 	return mm
 
-## the four ranges' heights all the way round, degrees over the horizon (sky_ridge)
-static func _make_land() -> ImageTexture:
-	if _land: return _land
-	const W := 8192
-	var n := FastNoiseLite.new()
-	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	n.frequency = 1.0
-	n.fractal_octaves = 5
-	var ridged := FastNoiseLite.new()
-	ridged.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	ridged.frequency = 1.0
-	ridged.fractal_type = FastNoiseLite.FRACTAL_RIDGED
-	ridged.fractal_octaves = 6
-	ridged.seed = 7
-	var h := PackedFloat32Array()
-	h.resize(W * 4)
-	for x in W:
-		var a := float(x) / W * TAU
-		var p := Vector2(cos(a), sin(a))
-		h[x * 4] = -15.5 + 6.5 * ridged.get_noise_3d(p.x * 1.7, p.y * 1.7, 1.0) + 2.0 * n.get_noise_2d(p.x * 1.1, p.y * 1.1)
-		h[x * 4 + 1] = -18.0 + 4.6 * ridged.get_noise_3d(p.x * 2.6, p.y * 2.6, 9.0)
-		h[x * 4 + 2] = -21.0 + 3.0 * n.get_noise_3d(p.x * 3.0, p.y * 3.0, 4.0)
-		h[x * 4 + 3] = -24.6 + 2.4 * n.get_noise_3d(p.x * 2.0, p.y * 2.0, 8.0)
-	# the wood on the last two: firs, each a spire with ragged sides
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 3
-	for lane: Array in [[2, 760, 0.55, 1.15, 0.16], [3, 620, 0.9, 2.5, 0.30]]:
-		var ground := PackedFloat32Array()
-		ground.resize(W)
-		for x in W: ground[x] = h[x * 4 + int(lane[0])]
-		for k in int(lane[1]):
-			var c := rng.randi() % W
-			if n.get_noise_2d(cos(float(c) / W * TAU) * 4.0 + 20.0, sin(float(c) / W * TAU) * 4.0) < -0.14: continue
-			var tall := rng.randf_range(float(lane[2]), float(lane[3]))
-			var half := tall * float(lane[4]) * rng.randf_range(0.75, 1.2) * W / 360.0
-			for dx in range(-int(half) - 1, int(half) + 2):
-				var u := absf(dx) / maxf(half, 0.5)
-				if u > 1.0: continue
-				var x := posmod(c + dx, W)
-				var y := ground[c] + tall * (1.0 - u) - 0.12 * tall * (0.5 + 0.5 * sin(u * 26.0 + k))
-				h[x * 4 + int(lane[0])] = maxf(h[x * 4 + int(lane[0])], y)
-	var im := Image.create_from_data(W, 1, false, Image.FORMAT_RGBAF, h.to_byte_array())
-	im.convert(Image.FORMAT_RGBAH)     # (32-bit floats are not smoothed on every phone)
-	_land = ImageTexture.create_from_image(im)
-	return _land
-
 # ---------------------------------------------------------------- the interface over it
 
 func _interface() -> void:
@@ -266,11 +227,21 @@ func _interface() -> void:
 	_nav = nav.get_combined_minimum_size().y
 	_foot = _nav + 62.0
 	shade.size = Vector2(size.x, _top + 26.0)
+	add_child(view_button(self, bar, "view_list"))
 	_dark = ColorRect.new()
 	_dark.size = size
 	_dark.color = Color(0, 0, 0, 0)
 	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_dark)
+
+## the other way of looking at the mines - the sky or the list of banners (Mines) - a small button under the gear, in the
+## same place on both; its sign is what it leads to
+static func view_button(host: Control, bar: Control, to: String) -> Button:
+	var b := Kit.icon_button(to, 38.0)
+	b.size = Vector2(38, 38)
+	b.position = Vector2(host.size.x - 12.0 - 38.0, 10.0 + UI.safe_top() + 42.0)
+	b.pressed.connect(func(): host.emit_signal("view"))
+	return b
 
 ## a mine's name under its constellation, on the depth marks' own plate, the keeper's rubies under the name
 func _plate(a: int) -> Control:
@@ -491,13 +462,7 @@ func _gui_input(e: InputEvent) -> void:
 
 func _draw_figures() -> void:
 	var star: Texture2D = _tx.star
-	# the mines' own lights far below, on the hills under their constellations
-	for a: int in _plates:
-		for k in 7:
-			var g := _see(Vector2(place(a).x + (k - 3) * 0.85 + 0.35 * sin(a * 3.0 + k * 5.0) + 6.0 * sin(a * 2.4 + 1.0), -18.9 - 0.75 * absf(sin(a * 7.0 + k * 2.3))))
-			if g.z < 0.3 or g.y > size.y - _foot + 20.0: continue
-			var r := (15.0 if k == 3 else 8.5) * (0.94 + 0.06 * sin(_t * (2.0 + k * 0.7) + a * 4.0 + k))
-			_fig.draw_texture_rect(star, Rect2(Vector2(g.x - r, g.y - r), Vector2(r, r) * 2.0), false, Color(1.0, 0.64, 0.28, 1.0 - 0.6 * _lift))
+	for a: int in _plates: _draw_hamlet(a)
 	for a: int in _plates:
 		var s := _see(place(a))
 		if s.z < 0.3 or s.x < -SPAN or s.x > size.x + SPAN: continue
@@ -536,8 +501,19 @@ func _draw_figures() -> void:
 				run -= 1.0
 		for i in pts.size():
 			var b := fposmod(i * 0.37 + a * 0.19, 1.0)
-			var r := (21.0 + 19.0 * b) * (1.12 if me else 1.0) * (0.90 + 0.10 * sin(_t * (1.4 + b) + i * 2.1 + a))
+			var r := (21.0 + 19.0 * b) * (1.12 if me else 1.0) * (0.86 + 0.14 * sin(_t * (1.1 + 1.3 * b) + i * 2.1 + a) + 0.22 * pow(maxf(0.0, sin(_t * (0.5 + 0.35 * b) + i * 2.9 + a)), 14.0))
 			_fig.draw_texture_rect(star, Rect2(pts[i] - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1.0, 0.95, 0.84, 0.55 + 0.45 * _in))
+		# the beaten keeper's lines: a glint runs along them now and then, one line after another
+		if w > 0 and _lift < 0.5:
+			var n := (f[1] as Array).size()
+			var beat := fposmod(_t + a * 2.7, 9.0) / 3.4
+			if beat < 1.0:
+				var l: Array = f[1][int((_t + a * 2.7) / 9.0) % n]
+				var at_l := beat * (l.size() - 1)
+				var i := mini(int(at_l), l.size() - 2)
+				var g := pts[int(l[i])].lerp(pts[int(l[i + 1])], at_l - i)
+				var r := 26.0 * sin(beat * PI)
+				_fig.draw_texture_rect(star, Rect2(g - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1.0, 0.88, 0.62, 0.95 * _in))
 	# a falling star
 	var u := (_t - float(_fall[0])) / 0.75
 	if u >= 0.0 and u < 1.35 and float(_fall[0]) >= 0.0:
@@ -548,7 +524,56 @@ func _draw_figures() -> void:
 			var g := _see(Vector2(float(_fall[1]) + float(_fall[3]) * 16.0 * v, float(_fall[2]) - 9.0 * v))
 			c.append(Vector2(g.x, g.y))
 			cl.append(Color(0.9, 0.95, 1.0, 0.85 * i / 8.0 * clampf((1.35 - u) / 0.4, 0.0, 1.0)))
-		if c[0].distance_to(c[8]) > 2.0: _fig.draw_polyline_colors(c, cl, 1.4, true)
+		if c[0].distance_to(c[8]) > 2.0:
+			_fig.draw_polyline_colors(c, cl, 1.8, true)
+			var r := 11.0 * clampf((1.0 - u) / 0.3, 0.0, 1.0)
+			if r > 0.5: _fig.draw_texture_rect(star, Rect2(c[8] - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(0.92, 0.96, 1.0))
+
+## the settlement of a mine reached, on the near hills under its constellation. Its people are up: every window has its own
+## unsteady lamp, one goes out and another comes on, smoke leans from the chimney, now and then someone walks out with a lantern
+func _draw_hamlet(a: int) -> void:
+	var c := _see(Vector2(place(a).x + 5.0 * sin(a * 2.4 + 1.0), -20.6))
+	if c.z < 0.3 or c.x < -90.0 or c.x > size.x + 90.0 or c.y > size.y: return
+	var star: Texture2D = _tx.star
+	var tx: Texture2D = _tx.hamlet
+	var w := 172.0
+	var h := w * tx.get_height() / tx.get_width()
+	var flip := a % 2 == 1
+	var o := Vector2(c.x - w / 2.0, c.y - h)
+	var dim := 1.0 - 0.6 * _lift
+	# the smoke first, behind the roofs: soft puffs rising, spreading, leaning with the wind
+	var ch := Vector2(o.x + w * (0.33 if flip else 0.67), o.y + h * 0.22)
+	for k in 7:
+		var u := fposmod(_t * 0.085 + k / 7.0 + a * 0.13, 1.0)
+		var r := 2.5 + 11.0 * u
+		var p := ch + Vector2(16.0 * u * u + 2.2 * sin(_t * 0.6 + u * 7.0) * u, -52.0 * u)
+		_fig.draw_texture_rect(_shade, Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(0.50, 0.60, 0.72, 0.46 * sin(minf(1.0, u * 1.15) * PI) * dim))
+	if flip: _fig.draw_set_transform(Vector2(c.x * 2.0, 0), 0.0, Vector2(-1, 1))
+	_fig.draw_texture_rect(tx, Rect2(o, Vector2(w, h)), false)
+	_fig.draw_set_transform(Vector2.ZERO)
+	for k in _panes.size():
+		var q: Array = _panes[k]
+		# each lamp's own spell: lit for some while, dark for less, fading between
+		var spell := 11.0 + 7.0 * fposmod(k * 0.618, 1.0)
+		var u := fposmod(_t / spell + k * 0.37 + a * 0.21, 1.0)
+		var on := clampf(minf(u, 0.74 - u) * spell * 1.6, 0.0, 1.0)
+		if on <= 0.0: continue
+		on *= (0.84 + 0.10 * sin(_t * (5.0 + k) + k * 9.0) + 0.06 * sin(_t * (13.0 + k * 2.0))) * dim
+		var x: float = q[0] if not flip else 1.0 - float(q[0]) - float(q[2])
+		var pane := Rect2(o + Vector2(x * w, float(q[1]) * h), Vector2(float(q[2]) * w, float(q[3]) * h))
+		# (the adit's own lantern is a flame, not a pane)
+		if float(q[3]) < 0.1: _fig.draw_rect(pane, Color(1.0, 0.74, 0.36, on))
+		var r := 16.0
+		_fig.draw_texture_rect(star, Rect2(pane.get_center() - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1.0, 0.60, 0.24, 0.85 * on))
+	# the lantern: out of the adit, along the hill, a stop, and home
+	var walk := fposmod(_t + a * 9.0, 34.0)
+	if walk < 24.0:
+		var u := walk / 24.0
+		var go_ := smoothstep(0.0, 0.42, u) * (1.0 - smoothstep(0.58, 1.0, u))
+		var side := -1.0 if flip else 1.0
+		var p := Vector2(c.x + side * (4.0 + 92.0 * go_), c.y - 3.5 + 4.0 * go_ - 0.9 * absf(sin(_t * 3.4)) * (1.0 if u < 0.42 or u > 0.58 else 0.0))
+		var r := 8.0 * minf(1.0, minf(u, 1.0 - u) * 14.0) * (1.2 + 0.1 * sin(_t * 9.0))
+		_fig.draw_texture_rect(star, Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1.0, 0.76, 0.42, dim))
 
 # ---------------------------------------------------------------- a mine's card
 

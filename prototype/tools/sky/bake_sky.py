@@ -50,3 +50,39 @@ if 'star' in what:
     ray=lambda u,v:np.exp(-(np.abs(u)/.012)**1.2)*np.exp(-np.abs(v)/.20)*fade**1.5
     a=np.clip(a+.60*(ray(x,y)+ray(y,x))+.16*(ray((x+y)*.7071,(x-y)*.7071)+ray((x-y)*.7071,(x+y)*.7071)),0,1)*np.clip(fade*6,0,1)
     o=np.full((N,N,4),255,'uint8'); o[...,3]=(a*255).astype('uint8'); Image.fromarray(o,'RGBA').save(O+'star.png')
+if 'noise' in what:   # two clouds that repeat without a seam, for the haze's whirls and the mist
+    def cloud(p):
+        f=np.fft.fftfreq(256); r=np.hypot(*np.meshgrid(f,f)); r[0,0]=1; a=np.fft.ifft2(np.fft.fft2(R.randn(256,256))/r**p*(r>.0035)).real; o=a.argsort(None).argsort().reshape(a.shape)/a.size
+        return .5+(o-.5)*.96
+    Image.fromarray((np.stack([cloud(1.7),cloud(1.5),np.zeros((256,256))],-1)*255).astype('uint8')).save(O+'noise.png')
+if 'land' in what:    # the drawn land, settlement and icons (art/mines_sky/gen.sh) off their magenta
+    import json; A=G+'/../art/mines_sky/'
+    def key(n):
+        c=np.asarray(Image.open(A+n+'_1.png').convert('RGB')).astype(float); mg=np.minimum(c[...,0],c[...,2])-c[...,1]
+        a=1-np.clip((mg-30)/170,0,1); a[a<.06]=0
+        c=c-np.clip(mg-14,0,None)[...,None]*np.array([1,0,1])*(a<.995)[...,None]; return np.clip(c,0,255),a
+    for n in ('far','mid','near'):
+        c,a=key(n)
+        if n=='near': l=c.min(-1,keepdims=True)*.7+c[...,1:2]*.3; c=l*np.array([.62,.95,1.35])+np.array([1.5,3,6])
+        y0=max(0,np.where(a.max(1)>.5)[0][0]-6); im=Image.fromarray(np.dstack([c,a*255])[y0:].astype('uint8'),'RGBA'); print(n,im.size,'degrees tall at 90 across: %.1f'%(im.height*90/im.width)); im.save(O+n+'.png')
+    c,a=key('hamlet'); ys=np.where(a.max(1)>.5)[0]; xs=np.where(a.max(0)>.5)[0]; c=c[ys[0]-4:ys[-1]+1,xs[0]:xs[-1]+1]; a=a[ys[0]-4:ys[-1]+1,xs[0]:xs[-1]+1]; H,W=a.shape
+    lit=(c[...,0]>120)&(c[...,0]>c[...,2]*1.5)&(a>.9); k=9; g=lit.copy()
+    for d in range(k): g[1:]|=g[:-1].copy(); g[:-1]|=g[1:].copy(); g[:,1:]|=g[:,:-1].copy(); g[:,:-1]|=g[:,1:].copy()
+    win=[]; seen=np.zeros_like(g)
+    for y,x in zip(*np.where(g)):
+        if seen[y,x]: continue
+        st=[(y,x)]; seen[y,x]=1; pt=[]
+        while st:
+            q=st.pop(); pt.append(q)
+            for dy,dx in ((1,0),(-1,0),(0,1),(0,-1)):
+                r=(q[0]+dy,q[1]+dx)
+                if 0<=r[0]<H and 0<=r[1]<W and g[r] and not seen[r]: seen[r]=1; st.append(r)
+        p=np.array([q for q in pt if lit[q]]); 
+        if len(p)<25: continue
+        lo,hi=p.min(0),p.max(0)+1; win.append([round(float(v),4) for v in (lo[1]/W,lo[0]/H,(hi[1]-lo[1])/W,(hi[0]-lo[0])/H)])
+    c[lit]*=np.array([.16,.17,.24]); l=c.min(-1,keepdims=True)*.6+c[...,1:2]*.4; c=l*np.array([.92,1.0,1.12]); a=a*np.clip((H-np.arange(H))/14,0,1)[:,None]
+    Image.fromarray(np.dstack([(c*np.array([1.0,1.12,1.32])).clip(0,255),a*255]).astype('uint8'),'RGBA').resize((W//2,H//2),Image.LANCZOS).save(O+'hamlet.png'); print('hamlet',W,H,win); json.dump(win,open(O+'hamlet.json','w'))
+    for n,f in (('view_sky','star'),('view_list','icons')):
+        cc,aa=key(f); s=slice(aa.shape[1]//2 if f=='icons' else 0,None); cc,aa=cc[:,s],aa[:,s]; ys=np.where(aa.max(1)>.5)[0]; xs=np.where(aa.max(0)>.5)[0]; im=Image.fromarray(np.dstack([cc,aa*255])[ys[0]:ys[-1]+1,xs[0]:xs[-1]+1].astype('uint8'),'RGBA')
+        g=np.asarray(im).astype(float); l=g[...,:3].mean(-1,keepdims=True); g[...,:3]=l+(g[...,:3]-l)*.62+8; im=Image.fromarray(g.clip(0,255).astype('uint8'),'RGBA')
+        e=max(im.size); f=Image.new('RGBA',(e,e)); f.paste(im,((e-im.width)//2,(e-im.height)//2)); f.resize((112,112),Image.LANCZOS).save(G+f'/assets/ui/kit/icons/{n}.png')

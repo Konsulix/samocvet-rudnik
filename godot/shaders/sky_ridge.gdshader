@@ -1,33 +1,53 @@
 shader_type canvas_item;
-// The mountains under the Mines tab's sky: four ranges one before another all the way round, their outlines in one strip of
-// heights (screens/mines_sky.gd makes it once), mist lying between them. Nearer is darker; the last is a wood.
+// The land under the Mines tab's sky: three ranges drawn by GPT (art/mines_sky, cut by bake_sky.py land), each a strip laid
+// round the horizon in quarters, every other one mirrored, so it closes without a seam. The far ones lag a little behind
+// the turn of the sky; mist creeps between them; the firs of the nearest stir.
 
-uniform sampler2D land : filter_linear, repeat_enable;   // rgba: the four ranges' heights, degrees
+uniform sampler2D far : filter_linear_mipmap, repeat_disable;
+uniform sampler2D middle : filter_linear_mipmap, repeat_disable;
+uniform sampler2D near : filter_linear_mipmap, repeat_disable;
+uniform sampler2D noise : filter_linear, repeat_enable;
 uniform vec2 area = vec2(390.0, 844.0);
 uniform vec2 mid = vec2(195.0, 380.0);
 uniform float focal = 420.0;
 uniform float yaw = 0.0;
 uniform float pit = 0.0;
+uniform float lod = 0.0;
+
+// a strip's place: `top`: the latitude of its upper edge, `tall`, `wide`: its size, degrees
+vec4 strip(sampler2D s, float lo, float la, float top, float tall, float wide) {
+	float v = (top - la) / tall;
+	if (v < 0.0) return vec4(0.0);
+	float u = abs(fract(lo / wide * 0.5) * 2.0 - 1.0);
+	return textureLod(s, vec2(u, min(v, 0.995)), lod);
+}
 
 void fragment() {
 	vec2 p = (UV * area - mid) / focal;
 	vec3 v = normalize(vec3(p.x, -p.y, 1.0));
 	float y = v.y * cos(pit) + v.z * sin(pit);
 	float z = -v.y * sin(pit) + v.z * cos(pit);
-	float lon = atan(v.x, z) + yaw;
 	float la = asin(clamp(y, -1.0, 1.0)) * 57.29578;
-	if (la > 2.0) discard;
-	vec4 h = textureLod(land, vec2(lon / TAU + 0.5, 0.5), 0.0);
-	float w = 0.7 * 57.29578 / focal;
-	float side = smoothstep(-0.2, 1.0, cos(lon - 1.0));
-	vec3 mist = mix(vec3(0.055, 0.125, 0.185), vec3(0.110, 0.125, 0.185), side);
-	vec4 c = vec4(0.0);
-	// far to near: each range fades into the mist at its foot
-	vec4 on = smoothstep(vec4(w), vec4(-w), vec4(la) - h);
-	vec4 deep = clamp((h - vec4(la)) / vec4(5.5, 4.5, 4.0, 9.0), 0.0, 1.0);
-	c = mix(c, vec4(mix(vec3(0.030, 0.062, 0.110), mist, 0.10 + 0.85 * deep.x), 1.0), on.x);
-	c = mix(c, vec4(mix(vec3(0.016, 0.036, 0.066), mist * 0.85, 0.02 + 0.80 * deep.y), 1.0), on.y);
-	c = mix(c, vec4(mix(vec3(0.012, 0.025, 0.040), mist * 0.62, 0.70 * deep.z), 1.0), on.z);
-	c = mix(c, vec4(mix(vec3(0.005, 0.011, 0.018), vec3(0.004, 0.006, 0.010), deep.w), 1.0), on.w);
+	if (la > 0.0) discard;
+	float lo = (atan(v.x, z) + yaw) * 57.29578;
+	float turn = yaw * 57.29578;
+	vec4 c = strip(far, lo - turn * 0.10 + 20.0, la, -3.0, 30.4, 90.0);
+	c.rgb *= 0.95;
+	// mist between the ranges: long low banks sliding at their own pace
+	float n1 = textureLod(noise, vec2(lo / 90.0 + TIME * 0.0060, la / 26.0 + TIME * 0.0012), 0.0).r;
+	float n2 = textureLod(noise, vec2(lo / 60.0 - TIME * 0.0085, la / 20.0 + 0.4), 0.0).g;
+	float m1 = smoothstep(-9.5, -15.5, la) * smoothstep(0.30, 0.74, n1);
+	c.rgb = mix(c.rgb, vec3(0.200, 0.310, 0.440), m1 * 0.80 * c.a);
+	vec4 b = strip(middle, lo - turn * 0.05 + 70.0, la, -10.8, 24.0, 90.0);
+	c = vec4(mix(c.rgb, b.rgb * 0.85, b.a), max(c.a, b.a));
+	float m2 = smoothstep(-14.5, -20.5, la) * smoothstep(0.32, 0.72, n2);
+	c.rgb = mix(c.rgb, vec3(0.120, 0.200, 0.300), m2 * 0.75 * c.a);
+	// the firs' tops lean with the wind, the ground does not
+	float up = smoothstep(-22.0, -16.5, la);
+	float wind = sin(TIME * 0.9 + lo * 0.30) + 0.6 * sin(TIME * 1.7 + lo * 1.1);
+	vec4 f = strip(near, lo + up * up * wind * 0.10, la, -15.6, 11.75, 45.0);
+	c = vec4(mix(c.rgb, f.rgb, f.a), max(c.a, f.a));
+	// (the strip ends there: plain dark ground, not its last row drawn out)
+	c.rgb = mix(c.rgb, vec3(0.010, 0.013, 0.021), smoothstep(-22.5, -26.8, la));
 	COLOR = c;
 }
