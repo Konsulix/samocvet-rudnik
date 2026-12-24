@@ -24,6 +24,27 @@ FRONDS = [
 	dict(name="frond_b", file="open", piece=1, tris=9000, flip=True, face=1.0),
 ]
 
+# (24.12) young shoots for the ferns on a stone (godot/scripts/astra/fern_shoots.gd): the royal fern's croziers and the
+# young bracken, each its own scan with its own texture; `top`: the share of its height kept (the long stalk goes); on its
+# foot at the origin, one unit tall, its roll turned flat to the front:
+#   blender -b -P fern_prep.py -- <downloads> <godot/assets/astra/life/shoots> curl_a,curl_b,... [preview dir]
+SHOOTS = [
+	dict(name="curl_a", file="coil2", piece=0, gap=0.004, tris=2600, top=0.80),
+	dict(name="curl_b", file="coil2", piece=1, gap=0.004, tris=2600, top=0.80),
+	dict(name="bracken_a", file="bracken", piece=0, gap=-1.0, tris=3400, top=0.66),
+	dict(name="bracken_b", file="bracken", piece=1, gap=-1.0, tris=2200, top=0.58),
+	dict(name="bracken_c", file="bracken", piece=2, gap=-1.0, tris=2200, top=0.50),
+]
+
+def face_front(o):
+	# the thinnest way through its upper half, seen from above, goes front to back
+	co = coords(o)
+	h = co[co[:, 2] > 0.5][:, :2]
+	w, v = np.linalg.eigh(np.cov((h - h.mean(axis=0)).T))
+	a = math.atan2(v[1, 0], v[0, 0])
+	o.data.transform(Matrix.Rotation(math.pi / 2 - a, 4, "Z"))
+	o.data.update()
+
 def lay_frond(o, flip, face):
 	co = coords(o)
 	c = co.mean(axis=0)
@@ -66,6 +87,18 @@ else:
 		lay_frond(part, M.get("flip", False), M.get("face", 1.0))
 		full = len(tri_idx(part))
 		lo = light(part, M["name"], M["tris"])
+		print("FERN %s: %d -> %d tris, size %s" % (M["name"], full, len(tri_idx(lo)), [round(v, 2) for v in lo.dimensions]), flush=True)
+		if PREVIEW: picture(lo, M["name"])
+	for M in SHOOTS:
+		if M["name"] not in ONLY: continue
+		ps = parts(load(os.path.join(SRC, FILES[M["file"]])), 12, M["gap"])
+		part = ps[M["piece"]]
+		for o in ps:
+			if o != part: bpy.data.objects.remove(o, do_unlink=True)
+		stand(part, False, M["top"], None)
+		face_front(part)
+		full = len(tri_idx(part))
+		lo = light_uv(part, M["name"], M["tris"], 512)
 		print("FERN %s: %d -> %d tris, size %s" % (M["name"], full, len(tri_idx(lo)), [round(v, 2) for v in lo.dimensions]), flush=True)
 		if PREVIEW: picture(lo, M["name"])
 	print("FERN done")

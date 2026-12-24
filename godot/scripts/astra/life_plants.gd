@@ -5,6 +5,7 @@ extends RefCounted
 const Survey := preload("res://scripts/astra/life_survey.gd")
 const Bubbles := preload("res://scripts/astra/common/bubbles.gd")
 const Moss := preload("res://scripts/astra/life_moss.gd")
+const Shoots := preload("res://scripts/astra/fern_shoots.gd")
 const HULLS := preload("res://assets/astra/life/hulls.res")
 const FLOWERS := preload("res://assets/astra/life/flowers.res")
 const CLOUDS := preload("res://assets/astra/life/clouds.res")   # points on every scan's surface (tests/astra_clouds)
@@ -109,6 +110,40 @@ func crowded(key: String, pose: Transform3D, kind: String) -> bool:
             else: other+=1
             break
     return close>mine.size()*float(MINGLE[kind])*loose or other>mine.size()*0.06*loose
+
+# (24.12, owner: "all the flowers on a find are one size") The ages of a find's plants, on a stream of their own. Every
+# find has a manner — one big plant among small ones, a mixed company, a scatter of little ones — and every clump its
+# grown one or two, half-grown ones and seedlings: three to four times between them, never the same ladder twice.
+var ages: Rng32
+var manner := {}   # kind -> "lush" | "mixed" | "meadow"
+var company_kept := false   # flowers or mushrooms come after the ferns: they leave them room
+var humble := 1.0   # no room for any so far: smaller ones are better than none
+var ladder := []   # the clump now growing: its plants' sizes, the biggest first
+
+func way_of(kind: String) -> String:
+    if not manner.has(kind):
+        var u := ages.next()
+        manner[kind]="lush" if u<0.42 else ("mixed" if u<0.84 else "meadow")
+    return manner[kind]
+
+func company(kind: String, count: int, nth: int) -> Array:
+    var way := way_of(kind)
+    # (never poorer for it: the grown ones are as big as they all were, or bigger; a scatter of little ones is the rarer find)
+    var lead := 1.06+0.18*ages.next()
+    if way=="lush": lead=1.34+0.24*ages.next() if nth==0 else 0.78+0.34*ages.next()
+    elif way=="meadow": lead=0.72+0.18*ages.next()
+    elif nth>0: lead*=0.72+0.32*ages.next()
+    var out := [lead]
+    for i in count-1:
+        var u := ages.next()
+        var share := 0.74+0.22*ages.next()
+        if u>0.74: share=0.28+0.14*ages.next()
+        elif u>0.36: share=0.48+0.24*ages.next()
+        out.append(maxf(0.24,lead*share))
+    var rest := out.slice(1)
+    rest.sort()
+    rest.reverse()
+    return [lead]+rest
 
 const STEPS := [Vector3i.ZERO,Vector3i.UP,Vector3i.DOWN]
 var clouds: Dictionary = CLOUDS.get_meta("points")
@@ -280,17 +315,20 @@ func fit(row: Array, basis: Basis, key: String) -> Transform3D:
 const FAILED := Transform3D(Basis(Vector3.ZERO,Vector3.ZERO,Vector3.ZERO),Vector3.ZERO)
 
 func place(options: Array, kind: String, key: String, b: Basis, length: float, j: int) -> Array:
-    var minimum: float = MIN_SIZE[kind]*span/length
-    var target := span*(0.147 if kind=="flowers" else 0.111)/length
-    if j>0: target*=0.74+0.16*fposmod(j*0.618,1.0)
-    var size := clampf(b.y.length(),target*0.85,target*1.13)
+    var minimum: float = MIN_SIZE[kind]*span/length*humble
+    var target := span*(0.205 if kind=="flowers" else 0.111)/length
+    # (the grower's own say in it is slight: the ages are the company's)
+    var share: float = ladder[mini(j,ladder.size()-1)]*humble
+    var size := clampf(b.y.length(),target*0.94,target*1.06)*share
     var spin := atan2(b.z.x,b.z.z)+j*2.39996
     var tries := 0
     var retry: int = attempts[kind]-groups.get(kind,0)-1
-    var scales := [size,lerpf(size,minimum,0.54),minimum] if retry==0 else [size*0.8,minimum,minimum*0.84]
+    var scales := [size,lerpf(size,minimum,0.28),lerpf(size,minimum,0.6),minimum] if retry==0 else [size*0.88,lerpf(size,minimum,0.45),minimum,minimum*0.84]
     # On a pinched ledge the last two attempts use younger specimens.
     if attempts[kind]>3 and groups.get(kind,0)<2:
         scales=[minimum*0.91,minimum*0.67]
+    # a seedling is small on purpose: it does not grow up to find room
+    if j>0 and size<minimum*1.25: scales=[size,size*0.82]
     for scale_v: float in scales:
         for row: Array in options:
             var p: Vector3 = row[0]
@@ -310,6 +348,7 @@ func finish(root: Node3D, first: int, kind: String, target: int) -> void:
     var halo: MultiMeshInstance3D
     var light: OmniLight3D
     var scans_in := []
+    ladder=company(kind,target,groups.get(kind,0))
     var batches := {}
     var attr := "ibuf"
     for i in range(first,root.get_child_count()):
@@ -376,7 +415,7 @@ func finish(root: Node3D, first: int, kind: String, target: int) -> void:
         var head: Vector3 = xf*(Vector3.UP*scan[3])
         for side: float in [1.0,-1.0]:
             var turn := Basis(Vector3.UP,side*1.35)*Basis(axis.cross(xf.basis.x).normalized(),0.53*side)
-            var twin := fit(seat,turn*xf.basis*0.85,scan[1])
+            var twin := fit(seat,turn*xf.basis*(0.50+0.30*ages.next()),scan[1])
             if twin==FAILED or crowded(scan[1],twin,kind) or head.distance_to(twin*(Vector3.UP*scan[3]))<span*0.038: continue
             group.append([scan,twin])
             if clouds.has(scan[1]): settle(twin*(clouds[scan[1]] as PackedVector3Array),kind)
@@ -516,17 +555,25 @@ func ferns(root: Node3D, sd: int, gs: float) -> void:
     if field.bounds.is_empty(): return
     var rng := Rng32.new(sd*7+3)
     var pal: Array = SpecAccents.FROND[posmod(sd,SpecAccents.FROND.size())]
-    var blades: Array = FERN_PACK.get_meta("blades")
+    var blades: Array = FERN_PACK.get_meta("blades")+Shoots.all()   # the grown fronds, then the young shoots
+    var young: int = blades.size()-Shoots.SHOOTS.size()
+    var way := way_of("ferns")
     var batches := {}
     # Use four distinct shapes per specimen. Each shape costs one draw,
     # regardless of how many bushes share it.
     var choices := [1,3,7,9] if rng.next()<0.5 else [0,5,8,12]
     var count := 2+int(rng.next()*2.2)
     var side := rng.next()*1.8-0.9
+    if way=="meadow": count+=1
     for k in count+2:
         if k>=count and fern_groups>=2: break
         var placed := false
-        for row: Array in rim_sites(k==2,side if k==0 else -side*0.45,k>=count):
+        var room := rim_sites(k==2,side if k==0 else -side*0.45,k>=count)
+        # as big as it may be; only where such a bush finds no room, a smaller one
+        for at in room.size()*2:
+            if placed: break
+            var row: Array = room[at%room.size()]
+            var fuller := 1.32 if at<room.size() else 0.92
             var p: Vector3 = row[0]
             var root_ray := p*ground_scale
             var delta := Vector3.UP*span*ground_scale*0.006
@@ -537,8 +584,11 @@ func ferns(root: Node3D, sd: int, gs: float) -> void:
             var az := atan2(dir.x,dir.z)
             var cluster := []
             var spent := 0
-            var reach := span*(0.231+0.037*rng.next())*(1.0 if k==0 else (0.85 if k==1 else 0.71))
-            for j in 24:
+            var reach := span*fuller*(0.231+0.037*rng.next())*(1.0 if k==0 else (0.85 if k==1 else 0.71))
+            if way=="lush": reach*=(1.10 if company_kept else 1.30) if fern_groups==0 else 0.62+0.36*ages.next()
+            elif way=="meadow": reach*=0.62+0.20*ages.next()
+            else: reach*=(1.0 if company_kept else 1.08) if fern_groups==0 else 0.74+0.42*ages.next()
+            for j in 28:
                 var index: int = choices[(j+k)%choices.size()]
                 var blade: Dictionary = blades[index]
                 if triangles+spent+blade.tris>limit: break
@@ -546,13 +596,43 @@ func ferns(root: Node3D, sd: int, gs: float) -> void:
                 var angle := az+(fposmod(j*0.618,1.0)-0.5)*(5.7 if high else 3.65)+0.21*rng.next()
                 var pitch := (0.64 if high else (-0.36 if j%3==0 else 0.12))+rng.next()*0.33
                 var size := reach*(0.8+rng.next()*0.23)*(0.74 if high else 1.0)
+                # (young fronds among the grown ones, a half to a third of them)
+                if j>1 and ages.next()<0.26: size*=0.38+0.30*ages.next()
                 var pose := frond_pose(p,blade,size,angle,pitch,rng.next()*0.74-0.37)
                 if pose!=FAILED:
                     cluster.append([index,pose])
                     spent+=blade.tris
-                    if cluster.size()==(17 if k==0 else 13): break
+                    if cluster.size()==((17 if company_kept else 20) if k==0 else (13 if company_kept else 15)): break
                 if j==6 and cluster.is_empty(): break
             if cluster.size()<(4 if fern_groups==1 else 5): continue
+            # the bush's own children: a shoot or two still rolled, out of its very middle where its fronds meet, their
+            # roll to the front; a bigger bush has bigger ones, and two of them are never quite the same height
+            var shoots := 1+int(ages.next()*2.6) if ages.next()<0.42 else 0
+            var turn := ages.next()*TAU
+            var child := reach*(0.33+0.07*ages.next())
+            for j in shoots*4:
+                if shoots<=0: break
+                var index := young+mini(int(ages.next()*Shoots.SHOOTS.size()),Shoots.SHOOTS.size()-1)
+                var blade: Dictionary = blades[index]
+                if triangles+spent+blade.tris>limit: break
+                turn+=2.4
+                var foot := p+Vector3(sin(turn),0,cos(turn))*reach*0.035
+                var pose := frond_pose(foot,blade,child,(ages.next()-0.5)*0.9,1.26+0.26*ages.next(),sin(turn)*0.22)
+                if pose==FAILED: continue
+                cluster.append([index,pose])
+                spent+=blade.tris
+                shoots-=1
+                child*=0.72+0.16*ages.next()
+            # a frond standing up right before them would hide them: it goes, two at most, from a full bush
+            if (cluster[-1][0] as int)>=young:
+                var gone := 0
+                for i in range(cluster.size()-1,-1,-1):
+                    if gone==2 or cluster.size()<9: break
+                    var way_up: Vector3 = (cluster[i][1] as Transform3D).basis.z.normalized()
+                    if cluster[i][0]>=young or way_up.y<0.42 or way_up.z<0.10 or absf(way_up.x)>0.62: continue
+                    spent-=blades[cluster[i][0]].tris
+                    cluster.remove_at(i)
+                    gone+=1
             used.append(p)
             fern_groups+=1
             counts.fronds=counts.get("fronds",0)+cluster.size()
@@ -590,10 +670,14 @@ func ferns(root: Node3D, sd: int, gs: float) -> void:
         for i in rows.size():
             var color := tint*(0.79+0.36*rng.next())
             color.a=tint.a
+            if index>=young:   # a shoot is a scan in its own colours; the alpha is its beat in the wind
+                var light := 0.88+0.24*rng.next()
+                color=Color(light,light,light,rng.next())
+                rows[i]=(rows[i] as Transform3D)*Transform3D(Shoots.UPRIGHT,Vector3.ZERO)
             SpecUtil.put(buf,i,rows[i],color)
         mm.buffer=buf
         node.multimesh=mm
-        node.material_override=model.material_override
+        node.material_override=blades[index].mat if index>=young else model.material_override
         node.set_meta("mmbuf",buf)
         node.set_meta("our_life",true)
         node.set_meta("gene","fronds")
@@ -610,6 +694,7 @@ func flowers(root: Node3D, sd: int, gs: float) -> void:
         if i>=want and groups.get("flowers",0)>=2: break
         if i>=5:
             if groups.has("flowers"): break
+            humble=0.62
             loose=5.0   # nothing found room at all: touching is better than none
         if triangles+6200>cap: break
         # Leave space for a second patch even on a crowded matrix.
@@ -617,9 +702,10 @@ func flowers(root: Node3D, sd: int, gs: float) -> void:
         var pool := beds(4,rock_width*0.12)
         var first := root.get_child_count()
         SpecFlora.grow(root,rng,pool,kind,gs*flower_scale,[],look)
-        finish(root,first,"flowers",3+int(rng.next()*3))
+        finish(root,first,"flowers",3+int(rng.next()*3)+(3 if way_of("flowers")=="meadow" else 2))
     limit=cap
     loose=1.0
+    humble=1.0
 
 func fungi(root: Node3D, sd: int, gs: float) -> void:
     var rng := Rng32.new((sd*69069+12345)%4294967296)
@@ -633,6 +719,7 @@ func fungi(root: Node3D, sd: int, gs: float) -> void:
         if i>=want and groups.get("mushrooms",0)>=2: break
         if i>=5:
             if groups.has("mushrooms"): break
+            humble=0.62
             loose=5.0   # nothing found room at all: touching is better than none
         if triangles+3600>cap: break
         limit=triangles+(cap-triangles)/2 if not groups.has("mushrooms") else cap
@@ -641,9 +728,10 @@ func fungi(root: Node3D, sd: int, gs: float) -> void:
         var n := (4+int(rng.next()*3)) if tiny else (3+int(rng.next()*3))
         var size := (0.38+rng.next()*0.22)*gs*(0.72 if tiny else 1.0)*SpecimenBuilder.SHROOM_K*1.30
         SpecFungi.cluster(root,rng,pool,kind,n,size,[],look)
-        finish(root,first,"mushrooms",n)
+        finish(root,first,"mushrooms",n+(3 if way_of("mushrooms")=="meadow" else 2))
     limit=cap
     loose=1.0
+    humble=1.0
 
 # Living druses can open wider than their socket. Include their grown
 # extents and the raised beads in both crown and cushion clearance.
@@ -676,6 +764,7 @@ func reserve(root: Node3D) -> void:
         sites=free
 
 func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> void:
+    ages=Rng32.new((sd*1103515245+24121)%4294967296)
     if root.get_meta("skull_genes",{}).get("show","")=="loose":
         if "moss" in kinds or "lichen" in kinds:
             moss=Moss.new()
@@ -762,6 +851,7 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
             tips.append(tip)
         obstacles.append_array(moss.obstacles)
     if ground:
+        company_kept=caps or "flowers" in kinds
         if "fern" in kinds or "fronds" in kinds: ferns(root,sd,gs)
         var first := root.get_child_count()
         if "flowers" in kinds:

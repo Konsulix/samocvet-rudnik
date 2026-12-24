@@ -178,6 +178,11 @@ static func open() -> void:
 		pick_astra()))
 	for asp: Array in ASTRA_SP:
 		mk.add_child(_btn("+6 %s" % String(asp[2]), false, func(): _astra(String(asp[0]), String(asp[1]), [])))
+	# (24.12) stones with plants on them, as they fall in the game — to look at their sizes
+	for pl: Array in PLANTS:
+		mk.add_child(_btn("+8 with %s" % String(pl[1]), false, func():
+			plants_add(String(pl[0]), 8, randi())
+			_saved()))
 	# on: the panel's finds count as found in a mine (genes, the atlas, achievements); off: only into the inventory
 	var counts: bool = Save.d.get("adm_count", false)
 	mk.add_child(_btn("Finds count for awards: %s" % ("yes" if counts else "no"), counts, func():
@@ -835,6 +840,29 @@ static func astra_add(script: String, sid: String, seeds: Array, integ := 100) -
 	Save.persist()
 	return seeds.size()
 
+const PLANTS := [["fern", "ferns"], ["flowers", "flowers"], ["fungi", "mushrooms"]]
+## `n` of Astra's stones whose own seed grows that plant (scripts/astra/our_life.gd roll), a species after another
+static func plants_add(kind: String, n: int, from: int) -> int:
+	var life := load("res://scripts/astra/our_life.gd") as GDScript
+	var sids := ["quartz", "azurite", "calcite", "aquamarine", "amethyst", "malachite", "garnet", "emerald", "smoky", "fluorite", "cuprite", "chrysocolla"]
+	var sd := absi(from) % 900000 + 1
+	var chip: String = {fern = "life_ferns", flowers = "life_flowers", fungi = "life_mushrooms"}[kind]
+	for i in n:
+		var sid := String(sids[(i + absi(from)) % sids.size()])
+		var script := String(AstraSpecies.LIST[sid].script)
+		# (only where it did grow: a stone without rock has no room for it)
+		for t in 6:
+			while not kind in (life.call("roll", sd) as Array): sd += 1
+			var r := SpecimenBuilder.build({seed = sd, astra = script, integ = 100})
+			var grew: bool = r != null and (r.get_meta("grown", {}) as Dictionary).has(chip)
+			if r: r.free()
+			if grew: break
+			sd += 1
+		astra_add(script, sid, [sd])
+		print("PLANT ", kind, " ", script, ":", sd)
+		sd += 1
+	return n
+
 ## (21.12) Astra's builders (AstraSpecies): [her script, our species id, plural] — and her skulls by whose they are
 static var ASTRA_SP: Array = AstraSpecies.LIST.keys().map(func(sid: String) -> Array:
 	return [String(AstraSpecies.LIST[sid].script), sid, String(AstraSpecies.LIST[sid].many)]) + [
@@ -842,6 +870,7 @@ static var ASTRA_SP: Array = AstraSpecies.LIST.keys().map(func(sid: String) -> A
 	["skull@alligator", "", "alligator skulls"], ["skull@other", "", "other beasts' skulls"]]
 static var a_sp := "quartz"
 static var a_genes: Array = []
+static var a_bolt := ""        # the colour of her lightning (CardLightning.TONES; "" - by the stone)
 static var a_fx := ""          # her own legendary effect for the stones added (Reveal.ASTRA_FX)
 static var _gidx: Dictionary = {}
 
@@ -887,6 +916,16 @@ static func pick_astra() -> void:
 			a_fx = fk
 			pick_astra()))
 	v.add_child(frow)
+	if a_fx == "lightning":
+		v.add_child(_head("Its colour"))
+		var brow := HFlowContainer.new()
+		brow.add_theme_constant_override("h_separation", 6)
+		brow.add_theme_constant_override("v_separation", 6)
+		for bk: String in [""] + (load("res://scripts/astra/card_lightning.gd") as GDScript).get_script_constant_map().TONES.keys():
+			brow.add_child(_btn(bk.capitalize() if bk != "" else "By the stone", a_bolt == bk, func():
+				a_bolt = bk
+				pick_astra()))
+		v.add_child(brow)
 	var any := _row()
 	any.add_child(_btn("+1 stone, any genes", false, func():
 		_astra_fx(astra_add(a_sp, _astra_sid(a_sp), [1 + randi() % 999999]))
@@ -942,6 +981,7 @@ static func _astra_fx(n: int) -> void:
 	for i in n:
 		var st: Dictionary = Save.d.coll[-1 - i]
 		st.astra_fx = a_fx
+		if a_fx == "lightning" and a_bolt != "": st.bolt = a_bolt
 		st.tier = 4
 	Save.persist()
 

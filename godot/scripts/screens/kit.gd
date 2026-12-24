@@ -26,7 +26,11 @@ const PIN := {}
 ## slate_tile.py): frame -> [frame picture, tile, how far in the tile starts (picture px)]. Their own slate middle,
 ## repeated to fit, showed its joins as stripes (playtest 31.10).
 ## (24.12, the user) the screens' own stone under all of them; a card (a row or a cell in a window) a shade deeper, as sunk in it
-const FILLS := {window = ["window_gold", "stone_big", 13.0, 59.0], card = ["card", "stone_big", 8.0, 26.0], title = ["title", "stone_big", 7.0, 20.0]}
+const FILLS := {window = ["window_gold", "stone_big", 13.0, 59.0], card = ["card", "stone_big", 8.0, 26.0], title = ["title", "stone_big", 7.0, 20.0],
+	capsule = ["capsule", "stone_big", 4.0, 60.0]}
+## where a small plate's stone is cut: an even stretch of it (24.12: its corner, where every plate began, falls from light
+## to dark within a plate's width - it read as a shade inside)
+const STONE_AT := Vector2(0, 780)
 ## frames whose middle is seamless (art/ui_kit/seam_mid.py) and repeats along these axes instead of stretching
 const TILE := {}
 const CREAM := Color("#f3e6c8")       # text on slate
@@ -41,6 +45,19 @@ static func tex_at(path: String) -> Texture2D:
 	if not _tex.has(path):
 		_tex[path] = load(path)
 	return _tex[path]
+
+## a note that floats over other things (a ribbon's sheet, a toast): round, for it is not a button; its own stone, a
+## shadow under it, the rim of what it belongs to - metal: a find's (Reveal.METALS), "" the interface's calm gold
+static func note(metal := "", pad := 10.0) -> KitBox:
+	var b := box("title", pad)
+	if metal != "": b.tex = tex("find/%s/note" % metal)
+	b.shadow = StyleBoxFlat.new()
+	b.shadow.draw_center = false
+	b.shadow.set_corner_radius_all(9)
+	b.shadow.shadow_color = Color(0, 0, 0, 0.6)
+	b.shadow.shadow_size = 10
+	b.shadow.shadow_offset = Vector2(0, 3)
+	return b
 
 static func tex(name: String) -> Texture2D:
 	if not _tex.has(name):
@@ -62,6 +79,7 @@ static func box(name: String, pad := -1.0, tint := Color.WHITE) -> KitBox:
 		b.fill_inset = float(fl[2])
 		b.fill_r = float(fl[3])
 		b.fill_k = 3.0 / float(f[4])     # (3 px a point: the stone is as wide as the screen, and never starts over in a wide card)
+		if name != "window": b.fill_at = STONE_AT
 		if name == "card": b.fill_tint = Color(0.74, 0.74, 0.75)
 	b.margin = Vector4(float(f[0]), float(f[1]), float(f[2]), float(f[3]))
 	b.s = float(f[4])

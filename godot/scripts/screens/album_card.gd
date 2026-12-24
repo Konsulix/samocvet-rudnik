@@ -78,7 +78,6 @@ func _draw() -> void:
 		draw_style_box(st, r)
 
 func _face(r: Rect2) -> void:
-	var rc := Data.rarity_color(_tier)
 	var rim: Color = RecordRibbon.EDGES[Reveal.METALS[clampi(_tier, 0, 4)]][1]   # (23.12: its card's metal)
 	# a soft glow of its rarity round a rare card
 	if _tier >= 2 and not gone:
@@ -110,7 +109,7 @@ func _face(r: Rect2) -> void:
 		nm = nm.substr(0, nm.length() - 2) + "…"
 	draw_string(f, Vector2(7, 15), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.7))
 	draw_string(f, Vector2(6, 14), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Kit.CREAM)
-	draw_polyline_colors(PackedVector2Array([Vector2(6.5, 18.7), Vector2(12, 18.7), Vector2(30, 18.7)]), PackedColorArray([rc.lightened(0.2), rc.lightened(0.2), Color(rc, 0.0)]), 1.6, true)
+	draw_polyline_colors(PackedVector2Array([Vector2(6.5, 18.7), Vector2(12, 18.7), Vector2(30, 18.7)]), PackedColorArray([Reveal.stroke_col(_tier), Reveal.stroke_col(_tier), Color(Reveal.stroke_col(_tier), 0.0)]), 1.6, true)
 	if gone:
 		var t := "Sold"
 		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x

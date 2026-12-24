@@ -211,7 +211,7 @@ func close(emit := true) -> void:
 func toast(s: String) -> void:
 	var l := Kit.label(s, 15, UI.body_bold)
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Kit.box("btn_dark", 12.0))
+	p.add_theme_stylebox_override("panel", Kit.note("", 12.0))
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.custom_minimum_size = Vector2(280, 0)

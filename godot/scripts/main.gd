@@ -641,6 +641,10 @@ func _ready() -> void:
 				our.free()
 		get_tree().quit()
 		return
+	if args.has("plants_inv"):
+		# (24.12) stones with ferns, flowers and mushrooms, as they fall: `-- save=plants screen=stones plants_inv[=seed]`
+		Save.d.coll = []
+		for k in Admin.PLANTS.size(): Admin.plants_add(String(Admin.PLANTS[k][0]), 8, (int(args.plants_inv) if String(args.plants_inv).is_valid_int() else 4100) + k * 1004)
 	if args.has("astra_fx_inv"):
 		# Astra's own legendary effects on her stones: `-- save=x screen=stones astra_fx_inv ui=open_n card=N`
 		Save.d.coll = []
@@ -650,6 +654,16 @@ func _ready() -> void:
 			Admin._astra_fx(Admin.astra_add("quartz", "quartz", [155]))
 			Admin._astra_fx(Admin.astra_add("skull", "", [508]))
 		Admin.a_fx = ""
+	if args.has("bolt_inv"):
+		# every colour of her lightning on one stone: `-- save=x screen=stones bolt_inv[=quartz:155] ui=open_n card=0..4`
+		Save.d.coll = []
+		var bsp := String(args.bolt_inv).split(":") if String(args.bolt_inv).contains(":") else PackedStringArray(["amethyst2", "76"])
+		Admin.a_fx = "lightning"
+		for bk: String in (load("res://scripts/astra/card_lightning.gd") as GDScript).get_script_constant_map().TONES:
+			Admin.a_bolt = bk
+			Admin._astra_fx(Admin.astra_add(bsp[0], bsp[0].trim_suffix("2"), [int(bsp[1])]))
+		Admin.a_fx = ""
+		Admin.a_bolt = ""
 	if args.has("astra_inv"):
 		# (astra experiment) Astra's finds in the inventory: `-- save=astra_inv screen=stones astra_inv`; old ones replaced
 		Save.d.coll = Save.d.coll.filter(func(c: Dictionary) -> bool: return not c.has("astra"))
@@ -1286,6 +1300,7 @@ func _ready() -> void:
 		# list in its add-at-a-tap way)
 		if args.has("adm_scroll"): Admin._keep = int(args.adm_scroll)
 		if args.has("adm_add"): Admin.add_now = true
+		if args.has("adm_a_fx"): Admin.a_fx = String(args.adm_a_fx)   # (her legend ticked in the panel, for a shot)
 		var what: Callable = {species = Admin.pick_species, legend = Admin.pick_legend, traits = Admin.pick_traits, astra = Admin.pick_astra}.get(String(args.admin), Admin.open)
 		get_tree().create_timer(float(args.get("ui_after", "1"))).timeout.connect(what)
 		# (adm_tap=x,y[;x,y]: taps on the panel once it is open, 0.8 s apart — the plain `tap` comes before it opens)

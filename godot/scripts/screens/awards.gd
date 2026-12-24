@@ -856,11 +856,17 @@ func render() -> void:
 	dark.visible = false
 	add_child(dark)
 	move_child(dark, (under.shade as Control).get_index())
-	scroll.get_v_scroll_bar().value_changed.connect(func(_v: float):
-		sticky.visible = scroll.scroll_vertical > tb.position.y
-		dark.visible = sticky.visible
-		dark.modulate.a = clampf((scroll.scroll_vertical - tb.position.y) / 20.0, 0.0, 1.0))
 	await get_tree().process_frame
+	if not is_instance_valid(tb): return
+	# how far the list goes before its own tabs reach the stuck ones' place: there the two swap, never both on show
+	# (24.12, the user: a second row of tabs peeped out behind the stuck one)
+	var gap := maxf(0.0, tb.global_position.y - global_position.y + scroll.scroll_vertical - float(under.top))
+	scroll.get_v_scroll_bar().value_changed.connect(func(v: float):
+		var stuck := v > gap
+		sticky.visible = stuck
+		tb.modulate.a = 0.0 if stuck else 1.0
+		dark.visible = stuck
+		dark.modulate.a = clampf((v - gap) / 20.0, 0.0, 1.0))
 	scroll.scroll_vertical = keep if keep > 0 else start_scroll   # (start_scroll: the test key aw_scroll=N)
 
 func _label(t: String) -> Control:
