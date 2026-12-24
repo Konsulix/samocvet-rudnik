@@ -110,6 +110,12 @@ static func _roll(seed_v: int, opts: Dictionary, layout: Dictionary) -> Dictiona
     var on_rock := ore.randf()<0.4
     result.show = opts.get("show","rock" if on_rock else "loose")
     if result.show!="rock": result.show = "loose"
+    # (24.12, owner) a quarter of the skulls with a jaw of their own lost it; own stream. The crystal teeth and the
+    # druse in the mouth need the jaw, so their skulls keep it.
+    ore.seed = seed_v ^ 0x6a3d29
+    var lost_jaw := ore.randf()<0.25
+    if opts.has("teeth"): result.teeth = String(opts.teeth)
+    result.jaw = bool(opts.get("jaw",not lost_jaw)) or result.maw or layout.crystal_teeth or id not in ["","wolf"]
     return result
 
 static func build(seed_v: int, opts := {}) -> Node3D:
@@ -119,6 +125,9 @@ static func build(seed_v: int, opts := {}) -> Node3D:
     skull.root.set_meta("skull_genes",rolled)
     skull.root.set_meta("astra_title",_title(rolled.beast))
     return skull._make(seed_v,rolled.merged(layout))
+
+# (tests: the look before 24.12 — every tooth and the jaw — for before/after sheets)
+static var classic := false
 
 var pose: Basis
 var root := Node3D.new()
@@ -177,6 +186,13 @@ func _make(sd: int, g: Dictionary) -> Node3D:
             jaw.verts[i] = hinge + opened*(jaw.verts[i]-hinge)
             jaw.normals[i] = opened*jaw.normals[i]
     light = load(Scan.LIGHT).get_meta("scan_"+g.beast)
+    if not g.get("jaw",true) and not classic:
+        scan.parts.erase("mandible")
+        scan.parts.erase("teeth_low")
+    # (24.12, owner) not every tooth is there: some fell out, some are worn to the root, one may lean.
+    if not g.crystal_teeth and not classic and scan.parts.has("teeth_up"):
+        light = light.duplicate()
+        preload("res://scripts/astra/skull_teeth.gd").thin(sd,scan.parts,light,String(traits.get("teeth",""))=="full")
     material.shader = load("res://shaders/astra/skull.gdshader")
     if g.beast in ["raven","spoonbill","hornbill"]:
         var eye: Array = lm.eye_front

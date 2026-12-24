@@ -6,6 +6,7 @@ extends "res://scripts/main.gd"
 func _ready() -> void:
 	super._ready()
 	(load("res://scripts/astra/common/inclusions.gd") as GDScript).set("thin", not args.has("old"))
+	(load("res://scripts/astra/skull.gd") as GDScript).set("classic", args.has("skull_old"))   # (24.12: every tooth and the jaw)
 	await get_tree().process_frame
 	if args.has("callouts"): Reveal.auto_callouts = args.callouts
 	var folder := String(args.get("out", "user://cards"))
@@ -37,6 +38,7 @@ func _ready() -> void:
 		if sc == "skull":
 			st = (load("res://tests/astra_royal.gd") as GDScript).stone(int(job.get_slice(":", 1)), job.get_slice(":", 2) if job.get_slice_count(":") > 2 else "", job.get_slice(":", 3) if job.get_slice_count(":") > 3 else "")
 			st.g = int(args.get("g", "700"))
+			if job.get_slice_count(":") > 4: st.skin = job.get_slice(":", 4)   # (skull:seed:beast:mineral:skin)
 		Stones.astra_mark(st)
 		st.value = Stones.price(st, Save.area(), 1)
 		# (script:seed:integ — dug out as the board does it; `flat`: its price without its condition, as before 22.12)

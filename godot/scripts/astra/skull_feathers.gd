@@ -158,7 +158,7 @@ func dress(root: Node3D, growth: Growth, light: PackedByteArray, skin: ShaderMat
             _vane(pose*p,pose*n,pose*stray,length*0.77,span*0.61,shade,lift+0.28,back)
     rng.seed = growth.seed_v ^ 0x7ef1
     if not train.is_empty(): _train(train,pose,scale_v)
-    if g.beast=="wolf" and reach>-0.31:
+    if g.beast=="wolf" and reach>-0.31 and growth.parts.has("mandible"):
         _chin(growth,pose,reach)
     for data: Array in rims.values():
         var p: Vector3 = data[1]
