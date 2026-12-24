@@ -364,14 +364,87 @@ func _growth(root: Node3D,sd: int,field: Field,span: float,grown: Dictionary,dra
 
 func _bud(root: Node3D,pick: RandomNumberGenerator,r: float,h: float,field: Field) -> MeshInstance3D:
     var bud := Gold.new(pick.randi(),null)
-    bud.bud(Vector3.UP*h*0.49,Basis.IDENTITY,Vector3(r,h*0.5,r*0.91),0.13)
+    # (24.12, owner) An octahedron drawn out to the height of a prism reads as a calcite tooth. Wire gold sprouts
+    # curling wires, feathers - small feathers, the other habits - knots of true octahedra.
+    if habit==Habit.WIRE: _bud_wires(bud,r,h)
+    elif habit==Habit.FEATHER: _bud_feather(bud,r,h)
+    else: _bud_knot(bud,r,h)
     # The growing bodies share the reflection volume, with a private pulse.
     var mat := bud.material(field)
+    mat.set_shader_parameter("bud_veil",0.0)
     bud.finish(root,"Octahedron",mat,"sprout")
     var body: MeshInstance3D = root.get_child(-1)
     body.material_override = mat
+    body.set_meta("sprout_solid",true)
     body.set_meta("sprout_faces",bud.positions)
     return body
+
+# Feather gold: a chain of octahedra in parallel growth, each on the point of the one below, with side arms.
+func _bud_feather(bud: Gold,r: float,h: float) -> void:
+    var size := r*0.86
+    var y := size*0.55
+    var frame := Basis(Vector3.UP,bud._f(0.0,TAU))
+    while size>r*0.24 and y+size<h*0.94:
+        var turn := frame*Basis(Vector3.RIGHT,bud._f(-0.07,0.07))
+        bud.bud(Vector3.UP*y,turn,Vector3.ONE*size,0.13)
+        for i in 4:
+            if bud.rng.randf()>0.86: continue
+            var side := turn*(Vector3.RIGHT if i<2 else Vector3.BACK)*(1.0 if i%2 else -1.0)
+            var arm := size*bud._f(0.40,0.62)
+            var at := Vector3.UP*(y+size*bud._f(-0.1,0.16))+side*size*bud._f(0.66,0.86)
+            bud.bud(at,turn,Vector3.ONE*arm,0.13)
+            bud.bud(at+(side+Vector3.UP*0.42)*arm*0.95,turn,Vector3.ONE*arm*0.58,0.13)
+        y += size*1.02
+        size *= bud._f(0.74,0.84)
+
+# Crystal gold: a knot of true octahedra, a large one with others grown out of its shoulders, every one tipped its own way.
+func _bud_knot(bud: Gold,r: float,h: float) -> void:
+    var big := minf(r*1.55,h*0.34)
+    var spin := bud._f(0.0,TAU)
+    var center := Vector3.UP*big*0.86
+    bud.bud(center,_tip(bud,0.30),Vector3.ONE*big,0.13,1)
+    # the second on its shoulder, the third over them both: the group climbs askew, not as a mast
+    var side := Vector3.RIGHT.rotated(Vector3.UP,spin)
+    var second := center+(side*0.62+Vector3.UP*0.78)*big
+    bud.bud(second,_tip(bud,0.55),Vector3.ONE*big*bud._f(0.60,0.72),0.13)
+    bud.bud(second+(Vector3.UP*0.62-side*0.34)*big,_tip(bud,0.7),Vector3.ONE*big*bud._f(0.34,0.44),0.13)
+    for i in bud.rng.randi_range(3,5):
+        var out := Vector3.RIGHT.rotated(Vector3.UP,spin+1.3+1.15*i+bud._f(-0.3,0.3))
+        bud.bud(center+(out*bud._f(0.62,0.84)+Vector3.UP*bud._f(-0.42,0.34))*big,_tip(bud,0.8),
+                Vector3.ONE*big*bud._f(0.26,0.46),0.13)
+
+func _tip(bud: Gold,lean: float) -> Basis:
+    return Basis(Vector3.UP,bud._f(0.0,TAU))*Basis(Vector3.RIGHT,bud._f(-lean,lean))*Basis(Vector3.BACK,bud._f(-lean,lean))
+
+# A tuft of tapering wires from one foot, each leaning its own way and curling at the tip.
+func _bud_wires(bud: Gold,r: float,h: float) -> void:
+    var count := bud.rng.randi_range(3,4)
+    var start := bud._f(0.0,TAU)
+    for i in count:
+        var out := Vector3.RIGHT.rotated(Vector3.UP,start+TAU*i/count+bud._f(-0.4,0.4))
+        var length_v := h*(0.80 if i==0 else bud._f(0.38,0.66))
+        var curl := length_v*bud._f(0.13,0.19)
+        var lean := bud._f(0.05,0.16) if i==0 else bud._f(0.20,0.42)
+        var turns := bud._f(3.9,6.2)
+        var thick := r*(0.36 if i==0 else bud._f(0.20,0.29))
+        var path := PackedVector3Array()
+        var radii := PackedFloat32Array()
+        var p := out*r*0.16
+        var heading := lean
+        const N := 44
+        for k in N+1:
+            var t := k/float(N)
+            path.append(p)
+            radii.append(thick*(1.0-0.66*t)*(1.0+0.10*sin(9.0*t+start)))
+            # straight up from the foot, then winding ever tighter
+            var bend := smoothstep(0.42,1.0,t)
+            heading += turns*bend/(N*0.31)
+            var swing := 0.22*sin(5.0*t+start+i)
+            var dir := Vector3.UP*cos(heading)+out*sin(heading)+out.cross(Vector3.UP)*swing
+            p += dir.normalized()*lerpf(length_v*1.32,curl*4.2,bend)/N
+        bud.sweep(path,radii,out.cross(Vector3.UP),0.72,bud._f(-1.6,1.6),0.16,9,0.11)
+        bud.clot(path[-1],Basis.IDENTITY,Vector3.ONE*radii[-1]*1.5,0.3)
+    bud.clot(Vector3.UP*r*0.12,Basis.IDENTITY,Vector3(0.72,0.5,0.68)*r,0.35)
 
 func _make_bed(seed_v: int,share: Dictionary,palette: int) -> void:
     var tilt := _f(-0.32,0.32)

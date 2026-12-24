@@ -48,6 +48,10 @@ func _ready() -> void:
 		if args.has("callouts_at"): SpecCallouts.freeze = float(args.callouts_at)
 		Reveal.new().show_stone(st)
 		await get_tree().create_timer(float(args.get("delay", "2.0"))).timeout
+		# (sprout=S: the living druse tapped, the picture S seconds later; 7: all of it out)
+		if args.has("sprout"):
+			for sv in get_tree().root.find_children("*", "SpecView", true, false): sv._sprout()
+			await get_tree().create_timer(float(args.sprout)).timeout
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(folder.path_join(job.replace(":", "_") + ".png"))
 		for k in range(1, int(args.get("shoot", "1"))):

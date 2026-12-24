@@ -8,6 +8,8 @@ uniform vec3 grow_col;
 uniform vec2 bud_extent;
 uniform vec3 bud_light;
 uniform float bud_flash = -1.0;
+// Older tips seen inside the body: 0 on an opaque metal.
+uniform float bud_veil = 1.0;
 
 vec3 sprout_light(vec3 point, float edge, vec3 eye) {
     if (grow_on<0.5) return vec3(0.0);
@@ -24,5 +26,5 @@ vec3 sprout_light(vec3 point, float edge, vec3 eye) {
     float line = point.y/bud_extent.y-(bud_flash-1.35)*1.13;
     float sweep = exp2(-13.0*abs(line))+0.45*exp2(-36.0*abs(line-0.09));
     return grow_col*(grow_heat*(0.25+edge*0.46)+wave*0.75)
-        +bud_light*(0.039+ghost*0.39+0.11*edge)+(bud_light+0.55)*sweep;
+        +bud_light*(0.039+ghost*0.39*bud_veil+0.11*edge)+(bud_light+0.55)*sweep;
 }

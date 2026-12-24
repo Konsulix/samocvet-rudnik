@@ -464,7 +464,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 		var rr := RecordRibbon.make(card, info)
 		rr.metal = metal
 		rr.head = "Atlas record"
-		rr.lines = PackedStringArray(["Your finest " + String(Data.SP[s.sid].n)])
+		rr.lines = PackedStringArray(["Your finest " + AlbumCard.name_of(Stones.atlas_id(s))])   # (24.12: a skull has a page of its own, not its mineral's)
 		# (the atlas's own first note says it already)
 		rr.rule_id = "" if Save.told("c_atlas") else "rule_atlas"
 		rr.rule = "Sold, its atlas page turns grey."

@@ -572,6 +572,17 @@ static func settle(s: Dictionary, root: Node3D) -> bool:
 	# (a cut gem is not its specimen: weighed in carats at the wheel — Lapidary)
 	# (21.12) an Astra find: what her stone grew is its genes — kept the first time it is built, and priced by them
 	var astra_new := s.has("astra") and not s.has("astra_n") and Awards.saw_astra(s, root)
+	# (24.12: the atlas' and the profile's copy of a stone, opened before it, took this first time for itself, and the stone
+	# kept for good its price of no genes: `ap` — priced by its genes; one without it far under its worth is priced now)
+	if s.has("astra") and not s.has("astra_n") and not astra_new and not s.get("ap", false) and String(s.get("cut", "")) == "" and not s.get("gulp", false):
+		if not s.get("gm", false) and String(s.get("form", "")) != "skull": astra_new = true
+		else:
+			var due := maxi(1, roundi(price(s, int(s.get("area", Save.area())), int(s.get("dl", 0))) * float(s.get("worth_k", 1.0))))
+			s.ap = true
+			if int(s.get("value", 0)) < due * 0.6:
+				s.value = due
+				return true
+	if astra_new: s.ap = true
 	if s.get("gm", false) or String(s.get("cut", "")) != "" or String(s.get("kind", "")) == "fossil" or String(s.get("form", "")) == "skull" or s.get("gulp", false):
 		if astra_new:
 			s.value = maxi(1, roundi(price(s, int(s.get("area", Save.area())), int(s.get("dl", 0))) * float(s.get("worth_k", 1.0))))
