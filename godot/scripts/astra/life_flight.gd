@@ -80,6 +80,10 @@ var _stems := {}
 var _clocks: Array[ShaderMaterial] = []
 var _turn := Vector4.ZERO
 var _startled := false
+# (24.12, the user: butterflies hung in a column over the stone and never came down.) Without a perch it circles the find
+# and asks for one again after `_seek` seconds; `_held` - how long it has hung over its perch, the shaft not free
+var _seek := 0.0
+var _held := 0.0
 
 func setup(root: Node3D, sd: int, width: float, tips: Array, obstacles: Array) -> void:
     rng.seed = sd ^ 0x7db39a71
@@ -135,8 +139,7 @@ func follow(root: Node3D, sd: int, lead: Node3D, kind: String) -> void:
     place=taken.size()
     sites=lead.sites
     wings=lead.wings
-    var seat := _free(0)
-    if seat<0: sites=[]      # (no perch left for it: it only flies)
+    var seat := _free(0)     # (none left for it: it flies till one of the others gives up its own, _seek)
     rng.seed = sd ^ 0x7db39a71 ^ (place*0x1f35b)
     span = lead.span
     _stems=lead._stems.duplicate()
@@ -148,13 +151,14 @@ func follow(root: Node3D, sd: int, lead: Node3D, kind: String) -> void:
     mates.append(self)
     _launch(root,sd+place*101,kind,style)
 
-# The next perch from `from` on that is well apart from the others' (its own always is).
+# The next perch from `from` on that is well apart from the others': seen from above, by their shafts. Two perches one over
+# the other on a tall stone share a shaft, and their two butterflies waited for each other for good.
 func _free(from: int) -> int:
     for i in sites.size():
         var at := (from+i)%sites.size()
         var clear := true
         for k in taken.size():
-            if k!=place and taken[k]>=0 and (sites[at][0] as Vector3).distance_to(sites[taken[k]][0])<1.5*wings: clear=false
+            if k!=place and taken[k]>=0 and Vector2(gate(at).x-gate(taken[k]).x,gate(at).z-gate(taken[k]).z).length()<1.5*wings: clear=false
         if clear: return at
     return -1
 
@@ -183,6 +187,8 @@ func _launch(root: Node3D, sd: int, kind: String, style: Dictionary) -> void:
         _guide_pos=_guide_pos.rotated(Vector3.UP,place*2.1)
         for part in fly.find_children("*","MeshInstance3D",true,false): part.set_meta("astra_no_frame",true)
     _guide_state=fly.FLY
+    # What it circles in its own units: the find's middle part. Without it every round led to one point over the centre.
+    fly.box=AABB(Vector3(-0.55,0.0,-0.55),Vector3(1.1,0.9,1.1))
     stroke=0.5
     _target()
 
@@ -192,10 +198,31 @@ func _ready() -> void:
     update_pose(0.0)
 
 func _target() -> void:
-    if sites.is_empty(): return
+    if sites.is_empty() or taken[place]<0:
+        fly.perch=[]
+        _seek=rng.randf_range(2.5,5.0)
+        return
     var goal := gate(current)/(span*0.55)
     goal.y=0.0
     fly.perch=[[goal,Vector3.UP,"rock"]]
+
+# Down from its perch: on to another, or, when one of the flock has none, it leaves its own to it for a while.
+func _move_on() -> void:
+    var waits := false
+    for k in taken.size():
+        if k!=place and taken[k]<0: waits=true
+    _take(-1 if waits else _free((current+1)%sites.size()))
+
+func _take(i: int) -> void:
+    taken[place]=i
+    if i>=0: current=i
+    _target()
+
+# Its pilot back in the air, the place it held among the flock's given up with it.
+func _lift_off(wait: float) -> void:
+    if _guide_state in [fly.SIT,fly.LAND] and not _guide_spot.is_empty(): fly._claim(_guide_spot[0],false)
+    _guide_state=fly.FLY
+    fly.timer=wait
 
 func _process(dt: float) -> void:
     update_pose(minf(dt,0.05))
@@ -270,8 +297,8 @@ func _advance(dt: float) -> void:
 func _navigate(dt: float) -> Vector3:
     if _leg==PERCHED:
         if _startled:
-            _guide_state=fly.FLY
-        elif dt>0.0:
+            if _guide_state!=fly.FLY: _lift_off(rng.randf_range(2.0,4.0))
+        elif dt>0.0 and _guide_state!=fly.FLY:   # (ready to go but the shaft is taken: its pilot waits here too, not flies off alone)
             _advance(dt)
         if _guide_state==fly.SIT or not _open(current): return shaft(current,0.0)
         _leg=CLIMB
@@ -282,14 +309,15 @@ func _navigate(dt: float) -> Vector3:
         if _approach>=1.0:
             _leg=CRUISE
             _startled=false
-            current=maxi(0,_free((current+1)%sites.size()))
-            taken[place]=current
-            _target()
+            _move_on()
         return at
     if _leg==DESCEND:
         _approach=maxf(0.0,_approach-dt/0.93)
         if _approach==0.0: _leg=PERCHED
         return shaft(current,_approach)
+    if not sites.is_empty() and taken[place]<0:
+        _seek-=dt
+        if _seek<=0.0: _take(_free(rng.randi_range(0,sites.size()-1)))
     var prev := _guide_pos
     if dt>0.0:
         _advance(dt)
@@ -301,7 +329,16 @@ func _navigate(dt: float) -> Vector3:
         var opening := 0.5+0.5*tanh(push*0.18)
         stroke=lerpf(stroke,opening,1.0-exp(-dt*float(fly.st.hz)*6.5))
     if _guide_state==fly.SIT and not sites.is_empty():
-        if not _open(current): return gate(current)
+        if not _open(current):
+            var here := gate(current)
+            _held+=dt
+            if _held>0.8:
+                # Somebody is in the shaft: another round, not a wait over it.
+                _held=0.0
+                _lift_off(rng.randf_range(1.0,2.5))
+                _take(_free((current+1)%sites.size()))
+            return here
+        _held=0.0
         _leg=DESCEND
         _approach=1.0
         return gate(current)
