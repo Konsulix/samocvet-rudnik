@@ -213,7 +213,7 @@ static func _find_plate(s: Dictionary) -> Control:
 	var plate := PanelContainer.new()
 	plate.custom_minimum_size = Vector2(SQ, ROW_H)
 	plate.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	plate.add_theme_stylebox_override("panel", Kit.rim("title", 12.0))
+	plate.add_theme_stylebox_override("panel", Kit.box("title", 12.0))
 	var line := HBoxContainer.new()
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	line.add_theme_constant_override("separation", 4)
@@ -283,7 +283,7 @@ static func _records() -> Control:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		c.add_child(l)
 		var plate := PanelContainer.new()
-		plate.add_theme_stylebox_override("panel", Kit.rim("capsule", 2.0))
+		plate.add_theme_stylebox_override("panel", Kit.box("capsule", 2.0))
 		var n := Kit.label(String(r[2]), 15, UI.display, Kit.CREAM)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		plate.add_child(n)
@@ -361,7 +361,7 @@ static func _rename() -> void:
 	f.add_theme_color_override("font_color", Kit.CREAM)
 	f.add_theme_color_override("font_placeholder_color", Kit.DIM)
 	f.add_theme_color_override("caret_color", Kit.AMBER)
-	for st in ["normal", "focus", "read_only"]: f.add_theme_stylebox_override(st, Kit.rim("title", 8.0))
+	for st in ["normal", "focus", "read_only"]: f.add_theme_stylebox_override(st, Kit.box("title", 8.0))
 	v.add_child(f)
 	var save := func():
 		Profile._prof()["name"] = f.text.strip_edges().substr(0, Profile.NAME_MAX)

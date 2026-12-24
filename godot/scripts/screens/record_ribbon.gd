@@ -74,6 +74,9 @@ static func make(card_: Control, info_: Control, last_of := false) -> RecordRibb
 		if r.head != "" and Atlas._tapped(e):
 			r.accept_event()
 			r.tell())
+	# (for screenshots: `ribbon_tip=last|rec` - its sheet opens by itself and stays, 3 s after the card)
+	if ("ribbon_tip=" + ("last" if last_of else "rec")) in OS.get_cmdline_user_args():
+		r.ready.connect(func(): r.get_tree().create_timer(3.0).timeout.connect(r.tell))
 	r.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	info_.item_rect_changed.connect(r.queue_redraw)
@@ -96,7 +99,7 @@ func tell() -> void:
 		return
 	Sfx.play("click")
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Kit.box("btn_dark", 10.0))
+	p.add_theme_stylebox_override("panel", Kit.note(metal, 10.0))
 	p.top_level = true                 # (over the card, not clipped by the panel, not laid out by it)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var vb := VBoxContainer.new()

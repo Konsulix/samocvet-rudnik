@@ -486,6 +486,7 @@ if __name__ == "__main__":
         divider()
         controls()
         underline()
+        fitting("note", 341, 97, 3.0, 9, 3.0, "hollow", flat=True)     # a note over the card, in its metal (RecordRibbon.tell)
         button("gold", [225, 190, 129], [165, 126, 70], 43)
         button("green", [35, 112, 78], [11, 48, 36], 47)
         button("dark", [63, 64, 66], [25, 24, 24], 54)
