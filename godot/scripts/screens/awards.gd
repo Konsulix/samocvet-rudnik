@@ -4,7 +4,7 @@ extends Control
 ## draft table of the doc; progress is real where the save already knows it (skulls and species in the atlas, bosses),
 ## made up (`got`) elsewhere. Pieces: art/ui_redesign/awards (gen_parts.sh → cut_parts.py → assets/awards/).
 ## A strip: the guide's parchment, the ink emblem, a rule, the name and under it the reward, and on the right a row
-## of slate niches - the things collected (muted, like the stones in a mine's niches) or '?'. More than three: the edge
+## of stone niches - the things collected (muted, like the stones in a mine's niches) or '?'. More than three: the edge
 ## of the fourth peeks out and the row slides sideways. Tap a strip: its sheet with every item and the teaser.
 
 signal go(screen: String)
@@ -1144,7 +1144,7 @@ func _parchment(hidden: bool) -> Control:
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return p
 
-## a slate niche with the thing in it (muted) or '?'
+## a stone niche (find_frame.py) with the thing in it (muted) or '?'
 func _niche(it: Array, sz: float) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(sz, sz)

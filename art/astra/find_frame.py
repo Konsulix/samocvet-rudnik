@@ -504,6 +504,7 @@ if __name__ == "__main__":
     fitting("capsule", 456, 122, 3.2, 60, 3.0, "hollow", flat=True)
     fitting("title", 341, 97, 3.0, 9, 3.0, "hollow", flat=True)
     fitting("ring", 279, 280, 3.4, 99, 4.6, "stone")
+    fitting("../../awards/niche", 274, 275, 3.4, 12, 3.2, "stone")     # what an award collects (Awards._niche)
     fitting("ring_hollow", 279, 280, 3.4, 99, 4.6, "ring")
     NOW = "calm_dim"
     tabs("tab")
