@@ -127,7 +127,6 @@ func _ready() -> void:
 			continue
 		var e: String = String(SIGNS[a]) + ("_full" if wins(a) > 2 else "_line")
 		_tx[e] = load(DIR + e + ".png")
-	for n: String in ["ruby_1", "socket"]: _tx[n] = load("res://assets/atlas/board/%s.png" % n)
 	var sg := Gradient.new()
 	sg.set_color(0, Color.WHITE)
 	sg.set_color(1, Color(1, 1, 1, 0))
@@ -261,8 +260,7 @@ func _interface() -> void:
 const SWITCH := Vector2(112, 42)
 static var _switched := false
 static func view_switch(host: Control, nav: float, sky: bool) -> Control:
-	var p := Panel.new()
-	p.add_theme_stylebox_override("panel", Kit.box("btn_dark", 0.0))
+	var p := Kit.button("", "btn_dark", UI.TEXT, 0.0)
 	p.size = SWITCH
 	var high := host.size.y - nav - 54.0 - 8.0 - SWITCH.y
 	var low := host.size.y - nav - 8.0 - SWITCH.y
@@ -279,26 +277,17 @@ static func view_switch(host: Control, nav: float, sky: bool) -> Control:
 		p.draw_set_transform(Vector2(SWITCH.x / 2.0 + 3.0, 9.0), PI / 2)
 		Kit.bar(p, Rect2(0, 0, SWITCH.y - 18.0, 6))
 		p.draw_set_transform(Vector2.ZERO))
-	for k in 2:
-		var on := sky == (k == 0)
-		var b := Button.new()
-		b.focus_mode = Control.FOCUS_NONE
-		for st in ["normal", "hover", "pressed", "focus", "hover_pressed"]: b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
-		b.size = Vector2(SWITCH.x / 2.0, SWITCH.y)
-		b.position.x = k * SWITCH.x / 2.0
-		# (drawn, not a child: a child is put on whole points, and both signs stood a hair low and aside; the middle here is
-		# the middle of the rim one sees, its lower edge in shadow)
-		var sign := Kit.tex("icons/star" if k == 0 else "icons/stack")
-		var at := b.size / 2.0 + Vector2(0.4 if k == 0 else -0.6, -0.2)
-		b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		b.draw.connect(func(): b.draw_texture_rect(sign, Rect2(at - Vector2(13, 13), Vector2(26, 26)), false, Color(1.0, 0.86, 0.58) if on else Color(1, 1, 1, 0.42)))
-		b.pressed.connect(func():
-			if on: return
-			Sfx.buzz(8)
-			Sfx.play("tab")
-			_switched = true
-			host.emit_signal("view"))
-		p.add_child(b)
+	# the whole plate is one button (24.12, the user): wherever it is tapped, it goes to the other look
+	p.pressed.connect(func():
+		_switched = true
+		host.emit_signal("view"))
+	# (drawn, not children: a child is put on whole points, and both signs stood a hair low and aside; the middle here is
+	# the middle of the rim one sees, its lower edge in shadow)
+	var signs: Array = [Kit.tex("icons/star"), Kit.tex("icons/stack")]
+	p.draw.connect(func():
+		for k in 2:
+			var at := Vector2(SWITCH.x * (0.25 + 0.5 * k) + (0.4 if k == 0 else -0.6), SWITCH.y / 2.0 - 0.2)
+			p.draw_texture_rect(signs[k], Rect2(at - Vector2(13, 13), Vector2(26, 26)), false, Color(1.0, 0.86, 0.58) if sky == (k == 0) else Color(1, 1, 1, 0.42)))
 	return p
 
 ## a mine's name under its constellation, on the depth marks' own plate, the keeper's rubies under the name
@@ -327,7 +316,7 @@ func _plate(a: int) -> Control:
 	gap.custom_minimum_size.x = 5
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(gap)
-	h.add_child(_rubies(a, 15.0))
+	h.add_child(_rubies(a, 17.0))
 	v.add_child(h)
 	p.add_child(v)
 	p.reset_size()
@@ -340,7 +329,9 @@ func _rubies(a: int, d: float) -> Control:
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for k in 3:
 		var t := TextureRect.new()
-		t.texture = _tx["ruby_1" if k < wins(a) else "socket"]
+		t.texture = Kit.tex("gem_ruby" if k < wins(a) else "gem_socket")
+		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		t.size_flags_vertical = Control.SIZE_SHRINK_CENTER   # (round: the row, taller than they are, had drawn them out)
 		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		t.custom_minimum_size = Vector2(d, d)
 		t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -711,7 +702,7 @@ func open(a: int) -> void:
 	var boss := _fact(em, "", "keeper beaten" if w > 0 else "keeper not met" if not AtlasBoard.fight_open(a) else "keeper waits", Kit.CREAM)
 	var words: VBoxContainer = boss.get_child(1)
 	words.get_child(0).queue_free()
-	var rb := _rubies(a, 21.0)
+	var rb := _rubies(a, 22.0)
 	(rb as HBoxContainer).alignment = BoxContainer.ALIGNMENT_BEGIN
 	words.add_child(rb)
 	words.move_child(rb, 0)

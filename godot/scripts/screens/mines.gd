@@ -36,7 +36,8 @@ func _ready() -> void:
 	top.custom_minimum_size = Vector2(0, 2)
 	list.add_child(top)
 	for a in Data.AREAS.size():
-		list.add_child(_banner(a))
+		# (24.12, the user) a mine not reached is no more than the last, "???": what lies ahead is not told here either
+		list.add_child(_banner(a if Atlas.is_open(a) else -1))
 	list.add_child(_banner(-1))
 	var tail := Control.new()
 	tail.custom_minimum_size = Vector2(0, 62)   # (the last banner clear of the switch of views)

@@ -345,6 +345,28 @@ def glyphs():
         Image.fromarray(np.clip(rgba + .5, 0, 255).astype("uint8")).save(DEST / "icons" / (name + ".png"), optimize=True)
 
 
+def gem_sockets():
+    # The keeper's rubies in a row on a small plate (24.12, the owner: the medals' own sockets, shrunk, went thin and dull):
+    # a round setting in the frames' metal, empty - a shallow well in the plate's stone - and with the ruby in it.
+    global P
+    P, size, rim = 6, 20, 2.8
+    n = size * P
+    x, y = plane(size, size)
+    d, nx, ny = contour(x, y, size, size, size / 2)
+    # (its bright ridge wider and lighter than a window's: at 17 points across the frame's own profile closes up to brown)
+    gold, deep = np.clip(frame_gold(x, y, size, np.clip(d * 5 / rim, 0, 5) * .62 + .75, nx, ny) * 1.22, 0, 255), d - rim
+    stone = np.array(Image.open(DEST / "stone_big.png").convert("RGB"), float)[400:400 + n, 300:300 + n]
+    well = stone * (.60 + .55 * np.clip(y / size, 0, 1) ** 1.5)[..., None]          # lit from above: its upper wall in shadow
+    gem = Image.open(DEST.parents[1] / "atlas" / "board" / "ruby_1.png").convert("RGB")   # its stone alone, off its old rim
+    r = 42.0
+    k = r / (size / 2 - rim) / P
+    gem = np.array(gem.transform((n, n), Image.AFFINE, (k, 0, 63.7 - k * n / 2, 0, k, 63.7 - k * n / 2), Image.BICUBIC), float)
+    for name, face in (("gem_socket", well), ("gem_ruby", np.clip(gem * 1.08, 0, 255))):
+        face = face * (1 - .5 * np.clip(1 - np.maximum(deep, 0) / 1.0, 0, 1) ** 2)[..., None]
+        write(name, mix(gold, face, edge(deep, -.2)), edge(d, .1))
+    P = 3
+
+
 def health():
     # The boss's health: a glass tube in the interface's metal (hollow, "bar"), the ruby in it ("bar_fill"). 18 pt high.
     global P
@@ -526,6 +548,7 @@ if __name__ == "__main__":
     NOW = "calm_dim"
     tabs("tab")
     glyphs()
+    gem_sockets()
     ground()
     NOW = "calm"
     health()
