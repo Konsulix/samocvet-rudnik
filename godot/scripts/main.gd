@@ -1464,12 +1464,13 @@ func _ready() -> void:
 		add_child(studio.vp)
 		studio.vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		var stone: Dictionary = Boot.STONE.duplicate()
-		stone.seed = Boot.seed_v
-		var piv: Node3D = await studio.show_async(stone)
+		stone.id = Boot.seed_v
+		stone.astra_seed = Boot.seed_v
+		var piv: Node3D = await studio.show_async(Spec.of_stone(stone))
 		await get_tree().create_timer(1.0).timeout
 		var sheet := Image.create(Boot.CELL * 8, Boot.CELL * ceili(Boot.FRAMES / 8.0), false, Image.FORMAT_RGBA8)
 		for i in Boot.FRAMES:
-			piv.rotation = Vector3(0.12, float(i) / Boot.FRAMES * TAU, 0)
+			piv.rotation = Vector3(0.12, Boot.yaw_at(i), 0)
 			for k in 2:
 				studio.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 				await RenderingServer.frame_post_draw
