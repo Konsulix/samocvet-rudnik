@@ -8,8 +8,18 @@ extends RefCounted
 
 ## the specials a win streak puts on the board at the start (`-- streak=N`: as after N wins in a row, Data.streak_free):
 ## the living player mostly plays with them, so the levels are tuned with them (playtest 31.10)
+## (23.12, tests/arc_levels) gifts >= 0: the streak's gifts by this number instead of the key; over > 0: the level is played
+## this many times its moves (a win then is `used` <= `given`; its finale has the moves really left)
+static var gifts := -1
+static var over := 0.0
+
 static func streak_pre() -> Array:
 	var out := []
+	if gifts >= 0:
+		for id in Data.streak_free(gifts):
+			for p in Data.PRE:
+				if p.id == id: out.append_array(p.sp)
+		return out
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("streak="):
 			for id in Data.streak_free(int(a.substr(7))):
@@ -25,6 +35,8 @@ static func play(n: int, dl: int, seed_v: int, level: Dictionary = {}, area := 0
 	m.rng.seed = seed_v
 	m.setup(n, streak_pre(), dl, Save.d.eq, area, true, level)
 	var goal0 := _goals_left(m)
+	var given := m.moves
+	if over > 0.0: m.moves = ceili(given * over)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_v * 7 + 1
 	var broken := [0, 0, 0, 0, 0, 0]
@@ -141,6 +153,7 @@ static func play(n: int, dl: int, seed_v: int, level: Dictionary = {}, area := 0
 	# the win's finale as Level._finale plays it (the specials left go off, then the moves left turn into dynamite): it
 	# mines ore too, and a level won with moves to spare brings more of it (`mined_play` - before it; `no_finale` skips)
 	var mined_play: Dictionary = m.mined.duplicate()
+	if over > 0.0: m.moves = maxi(0, given - used)
 	var left_moves := maxi(0, m.moves)
 	if won and not m.boss_on() and not OS.get_cmdline_user_args().has("no_finale"):
 		m.colors = maxi(m.colors, 6)
@@ -160,7 +173,7 @@ static func play(n: int, dl: int, seed_v: int, level: Dictionary = {}, area := 0
 			for i in picks.size():
 				ev.append({t = i * 120.0, r = picks[i].x, c = picks[i].y, kind = "fx"})
 			_resolve(m, ev, [], broken)
-	return {won = won, used = used, broken = broken, colors = m.colors, mined = m.mined.duplicate(), mined_play = mined_play, left_moves = left_moves, moves = used + left_moves,
+	return {given = given, won = won, used = used, broken = broken, colors = m.colors, mined = m.mined.duplicate(), mined_play = mined_play, left_moves = left_moves, moves = used + left_moves,
 		caught = int(m.maiden.get("caught", 0)), coins_won = m.coins_won,
 		sold = (int((m.find.get("stone", {}) as Dictionary).get("value", 0)) if not m.find.is_empty() and bool(m.find.get("done", false)) else 0) + m.bonus.reduce(func(acc: int, st: Dictionary) -> int: return acc + int(st.get("value", 0)), 0),
 		goal0 = goal0, left = _goals_left(m),
@@ -278,13 +291,27 @@ static func _worth(m: BoardModel) -> float:
 	return v
 
 ## the board as it is between moves, to try a move on: every field, the stones copied, its own dice
+static var _mp: Array[StringName] = []    # (the fields' names, asked once: asking every stone every time was most of the bot's time)
+static var _gp: Array[StringName] = []
+static func _fields(o: Object) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for p in o.get_property_list():
+		if int(p.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE: out.append(StringName(p.name))
+	return out
+
 static func _clone(m: BoardModel, seed_v: int) -> BoardModel:
 	var t := BoardModel.new()
-	for p in m.get_property_list():
-		if not (int(p.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE): continue
-		var v = m.get(p.name)
+	if _mp.is_empty(): _mp = _fields(m)
+	var gems := m.G
+	for p in _mp:
+		if p == &"G":      # (its stones are copied one by one below)
+			var rows := []
+			for row: Array in gems: rows.append(row.duplicate())
+			t.G = rows
+			continue
+		var v = m.get(p)
 		if v is Array or v is Dictionary: v = v.duplicate(true)
-		t.set(p.name, v)
+		t.set(p, v)
 	t.rng = RandomNumberGenerator.new()
 	t.rng.seed = seed_v
 	for r in t.R:
@@ -293,8 +320,8 @@ static func _clone(m: BoardModel, seed_v: int) -> BoardModel:
 			var g: BoardModel.Gem = m.G[r][c]
 			if g == null: continue
 			var k := BoardModel.Gem.new(g.id, g.t)
-			for p in g.get_property_list():
-				if int(p.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE: k.set(p.name, g.get(p.name))
+			if _gp.is_empty(): _gp = _fields(g)
+			for p in _gp: k.set(p, g.get(p))
 			row[c] = k
 	return t
 
