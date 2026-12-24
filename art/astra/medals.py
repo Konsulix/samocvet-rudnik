@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 import find_frame as kit
 from find_frame import bell, edge, mix, noise
@@ -72,6 +72,42 @@ def lock(x, y, stone):
     stone = stone * (1 - shade)[..., None]
     stone = mix(stone, kit.metal(.11 - .035*key), edge(d, -.55) * edge(cut, -.24))
     return mix(stone, kit.metal(light), edge(d) * edge(cut))
+
+
+def question(x, y, stone):
+    """A mine reached whose boss is still unknown (24.12, the owner: the bare slate looked like something missing): the
+    interface's own "?" cast in the lock's metal, as tall as the lock."""
+    font = ImageFont.truetype(str(ROOT / "godot/assets/fonts/NunitoSans.ttf"), 1000)
+    axes = [a["default"] for a in font.get_variation_axes()]
+    for i, a in enumerate(font.get_variation_axes()):
+        if a["name"] in (b"Weight", "Weight"): axes[i] = 900
+    font.set_variation_by_axes(axes)
+    box = font.getbbox("?")
+    pic = Image.new("L", (box[2] - box[0] + 40, box[3] - box[1] + 40))
+    ImageDraw.Draw(pic).text((20 - box[0], 20 - box[1]), "?", 255, font)
+    ink = np.asarray(pic) > 127
+    k = 36 / (box[3] - box[1])                     # points per glyph pixel
+    rim = ink & ~(np.roll(ink, 1, 0) & np.roll(ink, -1, 0) & np.roll(ink, 1, 1) & np.roll(ink, -1, 1))
+    ry, rx = np.nonzero(rim)
+    rx, ry = (rx + .5 - ink.shape[1] / 2) * k, (ry + .5 - ink.shape[0] / 2) * k
+    d = np.full(x.shape, 1e9)
+    for part in np.array_split(np.arange(len(rx)), max(1, len(rx) // 200)):
+        d = np.minimum(d, np.min((x[..., None] - rx[part])**2 + (y[..., None] - ry[part])**2, -1))
+    d = np.sqrt(d)
+    i = np.clip((x / k + ink.shape[1] / 2).astype(int), 0, ink.shape[1] - 1)
+    j = np.clip((y / k + ink.shape[0] / 2).astype(int), 0, ink.shape[0] - 1)
+    inside = ink[j, i] & (abs(x) < ink.shape[1] * k / 2) & (abs(y) < ink.shape[0] * k / 2)
+    d = np.where(inside, d, -d)
+    rng = np.random.default_rng(17)
+    grain = (.013 * rng.normal(size=x.shape) + .014 * noise(rng, x, y, 1.1) + .012 * noise(rng, x*.15, y, .46))
+    gy, gx = np.gradient(d * kit.P)
+    key = .58*gx + .815*gy                         # towards the light where the edge falls to the upper left
+    ref = x + .47*y
+    light = .46 - .0045*y - .0025*x + .17*bell(ref, -6, 8) + .085*bell(ref, 16, 5) + grain
+    light += (.065 + .35*key)*bell(d, .8, .83) + .13*bell(d, .38, .32)
+    shade = .64 * np.clip(1 + (d - .9*gy - .4*gx) / 2, 0, 1)
+    stone = stone * (1 - shade)[..., None]
+    return mix(stone, kit.metal(light), edge(d))
 
 
 # Read the reliefs from the artwork before the refit, never from a previous bake.
@@ -199,6 +235,8 @@ def emblem(name):
         face = stone
         if name == "lock":
             face = lock(x, y, stone)
+        elif name == "empty":
+            face = question(x, y, stone)
         elif name in BOSSES:
             face = relief(name, folder != ATLAS, x, y, stone)
         face = face * (1 - kit.shade(np.maximum(deep, 0)))[..., None]
