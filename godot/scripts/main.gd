@@ -159,6 +159,13 @@ func _ready() -> void:
 		Save.d.built[Save.area()] = Array(args.built.split(","))
 		Save.d.depth[Save.area()] = int(args.get("open", "1"))
 	if args.has("beaten"): Save.d.boss_won[Save.area()] = true   # the mine's boss beaten (its flags fly)
+	if args.has("tiers"):   # tiers=3,2,1: how often each mine's boss is beaten (the Mines tab's sky)
+		var ts: PackedStringArray = String(args.tiers).split(",")
+		while (Save.d.boss_tier as Array).size() < ts.size(): Save.d.boss_tier.append(0)
+		for i in ts.size():
+			Save.d.boss_tier[i] = int(ts[i])
+			Save.d.boss_won[i] = int(ts[i]) > 0
+	if args.has("sky_at"): MinesSky.test_look = Array(String(args.sky_at).split(","))   # sky_at=lon,lat: where the sky is turned to
 	if args.has("frame"):   # frame=<id>: that portrait frame worn (its boss counted as beaten)
 		for e: Dictionary in Profile.FRAMES:
 			if String(e.id) == String(args.frame) and e.has("area"): Save.d.boss_won[int(e.area)] = true
@@ -1602,10 +1609,23 @@ func _go_mine(a: int) -> void:
 func go(id: String) -> void:
 	match id:
 		"map":
+			# (24.12: the night sky, a constellation for each mine reached, or the list of banners, as the player chose;
+			# `mines_old`: the list anyway)
+			if not args.has("mines_old") and not bool(Save.d.get("mines_list", false)):
+				var sky := MinesSky.new()
+				_swap(sky)
+				sky.go.connect(go)
+				sky.pick.connect(_go_mine)
+				sky.view.connect(_mines_view)
+				sky.replay.connect(func(a: int) -> void:
+					_replay_from = "map"
+					_replay_boss(a))
+				return
 			var mn := Mines.new()
 			_swap(mn)
 			mn.go.connect(go)
 			mn.pick.connect(_go_mine)
+			mn.view.connect(_mines_view)
 		"home": show_home()
 		"atlas":
 			var at := Atlas.new()
@@ -1685,6 +1705,7 @@ func _hoard_demo() -> void:
 ## switched for it and switched back after (Save.d.area_back brings it back if the game closes mid-fight)
 var _replay := -1
 var _replay_tier := 1
+var _replay_from := "atlas"   # the screen the fight was asked for on: back to it after
 func _replay_boss(a: int) -> void:
 	Save.tick_lives()
 	if Save.d.lives <= 0:
@@ -1699,6 +1720,12 @@ func _replay_boss(a: int) -> void:
 	if _replay_tier > 1:
 		# (27.11: and he tells less of what is coming — II: no cells outlined, III: not even when)
 		Ov.toast("%s %s: more health, fewer moves, %s" % [Awards.TIER_N[_replay_tier], Data.AREAS[a].boss.n, "no warnings where he strikes" if _replay_tier == 2 else "no warnings where or when"])
+
+## the Mines tab's other look (the sky / the list), kept
+func _mines_view() -> void:
+	Save.d.mines_list = not bool(Save.d.get("mines_list", false))
+	Save.persist()
+	go("map")
 
 ## the prologue plays once, for a new game in the first mine (`prologue` shows it anyway; test runs go without it)
 func _prologue_due() -> bool:
@@ -1971,7 +1998,9 @@ func _replay_done(res: Dictionary) -> void:
 		v.add_child(Ov.btn("Continue", "green", func(): Ov.close()))
 		await Ov.closed
 	Atlas.start_area = -1
-	go("atlas")
+	var back := _replay_from
+	_replay_from = "atlas"
+	go(back)
 
 ## the end-of-level card: coins, iron and ore as the kit's badges, the win streak with the specials it gives
 func _win_card(res: Dictionary) -> void:

@@ -302,6 +302,41 @@ static func is_record(s: Dictionary) -> bool:
 ## stone of her builders: the record's `astra_fx`. Only the tester's panel gives them (Admin.pick_astra), the game does not yet
 const ASTRA_FX := {lightning = "Living lightning", lava = "Lava"}
 
+## the info panel of the find card (and of a mine's: MinesSky): the screens' stone, round at the top, `v` in it
+static func lining(v: Control) -> PanelContainer:
+	# The lining overlaps the stone by the radius of its two upper corners.
+	var info := PanelContainer.new()
+	var ist := StyleBoxFlat.new()
+	ist.bg_color = Color.WHITE
+	ist.corner_radius_top_left = int(INFO_R)
+	ist.corner_radius_top_right = int(INFO_R)
+	ist.corner_detail = 24
+	ist.corner_radius_bottom_left = int(CARD_R - CARD_PAD)
+	ist.corner_radius_bottom_right = int(CARD_R - CARD_PAD)
+	ist.content_margin_left = 16
+	ist.content_margin_right = 16
+	ist.content_margin_top = 16
+	ist.content_margin_bottom = 14
+	info.add_theme_stylebox_override("panel", ist)
+	info.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+	var slate := Control.new()
+	slate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slate.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	slate.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var rock := Kit.tex("stone_big")
+	slate.draw.connect(func():
+		const S := 3.0               # tile px per point, as the window draws it (Kit.FRAMES.window)
+		slate.draw_set_transform(-slate.position, 0.0, Vector2.ONE / S)
+		slate.draw_texture_rect(rock, Rect2(Vector2.ZERO, info.size * S), true)
+		slate.draw_set_transform(-slate.position, 0.0, Vector2.ONE)
+		# the stone's shade fading down into the panel
+		for i in 10:
+			slate.draw_rect(Rect2(0, i, info.size.x, 1), Color(0, 0, 0, 0.3 * (1.0 - i / 10.0))))
+	info.add_child(slate)
+	info.resized.connect(slate.queue_redraw)
+	info.add_child(v)
+	return info
+
 ## mark: the record's ribbon may show (the atlas passes false for a record that was sold)
 static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close := Callable(), mark := true) -> SpecView:
 	# the card's own box becomes the info panel's content: the stone goes above it, edge to edge
@@ -400,37 +435,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 			fav.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 			fav.position = Vector2(-96, 9)
 			view.add_child(fav)
-	# The lining overlaps the stone by the radius of its two upper corners.
-	var info := PanelContainer.new()
-	var ist := StyleBoxFlat.new()
-	ist.bg_color = Color.WHITE
-	ist.corner_radius_top_left = int(INFO_R)
-	ist.corner_radius_top_right = int(INFO_R)
-	ist.corner_detail = 24
-	ist.corner_radius_bottom_left = int(CARD_R - CARD_PAD)
-	ist.corner_radius_bottom_right = int(CARD_R - CARD_PAD)
-	ist.content_margin_left = 16
-	ist.content_margin_right = 16
-	ist.content_margin_top = 16
-	ist.content_margin_bottom = 14
-	info.add_theme_stylebox_override("panel", ist)
-	info.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
-	var slate := Control.new()
-	slate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	slate.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	slate.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var rock := Kit.tex("stone_big")
-	slate.draw.connect(func():
-		const S := 3.0               # tile px per point, as the window draws it (Kit.FRAMES.window)
-		slate.draw_set_transform(-slate.position, 0.0, Vector2.ONE / S)
-		slate.draw_texture_rect(rock, Rect2(Vector2.ZERO, info.size * S), true)
-		slate.draw_set_transform(-slate.position, 0.0, Vector2.ONE)
-		# the stone's shade fading down into the panel
-		for i in 10:
-			slate.draw_rect(Rect2(0, i, info.size.x, 1), Color(0, 0, 0, 0.3 * (1.0 - i / 10.0))))
-	info.add_child(slate)
-	info.resized.connect(slate.queue_redraw)
-	info.add_child(v)
+	var info := lining(v)
 	if info_h > 0.0:
 		info.custom_minimum_size.y = info_h
 		# the buttons (added by the caller, last) sit at the panel's foot on every card
