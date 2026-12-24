@@ -26,7 +26,8 @@ const PIN := {}
 ## slate_tile.py): frame -> [frame picture, tile, how far in the tile starts (picture px)]. Their own slate middle,
 ## repeated to fit, showed its joins as stripes (playtest 31.10).
 ## (24.12, the user) the screens' own stone under all of them; a card (a row or a cell in a window) a shade deeper, as sunk in it
-const FILLS := {window = ["window_gold", "stone_big", 13.0, 59.0], card = ["card", "stone_big", 8.0, 26.0], title = ["title", "stone_big", 7.0, 20.0]}
+const FILLS := {window = ["window_gold", "stone_big", 13.0, 59.0], card = ["card", "stone_big", 8.0, 26.0], title = ["title", "stone_big", 7.0, 20.0],
+	capsule = ["capsule", "stone_big", 4.0, 60.0]}
 ## frames whose middle is seamless (art/ui_kit/seam_mid.py) and repeats along these axes instead of stretching
 const TILE := {}
 const CREAM := Color("#f3e6c8")       # text on slate
@@ -41,6 +42,13 @@ static func tex_at(path: String) -> Texture2D:
 	if not _tex.has(path):
 		_tex[path] = load(path)
 	return _tex[path]
+
+## the frame alone, for a plate lying on a window: the window's own stone runs through it (24.12: a piece of stone of its
+## own came out darker than the stone around)
+static func rim(name: String, pad := -1.0) -> KitBox:
+	var b := box(name, pad)
+	b.fill = null
+	return b
 
 static func tex(name: String) -> Texture2D:
 	if not _tex.has(name):
