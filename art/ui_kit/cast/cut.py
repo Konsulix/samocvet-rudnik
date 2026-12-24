@@ -23,11 +23,24 @@ spill = np.clip(np.minimum(fg[..., 0], fg[..., 2]) - fg[..., 1], 0, 1) * (a < .9
 fg[..., 0] -= spill * .7
 fg[..., 2] -= spill
 h, w = a.shape
+
+
+def cuts(fill, n):
+    """Where the sheet parts: the emptiest line near each even share (GPT's rows wander)"""
+    size, out = len(fill), [0]
+    for k in range(1, n):
+        near = np.arange(size * k // n - size // n // 5, size * k // n + size // n // 5)
+        low = near[fill[near] <= fill[near].min() + 1e-6]
+        out.append(int(low[np.argmin(abs(low - size * k / n))]))
+    return out + [size]
+
+
+Y, X = cuts((a > .3).sum(1), rows), cuts((a > .3).sum(0), cols)
 for i, name in enumerate(names):
-    y0, y1, x0, x1 = i // cols * h // rows, (i // cols + 1) * h // rows, i % cols * w // cols, (i % cols + 1) * w // cols
+    y0, y1, x0, x1 = Y[i // cols], Y[i // cols + 1], X[i % cols], X[i % cols + 1]
     c, m = fg[y0:y1, x0:x1], a[y0:y1, x0:x1]
     ys, xs = np.nonzero(m > .3)
-    s = slice(ys.min() - 3, ys.max() + 4), slice(xs.min() - 3, xs.max() + 4)
+    s = slice(max(ys.min() - 3, 0), ys.max() + 4), slice(max(xs.min() - 3, 0), xs.max() + 4)
     c, m = c[s], m[s]
     # brass: a warm hue of middling saturation (the ores keep their own colours, but for the coin)
     if sys.argv[1] != "ores" or name == "coin":
@@ -36,12 +49,17 @@ for i, name in enumerate(names):
         hue = (c[..., 1] - lo) / np.maximum(hi - lo, .01)          # 0 red .. 1 yellow, where red leads
         brass = np.clip((sat - .2) / .1, 0, 1) * np.clip((.78 - sat) / .1, 0, 1) * np.clip((hue - .42) / .1, 0, 1) * (c[..., 0] >= c[..., 1] - .01) * (c[..., 2] < c[..., 1])
         lum = c @ [.3, .59, .11]
-        yy, xx = np.indices(lum.shape) / max(lum.shape)
-        light = .60 + 1.42 * (lum - .57) + .13 * (.5 - yy) + .06 * (.5 - xx) + .10 * np.exp(-((xx + .47 * yy - .42) / .13)**2)
-        c = c + (kit.ramp(np.clip(light, 0, 1.12), "calm") / 255 - c) * (brass * .92)[..., None]
-    if name == "check":            # its green stone is read at 15 points: as light as a green button's face
-        green = np.clip((c[..., 1] - c[..., 0]) / .08, 0, 1)[..., None]
-        c = c + (np.clip(c * [1.5, 1.75, 1.6] + [.02, .07, .03], 0, 1) - c) * green
+        brass = brass * np.clip((lum - .06) / .06, 0, 1)            # the dark of a mine's mouth is not metal
+        # GPT's own light, only stretched to the reach of the padlock's metal and put into the frames' colour
+        part = brass * (m > .9)
+        lo, mid, hi = (np.interp(q, np.cumsum(np.histogram(lum, 256, (0, 1), weights=part)[0]) / max(part.sum(), 1), np.arange(256) / 255) for q in (.03, .5, .985))
+        light = np.interp(lum, [0, lo, mid, hi, 1], [0, .22, .67, 1.12, 1.2])
+        c = c + (kit.ramp(light, "calm") / 255 - c) * (brass * .85)[..., None]
+    if name == "lock":             # the keyhole is a dark hole, not a window
+        n, k = m.shape
+        hole = np.zeros_like(m); hole[int(n * .5):int(n * .9), int(k * .3):int(k * .7)] = 1
+        c = c * np.where(hole > 0, m, 1)[..., None] + np.where(hole > 0, 1 - m, 0)[..., None] * [.05, .045, .04]
+        m = np.maximum(m, hole)
     if name == "coal":             # black on a dark capsule
         c = np.clip(c, 0, 1) ** .78
     pic = Image.fromarray((np.dstack([np.clip(c, 0, 1), m]) * 255 + .5).astype("uint8"))
