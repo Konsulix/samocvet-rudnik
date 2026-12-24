@@ -1,0 +1,120 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Mines: небо и планета</title>
+<style>
+@font-face{font-family:N;src:url(%FONT%);font-weight:200 1000}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;background:#0b0c0f;color:#f3e7cd;font:700 14px N,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+#test{height:44px;display:flex;gap:6px;align-items:center;justify-content:center;background:#17191e;padding:0 8px}
+#test button{font:700 13px N,system-ui;color:#c9c2b2;background:#262a31;border:0;border-radius:7px;height:32px;padding:0 11px}#test button.on{background:#e6c47e;color:#1b1710}
+#test span{color:#8d8a83;margin:0 2px 0 6px}
+#g{position:relative;height:calc(100% - 44px);max-width:460px;margin:auto;overflow:hidden;background:#05070c;touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#bar,#nav{position:absolute;left:0;width:100%;pointer-events:none}#bar{top:0}#nav{bottom:0}
+#go{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;transition:opacity .2s}
+.btn{font:900 19px N,system-ui;color:#f6ecd6;border:0;height:54px;padding:0 24px;clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px);background:linear-gradient(#2b8a5c,#15583a);text-shadow:0 1px 2px #000a;white-space:nowrap}
+.btn.r{background:linear-gradient(#a32c33,#5f1117)}
+#card{position:absolute;left:12px;right:12px;border-radius:20px;border:3px solid #b08c56;background:#131416;overflow:hidden;transform:translateY(130%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.9,.25,1),visibility .32s;box-shadow:0 -6px 40px #000c}
+#card.on{transform:none;visibility:visible}
+#card .p{height:168px;background-size:cover;position:relative}#card .p:after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 40%,#131416)}
+#card h2{font:900 27px N,system-ui;color:#e6c47e;margin:-34px 16px 0;position:relative;text-shadow:0 2px 6px #000}#card .s{margin:1px 16px 0;color:#aaa08e;font-weight:600}
+.st{display:flex;align-items:center;gap:14px;margin:12px 16px}.st>div{flex:1}.dots{display:flex;gap:5px;margin-top:7px}.dots i{width:13px;height:13px;transform:rotate(45deg) scale(.78);background:#2c2f35;border:1px solid #55503f}.dots i.f{background:#6fb6e8;border-color:#cfeaff}
+.med{position:relative;width:74px;height:74px;flex:none!important}.med img{position:absolute}.med .e{inset:0;width:74px;height:74px}
+.bs{display:flex;gap:10px;padding:2px 16px 16px}.bs .btn{flex:1;padding:0 8px}
+#in{position:absolute;inset:0;background-size:cover;background-position:top;opacity:0;pointer-events:none;transition:opacity .45s;display:flex;align-items:flex-end;justify-content:center;padding-bottom:40px}#in.on{opacity:1;pointer-events:auto}#in p{background:#000b;padding:9px 15px;border-radius:9px}
+</style>
+<div id="test"><button data-m="sky">Небо</button><button data-m="pl">Планета</button><span>Открыто</span><button data-n="1">1</button><button data-n="3">3</button><button data-n="5">5</button><button data-n="8">8</button></div>
+<div id="g"><canvas id="gl"></canvas><canvas id="c"></canvas><img id="bar" src="%BAR%"><div id="go"><button class="btn"></button></div><div id="card"></div><img id="nav" src="%NAV%"><div id="in"><p>Здесь открывается экран рудника. Коснись, чтобы вернуться</p></div></div>
+<script>
+const PIC=%PICS%,EM=%EMS%,RUBY="%RUBY%",SOCK="%SOCK%",MASK="%MASK%",STONE="%STONE%";
+const M=[
+{n:'Old Adit',s:'Berezovsky, Urals',ll:[84,42],sk:[0,2],have:6,all:8,r:2,d:300,c:'255,190,90',st:[[-.9,-.5],[-.5,-.78],[-.1,-.55],[.05,-.15],[-.22,.15],[-.1,.5],[.25,.68],[.6,.5],[.78,.18],[.98,.32],[.98,.04]],ln:[[0,1,2,3,4,5,6,7,8,9],[8,10]]},
+{n:'Copper Mountain',s:'Nizhny Tagil, Urals',ll:[50,54],sk:[27,24],have:8,all:8,r:3,d:450,c:'70,225,150',st:[[0,.85],[0,.5],[0,.05],[0,-.3],[.2,-.62],[.55,-.78],[.85,-.5],[.5,.72],[-.5,.68],[.5,-.38],[-.5,-.42],[-.17,1.1],[.17,1.1]],ln:[[0,1,2,3,4,5,6],[7,1,8],[9,3,10],[11,0,12]]},
+{n:'Whalebone Cove',s:'Andøya, Norway',ll:[4,47],sk:[30,-10],have:2,all:7,r:0,d:250,c:'90,190,255',st:[[0,.95],[-.35,.6],[.35,.6],[-.25,.15],[.25,.15],[-.95,-.35],[-.6,-.8],[-.1,-.95],[.4,-.75],[.95,-.4]],ln:[[0,1,3,4,2,0],[3,5],[3,6],[3,7],[4,8],[4,9]]},
+{n:'Fire Horizon',s:'Sulphur mines, Sicily',ll:[14,4],sk:[58,6],have:4,all:8,r:1,d:350,c:'255,120,50',st:[[-.75,-.9],[-.25,-.25],[.2,.3],[-.2,.6],[.5,-.05],[.9,.35],[.2,1]],ln:[[0,1,2],[3,4,5,6,3]]},
+{n:'Proval',s:'Svalbard',ll:[20,77],sk:[59,38],have:1,all:7,r:0,d:150,c:'150,215,255',st:[[0,-.95],[-.55,-.35],[-.85,.25],[-.5,.75],[0,.4],[.5,.75],[.85,.25],[.55,-.35],[.1,-.05],[-.15,-.45]],ln:[[0,1,2,3,4,5,6,7,0],[4,8,9,0]]},
+{n:'Spider Hollow',s:'Iwami, Japan',ll:[122,24],sk:[88,-8],have:5,all:8,r:1,d:400,c:'190,150,255',st:[[0,.3],[0,-.25],[-.45,.65],[-.85,.3],[.45,.65],[.85,.3],[-.5,.1],[-.95,-.25],[.5,.1],[.95,-.25],[-.4,-.5],[-.6,-.95],[.4,-.5],[.6,-.95]],ln:[[0,1],[0,2,3],[0,4,5],[0,6,7],[0,8,9],[1,10,11],[1,12,13]]},
+{n:'Deathless Barrow',s:'The steppe',ll:[78,8],sk:[90,25],have:3,all:8,r:0,d:200,c:'220,90,120',st:[[0,1],[-.5,.6],[-.7,0],[-.45,-.6],[0,-.85],[.45,-.6],[.7,0],[.5,.6],[-.25,-.4],[.05,.05],[.3,.45]],ln:[[0,1,2,3,4,5,6,7,0],[8,9,10]]},
+{n:'Whispering Seam',s:'The Don',ll:[44,20],sk:[118,8],have:0,all:8,r:0,d:50,c:'255,235,120',st:[[-.95,-.55],[-.45,-.2],[0,-.45],[.45,-.1],[.5,.4],[.2,.7],[-.15,.45],[.85,.5],[.05,-.9],[.25,-.92]],ln:[[0,1,2,3,4,5,6,1],[4,7,5],[2,8],[2,9]]}];
+const $=q=>document.querySelector(q),g=$('#g'),cv=$('#c'),x=cv.getContext('2d'),gl=$('#gl').getContext('webgl');
+let mode='pl',open=3,cur=2,W,H,D,top0,bot0,yaw=0,pit=0,vy=0,vp=0,zoom=1,aim=null,sel=-1,shown=M.map(_=>0),clear=M.map(_=>0),dive=0;
+const im=s=>{const i=new Image;i.src=s;return i},pic=PIC.map(im),em=EM.map(im),fig=%FIGS%.map(s=>s?im(s):null),ruby=im(RUBY),sock=im(SOCK);
+const R=Math.PI/180,fx=(a,b,t)=>a+(b-a)*t;
+function size(){W=g.clientWidth;H=g.clientHeight;D=Math.min(3,devicePixelRatio||1);cv.width=W*D;cv.height=H*D;const k=Math.min(D,2);$('#gl').width=W*k;$('#gl').height=H*k;top0=$('#bar').offsetHeight||80;bot0=$('#nav').offsetHeight||80;$('#go').style.bottom=bot0+16+'px';$('#card').style.bottom=bot0+10+'px'}
+function proj(lo,la){const l=lo*R,a=la*R,X=Math.cos(a)*Math.sin(l-yaw),Y=Math.sin(a),Z=Math.cos(a)*Math.cos(l-yaw),y=Y*Math.cos(pit)-Z*Math.sin(pit),z=Y*Math.sin(pit)+Z*Math.cos(pit),[cx,cy,r]=geo();
+ return mode=='pl'?[cx+X*r,cy-y*r,z,X,y]:[cx+r*X/Math.max(z,.05),cy-r*y/Math.max(z,.05),z,X,y]}
+function geo(){const cy=top0+(H-top0-bot0)*(mode=='pl'?.45:.46);return mode=='pl'?[W/2,cy-up*70,W*.47*zoom]:[W/2,cy-up*110,H*.5*zoom]}
+let up=0;const pos=i=>mode=='pl'?M[i].ll:M[i].sk;
+// ---- shader: the planet from outside, the sky from inside
+const FS=`precision highp float;uniform vec2 S,C;uniform float r,yw,pt,t,m;uniform sampler2D T,G;uniform vec3 O[8];uniform float K[8];
+float h(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+float n(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float f(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
+vec3 W(vec3 v){float y=v.y*cos(pt)+v.z*sin(pt),z=-v.y*sin(pt)+v.z*cos(pt);return vec3(v.x*cos(yw)+z*sin(yw),y,-v.x*sin(yw)+z*cos(yw));}
+float stars(vec3 d,float k,float p){vec3 q=d*k,i=floor(q);float s=0.;float a=h(i+3.);if(a>p){vec3 c=i+.5+.3*(vec3(h(i+11.),h(i+17.),h(i+23.))-.5);float e=length(q-c);s=smoothstep(.16,0.,e)*(.35+.65*h(i+5.))*(.75+.25*sin(t*1.5+a*900.));}return s;}
+float land(vec3 d){vec2 u=vec2(atan(d.x,d.z)/6.2831853+.5,.5-asin(clamp(d.y,-1.,1.))/3.1415927);return texture2D(T,u).r+(f(d*9.)-.5)*.42;}
+void main(){vec2 p=(gl_FragCoord.xy-C)/r;vec3 c;
+if(m<.5){vec3 d=W(normalize(vec3(p,1.)));float b=f(d*2.2+3.),w=exp(-pow(dot(d,normalize(vec3(.35,.8,-.45))),2.)*7.);
+ c=mix(vec3(.012,.02,.05),vec3(.03,.06,.13),smoothstep(-.5,.8,-d.y+.4))+w*(vec3(.09,.10,.17)*smoothstep(.3,.8,b)+vec3(.10,.05,.08)*smoothstep(.5,.9,f(d*4.+9.)))*1.5;
+ c+=stars(d,70.,.965)*vec3(.8,.87,1.)*.8+stars(d,34.,.985)*vec3(1.,.93,.8);
+ float az=atan(d.x,d.z),hz=-.52+.09*f(vec3(az*2.,1.,4.))+.05*abs(fract(az*26.+n(vec3(az*9.,2.,2.)))-.5)*n(vec3(az*7.,5.,1.));
+ c+=vec3(.16,.09,.04)*smoothstep(.34,0.,d.y-hz)*.5;c=mix(vec3(.006,.008,.012),c,smoothstep(0.,.006,d.y-hz));}
+else{float q=dot(p,p);vec3 v0=normalize(vec3(p,2.2));c=vec3(.012,.016,.03)+(stars(v0+.7,90.,.975)*.6+stars(v0+.2,45.,.985))*vec3(.8,.85,1.);
+ float rim=exp(-max(sqrt(q)-1.,0.)*13.);c+=vec3(.12,.28,.45)*rim*.55*step(1.,q);
+ if(q<1.){vec3 v=vec3(p,sqrt(1.-q)),d=W(v);float l=land(d),e=smoothstep(.46,.52,l);vec3 L=normalize(vec3(-.42,.5,.8));
+  float H0=f(d*14.),H1=f(d*14.+vec3(.25,-.2,-.1));float rel=(H0-H1)*3.*e;
+  vec3 g=texture2D(G,vec2(atan(d.x,d.z)*1.6,d.y*2.)).rgb;float cold=smoothstep(.72,.93,abs(d.y)+.1*(H0-.5)),dry=smoothstep(.75,.45,abs(d.y))*smoothstep(.35,.65,H0);
+  vec3 la=mix(vec3(.13,.19,.10),vec3(.36,.27,.15),dry);la=mix(la,vec3(.62,.69,.76),cold);la*=.55+g*1.5;
+  vec3 se=mix(vec3(.02,.07,.11),vec3(.05,.19,.23),smoothstep(.2,.48,l));c=mix(se,la,e);
+  float df=clamp(dot(v,L),0.,1.);c*=.13+1.25*df+rel*df;c+=(1.-e)*vec3(.6,.75,.8)*pow(max(dot(reflect(-L,v),vec3(0,0,1)),0.),26.)*.35;
+  float o=0.;for(int i=0;i<8;i++)o=max(o,K[i]*smoothstep(.875,.965,dot(d,O[i])+.03*(H0-.5)));
+  float cl=f(d*3.2+vec3(t*.012,0.,0.)+f(d*6.)*.7);float k=smoothstep(.16,.42,cl+.12)*(1.-o)*.97+smoothstep(.56,.75,cl)*o*.4;
+  float c2=f(d*3.2+vec3(t*.012-.09,.1,0.)+f(d*6.)*.7);c=mix(c,vec3(.27,.36,.50)*(.16+.95*df+(cl-c2)*3.4*(df+.15)),clamp(k,0.,1.));
+  c+=vec3(.15,.38,.6)*pow(1.-v.z,3.2)*(.15+df);c*=smoothstep(1.,.985,q)*.25+.75;}}
+ gl_FragColor=vec4(pow(c,vec3(.85)),1.);}`;
+const mk=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
+const pr=gl.createProgram();gl.attachShader(pr,mk(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0,1);}'));gl.attachShader(pr,mk(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.bindAttribLocation(pr,0,'a');gl.vertexAttribPointer(gl.getAttribLocation(pr,'a'),2,gl.FLOAT,false,0,0);
+const U=n=>gl.getUniformLocation(pr,n);[[MASK,'T',0],[STONE,'G',1]].forEach(([s,n,u])=>{const t=gl.createTexture(),i=im(s);const up=()=>{gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,i);for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)};i.complete&&i.width?up():i.onload=up;gl.uniform1i(U(n),u)});
+// ---- little things on it
+function med(i,cx,cy,s,a=1){x.globalAlpha=a;x.drawImage(em[i],cx-s/2,cy-s/2,s,s);for(let k=0;k<3;k++){const t=(90+(1-k)*36)*R,q=s*.27;x.drawImage(k<M[i].r?ruby:sock,cx+Math.cos(t)*s*.47-q/2,cy+Math.sin(t)*s*.47-q/2,q,q)}x.globalAlpha=1}
+function lab(s,cx,cy,z,c,a=1,al='center'){x.globalAlpha=a;x.font='900 '+z+'px N,system-ui';x.textAlign=al;x.lineJoin='round';x.lineWidth=4;x.strokeStyle='#000b';x.strokeText(s,cx,cy);x.fillStyle=c;x.fillText(s,cx,cy);x.globalAlpha=1}
+let hit=[];
+function draw(t){const names=[];x.setTransform(D,0,0,D,0,0);x.clearRect(0,0,W,H);hit=[];const off=[];
+ const ord=M.map((_,i)=>i).filter(i=>i<open||mode=='sky').map(i=>[i,proj(...pos(i))]).sort((a,b)=>a[1][2]-b[1][2]);
+ for(const [i,p] of ord){const op=i<open,A=shown[i],on=i==sel,me=i==cur;
+  if(mode=='sky'){if(p[2]<.25){if(op)off.push([i,p]);continue}const sc=11,S=M[i].st.map(([u,v])=>proj(pos(i)[0]+u*sc/Math.cos(pos(i)[1]*R),pos(i)[1]+v*sc));
+   if(op){const G=x.createRadialGradient(p[0],p[1],0,p[0],p[1],105);G.addColorStop(0,`rgba(${M[i].c},${(on?.26:me?.2:.12)*A})`);G.addColorStop(1,`rgba(${M[i].c},0)`);x.fillStyle=G;x.fillRect(p[0]-110,p[1]-110,220,220);
+    if(M[i].r>1&&fig[i]){x.save();x.globalCompositeOperation='screen';x.globalAlpha=(M[i].r>2?.8:.42)*A;x.drawImage(fig[i],p[0]-95,p[1]-95,190,190);x.restore()}x.lineCap='round';for(const l of M[i].ln){let L=(l.length-1)*A*(M[i].r?1:.55);for(let k=0;k<l.length-1&&L>0;k++,L--){const a=S[l[k]],b=S[l[k+1]],q=Math.min(1,L);for(const [w,o] of [[5,.10],[1.3,on||me?.85:.55]]){x.strokeStyle=`rgba(${M[i].c},${o})`;x.lineWidth=w;x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(fx(a[0],b[0],q),fx(a[1],b[1],q));x.stroke()}}}}
+   S.forEach((s,k)=>{const b=1.1+((k*37+i*11)%10)/10*1.1,tw=.8+.2*Math.sin(t*2+k*2.1+i),z=b*(op?1+.75*A:1);if(op){x.fillStyle=`rgba(${M[i].c},${.22*A})`;x.beginPath();x.arc(s[0],s[1],z*3.2,0,7);x.fill()}x.fillStyle=`rgba(255,250,238,${tw*(op?1:.75)})`;x.beginPath();x.arc(s[0],s[1],z,0,7);x.fill()});
+   if(op){const ly=Math.max(...S.map(s=>s[1]))+26,z=me?17:15;x.font='900 '+z+'px N,system-ui';const w=x.measureText(M[i].n).width,bx=p[0]-(w+44)/2;med(i,bx+18,ly,me?42:36,A);lab(M[i].n,bx+44,ly+5,z,me?'#f0cf8a':'#f3e7cd',A,'left');hit.push([i,p[0],p[1]+10,78]);if(p[0]<-85||p[0]>W+85)off.push([i,p])}}
+  else{if(p[2]<.12){off.push([i,p]);continue}const a=Math.min(1,(p[2]-.12)/.25)*A,s=(on?62:me?56:46)*(.62+.38*p[2]),[cx,cy,r]=geo(),bx=p[0]+p[3]*24,by=p[1]-(26+s*.5);
+   x.globalAlpha=a;const G=x.createRadialGradient(p[0],p[1],0,p[0],p[1],15);G.addColorStop(0,`rgba(${M[i].c},.95)`);G.addColorStop(1,`rgba(${M[i].c},0)`);x.fillStyle=G;x.fillRect(p[0]-15,p[1]-15,30,30);x.strokeStyle='#d8b574';x.lineWidth=2;x.beginPath();x.moveTo(p[0],p[1]);x.lineTo(bx,by+s*.5);x.stroke();
+   if(me){x.shadowColor='#ffb75a';x.shadowBlur=16}x.fillStyle='#000';x.beginPath();x.arc(bx,by,s/2+2.5,0,7);x.fill();x.shadowBlur=0;x.save();x.beginPath();x.arc(bx,by,s/2,0,7);x.clip();const q=pic[i],k=q.width*.86;x.drawImage(q,q.width*.07,q.height*M_Y[i],k,k,bx-s/2,by-s/2,s,s);x.restore();x.strokeStyle=on||me?'#f0cf8a':'#b08c56';x.lineWidth=2.6;x.beginPath();x.arc(bx,by,s/2+1,0,7);x.stroke();
+   for(let k=0;k<3;k++){const T=(90+(1-k)*38)*R,z=s*.26;x.drawImage(k<M[i].r?ruby:sock,bx+Math.cos(T)*s*.5-z/2,by+Math.sin(T)*s*.5-z/2,z,z)}x.globalAlpha=1;
+   names.push([i,bx,by-s*.5-8,a,on||me,bx,by,s]);hit.push([i,bx,by+6,s*.5+13])}}
+ const box=names.map(q=>[q[5]-q[7]/2,q[6]-q[7]/2,q[5]+q[7]/2,q[6]+q[7]/2,q[0]]);names.sort((a,b)=>b[4]-a[4]);for(const [i,X,Y,a,m] of names){x.font='900 13px N,system-ui';const w=x.measureText(M[i].n).width/2+3,b=[X-w,Y-13,X+w,Y+3,i];if(X-w<4||X+w>W-4&&!m)continue;if(!m&&box.some(q=>q[4]!=i&&b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]))continue;b[4]=-1;box.push(b);lab(M[i].n,X,Y,m?14:12.5,i==cur?'#f0cf8a':'#f3e7cd',a)}
+ // opened mines out of sight: a small sign at the edge, a tap turns the sphere to it
+ const used=[],cnt=[0,0];off.sort((a,b)=>b[1][2]-a[1][2]);for(const [i,p] of off){if(++cnt[p[3]>0?1:0]>2)continue;let dx=p[3],dy=-p[4],l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;const [cx,cy]=geo(),hw=W/2-26,y0=top0+18,y1=H-bot0-96;let k=Math.min(hw/Math.max(Math.abs(dx),.001),(dy>0?y1-cy:cy-y0)/Math.max(Math.abs(dy),.001)),X=cx+dx*k,Y=Math.min(Math.max(cy+dy*k,y0),y1);for(const u of used)if(Math.hypot(u[0]-X,u[1]-Y)<42)Y=u[1]+(Y>=u[1]?43:-43);used.push([X,Y]);if(sel<0){x.globalAlpha=.85;x.drawImage(em[i],X-17,Y-17,34,34);x.globalAlpha=1;hit.push([i,X,Y,22,1])}}}
+const M_Y=[.30,.22,.26,.14,.18,.24,.10,.20];
+function gldraw(t){const k=gl.canvas.width/W,[cx,cy,r]=geo();gl.viewport(0,0,gl.canvas.width,gl.canvas.height);gl.uniform2f(U('S'),gl.canvas.width,gl.canvas.height);gl.uniform2f(U('C'),cx*k,(H-cy)*k);gl.uniform1f(U('r'),r*k);gl.uniform1f(U('yw'),yaw);gl.uniform1f(U('pt'),pit);gl.uniform1f(U('t'),t);gl.uniform1f(U('m'),mode=='pl'?1:0);
+ gl.uniform3fv(U('O'),M.flatMap(m=>{const l=m.ll[0]*R,a=m.ll[1]*R;return[Math.cos(a)*Math.sin(l),Math.sin(a),Math.cos(a)*Math.cos(l)]}));gl.uniform1fv(U('K'),clear);gl.drawArrays(gl.TRIANGLES,0,3)}
+// ---- the finger
+let dn=null;const lim=()=>mode=='pl'?[-80*R,80*R]:[-6*R,52*R];
+g.addEventListener('pointerdown',e=>{if(e.target.closest('#card,#go,#in'))return;dn=[e.offsetX,e.offsetY,performance.now(),0];try{g.setPointerCapture(e.pointerId)}catch(_){}aim=null;vy=vp=0;last=[e.clientX,e.clientY]});let last;
+g.addEventListener('pointermove',e=>{if(!dn)return;const dx=e.clientX-last[0],dy=e.clientY-last[1];last=[e.clientX,e.clientY];dn[3]+=Math.hypot(dx,dy);const r=geo()[2],a=-dx/r/Math.max(.35,Math.cos(pit)),b=dy/r;yaw+=a;pit=Math.min(lim()[1],Math.max(lim()[0],pit+b));vy=vy*.5+a*.5;vp=vp*.5+b*.5});
+const end=e=>{if(!dn)return;vy=Math.max(-.028,Math.min(.028,vy));vp=Math.max(-.02,Math.min(.02,vp));const b=g.getBoundingClientRect(),X=e.clientX-b.left,Y=e.clientY-b.top,tap=dn[3]<9&&performance.now()-dn[2]<450;dn=null;if(!tap)return;vy=vp=0;let q=null,m=1e9;for(const h of hit){const l=Math.hypot(h[1]-X,h[2]-Y);if(l<h[3]&&l<m){m=l;q=h}}if(q)q[4]?look(q[0]):pick(q[0]);else pick(-1)};
+g.addEventListener('pointerup',end);g.addEventListener('pointercancel',()=>dn=null);
+function look(i){aim=pos(i)}
+function pick(i){sel=i;const c=$('#card');if(i<0){c.classList.remove('on');$('#go').style.opacity=1;$('#go').style.pointerEvents='auto';return}look(i);const m=M[i];$('#go').style.opacity=0;$('#go').style.pointerEvents='none';
+ const med='<div class="med"><img class="e" src="'+EM[i]+'">'+[0,1,2].map(k=>{const t=(90+(1-k)*36)*R;return`<img src="${k<m.r?RUBY:SOCK}" style="width:20px;left:${37+Math.cos(t)*35-10}px;top:${37+Math.sin(t)*35-10}px">`}).join('')+'</div>';
+ c.innerHTML=`<div class="p" style="background-image:url(${PIC[i]});background-position:50% ${M_Y[i]*130}%"></div><h2>${m.n}</h2><div class="s">${m.s} · ${m.d} m deep</div><div class="st"><div>${m.have==m.all?'All stones found':m.have+' of '+m.all+' stones found'}<div class="dots">${Array.from({length:m.all},(_,k)=>`<i class="${k<m.have?'f':''}"></i>`).join('')}</div></div>${med}</div><div class="bs"><button class="btn" id="dig">${i==cur?'Dig on':'Go there'}</button>${m.r&&m.r<3?'<button class="btn r">Fight again</button>':''}</div>`;c.classList.add('on');$('#dig').onclick=()=>enter(i)}
+function enter(i){cur=i;look(i);dive=1;setTimeout(()=>{$('#in').style.backgroundImage=`url(${PIC[i]})`;$('#in').classList.add('on')},380)}
+$('#in').onclick=()=>{$('#in').classList.remove('on');dive=0;pick(-1);go()};
+function go(){$('#go .btn').textContent='Dig on · '+M[cur].n;$('#go .btn').onclick=()=>enter(cur)}
+function set(){document.querySelectorAll('#test button').forEach(b=>b.classList.toggle('on',b.dataset.m==mode||b.dataset.n==open));go()}
+document.querySelectorAll('#test button').forEach(b=>b.onclick=()=>{if(b.dataset.m){mode=b.dataset.m;[yaw,pit]=[pos(cur)[0]*R,(pos(cur)[1]-(mode=='sky'?-3:10))*R];aim=null;vy=vp=0}else{const n=+b.dataset.n;shown=shown.map((s,i)=>i<open?s:0);open=n;cur=n-1;look(cur)}pick(-1);set()});
+let T0=performance.now();
+function tick(now){const dt=Math.min(.05,(now-T0)/1000);T0=now;if(aim&&!dn){let d=aim[0]*R-yaw;d=((d+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;const e=(aim[1]-(mode=='sky'?3:4))*R-pit,k=1-Math.exp(-dt*6);yaw+=d*k;pit+=e*k;if(Math.abs(d)+Math.abs(e)<.002)aim=null}else if(!dn){yaw+=vy;pit=Math.min(lim()[1],Math.max(lim()[0],pit+vp));const k=Math.exp(-dt*4.2);vy*=k;vp*=k}
+ up+=((sel>=0?1:0)-up)*(1-Math.exp(-dt*8));zoom+=((dive?3.2:1+.12*up)-zoom)*(1-Math.exp(-dt*(dive?5:8)));M.forEach((_,i)=>{const o=i<open?1:0;shown[i]=o?Math.min(1,shown[i]+dt/1.1):0;clear[i]+=(o-clear[i])*(1-Math.exp(-dt*2.2))});
+ gldraw(now/1000);draw(now/1000);requestAnimationFrame(tick)}
+addEventListener('resize',size);$('#bar').onload=$('#nav').onload=size;size();[yaw,pit]=[pos(cur)[0]*R,(pos(cur)[1]-10)*R];set();requestAnimationFrame(tick);
+</script></html>
