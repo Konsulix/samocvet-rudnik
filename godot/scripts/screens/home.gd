@@ -365,7 +365,11 @@ func _tasks_button() -> Button:
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_theme_constant_override("separation", 9)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(_tick("ore", "✓" if st.job_done else "%d/%d" % [mini(Save.d.ore, int(st.job[2])), int(st.job[2])], st.job_done))
+	# (24.12, the user: the ore said 44/44 beside the others' ticks. A tick once there is enough, as they have; and it counts
+	# what is left to pay - with a step built, "29/44" said too little where 29 was all it still took)
+	var due := _ore_due(st)
+	var ore_ok: bool = int(Save.d.ore) >= due
+	h.add_child(_tick("ore", "✓" if ore_ok else "%d/%d" % [int(Save.d.ore), due], ore_ok))
 	if not st.last:
 		var fe_ok: bool = Save.d.fe >= int(st.fe)
 		h.add_child(_tick("iron", "✓" if fe_ok else "%d/%d" % [mini(Save.d.fe, int(st.fe)), int(st.fe)], fe_ok))
@@ -373,7 +377,24 @@ func _tasks_button() -> Button:
 	v.add_child(h)
 	b.add_child(v)
 	b.pressed.connect(_open_next)
+	# (24.12, the user: went on digging the same depth with the price of the next one already in hand)
+	if next_paid(st):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/plate_glint.gdshader")
+		b.material = m
+		b.resized.connect(func(): m.set_shader_parameter("size", b.size))
 	return b
+
+## what this depth's job still takes in ore: the steps not built yet
+func _ore_due(st: Dictionary) -> int:
+	if st.job_done: return 0
+	var cost := int(st.job[2])
+	return cost - ceili(cost * MineView.job_step(ai(), String(st.job[0])) / float(MineView.job_steps(ai())))
+
+## the whole way on is paid for: what is left of this depth's job in ore, the drill's iron and coins (on the last depth
+## the job alone - the boss is behind it)
+func next_paid(st: Dictionary) -> bool:
+	return int(Save.d.ore) >= _ore_due(st) and (st.last or (int(Save.d.fe) >= int(st.fe) and int(Save.d.coins) >= int(st.coins)))
 
 ## everything built: where to go from here, in the Level button's own shape — a mark on the left, the name big, a line under it
 ## (24.12, the user: it kept the building's icon and a small pink name). The boss: his sign, on the ruby of the Fight button

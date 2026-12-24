@@ -16,6 +16,8 @@ var stone: Texture2D
 var shade: Texture2D         # a man's skull not found yet: this shape, dark, in its back's recess (AtlasPages)
 var _col := Color.WHITE
 var _tier := 0
+var _rim := 0    # its record's frame (Stones.frame_tier)
+var _body := 0   # the stroke: how rare the mineral is (Stones.body_tier)
 var _flash := 0.0
 const BONES_RY := 0.46       # the bones back's recess, its middle down the card
 static var _back: Texture2D
@@ -36,6 +38,8 @@ func setup(sid: String, sz: Vector2, o: bool, a: int, d: int, g: bool, sold: boo
 	var bone := _is_bone(id)
 	_col = Color(0.55, 0.54, 0.52) if gone else (Stones.SKULL_COL.get(String(e.best.get("skin", "bone")) if got else id.trim_prefix("skull_") if id.begins_with("skull_") else "bone", Stones.SKULL_COL.bone) as Color) if bone else Data.sp_color(id)
 	_tier = int(e.best.tier) if got else int(Stones.SKULL_TIER[id.trim_prefix("skull_")]) if id.begins_with("skull_") else 2 if bone else Stones.tier_of(id, 0, false)
+	_rim = Stones.frame_tier(e.best) if got else 0
+	_body = Stones.body_tier(e.best) if got and not id.begins_with("skull_") else _tier
 
 static func _is_bone(sid: String) -> bool:
 	return sid.begins_with("beast_") or sid.begins_with("skull_")
@@ -78,9 +82,9 @@ func _draw() -> void:
 		draw_style_box(st, r)
 
 func _face(r: Rect2) -> void:
-	var rim: Color = RecordRibbon.EDGES[Reveal.METALS[clampi(_tier, 0, 4)]][1]   # (23.12: its card's metal)
+	var rim: Color = RecordRibbon.EDGES[Reveal.METALS[_rim]][1]   # (23.12: its card's metal)
 	# a soft glow of its rarity round a rare card
-	if _tier >= 2 and not gone:
+	if _rim >= 2 and not gone:
 		for k in 4:
 			var g := StyleBoxFlat.new()
 			g.bg_color = Color(0, 0, 0, 0)
@@ -92,7 +96,7 @@ func _face(r: Rect2) -> void:
 	var st := StyleBoxFlat.new()
 	st.bg_color = _col.darkened(0.84)
 	st.border_color = Color(rim, 0.95)
-	st.set_border_width_all(2 if _tier >= 2 else 1)
+	st.set_border_width_all(2 if _rim >= 2 else 1)
 	st.set_corner_radius_all(9)
 	st.anti_aliasing = true
 	draw_style_box(st, r)
@@ -109,7 +113,7 @@ func _face(r: Rect2) -> void:
 		nm = nm.substr(0, nm.length() - 2) + "…"
 	draw_string(f, Vector2(7, 15), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.7))
 	draw_string(f, Vector2(6, 14), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Kit.CREAM)
-	draw_polyline_colors(PackedVector2Array([Vector2(6.5, 18.7), Vector2(12, 18.7), Vector2(30, 18.7)]), PackedColorArray([Reveal.stroke_col(_tier), Reveal.stroke_col(_tier), Color(Reveal.stroke_col(_tier), 0.0)]), 1.6, true)
+	draw_polyline_colors(PackedVector2Array([Vector2(6.5, 18.7), Vector2(12, 18.7), Vector2(30, 18.7)]), PackedColorArray([Reveal.stroke_col(_body), Reveal.stroke_col(_body), Color(Reveal.stroke_col(_body), 0.0)]), 1.6, true)
 	if gone:
 		var t := "Sold"
 		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x

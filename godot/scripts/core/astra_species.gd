@@ -101,6 +101,12 @@ static func scripts() -> Dictionary:
 	for sid: String in LIST: out[sid] = String(LIST[sid].script)
 	return out
 
+## our species id of her script ("": none)
+static func sid_of(script: String) -> String:
+	for sid: String in LIST:
+		if String(LIST[sid].script) == script: return sid
+	return ""
+
 static func shades(sid: String) -> Array:
 	return (LIST.get(sid, {}) as Dictionary).get("shades", [])
 

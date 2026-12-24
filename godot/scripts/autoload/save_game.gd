@@ -248,8 +248,8 @@ func _by_table(sid: String, rec: Dictionary) -> Dictionary:
 ## tells the beast: its best gets it back, and the kept stone with the same id gets the best's skull fields
 ## (23.12) a find's tier counts its genes now, and its species by its mine (Stones.tier_of, regrade): the finds of before, once
 func _mend_tiers() -> void:
-	if d.get("tier_v", 0) >= 1: return
-	d.tier_v = 1
+	if d.get("tier_v", 0) >= 2: return   # (2, 24.12: the genes' own, `gt`, for the card's frame)
+	d.tier_v = 2
 	for s: Dictionary in d.coll: Stones.regrade(s, Stones.known_genes(s))
 	for aid: String in d.atlas:
 		var best: Dictionary = (d.atlas[aid] as Dictionary).get("best", {})
@@ -343,6 +343,7 @@ func note_price(s: Dictionary) -> void:
 	if int(e.best.get("id", 0)) == int(s.get("id", -1)):
 		e.best.value = s.value
 		e.best.tier = s.get("tier", e.best.get("tier", 0))
+		if s.has("gt"): e.best.gt = s.gt
 	elif int(s.value) > int(e.best.value): e.best = _best_copy(s, int(s.get("area", area())), int(s.get("dl", 0)))
 
 func mend_best(aid: String) -> void:

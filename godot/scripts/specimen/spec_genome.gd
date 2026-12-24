@@ -385,6 +385,8 @@ static func of(o: Dictionary) -> Dictionary:
 		acc.append("mushrooms")
 	else:
 		shroom = -1
+	# which mushroom: of the find's own mine (24.12, Nature; the honey fungus is the petrified wood's alone, SpecWood)
+	if shroom >= 0 and not o.has("shroom"): shroom = Nature.mushroom(Nature.area_of(sid), seed_v)
 	# (25.11, playtest: a legendary starry-sky fluorite — a heap of moss, grass and toadstools, its crystal rusty and
 	# buried) a legend that lives in the crystal's glass is the find: the rock keeps only small things, nothing tall
 	# or thick grows over it, and what would cover the glass (rust stains, moss over the crystals) is not rolled
@@ -406,7 +408,7 @@ static func of(o: Dictionary) -> Dictionary:
 			var fr3 := Rng32.new((seed_v * 3266489917 + 521) % 4294967296)
 			fo = o.duplicate()
 			fo.flies = (1 + int(fr3.next() * 3.0)) if fr3.next() < 0.34 else 0
-		fly_kinds = SpecButterfly.for_find(seed_v, sid, fo, fx == "flutter" or fx2 == "flutter" or sid == "fern")
+		fly_kinds = SpecButterfly.for_find(seed_v, sid, fo)
 		for k: String in fly_kinds:
 			if not "fly_" + k in acc: acc.append("fly_" + k)
 	var size_k := int(Stones.pick_w([[0, 2.0], [1, 4.0], [2, 2.5], [3, 0.6]], rng))
@@ -418,6 +420,7 @@ static func of(o: Dictionary) -> Dictionary:
 			if o.has(k): sk_o[k] = o[k]
 		sk_o.fx = fx
 		sk_o.fx2 = fx2
+		sk_o.fly_area = Nature.area_of(sid)
 		var skg := SpecSkull.genes(seed_v, sk_o)
 		# (27.11) a coat known only with the legend (kintsugi): nothing of the shared layer on it either
 		if String(skg.skin) in ["gold", "silver", "copper", "kintsugi", "glass", "lapis", "feathers"]:
@@ -432,6 +435,7 @@ static func of(o: Dictionary) -> Dictionary:
 		if o.has(k): skull_o[k] = o[k]
 	skull_o.fx = fx
 	skull_o.fx2 = fx2
+	skull_o.fly_area = Nature.area_of(sid)
 	# the species' own crystals by turns (SpecLooks habits: calcite's rhombs, nailheads and dogteeth), on their own
 	# stream so no other gene moves
 	if odd_habit == "" and look.has("habits"):
@@ -538,7 +542,7 @@ static func of(o: Dictionary) -> Dictionary:
 		palette = palette,
 		shroom = shroom,
 		shroom_seed = seed_v,
-		flora = int(o.get("flora", SpecFlora.roll(seed_v))),   # (which flowers, where the "flowers" gene grows any)
+		flora = int(o.get("flora", Nature.flower(Nature.area_of(sid), seed_v))),   # (which flowers, where the "flowers" gene grows any)
 		fly_kinds = fly_kinds,
 		dark_col = dark_col,
 		rock = rock,

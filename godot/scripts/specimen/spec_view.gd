@@ -595,7 +595,7 @@ func _sprout() -> void:
 				s0, s1, beat * 0.55).set_delay(at + j * beat).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 			# (a surge of heat with each layer)
 			tw.tween_method(func(k: float) -> void: gm.set_shader_parameter("grow_heat", k), 0.75, 0.3, beat).set_delay(at + j * beat)
-			if j < steps - 1:
+			if j < steps - 1 and not c.has_meta("sprout_solid"):   # (metal has no inside to see)
 				# the outline it leaves at this size, inside the glass
 				tw.tween_callback(func() -> void:
 					if not is_instance_valid(c): return

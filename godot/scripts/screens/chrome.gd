@@ -498,21 +498,3 @@ static func nav_bar(active: String, on_go: Callable) -> PanelContainer:
 		h.add_child(b)
 	bar.add_child(h)
 	return bar
-
-static func tab_icon(ci: CanvasItem, id: String, col: Color) -> void:
-	var w := 2.0
-	match id:
-		"home":
-			ci.draw_line(Vector2(3, 22), Vector2(23, 22), col, w, true)
-			var arch := PackedVector2Array([Vector2(5, 22), Vector2(5, 12)])
-			for i in 13:
-				var a := PI + i / 12.0 * PI
-				arch.append(Vector2(13, 12) + Vector2(cos(a), sin(a)) * 8)
-			arch.append(Vector2(21, 22))
-			ci.draw_polyline(arch, col, w, true)
-			ci.draw_polyline(PackedVector2Array([Vector2(10, 22), Vector2(10, 16), Vector2(16, 16), Vector2(16, 22)]), col, w, true)
-		_:
-			var pts := PackedVector2Array([Vector2(7, 4), Vector2(19, 4), Vector2(23, 10), Vector2(13, 23), Vector2(3, 10)])
-			ci.draw_polyline(GemArt.closed(pts), col, w, true)
-			ci.draw_polyline(PackedVector2Array([Vector2(3, 10), Vector2(23, 10)]), col, w, true)
-			ci.draw_polyline(PackedVector2Array([Vector2(10, 4), Vector2(9, 10), Vector2(13, 23), Vector2(17, 10), Vector2(16, 4)]), col, 1.4, true)

@@ -115,7 +115,16 @@ def plate(x, y, w, h):
     return np.minimum(flat, corner) - np.maximum(1 - abs(flat - corner), 0)**2 / 4
 
 
-def button(name, high, low, seed, w=148, h=48, out=None):
+def bookmark(x, y, w, h):
+    # The awards' bookmark (24.12): the cut plate, its foot drawn to a point.
+    a, b = np.minimum(x, w - x) - 1, y - 1
+    k = 17 / (w / 2)                       # the foot's slope: 17 points down over half its width
+    foot = (h - 3 - y - np.abs(x - w / 2) * k) / np.hypot(1, k)
+    flat, corner = np.minimum(a, b), (a + b - 5.5) / np.sqrt(2)
+    return np.minimum(np.minimum(flat, corner), foot)
+
+
+def button(name, high, low, seed, w=148, h=48, out=None, plate=plate, down_too=True):
     out = out or name
     x, y = plane(w, h)
     d = plate(x, y, w, h)
@@ -161,6 +170,8 @@ def button(name, high, low, seed, w=148, h=48, out=None):
     alpha = np.maximum(edge(d, -.52), .92*edge(down, -.52))
     write(out, rgb, alpha)
 
+    if not down_too:
+        return
     # At full travel the face meets its socket. Move the very same grain,
     # hide the upright wall and let the upper lip shade the inset face.
     dim = (.86 if gold else .74) - .38*bell(y, 3, 5) - .18*bell(down, 1, 2)
@@ -313,18 +324,65 @@ def glyphs():
     bar, post = seg(-4.7, 0, 4.7, 0), seg(0, -4.7, 0, 4.7)
     r, a = np.hypot(x, y), np.arctan2(y, x)
     teeth = 5.15 + .85 * np.tanh(3.2 * np.cos(8 * a))
+    line = lambda *p: np.minimum.reduce([seg(*p[i], *p[i + 1]) for i in range(len(p) - 1)])
+    # a sparkle: a big four-rayed star drawn in the line, two small ones whole; all three sunk in at the waist like
+    # rhombs pulled out to their tips
+    def ray(cx, cy, size, waist):
+        out = [(cx + s * np.sin(q), cy - s * np.cos(q)) for q, s in [(i * np.pi / 4, size if i % 2 == 0 else waist) for i in range(9)]]
+        d, turn = line(*out), np.zeros_like(x)
+        for (ax, ay), (bx, by) in zip(out, out[1:]):
+            turn += np.where((ay > y) != (by > y), np.where(x < (bx - ax) * (y - ay) / np.where(by == ay, 1, by - ay) + ax, 1, 0), 0)
+        return d, turn % 2 == 1
+    big = ray(0, 0, 5.0, 1.95)[0]
+    star = big
+    for cx, cy in ((4.3, -4.3), (-4.3, 4.3)):
+        d, inside = ray(cx, cy, 1.45, .50)
+        star = np.minimum(star, np.where(inside, 0, d + .38))
+    stack = np.minimum.reduce([line((0, -5.75), (5.5, -2.85), (0, .05), (-5.5, -2.85), (0, -5.75)),
+        line((-5.5, .05), (0, 2.95), (5.5, .05)), line((-5.5, 2.85), (0, 5.75), (5.5, 2.85))])
     signs = {
         "close": np.minimum(seg(-4.5, -4.5, 4.5, 4.5), seg(-4.5, 4.5, 4.5, -4.5)),
         "back": np.minimum(seg(2, -4.7, -2.7, 0), seg(2, 4.7, -2.7, 0)),
         "plus": np.minimum(bar, post),
         "minus": bar,
         "gear": np.minimum(abs(r - teeth) + .05, abs(r - 2.1) + .05),
+        # the Mines tab's two looks (24.12): the sky, the stack of banners
+        "star": star, "stack": stack,
     }
     ivory = mix([255, 244, 216], [212, 196, 163], np.clip((y + 6) / 13, 0, 1))
     for name, d in signs.items():
         cut = slice(26, 82)
         rgba = np.dstack((ivory, edge((.72 - d) * k) * 255))[cut, cut]
         Image.fromarray(np.clip(rgba + .5, 0, 255).astype("uint8")).save(DEST / "icons" / (name + ".png"), optimize=True)
+
+
+def gem_sockets():
+    # The keeper's rubies in a row on a small plate (24.12, the owner: the medals' own sockets, shrunk, went thin and dull):
+    # a round setting in the frames' metal, empty - a shallow well in the plate's stone - and with the ruby in it.
+    global P
+    P, size, rim = 3, 22, 3.1   # (about the size it is shown at on a phone: shrunk further, the ridge blurs away)
+    n = size * P
+    x, y = plane(size, size)
+    d, nx, ny = contour(x, y, size, size, size / 2)
+    # (the frames' metal and its facets, cut for this size: the window's own profile, narrowed to three points, closes up. An outer
+    # bevel, a groove, an inner lip - each a whole pixel or two on a phone; the bevel is lit from the upper left, the lip from across)
+    deep, key = d - rim, -.58 * nx - .815 * ny
+    at = d / rim
+    light = np.interp(at, [0, .08, .16, .40, .46, .60, .66, .84, .92, 1], [.16, .50, .88, .80, .34, .30, .84, .74, .16, .03])
+    light += key * np.interp(at, [0, .12, .40, .48, .60, .68, .84, .94], [.1, .26, .22, 0, 0, -.20, -.16, 0])
+    light += (.20 * bell(key, .97, .13) + .16 * bell(key, -.97, .10)) * edge(at, .1) * edge(.88 - at)
+    light += np.random.default_rng(42).normal(0, .016, d.shape)
+    gold = ramp(light, "calm")     # (said outright: by now NOW is the tabs' metal out of the light)
+    stone = np.array(Image.open(DEST / "stone_big.png").convert("RGB"), float)[400:400 + n, 300:300 + n]
+    well = stone * (.60 + .55 * np.clip(y / size, 0, 1) ** 1.5)[..., None]          # lit from above: its upper wall in shadow
+    gem = Image.open(DEST.parents[1] / "atlas" / "board" / "ruby_1.png").convert("RGB")   # its stone alone, off its old rim
+    r = 42.0
+    k = r / (size / 2 - rim) / P   # (rubies' pixels to a baked one)
+    gem = np.array(gem.transform((n, n), Image.AFFINE, (k, 0, 63.7 - k * n / 2, 0, k, 63.7 - k * n / 2), Image.BICUBIC), float)
+    for name, face in (("gem_socket", well), ("gem_ruby", np.clip(gem * 1.08, 0, 255))):
+        face = face * (1 - .5 * np.clip(1 - np.maximum(deep, 0) / 1.0, 0, 1) ** 2)[..., None]
+        write(name, mix(gold, face, edge(deep, -.2)), edge(d, .1))
+    P = 3
 
 
 def health():
@@ -413,11 +471,19 @@ def speech():
 
 
 def tab_glow():
+    # The awards' bookmarks: the foot bar's stone and metal, theirs the shape. And the light round one
     # The light round an awards' bookmark with something to claim: its own outline, spread (24.12; it was a square one).
+    global DEST, NOW, P
     from PIL import ImageFilter
     folder, pad = DEST.parents[2] / "awards", 56
     if not (folder / "tab.png").exists():
         folder = Path(__file__).resolve().parents[2] / "godot/assets/awards"
+    was, DEST, P = (DEST, NOW), folder, 4
+    NOW = "calm_dim"
+    button("dark", [63, 64, 66], [25, 24, 24], 85, 58, 72, "tab", bookmark, False)
+    NOW = "calm"
+    button("dark", [134, 97, 56], [58, 39, 24], 85, 58, 72, "tab_on", bookmark, False)
+    (DEST, NOW), P = was, 3
     a = Image.open(folder / "tab.png").getchannel("A")
     mask = Image.new("L", (a.width + pad * 2, a.height + pad * 2))
     mask.paste(a.point(lambda v: 255 if v > 90 else 0), (pad, pad))
@@ -504,10 +570,12 @@ if __name__ == "__main__":
     fitting("capsule", 456, 122, 3.2, 60, 3.0, "hollow", flat=True)
     fitting("title", 341, 97, 3.0, 9, 3.0, "hollow", flat=True)
     fitting("ring", 279, 280, 3.4, 99, 4.6, "stone")
+    fitting("../../awards/niche", 274, 275, 3.4, 12, 3.2, "stone")     # what an award collects (Awards._niche)
     fitting("ring_hollow", 279, 280, 3.4, 99, 4.6, "ring")
     NOW = "calm_dim"
     tabs("tab")
     glyphs()
+    gem_sockets()
     ground()
     NOW = "calm"
     health()

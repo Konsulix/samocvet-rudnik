@@ -85,7 +85,7 @@ static func grow(root: Node3D, sd: int, only: Array = []) -> void:
 		if plants.moss: plants.moss.finish(root,sites)
 		root.add_child(pilot)
 		flock.append(pilot)
-		for kind: String in Flight.flock(sd).slice(1):
+		for kind: String in Flight.flock(sd, int(root.get_meta("life_mine",-1))).slice(1):
 			var mate := Flight.new()
 			mate.follow(root,sd,pilot,kind)
 			root.add_child(mate)
@@ -98,10 +98,10 @@ static func grow(root: Node3D, sd: int, only: Array = []) -> void:
 	print(line)
 
 ## (22.12) flowers and mushrooms by kind too, "Tiger lilies", "Fly agarics": the seed's own (life_plants.gd flowers, fungi)
-static func kind_name(k: String, sd: int) -> String:
+static func kind_name(k: String, sd: int, area := -1) -> String:
 	var nm := String(CHIP.get(k, k))
-	if k == "flowers": nm = SpecFlora.NAMES[posmod(sd, SpecFlora.KINDS.size())]
-	elif k in ["mushrooms", "fungi"]: nm = SpecFungi.NAMES[posmod(sd, SpecFungi.KINDS.size())]
+	if k == "flowers": nm = SpecFlora.NAMES[Plants.our_kind("flowers", sd, area)]
+	elif k in ["mushrooms", "fungi"]: nm = SpecFungi.NAMES[Plants.our_kind("mushrooms", sd, area)]
 	return nm.substr(0, 1).to_upper() + nm.substr(1)
 
 ## what grew is named on the card: the root's astra_genes + grown (a point for the callout)
@@ -113,7 +113,7 @@ static func _chips(root: Node3D, plants: RefCounted, flock: Array, sd: int) -> v
 		if int(plants.counts[k]) <= 0 or not CHIP.has(k): continue
 		var id := "life_" + String(CHIP[k]).to_lower()
 		if an.has(id): continue
-		an[id] = kind_name(k, sd)
+		an[id] = kind_name(k, sd, int(root.get_meta("life_mine",-1)))
 		var at: Vector3 = plants.pins.get(k,mid)
 		grown[id] = [[at, Vector3.UP]]
 	# (22.12) butterflies by kind, as our stones name them: "Apollo", "Swallowtail ×2"; the callout goes to its first perch

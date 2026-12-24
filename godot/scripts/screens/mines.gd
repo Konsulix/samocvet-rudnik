@@ -1,5 +1,7 @@
 class_name Mines
 extends Control
+## (24.12) The second look of the tab: the first is the night sky (MinesSky); the switch over the tabs goes between them,
+## the choice is kept (Save.d.mines_list).
 ## The Mines tab (16.12): a screen of its own, like the other tabs (it was a card over the mine). The mines in order,
 ## each a banner of its own painted picture (the atlas's banners, assets/atlas/banner_<a>.png) in a brass frame: its
 ## name, the kinds found, the boss's sign (an empty socket while he stands, a lock on a mine not
@@ -8,6 +10,7 @@ extends Control
 
 signal go(screen: String)
 signal pick(a: int)
+signal view
 
 var scroll: ScrollContainer
 var _here: Control
@@ -33,12 +36,15 @@ func _ready() -> void:
 	top.custom_minimum_size = Vector2(0, 2)
 	list.add_child(top)
 	for a in Data.AREAS.size():
-		list.add_child(_banner(a))
+		# (24.12, the user) a mine not reached is no more than the last, "???": what lies ahead is not told here either
+		list.add_child(_banner(a if Atlas.is_open(a) else -1))
 	list.add_child(_banner(-1))
 	var tail := Control.new()
-	tail.custom_minimum_size = Vector2(0, 16)
+	tail.custom_minimum_size = Vector2(0, 62)   # (the last banner clear of the switch of views)
 	list.add_child(tail)
-	root.add_child(Chrome.nav_bar("map", func(id: String): go.emit(id)))
+	var nav := Chrome.nav_bar("map", func(id: String): go.emit(id))
+	root.add_child(nav)
+	add_child(MinesSky.view_switch(self, nav.get_combined_minimum_size().y, false))
 	# the mine you work in in view (it may be far down the list)
 	_center.call_deferred()
 

@@ -684,9 +684,14 @@ func ferns(root: Node3D, sd: int, gs: float) -> void:
         root.add_child(node)
     sample.free()
 
+# (24.12, owner) which flower, which mushroom: of the find's mine (Nature); no mine known - any, by the seed as before
+static func our_kind(what: String, sd: int, area: int) -> int:
+    if area<0: return posmod(sd,SpecFlora.KINDS.size() if what=="flowers" else SpecFungi.KINDS.size())
+    return Nature.flower(area,sd) if what=="flowers" else Nature.mushroom(area,sd)
+
 func flowers(root: Node3D, sd: int, gs: float) -> void:
     var rng := Rng32.new((sd*22695477+7)%4294967296)
-    var kind := posmod(sd,SpecFlora.KINDS.size())
+    var kind := our_kind("flowers",sd,int(root.get_meta("life_mine",-1)))
     var look := SpecFlora.find_look(sd,kind)
     var want := 3+int(rng.next()<0.36)
     var cap := limit
@@ -709,7 +714,7 @@ func flowers(root: Node3D, sd: int, gs: float) -> void:
 
 func fungi(root: Node3D, sd: int, gs: float) -> void:
     var rng := Rng32.new((sd*69069+12345)%4294967296)
-    var kind := posmod(sd,SpecFungi.KINDS.size())
+    var kind := our_kind("mushrooms",sd,int(root.get_meta("life_mine",-1)))
     var tiny := kind==3
     var look := SpecFungi.find_look(sd,kind)
     hollows()

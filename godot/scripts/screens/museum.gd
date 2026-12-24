@@ -188,7 +188,12 @@ func _picker(label: String, opts: Array, cur: Variant, pick: Callable) -> Button
 		for o in opts:
 			var id = o[0]
 			var on: bool = id == cur
-			var ob := Kit.button(("✓  " if on else "") + String(o[1]), "row_on" if on else "row", 15, 0.0)
+			var ob := Kit.button(String(o[1]), "row_on" if on else "row", 15, 0.0)
+			if on:
+				var ck := Kit.icon("check", 20)
+				ck.size = Vector2(20, 20)
+				ck.position = Vector2(14, 11)
+				ob.add_child(ck)
 			ob.custom_minimum_size = Vector2(0, 42)
 			ob.pressed.connect(func():
 				Ov.close()
@@ -208,7 +213,7 @@ func _tile(g: Array, w: float) -> Control:
 	box.custom_minimum_size = Vector2(w, w * 1.12)
 	var lift := 4.0 if g.size() > 1 else 0.0
 	var spc := Data.sp_color(s0.sid)
-	var rim_c: Color = RecordRibbon.EDGES[Reveal.METALS[clampi(int(s0.tier), 0, 4)]][1]
+	var rim_c: Color = RecordRibbon.EDGES[Reveal.METALS[Stones.frame_tier(s0)]][1]
 	if g.size() > 1:
 		for k in [2, 1]:
 			var edge := Panel.new()
@@ -293,7 +298,7 @@ func _tile(g: Array, w: float) -> Control:
 	var rule := ColorRect.new()
 	rule.color = Color.TRANSPARENT
 	rule.custom_minimum_size = Vector2(26, 2)
-	rule.draw.connect(func(): Reveal.stroke(rule, nl, 1.0, 26.0, Reveal.stroke_col(int(s0.tier))))   # (the card's own)
+	rule.draw.connect(func(): Reveal.stroke(rule, nl, 1.0, 26.0, Reveal.stroke_col(Stones.body_tier(s0))))   # (the card's own)
 	rule.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	txt.add_child(rule)

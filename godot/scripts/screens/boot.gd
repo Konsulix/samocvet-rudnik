@@ -1,7 +1,7 @@
 class_name Boot
 extends Control
-## The loading screen at launch: the game's name, a live legendary specimen (a ruby with lava creeping
-## through its rock and dripping off it) floating over its own glow, and a bar.
+## The loading screen at launch: the game's name, a specimen (24.12, the owner's pick: Astra's amethyst crescent in
+## banded agate, with ferns) floating over its own glow, and a bar.
 ## Behind it the specimen shaders compile (Spec) and everything the first screens need loads on
 ## background threads: board sprites, the level backdrop, music and sounds. What was loaded is kept
 ## (cache), so entering a level never reads from the disk mid-frame. Emits done when it has faded out.
@@ -19,12 +19,19 @@ static var cache := []
 ## the stone on show is a pre-rendered turn (main.gd bake_boot), not a live 3D view: a live one needs
 ## its shaders compiled at the very moment the loading screen should be moving
 const SHEET := "res://assets/ui/boot_stone.png"
-const CELL := 256
+const CELL := 512
 const FRAMES := 48
 const FPS := 16.0
 ## the stone on show; boot_seed=N picks another for screenshots
-static var seed_v := 88
-const STONE := {sid = "ruby", kind = "crystal", gi = 3, traits = [], legend = true, fx = "lava"}
+static var seed_v := 374
+const STONE := {sid = "amethyst", kind = "crystal", gi = 2, traits = [], legend = false, g = 300, tier = 1, astra = "amethyst2", integ = 100}
+## its glow
+const GLOW := Color(0.52, 0.34, 1.0)
+
+## the turn at frame i: slower past its face and its back, quicker past its edges, where only the rock shows
+static func yaw_at(i: int) -> float:
+	var a := float(i) / FRAMES * TAU
+	return a - 0.2 * sin(2.0 * a)
 
 var _paths := []
 var _t := 0.0
@@ -164,7 +171,7 @@ func _process(dt: float) -> void:
 func _draw_halo() -> void:
 	var c := size / 2 + Vector2(0, -40 - sin(_t * 2.2) * 12.0)
 	var k := 0.5 + 0.5 * sin(_t * 2.2)
-	var col := Color(1.0, 0.42, 0.12)
+	var col := GLOW
 	GemArt.radial_disc(_halo, c + Vector2(0, -10), 150 + 14 * k, Color(col, 0.3 + 0.1 * k), Color(col, 0.1), Color(col, 0.0))
 	# its shadow on the ground below: smaller and fainter the higher it floats
 	var g := size / 2 + Vector2(0, 92)
