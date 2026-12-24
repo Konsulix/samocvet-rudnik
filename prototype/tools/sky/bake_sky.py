@@ -55,7 +55,7 @@ if 'noise' in what:   # two clouds that repeat without a seam, for the haze's wh
         f=np.fft.fftfreq(256); r=np.hypot(*np.meshgrid(f,f)); r[0,0]=1; a=np.fft.ifft2(np.fft.fft2(R.randn(256,256))/r**p*(r>.0035)).real; o=a.argsort(None).argsort().reshape(a.shape)/a.size
         return .5+(o-.5)*.96
     Image.fromarray((np.stack([cloud(1.7),cloud(1.5),np.zeros((256,256))],-1)*255).astype('uint8')).save(O+'noise.png')
-if 'land' in what:    # the drawn land, settlement and icons (art/mines_sky/gen.sh) off their magenta
+if 'land' in what:    # the drawn land and settlement (art/mines_sky/gen.sh) off their magenta
     import json; A=G+'/../art/mines_sky/'
     def key(n):
         c=np.asarray(Image.open(A+n+'_1.png').convert('RGB')).astype(float); mg=np.minimum(c[...,0],c[...,2])-c[...,1]
@@ -82,10 +82,6 @@ if 'land' in what:    # the drawn land, settlement and icons (art/mines_sky/gen.
         lo,hi=p.min(0),p.max(0)+1; win.append([round(float(v),4) for v in (lo[1]/W,lo[0]/H,(hi[1]-lo[1])/W,(hi[0]-lo[0])/H)])
     c[lit]*=np.array([.16,.17,.24]); l=c.min(-1,keepdims=True)*.6+c[...,1:2]*.4; c=l*np.array([.92,1.0,1.12]); a=a*np.clip((H-np.arange(H))/14,0,1)[:,None]
     Image.fromarray(np.dstack([(c*np.array([1.0,1.12,1.32])).clip(0,255),a*255]).astype('uint8'),'RGBA').resize((W//2,H//2),Image.LANCZOS).save(O+'hamlet.png'); print('hamlet',W,H,win); json.dump(win,open(O+'hamlet.json','w'))
-    for n,f in (('view_sky','star'),('view_list','icons')):
-        cc,aa=key(f); s=slice(aa.shape[1]//2 if f=='icons' else 0,None); cc,aa=cc[:,s],aa[:,s]; ys=np.where(aa.max(1)>.5)[0]; xs=np.where(aa.max(0)>.5)[0]; im=Image.fromarray(np.dstack([cc,aa*255])[ys[0]:ys[-1]+1,xs[0]:xs[-1]+1].astype('uint8'),'RGBA')
-        g=np.asarray(im).astype(float); l=g[...,:3].mean(-1,keepdims=True); g[...,:3]=l+(g[...,:3]-l)*.62+8; im=Image.fromarray(g.clip(0,255).astype('uint8'),'RGBA')
-        e=max(im.size); f=Image.new('RGBA',(e,e)); f.paste(im,((e-im.width)//2,(e-im.height)//2)); f.resize((112,112),Image.LANCZOS).save(G+f'/assets/ui/kit/icons/{n}.png')
 if 'fig' in what:   # the keepers' own figures (art/mines_sky/gen_fig.sh): the engraving, and a soft glowing body without its detail
     from PIL import ImageFilter as F
     for n,src in (('mistress','lizard_a'),('brontes','cyclops_b')):

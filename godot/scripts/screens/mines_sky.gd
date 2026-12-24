@@ -246,23 +246,47 @@ func _interface() -> void:
 	root.add_child(nav)
 	_top = 10.0 + UI.safe_top() + bar.get_combined_minimum_size().y
 	_nav = nav.get_combined_minimum_size().y
-	_foot = _nav + 62.0
+	_foot = _nav + 62.0 + SWITCH.y + 4.0
 	shade.size = Vector2(size.x, _top + 26.0)
-	add_child(view_button(self, bar, "view_list"))
+	add_child(view_switch(self, _nav, true))
 	_dark = ColorRect.new()
 	_dark.size = size
 	_dark.color = Color(0, 0, 0, 0)
 	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_dark)
 
-## the other way of looking at the mines - the sky or the list of banners (Mines) - a small button under the gear, in the
-## same place on both; its sign is what it leads to
-static func view_button(host: Control, bar: Control, to: String) -> Button:
-	var b := Kit.icon_button(to, 38.0)
-	b.size = Vector2(38, 38)
-	b.position = Vector2(host.size.x - 12.0 - 38.0, 10.0 + UI.safe_top() + 42.0)
-	b.pressed.connect(func(): host.emit_signal("view"))
-	return b
+## the two looks of the tab - the sky, the stack of banners (Mines) - on one plate: a star, a bar, a stack; the one shown
+## is lit. In the same place on both: in the middle, over the two arrows
+const SWITCH := Vector2(112, 42)
+static func view_switch(host: Control, nav: float, sky: bool) -> Control:
+	var p := Panel.new()
+	p.add_theme_stylebox_override("panel", Kit.box("btn_dark", 0.0))
+	p.size = SWITCH
+	p.position = Vector2(roundf((host.size.x - SWITCH.x) / 2.0), host.size.y - nav - 54.0 - 8.0 - SWITCH.y)
+	p.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	p.draw.connect(func():
+		p.draw_set_transform(Vector2(SWITCH.x / 2.0 + 3.0, 9.0), PI / 2)
+		Kit.bar(p, Rect2(0, 0, SWITCH.y - 18.0, 6))
+		p.draw_set_transform(Vector2.ZERO))
+	for k in 2:
+		var on := sky == (k == 0)
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		for st in ["normal", "hover", "pressed", "focus", "hover_pressed"]: b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		b.size = Vector2(SWITCH.x / 2.0, SWITCH.y)
+		b.position.x = k * SWITCH.x / 2.0
+		var ic := Kit.icon("star" if k == 0 else "stack", 25)
+		ic.size = Vector2(25, 25)
+		ic.position = ((b.size - ic.size) / 2.0 + Vector2(1.5 if k == 0 else -1.5, 0)).round()
+		ic.modulate = Color(1.0, 0.86, 0.58) if on else Color(1, 1, 1, 0.42)
+		b.add_child(ic)
+		b.pressed.connect(func():
+			if on: return
+			Sfx.buzz(8)
+			Sfx.play("tab")
+			host.emit_signal("view"))
+		p.add_child(b)
+	return p
 
 ## a mine's name under its constellation, on the depth marks' own plate, the keeper's rubies under the name
 func _plate(a: int) -> Control:

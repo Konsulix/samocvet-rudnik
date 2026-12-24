@@ -313,12 +313,19 @@ def glyphs():
     bar, post = seg(-4.7, 0, 4.7, 0), seg(0, -4.7, 0, 4.7)
     r, a = np.hypot(x, y), np.arctan2(y, x)
     teeth = 5.15 + .85 * np.tanh(3.2 * np.cos(8 * a))
+    line = lambda *p: np.minimum.reduce([seg(*p[i], *p[i + 1]) for i in range(len(p) - 1)])
+    tips = [(q * np.sin(i * np.pi / 5), .45 - q * np.cos(i * np.pi / 5)) for i in range(11) for q in [6.0 if i % 2 == 0 else 2.75]]
+    star = line(*tips)
+    stack = np.minimum.reduce([line((0, -5.3), (5.5, -2.4), (0, .5), (-5.5, -2.4), (0, -5.3)),
+        line((-5.5, .5), (0, 3.4), (5.5, .5)), line((-5.5, 3.3), (0, 6.2), (5.5, 3.3))])
     signs = {
         "close": np.minimum(seg(-4.5, -4.5, 4.5, 4.5), seg(-4.5, 4.5, 4.5, -4.5)),
         "back": np.minimum(seg(2, -4.7, -2.7, 0), seg(2, 4.7, -2.7, 0)),
         "plus": np.minimum(bar, post),
         "minus": bar,
         "gear": np.minimum(abs(r - teeth) + .05, abs(r - 2.1) + .05),
+        # the Mines tab's two looks (24.12): the sky, the stack of banners
+        "star": star, "stack": stack,
     }
     ivory = mix([255, 244, 216], [212, 196, 163], np.clip((y + 6) / 13, 0, 1))
     for name, d in signs.items():

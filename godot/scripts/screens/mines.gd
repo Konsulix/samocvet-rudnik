@@ -1,6 +1,6 @@
 class_name Mines
 extends Control
-## (24.12) The second look of the tab: the first is the night sky (MinesSky); the button under the gear goes between them,
+## (24.12) The second look of the tab: the first is the night sky (MinesSky); the switch over the tabs goes between them,
 ## the choice is kept (Save.d.mines_list).
 ## The Mines tab (16.12): a screen of its own, like the other tabs (it was a card over the mine). The mines in order,
 ## each a banner of its own painted picture (the atlas's banners, assets/atlas/banner_<a>.png) in a brass frame: its
@@ -11,8 +11,6 @@ extends Control
 signal go(screen: String)
 signal pick(a: int)
 signal view
-
-const LOW := 50.0
 
 var scroll: ScrollContainer
 var _here: Control
@@ -29,11 +27,7 @@ func _ready() -> void:
 	add_child(root)
 	var under := Chrome.list_under_bar(self, root)
 	scroll = under.scroll
-	_top = under.top + LOW
-	# (the row beside the portrait's foot is the view button's: the list starts under it)
-	(under.box as Control).add_theme_constant_override("margin_top", int(_top))
-	(under.shade as Control).size.y = _top
-	add_child(MinesSky.view_button(self, under.bar, "view_sky"))
+	_top = under.top
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 7)
@@ -45,9 +39,11 @@ func _ready() -> void:
 		list.add_child(_banner(a))
 	list.add_child(_banner(-1))
 	var tail := Control.new()
-	tail.custom_minimum_size = Vector2(0, 16)
+	tail.custom_minimum_size = Vector2(0, 116)   # (the last banner clear of the switch of views)
 	list.add_child(tail)
-	root.add_child(Chrome.nav_bar("map", func(id: String): go.emit(id)))
+	var nav := Chrome.nav_bar("map", func(id: String): go.emit(id))
+	root.add_child(nav)
+	add_child(MinesSky.view_switch(self, nav.get_combined_minimum_size().y, false))
 	# the mine you work in in view (it may be far down the list)
 	_center.call_deferred()
 

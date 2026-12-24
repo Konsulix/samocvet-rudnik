@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bs4cux6wav0os"
-path="res://.godot/imported/view_sky.png-9a2ab415159977cc85b1619be40d15a6.ctex"
+uid="uid://bw5mul70ldr6w"
+path="res://.godot/imported/star.png-23e2a5f8a208a23a9b74a291e9f8fe65.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/kit/icons/view_sky.png"
-dest_files=["res://.godot/imported/view_sky.png-9a2ab415159977cc85b1619be40d15a6.ctex"]
+source_file="res://assets/ui/kit/icons/star.png"
+dest_files=["res://.godot/imported/star.png-23e2a5f8a208a23a9b74a291e9f8fe65.ctex"]
 
 [params]
 
