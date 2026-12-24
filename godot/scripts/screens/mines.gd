@@ -39,7 +39,7 @@ func _ready() -> void:
 		list.add_child(_banner(a))
 	list.add_child(_banner(-1))
 	var tail := Control.new()
-	tail.custom_minimum_size = Vector2(0, 116)   # (the last banner clear of the switch of views)
+	tail.custom_minimum_size = Vector2(0, 62)   # (the last banner clear of the switch of views)
 	list.add_child(tail)
 	var nav := Chrome.nav_bar("map", func(id: String): go.emit(id))
 	root.add_child(nav)

@@ -314,10 +314,21 @@ def glyphs():
     r, a = np.hypot(x, y), np.arctan2(y, x)
     teeth = 5.15 + .85 * np.tanh(3.2 * np.cos(8 * a))
     line = lambda *p: np.minimum.reduce([seg(*p[i], *p[i + 1]) for i in range(len(p) - 1)])
-    tips = [(q * np.sin(i * np.pi / 5), .45 - q * np.cos(i * np.pi / 5)) for i in range(11) for q in [6.0 if i % 2 == 0 else 2.75]]
-    star = line(*tips)
-    stack = np.minimum.reduce([line((0, -5.3), (5.5, -2.4), (0, .5), (-5.5, -2.4), (0, -5.3)),
-        line((-5.5, .5), (0, 3.4), (5.5, .5)), line((-5.5, 3.3), (0, 6.2), (5.5, 3.3))])
+    # a sparkle: a big four-rayed star drawn in the line, two small ones whole; all three sunk in at the waist like
+    # rhombs pulled out to their tips
+    def ray(cx, cy, size, waist):
+        out = [(cx + s * np.sin(q), cy - s * np.cos(q)) for q, s in [(i * np.pi / 4, size if i % 2 == 0 else waist) for i in range(9)]]
+        d, turn = line(*out), np.zeros_like(x)
+        for (ax, ay), (bx, by) in zip(out, out[1:]):
+            turn += np.where((ay > y) != (by > y), np.where(x < (bx - ax) * (y - ay) / np.where(by == ay, 1, by - ay) + ax, 1, 0), 0)
+        return d, turn % 2 == 1
+    big = ray(0, 0, 5.0, 1.95)[0]
+    star = big
+    for cx, cy in ((4.3, -4.3), (-4.3, 4.3)):
+        d, inside = ray(cx, cy, 1.45, .50)
+        star = np.minimum(star, np.where(inside, 0, d + .38))
+    stack = np.minimum.reduce([line((0, -5.75), (5.5, -2.85), (0, .05), (-5.5, -2.85), (0, -5.75)),
+        line((-5.5, .05), (0, 2.95), (5.5, .05)), line((-5.5, 2.85), (0, 5.75), (5.5, 2.85))])
     signs = {
         "close": np.minimum(seg(-4.5, -4.5, 4.5, 4.5), seg(-4.5, 4.5, 4.5, -4.5)),
         "back": np.minimum(seg(2, -4.7, -2.7, 0), seg(2, 4.7, -2.7, 0)),

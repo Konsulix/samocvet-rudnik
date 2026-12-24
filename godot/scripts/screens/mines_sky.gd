@@ -256,13 +256,24 @@ func _interface() -> void:
 	add_child(_dark)
 
 ## the two looks of the tab - the sky, the stack of banners (Mines) - on one plate: a star, a bar, a stack; the one shown
-## is lit. In the same place on both: in the middle, over the two arrows
+## is lit. In the middle, over the two arrows; on the list, where there are none, down on the tabs' bar: switched, it floats
+## from the one place to the other (opened, it is simply there)
 const SWITCH := Vector2(112, 42)
+static var _switched := false
 static func view_switch(host: Control, nav: float, sky: bool) -> Control:
 	var p := Panel.new()
 	p.add_theme_stylebox_override("panel", Kit.box("btn_dark", 0.0))
 	p.size = SWITCH
-	p.position = Vector2(roundf((host.size.x - SWITCH.x) / 2.0), host.size.y - nav - 54.0 - 8.0 - SWITCH.y)
+	var high := host.size.y - nav - 54.0 - 8.0 - SWITCH.y
+	var low := host.size.y - nav - 8.0 - SWITCH.y
+	p.position = Vector2(roundf((host.size.x - SWITCH.x) / 2.0), high if sky else low)
+	if _switched:
+		_switched = false
+		p.position.y = low if sky else high
+		p.ready.connect(func():
+			# (the screen's first frames are long ones: they would eat the start of it)
+			for i in 2: await p.get_tree().process_frame
+			if is_instance_valid(p): p.create_tween().tween_property(p, "position:y", high if sky else low, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT))
 	p.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	p.draw.connect(func():
 		p.draw_set_transform(Vector2(SWITCH.x / 2.0 + 3.0, 9.0), PI / 2)
@@ -275,15 +286,17 @@ static func view_switch(host: Control, nav: float, sky: bool) -> Control:
 		for st in ["normal", "hover", "pressed", "focus", "hover_pressed"]: b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 		b.size = Vector2(SWITCH.x / 2.0, SWITCH.y)
 		b.position.x = k * SWITCH.x / 2.0
-		var ic := Kit.icon("star" if k == 0 else "stack", 25)
-		ic.size = Vector2(25, 25)
-		ic.position = ((b.size - ic.size) / 2.0 + Vector2(1.5 if k == 0 else -1.5, 0)).round()
-		ic.modulate = Color(1.0, 0.86, 0.58) if on else Color(1, 1, 1, 0.42)
-		b.add_child(ic)
+		# (drawn, not a child: a child is put on whole points, and both signs stood a hair low and aside; the middle here is
+		# the middle of the rim one sees, its lower edge in shadow)
+		var sign := Kit.tex("icons/star" if k == 0 else "icons/stack")
+		var at := b.size / 2.0 + Vector2(0.4 if k == 0 else -0.6, -0.2)
+		b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		b.draw.connect(func(): b.draw_texture_rect(sign, Rect2(at - Vector2(13, 13), Vector2(26, 26)), false, Color(1.0, 0.86, 0.58) if on else Color(1, 1, 1, 0.42)))
 		b.pressed.connect(func():
 			if on: return
 			Sfx.buzz(8)
 			Sfx.play("tab")
+			_switched = true
 			host.emit_signal("view"))
 		p.add_child(b)
 	return p
