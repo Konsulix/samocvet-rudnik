@@ -10,6 +10,8 @@ func _ready() -> void:
 	rng.seed = 7
 	for a in 5:
 		var c := [0, 0, 0, 0, 0]
+		var fr := [0, 0, 0, 0, 0]
+		var bo := [0, 0, 0, 0, 0]
 		for i in n:
 			var s := Stones.roll(700000 + a * 10000 + i, a, 0.6, i % 6)
 			var ids: Array = Stones.known_genes(s)
@@ -17,5 +19,8 @@ func _ready() -> void:
 				ids = MineGuests.genes_at(String(s.astra), 1 + rng.randi() % 800).map(func(k: String) -> String: return k.get_slice(":", 0))
 			Stones.regrade(s, ids)
 			c[int(s.tier)] += 1
-		print("GRADE %-15s %s" % [Data.AREAS[a].n, range(5).map(func(k: int) -> String: return "%s %.1f%%" % [Reveal.METALS[k], 100.0 * c[k] / n])])
+			fr[Stones.frame_tier(s)] += 1
+			bo[Stones.body_tier(s)] += 1
+		for row: Array in [["both", c], ["frame", fr], ["stroke", bo]]:
+			print("GRADE %-15s %-6s %s" % [Data.AREAS[a].n, row[0], range(5).map(func(k: int) -> String: return "%s %.1f%%" % [Reveal.METALS[k], 100.0 * row[1][k] / n])])
 	get_tree().quit()

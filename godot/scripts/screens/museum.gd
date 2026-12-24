@@ -208,7 +208,7 @@ func _tile(g: Array, w: float) -> Control:
 	box.custom_minimum_size = Vector2(w, w * 1.12)
 	var lift := 4.0 if g.size() > 1 else 0.0
 	var spc := Data.sp_color(s0.sid)
-	var rim_c: Color = RecordRibbon.EDGES[Reveal.METALS[clampi(int(s0.tier), 0, 4)]][1]
+	var rim_c: Color = RecordRibbon.EDGES[Reveal.METALS[Stones.frame_tier(s0)]][1]
 	if g.size() > 1:
 		for k in [2, 1]:
 			var edge := Panel.new()
@@ -293,7 +293,7 @@ func _tile(g: Array, w: float) -> Control:
 	var rule := ColorRect.new()
 	rule.color = Color.TRANSPARENT
 	rule.custom_minimum_size = Vector2(26, 2)
-	rule.draw.connect(func(): Reveal.stroke(rule, nl, 1.0, 26.0, Reveal.stroke_col(int(s0.tier))))   # (the card's own)
+	rule.draw.connect(func(): Reveal.stroke(rule, nl, 1.0, 26.0, Reveal.stroke_col(Stones.body_tier(s0))))   # (the card's own)
 	rule.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	txt.add_child(rule)

@@ -665,7 +665,8 @@ static func fossil_m(seed_id: int, sid: String, traits: Array) -> float:
 		if int(fg.get("count", 1)) > 1: fm *= 1.5
 	return fm
 
-## how rare a find is, 0..4: the metal of its card's frame and the stroke under its name (Reveal.METALS). A legendary find
+## how rare a find is, 0..4, its body and its genes together (sorting, sounds, a geode's light; the card's frame and the
+## stroke under its name tell the two apart: frame_tier, body_tier). A legendary find
 ## is always the top one, whatever its body. (23.12) The species by its share of its own mine's finds — by the old `r` of
 ## the data three finds of four in the cove were of one tier; its genes raise it once they are known (regrade)
 static func tier_of(sid: String, _gi: int, legend: bool) -> int:
@@ -686,10 +687,28 @@ static func regrade(s: Dictionary, ids: Array) -> bool:
 	var t := tier_of(String(s.sid), int(s.get("gi", 0)), bool(s.get("legend", false)))
 	if String(s.get("form", "")) == "skull": t = maxi(t, int(SKULL_TIER.get(String(s.get("skin", "bone")), 1)))
 	if s.has("astra_fx"): t = 4     # (Astra's own legend on her stone: the tester's panel only, Reveal.ASTRA_FX)
-	if t < 4: t = maxi(t, GeneGlow.grade(s, ids))
-	if int(s.get("tier", -1)) == t: return false
+	var g := 4
+	if t < 4:
+		g = GeneGlow.grade(s, ids)
+		t = maxi(t, g)
+	if int(s.get("tier", -1)) == t and int(s.get("gt", -1)) == g: return false
 	s.tier = t
+	s.gt = g
 	return true
+
+## (24.12, the owner: "one tells the stone's rarity, the other the gene's") the metal of the card's frame, 0..4: the rarest
+## gene that grew on the find (`gt`, regrade; plain until the stone is built), a skull's material among them - the card
+## names it with the genes; a legendary effect always the top one
+static func frame_tier(s: Dictionary) -> int:
+	if s.get("legend", false) or int(s.get("tier", 0)) >= 4: return 4
+	var t := int(s.get("gt", 0))
+	if String(s.get("form", "")) == "skull" and String(s.get("skin", "bone")) != "bone": t = maxi(t, int(SKULL_TIER.get(String(s.skin), 0)))
+	return clampi(t, 0, 4)
+
+## and the stroke under its name: the mineral itself, by its share of its mine's finds, whatever grew on it
+static func body_tier(s: Dictionary) -> int:
+	var t := tier_of(String(s.get("sid", "")), int(s.get("gi", 0)), false)
+	return maxi(t, int(SKULL_TIER.bone)) if String(s.get("form", "")) == "skull" else t
 
 ## the genes of a kept find as far as they are known without building it (regrade: Save, once, for finds of before 23.12)
 static func known_genes(s: Dictionary) -> Array:

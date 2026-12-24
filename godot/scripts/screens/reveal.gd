@@ -63,7 +63,9 @@ func show_stone(s: Dictionary, others := []) -> void:
 		var price := roundi(float(s.value) * Save.coin_mul())
 		return action_row(find_button("Sell" + UI.price(price), "gold", 16), sell, find_button("Keep", "green"), keep)
 	# (the card weighed it by its model — Stones.settle on `shown`: the find takes the weight and price, the Sell button too)
-	view.built.connect(func(_p: Node3D) -> void: s.tier = shown.tier)
+	view.built.connect(func(_p: Node3D) -> void:
+		s.tier = shown.tier
+		if shown.has("gt"): s.gt = shown.gt)
 	view.built.connect(func(_p: Node3D) -> void:
 		# (22.12: an Astra skull is priced by its genes too, but not weighed — its Value moved and Sell kept the old price)
 		if s.has("astra") and String(s.get("form", "")) == "skull" and int(shown.value) != int(s.value):
@@ -211,8 +213,8 @@ func unmask(s: Dictionary) -> void:
 		parent.add_child(_btn_row)
 		parent.move_child(_btn_row, at)
 
-## the stroke under a find's name is of its frame's metal (24.12, the user: a colour of its own - blue on silver, purple on
-## gold - said the same rarity in a second language)
+## the stroke under a find's name: how rare the mineral is (Stones.body_tier), in the metals the frames are of (24.12, the
+## user: a colour of its own - blue on silver, purple on gold - was a second language)
 ## (METALS in turn, as the frames read from afar: the edging's light gold is near white in a line this thin)
 const STROKES := [Color(0.72, 0.49, 0.35), Color(0.8, 0.86, 0.93), Color(0.91, 0.72, 0.42), Color(0.95, 0.66, 0.56), Color(0.47, 0.51, 0.58)]
 static func stroke_col(tier: int) -> Color:
@@ -245,7 +247,8 @@ const CARD_R := 24.0
 const INFO_R := 22.0         # overlap, also used by callouts and legendary effects
 const TITLE_H := 64.0        # the name in the corner covers this much of the stone's frame
 const CHIPS_MAX := 5
-## (23.12, the owner) the card's metal tells how rare the find is (Stones.tier_of, regrade): the frame, the rims of the
+## (23.12, the owner; 24.12: the gene's rarity, the mineral's is the stroke under the name) the card's metal tells how
+## rare the find's rarest gene is (Stones.frame_tier): the frame, the rims of the
 ## buttons and of the bookmarks, the bars under the genes, the cross and the heart. Not the meaning's own colours: a gold
 ## Sell, a green Keep, the price, a rare gene's word. Oxidised silver for a legend: quiet, its effect burns on it.
 ## Pictures: assets/ui/kit/find/<metal>/, baked by art/astra/find_frame.py
@@ -303,7 +306,7 @@ const ASTRA_FX := {lightning = "Living lightning", lava = "Lava"}
 static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close := Callable(), mark := true) -> SpecView:
 	# the card's own box becomes the info panel's content: the stone goes above it, edge to edge
 	var card := v.get_parent() as PanelContainer
-	metal = METALS[clampi(int(s.get("tier", 0)), 0, 4)]
+	metal = METALS[Stones.frame_tier(s)]
 	card.set_meta("metal", metal)
 	card.add_theme_stylebox_override("panel", _find_box("frame", CARD_PAD))
 	card.remove_child(v)
@@ -367,14 +370,14 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	head.add_child(TitleStrip.wrap(name_l))
 	# (23.12: close under the name, as its underline)
 	head.add_theme_constant_override("separation", -5)
-	var hue := [stroke_col(int(s.tier))]   # (an array: the built stone may turn out rarer)
+	var hue := stroke_col(Stones.body_tier(s))
 	var rule := ColorRect.new()
 	rule.color = Color.TRANSPARENT
 	rule.custom_minimum_size = Vector2(52, 8)
 	rule.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rule.draw.connect(func():
-		stroke(rule, name_l, 4.0, 52.0, hue[0]))
+		stroke(rule, name_l, 4.0, 52.0, hue))
 	name_l.draw.connect(rule.queue_redraw)   # (another name, another first letter: unmask)
 	rule.set_meta("name_rule", true)   # (CardDeathless: it falls with the name)
 	head.add_child(rule)
@@ -675,9 +678,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 		if not s.has("name_as") and Stones.regrade(s, (an0 if s.has("astra") else grown).keys().filter(func(k: String) -> bool: return grown.has(k) or grown.is_empty())):
 			Save.note_price(s)
 			if s in Save.d.coll: Save.persist()
-			hue[0] = stroke_col(int(s.tier))
-			rule.queue_redraw()
-			wear(card, METALS[clampi(int(s.tier), 0, 4)])
+			wear(card, METALS[Stones.frame_tier(s)])
 		# (astra experiment) its own genes: the root's meta astra_genes {id: name}, where each grew in `grown`
 		if s.has("astra"):
 			for c0 in chips.values(): (c0 as Label).queue_free()
