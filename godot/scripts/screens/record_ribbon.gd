@@ -138,6 +138,8 @@ func tell() -> void:
 	var g := get_global_transform()
 	var tip := g * Vector2(hang.get_center().x, hang.position.y + UP + len_ + 2.0)
 	var cr := card.get_global_rect()
+	# (a card narrower than its sheet, the profile's find: kept inside the screen instead)
+	if cr.size.x < p.size.x + 16.0: cr = get_viewport_rect()
 	var x := tip.x - W * 0.7 if left else tip.x + W * 0.7 - p.size.x
 	x = clampf(x, cr.position.x + 8.0, cr.end.x - 8.0 - p.size.x)
 	p.global_position = Vector2(x, minf(tip.y, cr.end.y - 8.0 - p.size.y))   # (never past the card's foot)
