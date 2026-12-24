@@ -1976,9 +1976,6 @@ func _replay_done(res: Dictionary) -> void:
 ## the end-of-level card: coins, iron and ore as the kit's badges, the win streak with the specials it gives
 func _win_card(res: Dictionary) -> void:
 	var v := Ov.card()
-	var badge := Kit.res_icon("coin", 56)
-	badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(badge)
 	v.add_child(UI.title("Level %d complete!" % res.n, 22))
 	if res.get("boss", false):
 		var WB: Dictionary = Data.AREAS[Save.area()].boss
