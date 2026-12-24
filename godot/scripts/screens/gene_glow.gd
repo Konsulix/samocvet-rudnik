@@ -35,7 +35,7 @@ static func tier(s: Dictionary, id: String) -> Array:
 	return [NONE, p]
 
 ## how high these genes lift their find's tier (Stones.regrade): 3 — one of the very rare, 2 — a rare one, 1 — a seldom one
-const SELDOM_P := 7.0
+const SELDOM_P := 12.0   # (24.12: was 7 - hardly a silver frame, once the frame told the gene alone)
 static func grade(s: Dictionary, ids: Array) -> int:
 	var out := 0
 	for id: String in ids:
@@ -47,7 +47,7 @@ static func grade(s: Dictionary, ids: Array) -> int:
 		for id: String in ids:
 			if id in ["fx", "mended"]: continue
 			var w := Worth.rank(id, gene)
-			out = maxi(out, 2 if w >= 3.5 else 1 if w >= 2.6 else 0)
+			out = maxi(out, 2 if w >= 3.5 else 1 if w >= 2.0 else 0)   # (2.0: its word is bright on the card, Reveal)
 	return out
 
 ## the one gene of these to be lit: {id, tier}, or {} — the rarest
@@ -73,7 +73,7 @@ static func bake() -> void:
 		for k: String in all[sp].genes:
 			if k.begins_with("life_") or ":" in k: continue
 			var p := 100.0 * float(all[sp].genes[k].count) / float(all[sp].get("seeds", 1500))
-			if p < 10.0: row[k] = snappedf(p, 0.1)
+			if p < 15.0: row[k] = snappedf(p, 0.1)
 		out[sp] = row
 	var f := FileAccess.open(TABLE, FileAccess.WRITE)
 	f.store_string(JSON.stringify(out, "\t"))
