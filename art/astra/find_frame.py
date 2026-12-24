@@ -353,11 +353,13 @@ def gem_sockets():
     n = size * P
     x, y = plane(size, size)
     d, nx, ny = contour(x, y, size, size, size / 2)
-    # (the frames' metal in a profile made for this size: the window's, narrowed to three points, closes up. One bright ridge,
-    # one dark groove inside; light from the upper left, its answer at the lower right)
+    # (the frames' metal and its facets, cut for this size: the window's own profile, narrowed to three points, closes up. An outer
+    # bevel, a groove, an inner lip - each a whole pixel or two on a phone; the bevel is lit from the upper left, the lip from across)
     deep, key = d - rim, -.58 * nx - .815 * ny
-    light = np.interp(d / rim, [0, .07, .26, .5, .74, .87, 1], [.22, .56, .84, .70, .48, .18, .03])
-    light += .14 * key + .20 * bell(key, .97, .13) + .24 * bell(key, -.97, .10) - .16 * bell(key, -.35, .22)
+    at = d / rim
+    light = np.interp(at, [0, .08, .16, .40, .46, .60, .66, .84, .92, 1], [.16, .50, .88, .80, .34, .30, .84, .74, .16, .03])
+    light += key * np.interp(at, [0, .12, .40, .48, .60, .68, .84, .94], [.1, .26, .22, 0, 0, -.20, -.16, 0])
+    light += (.20 * bell(key, .97, .13) + .16 * bell(key, -.97, .10)) * edge(at, .1) * edge(.88 - at)
     light += np.random.default_rng(42).normal(0, .016, d.shape)
     gold = ramp(light, "calm")     # (said outright: by now NOW is the tabs' metal out of the light)
     stone = np.array(Image.open(DEST / "stone_big.png").convert("RGB"), float)[400:400 + n, 300:300 + n]
