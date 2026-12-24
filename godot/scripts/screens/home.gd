@@ -373,7 +373,21 @@ func _tasks_button() -> Button:
 	v.add_child(h)
 	b.add_child(v)
 	b.pressed.connect(_open_next)
+	# (24.12, the user: went on digging the same depth with the price of the next one already in hand)
+	if next_paid(st):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/plate_glint.gdshader")
+		b.material = m
+		b.resized.connect(func(): m.set_shader_parameter("size", b.size))
 	return b
+
+## the whole way on is paid for: what is left of this depth's job in ore, the drill's iron and coins (on the last depth
+## the job alone - the boss is behind it)
+func next_paid(st: Dictionary) -> bool:
+	if not st.job_done:
+		var tid := String(st.job[0])
+		if MineView.job_step(ai(), tid) + int(_steps_paid(ai(), tid, int(st.job[2]))[0]) < MineView.job_steps(ai()): return false
+	return st.last or (int(Save.d.fe) >= int(st.fe) and int(Save.d.coins) >= int(st.coins))
 
 ## everything built: where to go from here, in the Level button's own shape — a mark on the left, the name big, a line under it
 ## (24.12, the user: it kept the building's icon and a small pink name). The boss: his sign, on the ruby of the Fight button
