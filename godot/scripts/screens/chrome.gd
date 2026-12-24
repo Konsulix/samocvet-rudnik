@@ -466,7 +466,7 @@ static func nav_bar(active: String, on_go: Callable) -> PanelContainer:
 			PackedColorArray([Color(c, c.a * 0.3), Color(c, c.a * 0.3), Color(c, c.a), Color(c, c.a)])))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 5)
-	var tabs := [["map", "Mines", "map"], ["home", "Mine", "mine"], ["atlas", "Atlas", "collection"], ["museum", "Inventory", "equipment"]]
+	var tabs := [["map", "Map", "map"], ["home", "Mine", "mine"], ["atlas", "Atlas", "collection"], ["museum", "Inventory", "equipment"]]
 	for tab: Array in tabs:
 		var id: String = tab[0]
 		var on := id == active
