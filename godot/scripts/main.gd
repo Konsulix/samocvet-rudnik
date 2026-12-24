@@ -641,6 +641,10 @@ func _ready() -> void:
 				our.free()
 		get_tree().quit()
 		return
+	if args.has("plants_inv"):
+		# (24.12) stones with ferns, flowers and mushrooms, as they fall: `-- save=plants screen=stones plants_inv[=seed]`
+		Save.d.coll = []
+		for k in Admin.PLANTS.size(): Admin.plants_add(String(Admin.PLANTS[k][0]), 8, (int(args.plants_inv) if String(args.plants_inv).is_valid_int() else 4100) + k * 1004)
 	if args.has("astra_fx_inv"):
 		# Astra's own legendary effects on her stones: `-- save=x screen=stones astra_fx_inv ui=open_n card=N`
 		Save.d.coll = []
