@@ -6,6 +6,11 @@ render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, fog_
 uniform float extent = 1.0;
 uniform float charge = 0.2;
 uniform float clock_s = 0.0;
+// The colour of the lightning (CardLightning.TONES); the defaults are the blue one.
+uniform vec3 tone_deep = vec3(0.028, 0.002, 0.55);
+uniform vec3 tone_mid = vec3(0.04, 0.50, 1.0);
+uniform vec3 tone_core = vec3(0.85, 1.0, 1.0);
+uniform vec3 tone_glow = vec3(0.46, 0.89, 1.0);
 varying float flicker;
 
 void vertex() {
@@ -35,8 +40,8 @@ void fragment() {
 	float core = 1.0 - smoothstep(0.026, 0.14, r);
 	float haze = exp2(-5.4 * r);
 	float power = (0.52 + 0.54 * charge + runner * 0.42) * flicker;
-	vec3 blue = mix(vec3(0.028, 0.002, 0.55), vec3(0.04, 0.50, 1.0), haze * haze);
-	ALBEDO = mix(blue, vec3(0.85, 1.0, 1.0), core);
-	EMISSION = power * (blue * haze + vec3(0.46, 0.89, 1.0) * (0.52 * core + runner * 0.47));
+	vec3 blue = mix(tone_deep, tone_mid, haze * haze);
+	ALBEDO = mix(blue, tone_core, core);
+	EMISSION = power * (blue * haze + tone_glow * (0.52 * core + runner * 0.47));
 	ALPHA = arc * min(1.0, (1.48 * haze + 0.38 * core) * power);
 }
