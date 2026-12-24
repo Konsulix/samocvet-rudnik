@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c0ck4i6ybt80n"
-path="res://.godot/imported/apprentice_full.png-0f3d1b0a7ca9ea4c34dbb79c9771cfcd.ctex"
+uid="uid://b4dqaf757jcjt"
+path="res://.godot/imported/fig_kraken_full.png-0464c971075cfe9374f067d2f6020cd1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/sky/apprentice_full.png"
-dest_files=["res://.godot/imported/apprentice_full.png-0f3d1b0a7ca9ea4c34dbb79c9771cfcd.ctex"]
+source_file="res://assets/ui/sky/fig_kraken_full.png"
+dest_files=["res://.godot/imported/fig_kraken_full.png-0464c971075cfe9374f067d2f6020cd1.ctex"]
 
 [params]
 

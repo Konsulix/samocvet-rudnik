@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bnbfwjsq3xkh1"
-path="res://.godot/imported/poloz_line.png-308ff7aae47da7018ab2001ffba03d05.ctex"
+uid="uid://c8b726q0ejx08"
+path="res://.godot/imported/fig_shubin_soft.png-903cf085084ff6920df14b60053dc058.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/sky/poloz_line.png"
-dest_files=["res://.godot/imported/poloz_line.png-308ff7aae47da7018ab2001ffba03d05.ctex"]
+source_file="res://assets/ui/sky/fig_shubin_soft.png"
+dest_files=["res://.godot/imported/fig_shubin_soft.png-903cf085084ff6920df14b60053dc058.ctex"]
 
 [params]
 

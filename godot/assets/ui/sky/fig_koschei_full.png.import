@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://gi63bljclvr2"
-path="res://.godot/imported/mistress_line.png-4ca47852b794e1ac3d869b320e4955a7.ctex"
+uid="uid://xhcrlnaq04by"
+path="res://.godot/imported/fig_koschei_full.png-bb2b4232e552a0e1dbc39f114510f517.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/sky/mistress_line.png"
-dest_files=["res://.godot/imported/mistress_line.png-4ca47852b794e1ac3d869b320e4955a7.ctex"]
+source_file="res://assets/ui/sky/fig_koschei_full.png"
+dest_files=["res://.godot/imported/fig_koschei_full.png-bb2b4232e552a0e1dbc39f114510f517.ctex"]
 
 [params]
 

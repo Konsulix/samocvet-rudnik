@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://jus7j4o072xh"
-path="res://.godot/imported/shubin_full.png-774f862390a3eb9f0e318532af90baed.ctex"
+uid="uid://bqt6bcj22lq78"
+path="res://.godot/imported/fig_apprentice_soft.png-cabef6e0d80dc63dfea26e640e7ae548.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/sky/shubin_full.png"
-dest_files=["res://.godot/imported/shubin_full.png-774f862390a3eb9f0e318532af90baed.ctex"]
+source_file="res://assets/ui/sky/fig_apprentice_soft.png"
+dest_files=["res://.godot/imported/fig_apprentice_soft.png-cabef6e0d80dc63dfea26e640e7ae548.ctex"]
 
 [params]
 

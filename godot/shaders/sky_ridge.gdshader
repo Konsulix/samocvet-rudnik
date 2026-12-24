@@ -31,7 +31,8 @@ void fragment() {
 	if (la > 0.0) discard;
 	float lo = (atan(v.x, z) + yaw) * 57.29578;
 	float turn = yaw * 57.29578;
-	vec4 c = strip(far, lo - turn * 0.10 + 20.0, la, -3.0, 30.4, 90.0);
+	// (turned so that under each low constellation there is a saddle, not the great peak)
+	vec4 c = strip(far, lo - turn * 0.10 + 81.0, la, -3.0, 30.4, 90.0);
 	c.rgb *= 0.95;
 	// mist between the ranges: long low banks sliding at their own pace
 	float n1 = textureLod(noise, vec2(lo / 90.0 + TIME * 0.0060, la / 26.0 + TIME * 0.0012), 0.0).r;

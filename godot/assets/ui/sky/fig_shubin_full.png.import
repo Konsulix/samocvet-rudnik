@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cqmd40648gyl6"
-path="res://.godot/imported/shubin_line.png-20ff03da0af1cf10dd2c1ca5210b934b.ctex"
+uid="uid://b1lvyjpwfsrhc"
+path="res://.godot/imported/fig_shubin_full.png-93b6cb824b72c79d229407da2c56a6b2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/sky/shubin_line.png"
-dest_files=["res://.godot/imported/shubin_line.png-20ff03da0af1cf10dd2c1ca5210b934b.ctex"]
+source_file="res://assets/ui/sky/fig_shubin_full.png"
+dest_files=["res://.godot/imported/fig_shubin_full.png-93b6cb824b72c79d229407da2c56a6b2.ctex"]
 
 [params]
 

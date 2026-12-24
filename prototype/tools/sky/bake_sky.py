@@ -1,9 +1,9 @@
-"""The Mines tab's night sky (screens/mines_sky.gd).   py bake_sky.py <godot folder> [pano] [etch] [star]
+"""The Mines tab's night sky (screens/mines_sky.gd).   py bake_sky.py <godot folder> [pano] [star] [noise] [land] [fig]
 pano: the whole sky round the player, 4096 across, lon/lat, from the zenith to 30 degrees under the horizon: the glow only (no stars - the game draws those as points), kept as a
-      square root so the dark holds its steps; etch: each boss's emblem as an engraving, its lines and in full; star: a star's light"""
+      square root so the dark holds its steps; star: a star's light"""
 import sys,numpy as np
 from PIL import Image
-G=sys.argv[1]; O=G+'/assets/ui/sky/'; what=sys.argv[2:] or ['pano','etch','star']
+G=sys.argv[1]; O=G+'/assets/ui/sky/'; what=sys.argv[2:] or ['pano','star','noise','land','fig']
 R=np.random.RandomState(11); LAT=R.rand(64,64,64).astype('f4')
 def n3(p):
     i=np.floor(p).astype(int); f=(p-i).astype('f4'); f=f*f*f*(f*(f*6-15)+10); o=0
@@ -40,10 +40,6 @@ if 'pano' in what:
     side=S(-.2,1.,np.cos(lo-1.0))[...,None]; low=np.exp(-np.clip(np.degrees(la)+9,0,90)/8.5)[...,None]
     c+=base*(.86+.3*f1[...,None])+low*(np.array([.22,.11,.075])*side*.42+np.array([.03,.085,.085])*(1-side)*.8)
     c=1-np.exp(-c*1.25); Image.fromarray((np.sqrt(np.clip(c,0,1))*255+R.rand(H,W,1)).clip(0,255).astype('uint8')).save(O+'night.png'); print('pano',c.mean(),c.max())
-if 'etch' in what:
-    sys.path.insert(0,__file__.replace('\\','/').rsplit('/',1)[0]); import etch; etch.A=G+'/assets/atlas/emblem_'
-    for n in 'poloz mistress kraken brontes apprentice shubin'.split():
-        for st,k in ((2,'line'),(3,'full')): etch.etch(n,640,st).save(O+f'{n}_{k}.png')
 if 'star' in what:
     N=128; y,x=np.mgrid[0:N,0:N]; x=(x-N/2+.5)/(N/2); y=(y-N/2+.5)/(N/2); r=np.hypot(x,y); fade=np.clip(1-r,0,1)
     a=np.exp(-(r/.055)**2)+.42*np.exp(-(r/.15)**2)+.11*np.exp(-r/.22)*fade
@@ -84,14 +80,15 @@ if 'land' in what:    # the drawn land and settlement (art/mines_sky/gen.sh) off
     Image.fromarray(np.dstack([(c*np.array([1.0,1.12,1.32])).clip(0,255),a*255]).astype('uint8'),'RGBA').resize((W//2,H//2),Image.LANCZOS).save(O+'hamlet.png'); print('hamlet',W,H,win); json.dump(win,open(O+'hamlet.json','w'))
 if 'fig' in what:   # the keepers' own figures (art/mines_sky/gen_fig.sh): the engraving, and a soft glowing body without its detail
     from PIL import ImageFilter as F
-    for n,src in (('mistress','lizard_a'),('brontes','cyclops_b')):
+    for n,src in (('poloz','poloz_b'),('mistress','lizard_a'),('kraken','kraken_c'),('brontes','cyclops_b'),('apprentice','apprentice_a'),('spider','spider_a'),('koschei','koschei_a'),('shubin','shubin_a')):
         im=Image.open(G+f'/../art/mines_sky/figures/{src}.png').convert('RGB'); c=np.asarray(im).astype(float)/255; l=c.max(-1); P=lambda a:Image.fromarray((np.clip(a,0,1)*255).astype('uint8')); N=lambda i:np.asarray(i).astype(float)/255
         m=P(l>.16).filter(F.MaxFilter(13)).filter(F.MinFilter(13)); m=np.asarray(m)>127; out=np.zeros_like(m); out[0]=out[-1]=1; out[:,0]=out[:,-1]=1; out&=~m   # the body: what the black round it does not reach
         while 1:
             o=out.copy(); o[1:]|=out[:-1]; o[:-1]|=out[1:]; o[:,1:]|=out[:,:-1]; o[:,:-1]|=out[:,1:]; o&=~m
             if (o==out).all(): break
             out=o
-        out|=(N(P(l).filter(F.GaussianBlur(9)))<.035)
+        gap=P(N(P(l).filter(F.GaussianBlur(9)))<.035)      # and the wide gaps it closes round (under a raised arm), not a dark fold
+        out|=np.asarray(gap.filter(F.MinFilter(31)).filter(F.MaxFilter(31)))>127
         body=N(P(~out).filter(F.MinFilter(3)).filter(F.GaussianBlur(2.2))); vol=N(P(l).filter(F.GaussianBlur(15))); vol=np.clip(vol/np.percentile(vol[body>.5],96),0,1)
         inner=N(P(body).filter(F.GaussianBlur(11))); rim=np.clip(body*(1-inner)*2.2,0,1); halo=N(P(body).filter(F.GaussianBlur(26)))
         soft=np.clip(body*(.07+.34*vol**1.6)+rim*.62+halo*.16,0,1)

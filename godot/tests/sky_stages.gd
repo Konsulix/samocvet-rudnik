@@ -1,6 +1,6 @@
 extends Node
 ## Every stage of the Mines sky's keepers in one go, at a phone's size (the constellation cut out, a column a stage):
-##   res://tests/sky_stages.tscn -- save=<name> quiet mines=1,3 out=user://x.png [old_fig]
+##   res://tests/sky_stages.tscn -- save=<name> quiet mines=1,3 out=user://x.png
 func _ready() -> void:
 	var out := "user://sky_stages.png"
 	var mines: Array = [1, 3]

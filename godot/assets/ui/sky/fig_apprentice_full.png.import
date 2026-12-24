@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dockacwf1tgdr"
-path="res://.godot/imported/mistress_full.png-6954af0c5d4a0963f1d2a55f95e02792.ctex"
+uid="uid://0qyk2xvsysrk"
+path="res://.godot/imported/fig_apprentice_full.png-1bf6c23e6ecab7c8f5b765edfe109a37.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/sky/mistress_full.png"
-dest_files=["res://.godot/imported/mistress_full.png-6954af0c5d4a0963f1d2a55f95e02792.ctex"]
+source_file="res://assets/ui/sky/fig_apprentice_full.png"
+dest_files=["res://.godot/imported/fig_apprentice_full.png-1bf6c23e6ecab7c8f5b765edfe109a37.ctex"]
 
 [params]
 

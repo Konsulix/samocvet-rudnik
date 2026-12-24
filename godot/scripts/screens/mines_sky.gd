@@ -3,10 +3,9 @@ extends Control
 ## The Mines tab as a night sky (24.12): the player stands inside a sphere and turns it with a finger. Every mine reached is
 ## the constellation of the one who lives in it; tapped, it turns to the middle and its card opens - what is found there,
 ## how often its keeper was beaten, the way in and his fight again. What is still ahead is not shown at all.
-## One kit for all mines: the sky, one star, one line, the plate; a mine's own are only its keeper's emblem
-## (assets/atlas/emblem_*: prototype/tools/sky/etch.py makes the two engravings) and the stars' places on it (FIG).
-## The keeper not beaten yet: the lines are only dotted in; once: drawn, and he can just be made out; twice: his outline; three
-## times: the whole engraving in gold.
+## One kit for all mines: the sky, one star, one line, the plate; a mine's own are only its keeper's drawing and the places
+## of his stars on it (KEEPER). He is not beaten yet: the lines are only dotted in; once: drawn; twice: his body glows softly
+## behind them; three times: the whole engraving in gold.
 
 signal go(screen: String)
 signal pick(a: int)
@@ -14,29 +13,23 @@ signal replay(a: int)
 signal view                    # to the list of banners (Mines) and back
 
 const DIR := "res://assets/ui/sky/"
-const SIGNS := {0: "poloz", 1: "mistress", 2: "kraken", 3: "brontes", 4: "apprentice", 7: "shubin"}
-## a mine's stars on its engraving (429 across) and the lines between them
-const FIG := {
-	0: [[115,100, 170,45, 270,30, 325,110, 250,190, 150,240, 70,290, 160,395, 290,385, 355,310, 280,260, 205,300], [[0,1,2,3,4,5,6,7,8,9,10,11]]],
-	1: [[62,125, 170,40, 215,110, 240,180, 135,330, 330,180, 320,290, 270,350, 385,260, 300,385, 110,360], [[0,1,2,3,5,8,9,10],[3,4],[5,6,7]]],
-	2: [[105,70, 210,30, 310,70, 215,190, 210,330, 150,140, 272,140, 190,400, 275,310, 340,200, 358,110], [[4,3,1],[0,5,3,6,2],[7,8,9,10]]],
-	3: [[105,110, 205,62, 300,100, 205,135, 130,170, 30,290, 85,300, 125,240, 330,370, 410,160, 300,215, 340,235, 225,275], [[0,1,2,3,0],[4,5,6,7,4],[7,8],[9,10,11,12]]],
-	4: [[200,30, 110,130, 200,200, 310,130, 400,220, 205,420, 20,220, 205,270], [[1,2,3,4,5,6,1],[2,7,5],[0,2]]],
-	5: [[215,150, 215,250, 120,70, 40,150, 310,70, 390,150, 110,195, 20,270, 320,195, 410,270, 130,320, 90,415, 300,320, 340,415], [[0,1],[0,2,3],[0,4,5],[0,6,7],[0,8,9],[1,10,11],[1,12,13]]],
-	6: [[215,15, 110,90, 65,215, 120,345, 215,400, 310,345, 365,215, 320,90, 160,300, 225,205, 280,120], [[0,1,2,3,4,5,6,7,0],[8,9,10]]],
-	7: [[220,20, 215,70, 75,150, 365,150, 75,350, 355,350, 275,185, 235,250, 110,330, 312,185], [[0,1],[2,1,3,5,4,2],[9,6,7,8]]],
-}
-## (24.12, being tried on two) the keeper himself, drawn whole for the sky (sky/fig_<sign>_soft|_full.png, art/mines_sky/figures):
-## his stars on his joints, in thousandths of the drawing, the lines his skeleton. Beaten once: the lines whole; twice: his
-## body glows softly behind them; three times: the engraving
-const KEEPER := {
-	1: [[762,25, 828,108, 912,80, 745,310, 655,425, 715,565, 400,455, 495,530, 390,660, 170,555, 55,710, 225,890, 470,928, 690,868, 803,920], [[0,1,2],[1,3,6,9,10,11,12,13,14],[3,4,5],[6,7,8]]],
-	3: [[245,96, 390,110, 687,206, 471,233, 298,206, 387,325, 520,350, 693,356, 573,543, 288,705, 117,951, 736,718, 896,945], [[0,1,2],[1,4,5,6],[2,7,6],[3,6,8],[8,9,10],[8,11,12]]],
-}
+const SIGNS := ["poloz", "mistress", "kraken", "brontes", "apprentice", "spider", "koschei", "shubin"]
+## the keeper himself, drawn whole for the sky (sky/fig_<sign>_soft|_full.png, art/mines_sky/figures): his stars on his
+## joints, in thousandths of the drawing, and the lines between them, his skeleton
+const KEEPER := [
+	[[775,105, 668,83, 460,100, 320,230, 500,350, 730,425, 770,560, 560,605, 280,575, 115,700, 240,860, 480,915, 750,848, 915,912], [[0,1,2,3,4,5,6,7,8,9,10,11,12,13]]],
+	[[762,25, 828,108, 912,80, 745,310, 655,425, 715,565, 400,455, 495,530, 390,660, 170,555, 55,710, 225,890, 470,928, 690,868, 803,920], [[0,1,2],[1,3,6,9,10,11,12,13,14],[3,4,5],[6,7,8]]],
+	[[115,20, 20,140, 305,180, 403,433, 510,535, 590,260, 885,60, 485,740, 150,935, 110,330, 45,620, 785,260, 925,450, 840,705], [[0,3,4],[1,0,2],[4,5,6],[4,7,8],[4,9],[4,10],[4,11],[4,12],[4,13]]],
+	[[245,96, 390,110, 687,206, 471,233, 298,206, 387,325, 520,350, 693,356, 573,543, 288,705, 117,951, 736,718, 896,945], [[0,1,2],[1,4,5,6],[2,7,6],[3,6,8],[8,9,10],[8,11,12]]],
+	[[860,45, 830,130, 740,255, 610,285, 582,180, 485,335, 420,555, 408,660, 612,450, 720,690, 820,940, 400,750, 250,930, 85,250], [[0,1,2,3],[4,3],[3,5,6,7],[3,8],[8,9,10],[8,11,12],[3,13]]],
+	[[505,60, 512,450, 512,600, 240,110, 45,365, 190,320, 35,610, 205,765, 275,965, 785,110, 975,370, 815,320, 980,615, 815,765, 730,965], [[0,1,2],[1,3,4],[1,5,6],[1,7,8],[1,9,10],[1,11,12],[1,13,14]]],
+	[[387,15, 388,230, 378,325, 520,370, 540,270, 650,455, 763,345, 560,500, 445,700, 350,945, 627,705, 690,940, 95,560], [[0,1,2,3],[4,3,5,6],[3,7],[7,8,9],[7,10,11],[3,12]]],
+	[[240,60, 250,225, 293,960, 430,60, 620,155, 580,480, 735,310, 850,250, 838,178, 400,600, 380,955, 600,820, 710,935], [[0,1,2],[1,3,4,5],[4,6,7,8],[3,9,10],[5,11,12]]],
+]
 const SPAN := 226.0            # a constellation across, points
 const GOLD := Color(1.0, 0.86, 0.60)
 const STEP := 27.0             # degrees from one mine to the next, in two rows
-const ROWS := [5.0, 36.0]
+const ROWS := [5.5, 36.5]
 const LOW := 1.0               # how far down and up one can look, degrees
 const HIGH := 52.0
 const PIC_H := 268.0           # a card's picture above the info panel, and the whole card about
@@ -119,14 +112,9 @@ func _ready() -> void:
 	_tx.star = load(DIR + "star.png")
 	_tx.hamlet = load(DIR + "hamlet.png")
 	_panes = JSON.parse_string(FileAccess.get_file_as_string(DIR + "hamlet.json"))
-	# only the engravings there are to show
-	for a: int in SIGNS:
-		if not Atlas.is_open(a) or wins(a) == 0: continue
-		if _drawn(a):
-			if wins(a) > 1: _tx[a] = load(DIR + "fig_%s_%s.png" % [SIGNS[a], "full" if wins(a) > 2 else "soft"])
-			continue
-		var e: String = String(SIGNS[a]) + ("_full" if wins(a) > 2 else "_line")
-		_tx[e] = load(DIR + e + ".png")
+	# only the figures there are to show
+	for a in SIGNS.size():
+		if Atlas.is_open(a) and wins(a) > 1: _tx[a] = load(DIR + "fig_%s_%s.png" % [SIGNS[a], "full" if wins(a) > 2 else "soft"])
 	var sg := Gradient.new()
 	sg.set_color(0, Color.WHITE)
 	sg.set_color(1, Color(1, 1, 1, 0))
@@ -510,16 +498,12 @@ func _gui_input(e: InputEvent) -> void:
 
 # ---------------------------------------------------------------- the constellations
 
-## (`old_fig`: the engravings from the medals, to compare)
-static func _drawn(a: int) -> bool:
-	return KEEPER.has(a) and not "old_fig" in OS.get_cmdline_user_args()
-
 func _size_now() -> float:
 	return SPAN * (lerpf(1.0, clampf(_over() / (SPAN + 8.0), 0.55, 1.0), _lift) + 2.6 * _dive * _dive)
 
 func _draw_glow() -> void:
 	for a: int in _plates:
-		if not _drawn(a) or not _tx.has(a): continue
+		if not _tx.has(a): continue
 		var s := _see(place(a))
 		if s.z < 0.3 or s.x < -SPAN or s.x > size.x + SPAN: continue
 		var z := _size_now()
@@ -533,22 +517,14 @@ func _draw_figures() -> void:
 		var s := _see(place(a))
 		if s.z < 0.3 or s.x < -SPAN or s.x > size.x + SPAN: continue
 		var z := _size_now()
-		var drawn := _drawn(a)
 		var at := Vector2(s.x, s.y)
 		var w := wins(a)
 		var me := a == Save.area()
 		var box := Rect2(at - Vector2(z, z) / 2.0, Vector2(z, z))
-		# a little deeper night behind it, so the gold reads over the Milky Way
-		if not drawn: _fig.draw_texture_rect(_shade, box.grow(z * 0.16), false, Color(0.006, 0.014, 0.040, (0.62 if w > 1 else 0.42) * _in))
-		if w > 0 and SIGNS.has(a) and not drawn:
-			var im: Texture2D = _tx[String(SIGNS[a]) + ("_full" if w > 2 else "_line")]
-			var k := 0.92 if w > 2 else 0.95 if w == 2 else 0.34
-			_fig.draw_texture_rect(im, box, false, Color(1.0, 0.95, 0.86, k * _in))
-		var f: Array = KEEPER[a] if drawn else FIG[a]
-		var unit := 1000.0 if drawn else 429.0
+		var f: Array = KEEPER[a]
 		var pts := PackedVector2Array()
 		for i in range(0, (f[0] as Array).size(), 2):
-			pts.append(box.position + Vector2(float(f[0][i]), float(f[0][i + 1])) / unit * z)
+			pts.append(box.position + Vector2(float(f[0][i]), float(f[0][i + 1])) / 1000.0 * z)
 		# the lines stop short of the stars, as on the old charts; the keeper not beaten yet - only dotted in
 		for l: Array in f[1]:
 			var run := (l.size() - 1) * _in
@@ -560,7 +536,7 @@ func _draw_figures() -> void:
 				var d := (q - p).normalized()
 				var to := long * minf(1.0, run)
 				if w > 0:
-					_fig.draw_line(p + d * 8.0, p + d * (8.0 + to), Color(GOLD, (0.42 if w > 2 else 0.62) if drawn and w > 1 else 0.34 if w > 1 else 0.80), 1.2, true)
+					_fig.draw_line(p + d * 8.0, p + d * (8.0 + to), Color(GOLD, 0.42 if w > 2 else 0.62 if w > 1 else 0.80), 1.2, true)
 				elif to > 2.0:
 					var n := maxi(1, roundi(long / 6.5))
 					for k in n + 1:
