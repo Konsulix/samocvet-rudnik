@@ -86,3 +86,21 @@ if 'land' in what:    # the drawn land, settlement and icons (art/mines_sky/gen.
         cc,aa=key(f); s=slice(aa.shape[1]//2 if f=='icons' else 0,None); cc,aa=cc[:,s],aa[:,s]; ys=np.where(aa.max(1)>.5)[0]; xs=np.where(aa.max(0)>.5)[0]; im=Image.fromarray(np.dstack([cc,aa*255])[ys[0]:ys[-1]+1,xs[0]:xs[-1]+1].astype('uint8'),'RGBA')
         g=np.asarray(im).astype(float); l=g[...,:3].mean(-1,keepdims=True); g[...,:3]=l+(g[...,:3]-l)*.62+8; im=Image.fromarray(g.clip(0,255).astype('uint8'),'RGBA')
         e=max(im.size); f=Image.new('RGBA',(e,e)); f.paste(im,((e-im.width)//2,(e-im.height)//2)); f.resize((112,112),Image.LANCZOS).save(G+f'/assets/ui/kit/icons/{n}.png')
+if 'fig' in what:   # the keepers' own figures (art/mines_sky/gen_fig.sh): the engraving, and a soft glowing body without its detail
+    from PIL import ImageFilter as F
+    for n,src in (('mistress','lizard_a'),('brontes','cyclops_b')):
+        im=Image.open(G+f'/../art/mines_sky/figures/{src}.png').convert('RGB'); c=np.asarray(im).astype(float)/255; l=c.max(-1); P=lambda a:Image.fromarray((np.clip(a,0,1)*255).astype('uint8')); N=lambda i:np.asarray(i).astype(float)/255
+        m=P(l>.16).filter(F.MaxFilter(13)).filter(F.MinFilter(13)); m=np.asarray(m)>127; out=np.zeros_like(m); out[0]=out[-1]=1; out[:,0]=out[:,-1]=1; out&=~m   # the body: what the black round it does not reach
+        while 1:
+            o=out.copy(); o[1:]|=out[:-1]; o[:-1]|=out[1:]; o[:,1:]|=out[:,:-1]; o[:,:-1]|=out[:,1:]; o&=~m
+            if (o==out).all(): break
+            out=o
+        out|=(N(P(l).filter(F.GaussianBlur(9)))<.035)
+        body=N(P(~out).filter(F.MinFilter(3)).filter(F.GaussianBlur(2.2))); vol=N(P(l).filter(F.GaussianBlur(15))); vol=np.clip(vol/np.percentile(vol[body>.5],96),0,1)
+        inner=N(P(body).filter(F.GaussianBlur(11))); rim=np.clip(body*(1-inner)*2.2,0,1); halo=N(P(body).filter(F.GaussianBlur(26)))
+        soft=np.clip(body*(.07+.34*vol**1.6)+rim*.62+halo*.16,0,1)
+        full=np.clip(np.clip((l-.10)/.72,0,1)**.85*1.0+body*(.05+.09*vol)+halo*.12,0,1)
+        for tag,a in (('soft',soft),('full',full)):
+            t=np.clip(a*1.15,0,1)[...,None]; col=np.array([1.,.56,.17])*(1-t)+np.array([1.,.84,.50])*t
+            Image.fromarray((np.dstack([col,a])*255).astype('uint8'),'RGBA').resize((768,768),Image.LANCZOS).save(O+f'fig_{n}_{tag}.png')
+        print(n,body.mean())

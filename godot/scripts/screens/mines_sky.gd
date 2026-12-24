@@ -26,6 +26,13 @@ const FIG := {
 	6: [[215,15, 110,90, 65,215, 120,345, 215,400, 310,345, 365,215, 320,90, 160,300, 225,205, 280,120], [[0,1,2,3,4,5,6,7,0],[8,9,10]]],
 	7: [[220,20, 215,70, 75,150, 365,150, 75,350, 355,350, 275,185, 235,250, 110,330, 312,185], [[0,1],[2,1,3,5,4,2],[9,6,7,8]]],
 }
+## (24.12, being tried on two) the keeper himself, drawn whole for the sky (sky/fig_<sign>_soft|_full.png, art/mines_sky/figures):
+## his stars on his joints, in thousandths of the drawing, the lines his skeleton. Beaten once: the lines whole; twice: his
+## body glows softly behind them; three times: the engraving
+const KEEPER := {
+	1: [[762,25, 828,108, 912,80, 745,310, 655,425, 715,565, 400,455, 495,530, 390,660, 170,555, 55,710, 225,890, 470,928, 690,868, 803,920], [[0,1,2],[1,3,6,9,10,11,12,13,14],[3,4,5],[6,7,8]]],
+	3: [[245,96, 390,110, 687,206, 471,233, 298,206, 387,325, 520,350, 693,356, 573,543, 288,705, 117,951, 736,718, 896,945], [[0,1,2],[1,4,5,6],[2,7,6],[3,6,8],[8,9,10],[8,11,12]]],
+}
 const SPAN := 226.0            # a constellation across, points
 const GOLD := Color(1.0, 0.86, 0.60)
 const STEP := 27.0             # degrees from one mine to the next, in two rows
@@ -43,6 +50,7 @@ var yaw := 0.0
 var pit := 0.0
 var _mats: Array[ShaderMaterial] = []
 var _fig: Control
+var _glow: Control
 var _plates := {}              # mine -> its name on a plate under it
 var _arrows: Array[Button] = []   # the mine before and the one after, always in the same two places
 var _look := []                # [yaw, pitch] being turned to, radians; the yaw not wrapped, so a whole way round can be asked
@@ -92,6 +100,16 @@ func _ready() -> void:
 		_mats[2].set_shader_parameter(n[0], load(DIR + String(n[1]) + ".png"))
 	# (the strips are drawn for a phone's points: on a coarser screen their smaller copies, or they would crawl)
 	_mats[2].set_shader_parameter("lod", maxf(0.0, log(1700.0 / 90.0 * 57.3 / (_focal() * get_viewport_transform().get_scale().y)) / log(2.0)))
+	# the drawn keepers shine out of the sky: sky_figure
+	_glow = Control.new()
+	_glow.size = size
+	_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var gm := ShaderMaterial.new()
+	gm.shader = load("res://shaders/sky_figure.gdshader")
+	_glow.material = gm
+	_glow.draw.connect(_draw_glow)
+	add_child(_glow)
 	_fig = Control.new()
 	_fig.size = size
 	_fig.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -104,6 +122,9 @@ func _ready() -> void:
 	# only the engravings there are to show
 	for a: int in SIGNS:
 		if not Atlas.is_open(a) or wins(a) == 0: continue
+		if _drawn(a):
+			if wins(a) > 1: _tx[a] = load(DIR + "fig_%s_%s.png" % [SIGNS[a], "full" if wins(a) > 2 else "soft"])
+			continue
 		var e: String = String(SIGNS[a]) + ("_full" if wins(a) > 2 else "_line")
 		_tx[e] = load(DIR + e + ".png")
 	for n: String in ["ruby_1", "socket"]: _tx[n] = load("res://assets/atlas/board/%s.png" % n)
@@ -393,6 +414,7 @@ func _turn(_dt: float) -> void:
 		m.set_shader_parameter("mid", _mid())
 		m.set_shader_parameter("focal", _focal())
 	_fig.queue_redraw()
+	_glow.queue_redraw()
 	_place_plates()
 
 func _place_plates() -> void:
@@ -460,27 +482,45 @@ func _gui_input(e: InputEvent) -> void:
 
 # ---------------------------------------------------------------- the constellations
 
+## (`old_fig`: the engravings from the medals, to compare)
+static func _drawn(a: int) -> bool:
+	return KEEPER.has(a) and not "old_fig" in OS.get_cmdline_user_args()
+
+func _size_now() -> float:
+	return SPAN * (lerpf(1.0, clampf(_over() / (SPAN + 8.0), 0.55, 1.0), _lift) + 2.6 * _dive * _dive)
+
+func _draw_glow() -> void:
+	for a: int in _plates:
+		if not _drawn(a) or not _tx.has(a): continue
+		var s := _see(place(a))
+		if s.z < 0.3 or s.x < -SPAN or s.x > size.x + SPAN: continue
+		var z := _size_now()
+		var k := (0.92 if wins(a) > 2 else 0.90) + 0.07 * sin(_t * 0.7 + a)
+		_glow.draw_texture_rect(_tx[a], Rect2(Vector2(s.x, s.y) - Vector2(z, z) / 2.0, Vector2(z, z)), false, Color(1, 1, 1, k * _in))
+
 func _draw_figures() -> void:
 	var star: Texture2D = _tx.star
 	for a: int in _plates: _draw_hamlet(a)
 	for a: int in _plates:
 		var s := _see(place(a))
 		if s.z < 0.3 or s.x < -SPAN or s.x > size.x + SPAN: continue
-		var z := SPAN * (lerpf(1.0, clampf(_over() / (SPAN + 8.0), 0.55, 1.0), _lift) + 2.6 * _dive * _dive)
+		var z := _size_now()
+		var drawn := _drawn(a)
 		var at := Vector2(s.x, s.y)
 		var w := wins(a)
 		var me := a == Save.area()
 		var box := Rect2(at - Vector2(z, z) / 2.0, Vector2(z, z))
 		# a little deeper night behind it, so the gold reads over the Milky Way
-		_fig.draw_texture_rect(_shade, box.grow(z * 0.16), false, Color(0.006, 0.014, 0.040, (0.62 if w > 1 else 0.42) * _in))
-		if w > 0 and SIGNS.has(a):
+		if not drawn: _fig.draw_texture_rect(_shade, box.grow(z * 0.16), false, Color(0.006, 0.014, 0.040, (0.62 if w > 1 else 0.42) * _in))
+		if w > 0 and SIGNS.has(a) and not drawn:
 			var im: Texture2D = _tx[String(SIGNS[a]) + ("_full" if w > 2 else "_line")]
 			var k := 0.92 if w > 2 else 0.95 if w == 2 else 0.34
 			_fig.draw_texture_rect(im, box, false, Color(1.0, 0.95, 0.86, k * _in))
-		var f: Array = FIG[a]
+		var f: Array = KEEPER[a] if drawn else FIG[a]
+		var unit := 1000.0 if drawn else 429.0
 		var pts := PackedVector2Array()
 		for i in range(0, (f[0] as Array).size(), 2):
-			pts.append(box.position + Vector2(float(f[0][i]), float(f[0][i + 1])) / 429.0 * z)
+			pts.append(box.position + Vector2(float(f[0][i]), float(f[0][i + 1])) / unit * z)
 		# the lines stop short of the stars, as on the old charts; the keeper not beaten yet - only dotted in
 		for l: Array in f[1]:
 			var run := (l.size() - 1) * _in
@@ -492,7 +532,7 @@ func _draw_figures() -> void:
 				var d := (q - p).normalized()
 				var to := long * minf(1.0, run)
 				if w > 0:
-					_fig.draw_line(p + d * 8.0, p + d * (8.0 + to), Color(GOLD, 0.34 if w > 1 else 0.80), 1.2, true)
+					_fig.draw_line(p + d * 8.0, p + d * (8.0 + to), Color(GOLD, (0.42 if w > 2 else 0.62) if drawn and w > 1 else 0.34 if w > 1 else 0.80), 1.2, true)
 				elif to > 2.0:
 					var n := maxi(1, roundi(long / 6.5))
 					for k in n + 1:
