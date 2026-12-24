@@ -1,0 +1,78 @@
+# Builds an unsigned iPhone app from the Godot project on a GitHub-hosted Mac.
+# Download the .ipa from the run's artifacts and install it with Sideloadly using your own Apple ID.
+name: iOS build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['godot/**', '.github/workflows/ios.yml']
+
+env:
+  GODOT_VERSION: 4.7.2
+  GODOT_RELEASE: 4.7.2-stable
+
+jobs:
+  ios:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]   # whichever pool has a Mac free
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Godot and its export templates
+        run: |
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_macos.universal.zip"
+          unzip -q godot.zip
+          curl -fsSL -o templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_export_templates.tpz"
+          TDIR="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$TDIR"
+          unzip -q templates.tpz -d tpl
+          mv tpl/templates/* "$TDIR/"
+          echo "GODOT=$PWD/Godot.app/Contents/MacOS/Godot" >> "$GITHUB_ENV"
+
+      - name: Export the Xcode project
+        working-directory: godot
+        run: |
+          mkdir -p build/ios
+          # this build's stamp: the phone keeps its specimen pictures on disk per build (Spec.disk_get)
+          # (22.11: also its run number and time - shown in the admin's header and the journal)
+          printf 'extends RefCounted\nconst ID := "%s"\nconst NUM := "%s"\nconst DATE := "%s"\n' "$GITHUB_SHA" "$GITHUB_RUN_NUMBER" "$(TZ=Europe/Moscow date '+%d.%m %H:%M')" > build_stamp.gd
+          "$GODOT" --headless --import || true
+          # the skull bodies, shaded once, as .res (SpecSkull.bake): no json parsing and smoothing on the phone
+          "$GODOT" --headless -- bake_skulls
+          # the shaders the game writes as text, as .gdshader files the baker sees (ShaderFiles), then import them
+          "$GODOT" --headless -- bake_shaders
+          "$GODOT" --headless --import || true
+          set -o pipefail
+          # the shader baker (export_presets: shader_baker/enabled) compiles Metal shaders at export,
+          # but only with a real rendering device: export with Metal, fall back to headless if that fails
+          if ! "$GODOT" --rendering-driver metal --export-release "iOS" build/ios/rudnik.ipa 2>&1 | tee export.log; then
+            echo "export with Metal failed, retrying headless (no baked shaders)"
+            "$GODOT" --headless --export-release "iOS" build/ios/rudnik.ipa
+          fi
+          grep -i "bak" export.log | tail -20 || true
+          ls -la build/ios
+
+      - name: Build the app without signing
+        working-directory: godot/build/ios
+        run: |
+          # Godot 4.7.2 links against the iOS 26 SDK: the newest Xcode here (macos-15 has it, but defaults to 16.4)
+          export DEVELOPER_DIR="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer"
+          xcodebuild -version
+          xcodebuild -project rudnik.xcodeproj -scheme rudnik -configuration Release -sdk iphoneos \
+            -archivePath "$PWD/rudnik.xcarchive" archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" | tail -40
+          mkdir -p Payload
+          cp -R rudnik.xcarchive/Products/Applications/*.app Payload/
+          zip -qry samocvet-rudnik.ipa Payload
+          ls -la samocvet-rudnik.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: samocvet-rudnik-ipa-${{ matrix.os }}
+          path: godot/build/ios/samocvet-rudnik.ipa
+          retention-days: 14
