@@ -2,6 +2,27 @@
 extends "res://scripts/astra/legend_stage.gd"
 
 const PERIOD := 7.4
+# (ours, 24.12, the user: several colours of lightning; blue is hers, to the number.) ion_a, ion_b: the corona, near and
+# far; edge: its outer fringe; wire: the hot thread; deep, mid, glow: the spine in the crystal; name_t, price_t, btn_t: what
+# the current does to the title, the price and the buttons
+const TONES := {
+	blue = {ion_a = Vector3(0.045, 0.75, 1.0), ion_b = Vector3(0.51, 0.085, 1.0), edge = Vector3(0.32, 0.013, 1.0), wire = Vector3(0.83, 0.99, 1.0),
+		deep = Vector3(0.028, 0.002, 0.55), mid = Vector3(0.04, 0.50, 1.0), core = Vector3(0.85, 1.0, 1.0), glow = Vector3(0.46, 0.89, 1.0),
+		name_t = Color(0.46, 1.13, 1.98), price_t = Color(0.79, 1.71, 3.9), btn_t = Color(0.89, 1.39, 2.14)},
+	violet = {ion_a = Vector3(0.72, 0.22, 1.0), ion_b = Vector3(1.0, 0.10, 0.72), edge = Vector3(0.42, 0.0, 0.95), wire = Vector3(0.98, 0.90, 1.0),
+		deep = Vector3(0.16, 0.0, 0.50), mid = Vector3(0.55, 0.08, 1.0), core = Vector3(1.0, 0.90, 1.0), glow = Vector3(0.82, 0.50, 1.0),
+		name_t = Color(1.35, 0.62, 1.95), price_t = Color(1.5, 0.95, 3.9), btn_t = Color(1.6, 1.1, 2.1)},
+	green = {ion_a = Vector3(0.08, 1.0, 0.42), ion_b = Vector3(0.02, 0.72, 0.85), edge = Vector3(0.0, 0.55, 0.25), wire = Vector3(0.90, 1.0, 0.92),
+		deep = Vector3(0.0, 0.16, 0.07), mid = Vector3(0.03, 0.85, 0.25), core = Vector3(0.90, 1.0, 0.92), glow = Vector3(0.40, 1.0, 0.60),
+		name_t = Color(0.5, 1.9, 0.85), price_t = Color(0.55, 2.2, 1.4), btn_t = Color(0.9, 2.1, 1.2)},
+	red = {ion_a = Vector3(1.0, 0.16, 0.10), ion_b = Vector3(1.0, 0.04, 0.45), edge = Vector3(0.75, 0.0, 0.12), wire = Vector3(1.0, 0.92, 0.86),
+		deep = Vector3(0.40, 0.0, 0.03), mid = Vector3(1.0, 0.05, 0.03), core = Vector3(1.0, 0.92, 0.86), glow = Vector3(1.0, 0.42, 0.34),
+		name_t = Color(1.95, 0.55, 0.5), price_t = Color(2.2, 1.15, 1.6), btn_t = Color(2.2, 1.0, 0.95)},
+	gold = {ion_a = Vector3(1.0, 0.66, 0.10), ion_b = Vector3(1.0, 0.26, 0.04), edge = Vector3(0.85, 0.25, 0.0), wire = Vector3(1.0, 0.98, 0.86),
+		deep = Vector3(0.35, 0.07, 0.0), mid = Vector3(1.0, 0.42, 0.03), core = Vector3(1.0, 0.98, 0.86), glow = Vector3(1.0, 0.80, 0.40),
+		name_t = Color(1.9, 1.3, 0.45), price_t = Color(1.9, 1.6, 0.7), btn_t = Color(2.1, 1.6, 0.9)},
+}
+var _tone: Dictionary = TONES.blue
 var _paths := Geometry.new()
 var _plasma: ShaderMaterial
 var _flash: ShaderMaterial
@@ -24,7 +45,14 @@ var _gap := 29.0
 
 static func attach(ctx: Dictionary) -> void:
 	var effect = load("res://scripts/astra/card_lightning.gd").new()
+	effect._tone = TONES[tone_of(ctx.data)]
 	effect.install(ctx, "lightning")
+
+
+# the stone's own colour, for good: the one it was given (`bolt`), else by its seed
+static func tone_of(s: Dictionary) -> String:
+	var own := String(s.get("bolt", ""))
+	return own if TONES.has(own) else String(TONES.keys()[posmod(hash("bolt%d" % int(s.get("astra_seed", s.get("seed", 0)))), TONES.size())])
 
 
 func setup_job() -> Callable:
@@ -35,6 +63,8 @@ func setup_job() -> Callable:
 func prepare(step: int) -> void:
 	if step == 1:
 		_plasma = _paths.result.plasma
+		for k in ["deep", "mid", "core", "glow"]:
+			_plasma.set_shader_parameter("tone_" + k, _tone[k])
 		var filaments := MeshInstance3D.new()
 		filaments.mesh = _paths.result.core
 		filaments.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -42,6 +72,8 @@ func prepare(step: int) -> void:
 		inner.add_child(filaments)
 	elif step == 2:
 		_flash = _paths.result.flash
+		for k in ["ion_a", "ion_b", "edge", "wire"]:
+			_flash.set_shader_parameter("tone_" + k, _tone[k])
 		_strips = _paths.result.strips
 		_ridges = _paths.result.ridges
 		material = _flash
@@ -89,7 +121,7 @@ func advance(dt: float) -> void:
 func _conduct(t: float) -> void:
 	var title := pulse(t, 0.98, 1.15, 1.49, 2.25)
 	if title > 0.0:
-		pose(title_label, Vector2(1.7 * cos(46.0 * t), -3.1) * title, Vector2.ONE * (1.0 + 0.034 * title), 0.017 * sin(33.0 * t) * title, Color.WHITE.lerp(Color(0.46, 1.13, 1.98), title))
+		pose(title_label, Vector2(1.7 * cos(46.0 * t), -3.1) * title, Vector2.ONE * (1.0 + 0.034 * title), 0.017 * sin(33.0 * t) * title, Color.WHITE.lerp(_tone.name_t as Color, title))
 	else:
 		release(title_label)
 	var kick := pulse(t, 1.56, 1.67, 1.71, 2.23)
@@ -107,14 +139,14 @@ func _conduct(t: float) -> void:
 	if flux > 0.0:
 		var recoil := 3.7 * sin(27.5 * (t - 3.73)) * pulse(t, 3.66, 3.76, 3.8, 4.11)
 		var pull := Vector2((-11.0 + sin(9.0 * t) * 5.0) * _grab, (-86.0 + 4.0 * cos(9.0 * t)) * _grab + recoil)
-		pose(price, pull, Vector2.ONE * (1.0 + 0.26 * _grab + 0.045 * flux), -0.072 * _grab, Color.WHITE.lerp(Color(0.79, 1.71, 3.9), flux), true)
+		pose(price, pull, Vector2.ONE * (1.0 + 0.26 * _grab + 0.045 * flux), -0.072 * _grab, Color.WHITE.lerp(_tone.price_t as Color, flux), true)
 	else:
 		release(price)
 	for i in mini(2, buttons.size()):
 		var leap := pulse(t - i * 0.105, 3.41, 3.71, 3.94, 4.67)
 		if leap > 0.0:
 			var sign_x := 1.0 if i == 0 else -1.0
-			pose(buttons[i], Vector2(sign_x * 2.0, -5.0 + 1.65 * cos(35.0 * t)) * leap, Vector2(1.0 - 0.032 * leap, 1.0 + 0.05 * leap), -sign_x * 0.035 * leap, Color.WHITE.lerp(Color(0.89, 1.39, 2.14), leap))
+			pose(buttons[i], Vector2(sign_x * 2.0, -5.0 + 1.65 * cos(35.0 * t)) * leap, Vector2(1.0 - 0.032 * leap, 1.0 + 0.05 * leap), -sign_x * 0.035 * leap, Color.WHITE.lerp(_tone.btn_t as Color, leap))
 		else:
 			release(buttons[i])
 

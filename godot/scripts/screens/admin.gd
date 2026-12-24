@@ -842,6 +842,7 @@ static var ASTRA_SP: Array = AstraSpecies.LIST.keys().map(func(sid: String) -> A
 	["skull@alligator", "", "alligator skulls"], ["skull@other", "", "other beasts' skulls"]]
 static var a_sp := "quartz"
 static var a_genes: Array = []
+static var a_bolt := ""        # the colour of her lightning (CardLightning.TONES; "" - by the stone)
 static var a_fx := ""          # her own legendary effect for the stones added (Reveal.ASTRA_FX)
 static var _gidx: Dictionary = {}
 
@@ -887,6 +888,16 @@ static func pick_astra() -> void:
 			a_fx = fk
 			pick_astra()))
 	v.add_child(frow)
+	if a_fx == "lightning":
+		v.add_child(_head("Its colour"))
+		var brow := HFlowContainer.new()
+		brow.add_theme_constant_override("h_separation", 6)
+		brow.add_theme_constant_override("v_separation", 6)
+		for bk: String in [""] + (load("res://scripts/astra/card_lightning.gd") as GDScript).get_script_constant_map().TONES.keys():
+			brow.add_child(_btn(bk.capitalize() if bk != "" else "By the stone", a_bolt == bk, func():
+				a_bolt = bk
+				pick_astra()))
+		v.add_child(brow)
 	var any := _row()
 	any.add_child(_btn("+1 stone, any genes", false, func():
 		_astra_fx(astra_add(a_sp, _astra_sid(a_sp), [1 + randi() % 999999]))
@@ -942,6 +953,7 @@ static func _astra_fx(n: int) -> void:
 	for i in n:
 		var st: Dictionary = Save.d.coll[-1 - i]
 		st.astra_fx = a_fx
+		if a_fx == "lightning" and a_bolt != "": st.bolt = a_bolt
 		st.tier = 4
 	Save.persist()
 

@@ -4,6 +4,11 @@ render_mode blend_add, unshaded;
 // Only thin strips and small quads reach the fragment stage. UV.x selects
 // conductor [0,1], corona [2,3], or diffraction spike [4,5].
 uniform float clock_s;
+// The colour of the lightning (CardLightning.TONES); the defaults are the blue one.
+uniform vec3 tone_ion_a = vec3(0.045, 0.75, 1.0);
+uniform vec3 tone_ion_b = vec3(0.51, 0.085, 1.0);
+uniform vec3 tone_edge = vec3(0.32, 0.013, 1.0);
+uniform vec3 tone_wire = vec3(0.83, 0.99, 1.0);
 varying vec3 ink;
 
 void vertex() {
@@ -21,7 +26,7 @@ void vertex() {
 
 void fragment() {
 	float power = COLOR.a;
-	vec3 ion = mix(vec3(0.045, 0.75, 1.0), vec3(0.51, 0.085, 1.0), ink.g);
+	vec3 ion = mix(tone_ion_a, tone_ion_b, ink.g);
 	vec3 rgb;
 	if (UV.x < 1.5) {
 		float r = abs(UV.y);
@@ -30,8 +35,8 @@ void fragment() {
 		float tip = smoothstep(0.0, 0.055, UV.x) * (1.0 - smoothstep(0.915, 1.0, UV.x));
 		float rise = fract(clock_s * 1.55 + ink.b);
 		float surge = 1.0 - smoothstep(0.0, 0.21, abs(UV.x - rise * 1.32 + 0.16));
-		vec3 fringe = mix(vec3(0.32, 0.013, 1.0), ion, smoothstep(0.02, 0.51, haze));
-		rgb = (vec3(0.83, 0.99, 1.0) * wire + fringe * (haze + 0.38 * haze * haze)) * (0.73 + 0.41 * surge);
+		vec3 fringe = mix(tone_edge, ion, smoothstep(0.02, 0.51, haze));
+		rgb = (tone_wire * wire + fringe * (haze + 0.38 * haze * haze)) * (0.73 + 0.41 * surge);
 		power *= tip;
 	} else {
 		vec2 q = vec2(UV.x - (UV.x < 3.5 ? 2.5 : 4.5), UV.y - 0.5) * 2.0;
@@ -43,7 +48,7 @@ void fragment() {
 		} else {
 			float spike = max(0.0, 1.0 - r);
 			vec3 hot = mix(ion, vec3(1.0, 0.28, 0.035), ink.r);
-			rgb = mix(hot, vec3(0.94, 1.0, 1.0), spike * (1.0 - 0.61 * ink.r)) * spike * spike;
+			rgb = mix(hot, mix(tone_wire, vec3(1.0), 0.65), spike * (1.0 - 0.61 * ink.r)) * spike * spike;
 		}
 	}
 	COLOR = vec4(rgb, power);
