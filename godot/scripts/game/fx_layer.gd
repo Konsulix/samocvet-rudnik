@@ -622,19 +622,10 @@ func pop_glow(r: float, c: float, col: Color) -> void:
 
 ## the cascade's count, rising over where the latest match went: larger and warmer the longer it runs
 func chain_text(at: Vector2, n: int) -> void:
-	var l := Label.new()
-	l.text = "x%d" % n
-	var fs := 18 + mini(n, 8) * 3
-	l.add_theme_font_override("font", UI.display)
-	l.add_theme_font_size_override("font_size", fs)
-	l.add_theme_color_override("font_color", Color(1.0, 0.92 - mini(n, 8) * 0.05, 0.6 - mini(n, 8) * 0.06))
-	l.add_theme_color_override("font_outline_color", Color(0.18, 0.08, 0.0, 0.95))
-	l.add_theme_constant_override("outline_size", 7)
-	l.size = Vector2(90, fs + 8)
+	var fs := 18 + mini(n, 8) * 2
+	var l := UI.brass("×%d" % n, fs, Vector2(90, fs + 12))
 	l.position = at - l.size * 0.5
 	l.pivot_offset = l.size * 0.5
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.material = BoardSprites.plain_material()
 	add_child(l)
 	l.scale = Vector2(0.3, 0.3)
 	var tw := create_tween()
@@ -746,20 +737,24 @@ func zap(r: int, c: int, tr: int, tc: int) -> void:
 	flash(tr, tc, Color(0.45, 0.9, 1.0), 0.9, 0.22)
 	sparkle(tr, tc, Color(0.45, 0.95, 1.0) if BoardSprites.gem_style != "" else Color(0.85, 0.65, 1.0), 6)
 
-func pop_text(r: float, c: float, txt: String, col := Color("#ffb090")) -> void:
-	var l := Label.new()
-	l.text = txt
-	l.add_theme_font_size_override("font_size", UI.TEXT)
-	l.add_theme_color_override("font_color", col)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	l.add_theme_constant_override("outline_size", 5)
-	l.position = cell(r, c) - Vector2(40, 12)
-	l.size = Vector2(80, 24)
+## a number that rises off a cell: `fs` by what it is worth (a blow to the boss is the loudest thing on the board)
+func pop_text(r: float, c: float, txt: String, col := UI.RUBY, fs := UI.TEXT) -> void:
+	var l := UI.over_picture(UI.label(txt, fs, UI.display, col))
+	l.add_theme_font_size_override("font_size", fs)
+	l.material = BoardSprites.plain_material()
+	l.size = Vector2(140, fs + 12)
+	l.position = cell(r, c) - l.size * 0.5
+	l.position.x = clampf(l.position.x, -20.0, board.size.x - l.size.x + 20.0)
+	l.pivot_offset = l.size * 0.5
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if fs > UI.FIGURE:
+		l.scale = Vector2(1.45, 1.45)
+		create_tween().tween_property(l, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	add_child(l)
 	var tw := create_tween().set_parallel(true)
-	tw.tween_property(l, "position:y", l.position.y - 46, 0.9).set_ease(Tween.EASE_OUT)
-	tw.tween_property(l, "modulate:a", 0.0, 0.9).set_delay(0.2)
+	tw.tween_property(l, "position:y", l.position.y - 30, 0.9).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "modulate:a", 0.0, 0.4).set_delay(0.6)
 	tw.chain().tween_callback(l.queue_free)
 
 ## an icon of what was collected flies into the goal panel (target in this layer's space)

@@ -487,10 +487,7 @@ func _build_hud() -> void:
 	root.add_child(fill)
 	# (light letters on a dark outline: dark ink was lost on every mine's background — the sea, the rocks under the board)
 	hint_label = UI.label("", 14, UI.body_bold, Kit.CREAM)
-	hint_label.add_theme_color_override("font_outline_color", Color(0.04, 0.035, 0.03, 0.95))
-	hint_label.add_theme_constant_override("outline_size", 7)
-	hint_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
-	hint_label.add_theme_constant_override("shadow_offset_y", 2)
+	UI.over_picture(hint_label)
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	root.add_child(hint_label)
 	# booster bar at the bottom, like the game's tab bar
@@ -739,8 +736,7 @@ func _render_boosters() -> void:
 			# not yet: the tool in shadow, the depth it opens at under it
 			ic.modulate = Color(0.25, 0.24, 0.23, 0.45)
 			var at := UI.label("%d m" % Data.depth_m(0, int(bo.at)), 13, UI.body_bold, Color("#ece6dc"))
-			at.add_theme_constant_override("outline_size", 6)
-			at.add_theme_color_override("font_outline_color", Color("#2a2622"))
+			UI.over_picture(at)
 			at.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			at.custom_minimum_size = Vector2(64, 0)
 			at.position = Vector2(0, 22)
@@ -1106,7 +1102,9 @@ func _resolve(first: Array, swap_cells: Array) -> void:
 		if cascade >= 2 and not groups.is_empty():
 			var g0: Array = groups[0].cells
 			var k0: int = g0[g0.size() / 2]
-			fx.chain_text(board.cell_center(k0 / model.C, k0 % model.C), cascade)
+			var at := board.cell_center(k0 / model.C, k0 % model.C)
+			if cascade in [5, 7]: at.y = maxf(at.y, board.TS * 2.2)      # clear of the praise over the first rows
+			fx.chain_text(at, cascade)
 		var created := model.groups_to_blast(groups, sw, ev)
 		var merges := {}
 		for r in model.R:
@@ -1137,8 +1135,8 @@ func _resolve(first: Array, swap_cells: Array) -> void:
 					board.grow_special(g, s.r, s.c)
 					fx.ring(s.r, s.c, 0.4, Color(1.0, 0.85, 0.55))
 					fx.flash(s.r, s.c, Color(1.0, 0.85, 0.55), 1.3, 0.3)
-		if cascade == 3: _cheer("Great!")
-		elif cascade == 5: _cheer("Brilliant!")
+		# (praise only for a rare long cascade: "Great!" came at every third step and covered the board, 24.12)
+		if cascade == 5: _cheer("Brilliant!")
 		elif cascade == 7: _cheer("Nugget!")
 		board.refresh()
 		await board.animate_collapse(model.collapse())
@@ -1226,7 +1224,7 @@ func _fx_one(e: Dictionary, merges: Dictionary) -> void:
 			board.redraw_under()
 			fx.shards(e.r, e.c, "malachite", Color("#2f8a62"))
 			fx.sparkle(e.r, e.c, Color("#5fe0a0"), 6 + int(e.stage) * 6)
-			if int(e.stage) >= 3: fx.pop_text(e.r, e.c, "+%d" % int(e.stage), Color("#7af0b4"))
+			if int(e.stage) >= 3: fx.pop_text(e.r, e.c, "+%d" % int(e.stage), Kit.CREAM, UI.FIGURE)
 			Sfx.play("nodule", int(e.stage))
 			Sfx.buzz(10 + int(e.stage) * 8)
 		"geo_hit":
@@ -1429,7 +1427,7 @@ func _fx_one(e: Dictionary, merges: Dictionary) -> void:
 				LevelBoss.line(self, "eye")
 		"boss_hit":
 			LevelBoss.on_hit(self, e)
-			if int(e.dmg) >= 25: fx.pop_text(e.r, e.c, "−%d" % int(e.dmg), Color("#ffd27a"))
+			if int(e.dmg) >= 25: fx.pop_text(e.r + 0.75, e.c, "−%d" % int(e.dmg), UI.RUBY, clampi(20 + int(e.dmg) / 6, 24, 38))
 		"bore":
 			fx.bore(e.sp, e.r, e.c, BoardModel.BORE_IN / 1000.0, BoardModel.BORE_STEP / 1000.0)
 			Sfx.play("rocket")
@@ -2338,15 +2336,21 @@ func _close_panel() -> void:
 func _toast(text: String) -> void:
 	Ov.toast(text)
 
+## test (ui=type_lab): every kind of word over the board at once
+func _type_lab() -> void:
+	get_tree().create_timer(1.5).timeout.connect(_type_lab)
+	_cheer("Brilliant!")
+	for i in 5: fx.chain_text(board.cell_center(3.0, 0.8 + i * 1.6), [2, 3, 5, 6, 8][i])
+	for i in 4: fx.pop_text(4.6, 1.0 + i * 2.0, "−%d" % [25, 50, 75, 120][i], UI.RUBY, clampi(20 + [25, 50, 75, 120][i] / 6, 24, 38))
+	fx.pop_text(6.5, 2.0, "chipped −12%")
+	fx.pop_text(6.5, 6.0, "+3", Kit.CREAM, UI.FIGURE)
+
 func _cheer(text: String) -> void:
-	var l := UI.title(text, 34)
-	l.add_theme_color_override("font_color", Color(1.4, 1.2, 0.6))
-	l.add_theme_color_override("font_outline_color", Color("#3a2200"))
-	l.add_theme_constant_override("outline_size", 10)
-	hud.add_child(l)
 	var vp := get_viewport_rect().size
-	l.size = Vector2(vp.x, 60)
-	l.position = Vector2(0, vp.y * 0.42)
+	var l := UI.brass(text, 30, Vector2(vp.x, 50))
+	hud.add_child(l)
+	# over the board's first rows, not its middle
+	l.position = Vector2(0, board.global_position.y + board.cell_center(0.5, 0).y - 25.0)
 	l.pivot_offset = l.size / 2
 	l.scale = Vector2(0.3, 0.3)
 	var tw := create_tween()

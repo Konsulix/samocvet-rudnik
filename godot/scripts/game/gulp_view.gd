@@ -505,7 +505,7 @@ func _draw() -> void:
 		var f := UI.display
 		var sz := f.get_string_size(String(p[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 		at.x = clampf(at.x - sz.x / 2, 4.0, board.size.x - sz.x - 4.0)
-		draw_string_outline(f, at, String(p[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, Color(0.02, 0.06, 0.08, al))
+		draw_string_outline(f, at, String(p[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UI.EDGE, Color(UI.EDGE_COL, UI.EDGE_COL.a * al))
 		draw_string(f, at, String(p[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(glow.lerp(Color.WHITE, 0.5), al))
 	# the find flying out of his mouth onto the board
 	if _spit >= 0.0:
