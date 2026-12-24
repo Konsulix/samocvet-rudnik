@@ -222,7 +222,6 @@ func _tile(g: Array, w: float) -> Control:
 			edge.size = Vector2(w - 2.0 * k - 2.0, w * 1.12 - 2.0 * k - 2.0)
 			edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			box.add_child(edge)
-	var rc := Data.rarity_color(int(s0.tier))
 	# the swallowed find: a ruby light round its tile, breathing — something waits to be done here
 	var hunted: bool = s0.get("gulp", false)
 	const RUBY := Color("#e0342c")
@@ -294,7 +293,7 @@ func _tile(g: Array, w: float) -> Control:
 	var rule := ColorRect.new()
 	rule.color = Color.TRANSPARENT
 	rule.custom_minimum_size = Vector2(26, 2)
-	rule.draw.connect(func(): Reveal.stroke(rule, nl, 1.0, 26.0, rc.lightened(0.2)))   # (the card's own)
+	rule.draw.connect(func(): Reveal.stroke(rule, nl, 1.0, 26.0, Reveal.stroke_col(int(s0.tier))))   # (the card's own)
 	rule.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	txt.add_child(rule)

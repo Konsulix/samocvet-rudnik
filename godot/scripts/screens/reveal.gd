@@ -211,6 +211,13 @@ func unmask(s: Dictionary) -> void:
 		parent.add_child(_btn_row)
 		parent.move_child(_btn_row, at)
 
+## the stroke under a find's name is of its frame's metal (24.12, the user: a colour of its own - blue on silver, purple on
+## gold - said the same rarity in a second language)
+## (METALS in turn, as the frames read from afar: the edging's light gold is near white in a line this thin)
+const STROKES := [Color(0.72, 0.49, 0.35), Color(0.8, 0.86, 0.93), Color(0.91, 0.72, 0.42), Color(0.95, 0.66, 0.56), Color(0.47, 0.51, 0.58)]
+static func stroke_col(tier: int) -> Color:
+	return STROKES[clampi(tier, 0, 4)]
+
 ## where the ink of a label's first letter begins: a letter stands a little in from its line's edge, each by its own
 ## measure (23.12: the rarity stroke stood out to the left of the name)
 static func stroke(ci: CanvasItem, name_: Label, y: float, len_: float, col: Color) -> void:
@@ -360,7 +367,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	head.add_child(TitleStrip.wrap(name_l))
 	# (23.12: close under the name, as its underline)
 	head.add_theme_constant_override("separation", -5)
-	var hue := [Data.rarity_color(int(s.tier)).lightened(0.2)]   # (an array: the built stone may turn out rarer)
+	var hue := [stroke_col(int(s.tier))]   # (an array: the built stone may turn out rarer)
 	var rule := ColorRect.new()
 	rule.color = Color.TRANSPARENT
 	rule.custom_minimum_size = Vector2(52, 8)
@@ -668,7 +675,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 		if not s.has("name_as") and Stones.regrade(s, (an0 if s.has("astra") else grown).keys().filter(func(k: String) -> bool: return grown.has(k) or grown.is_empty())):
 			Save.note_price(s)
 			if s in Save.d.coll: Save.persist()
-			hue[0] = Data.rarity_color(int(s.tier)).lightened(0.2)
+			hue[0] = stroke_col(int(s.tier))
 			rule.queue_redraw()
 			wear(card, METALS[clampi(int(s.tier), 0, 4)])
 		# (astra experiment) its own genes: the root's meta astra_genes {id: name}, where each grew in `grown`
