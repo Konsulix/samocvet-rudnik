@@ -64,8 +64,14 @@ var place := 0               # this one's place in it
 var mates: Array[Node3D] = []   # the flock itself (shared too)
 var age := 0.0
 var air := 0.0
-var stroke := 0.0
-var _speed := 0.0
+var _slow := 0.0      # the pilot's height without its bounce
+var _s := 0.0         # in the shaft: how high over the perch it is
+var _vs := 0.0        # its speed there, and the same without the bounce
+var _vm := 0.0
+var _off := Vector3.ZERO   # what it was beside the shaft as it came to it
+var _hover := 0.0
+var _touch := 0.0     # seconds since its feet came down
+var _low := false     # (the monarch) so near the rock that its stroke is held short
 var _guide_pos := Vector3.ZERO
 var _guide_basis := Basis.IDENTITY
 var _guide_state := 0
@@ -156,11 +162,13 @@ func follow(root: Node3D, sd: int, lead: Node3D, kind: String) -> void:
 func _free(from: int) -> int:
     for i in sites.size():
         var at := (from+i)%sites.size()
-        var clear := true
-        for k in taken.size():
-            if k!=place and taken[k]>=0 and Vector2(gate(at).x-gate(taken[k]).x,gate(at).z-gate(taken[k]).z).length()<1.5*wings: clear=false
-        if clear: return at
+        if _mine(at): return at
     return -1
+
+func _mine(at: int) -> bool:
+    for k in taken.size():
+        if k!=place and taken[k]>=0 and Vector2(gate(at).x-gate(taken[k]).x,gate(at).z-gate(taken[k]).z).length()<1.5*wings: return false
+    return true
 
 # Nobody of the flock over this perch: the way down or up its shaft crosses the others' planes.
 func _open(i: int) -> bool:
@@ -179,32 +187,37 @@ func _launch(root: Node3D, sd: int, kind: String, style: Dictionary) -> void:
     fly.perch=sites
     set_meta("gene","fly_"+kind)
     set_meta("our_life",true)
-    # Fly navigates in its own units, on a level plane above the find.
+    # Fly navigates on a level plane above the find, at its own true speed.
     # The only target is the entrance of the next certified corridor.
-    _guide_pos=Vector3(rng.randf_range(-0.52,0.52),0.38,0.52)
+    var k := span*0.55
+    _guide_pos=Vector3(rng.randf_range(-0.52,0.52),0.38,0.52)*k
+    _slow=_guide_pos.y
     if place>0:
         # Each starts on its own side, and leaves the card's framing of the stone as it was with one.
         _guide_pos=_guide_pos.rotated(Vector3.UP,place*2.1)
         for part in fly.find_children("*","MeshInstance3D",true,false): part.set_meta("astra_no_frame",true)
     _guide_state=fly.FLY
     # What it circles in its own units: the find's middle part. Without it every round led to one point over the centre.
-    fly.box=AABB(Vector3(-0.55,0.0,-0.55),Vector3(1.1,0.9,1.1))
-    stroke=0.5
+    fly.box=AABB(Vector3(-0.55,0.0,-0.55)*k,Vector3(1.1,0.9,1.1)*k)
     _target()
 
 func _ready() -> void:
     fly.set_process(false)
     fly.ap.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+    # its kind's own beat: how long, how hard, how readily it sails
+    fly._m_init()
+    _guide_basis=fly._m_basis()
     update_pose(0.0)
 
+func _goal(i: int) -> Array:
+    var g := gate(i)
+    return [Vector3(g.x,0.0,g.z),Vector3.UP,"rock"]
+
+# It wanders between the perches, keeping off the ones the others hold, and comes down only to its own (_advance).
 func _target() -> void:
-    if sites.is_empty() or taken[place]<0:
-        fly.perch=[]
-        _seek=rng.randf_range(2.5,5.0)
-        return
-    var goal := gate(current)/(span*0.55)
-    goal.y=0.0
-    fly.perch=[[goal,Vector3.UP,"rock"]]
+    fly.lands=not sites.is_empty() and taken[place]>=0
+    fly.perch=range(sites.size()).filter(_mine).map(_goal) if fly.lands else []
+    if not fly.lands: _seek=rng.randf_range(2.5,5.0)
 
 # Down from its perch: on to another, or, when one of the flock has none, it leaves its own to it for a while.
 func _move_on() -> void:
@@ -222,7 +235,10 @@ func _take(i: int) -> void:
 func _lift_off(wait: float) -> void:
     if _guide_state in [fly.SIT,fly.LAND] and not _guide_spot.is_empty(): fly._claim(_guide_spot[0],false)
     _guide_state=fly.FLY
+    fly.state=fly.FLY
     fly.timer=wait
+    fly.land_key=Vector3.INF
+    fly._m_next()
 
 func _process(dt: float) -> void:
     update_pose(minf(dt,0.05))
@@ -288,65 +304,158 @@ func _advance(dt: float) -> void:
     fly.basis=_guide_basis
     fly.spot=_guide_spot
     fly.state=_guide_state
+    _air_clip()
     fly._process(dt)
+    if fly.state==fly.LAND and _guide_state==fly.FLY:
+        # time to come down: to the perch that is its own among the flock's
+        fly._claim(fly.spot[0],false)
+        fly.spot=_goal(current)
+        fly._claim(fly.spot[0],true)
+        fly.way=fly.spot[0]+Vector3.UP*fly.size*1.1
     _guide_pos=fly.pos
     _guide_basis=fly.basis
     _guide_spot=fly.spot
     _guide_state=fly.state
 
+func _air_clip() -> void:
+    if _leg!=PERCHED and fly.ap.current_animation!=String(fly.anim.fly):
+        fly.ap.play(fly.anim.fly,0.0)
+        fly._playing="fly"
+
+# (24.12, the user: the old flight, its rhythm, all of it.) Up and down a shaft it goes as it flies: gravity all the time,
+# a push on every downstroke, each beat as hard as it takes to rise or sink at `want` - the same wings, the same bounce.
+func _beat_step(dt: float, want: float) -> void:
+    _air_clip()
+    fly.want_glide=false
+    if fly.wing==3:
+        fly.wing=4
+        fly.wph=0.0
+    var n := ceili(dt/0.008)
+    var g: float = fly.grav*fly.size
+    for k in n:
+        var h := dt/n
+        fly._m_wings(h)
+        if fly.beat: fly.stroke=clampf(1.0+0.8*(want-_vm)/(g*fly.beat_t),0.35,1.8)*rng.randf_range(0.93,1.07)
+        _vs+=(-g+(2.2*g*fly.stroke if fly.lift>0.0 else 0.0)-_vs*1.5)*h
+        _vm=lerpf(_vm,_vs,1.0-exp(-h/0.16))
+        _s+=_vs*h
+    # nose up as it hangs
+    fly.mpitch=lerpf(fly.mpitch,0.3,minf(1.0,dt*6.0))
+    fly.mroll=lerpf(fly.mroll,0.0,minf(1.0,dt*8.0))
+    fly.state=fly.FLY
+    _guide_basis=Basis(_guide_basis.get_rotation_quaternion().slerp(fly._m_basis().get_rotation_quaternion(),1.0-exp(-dt*11.0)))
+
+# Where in the shaft it is so high over its perch.
+func _at_height(i: int, h: float) -> float:
+    var foot := shaft(i,0.0).y
+    var a := 0.0
+    var b := 1.0
+    for k in 14:
+        var m := (a+b)*0.5
+        if shaft(i,m).y-foot<h: a=m
+        else: b=m
+    return b if h>0.0 else 0.0
+
 func _navigate(dt: float) -> Vector3:
     if _leg==PERCHED:
+        _touch+=dt
         if _startled:
             if _guide_state!=fly.FLY: _lift_off(rng.randf_range(2.0,4.0))
         elif dt>0.0 and _guide_state!=fly.FLY:   # (ready to go but the shaft is taken: its pilot waits here too, not flies off alone)
             _advance(dt)
         if _guide_state==fly.SIT or not _open(current): return shaft(current,0.0)
+        # It jumps off on a hard beat.
+        _guide_state=fly.FLY
         _leg=CLIMB
-        _approach=0.0
+        _s=0.0
+        _vs=5.0*fly.size
+        _vm=_vs
+        fly.wing=0
+        fly.wph=0.0
+        fly.ct=0.0
+        fly.stroke=1.5
+        fly.beats_left=3
+    var top := gate(current).y-shaft(current,0.0).y if not sites.is_empty() else 0.0
     if _leg==CLIMB:
-        _approach=minf(1.0,_approach+dt/(0.34 if _startled else 0.79))
-        var at := shaft(current,_approach)
-        if _approach>=1.0:
+        _beat_step(dt,maxf(5.0*fly.size,top/(0.42 if _startled else 1.25)))
+        _s=maxf(_s,0.0)
+        _approach=_at_height(current,_s)
+        if _s>=top:
             _leg=CRUISE
             _startled=false
+            fly.vel=Vector3.UP*_vs
+            _guide_pos=_goal(current)[0]+Vector3.UP*0.01
+            _slow=_guide_pos.y
             _move_on()
-        return at
-    if _leg==DESCEND:
-        _approach=maxf(0.0,_approach-dt/0.93)
-        if _approach==0.0: _leg=PERCHED
+            fly.pos=_guide_pos
+            fly._m_next()
+            return _cruise()
         return shaft(current,_approach)
+    if _leg==DESCEND:
+        _hover-=dt
+        _off*=exp(-dt*5.5)
+        if _s>0.30*fly.size:
+            # It hangs over the spot a moment, then comes down to it, slower and slower.
+            var down := clampf(_s/fly.size*1.9,1.0,maxf(3.4,top/fly.size/1.9))*fly.size
+            _beat_step(dt,0.0 if _hover>0.0 else -down)
+            _s=maxf(_s,0.0)
+            _touch=0.0
+        else:
+            _touch+=dt
+            _s=lerpf(_s,0.0,1.0-exp(-dt*14.0))
+            if _touch>0.22:
+                _leg=PERCHED
+                _touch=0.0
+                _guide_state=fly.SIT
+                fly.state=fly.SIT
+                fly.land_key=Vector3.INF
+                fly.vel=Vector3.ZERO
+                fly.timer=fly._rnd(fly.st.sit)
+                fly.sun=0.0
+                fly.sun_to=0.0
+                fly.sun_t=0.9+rng.randf()
+        _approach=_at_height(current,_s) if _leg==DESCEND else 0.0
+        return shaft(current,_approach)+Vector3.UP*maxf(0.0,_s-top)+_off*smoothstep(0.35,0.9,_approach)
     if not sites.is_empty() and taken[place]<0:
         _seek-=dt
         if _seek<=0.0: _take(_free(rng.randi_range(0,sites.size()-1)))
-    var prev := _guide_pos
     if dt>0.0:
         _advance(dt)
-        var speed := (_guide_pos.y-prev.y)/dt
-        var push := (speed-_speed)/dt
-        _speed=speed
-        # The card samples the skinned clip manually. Drive its downstroke
-        # from the real upward impulse and let the wings open on a glide.
-        var opening := 0.5+0.5*tanh(push*0.18)
-        stroke=lerpf(stroke,opening,1.0-exp(-dt*float(fly.st.hz)*6.5))
-    if _guide_state==fly.SIT and not sites.is_empty():
-        if not _open(current):
-            var here := gate(current)
-            _held+=dt
-            if _held>0.8:
-                # Somebody is in the shaft: another round, not a wait over it.
+        _slow=lerpf(_slow,_guide_pos.y,1.0-exp(-dt/0.6))
+    var at := _cruise()
+    if not sites.is_empty() and _guide_state==fly.LAND:
+        var g := gate(current)
+        if Vector2(at.x-g.x,at.z-g.z).length()<0.55*fly.size or fly.stage==2:
+            if not _open(current):
+                # Somebody is in the shaft: it hangs there a moment, then makes another round.
+                _held+=dt
+                fly.stage=0
+                fly.retarget=6.0
+                fly.way=fly.spot[0]+Vector3.UP*fly.size*1.1
+                if _held<1.4: return at
                 _held=0.0
                 _lift_off(rng.randf_range(1.0,2.5))
                 _take(_free((current+1)%sites.size()))
-            return here
-        _held=0.0
-        _leg=DESCEND
-        _approach=1.0
-        return gate(current)
-    var at := _guide_pos*span*0.55
-    var rise := maxf(0.0,_guide_pos.y)*span*0.16
-    if mates.size()>1: rise=0.30*wings*tanh(rise/(0.30*wings))   # (it keeps below the next one's plane)
-    at.y=sky+rise
+                return at
+            _leg=DESCEND
+            _held=0.0
+            _off=at-g
+            _off.y=0.0
+            _s=top+at.y-g.y
+            _vs=fly.vel.y
+            _vm=0.0
+            _hover=rng.randf_range(0.25,0.6)
+            _approach=1.0
     return at
+
+# Its place in the air: the pilot's own, its slow rises flattened to keep it by the find, its bounce whole.
+func _cruise() -> Vector3:
+    var rise := maxf(0.0,_slow)*0.29
+    if mates.size()>1: rise=0.30*wings*tanh(rise/(0.30*wings))   # (it keeps below the next one's plane)
+    var bounce := _guide_pos.y-_slow
+    var room := 0.42*wings+rise
+    if bounce<0.0: bounce=-room*tanh(-bounce/room)
+    return Vector3(_guide_pos.x,sky+rise+bounce,_guide_pos.z)
 
 func update_pose(dt: float) -> void:
     age+=dt
@@ -363,7 +472,6 @@ func update_pose(dt: float) -> void:
             fly.state=fly.SIT if _leg==PERCHED else (fly.LAND if _leg==DESCEND else fly.OFF)
     air=smoothstep(0.85,1.14,room/wings)
     air=maxf(air,smoothstep(0.85,0.90,(at.y-sky)/wings+0.91))
-    var beat := TAU*age*float(fly.st.hz)+fly.phase
     # Align to the face over the full approach instead of projecting
     # a turning heading onto a steep plane in the last few frames.
     var blend := 1.0
@@ -382,23 +490,30 @@ func update_pose(dt: float) -> void:
     fly.pos=at
     fly.position=at
     fly.get_child(0).position=-TOES[fly.kind]*wings*settle
-    var idle := fly.state==fly.SIT
-    var clip := "fly"
-    var sweep := lerpf(0.5-0.5*cos(beat),stroke,blend)
-    var phase := 0.0
-    if fly.anim.has("sit"):
-        if air<0.01:
-            clip="sit"
-            phase=fposmod(age/(6.0 if fly.kind=="monarch" else fly.ap.get_animation(fly.anim.sit).length),1.0)
-        else:
-            phase=fposmod(STROKE[fly.kind][0]+sweep*STROKE[fly.kind][1],1.0)
-            fly.get_child(0).position.y-=float(LIFT.get(fly.kind,0.0))*wings
+    var sits: bool = fly.anim.has("sit")
+    var ap: AnimationPlayer = fly.ap
+    if _leg==PERCHED and sits:
+        var nm: String = fly.anim.sit
+        if ap.current_animation!=nm: ap.play(nm,0.0)
+        ap.seek(fposmod(age/(6.0 if fly.kind=="monarch" else ap.get_animation(nm).length),1.0)*ap.get_animation(nm).length,true)
+        return
+    _air_clip()
+    if fly.full:
+        # The monarch's clip is its own beat, whole; near the rock the same beat, but short of it.
+        if fly.beat or air<0.5: _low=air<0.99
+        var ct: float = fly.ct
+        if _low: ct=(0.5-0.5*cos(TAU*fposmod(ct if ct<0.42 else ct-0.42,0.11)/0.11))*0.215*air*ap.get_animation(fly.anim.fly).length
+        ap.seek(ct,true)
     else:
-        var spread := 0.086+0.065*sin(age*3.25) if idle else 0.14*cos(beat)
-        var center: float = STROKE.get(fly.kind,[0.33,0.432])[0]
-        # Sweep from the raised pose to the bottom of the same stroke
-        # and back, shortening it smoothly near the supporting plane.
-        phase=fposmod(center+lerpf(spread,STROKE.get(fly.kind,[0.33,0.432])[1]*sweep,air),1.0)
-    var anim: String = fly.anim[clip]
-    if fly.ap.current_animation!=anim: fly.ap.play(anim,0.0)
-    fly.ap.seek(phase*fly.ap.get_animation(anim).length,true)
+        if ap.current_animation!=String(fly.anim.fly):
+            ap.play(fly.anim.fly,0.0)
+        var up: float = fly.st.up
+        var a: float = lerpf(up,fly.pose_a,air)
+        if sits: fly.get_child(0).position.y-=float(LIFT.get(fly.kind,0.0))*wings
+        elif _leg==PERCHED:
+            # A few dying flicks as it settles, then as it sits: closed, now and then opened to the sun, a slow clap.
+            var f := clampf(_touch/0.6,0.0,1.0)
+            a=lerpf(up,fly.pose_a,smoothstep(0.0,1.0,clampf((_touch-0.5)*2.0,0.0,1.0)))-absf(sin(_touch*20.0))*0.5*(1.0-f)*(1.0-f)
+        fly.stage=0
+        fly.pose_a=a
+        fly._m_pose()
