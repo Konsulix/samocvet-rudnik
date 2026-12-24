@@ -10,6 +10,7 @@ import find_frame as kit
 SETS = {"signs": (4, 2, ["play", "check", "alert", "pencil", "lock", "heart", "pick", "hand"]),
         "nav": (3, 2, ["map", "mine", "collection", "equipment", "build"]),
         "ores": (4, 3, ["coin", "iron", "gold", "copper", "ammonite", "sulphur", "coal", "silver", "bone", "flint"])}
+SETS["hunt"] = (4, 2, ["glass", "ink", "tentacle", "wheel", "whirl", "skull", "flag", "badge"])
 SETS["nav_colour"] = SETS["nav"]
 SIZE = 240
 cols, rows, names = SETS[sys.argv[1]]

@@ -622,11 +622,28 @@ func _render_goal(i: int) -> void:
 	elif g.k == "find":
 		# not a bare percent: the find's condition by name, the way its card will call it (playtest 31.10, task 2)
 		var cond: Array = Stones.condition(int(model.find.integ))
-		gb.label.text = ("✓ " if model.find.done else "") + str(cond[1])
+		gb.label.text = str(cond[1])
+		_goal_tick(gb.icon, bool(model.find.done), true)
 		gb.label.add_theme_color_override("font_color", COND_COL[Stones.CONDITION.find(cond)])
 	else:
-		gb.label.text = str(gb.shown) if gb.shown > 0 else "✓"
+		gb.label.text = str(gb.shown) if gb.shown > 0 else ""
+		_goal_tick(gb.label, gb.shown <= 0)
 		gb.label.add_theme_color_override("font_color", UI.GOOD if gb.shown <= 0 else UI.INK)
+
+## the kit's tick of a met goal: in place of its number, or at the corner of its picture (the find keeps its word)
+func _goal_tick(on: Control, met: bool, corner := false) -> void:
+	var t: TextureRect = on.get_node_or_null("tick")
+	if t: t.visible = met
+	if t or not met: return
+	t = Kit.icon("check", 18)
+	t.name = "tick"
+	var mid := Vector2(-3, -7) if corner else Vector2.ZERO
+	t.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT if corner else Control.PRESET_CENTER)
+	t.offset_left = mid.x - 9
+	t.offset_right = mid.x + 9
+	t.offset_top = mid.y - 9
+	t.offset_bottom = mid.y + 9
+	on.add_child(t)
 
 ## a met goal's ring of light and sparks, in the HUD over its icon
 func _goal_burst(box: Control) -> void:
@@ -2023,7 +2040,8 @@ func _code_reward() -> void:
 	if gic.material == null: gic.material = BoardSprites.plain_material()
 	gic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(gic)
-	var l := UI.label("✓", 15, UI.display)
+	var l := UI.label("", 15, UI.display)
+	_goal_tick(l, true)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_color_override("font_color", UI.GOOD)
 	box.add_child(l)
