@@ -31,6 +31,9 @@ const STEP := 27.0             # degrees from one mine to the next, in two rows
 const ROWS := [5.0, 36.0]
 const LOW := 1.0               # how far down and up one can look, degrees
 const HIGH := 52.0
+const PIC_H := 268.0           # a card's picture above the info panel, and the whole card about
+const CARD_H := 446.0
+const PIC_TOP := [0.27, 0.25, 0.17, 0.22, 0.20, 0.14, 0.20, 0.42]   # where each mine's picture is cut from, in its widths
 const AIM := 5.0               # a mine turned to stands this much under the middle
 
 static var _land: ImageTexture
@@ -41,8 +44,9 @@ var pit := 0.0
 var _mats: Array[ShaderMaterial] = []
 var _fig: Control
 var _plates := {}              # mine -> its name on a plate under it
-var _edge := {}                # mine -> the button at the screen's edge while it is out of sight
-var _look := []                # [lon, lat] being turned to
+var _arrows: Array[Button] = []   # the mine before and the one after, always in the same two places
+var _look := []                # [yaw, pitch] being turned to, radians; the yaw not wrapped, so a whole way round can be asked
+var _goal := -1                # the mine it is being turned to
 var _spin := Vector2.ZERO
 var _down := false
 var _moved := 0.0
@@ -56,10 +60,10 @@ var _t := 0.0
 var _fall := [-1.0, 0.0, 0.0, 0.0]   # a falling star: when, lon, lat, its lean
 var _next_fall := 4.0
 var _top := 90.0
-var _foot := 170.0
+var _foot := 170.0            # the arrows' row and the tabs
+var _nav := 84.0
 var _tx := {}
 var _dark: ColorRect
-var _dig: Button
 var _shade: GradientTexture2D
 static var test_look := []     # (a snapshot key: `sky_at=lon,lat`)
 
@@ -112,9 +116,8 @@ func _ready() -> void:
 		if not Atlas.is_open(a): continue
 		_plates[a] = _plate(a)
 		add_child(_plates[a])
-		_edge[a] = _edge_button(a)
-		add_child(_edge[a])
 	_interface()
+	_make_arrows()
 	var here := place(Save.area())
 	yaw = deg_to_rad(here.x)
 	pit = deg_to_rad(here.y + AIM)
@@ -253,8 +256,6 @@ func _interface() -> void:
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(gap)
-	_dig = _dig_button()
-	col.add_child(_dig)
 	var low := Control.new()
 	low.custom_minimum_size = Vector2(0, 6)
 	low.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -262,37 +263,14 @@ func _interface() -> void:
 	var nav := Chrome.nav_bar("map", func(id: String): go.emit(id))
 	root.add_child(nav)
 	_top = 10.0 + UI.safe_top() + bar.get_combined_minimum_size().y
-	_foot = nav.get_combined_minimum_size().y + 90.0
+	_nav = nav.get_combined_minimum_size().y
+	_foot = _nav + 62.0
 	shade.size = Vector2(size.x, _top + 26.0)
 	_dark = ColorRect.new()
 	_dark.size = size
 	_dark.color = Color(0, 0, 0, 0)
 	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_dark)
-
-## the way back to the mine being dug: the big button of the mine's screen, its mark, the name, a line under it
-func _dig_button() -> Button:
-	var a := Save.area()
-	var b := Kit.button("", "btn_green", 20, 0.0)
-	b.custom_minimum_size = Vector2(0, 70)
-	var h := HBoxContainer.new()
-	h.set_anchors_preset(Control.PRESET_FULL_RECT)
-	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	h.add_theme_constant_override("separation", 14)
-	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ic := Kit.icon("play", 30)
-	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(ic)
-	var v := VBoxContainer.new()
-	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	v.add_theme_constant_override("separation", -3)
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(Kit.label(String(Data.AREAS[a].n), UI.TITLE, UI.display, Kit.ON_GREEN))
-	v.add_child(Kit.label("Dig on at %d m" % Data.depth_m(a, int(Save.d.depth_sel[a])), UI.NOTE, UI.body_bold, Color("#d8f0c8")))
-	h.add_child(v)
-	b.add_child(h)
-	b.pressed.connect(func(): _enter(a))
-	return b
 
 ## a mine's name under its constellation, on the depth marks' own plate, the keeper's rubies under the name
 func _plate(a: int) -> Control:
@@ -310,7 +288,18 @@ func _plate(a: int) -> Control:
 	var l := Kit.label(String(Data.AREAS[a].n), UI.TEXT, UI.display, Kit.AMBER if a == Save.area() else Kit.CREAM)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(l)
-	v.add_child(_rubies(a, 15.0))
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 4)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(Kit.icon("collection", 19))
+	h.add_child(Kit.label("%d/%d" % [Atlas.found_in(a), (Data.AREAS[a].pool as Dictionary).size()], UI.NOTE, UI.body_bold, Kit.CREAM))
+	var gap := Control.new()
+	gap.custom_minimum_size.x = 5
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(gap)
+	h.add_child(_rubies(a, 15.0))
+	v.add_child(h)
 	p.add_child(v)
 	p.reset_size()
 	return p
@@ -330,21 +319,45 @@ func _rubies(a: int, d: float) -> Control:
 		h.add_child(t)
 	return h
 
-## a mine out of sight: its name on a small button at that edge; tapped, the sky turns to it
-func _edge_button(a: int) -> Button:
-	var b := Kit.button(String(Data.AREAS[a].n), "btn_dark", UI.NOTE, 0.0)
-	b.custom_minimum_size = Vector2(b.get_combined_minimum_size().x + 50.0, 38)
-	b.draw.connect(func():
-		var r: bool = b.get_meta("right", false)
-		var x := b.size.x - 17.0 if r else 17.0
-		var s := 4.5 if r else -4.5
-		b.draw_polyline(PackedVector2Array([Vector2(x - s, 13), Vector2(x + s * 0.4, 19), Vector2(x - s, 25)]), Kit.AMBER, 2.2, true))
-	b.reset_size()
-	b.visible = false
-	b.pressed.connect(func():
-		Sfx.play("tab")
-		_turn_to(place(a)))
-	return b
+## the mines reached stand in a ring: one arrow to the one before, one to the one after, by name; tapped fast, each tap is
+## one mine further (counted from the one being turned to, not from where the sky is by then). One mine reached: none.
+## Two: the arrow only on the side where the other one is
+func _make_arrows() -> void:
+	if _plates.size() < 2: return
+	for side: int in [-1, 1]:
+		var b := Kit.button("", "btn_dark", UI.TEXT, 0.0)
+		# (the name in the middle of what the arrow leaves)
+		for st in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			if not b.has_theme_stylebox(st): continue
+			var bx: StyleBox = b.get_theme_stylebox(st)   # (Kit.button's own, not shared)
+			bx.content_margin_left = 26.0 if side < 0 else 8.0
+			bx.content_margin_right = 8.0 if side < 0 else 26.0
+		b.size = Vector2((size.x - 34.0) / 2.0, 46)
+		b.position = Vector2(12.0 if side < 0 else size.x - 12.0 - b.size.x, size.y - _nav - 54.0)
+		b.draw.connect(func():
+			var x := b.size.x - 19.0 if side > 0 else 19.0
+			var s: float = 5.0 * side
+			b.draw_polyline(PackedVector2Array([Vector2(x - s, 17), Vector2(x + s * 0.4, 23), Vector2(x - s, 29)]), Kit.AMBER, 2.2, true))
+		b.pressed.connect(_step.bind(side))
+		_arrows.append(b)
+		add_child(b)
+
+## the mine in the middle, or the one the sky is turning to
+func _centre() -> int:
+	if _goal >= 0: return _goal
+	var best := 0
+	var near := INF
+	for a: int in _plates:
+		var d := absf(wrapf(deg_to_rad(place(a).x) - yaw, -PI, PI))
+		if d < near:
+			near = d
+			best = a
+	return best
+
+func _step(side: int) -> void:
+	var a := posmod(_centre() + side, _plates.size())
+	_goal = a
+	_turn_to(place(a), side if _plates.size() > 2 else 0)
 
 static func wins(a: int) -> int:
 	return mini(3, Awards.tier_of(a))
@@ -355,7 +368,11 @@ func _focal() -> float:
 	return size.y * 0.5 * (1.0 + 0.10 * _lift + 2.6 * _dive * _dive)
 
 func _mid() -> Vector2:
-	return Vector2(size.x / 2.0, lerpf((_top + size.y - _foot) / 2.0 + 6.0, _top + 150.0, _lift))
+	return Vector2(size.x / 2.0, lerpf((_top + size.y - _foot) / 2.0 - 4.0, _top + _over() / 2.0, _lift))
+
+## the sky left free over an open card, points
+func _over() -> float:
+	return size.y - _nav - 10.0 - CARD_H - _top
 
 ## where a place on the sphere is seen: x, y in points, z over 0 in front of the eye
 func _see(at: Vector2) -> Vector3:
@@ -368,18 +385,23 @@ func _see(at: Vector2) -> Vector3:
 	var k := _focal() / maxf(z, 0.05)
 	return Vector3(_mid().x + x * k, _mid().y - y * k, z)
 
-func _turn_to(at: Vector2) -> void:
-	_look = [at.x, at.y + AIM * (1.0 - _lift)]
+## `way`: turn that way round even if it is the longer one (the arrows: from the last mine on to the first)
+func _turn_to(at: Vector2, way := 0) -> void:
+	var from: float = _look[0] if _look and way != 0 else yaw
+	var d := wrapf(deg_to_rad(at.x) - from, -PI, PI)
+	if way > 0 and d < -0.001: d += TAU
+	elif way < 0 and d > 0.001: d -= TAU
+	_look = [from + d, deg_to_rad(at.y + AIM * (1.0 if _sel < 0 else 0.0))]
 	_spin = Vector2.ZERO
 
 func _process(dt: float) -> void:
 	_t += dt
 	dt = minf(dt, 0.05)
 	if _look and not _down:
-		var dx := wrapf(deg_to_rad(float(_look[0])) - yaw, -PI, PI)
-		var dy := deg_to_rad(float(_look[1])) - pit
+		var dx := float(_look[0]) - yaw
+		var dy := float(_look[1]) - pit
 		var k := 1.0 - exp(-dt * 6.0)
-		yaw += dx * k
+		yaw += clampf(dx * k, -dt * 5.0, dt * 5.0)
 		pit += dy * k
 		if absf(dx) + absf(dy) < 0.0005: _look = []
 	elif not _down and _spin.length() > 0.00002:
@@ -403,41 +425,20 @@ func _turn(_dt: float) -> void:
 	_place_plates()
 
 func _place_plates() -> void:
-	_dig.modulate.a = 1.0 - _lift
-	var out: Array[Array] = []
 	for a: int in _plates:
 		var s := _see(place(a))
 		var p: Control = _plates[a]
-		var seen := s.z > 0.3 and s.x > -SPAN * 0.45 and s.x < size.x + SPAN * 0.45 and s.y > -40.0 and s.y < size.y - _foot + SPAN * 0.3
 		p.visible = s.z > 0.3 and _dive < 0.05
 		p.position = (Vector2(s.x - p.size.x / 2.0, s.y + SPAN * 0.5 + 4.0)).round()
 		p.modulate.a = clampf((size.y - _foot - p.position.y - 14.0) / 26.0, 0.0, 1.0) * _in * (1.0 - _lift)
-		if not seen: out.append([a, s, absf(wrapf(deg_to_rad(place(a).x) - yaw, -PI, PI))])
-	# the two nearest on each side
-	out.sort_custom(func(x: Array, y: Array) -> bool: return float(x[2]) < float(y[2]))
-	if _sel >= 0 or _dive > 0.0: out.clear()
-	# (hidden and shown again within a frame, a button forgets it is being pressed: each is set once)
-	var on := {}
-	var n := [0, 0]
-	for o: Array in out:
-		var a: int = o[0]
-		var right := wrapf(deg_to_rad(place(a).x) - yaw, -PI, PI) > 0.0
-		var k: int = n[int(right)]
-		if k > 1: continue
-		n[int(right)] = k + 1
-		var b: Button = _edge[a]
-		on[a] = true
-		if bool(b.get_meta("right", false)) != right:
-			b.set_meta("right", right)
-			b.queue_redraw()
-		b.modulate.a = _in
-		b.position = Vector2(size.x - b.size.x - 12.0 if right else 12.0, size.y - _foot - 44.0 - k * 44.0)
-		# a mine's own plate passing there goes first
-		for q: Control in _plates.values():
-			if not q.visible or q.modulate.a < 0.05: continue
-			var near := q.get_rect().grow(2.0)
-			if near.intersects(b.get_rect()): on.erase(a)
-	for a: int in _edge: (_edge[a] as Button).visible = on.has(a)
+	if _arrows.is_empty(): return
+	var c := _centre()
+	for i in 2:
+		var b := _arrows[i]
+		b.text = String(Data.AREAS[posmod(c + (-1 if i == 0 else 1), _plates.size())].n)
+		b.modulate.a = _in * (1.0 - _lift)
+		var on: bool = _sel < 0 and _dive <= 0.0 and (_plates.size() > 2 or (c == 1) == (i == 0))
+		if b.visible != on: b.visible = on
 
 func _gui_input(e: InputEvent) -> void:
 	var press := false
@@ -467,6 +468,7 @@ func _gui_input(e: InputEvent) -> void:
 		_last = at
 		_press_t = _t
 		_look = []
+		_goal = -1
 		_spin = Vector2.ZERO
 		accept_event()
 	elif lift and _down:
@@ -499,7 +501,7 @@ func _draw_figures() -> void:
 	for a: int in _plates:
 		var s := _see(place(a))
 		if s.z < 0.3 or s.x < -SPAN or s.x > size.x + SPAN: continue
-		var z := SPAN * (1.0 + 0.10 * _lift + 2.6 * _dive * _dive)
+		var z := SPAN * (lerpf(1.0, clampf(_over() / (SPAN + 8.0), 0.55, 1.0), _lift) + 2.6 * _dive * _dive)
 		var at := Vector2(s.x, s.y)
 		var w := wins(a)
 		var me := a == Save.area()
@@ -550,44 +552,54 @@ func _draw_figures() -> void:
 
 # ---------------------------------------------------------------- a mine's card
 
+## built as a find's card is (Reveal.stone_card): the mine's picture up to the frame, its name and place in the corner over
+## it, the info panel over the picture's foot - the species, the keeper, the ways in. The frame - the windows' calm gold
+## (a find's metals tell a gene's rarity: a mine has none)
 func open(a: int) -> void:
 	_sel = a
-	_look = [place(a).x, place(a).y]
-	_spin = Vector2.ZERO
+	_goal = a
+	_turn_to(place(a))
 	var A: Dictionary = Data.AREAS[a]
-	var v := Ov.card(350)
+	var v := Ov.find_card()
 	(Ov.get("_dim") as ColorRect).self_modulate.a = 0.35
-	# the picture fills the window up to its rim, as the stone does on its own card, and sinks into the plate's stone
-	var frame: PanelContainer = Ov.get("_card")
-	frame.add_theme_stylebox_override("panel", Kit.box("window", 5.0))
-	v.add_theme_constant_override("separation", 0)
-	v.add_child(_picture(a, 150.0))
-	var m := MarginContainer.new()
-	for s in ["left", "right"]: m.add_theme_constant_override("margin_" + s, 15)
-	m.add_theme_constant_override("margin_bottom", 14)
-	m.add_theme_constant_override("margin_top", -26)
-	v.add_child(m)
-	var c := VBoxContainer.new()
-	c.add_theme_constant_override("separation", 10)
-	m.add_child(c)
+	var card: PanelContainer = Ov.get("_card")
+	var rim_box := Kit.box("window", Reveal.CARD_PAD)
+	rim_box.fill = null
+	card.add_theme_stylebox_override("panel", rim_box)
+	card.remove_child(v)
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", int(-Reveal.INFO_R))
+	card.add_child(outer)
+	var pic := _picture(a, PIC_H + Reveal.INFO_R)
+	outer.add_child(pic)
+	var over: Control = pic.get_child(1)
 	var head := VBoxContainer.new()
-	head.add_theme_constant_override("separation", -4)
-	head.add_child(UI.title(String(A.n), UI.NAME))
-	head.add_child(Ov.text(String(A.get("sub", "")), UI.NOTE, Kit.DIM))
-	c.add_child(head)
-	c.add_child(Kit.rule(220))
+	head.position = Vector2(20, 13)
+	head.add_theme_constant_override("separation", -5)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for w: Array in [[String(A.n), UI.NAME, Color("#f6eddb")], [String(A.get("sub", "")), UI.NOTE, Color("#d9cdb4")]]:
+		var l := Kit.label(w[0], w[1], UI.body_bold, w[2])
+		l.add_theme_constant_override("outline_size", 0)
+		l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.75))
+		l.add_theme_constant_override("shadow_offset_y", 1)
+		l.add_theme_constant_override("shadow_outline_size", 3)
+		head.add_child(l)
+	over.add_child(head)
+	Reveal.metal = "gold"
+	var x := Reveal.thin_close(true)
+	x.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	x.position = Vector2(-52, 9)
+	x.pressed.connect(func(): Ov.close())
+	over.add_child(x)
+	v.add_theme_constant_override("separation", 12)
+	var info := Reveal.lining(v)
+	outer.add_child(info)
+	card.add_child(Reveal._info_rim(card, info))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	var have := Atlas.found_in(a)
 	var all := (A.pool as Dictionary).size()
 	row.add_child(_fact(Kit.icon("collection", 44), "%d of %d" % [have, all], "stones found", Kit.AMBER if have == all else Kit.CREAM))
-	var cut := Control.new()
-	cut.custom_minimum_size = Vector2(8, 0)
-	cut.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	cut.draw.connect(func():
-		cut.draw_set_transform(Vector2(7, 2), PI / 2)
-		Kit.bar(cut, Rect2(0, 0, cut.size.y - 4, 6)))
-	row.add_child(cut)
 	var w := wins(a)
 	var em := TextureRect.new()
 	em.texture = load("res://assets/atlas/emblem_%s.png" % (Atlas._sign(a, true)))
@@ -603,11 +615,10 @@ func open(a: int) -> void:
 	words.move_child(rb, 0)
 	words.add_theme_constant_override("separation", 2)
 	row.add_child(boss)
-	c.add_child(row)
+	v.add_child(row)
 	var bs := HBoxContainer.new()
 	bs.add_theme_constant_override("separation", 10)
-	var here := a == Save.area()
-	var b := Ov.btn("Dig on" if here else "Go there", "green", func(): _enter(a))
+	var b := Ov.btn("Dig on" if a == Save.area() else "Go there", "green", func(): _enter(a))
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bs.add_child(b)
 	if bool(Save.d.boss_won[a]):
@@ -616,21 +627,17 @@ func open(a: int) -> void:
 			replay.emit(a))
 		f.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bs.add_child(f)
-	c.add_child(bs)
-	Ov.cross()
-	Ov.keep_clear(_mid_card_top(), _foot - 84.0)
+	v.add_child(bs)
+	Ov.keep_clear(size.y - _nav - 10.0 - CARD_H, _nav + 10.0)
 	if not Ov.closed.is_connected(_shut): Ov.closed.connect(_shut)
 
 ## (snapshot keys: `ui=card_first`, `ui=card_here`)
 func _card_first() -> void: open(0)
 func _card_here() -> void: open(Save.area())
 
-func _mid_card_top() -> float:
-	return _top + 268.0
-
 func _shut() -> void:
 	_sel = -1
-	_look = [rad_to_deg(yaw), rad_to_deg(pit) + AIM]
+	_look = [yaw, pit + deg_to_rad(AIM)]
 
 func _fact(ic: Control, fig: String, note: String, col: Color) -> HBoxContainer:
 	var h := HBoxContainer.new()
@@ -648,30 +655,41 @@ func _fact(ic: Control, fig: String, note: String, col: Color) -> HBoxContainer:
 	h.add_child(v)
 	return h
 
-## the mine's picture, cut to the window's round corners, melting into the stone below
+## the mine as it stands now - its surface with what is built on it - cut to the card's round corners, a shade at the top
+## under the name
 func _picture(a: int, h: float) -> Control:
-	var hole := Panel.new()
-	hole.custom_minimum_size = Vector2(0, h)
-	hole.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var hole := PanelContainer.new()
 	hole.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
 	var st := StyleBoxFlat.new()
 	st.bg_color = Color.WHITE
-	st.corner_radius_top_left = 16
-	st.corner_radius_top_right = 16
+	st.corner_radius_top_left = int(Reveal.CARD_R - Reveal.CARD_PAD)
+	st.corner_radius_top_right = int(Reveal.CARD_R - Reveal.CARD_PAD)
 	st.anti_aliasing = true
 	hole.add_theme_stylebox_override("panel", st)
-	var pic := ColorRect.new()
-	pic.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var dir: String = MineView.DIRS[a]
+	var J: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "mine.json"))
+	var parts: Array = [[load(dir + "surface.png"), Vector2.ZERO]]
+	var built: Array = Save.d.built[a]
+	for p: String in J.places:
+		var s := MineView.job_steps(a) if p in built else MineView.job_step(a, p)
+		if s < 1 or not ResourceLoader.exists(dir + "place/%s_%d.png" % [p, s]): continue
+		parts.append([load(dir + "place/%s_%d.png" % [p, s]), Vector2(float(J.places[p][0]), float(J.places[p][1])) * float(J.K)])
+	var pic := Control.new()
+	pic.custom_minimum_size = Vector2(320, h)
+	pic.clip_contents = true
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var m := ShaderMaterial.new()
-	m.shader = load("res://shaders/sky_card.gdshader")
-	var tx: Texture2D = load("res://assets/atlas/banner_%d.png" % a)
-	m.set_shader_parameter("pic", tx)
-	pic.material = m
-	pic.resized.connect(func():
-		var r := Atlas._cover(tx.get_size(), pic.size)
-		m.set_shader_parameter("part", Vector4(r.position.x / tx.get_width(), r.position.y / tx.get_height(), r.size.x / tx.get_width(), r.size.y / tx.get_height())))
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	pic.draw.connect(func():
+		var k := pic.size.x / (parts[0][0] as Texture2D).get_width()
+		pic.draw_set_transform(Vector2(0, -float(PIC_TOP[a]) * pic.size.x), 0.0, Vector2(k, k))
+		for q: Array in parts: pic.draw_texture(q[0], q[1])
+		pic.draw_set_transform(Vector2.ZERO)
+		for i in 23:
+			pic.draw_rect(Rect2(0, i * 4, pic.size.x, 4), Color(0, 0, 0, 0.55 * (1.0 - i / 23.0))))
 	hole.add_child(pic)
+	var over := Control.new()
+	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hole.add_child(over)
 	return hole
 
 ## down into a mine: the sky rushes past its keeper, the dark, the mine
@@ -680,7 +698,7 @@ func _enter(a: int) -> void:
 	if Ov.holder(): Ov.close()
 	Sfx.play("tab")
 	Sfx.buzz(8)
-	_look = [place(a).x, place(a).y]
+	_turn_to(place(a))
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(self, "_dive", 1.0, 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tw.tween_property(_dark, "color:a", 1.0, 0.30).set_delay(0.25)
