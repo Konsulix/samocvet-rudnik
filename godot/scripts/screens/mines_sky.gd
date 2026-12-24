@@ -740,7 +740,8 @@ func _picture(a: int, h: float) -> Control:
 	var parts: Array = [[load(dir + "surface.png"), Vector2.ZERO]]
 	var built: Array = Save.d.built[a]
 	for p: String in J.places:
-		var s := MineView.job_steps(a) if p in built else MineView.job_step(a, p)
+		# (its keeper beaten, a mine is whole: 24.12, the user)
+		var s := MineView.job_steps(a) if p in built or bool(Save.d.boss_won[a]) else MineView.job_step(a, p)
 		if s < 1 or not ResourceLoader.exists(dir + "place/%s_%d.png" % [p, s]): continue
 		parts.append([load(dir + "place/%s_%d.png" % [p, s]), Vector2(float(J.places[p][0]), float(J.places[p][1])) * float(J.K)])
 	var pic := Control.new()

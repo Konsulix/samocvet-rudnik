@@ -349,17 +349,22 @@ def gem_sockets():
     # The keeper's rubies in a row on a small plate (24.12, the owner: the medals' own sockets, shrunk, went thin and dull):
     # a round setting in the frames' metal, empty - a shallow well in the plate's stone - and with the ruby in it.
     global P
-    P, size, rim = 6, 20, 2.8
+    P, size, rim = 3, 22, 3.1   # (about the size it is shown at on a phone: shrunk further, the ridge blurs away)
     n = size * P
     x, y = plane(size, size)
     d, nx, ny = contour(x, y, size, size, size / 2)
-    # (its bright ridge wider and lighter than a window's: at 17 points across the frame's own profile closes up to brown)
-    gold, deep = np.clip(frame_gold(x, y, size, np.clip(d * 5 / rim, 0, 5) * .62 + .75, nx, ny) * 1.22, 0, 255), d - rim
+    # (the frames' metal in a profile made for this size: the window's, narrowed to three points, closes up. One bright ridge,
+    # one dark groove inside; light from the upper left, its answer at the lower right)
+    deep, key = d - rim, -.58 * nx - .815 * ny
+    light = np.interp(d / rim, [0, .07, .26, .5, .74, .87, 1], [.22, .56, .84, .70, .48, .18, .03])
+    light += .14 * key + .20 * bell(key, .97, .13) + .24 * bell(key, -.97, .10) - .16 * bell(key, -.35, .22)
+    light += np.random.default_rng(42).normal(0, .016, d.shape)
+    gold = ramp(light, "calm")     # (said outright: by now NOW is the tabs' metal out of the light)
     stone = np.array(Image.open(DEST / "stone_big.png").convert("RGB"), float)[400:400 + n, 300:300 + n]
     well = stone * (.60 + .55 * np.clip(y / size, 0, 1) ** 1.5)[..., None]          # lit from above: its upper wall in shadow
     gem = Image.open(DEST.parents[1] / "atlas" / "board" / "ruby_1.png").convert("RGB")   # its stone alone, off its old rim
     r = 42.0
-    k = r / (size / 2 - rim) / P
+    k = r / (size / 2 - rim) / P   # (rubies' pixels to a baked one)
     gem = np.array(gem.transform((n, n), Image.AFFINE, (k, 0, 63.7 - k * n / 2, 0, k, 63.7 - k * n / 2), Image.BICUBIC), float)
     for name, face in (("gem_socket", well), ("gem_ruby", np.clip(gem * 1.08, 0, 255))):
         face = face * (1 - .5 * np.clip(1 - np.maximum(deep, 0) / 1.0, 0, 1) ** 2)[..., None]
