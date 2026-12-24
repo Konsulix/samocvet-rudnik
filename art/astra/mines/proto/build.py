@@ -6,13 +6,8 @@ def uri(i,f='JPEG',**k):
     b=io.BytesIO(); i.save(b,f,**k); return f'data:image/{f.lower()};base64,'+base64.b64encode(b.getvalue()).decode()
 pics=[uri(Image.open(f'{S}/ma_t{i}.png').convert('RGB').crop((0,0,1170,2340)).resize((520,1040),Image.LANCZOS),quality=80) for i in range(8)]
 em=[uri(Image.open(A+f'atlas/emblem_{n}.png').convert('RGBA').resize((150,150),Image.LANCZOS),'PNG') for n in 'poloz mistress empty brontes empty empty empty empty'.split()]
-def fig(n,c):   # the beast alone, as light: the emblem's middle, its edge melting away, in the constellation's colour
-    if not n: return None
-    import numpy as np
-    e=Image.open(A+f'atlas/emblem_{n}.png').convert('RGB'); w=e.width; e=e.crop((int(w*.14),int(w*.13),int(w*.86),int(w*.85))).resize((300,300),Image.LANCZOS)
-    g=np.asarray(e.convert('L')).astype(float)/255; yy,xx=np.mgrid[0:300,0:300]; r=np.hypot(xx-150,yy-150)/150
-    a=np.clip((g-.16)*1.9,0,1)*np.clip((1-r)/.42,0,1)**1.2; o=np.dstack([np.full((300,300),v) for v in c]+[a*255]).astype('uint8'); return uri(Image.fromarray(o,'RGBA'),'PNG')
-figs=[fig('poloz',(255,205,130)),fig('mistress',(120,240,180)),None,fig('brontes',(255,150,90)),None,None,None,None]
+sys.path.insert(0,P); from etch import etch
+figs=[[uri(etch(n,460,k).quantize(64,method=Image.Quantize.FASTOCTREE),'PNG') for k in (2,3)] if n else None for n in ('poloz','mistress','kraken','brontes','apprentice',None,None,'shubin')]
 sm=lambda n:uri(Image.open(A+f'atlas/board/{n}.png').convert('RGBA').resize((56,56),Image.LANCZOS),'PNG')
 bar=Image.open(S+'/bar.png'); m=Image.new('L',bar.size); k=ImageDraw.Draw(m)
 k.rectangle((40,34,248,240),fill=255);k.ellipse((192,184,290,268),fill=255)
