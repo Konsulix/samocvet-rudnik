@@ -5,7 +5,6 @@ extends RefCounted
 const Survey := preload("res://scripts/astra/life_survey.gd")
 const Bubbles := preload("res://scripts/astra/common/bubbles.gd")
 const Moss := preload("res://scripts/astra/life_moss.gd")
-const Fiddleheads := preload("res://scripts/astra/fiddleheads.gd")
 const HULLS := preload("res://assets/astra/life/hulls.res")
 const FLOWERS := preload("res://assets/astra/life/flowers.res")
 const CLOUDS := preload("res://assets/astra/life/clouds.res")   # points on every scan's surface (tests/astra_clouds)
@@ -555,9 +554,7 @@ func ferns(root: Node3D, sd: int, gs: float) -> void:
     if field.bounds.is_empty(): return
     var rng := Rng32.new(sd*7+3)
     var pal: Array = SpecAccents.FROND[posmod(sd,SpecAccents.FROND.size())]
-    # the grown fronds, then the young ones still rolled (Fiddleheads)
-    var blades: Array = FERN_PACK.get_meta("blades")+Fiddleheads.all()
-    var young: int = blades.size()-Fiddleheads.AGES.size()
+    var blades: Array = FERN_PACK.get_meta("blades")
     var way := way_of("ferns")
     var batches := {}
     # Use four distinct shapes per specimen. Each shape costs one draw,
@@ -601,20 +598,6 @@ func ferns(root: Node3D, sd: int, gs: float) -> void:
                     if cluster.size()==((17 if company_kept else 20) if k==0 else (13 if company_kept else 15)): break
                 if j==6 and cluster.is_empty(): break
             if cluster.size()<(4 if fern_groups==1 else 5): continue
-            # the bush's own children: one to three shoots still rolled, standing in its heart, their roll seen from the side
-            var shoots := 1+int(ages.next()*2.3) if ages.next()<(0.80 if way=="meadow" else 0.50) else 0
-            for j in shoots*3:
-                if shoots<=0: break
-                var u := ages.next()
-                var index := young+(0 if u<0.40 else (1 if u<0.70 else 2))
-                var blade: Dictionary = blades[index]
-                if triangles+spent+blade.tris>limit: break
-                var tall := reach*(0.50+0.30*ages.next())*(1.20 if index==young+2 else 1.0)*(1.35 if way=="meadow" else 1.0)
-                var pose := frond_pose(p,blade,tall,(1.57 if ages.next()<0.5 else -1.57)+(ages.next()-0.5)*1.3,1.02+0.44*ages.next(),(ages.next()-0.5)*0.5)
-                if pose==FAILED: continue
-                cluster.append([index,pose])
-                spent+=blade.tris
-                shoots-=1
             used.append(p)
             fern_groups+=1
             counts.fronds=counts.get("fronds",0)+cluster.size()
@@ -651,8 +634,6 @@ func ferns(root: Node3D, sd: int, gs: float) -> void:
         var buf := SpecUtil.mm_buf(rows.size())
         for i in rows.size():
             var color := tint*(0.79+0.36*rng.next())
-            # (a shoot is paler and yellower than the grown fronds)
-            if index>=young: color*=Color(1.45,1.28,0.88)
             color.a=tint.a
             SpecUtil.put(buf,i,rows[i],color)
         mm.buffer=buf

@@ -1,4 +1,4 @@
-## (24.12) How big the plants on Astra's stones are, a find a line (flowers, mushrooms, fronds, rolled shoots), and the time they take:
+## (24.12) How big the plants on Astra's stones are, a find a line (flowers, mushrooms, fronds), and the time they take:
 ## godot --headless --path godot res://tests/plant_ages.tscn -- quartz calcite azurite
 extends Node
 func _ready() -> void:
@@ -22,9 +22,8 @@ func _ready() -> void:
 			var mm: MultiMesh = n.multimesh
 			var buf: PackedFloat32Array = n.get_meta("ibuf") if n.has_meta("ibuf") else n.get_meta("mmbuf", PackedFloat32Array())
 			var h := maxf(mm.mesh.get_aabb().size.y, mm.mesh.get_aabb().size.z) if g == "fronds" else mm.mesh.get_aabb().size.y
-			var fid := "fiddle" in mm.mesh.resource_path
 			for j in range(0, buf.size(), 16):
-				var key := "shoots" if fid else g
+				var key := g
 				if not out.has(key): out[key] = []
 				out[key].append(snappedf(Vector3(buf[j+1], buf[j+5], buf[j+9]).length() * h, 0.001))
 		print("M|", sp, "|", sd, "|", "+".join(kinds), "|", JSON.stringify(out))
