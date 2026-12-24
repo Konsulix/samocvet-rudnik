@@ -605,25 +605,34 @@ func ferns(root: Node3D, sd: int, gs: float) -> void:
                     if cluster.size()==((17 if company_kept else 20) if k==0 else (13 if company_kept else 15)): break
                 if j==6 and cluster.is_empty(): break
             if cluster.size()<(4 if fern_groups==1 else 5): continue
-            # the bush's own children: a shoot or two still rolled at its foot, their roll to the front, lower than its fronds
-            var shoots := 1+int(ages.next()*2.6) if ages.next()<0.66 else 0
+            # the bush's own children: a shoot or two still rolled, out of its very middle where its fronds meet, their
+            # roll to the front; a bigger bush has bigger ones, and two of them are never quite the same height
+            var shoots := 1+int(ages.next()*2.6) if ages.next()<0.42 else 0
             var turn := ages.next()*TAU
+            var child := reach*(0.33+0.07*ages.next())
             for j in shoots*4:
                 if shoots<=0: break
                 var index := young+mini(int(ages.next()*Shoots.SHOOTS.size()),Shoots.SHOOTS.size()-1)
                 var blade: Dictionary = blades[index]
                 if triangles+spent+blade.tris>limit: break
                 turn+=2.4
-                var foot := p+Vector3(sin(turn),0,0.45+0.65*absf(cos(turn)))*reach*(0.22+0.17*ages.next())
-                var top := foot*ground_scale
-                var lift := Vector3.UP*span*ground_scale*0.10
-                var seat := ground.intersect_segment(top+lift,top-lift)
-                if seat.is_empty() or seat.normal.y<0.30: continue
-                var pose := frond_pose(seat.position/ground_scale,blade,reach*(0.40+0.16*ages.next()),(ages.next()-0.5)*0.9,1.30+0.24*ages.next(),(ages.next()-0.5)*0.25)
+                var foot := p+Vector3(sin(turn),0,cos(turn))*reach*0.035
+                var pose := frond_pose(foot,blade,child,(ages.next()-0.5)*0.9,1.26+0.26*ages.next(),sin(turn)*0.22)
                 if pose==FAILED: continue
                 cluster.append([index,pose])
                 spent+=blade.tris
                 shoots-=1
+                child*=0.72+0.16*ages.next()
+            # a frond standing up right before them would hide them: it goes, two at most, from a full bush
+            if (cluster[-1][0] as int)>=young:
+                var gone := 0
+                for i in range(cluster.size()-1,-1,-1):
+                    if gone==2 or cluster.size()<9: break
+                    var way_up: Vector3 = (cluster[i][1] as Transform3D).basis.z.normalized()
+                    if cluster[i][0]>=young or way_up.y<0.42 or way_up.z<0.10 or absf(way_up.x)>0.62: continue
+                    spent-=blades[cluster[i][0]].tris
+                    cluster.remove_at(i)
+                    gone+=1
             used.append(p)
             fern_groups+=1
             counts.fronds=counts.get("fronds",0)+cluster.size()
