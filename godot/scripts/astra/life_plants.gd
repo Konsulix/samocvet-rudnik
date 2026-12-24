@@ -5,6 +5,7 @@ extends RefCounted
 const Survey := preload("res://scripts/astra/life_survey.gd")
 const Bubbles := preload("res://scripts/astra/common/bubbles.gd")
 const Moss := preload("res://scripts/astra/life_moss.gd")
+const Shoots := preload("res://scripts/astra/fern_shoots.gd")
 const HULLS := preload("res://assets/astra/life/hulls.res")
 const FLOWERS := preload("res://assets/astra/life/flowers.res")
 const CLOUDS := preload("res://assets/astra/life/clouds.res")   # points on every scan's surface (tests/astra_clouds)
@@ -315,14 +316,14 @@ const FAILED := Transform3D(Basis(Vector3.ZERO,Vector3.ZERO,Vector3.ZERO),Vector
 
 func place(options: Array, kind: String, key: String, b: Basis, length: float, j: int) -> Array:
     var minimum: float = MIN_SIZE[kind]*span/length*humble
-    var target := span*(0.147 if kind=="flowers" else 0.111)/length
+    var target := span*(0.205 if kind=="flowers" else 0.111)/length
     # (the grower's own say in it is slight: the ages are the company's)
     var share: float = ladder[mini(j,ladder.size()-1)]*humble
     var size := clampf(b.y.length(),target*0.94,target*1.06)*share
     var spin := atan2(b.z.x,b.z.z)+j*2.39996
     var tries := 0
     var retry: int = attempts[kind]-groups.get(kind,0)-1
-    var scales := [size,lerpf(size,minimum,0.54),minimum] if retry==0 else [size*0.8,minimum,minimum*0.84]
+    var scales := [size,lerpf(size,minimum,0.28),lerpf(size,minimum,0.6),minimum] if retry==0 else [size*0.88,lerpf(size,minimum,0.45),minimum,minimum*0.84]
     # On a pinched ledge the last two attempts use younger specimens.
     if attempts[kind]>3 and groups.get(kind,0)<2:
         scales=[minimum*0.91,minimum*0.67]
@@ -554,7 +555,8 @@ func ferns(root: Node3D, sd: int, gs: float) -> void:
     if field.bounds.is_empty(): return
     var rng := Rng32.new(sd*7+3)
     var pal: Array = SpecAccents.FROND[posmod(sd,SpecAccents.FROND.size())]
-    var blades: Array = FERN_PACK.get_meta("blades")
+    var blades: Array = FERN_PACK.get_meta("blades")+Shoots.all()   # the grown fronds, then the young shoots
+    var young: int = blades.size()-Shoots.SHOOTS.size()
     var way := way_of("ferns")
     var batches := {}
     # Use four distinct shapes per specimen. Each shape costs one draw,
@@ -566,7 +568,12 @@ func ferns(root: Node3D, sd: int, gs: float) -> void:
     for k in count+2:
         if k>=count and fern_groups>=2: break
         var placed := false
-        for row: Array in rim_sites(k==2,side if k==0 else -side*0.45,k>=count):
+        var room := rim_sites(k==2,side if k==0 else -side*0.45,k>=count)
+        # as big as it may be; only where such a bush finds no room, a smaller one
+        for at in room.size()*2:
+            if placed: break
+            var row: Array = room[at%room.size()]
+            var fuller := 1.32 if at<room.size() else 0.92
             var p: Vector3 = row[0]
             var root_ray := p*ground_scale
             var delta := Vector3.UP*span*ground_scale*0.006
@@ -577,7 +584,7 @@ func ferns(root: Node3D, sd: int, gs: float) -> void:
             var az := atan2(dir.x,dir.z)
             var cluster := []
             var spent := 0
-            var reach := span*(0.231+0.037*rng.next())*(1.0 if k==0 else (0.85 if k==1 else 0.71))
+            var reach := span*fuller*(0.231+0.037*rng.next())*(1.0 if k==0 else (0.85 if k==1 else 0.71))
             if way=="lush": reach*=(1.10 if company_kept else 1.30) if fern_groups==0 else 0.62+0.36*ages.next()
             elif way=="meadow": reach*=0.62+0.20*ages.next()
             else: reach*=(1.0 if company_kept else 1.08) if fern_groups==0 else 0.74+0.42*ages.next()
@@ -598,6 +605,25 @@ func ferns(root: Node3D, sd: int, gs: float) -> void:
                     if cluster.size()==((17 if company_kept else 20) if k==0 else (13 if company_kept else 15)): break
                 if j==6 and cluster.is_empty(): break
             if cluster.size()<(4 if fern_groups==1 else 5): continue
+            # the bush's own children: a shoot or two still rolled at its foot, their roll to the front, lower than its fronds
+            var shoots := 1+int(ages.next()*2.6) if ages.next()<0.66 else 0
+            var turn := ages.next()*TAU
+            for j in shoots*4:
+                if shoots<=0: break
+                var index := young+mini(int(ages.next()*Shoots.SHOOTS.size()),Shoots.SHOOTS.size()-1)
+                var blade: Dictionary = blades[index]
+                if triangles+spent+blade.tris>limit: break
+                turn+=2.4
+                var foot := p+Vector3(sin(turn),0,0.45+0.65*absf(cos(turn)))*reach*(0.22+0.17*ages.next())
+                var top := foot*ground_scale
+                var lift := Vector3.UP*span*ground_scale*0.10
+                var seat := ground.intersect_segment(top+lift,top-lift)
+                if seat.is_empty() or seat.normal.y<0.30: continue
+                var pose := frond_pose(seat.position/ground_scale,blade,reach*(0.40+0.16*ages.next()),(ages.next()-0.5)*0.9,1.30+0.24*ages.next(),(ages.next()-0.5)*0.25)
+                if pose==FAILED: continue
+                cluster.append([index,pose])
+                spent+=blade.tris
+                shoots-=1
             used.append(p)
             fern_groups+=1
             counts.fronds=counts.get("fronds",0)+cluster.size()
@@ -635,10 +661,14 @@ func ferns(root: Node3D, sd: int, gs: float) -> void:
         for i in rows.size():
             var color := tint*(0.79+0.36*rng.next())
             color.a=tint.a
+            if index>=young:   # a shoot is a scan in its own colours; the alpha is its beat in the wind
+                var light := 0.88+0.24*rng.next()
+                color=Color(light,light,light,rng.next())
+                rows[i]=(rows[i] as Transform3D)*Transform3D(Shoots.UPRIGHT,Vector3.ZERO)
             SpecUtil.put(buf,i,rows[i],color)
         mm.buffer=buf
         node.multimesh=mm
-        node.material_override=model.material_override
+        node.material_override=blades[index].mat if index>=young else model.material_override
         node.set_meta("mmbuf",buf)
         node.set_meta("our_life",true)
         node.set_meta("gene","fronds")
