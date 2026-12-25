@@ -59,7 +59,7 @@ func plate() -> Control:
 	st.content_margin_bottom = 5
 	p.add_theme_stylebox_override("panel", st)
 	_words = VBoxContainer.new()
-	_words.add_theme_constant_override("separation", -5)
+	_words.add_theme_constant_override("separation", -2)
 	_name = Kit.label("", UI.FIGURE, UI.display, Kit.AMBER)
 	_sub = Kit.label("", UI.TINY, UI.body_bold, Kit.DIM)
 	var w := 0.0

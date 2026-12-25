@@ -104,7 +104,7 @@ func _face(r: Rect2) -> void:
 		nm = nm.substr(0, nm.length() - 2) + "…"
 	draw_string(f, Vector2(7, 15), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.7))
 	draw_string(f, Vector2(6, 14), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Kit.CREAM)
-	draw_polyline_colors(PackedVector2Array([Vector2(6.5, 18.7), Vector2(12, 18.7), Vector2(30, 18.7)]), PackedColorArray([Reveal.stroke_col(_body), Reveal.stroke_col(_body), Color(Reveal.stroke_col(_body), 0.0)]), 1.6, true)
+	draw_polyline_colors(PackedVector2Array([Vector2(6.5, 20.7), Vector2(12, 20.7), Vector2(30, 20.7)]), PackedColorArray([Reveal.stroke_col(_body), Reveal.stroke_col(_body), Color(Reveal.stroke_col(_body), 0.0)]), 1.6, true)
 	if gone:
 		f = UI.body_bold
 		var t := "Sold"

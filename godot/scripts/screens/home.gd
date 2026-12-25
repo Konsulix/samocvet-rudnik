@@ -1036,7 +1036,9 @@ func _boss_panel(sel: Array) -> void:
 	col.add_theme_constant_override("separation", 4)
 	var nm := Reveal.chip(String(B.n), true)
 	nm.add_theme_font_override("font", UI.display)
-	nm.add_theme_font_size_override("font_size", UI.NAME)
+	var fs := UI.NAME      # a long name steps down so as not to run under the cross
+	while fs > UI.FIGURE and UI.display.get_string_size(String(B.n), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 152.0: fs -= 1
+	nm.add_theme_font_size_override("font_size", fs)
 	nm.add_theme_color_override("font_color", Kit.CREAM)
 	nm.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	# (flush left with the lines under it: the chip's own side margin off on the left)

@@ -12,7 +12,6 @@ signal go(screen: String)
 const DIR := "res://assets/awards/"
 ## (the script, not the autoload: Save notes finds while loading, before the Spec autoload exists)
 const SPEC := preload("res://scripts/autoload/spec.gd")
-const FELL := "res://assets/fonts/IMFellEnglish.ttf"
 const INK := Color("#2b2218")
 const INK_SOFT := Color("#6a5238")
 const SIDE := 10.0          # the screen's margin
@@ -1305,7 +1304,7 @@ func _strip(e: Dictionary, w: float) -> Control:
 		var c := _count(e)
 		# no "3/8": the niches show how far it is, the names stay secret until found
 		if _task(e) != "":
-			t.add_child(Marquee.wrap(UI.label(_task(e), 12, load(FELL) as Font, INK_SOFT), t.size.x, false))
+			t.add_child(Marquee.wrap(UI.label(_task(e), 12, UI.speech, INK_SOFT), t.size.x, false))
 		else: t.add_child(_reward(e, 12, t.size.x))
 	if st == "ready":
 		# ready to claim: a warm rim right on the parchment's edge, breathing
@@ -1513,7 +1512,7 @@ func _sheet(e: Dictionary) -> void:
 	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(tl)
 	if not hidden and _task(e) != "":
-		var cn := UI.label(_task(e), 15, load(FELL) as Font, INK)
+		var cn := UI.label(_task(e), 15, UI.speech, INK)
 		cn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cn.custom_minimum_size = Vector2(w - 44, 0)
@@ -1524,7 +1523,7 @@ func _sheet(e: Dictionary) -> void:
 		v.add_child(rw)
 	var g := _got(e)
 	# the teaser; a tap on a '?' puts a hint of where to look in its place
-	var tz := UI.label("A secret. You'll know it when it happens." if hidden else String(e.t), 16, load(FELL) as Font, INK)
+	var tz := UI.label("A secret. You'll know it when it happens." if hidden else String(e.t), 16, UI.speech, INK)
 	tz.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tz.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tz.custom_minimum_size = Vector2(w - 44, 0)
@@ -1612,7 +1611,7 @@ func _reward(e: Dictionary, fs: int, w: float, lead := "") -> HBoxContainer:
 	h.add_theme_constant_override("separation", 3)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.custom_minimum_size = Vector2(0, fs + 4)
-	var fell := load(FELL) as Font
+	var fell := UI.speech
 	var gv := give_of(e)
 	var r := String(gv.get("unlock", ""))
 	if lead == "": r = UI.sentence(r)

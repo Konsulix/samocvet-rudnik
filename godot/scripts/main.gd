@@ -1433,6 +1433,9 @@ func _ready() -> void:
 					e.pressed = down
 					Input.parse_input_event(e)
 				print("tap ", t))
+	if args.has("text_tour"):
+		await get_tree().create_timer(2.0).timeout
+		TextAudit.tour(self, String(args.text_tour))
 	if args.has("shot"):
 		_take_shot()
 	if args.has("enter"):

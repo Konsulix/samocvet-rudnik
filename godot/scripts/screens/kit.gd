@@ -267,7 +267,7 @@ static func title_plate(n: String, sub := "") -> Control:
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", -5)
+	v.add_theme_constant_override("separation", -2)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(label(n, UI.FIGURE, UI.display, AMBER))
 	if sub != "": v.add_child(label(sub, UI.TINY, UI.body_bold, DIM))
@@ -311,7 +311,7 @@ static func head_plate(n: String, note: String, worth := "") -> Control:
 	return p
 
 ## a small label standing on a picture: the depth marks' own cast plate, an icon if there is one, a word or a count
-static func plaque(text: String, ic := "", size := UI.NOTE) -> PanelContainer:
+static func plaque(text: String, ic := "", size := UI.NOTE, font: Font = null) -> PanelContainer:
 	var p := PanelContainer.new()
 	var st := box("title", 0.0)
 	st.content_margin_left = 8 if ic != "" else 11
@@ -324,7 +324,7 @@ static func plaque(text: String, ic := "", size := UI.NOTE) -> PanelContainer:
 	h.add_theme_constant_override("separation", 5)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if ic != "": h.add_child(icon(ic, 18))
-	var l := label(text, size, UI.body_bold, CREAM)
+	var l := label(text, size, font, CREAM)
 	l.name = "text"
 	h.add_child(l)
 	p.add_child(h)

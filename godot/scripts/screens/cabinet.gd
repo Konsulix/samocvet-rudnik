@@ -185,7 +185,7 @@ func _layout() -> void:
 
 ## a small plate with the zone's name
 func _plaque(t: String) -> PanelContainer:
-	var p := Kit.plaque(UI.sentence(t))
+	var p := Kit.plaque(UI.sentence(t), "", UI.TEXT, UI.display)
 	p.z_index = 1      # over the furniture that stands in front
 	return p
 

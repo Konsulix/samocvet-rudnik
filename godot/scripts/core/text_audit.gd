@@ -54,6 +54,79 @@ static func run(root: Node, all := false) -> void:
 				break
 			q = q.get_parent()
 		if not scrolls and (words.position.x < view.position.x or words.end.x > view.end.x): bad.append("EDGE")
+		var up := c.get_parent()
+		while up:
+			if up is ScrollContainer or up is AtlasPages: scrolls = true
+			up = up.get_parent()
+		if not scrolls and (words.position.y < view.position.y - 2.0 or words.end.y > view.end.y + 2.0): bad.append("EDGE")
 		if all or not bad.is_empty():
 			print("TEXT %s | %s %d | %s | %s" % [",".join(bad) if bad.size() else "ok", fam, fs, txt.replace("\n", " / ").left(70), root.get_path_to(c)])
 	print("TEXT total %d" % n)
+
+## every screen and window in one run, each looked over and shot: `-- save=<copy> quiet text_tour=home|cards|level` →
+## user://tour_<name>.png
+static func tour(m: Node, which: String) -> void:
+	var tree := m.get_tree()
+	var steps: Array = []
+	var home := func(a: int) -> void:
+		Save.d.area = a
+		m.call("go", "home")
+	if which == "home":
+		for a in 5: steps.append(["mine%d" % a, home.bind(a)])
+		steps.append(["next", func(): m.get("screen").call("_open_next")])
+		steps.append(["level", func(): m.get("screen").call("_level_panel", 3, [])])
+		steps.append(["boss", func(): m.get("screen").call("_boss_panel", [])])
+		steps.append(["settings", Chrome.settings])
+		steps.append(["story_card", Chrome.story_card])
+		steps.append(["arc", func(): m.get("screen").call("_arc_told")])
+		steps.append(["win", func(): m.call("_win_card", {n = 143, coins = 12152, mined = {iron = 11, ore = 9}})])
+		for a in 5: steps.append(["replay%d" % a, func(): m.call("_replay_card", a, 1, 2, 1250)])
+		for t in ["", "faces", "frames", "titles"]: steps.append(["prof_" + t, func():
+			if t == "": ProfileCard._build()
+			else:
+				ProfileCard.tab = t
+				ProfileCard._edit()])
+		steps.append(["frame", func(): ProfileCard.award_frame(1)])
+		steps.append(["toast", func(): Ov.toast("Back in Whalebone Cove · leftover ore sold for 1,250 coins")])
+		steps.append(["map", func(): m.call("go", "map")])
+	elif which == "cards":
+		steps.append(["stones", func(): m.call("go", "stones")])
+		steps.append(["cut", func(): m.get("screen").call("_cut_first")])
+		for k in 4: steps.append(["card%d" % k, func():
+			var st := Stones.roll(700 + k, 3, 2.0, 3)
+			st.merge([{sid = "realgar", kind = "crystal", form = "skull", beast = "longhorn"}, {sid = "petrified_wood", kind = "fossil"},
+				{sid = "smoky", kind = "druse"}, {sid = "nativecu", kind = "nugget"}][k], true)
+			m.get("screen").call("_open_stone", st)])
+		steps.append(["cabinet", func(): m.call("go", "museum")])
+		steps.append(["jewels", func():
+			m.call("go", "stones")
+			m.get("screen").call("_jewels")])
+		steps.append(["shop", func():
+			for sc: ScrollContainer in m.get("screen").find_children("*", "ScrollContainer", true, false): sc.scroll_vertical = 99999])
+		for t: Array in Awards.TABS:
+			steps.append(["aw_" + String(t[0]), func():
+				Awards.tab = String(t[0])
+				m.call("go", "awards")])
+		steps.append(["aw_sheet", func(): m.get("screen").call("_open_first")])
+		for a in 5: steps.append(["atlas%d" % a, func():
+			Atlas.start_area = -1
+			m.call("go", "atlas")
+			for n in m.get("screen").find_children("*", "AtlasPages", true, false): n.call("go_to", a)])
+	elif which == "level":
+		var lv := func(a: int, dl: int, boss: bool) -> void:
+			Save.d.area = a
+			m.call("show_level", 143, [], dl, LevelGen.boss_fight(a) if boss else LevelGen.make(a, dl, 7, true, 3))
+		for a in 5: steps.append(["play%d" % a, lv.bind(a, 5, false)])
+		steps.append(["out", func(): m.get("screen").call("_out_of_moves")])
+		steps.append(["leave", func(): m.get("screen").call("_on_quit")])
+		steps.append(["buy", func(): m.get("screen").call("_buy_booster", Data.BOOSTS[1])])
+		for a in 5: steps.append(["fight%d" % a, lv.bind(a, 9, true)])
+	for s: Array in steps:
+		Ov.close(false)
+		(s[1] as Callable).call()
+		await tree.create_timer(3.0 if which == "level" and String(s[0]).left(4) in ["play", "figh"] else 1.6).timeout
+		await RenderingServer.frame_post_draw
+		print("== ", s[0])
+		run(tree.root)
+		m.get_viewport().get_texture().get_image().save_png("user://tour_%s.png" % s[0])
+	tree.quit()

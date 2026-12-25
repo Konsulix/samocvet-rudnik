@@ -55,15 +55,9 @@ func _draw() -> void:
 	for i in 3:
 		var an := -PI / 2.0 + TAU * i / 3.0
 		var c := o + Vector2(sg, sg) + Vector2(cos(an), sin(an)) * sg * AtlasBoard.RUBY_R
-<<<<<<< HEAD
-		var tex := "res://assets/atlas/board/ruby_%d.png" % AtlasBoard.RUBY_CUT if i < n else "res://assets/atlas/board/socket.png"
-		draw_texture_rect(AtlasBoard._pic(tex, 96), Rect2(c - Vector2(h, h), Vector2(h, h) * 2.0), false)
-		if i >= n and shown < 0:
-=======
 		var tex := AtlasBoard.RUBY if i < n else AtlasBoard.SOCKET
 		draw_texture_rect(AtlasBoard._pic(tex, 66), Rect2(c - Vector2(h, h), Vector2(h, h) * 2.0), false)
-		if i >= n:
->>>>>>> claude/mine-atlas-rethink-099dfd
+		if i >= n and shown < 0:
 			var ft := fposmod(t + float(i) * 1.9 + 0.6, FLASH_EVERY)
 			var f := smoothstep(0.0, 0.18, ft) * (1.0 - smoothstep(0.18, 1.1, ft))
 			if f > 0.001:
@@ -83,7 +77,7 @@ func _draw() -> void:
 	if _fly >= 0.0 and n < 3:
 		var hf := h * lerpf(3.4, 1.0, _fly)
 		var cf := _socket(n, o, sg) + Vector2(0, 26.0 * (1.0 - _fly))
-		draw_texture_rect(AtlasBoard._pic("res://assets/atlas/board/ruby_%d.png" % AtlasBoard.RUBY_CUT, 96), Rect2(cf - Vector2(hf, hf), Vector2(hf, hf) * 2.0), false, Color(1, 1, 1, smoothstep(0.0, 0.35, _fly)))
+		draw_texture_rect(AtlasBoard._pic(AtlasBoard.RUBY, 66), Rect2(cf - Vector2(hf, hf), Vector2(hf, hf) * 2.0), false, Color(1, 1, 1, smoothstep(0.0, 0.35, _fly)))
 
 func _socket(i: int, o: Vector2, sg: float) -> Vector2:
 	var an := -PI / 2.0 + TAU * i / 3.0

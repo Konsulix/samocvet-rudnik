@@ -372,14 +372,22 @@ static func story_card() -> void:
 	var v := Ov.card(300)
 	v.add_child(UI.title("Story so far", 22))
 	var any := false
+	# (25.12: eighteen scenes ran past the screen, the frame cut at both ends: the list scrolls inside the window)
+	var sc := UI.scroller()
+	var rows := VBoxContainer.new()
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rows.add_theme_constant_override("separation", v.get_theme_constant("separation"))
+	sc.add_child(rows)
+	v.add_child(sc)
 	for e: Array in StoryScene.JOURNAL:
 		if not Save.told(String(e[2])): continue
 		any = true
 		var id := String(e[0])
-		v.add_child(Ov.btn(String(e[1]), "glass", func():
+		rows.add_child(Ov.btn(String(e[1]), "glass", func():
 			StoryScene.play(Ov.holder(), id)
 			Ov.close()))
-	if not any: v.add_child(Kit.label("Nothing yet.", 15, UI.body, Kit.DIM))
+	if not any: rows.add_child(Kit.label("Nothing yet.", 15, UI.body, Kit.DIM))
+	sc.custom_minimum_size.y = minf(rows.get_combined_minimum_size().y, v.get_viewport_rect().size.y - 260.0)
 	Ov.cross()
 
 ## one resource plate: a dark rounded bar with its round badge sitting over the left end
