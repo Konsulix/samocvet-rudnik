@@ -80,7 +80,7 @@ if 'land' in what:    # the drawn land and settlement (art/mines_sky/gen.sh) off
     Image.fromarray(np.dstack([(c*np.array([1.0,1.12,1.32])).clip(0,255),a*255]).astype('uint8'),'RGBA').resize((W//2,H//2),Image.LANCZOS).save(O+'hamlet.png'); print('hamlet',W,H,win); json.dump(win,open(O+'hamlet.json','w'))
 if 'fig' in what:   # the keepers' own figures (art/mines_sky/gen_fig.sh): the engraving, and a soft glowing body without its detail
     from PIL import ImageFilter as F
-    for n,src in (('poloz','poloz_b'),('mistress','lizard_a'),('kraken','kraken_c'),('brontes','cyclops_b'),('apprentice','apprentice_a'),('spider','spider_a'),('koschei','koschei_a'),('shubin','shubin_a'),('plesio','plesio_a'),('maiden','maiden_e')):
+    for n,src in (('poloz','poloz_b'),('mistress','lizard_a'),('kraken','kraken_c'),('brontes','cyclops_b'),('apprentice','apprentice_a'),('spider','spider_a'),('koschei','koschei_a'),('shubin','shubin_a'),('plesio','plesio_f'),('maiden','maiden_e')):
         if any(w.startswith('only=') for w in what) and n not in [w[5:] for w in what if w.startswith('only=')]: continue
         im=Image.open(G+f'/../art/mines_sky/figures/{src}.png').convert('RGB'); c=np.asarray(im).astype(float)/255; l=c.max(-1); P=lambda a:Image.fromarray((np.clip(a,0,1)*255).astype('uint8')); N=lambda i:np.asarray(i).astype(float)/255
         m=P(l>.16).filter(F.MaxFilter(13)).filter(F.MinFilter(13)); m=np.asarray(m)>127; out=np.zeros_like(m); out[0]=out[-1]=1; out[:,0]=out[:,-1]=1; out&=~m   # the body: what the black round it does not reach
