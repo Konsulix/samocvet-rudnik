@@ -13,13 +13,14 @@ uniform float focal = 420.0;
 uniform float yaw = 0.0;
 uniform float pit = 0.0;
 uniform float lod = 0.0;
+uniform float smear = 0.0;   // flying past (SkyWhirl)
 
 // a strip's place: `top`: the latitude of its upper edge, `tall`, `wide`: its size, degrees
 vec4 strip(sampler2D s, float lo, float la, float top, float tall, float wide) {
 	float v = (top - la) / tall;
 	if (v < 0.0) return vec4(0.0);
 	float u = abs(fract(lo / wide * 0.5) * 2.0 - 1.0);
-	return textureLod(s, vec2(u, min(v, 0.995)), lod);
+	return textureLod(s, vec2(u, min(v, 0.995)), lod + smear);
 }
 
 void fragment() {

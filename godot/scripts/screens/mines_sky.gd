@@ -69,6 +69,8 @@ var _goal := -1                # the mine it is being turned to
 var _want := Vector2.ZERO      # where the finger has brought it; the sky follows a hair behind, evenly
 var _spin := Vector2.ZERO      # radians a second
 var _path: Array = []          # the finger's last moves: when, how far
+var _whirl: SkyWhirl         # flick after flick: the sky's own secret
+var _held := false             # touched while whirling: it flies on under the finger
 var _zoom := 1.0
 var _zoom_to := 0.0            # being brought closer or back by itself
 var _touch := {}               # the fingers down: which, where
@@ -88,6 +90,7 @@ var _down := false
 var _moved := 0.0
 var _last := Vector2.ZERO
 var _press_t := 0.0
+var _move_t := 0.0
 var _sel := -1
 var _lift := 0.0               # a card is open: the sky rises to clear it
 var _dive := 0.0               # going down into a mine
@@ -191,6 +194,8 @@ func _ready() -> void:
 		if test_zoom > 1.0: _zoom = test_zoom
 	if "sky_fall" in OS.get_cmdline_user_args(): _next_fall = 1.5      # (a snapshot key)
 	_want = Vector2(yaw, pit)
+	_whirl = SkyWhirl.new(self)
+	add_child(_whirl)
 	create_tween().tween_property(self, "_in", 1.0, 1.1).set_trans(Tween.TRANS_SINE)
 	_turn(0.0)
 
@@ -512,9 +517,9 @@ func _mid() -> Vector2:
 func _over() -> float:
 	return size.y - _nav - 10.0 - CARD_H - _top
 
-## where a place on the sphere is seen: x, y in points, z over 0 in front of the eye
-func _see(at: Vector2) -> Vector3:
-	var lo := deg_to_rad(at.x) - yaw
+## where a place on the sphere is seen: x, y in points, z over 0 in front of the eye (`back`: the land's own, SkyWhirl.slip)
+func _see(at: Vector2, back := 0.0) -> Vector3:
+	var lo := deg_to_rad(at.x) - yaw + back
 	var la := deg_to_rad(at.y)
 	var x := cos(la) * sin(lo)
 	var z0 := cos(la) * cos(lo)
@@ -538,7 +543,8 @@ func _process(dt: float) -> void:
 	if _zoom_to > 0.0:
 		_set_zoom(lerpf(_zoom, _zoom_to, 1.0 - exp(-dt * 9.0)), _tap_at)
 		if absf(_zoom - _zoom_to) < 0.004: _zoom_to = 0.0
-	if _look and not _down:
+	if _whirl.busy(): pass
+	elif _look and not _down:
 		var dx := float(_look[0]) - yaw
 		var dy := float(_look[1]) - pit
 		var k := 1.0 - exp(-dt * 6.0)
@@ -547,15 +553,18 @@ func _process(dt: float) -> void:
 		if absf(dx) + absf(dy) < 0.0005: _look = []
 		_want = Vector2(yaw, pit)
 	else:
-		if not _down and _spin != Vector2.ZERO:
+		if (not _down or _held) and _spin != Vector2.ZERO:
 			_want += _spin * dt
-			_spin *= Vector2(exp(-dt * DRAG.x), exp(-dt * DRAG.y))
+			# (a finger lying still on it brakes it)
+			var brake := 11.0 if _held and _t - maxf(_press_t, _move_t) > 0.12 else DRAG.x * _whirl.drag()
+			_spin *= Vector2(exp(-dt * brake), exp(-dt * DRAG.y))
 			if _spin.length() < 0.002: _spin = Vector2.ZERO
 		_want.y = clampf(_want.y, deg_to_rad(LOW), deg_to_rad(HIGH))
 		# (the phone's touches do not come in step with the frames: followed to the letter, the sky would go in jerks)
 		var k := 1.0 - exp(-dt * 38.0)
 		yaw += (_want.x - yaw) * k
 		pit += (_want.y - pit) * k
+	_whirl.step(dt)
 	_look_close()
 	_lift = move_toward(lerpf(_lift, 1.0 if _sel >= 0 else 0.0, 1.0 - exp(-dt * 8.0)), 1.0 if _sel >= 0 else 0.0, dt * 0.05)
 	if _next_fall > 0.0 and _t > _next_fall:
@@ -567,11 +576,22 @@ func _process(dt: float) -> void:
 	_turn(dt)
 
 func _turn(_dt: float) -> void:
+	var slip := _whirl.slip if _whirl else 0.0
 	for m in _mats:
 		m.set_shader_parameter("yaw", yaw)
 		m.set_shader_parameter("pit", pit)
 		m.set_shader_parameter("mid", _mid())
 		m.set_shader_parameter("focal", _focal())
+	_mats[2].set_shader_parameter("yaw", yaw - slip)
+	if _whirl:
+		var v := absf(_whirl.speed)
+		for i in 2:
+			_mats[i].set_shader_parameter("trail", _whirl.trail)
+			_mats[i].set_shader_parameter("flash", _whirl.flash())
+		_mats[0].set_shader_parameter("net", 1.0 - smoothstep(4.0, 9.0, v))
+		_mats[2].set_shader_parameter("smear", 3.2 * smoothstep(5.0, 13.0, v) * (1.0 - 0.6 * _whirl.strain()))
+		_fig.modulate.a = _whirl.calm()
+		_glow.modulate.a = _fig.modulate.a
 	_fig.queue_redraw()
 	_glow.queue_redraw()
 	_place_plates()
@@ -584,23 +604,24 @@ func _place_plates() -> void:
 		var h: Node2D = _holds[a]
 		h.visible = s.z > 0.3 and _dive < 0.05 and ui > 0.0
 		h.position = Vector2(s.x - p.size.x / 2.0, s.y + _size_now() * 0.5 + 4.0)
-		h.modulate.a = clampf((size.y - _foot - h.position.y - 14.0) / 26.0, 0.0, 1.0) * _in * (1.0 - _lift) * ui
+		h.modulate.a = clampf((size.y - _foot - h.position.y - 14.0) / 26.0, 0.0, 1.0) * _in * (1.0 - _lift) * ui * (_whirl.calm() if _whirl else 1.0)
 	if is_instance_valid(_switch):
 		_switch.modulate.a = ui
 		_switch.visible = ui > 0.0
 	if _tag_of != "":
-		var s := _see(SMALL[_tag_of][1])
+		var s := _see(SMALL[_tag_of][1]) if SMALL.has(_tag_of) else _see(_whirl.ember(), _whirl.slip)
 		var u := _t - _tag_t
-		(_tag.get_parent() as Node2D).position = Vector2(s.x - _tag.size.x / 2.0, s.y + _small_now() * 0.54)
+		(_tag.get_parent() as Node2D).position = Vector2(s.x - _tag.size.x / 2.0, s.y + (_small_now() * 0.54 if SMALL.has(_tag_of) else 16.0))
 		_tag.modulate.a = smoothstep(0.0, 0.35, u) * (1.0 - smoothstep(2.6, 3.4, u)) if s.z > 0.3 else 0.0
 		if u > 3.4: _tag_of = ""
 	if _arrows.is_empty(): return
 	var c := _centre()
 	for i in 2:
 		var b := _arrows[i]
-		_say(b, String(Data.AREAS[posmod(c + (-1 if i == 0 else 1), _plates.size())].n))
+		# (whirled round, the names would only flicker)
+		if not _whirl or absf(_whirl.speed) < 5.0: _say(b, String(Data.AREAS[posmod(c + (-1 if i == 0 else 1), _plates.size())].n))
 		b.modulate.a = _in * (1.0 - _lift) * ui
-		var on: bool = _sel < 0 and _dive <= 0.0 and ui > 0.0 and (_plates.size() > 2 or (c == 1) == (i == 0))
+		var on: bool = _sel < 0 and _dive <= 0.0 and ui > 0.0 and (not _whirl or not _whirl.busy()) and (_plates.size() > 2 or (c == 1) == (i == 0))
 		if b.visible != on: b.visible = on
 
 ## closer or further about a place on the screen: what is under the fingers stays under them
@@ -638,6 +659,14 @@ func _look_close() -> void:
 		if ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_LOADED: _big = ResourceLoader.load_threaded_get(f)
 
 func _gui_input(e: InputEvent) -> void:
+	if _whirl.busy():
+		# (it has been let go of: the show is its own)
+		_touch.clear()
+		_down = false
+		_held = false
+		_pinched = false
+		accept_event()
+		return
 	var press := false
 	var lift := false
 	var at := Vector2.ZERO
@@ -697,6 +726,10 @@ func _gui_input(e: InputEvent) -> void:
 		var gain := lerpf(TURN, 1.0, clampf((_zoom - 1.0) / 0.8, 0.0, 1.0))
 		var turn := Vector2(-d.x / maxf(0.35, cos(pit)), d.y) * gain / _focal()
 		_want += turn
+		if d.length() > 0.5: _move_t = _t
+		if _held and turn.x * _spin.x < 0.0 and _moved > 10.0:
+			_held = false
+			_spin = Vector2.ZERO
 		if d != Vector2.ZERO: _path.append([Time.get_ticks_usec(), turn])
 		if _path.size() > 24: _path.pop_front()
 		accept_event()
@@ -707,20 +740,24 @@ func _gui_input(e: InputEvent) -> void:
 			_path.clear()
 			_moved = 0.0
 			_press_t = _t
+			_held = absf(_spin.x) > SkyWhirl.CARRY and _look.is_empty()
 		_down = true
 		_last = at
 		_look = []
 		_goal = -1
 		_zoom_to = 0.0
-		_spin = Vector2.ZERO
-		_want = Vector2(yaw, pit) if _moved == 0.0 else _want
+		if not _held:
+			_spin = Vector2.ZERO
+			_want = Vector2(yaw, pit) if _moved == 0.0 else _want
 		accept_event()
 	elif lift and _down:
 		_down = false
-		_spin = _flick()
+		_spin = _whirl.join(_spin.x if _held else 0.0, _flick())
 		if _moved < 10.0 and _t - _press_t < 0.5:
 			_spin = Vector2.ZERO
-			_tapped(at)
+			# (a touch on the flying sky only stops it)
+			if not _held: _tapped(at)
+		_held = false
 		accept_event()
 
 ## how fast the finger left the glass, over its last moments; one that had stopped throws nothing. Across: a slow move ends
@@ -755,13 +792,13 @@ func _tapped(at: Vector2) -> void:
 		if (_holds[a] as Node2D).visible and _holds[a].modulate.a > 0.3 and Rect2(_holds[a].position, _plates[a].size).grow(10.0).has_point(at):
 			open(a)
 			return
+	if _whirl.tapped(at):
+		_name_it("star", "A fallen star")
+		return
 	for id: String in _edges.keys().filter(func(k: Variant) -> bool: return k is String):
 		var s := _see(SMALL[id][1])
 		if s.z > 0.3 and Vector2(s.x, s.y).distance_to(at) < _small_now() * 0.56:
-			_tag_of = id
-			_tag_t = _t
-			_tag.text = SMALL[id][0]
-			_tag.reset_size()
+			_name_it(id, SMALL[id][0])
 			Sfx.buzz(6)
 			return
 	var best := -1
@@ -776,6 +813,12 @@ func _tapped(at: Vector2) -> void:
 	elif twice:
 		_tap_t = -9.0
 		_zoom_to = 2.4
+
+func _name_it(id: String, n: String) -> void:
+	_tag_of = id
+	_tag_t = _t
+	_tag.text = n
+	_tag.reset_size()
 
 # ---------------------------------------------------------------- the constellations
 
@@ -887,10 +930,15 @@ func _draw_figures() -> void:
 			var b := fposmod(i * 0.37 + 0.3, 1.0)
 			var r := (9.0 + 8.0 * b) * near * (0.84 + 0.16 * sin(_t * (1.2 + b) + i * 2.3))
 			_fig.draw_texture_rect(star, Rect2(pts[i] - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1.0, 0.95, 0.86, 0.85 * _in * (1.0 - 0.6 * _lift)))
-	# a falling star: it slows as it goes, flares and burns out where it is, its trail melts after it (25.12, the user: its head
-	# used to stop dead while the tail ran on into it, as if it slid behind the edge of something)
-	var u := (_t - float(_fall[0])) / 1.05
-	if u >= 0.0 and u < 1.7 and float(_fall[0]) >= 0.0:
+	_draw_fall((_t - float(_fall[0])) / 1.05, _fall)
+	_whirl.draw(_fig, star, _shade)
+
+## a falling star: it slows as it goes, flares and burns out where it is, its trail melts after it (25.12, the user: its head
+## used to stop dead while the tail ran on into it, as if it slid behind the edge of something)
+func _draw_fall(u: float, f: Array) -> void:
+	var star: Texture2D = _tx.star
+	var big: float = f[4] if f.size() > 4 else 1.0
+	if u >= 0.0 and u < 1.7 and float(f[0]) >= 0.0:
 		var c := PackedVector2Array()
 		var cl := PackedColorArray()
 		var wide := PackedColorArray()
@@ -899,7 +947,7 @@ func _draw_figures() -> void:
 		var live := smoothstep(0.0, 0.16, u) * (1.0 - smoothstep(0.62, 1.0, u))
 		for i in M + 1:
 			var v := head * i / M
-			var g := _see(Vector2(float(_fall[1]) + float(_fall[3]) * 20.0 * v, float(_fall[2]) - 11.0 * v))
+			var g := _see(Vector2(float(f[1]) + float(f[3]) * 20.0 * big * v, float(f[2]) - 11.0 * big * v))
 			c.append(Vector2(g.x, g.y))
 			var back := (head - v)
 			var tail := pow(clampf(1.0 - back / 0.42, 0.0, 1.0), 1.6) * live
@@ -907,9 +955,9 @@ func _draw_figures() -> void:
 			cl.append(Color(0.88, 0.94, 1.0, maxf(0.9 * tail, glow)))
 			wide.append(Color(0.70, 0.84, 1.0, 0.20 * tail))
 		if c[0].distance_to(c[M]) > 2.0:
-			_fig.draw_polyline_colors(c, wide, 4.5, true)
-			_fig.draw_polyline_colors(c, cl, 1.5, true)
-		var r := (9.0 + 15.0 * exp(-pow((u - 0.66) / 0.10, 2.0))) * smoothstep(0.0, 0.2, u) * (1.0 - smoothstep(0.66, 1.0, u))
+			_fig.draw_polyline_colors(c, wide, 4.5 * big, true)
+			_fig.draw_polyline_colors(c, cl, 1.5 * big, true)
+		var r := big * (9.0 + 15.0 * exp(-pow((u - 0.66) / 0.10, 2.0))) * smoothstep(0.0, 0.2, u) * (1.0 - smoothstep(0.66, 1.0, u))
 		if r > 0.5: _fig.draw_texture_rect(star, Rect2(c[M] - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(0.94, 0.97, 1.0, minf(1.0, r / 5.0)))
 
 ## a cut ruby seen from above: eight facets, lit from the upper left as everything here is, the bright table in the middle
@@ -945,7 +993,7 @@ func _draw_eyes(a: int, at: Vector2, z: float) -> void:
 ## the settlement of a mine reached, on the near hills under its constellation. Its people are up: every window has its own
 ## unsteady lamp, one goes out and another comes on, smoke leans from the chimney, now and then someone walks out with a lantern
 func _draw_hamlet(a: int) -> void:
-	var c := _see(Vector2(place(a).x + 5.0 * sin(a * 2.4 + 1.0), -20.6))
+	var c := _see(Vector2(place(a).x + 5.0 * sin(a * 2.4 + 1.0), -20.6), _whirl.slip)
 	if c.z < 0.3 or c.x < -90.0 * _zoom or c.x > size.x + 90.0 * _zoom or c.y > size.y: return
 	var star: Texture2D = _tx.star
 	var tx: Texture2D = _tx.hamlet
