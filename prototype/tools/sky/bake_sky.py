@@ -80,7 +80,8 @@ if 'land' in what:    # the drawn land and settlement (art/mines_sky/gen.sh) off
     Image.fromarray(np.dstack([(c*np.array([1.0,1.12,1.32])).clip(0,255),a*255]).astype('uint8'),'RGBA').resize((W//2,H//2),Image.LANCZOS).save(O+'hamlet.png'); print('hamlet',W,H,win); json.dump(win,open(O+'hamlet.json','w'))
 if 'fig' in what:   # the keepers' own figures (art/mines_sky/gen_fig.sh): the engraving, and a soft glowing body without its detail
     from PIL import ImageFilter as F
-    for n,src in (('poloz','poloz_b'),('mistress','lizard_a'),('kraken','kraken_c'),('brontes','cyclops_b'),('apprentice','apprentice_a'),('spider','spider_a'),('koschei','koschei_a'),('shubin','shubin_a')):
+    for n,src in (('poloz','poloz_b'),('mistress','lizard_a'),('kraken','kraken_c'),('brontes','cyclops_b'),('apprentice','apprentice_a'),('spider','spider_a'),('koschei','koschei_a'),('shubin','shubin_a'),('plesio','plesio_f'),('maiden','maiden_e')):
+        if any(w.startswith('only=') for w in what) and n not in [w[5:] for w in what if w.startswith('only=')]: continue
         im=Image.open(G+f'/../art/mines_sky/figures/{src}.png').convert('RGB'); c=np.asarray(im).astype(float)/255; l=c.max(-1); P=lambda a:Image.fromarray((np.clip(a,0,1)*255).astype('uint8')); N=lambda i:np.asarray(i).astype(float)/255
         m=P(l>.16).filter(F.MaxFilter(13)).filter(F.MinFilter(13)); m=np.asarray(m)>127; out=np.zeros_like(m); out[0]=out[-1]=1; out[:,0]=out[:,-1]=1; out&=~m   # the body: what the black round it does not reach
         while 1:
@@ -88,12 +89,16 @@ if 'fig' in what:   # the keepers' own figures (art/mines_sky/gen_fig.sh): the e
             if (o==out).all(): break
             out=o
         gap=P(N(P(l).filter(F.GaussianBlur(9)))<.035)      # and the wide gaps it closes round (under a raised arm), not a dark fold
-        out|=np.asarray(gap.filter(F.MinFilter(31)).filter(F.MaxFilter(31)))>127
+        g2=gap.filter(F.MinFilter(31)).filter(F.MaxFilter(31))
+        if n=='mistress': g2=P(np.zeros_like(l))           # (a dark fold by her hind foot had come out a square hole)
+        out|=np.asarray(g2)>127
         body=N(P(~out).filter(F.MinFilter(3)).filter(F.GaussianBlur(2.2))); vol=N(P(l).filter(F.GaussianBlur(15))); vol=np.clip(vol/np.percentile(vol[body>.5],96),0,1)
+        if n in ('plesio','maiden'): l=np.clip(l*(1.12 if n=='plesio' else .92),0,1)
         inner=N(P(body).filter(F.GaussianBlur(11))); rim=np.clip(body*(1-inner)*2.2,0,1); halo=N(P(body).filter(F.GaussianBlur(26)))
         soft=np.clip(body*(.07+.34*vol**1.6)+rim*.62+halo*.16,0,1)
         full=np.clip(np.clip((l-.10)/.72,0,1)**.85*1.0+body*(.05+.09*vol)+halo*.12,0,1)
         for tag,a in (('soft',soft),('full',full)):
             t=np.clip(a*1.15,0,1)[...,None]; col=np.array([1.,.56,.17])*(1-t)+np.array([1.,.84,.50])*t
             Image.fromarray((np.dstack([col,a])*255).astype('uint8'),'RGBA').resize((768,768),Image.LANCZOS).save(O+f'fig_{n}_{tag}.png')
+            if tag=='full': Image.fromarray((np.dstack([col,a])*255).astype('uint8'),'RGBA').save(O+f'fig_{n}_big.png')   # (looked at close: MinesSky._near)
         print(n,body.mean())

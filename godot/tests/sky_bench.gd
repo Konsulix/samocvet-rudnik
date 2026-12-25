@@ -23,7 +23,7 @@ func _ready() -> void:
 		var g := 0.0
 		var c := 0.0
 		for i in 200:
-			if s is MinesSky: s.yaw += 0.006
+			if s is MinesSky: s._want.x += 0.006
 			await get_tree().process_frame
 			g += RenderingServer.viewport_get_measured_render_time_gpu(vp)
 			c += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0

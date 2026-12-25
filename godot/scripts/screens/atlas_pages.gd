@@ -434,7 +434,7 @@ class Medallion extends Control:
 			var an := -PI / 2.0 + TAU * i / 3.0
 			var c := Vector2(sg, sg) + Vector2(cos(an), sin(an)) * sg * AtlasBoard.RUBY_R
 			var g := TextureRect.new()
-			g.texture = AtlasBoard._pic("res://assets/atlas/board/ruby_%d.png" % AtlasBoard.RUBY_CUT, 96)
+			g.texture = AtlasBoard._pic(AtlasBoard.RUBY, 66)
 			g.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			g.position = c - Vector2(h, h)
 			g.size = Vector2(h, h) * 2.0
@@ -465,8 +465,8 @@ class Medallion extends Control:
 		for i in 3:
 			var an := -PI / 2.0 + TAU * i / 3.0
 			var c := Vector2(sg, sg) + Vector2(cos(an), sin(an)) * sg * AtlasBoard.RUBY_R
-			var tex := "res://assets/atlas/board/ruby_%d.png" % AtlasBoard.RUBY_CUT if i < n else "res://assets/atlas/board/socket.png"
-			draw_texture_rect(AtlasBoard._pic(tex, 96), Rect2(c - Vector2(h, h), Vector2(h, h) * 2.0), false, Color(1, 1, 1, 1.0 if open else 0.6))
+			var tex := AtlasBoard.RUBY if i < n else AtlasBoard.SOCKET
+			draw_texture_rect(AtlasBoard._pic(tex, 66), Rect2(c - Vector2(h, h), Vector2(h, h) * 2.0), false, Color(1, 1, 1, 1.0 if open else 0.6))
 			if open and i >= n:
 				var f := _flash(i)
 				if f > 0.001:

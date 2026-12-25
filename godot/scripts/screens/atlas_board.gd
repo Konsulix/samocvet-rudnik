@@ -568,12 +568,21 @@ static func _pic(path: String, px: int) -> Texture2D:
 	return _em[path]
 
 ## how many of the boss's three rubies are won: one for the first win, then one for each harder fight (2nd and 3rd
+<<<<<<< HEAD
 ## tier: more health or fewer moves - not made yet). Save.d.boss_tier (Awards.tier_of); test key rubies=N
 static func rubies(a: int) -> int:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("rubies="): return clampi(int(arg.trim_prefix("rubies=")), 0, 3)
 	# (25.12: it read a field nobody wrote, so a boss beaten again kept one ruby)
 	return clampi(Awards.tier_of(a), 0, 3)
+=======
+## tier: more health, fewer moves). Test key rubies=N
+static func rubies(a: int) -> int:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("rubies="): return clampi(int(arg.trim_prefix("rubies=")), 0, 3)
+	# (25.12: one count for the whole game, the sky's and the awards'; it was read from a list nothing ever wrote - always one)
+	return MinesSky.wins(a)
+>>>>>>> claude/mine-atlas-rethink-099dfd
 
 ## the sockets come with the first win (the first ruby in one of them): before it the sign alone — sockets for
 ## difficulties not yet even known said nothing
@@ -595,7 +604,7 @@ static func fight_open(a: int) -> bool:
 ## ring, where the old four rivets were; a won one holds a cut ruby (GPT sprites, assets/atlas/board/); the glints on
 ## the rubies are drawn by the Glints layer over the board
 const RUBY_R := 0.86     # the sockets' circle, share of the sign's radius
-const RUBY_S := 0.25      # a socket's half size, share of the sign's radius
+const RUBY_S := 0.21      # a socket's half size, share of the sign's radius
 func _rubies(sc: Vector2, sg: float, n: int, _k: float, open: bool) -> void:
 	for i in 3:
 		var an := -PI / 2.0 + TAU * i / 3.0
@@ -603,12 +612,15 @@ func _rubies(sc: Vector2, sg: float, n: int, _k: float, open: bool) -> void:
 		var h := sg * RUBY_S
 		if i < n:
 			_disc(c, h * 2.6, Color(1.0, 0.15, 0.2, 0.35), Color(1, 0.15, 0.2, 0))
-			draw_texture_rect(_pic("res://assets/atlas/board/ruby_%d.png" % RUBY_CUT, 96), Rect2(c - Vector2(h, h), Vector2(h, h) * 2.0), false)
+			draw_texture_rect(_pic(RUBY, 66), Rect2(c - Vector2(h, h), Vector2(h, h) * 2.0), false)
 			_lit.append([c, h, float(i) * 0.31 + c.x * 0.0007])
 		else:
-			draw_texture_rect(_pic("res://assets/atlas/board/socket.png", 96), Rect2(c - Vector2(h, h), Vector2(h, h) * 2.0), false, Color(1, 1, 1, 1.0 if open else 0.6))
+			draw_texture_rect(_pic(SOCKET, 66), Rect2(c - Vector2(h, h), Vector2(h, h) * 2.0), false, Color(1, 1, 1, 1.0 if open else 0.6))
 
-const RUBY_CUT := 3      # which of the three cuts GPT drew
+# (25.12: the same sockets and stones everywhere - find_frame.py, gem_sockets; the first ones, GPT's, thin and without facets,
+# are assets/atlas/board/socket.png, ruby_1..3.png)
+const RUBY := "res://assets/ui/kit/gem_ruby.png"
+const SOCKET := "res://assets/ui/kit/gem_socket.png"
 
 func _pill(c: Vector2, t: String, k := 1.0) -> void:
 	var w := 70.0 * k
@@ -663,7 +675,7 @@ class Glints extends Control:
 	func _draw() -> void:
 		mat.set_shader_parameter("phase", (b.off.x * 0.7 + b.off.y) * 0.0022 + b._t * 0.045)
 		draw_set_transform(b.off, 0.0, Vector2(b.zoom, b.zoom))
-		var tx := AtlasBoard._pic("res://assets/atlas/board/ruby_%d.png" % AtlasBoard.RUBY_CUT, 96)
+		var tx := AtlasBoard._pic(RUBY, 66)
 		for r in b._lit:
 			var c: Vector2 = r[0]
 			var h: float = r[1]
