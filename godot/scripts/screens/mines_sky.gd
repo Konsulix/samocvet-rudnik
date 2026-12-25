@@ -34,7 +34,7 @@ const EYES := [[[670,84,10]], [[830,110,8]], [[406,435,17]], [[472,232,14]], [[5
 	[[478,594,14],[534,594,14],[452,577,8],[560,575,8],[449,605,6],[561,607,6]], [[530,271,6],[552,270,5]], [[591,171,7],[621,152,6]]]
 ## the small figures: the drawing, where it stands, its name (shown a while when tapped), its stars
 const SMALL := {
-	maiden = ["The Fire Maiden", Vector2(-3, 38), Color(1.0, 0.80, 0.66), [[471,924, 480,760, 480,560, 690,610, 712,491, 157,586, 560,330, 385,432, 346,363, 637,242, 682,125, 779,125, 480,160], [[0,1,2],[3,4,2],[5,2],[2,6],[6,8,7],[6,9,10,11],[6,12]], [3,9]]],
+	maiden = ["The Fire Maiden", Vector2(-3, 38), Color(1.0, 0.90, 0.76), [[471,924, 480,760, 480,560, 690,610, 712,491, 157,586, 560,330, 385,432, 346,363, 637,242, 682,125, 779,125, 480,160], [[0,1,2],[3,4,2],[5,2],[2,6],[6,8,7],[6,9,10,11],[6,12]], [3,9]]],
 	plesio = ["The Plesiosaur", Vector2(54, 39), Color(0.90, 0.93, 0.92), [[872,866, 700,640, 560,530, 940,517, 760,540, 49,874, 230,650, 290,600, 591,215, 428,397, 160,430, 290,290, 340,180, 240,87, 60,165, 785,749], [[0,15,1,2],[3,4,2],[5,6,7],[8,9,7],[2,7,10,11,12,13,14]], [6,11,15]]],
 }
 const SMALL_SPAN := 98.0
@@ -802,7 +802,7 @@ func _draw_glow() -> void:
 		var z := _small_now()
 		if not _seen(s, z): continue
 		# (fainter than the keepers: they are not of their rank)
-		_glow.draw_texture_rect(_tx[id], Rect2(Vector2(s.x, s.y) - Vector2(z, z) / 2.0, Vector2(z, z)), false, Color(SMALL[id][2], (0.72 + 0.05 * sin(_t * 0.6)) * _in * (1.0 - 0.6 * _lift)))
+		_glow.draw_texture_rect(_tx[id], Rect2(Vector2(s.x, s.y) - Vector2(z, z) / 2.0, Vector2(z, z)), false, Color(SMALL[id][2], (0.84 + 0.05 * sin(_t * 0.6)) * _in * (1.0 - 0.6 * _lift)))
 
 func _points(f: Array, box: Rect2) -> PackedVector2Array:
 	var pts := PackedVector2Array()
