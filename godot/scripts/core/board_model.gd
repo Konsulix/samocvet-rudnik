@@ -49,8 +49,8 @@ var CAGE := []      # the canary's cage on Shubin's board (2x2, "Q" on the map: 
 ## the canary's cage: {r, c} (its top left)
 var cage := {}
 var FLW := []       # the cells of the Mistress' stone flower (2x2, "F" on her board's map: its top left)
-## her stone flower: {r, c, st (rings out, 1..3)}; a match beside it or a hit tears its outer ring off, her turn grows
-## one back, and in full bloom it heals her and crusts the stones round it
+## her stone flower: {r, c, st (0 a bud, 1 the inner ring out, 2 the outer), left (moves to the next step), petals (the
+## names still on)} - flower_turn()
 var flower := {}
 ## the Kraken (Whalebone Cove): ink hides stones, still playable (moves left before it thins away); the tide floods the
 ## bottom rows (moves left: its stones can't move, match or be hit); SEA: 1 the maelstrom's water in the middle of its
@@ -316,8 +316,6 @@ func boss_plan() -> void:
 			cells.append(cand.pop_at(rng.randi_range(0, cand.size() - 1)))
 	if act == "lizards":
 		cells = lizard_marks()
-	if act == "flower" and not flower.is_empty():
-		cells = cells_of(flower) if int(flower.st) >= 3 else []
 	if act == "tentacle":
 		cells = _tentacle_path(A) if tentacles.size() < int(A.get("max", 3)) else []
 	if act == "ink":
@@ -921,10 +919,6 @@ func boss_turn() -> Dictionary:
 		skip_colour = int(boss.B.weak)
 		boss_plan()
 		return out
-	if it.act == "flower":
-		_flower_turn(out, A)
-		boss_plan()
-		return out
 	for p: Vector2i in it.cells:
 		var g: Gem = G[p.x][p.y]
 		if g == null or g.sp != "" or g.item != "" or LOCK[p.x][p.y]: continue
@@ -1050,31 +1044,66 @@ func _ring_round(r: int, c: int, w: int, h: int) -> Array:
 	for y in range(r1, r0, -1): out.append(Vector2i(y, c0))
 	return out
 
-## her flower grows a ring back; already full, it blooms: heals her (never past this board's share), crusts the stones
-## round it and closes to its buds again. out gets {grow: the new ring count | bloom, heal, cells: the crusted ones}
-func _flower_turn(out: Dictionary, A: Dictionary) -> void:
-	if flower.is_empty(): return
-	if int(flower.st) < 3:
-		flower.st = int(flower.st) + 1
-		out.grow = flower.st
-		return
-	out.bloom = true
+## (25.12, the user: «you never see what it does, and one match beside it always breaks it») the stone flower lives by its
+## own clock, a tick after each of the player's moves (act "flower": {moves [bud, inner, outer], n [petals], dmg, heal}):
+##   st 0  a bud, shut: `moves[0]` and its inner ring of petals unfolds; nothing hurts it yet
+##   st 1  the inner ring out: `moves[1]` to knock every petal off, one a hit (hit()); all off - she is hurt by `dmg`, a bud again
+##   st 2  a petal of it was left: the big outer ring grows, the last chance, `moves[2]`
+##   left standing again, it blooms: heals her by `heal` (never past this board's share), crusts every stone round it
+## Returns {} without a flower, else {grow: the new st} | {bloom, heal, cells} | {left}
+const PETALS := ["", "middle", "outer"]
+func flower_turn() -> Dictionary:
+	if flower.is_empty() or not boss_on() or over or boss.clear: return {}
+	var A: Dictionary = boss.B.act.get("flower", {})
+	flower.left = int(flower.left) - 1
+	if int(flower.left) > 0: return {left = flower.left}
+	if int(flower.st) < 2:
+		_flower_ring(int(flower.st) + 1)
+		return {grow = flower.st}
+	var out := {bloom = true, heal = 0, cells = []}
 	var gi := goal_index("boss")
 	var before := int(goals[gi].left)
-	goals[gi].left = mini(boss_top(), before + int(A.get("heal", 60)))
+	goals[gi].left = mini(boss_top(), before + int(A.get("heal", 200)))
 	out.heal = int(goals[gi].left) - before
-	var cand := []
 	for dr in range(-1, 3):
 		for dc in range(-1, 3):
 			var p := Vector2i(int(flower.r) + dr, int(flower.c) + dc)
 			if not playable(p.x, p.y) or FLW[p.x][p.y]: continue
 			var g: Gem = G[p.x][p.y]
-			if g and g.sp == "" and g.item == "" and not LOCK[p.x][p.y]: cand.append(p)
-	for i in mini(int(A.get("crust", 6)), cand.size()):
-		var p: Vector2i = cand.pop_at(rng.randi_range(0, cand.size() - 1))
-		LOCK[p.x][p.y] = 2
-		out.cells.append(p)
-	flower.st = 1
+			if g and g.sp == "" and g.item == "" and not LOCK[p.x][p.y]:
+				LOCK[p.x][p.y] = 2
+				out.cells.append(p)
+	_flower_ring(0)
+	return out
+
+func _flower_ring(st: int) -> void:
+	var A: Dictionary = boss.B.act.get("flower", {}) if boss_on() else {}
+	flower.st = st
+	flower.left = int((A.get("moves", [2, 3, 3]) as Array)[st])
+	flower.petals = []
+	if st:
+		for i in int(A.get("n", [0, 6, 8])[st]): flower.petals.append("%s_%d" % [PETALS[st], i])
+
+## a hit on the open flower: one petal goes, the one nearest to where it was struck; the last one shuts it and hurts her
+func _flower_hit(r: int, c: int, t: float) -> void:
+	if int(flower.st) == 0 or (flower.petals as Array).is_empty(): return
+	var parts: Dictionary = BoardSprites.flower_info().get("parts", {})
+	var from := Vector2(c - int(flower.c) - 0.5, r - int(flower.r) - 0.5).normalized()
+	var best := ""
+	var bv := -INF
+	for nm: String in flower.petals:
+		var at: Array = parts.get(nm, [0.0, 0.0])
+		var v := Vector2(float(at[0]), float(at[1])).normalized().dot(from)
+		if v > bv:
+			bv = v
+			best = nm
+	(flower.petals as Array).erase(best)
+	var last: bool = (flower.petals as Array).is_empty()
+	_fx(t, "flower_tear", {r = flower.r, c = flower.c, petal = best, left = flower.petals.size(), last = last, st = flower.st})
+	if last:
+		_flower_ring(0)
+		flower.left = int(flower.left) + 1     # (this very move ticks it too)
+		if boss_on(): _boss_damage(int(boss.B.act.get("flower", {}).get("dmg", 100)), r, c, t)
 
 ## the moves a level starts with: a generated level has them counted for its depth already
 static func start_moves(def: Dictionary, dl: int, eq: Dictionary) -> int:
@@ -1175,7 +1204,7 @@ func setup(level_n: int, pre: Array = [], dl: int = 0, eq: Dictionary = {}, area
 					for d in QUAD:
 						CAGE[r + d.x][c + d.y] = true
 				"F":
-					flower = {r = r, c = c, st = 1}
+					flower = {r = r, c = c, st = 0, left = 2, petals = []}
 					for d in QUAD:
 						FLW[r + d.x][c + d.y] = true
 				"O", "E":
@@ -2298,12 +2327,11 @@ func hit(r: int, c: int, t: float, kind: String, lit := false) -> void:
 		if scale_on(): scale_goal()
 		_fx(t, "gas", {r = r, c = c})
 		return
-	if FLW[r][c]:    # the stone flower loses its outer ring, once a blast, and never below its buds
-		if _rock_hit.has(-1): return
-		_rock_hit[-1] = true
-		if int(flower.st) > 1:
-			flower.st = int(flower.st) - 1
-			_fx(t, "flower_tear", {r = flower.r, c = flower.c, st = flower.st})
+	if FLW[r][c]:    # the stone flower: a match takes a petal for every cell of it it lies along, a special one in all
+		var fk: int = k if kind == "adj" else -1
+		if _rock_hit.has(fk): return
+		_rock_hit[fk] = true
+		_flower_hit(r, c, t)
 		return
 	if NOD[r][c]:    # a nodule is cut off whole by any hit or a match beside it: its layers are ore
 		if _rock_hit.has(k): return

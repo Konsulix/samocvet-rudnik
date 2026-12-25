@@ -229,6 +229,7 @@ static func show_intent(lv: Level) -> void:
 	if it.act == "lizards" and left <= 1: it.cells = lv.model.lizard_marks()
 	var h := hud(lv)
 	var tier := tier_of(lv)
+	flower_plan(lv)
 	if h: h.set_intent(String(it.act), left if tier < 3 else -1)
 	elif tier < 3: lv.hint_label.text = "%s · %s in %d %s" % [b.B.n, ACTS.get(it.act, it.act), left, "move" if left == 1 else "moves"]
 	else: lv.hint_label.text = "%s · %s soon" % [b.B.n, ACTS.get(it.act, it.act)]
@@ -273,6 +274,8 @@ static func after_turn(lv: Level) -> void:
 	if m.boss_stage_clear():
 		await next_board(lv)
 		return
+	# the stone flower's own (the Mistress')
+	await _flower(lv)
 	var acting := int(m.boss.timer) <= 1
 	if acting and view(lv):
 		view(lv).cast()
@@ -289,8 +292,6 @@ static func after_turn(lv: Level) -> void:
 		await _sea_act(lv, res)
 	elif not res.is_empty() and res.act == "lizards":
 		await _lizard_raid(lv, res)
-	elif not res.is_empty() and res.act == "flower":
-		await _flower(lv, res)
 	elif not res.is_empty():
 		for id in res.removed: lv.board.remove_node(id)
 		lv.board.redraw_under()
@@ -333,29 +334,51 @@ static func _lizard_raid(lv: Level, res: Dictionary) -> void:
 	m.skip_colour = -1
 	await lv._resolve([], [])
 
-## her flower grew a ring back, or bloomed: healed her and crusted the stones round it
-static func _flower(lv: Level, res: Dictionary) -> void:
+## the stone flower's own move (BoardModel.flower_turn): it unfolds, grows its last ring, or blooms
+static func _flower(lv: Level) -> void:
 	var m: BoardModel = lv.model
-	lv.board.flower_at = Time.get_ticks_msec() / 1000.0
-	lv.board.marks = []
-	if res.get("bloom", false):
-		var F: Dictionary = m.flower
-		lv.fx.flash(float(F.r) + 0.5, float(F.c) + 0.5, Color(0.8, 2.2, 1.2), 2.2)
-		lv.fx.ring(float(F.r) + 0.5, float(F.c) + 0.5, 2.0, Color(0.5, 2.0, 1.0))
+	if m.flower.is_empty(): return
+	var res := m.flower_turn()
+	if res.is_empty(): return
+	var F: Dictionary = m.flower
+	var at := Vector2(float(F.r) + 0.5, float(F.c) + 0.5)
+	if res.has("grow"):
+		lv.board.flower_at = Time.get_ticks_msec() / 1000.0
+		sound(lv, "grow")
+		if int(res.grow) == 1:
+			if not Save.told("t_flower") and not Coach.off:
+				Save.tell("t_flower")
+				lv._toast("Match right beside the flower: every stone knocks a petal off. Leave none!")
+		else:
+			lv.fx.ring(at.x, at.y, 1.8, Color(1.4, 0.7, 0.4))
+			line(lv, "ring")
+	elif res.get("bloom", false):
+		lv.board.flower_at = Time.get_ticks_msec() / 1000.0
+		if view(lv): view(lv).cast()
+		lv.fx.flash(at.x, at.y, Color(0.8, 2.2, 1.2), 2.2)
+		lv.fx.ring(at.x, at.y, 2.0, Color(0.5, 2.0, 1.0))
 		for p: Vector2i in res.cells: lv.fx.sparkle(p.x, p.y, Color("#3fd08a"), 10)
 		sound(lv, "bloom")
 		get_tree_timer(lv, 0.25, func(): sound(lv, "crust"))
 		line(lv, "bloom")
 		refresh_hp(lv)
-		var h := hud(lv)
-		if h and int(res.heal): h.say("+%d" % int(res.heal), 1.6)
-	else:
-		sound(lv, "grow")
+		if int(res.heal): lv.fx.pop_text(at.x, at.y, "+%d" % int(res.heal), UI.GOOD, 26)
+	flower_plan(lv)
+	lv.board.flower_layer.queue_redraw()
+	if res.has("left"): return
 	lv.board.refresh()
 	await lv._wait(0.5)
 	if not m.has_moves():
 		m.shuffle()
 		await lv.board.animate_shuffle()
+
+## the flower's own row in the bubble: how many petals are left and for how long
+static func flower_plan(lv: Level) -> void:
+	var h := hud(lv)
+	if not h: return
+	var F: Dictionary = lv.model.flower
+	lv.board.flower_count = tier_of(lv) < 3
+	h.set_flower({} if F.is_empty() else {st = int(F.st), n = (F.petals as Array).size(), left = int(F.left) if tier_of(lv) < 3 else -1})
 
 ## the maelstrom carries the stones of its ring round a cell - along an arc round its water, turning a little - and
 ## sucks in a blue stone or a special beside it: down the spiral, shrinking; what falls in and lines up goes as usual
@@ -820,3 +843,25 @@ static func refresh_hp(lv: Level) -> void:
 	if gi >= 0 and gi < lv.goal_boxes.size():
 		lv.goal_boxes[gi].shown = lv.model.boss_hp()
 		lv._render_goal(gi)
+
+## for a look at the stone flower: `-- area=1 level=1 gen depth=9 boss_stage=2 ui=flower_lab ui_after=2 [fst=1|2|3] [foff=N]`:
+## its ring out with N petals knocked off; 3 - it blooms
+static func flower_lab(lv: Level) -> void:
+	var st := 1
+	var off := 0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("fst="): st = int(a.substr(4))
+		if a.begins_with("foff="): off = int(a.substr(5))
+	var m := lv.model
+	m._flower_ring(mini(st, 2) - 1)
+	m.flower.left = 1
+	if st == 3:
+		m._flower_ring(2)
+		m.flower.left = 1
+	await _flower(lv)
+	await lv._wait(0.6)
+	for i in off:
+		m.fx = []
+		m._flower_hit(int(m.flower.r) + (i % 2), int(m.flower.c) - 1 + 3 * (i / 2 % 2), 0.0)
+		for e: Dictionary in m.fx: lv._fx_one(e, {})
+		await lv._wait(0.12)

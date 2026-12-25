@@ -1215,8 +1215,14 @@ func _fx_one(e: Dictionary, merges: Dictionary) -> void:
 			Sfx.play("ice")
 		"flower_tear":
 			board.flower_layer.queue_redraw()
-			fx.petals(e.r, e.c, ["", "buds", "middle", "outer"][int(e.st) + 1])
+			fx.petals(e.r, e.c, String(e.petal), BoardView.FLOWER_K[int(e.st)])
+			LevelBoss.flower_plan(self)
 			Sfx.play("crust")
+			if bool(e.last):
+				# the last petal off: it shuts, and she feels it
+				fx.flash(e.r + 0.5, e.c + 0.5, Color(1.2, 2.0, 1.4), 1.8)
+				fx.ring(e.r + 0.5, e.c + 0.5, 1.8, Color(0.6, 1.8, 1.0))
+				fx.hitstop(0.06)
 			if not has_meta("tear_told"):
 				set_meta("tear_told", true)
 				LevelBoss.line(self, "tear")
@@ -2249,6 +2255,11 @@ func _forge_act() -> void:
 	await _wait(1.0)
 	busy = true
 	await LevelBoss.after_turn(self)
+	busy = false
+
+func _flower_lab() -> void:
+	busy = true
+	await LevelBoss.flower_lab(self)
 	busy = false
 
 ## `-- area=3 level=1 gen depth=5 feat=pot,tube ui=forge_lab`: the forge's pieces struck one after another, to watch

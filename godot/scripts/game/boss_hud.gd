@@ -23,6 +23,7 @@ var no_hp := false           # Shubin has no health: a balance scale stands ther
 var bubble: Control
 var bubble_target := Vector2.ZERO
 var intent := {}             # {act, left}
+var flower := {}             # her stone flower: {st, n (petals on), left} - a row of its own under the plan
 var speech := ""
 var _speech_until := 0.0
 var _t := 0.0
@@ -137,6 +138,11 @@ func set_intent(act: String, left: int) -> void:
 	intent = {act = act, left = left}
 	bubble.queue_redraw()
 
+func set_flower(f: Dictionary) -> void:
+	if f == flower: return
+	flower = f
+	bubble.queue_redraw()
+
 func clear_intent() -> void:
 	intent = {}
 	bubble.queue_redraw()
@@ -224,6 +230,7 @@ func bubble_rect() -> Rect2:
 	var h := 0.0
 	if not lines.is_empty(): h += BUBBLE_PAD + lines.size() * LINE_H + 4.0
 	if not intent.is_empty(): h += PLAN_H
+	if not flower.is_empty(): h += PLAN_H
 	return Rect2(vp.x - 10.0 - BUBBLE_W, bar_bottom() + 14.0, BUBBLE_W, maxf(h, PLAN_H))
 
 func _lines(text: String) -> PackedStringArray:
@@ -259,26 +266,34 @@ func _draw_bubble() -> void:
 		if not intent.is_empty():
 			bubble.draw_line(Vector2(r.position.x + 10, y), Vector2(r.end.x - 10, y), Color(METAL, 0.35), 1.0)
 	if intent.is_empty(): return
-	# the plan: its sign, what it is, the moves left
-	var cy := y + PLAN_H * 0.5
-	var ic := Vector2(r.position.x + BUBBLE_PAD + 15, cy)
-	_draw_act(String(intent.act), ic)
+	if not flower.is_empty():
+		var n := int(flower.n)
+		var what: String = ["Opens soon", "%d petal%s left" % [n, "" if n == 1 else "s"], "Stop it: %d left" % n][int(flower.st)]
+		_plan_row(r, y, "flower", "Flower", what, int(flower.left))
+		y += PLAN_H
+		bubble.draw_line(Vector2(r.position.x + 10, y), Vector2(r.end.x - 10, y), Color(METAL, 0.35), 1.0)
 	var nm: Array = ACT_NAMES.get(intent.act, [String(intent.act), ""])
 	# (a boss whose weak colour is not the act's own - the apprentice's lizards take rubies - words it itself: "words")
 	var own: Dictionary = (lv.model.boss.B as Dictionary).get("words", {}) if lv.model.boss_on() else {}
 	if own.has(intent.act): nm = [nm[0], String(own[intent.act])]
+	_plan_row(r, y, String(intent.act), String(nm[0]), UI.sentence(String(nm[1])), int(intent.left))
+
+## one row of the bubble: its sign, what it is, the moves left (-1: not told, the "?")
+func _plan_row(r: Rect2, y: float, act: String, what: String, sub: String, left: int) -> void:
+	var cy := y + PLAN_H * 0.5
+	var ic := Vector2(r.position.x + BUBBLE_PAD + 15, cy)
+	_draw_act(act, ic)
 	var tx := ic.x + 24
-	bubble.draw_string(UI.display, Vector2(tx, cy - 1), String(nm[0]), HORIZONTAL_ALIGNMENT_LEFT, r.end.x - 48 - tx, UI.TEXT, INK)
-	bubble.draw_string(UI.body_bold, Vector2(tx, cy + 13), UI.sentence(String(nm[1])), HORIZONTAL_ALIGNMENT_LEFT, r.end.x - 46 - tx, UI.TINY, SUB)
+	bubble.draw_string(UI.display, Vector2(tx, cy - 1), what, HORIZONTAL_ALIGNMENT_LEFT, r.end.x - 48 - tx, UI.TEXT, INK)
+	bubble.draw_string(UI.body_bold, Vector2(tx, cy + 13), sub, HORIZONTAL_ALIGNMENT_LEFT, r.end.x - 46 - tx, UI.TINY, SUB)
 	var cc := Vector2(r.end.x - 25, cy)
-	# (a boss fought again at tier III does not say when: -1, the "?" of the empty medallions, cast)
-	if int(intent.left) < 0:
+	if left < 0:
 		bubble.draw_texture_rect(_unknown, Rect2(cc - Vector2(18, 18), Vector2(36, 36)), false)
 		return
 	bubble.draw_texture_rect(Kit.tex("ring"), Rect2(cc - Vector2(18, 18), Vector2(36, 36)), false)
-	var n := str(int(intent.left))
+	var n := str(left)
 	var nw := UI.figure.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.FIGURE).x
-	bubble.draw_string(UI.figure, Vector2(cc.x - nw / 2, cc.y + 7), n, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.FIGURE, Color("#ff7a5a") if int(intent.left) <= 1 else INK)
+	bubble.draw_string(UI.figure, Vector2(cc.x - nw / 2, cc.y + 7), n, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.FIGURE, Color("#ff7a5a") if left <= 1 else INK)
 
 ## the action's sign: the board's own pieces where it has them
 func _draw_act(act: String, c: Vector2) -> void:

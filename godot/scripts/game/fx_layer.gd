@@ -217,13 +217,13 @@ func plates(r: float, c: float, look: int) -> void:
 	debris(r, c, Color("#2f8a62"), 6)
 
 ## the stone flower losing a ring: its petals (flower_<ring>_<k>, placed as in the flower) fly off outward, turning
-func petals(r: float, c: float, ring: String) -> void:
+func petals(r: float, c: float, one: String, big := 1.0) -> void:
 	var at := cell(r + 0.5, c + 0.5)
 	var ts := board.TS
-	var k := ts / 42.0
+	var k := ts / 42.0 * big
 	var parts: Dictionary = BoardSprites.flower_info().get("parts", {})
 	for name: String in parts:
-		if not name.begins_with(ring + "_"): continue
+		if name != one: continue
 		var off := Vector2(float(parts[name][0]), float(parts[name][1])) * k
 		var s := Sprite2D.new()
 		s.texture = BoardSprites.flower("flower_" + name)
@@ -240,7 +240,7 @@ func petals(r: float, c: float, ring: String) -> void:
 		tw.tween_property(s, "rotation", (1.0 if dir.x >= 0 else -1.0) * randf_range(0.6, 1.6), dur)
 		tw.tween_property(s, "modulate:a", 0.0, dur * 0.5).set_delay(dur * 0.5)
 		tw.chain().tween_callback(s.queue_free)
-	sparkle(r + 0.5, c + 0.5, Color("#5fe0a0"), 14)
+	sparkle(r + 0.5, c + 0.5, Color("#5fe0a0"), 7)
 
 ## a booster's sprite (art/boosters) on a holder node, `cells` board cells across, its own material or the plain one
 func _boost_sprite(name: String, cells: float, mat: Material = null) -> Sprite2D:
