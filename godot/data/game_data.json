@@ -1023,7 +1023,7 @@
     "n": "Great Poloz",
     "sub": "Keeper of Gold",
     "m": 350,
-    "hp": 2370,
+    "hp": 2130,
     "weak": 3,
     "dmg": {
      "weak": 10,
@@ -1533,7 +1533,7 @@
     "n": "The Kraken",
     "sub": "Whalebone Cove",
     "m": 500,
-    "hp": 2680,
+    "hp": 2530,
     "weak": 1,
     "dmg": {
      "weak": 10,
@@ -1810,7 +1810,7 @@
     "n": "Brontes",
     "sub": "The Smith of Etna",
     "m": 500,
-    "hp": 2520,
+    "hp": 3030,
     "weak": 4,
     "dmg": {
      "weak": 10,
