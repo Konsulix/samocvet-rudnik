@@ -108,8 +108,8 @@ func _face(r: Rect2) -> void:
 	if gone:
 		f = UI.body_bold
 		var t := "Sold"
-		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
-		draw_string(f, Vector2((size.x - w) / 2.0, size.y - 6), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Kit.DIM)
+		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.TINY).x
+		draw_string(f, Vector2((size.x - w) / 2.0, size.y - 6), t, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.TINY, Kit.DIM)
 
 func _back_side(r: Rect2) -> void:
 	var bone := _is_bone(id)
@@ -145,9 +145,9 @@ func _back_side(r: Rect2) -> void:
 	if open:
 		var f: Font = UI.body_bold
 		var t := "From %d m" % Data.depth_m(area, dl)
-		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-		draw_string(f, Vector2((size.x - w) / 2.0 + 1, size.y - 13), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0, 0, 0, 0.8))
-		draw_string(f, Vector2((size.x - w) / 2.0, size.y - 14), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(Kit.AMBER, 0.85) if not deep else Color(Kit.DIM, 0.9))
+		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.TINY).x
+		draw_string(f, Vector2((size.x - w) / 2.0 + 1, size.y - 13), t, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.TINY, Color(0, 0, 0, 0.8))
+		draw_string(f, Vector2((size.x - w) / 2.0, size.y - 14), t, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.TINY, Color(Kit.AMBER, 0.85) if not deep else Color(Kit.DIM, 0.9))
 
 ## the deepest depth dug in this card's mine (its index)
 func _dug() -> int:

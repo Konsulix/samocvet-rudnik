@@ -59,6 +59,8 @@ static func run(root: Node, all := false) -> void:
 			if up is ScrollContainer or up is AtlasPages: scrolls = true
 			up = up.get_parent()
 		if not scrolls and (words.position.y < view.position.y - 2.0 or words.end.y > view.end.y + 2.0): bad.append("EDGE")
+		if not fs in [UI.TINY, UI.NOTE, UI.TEXT, UI.FIGURE, UI.TITLE, UI.NAME] and fs < 30: bad.append("SIZE")
+		if fam.begins_with("Alegreya") and fs < UI.NOTE: bad.append("SMALL")
 		if all or not bad.is_empty():
 			print("TEXT %s | %s %d | %s | %s" % [",".join(bad) if bad.size() else "ok", fam, fs, txt.replace("\n", " / ").left(70), root.get_path_to(c)])
 	print("TEXT total %d" % n)
@@ -127,6 +129,6 @@ static func tour(m: Node, which: String) -> void:
 		await tree.create_timer(3.0 if which == "level" and String(s[0]).left(4) in ["play", "figh"] else 1.6).timeout
 		await RenderingServer.frame_post_draw
 		print("== ", s[0])
-		run(tree.root)
+		run(tree.root, OS.get_cmdline_user_args().has("text_audit=all"))
 		m.get_viewport().get_texture().get_image().save_png("user://tour_%s.png" % s[0])
 	tree.quit()

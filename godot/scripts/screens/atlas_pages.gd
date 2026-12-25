@@ -365,8 +365,8 @@ func _pill(t: String) -> Control:
 		st.anti_aliasing = true
 		c.draw_style_box(st, Rect2(Vector2.ZERO, c.size))
 		var f: Font = UI.body_bold
-		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		c.draw_string(f, Vector2((c.size.x - w) / 2.0, 15), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Kit.CREAM))
+		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.NOTE).x
+		c.draw_string(f, Vector2((c.size.x - w) / 2.0, 15), t, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.NOTE, Kit.CREAM))
 	return c
 
 # ---------------------------------------------------------------- input: swipe pages, hit-test taps

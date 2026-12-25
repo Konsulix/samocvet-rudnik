@@ -463,16 +463,16 @@ func _play_button() -> Button:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_theme_constant_override("separation", -3)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var t := Kit.label("Level %d" % n, 23, UI.display, Kit.ON_GREEN)
+	var t := Kit.label("Level %d" % n, UI.TITLE, UI.display, Kit.ON_GREEN)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	_fit_text(t, 23, v)
-	var bits := (["rich vein!"] if def.get("rich", false) else []) + (["streak %d" % Save.d.streak] if Save.d.streak >= 2 else [])
+	_fit_text(t, UI.TITLE, v)
+	var bits := (["rich"] if def.get("rich", false) else []) + (["streak %d" % Save.d.streak] if Save.d.streak >= 2 else [])
 	if bits:
-		var s := Kit.label(UI.sentence(" · ".join(bits)), 12, UI.body_bold, Color("#d8f0c8"))
+		var s := Kit.label(UI.sentence(" · ".join(bits)), UI.TINY, UI.body_bold, Color("#d8f0c8"))
 		s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(s)
-		_fit_text(s, 12, v)
+		_fit_text(s, UI.TINY, v)
 	b.add_child(v)
 	b.pressed.connect(_on_play)
 	return b
@@ -707,7 +707,7 @@ func _level_panel(dl: int, sel: Array) -> void:
 	var v := Ov.card(350)
 	Kit.lantern(Ov.holder())
 	_keep_clear()
-	v.add_child(UI.title("Level %d" % n, 26))
+	v.add_child(UI.title("Level %d" % n, UI.TITLE))
 	v.add_child(Kit.rule(220))
 	# (24.12, the user: the middle was four things in four manners. Now: what is asked, the depth, what to take along, and Play,
 	# which says what lies down there)
@@ -1421,7 +1421,7 @@ func _story_beat() -> String:
 func _arc_told() -> void:
 	var v := Ov.card(350)
 	_keep_clear()
-	v.add_child(UI.title("The tale is told", 24))
+	v.add_child(UI.title("The tale is told", UI.TITLE))
 	var r := Kit.rule(220)
 	r.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(r)

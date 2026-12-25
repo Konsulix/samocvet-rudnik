@@ -237,7 +237,7 @@ static func _find_plate(s: Dictionary) -> Control:
 	nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	nl.custom_minimum_size = Vector2(room, 0)
 	col.add_child(nl)
-	_price(line, price, 13, font)
+	_price(line, price, UI.NOTE, UI.figure)
 	col.add_child(line)
 	plate.add_child(col)
 	return plate

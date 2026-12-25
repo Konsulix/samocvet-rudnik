@@ -56,7 +56,7 @@ func _init(v: MineView, text: String) -> void:
 		# the parchment speaks in old print (IM Fell English, OFL), as if from an old book
 		if style == "parchment":
 			l.add_theme_font_override("font", load(FELL) as Font)
-			l.add_theme_font_size_override("font_size", 17)
+			l.add_theme_font_size_override("font_size", UI.FIGURE)
 		# a long line gets a wider note, so it still fits over his head
 		var wide := clampf(220.0 + (text.length() - 80) * 1.4, 220.0, v.get_viewport_rect().size.x - 70.0)
 		l.custom_minimum_size = Vector2(wide, 0)
