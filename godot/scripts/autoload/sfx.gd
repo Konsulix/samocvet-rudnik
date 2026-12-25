@@ -35,11 +35,9 @@ const SAMPLES := {
 	# her own laugh: a girl's giggle (BigSoundBank #1660, CC0; prototype/tools/maiden_laugh.py), a little higher
 	mdn_laugh = {f = ["maiden_laugh_0", "maiden_laugh_1"], db = -4.0, pitch = 1.18},
 	mdn_caught = {f = ["amb/fire/burn", "magical_6"], all = true, db = -6.0, pitch = 1.4},
-	# the Mines sky whirled round (SkyWhirl; prototype/tools/sky_sounds.py): it strains, the blow (0.30 s of drawn breath
-	# first), its stars coming down, the great one's rush, its landing. (The music sinks under them: duck)
-	sky_creak = {f = ["amb/ice/crack_0", "amb/ice/crack_1", "amb/ice/crack_2"], db = 0.0, pitch = 0.8, step = 0.05},
+	# the Mines sky whirled round (SkyWhirl plays its wind itself; prototype/tools/sky_sounds.py): the blow, the great
+	# star's flight, its landing. (The music sinks under them: duck)
 	sky_slam = {f = ["sky_slam"], db = -1.0, exact = true},
-	sky_shower = {f = ["sky_shower"], db = -3.0, exact = true},
 	sky_star = {f = ["sky_star"], db = -4.0, exact = true},
 	sky_land = {f = ["sky_land"], db = -1.0, exact = true},
 	sky_chime = {f = ["bowl_ping"], db = -7.0, pitch = 2.0},

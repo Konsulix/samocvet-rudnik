@@ -167,3 +167,10 @@ Joseph Sardin и Pablo Bergel, BigSoundBank (CC0):
 Собраны `prototype/tools/lap_sounds_rec.py` (круг — вариант 1, шлифовка — вариант 2).
 - `lap_run` — маховик печатного станка: kyles, [printing press spinning wheel](https://freesound.org/s/637769/).
 - `lap_grind` — нож по точильному камню: martian, [knife sharpen whet stone](https://freesound.org/s/759963/).
+
+## Раскрутка звёздного неба (`sfx/sky_*`, CC0, Freesound; выбраны пользователем)
+Нарезаны `prototype/tools/sky_sounds.py`.
+- `sky_wind` — ветер, пока небо крутится: sleepCircle, [wind.ogg](https://freesound.org/people/sleepCircle/sounds/22331/).
+- `sky_rise` — нарастание перед срывом: martian, [magical rising wind or sea](https://freesound.org/people/martian/sounds/403003/).
+- `sky_slam`, `sky_land` — удар и падение звезды (ниже и глуше): AudioPapkin, [Big impact](https://freesound.org/people/AudioPapkin/sounds/430977/).
+- `sky_star` — полёт большой звезды: humanoide9000, [meteor flyby](https://freesound.org/people/humanoide9000/sounds/329029/).

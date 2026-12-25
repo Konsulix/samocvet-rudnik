@@ -15,6 +15,7 @@ const CARRY := 2.0             # still flying so fast, a touch does not stop it 
 const NEED := 6.0              # and so fast it must go to break
 const FOLLOW := 1.75           # after the blow: the great star is let go; how long it falls
 const FLY := 1.55
+const RISE_LOOP := 3.5         # sky_rise: grown by here, from here on it goes round
 const LIE := Vector3(16.5, 7.0, -14.2)   # where it lies: from its mine across, on the side away from the houses - under a
                                # low mine clear of its plate, under a high one clear of its low neighbours' - and down
 
@@ -32,7 +33,8 @@ var _brake := {}
 var _mine := 0
 var _landed := false
 var _told := false
-var _wind: AudioStreamPlayer
+var _wind: AudioStreamPlayer   # as long as it flies
+var _rise: AudioStreamPlayer   # and what gathers over it before it breaks
 var _auto := -1.0              # (a snapshot key, sky_whirl: throws it by itself)
 var _tap := -9.0
 var over: Control              # its own light, added over the sky and the land
@@ -53,12 +55,26 @@ func _init(sky: MinesSky) -> void:
 func _ready() -> void:
 	_was = s.yaw
 	if "sky_whirl" in OS.get_cmdline_user_args(): _auto = 1.6
-	_wind = AudioStreamPlayer.new()
-	var w := (load("res://assets/audio/sfx/sky_wind.ogg") as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
+	_wind = _loop("sky_wind", 0.0)
+	_rise = _loop("sky_rise", RISE_LOOP)
+
+func _loop(name_: String, from: float) -> AudioStreamPlayer:
+	var w := (load("res://assets/audio/sfx/%s.ogg" % name_) as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
 	w.loop = true
-	_wind.stream = w
-	_wind.volume_db = -80.0
-	add_child(_wind)
+	w.loop_offset = from
+	var p := AudioStreamPlayer.new()
+	p.stream = w
+	p.volume_db = -80.0
+	add_child(p)
+	return p
+
+## loud 0 .. 1; silent, it stops and starts afresh the next time
+func _sound(p: AudioStreamPlayer, loud: float, pitch: float, from: float) -> void:
+	if loud > 0.01 and not Save.d.get("mute", false):
+		p.volume_db = linear_to_db(loud)
+		p.pitch_scale = pitch
+		if not p.playing: p.play(from)
+	elif p.playing: p.stop()
 
 ## 0 .. 1: how near it is to breaking
 func strain() -> float:
@@ -141,18 +157,16 @@ func step(dt: float) -> void:
 			slip = lerpf(slip, home, 1.0 - exp(-dt * 2.6))
 			if absf(slip - home) < 0.0005: slip = home
 	trail = clampf(speed * lerpf(0.012, 0.036, k), -0.5, 0.5) * smoothstep(2.5, 7.0, v)
-	# it strains: a notch under the finger at every quarter, a crack now and then
+	# it strains: a notch under the finger at every quarter
 	var n := int(absf(turned) / (TAU / 4.0))
 	if n > _tick and k > 0.2 and _brake.is_empty():
 		Sfx.buzz(6 + int(16.0 * k))
-		if n in [5, 8, 10]: Sfx.play("sky_creak", n - 5)
 	_tick = n
-	var loud := smoothstep(3.5, 10.0, v) * (0.30 + 0.70 * k) if _hush < 0.0 else 0.0
-	if loud > 0.01 and not Save.d.get("mute", false):
-		if not _wind.playing: _wind.play(randf() * 4.0)
-		_wind.volume_db = linear_to_db(loud) - 4.0
-		_wind.pitch_scale = 0.75 + 0.75 * loud
-	elif _wind.playing: _wind.stop()
+	var fly := smoothstep(3.5, 10.0, v) if _hush < 0.0 else 0.0
+	_sound(_wind, fly * (0.35 + 0.40 * k), 0.85 + 0.35 * fly, randf() * 6.0)
+	# (held through the stop, up to the silence before the blow)
+	var near := 1.0 if not _brake.is_empty() else fly * smoothstep(0.12, 0.95, k)
+	_sound(_rise, near if _hush < 0.0 else 0.0, 0.95 + 0.15 * k, 0.0)
 	if k >= 1.0 and _throws >= THROWS and v > NEED and not busy(): _break()
 
 # ---------------------------------------------------------------- the blow
@@ -190,8 +204,6 @@ func _stop(dt: float) -> void:
 	set_meta("yaw", _brake.to)
 	_brake = {}
 	_hush = 0.0
-	# (the sound draws its breath first, HUSH long)
-	Sfx.play("sky_slam")
 
 func _row() -> float:
 	return deg_to_rad(clampf(MinesSky.place(_mine).y + MinesSky.AIM, MinesSky.LOW, MinesSky.HIGH))
@@ -202,7 +214,7 @@ func _blow() -> void:
 	_great = false
 	turned = 0.0
 	slip = roundf(slip / TAU) * TAU
-	Sfx.play("sky_shower")
+	Sfx.play("sky_slam")
 	Sfx.buzz(70)
 	falls.clear()
 	var c := rad_to_deg(yaw)
