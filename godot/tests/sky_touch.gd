@@ -149,6 +149,73 @@ func _ready() -> void:
 		_say(s._tag.text == "The Plesiosaur" and s._tag.modulate.a > 0.9 and not Ov.is_open(), "the plesiosaur tapped at %.0f, %.0f: %s" % [pl.x, pl.y, s._tag.text])
 		await _wait(200)
 		_say(s._tag.modulate.a < 0.01, "and the name is gone again")
+	# the whirl: swipe after swipe the same way breaks it, and it gives itself back
+	Save.d.erase("star_down")
+	await _fresh(3)
+	var swipes := 0
+	while not s._whirl.busy() and swipes < 20:
+		swipes += 1
+		await _swipe(340.0, -1.0, 1500.0)
+		await _wait(12)
+	_say(s._whirl.busy() and swipes >= 5 and swipes <= 9, "whirled: it broke at swipe %d" % swipes)
+	_finger(Vector2(200, 300), true)
+	_finger(Vector2(200, 300), false)
+	await _wait(330)
+	var em := s._whirl.ember()
+	_say(not s._whirl.busy() and em != Vector2.INF and Awards.n("star_shaker") == 1 and not Ov.is_open(), "a star lies under mine %d, the award is given" % int(Save.d.get("star_down", -1)))
+	var ep := s._see(em, s._whirl.slip)
+	_say(absf(s.yaw - s._want.x) < 0.01 and absf(fposmod(s._whirl.slip + PI, TAU) - PI) < 0.01, "the land is back under the sky")
+	await _tap(Vector2(ep.x, ep.y))
+	await _wait(30)
+	_say(s._tag.text == "A fallen star" and s._tag.modulate.a > 0.9 and not Ov.is_open(), "the star tapped at %.0f, %.0f: %s" % [ep.x, ep.y, s._tag.text])
+	# the hardest swipes, hardly a pause between them
+	await _fresh(3)
+	swipes = 0
+	while not s._whirl.busy() and swipes < 20:
+		swipes += 1
+		await _swipe(380.0, -1.0, 3600.0)
+		await _wait(5)
+	_say(s._whirl.busy() and swipes >= 5, "the hardest: it broke at swipe %d" % swipes)
+	# wherever it falls, no plate is over it, however one looks
+	for a in 5:
+		await _fresh(4)
+		Save.d["star_down"] = a
+		var bad := 1e9
+		for dx in range(-30, 31, 6):
+			for dy in [MinesSky.LOW, 12.0, 26.0, 41.0]:
+				var e := s._whirl.ember()
+				s.yaw = deg_to_rad(e.x + dx)
+				s.pit = deg_to_rad(dy)
+				s._want = Vector2(s.yaw, s.pit)
+				s._place_plates()
+				var q := s._see(e, s._whirl.slip)
+				if q.x < 0.0 or q.x > s.size.x or q.y > s.size.y - s._foot: continue
+				for b: int in s._plates:
+					if not s._holds[b].visible: continue
+					var pr := Rect2(s._holds[b].position, s._plates[b].size)
+					bad = minf(bad, Vector2(q.x, q.y).distance_to(Vector2(q.x, q.y).clamp(pr.position, pr.end)))
+		_say(bad > 24.0, "the star under mine %d: no plate nearer than %.0f pt" % [a, bad])
+	Save.d.erase("star_down")
+	# there and back again: never breaks
+	await _fresh(3)
+	for k in 16:
+		await _swipe(340.0 if k % 2 == 0 else 60.0, -1.0 if k % 2 == 0 else 1.0, 1500.0)
+		await _wait(12)
+	_say(not s._whirl.busy() and s._whirl.at < 0.0, "to and fro it does not break")
+	# unhurried swipes: neither
+	await _fresh(3)
+	for k in 14:
+		await _swipe(300.0, -1.0, 700.0)
+		await _wait(45)
+	_say(s._whirl.at < 0.0 and not s._whirl.busy(), "looked round without haste it does not break (%.0f deg)" % rad_to_deg(s.yaw))
+	# a touch on the flying sky stops it and opens nothing
+	await _fresh(3)
+	await _swipe(340.0, -1.0, 1500.0)
+	await _wait(6)
+	await _tap(Vector2(195, 300))
+	var y1 := s.yaw
+	await _wait(30)
+	_say(absf(s.yaw - y1) < 0.05 and not Ov.is_open(), "a touch stops the flying sky (%.1f deg on), no card" % rad_to_deg(s.yaw - y1))
 	# one mine reached: the switch down on the bar
 	await _fresh(0)
 	_say(absf(s._switch.position.y - (s.size.y - s._nav - 8.0 - MinesSky.SWITCH.y)) < 0.5 and s._arrows.is_empty(), "one mine: the switch stands on the tabs' bar")
@@ -160,3 +227,12 @@ func _ready() -> void:
 func _tick() -> void:
 	OS.delay_msec(15)
 	await get_tree().process_frame
+
+func _swipe(from: float, side: float, v: float) -> void:
+	var x := from
+	_finger(Vector2(x, 300), true)
+	for f in 7:
+		x += side * v / 60.0
+		await _tick()
+		_move(Vector2(x, 300))
+	_finger(Vector2(x, 300), false)
