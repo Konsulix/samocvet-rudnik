@@ -106,15 +106,16 @@ func _face(r: Rect2) -> void:
 		var k := minf(box.size.x / stone.get_width(), box.size.y / stone.get_height())
 		var s := stone.get_size() * k
 		draw_texture_rect(stone, Rect2(box.get_center() - s / 2.0, s), false, Color(0.62, 0.62, 0.62) if gone else Color.WHITE)
-	var f: Font = UI.body_bold
+	var f: Font = UI.display     # the mineral's name in the book type (25.12), a step bigger: its strokes are thin
 	var nm := name_of(id)
-	var fs := 10
+	var fs := UI.NOTE
 	while nm.length() > 3 and f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > size.x - 12:
 		nm = nm.substr(0, nm.length() - 2) + "…"
 	draw_string(f, Vector2(7, 15), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.7))
 	draw_string(f, Vector2(6, 14), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Kit.CREAM)
 	draw_polyline_colors(PackedVector2Array([Vector2(6.5, 18.7), Vector2(12, 18.7), Vector2(30, 18.7)]), PackedColorArray([Reveal.stroke_col(_body), Reveal.stroke_col(_body), Color(Reveal.stroke_col(_body), 0.0)]), 1.6, true)
 	if gone:
+		f = UI.body_bold
 		var t := "Sold"
 		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
 		draw_string(f, Vector2((size.x - w) / 2.0, size.y - 6), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Kit.DIM)

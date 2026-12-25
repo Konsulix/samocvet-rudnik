@@ -489,7 +489,7 @@ func _species(id: String, p: Vector2, open: bool, _names: bool) -> void:
 		# found: the stone; not found: its silhouette; in a locked mine the silhouette is fainter still
 		var m := Color.WHITE if got and not gone else Color(0.55, 0.55, 0.55) if gone else Color(0.015, 0.012, 0.01, 1.0 if open else 0.6)
 		draw_texture_rect(t, Rect2(at - s / 2.0, s), false, m)
-	var fnt: Font = UI.body_bold
+	var fnt: Font = UI.display
 	var nm := String(Data.SP[id].n) if got else "???"
 	var maxw := CARD.x - 12.0
 	while nm.length() > 3 and fnt.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x > maxw:

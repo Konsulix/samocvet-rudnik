@@ -253,7 +253,7 @@ func _draw_bubble() -> void:
 	var lines := _lines(speech)
 	if not lines.is_empty():
 		for i in lines.size():
-			bubble.draw_string(UI.body_bold, Vector2(r.position.x + BUBBLE_PAD, y + BUBBLE_PAD + 12 + i * LINE_H), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, SAY_FS, INK)
+			bubble.draw_string(UI.display, Vector2(r.position.x + BUBBLE_PAD, y + BUBBLE_PAD + 12 + i * LINE_H), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, SAY_FS, INK)
 		y += BUBBLE_PAD + lines.size() * LINE_H + 4.0
 		if not intent.is_empty():
 			bubble.draw_line(Vector2(r.position.x + 10, y), Vector2(r.end.x - 10, y), Color(METAL, 0.35), 1.0)
@@ -334,8 +334,8 @@ func _balanced(text: String, w: float, fs: int) -> PackedStringArray:
 	for i in range(1, words.size()):
 		var a := " ".join(words.slice(0, i))
 		var b := " ".join(words.slice(i))
-		var wa := UI.body_bold.get_string_size(a, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var wb := UI.body_bold.get_string_size(b, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var wa := UI.display.get_string_size(a, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var wb := UI.display.get_string_size(b, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		if wa <= w and wb <= w and maxf(wa, wb) < best_w:
 			best_w = maxf(wa, wb)
 			best = PackedStringArray([a, b])
@@ -346,7 +346,7 @@ func _wrap(text: String, w: float, fs: int) -> PackedStringArray:
 	var cur := ""
 	for word in text.split(" "):
 		var t := word if cur == "" else cur + " " + word
-		if UI.body_bold.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w and cur != "":
+		if UI.display.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w and cur != "":
 			out.append(cur)
 			cur = word
 		else:

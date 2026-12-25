@@ -288,7 +288,7 @@ func _tile(g: Array, w: float) -> Control:
 	txt.position = Vector2(9, 7)
 	txt.add_theme_constant_override("separation", 2)
 	txt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var nl := Kit.label(Stones.name_of(s0), 11, UI.body_bold, Kit.CREAM)
+	var nl := Kit.label(Stones.name_of(s0), UI.NOTE, UI.display, Kit.CREAM)
 	nl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
 	nl.add_theme_constant_override("shadow_offset_y", 1)
 	nl.clip_text = true
@@ -827,7 +827,7 @@ func _jewel_case(j: Dictionary, w: float) -> Button:
 	v.size = Vector2(w - 16, 40)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_theme_constant_override("separation", -2)
-	var n := Kit.label(R0.get("n", ""), UI.NOTE, UI.body_bold, Kit.CREAM)
+	var n := Kit.label(R0.get("n", ""), UI.NOTE, UI.display, Kit.CREAM)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(n)
 	var sm := Kit.label(UI.coins(int(j.value)) + (" · " + String(R0.perk) if R0.has("perk") else ""), UI.TINY, UI.body_bold, UI.GOOD if R0.has("perk") else Kit.AMBER)

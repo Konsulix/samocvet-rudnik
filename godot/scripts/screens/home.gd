@@ -1086,7 +1086,7 @@ func _need_row(kind: String, what: String, sub: String, ok: bool, action: Button
 	var tv := VBoxContainer.new()
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.add_theme_constant_override("separation", 0)
-	var nl := Kit.label(what, 15, UI.body_bold)
+	var nl := Kit.label(what, 15, UI.display)
 	nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tv.add_child(nl)
 	var sl := Kit.label(sub, 12, UI.body, UI.GOOD if ok else Kit.DIM)
@@ -1444,7 +1444,7 @@ func _arc_told() -> void:
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation", 0)
 		var top := HBoxContainer.new()
-		var nm := UI.label(String(row[0]), 15, UI.body_bold, Kit.AMBER)
+		var nm := UI.label(String(row[0]), 15, UI.display, Kit.AMBER)
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		top.add_child(nm)
 		if String(row[1]) != "": top.add_child(UI.label(String(row[1]), 15, UI.body_bold, UI.GOLD))

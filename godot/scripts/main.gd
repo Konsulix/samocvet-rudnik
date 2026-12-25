@@ -2150,6 +2150,7 @@ func _perf(n: int) -> void:
 ## `shot=user://x.png after=S`; with `frames=N every=S` a strip of N shots (x_0.png, x_1.png...) to see a motion
 func _take_shot() -> void:
 	await get_tree().create_timer(float(args.get("after", "3"))).timeout
+	if args.has("text_audit"): TextAudit.run(get_tree().root, String(args.text_audit) == "all")
 	var n := int(args.get("frames", "1"))
 	for i in n:
 		if i > 0: await get_tree().create_timer(float(args.get("every", "0.1")), true, false, true).timeout
