@@ -32,8 +32,8 @@ func _draw() -> void:
 	for i in 3:
 		var an := -PI / 2.0 + TAU * i / 3.0
 		var c := o + Vector2(sg, sg) + Vector2(cos(an), sin(an)) * sg * AtlasBoard.RUBY_R
-		var tex := "res://assets/atlas/board/ruby_%d.png" % AtlasBoard.RUBY_CUT if i < n else "res://assets/atlas/board/socket.png"
-		draw_texture_rect(AtlasBoard._pic(tex, 96), Rect2(c - Vector2(h, h), Vector2(h, h) * 2.0), false)
+		var tex := AtlasBoard.RUBY if i < n else AtlasBoard.SOCKET
+		draw_texture_rect(AtlasBoard._pic(tex, 66), Rect2(c - Vector2(h, h), Vector2(h, h) * 2.0), false)
 		if i >= n:
 			var ft := fposmod(t + float(i) * 1.9 + 0.6, FLASH_EVERY)
 			var f := smoothstep(0.0, 0.18, ft) * (1.0 - smoothstep(0.18, 1.1, ft))

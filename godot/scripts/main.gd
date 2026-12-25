@@ -165,6 +165,9 @@ func _ready() -> void:
 		for i in ts.size():
 			Save.d.boss_tier[i] = int(ts[i])
 			Save.d.boss_won[i] = int(ts[i]) > 0
+	if args.has("deep"): Save.d.depth[Save.area()] = int(args.deep)       # deep=N: dug to the mine's depth N (0 - the first), whatever the screen
+	if args.has("tilt"): KitLantern.test_tilt = float(args.tilt)
+	if args.has("sky_zoom"): MinesSky.test_zoom = float(args.sky_zoom)
 	if args.has("sky_at"): MinesSky.test_look = Array(String(args.sky_at).split(","))   # sky_at=lon,lat: where the sky is turned to
 	if args.has("frame"):   # frame=<id>: that portrait frame worn (its boss counted as beaten)
 		for e: Dictionary in Profile.FRAMES:
@@ -1913,6 +1916,7 @@ func _maiden_done(res: Dictionary) -> void:
 	Save.d.area_back = -1
 	Save.d.coins += int(res.coins)
 	Save.owe(res.stone)
+	if int(res.caught) > 0: Awards.once("maiden_caught")      # (her figure in the Mines sky)
 	Save.persist()
 	if not (res.stone as Dictionary).is_empty():
 		await GeodeOpen.run([res.stone], {title = "Where she danced", short = true})

@@ -20,6 +20,12 @@ var follow: Control
 var hook := Vector2.ZERO
 var behind := false        # it hangs from behind a window's rim: the rim's shade lies on the chain
 
+## the frame it hangs in is a wall to it: its inner side, left of the hook (points; none - no wall). Tilted far, the lantern
+## leans on the brass from within and stays there (25.12, the user: it swung out over the frame)
+var wall := -INF
+var _g := Vector3(0, -1, 0)
+static var test_tilt := INF        # (a snapshot key: `tilt=0.4`, the phone held askew)
+
 var _st: KitMetal.Stage
 var _body: Node3D
 var _chain: MultiMeshInstance3D
@@ -173,12 +179,16 @@ func _step() -> void:
 	# down: the phone's own, when it says (held askew the lantern hangs true); draughts come and go
 	var down := Vector3(0, -1, 0)
 	var g := Input.get_gravity()
+	if test_tilt != INF: g = Vector3(test_tilt, -sqrt(1.0 - test_tilt * test_tilt), 0) * 9.8
 	if g.length() > 3.0: down = Vector3(clampf(g.x / g.length(), -0.4, 0.4), -1, 0).normalized()
-	var wind := Vector3(sin(_t * 0.9) * 0.02 + sin(_t * 2.35 + 1.0) * 0.016 * (1.0 + sin(_t * 0.31)), 0, sin(_t * 1.7 + 2.0) * 0.03)
+	# (the hand's own tremble is not a tilt)
+	_g = _g.lerp(down, STEP * 5.0)
+	down = _g
+	var wind := Vector3(sin(_t * 0.9) * 0.012 + sin(_t * 2.35 + 1.0) * 0.009 * (1.0 + sin(_t * 0.31)), 0, sin(_t * 1.7 + 2.0) * 0.018)
 	var acc := (down + wind) * G * STEP * STEP
 	var last := links + 1
 	for i in range(1, last + 1):
-		var v := (_p[i] - _q[i]) * 0.9985
+		var v := (_p[i] - _q[i]) * 0.9935   # (two or three swings and it hangs still again)
 		_q[i] = _p[i]
 		_p[i] += v + acc
 	for it in 14:
@@ -191,6 +201,15 @@ func _step() -> void:
 			var wb := 0.04 if i == links else 1.0
 			_p[i] += off * wa / (wa + wb)
 			_p[i + 1] -= off * wb / (wa + wb)
+	var edge := wall if wall != -INF else RIM - hook.x if behind else -INF
+	if edge != -INF:
+		for i in range(1, links + 1): _p[i].x = maxf(_p[i].x, edge + 1.5)
+		# its tank, the widest and the lowest of it, may touch the brass, no more; a soft knock back
+		var least := _p[links].x + (edge + height * 0.25 - _p[links].x) * 0.6
+		if _p[last].x < least:
+			var v := _p[last].x - _q[last].x
+			_p[last].x = least
+			_q[last].x = least + v * 0.22
 	_spin_v += (0.05 + sin(_t * 0.43) * 0.5 - _spin) * 2.0 * STEP
 	_spin_v *= 0.996
 	_spin += _spin_v * STEP

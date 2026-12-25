@@ -86,7 +86,18 @@ func _banner(a: int) -> Control:
 		t.add_child(row)
 	elif a >= 0:
 		t.add_child(Atlas._shadowed("Not reached yet", 12, Color(Kit.DIM, 0.9)))
-	over.add_child(Atlas._emblem(Atlas._sign(a, open), 0.58, b))
+	var em := Atlas._emblem(Atlas._sign(a, open), 0.58, b)
+	over.add_child(em)
+	# the keeper's rubies on the medallion, as in the sky and the atlas (25.12): along the foot of its ring, off the picture
+	if open:
+		var n := MinesSky.wins(a)
+		em.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		em.draw.connect(func():
+			var sg := em.size.x / 2.0
+			for i in 3:
+				var an := PI / 2.0 + (1 - i) * 0.62
+				var c := em.size / 2.0 + Vector2(cos(an), sin(an)) * sg * 0.93
+				em.draw_texture_rect(Kit.tex("gem_ruby" if i < n else "gem_socket"), Rect2(c - Vector2(10, 10), Vector2(20, 20)), false))
 	if cur:
 		_here = b
 		_lit(b)
