@@ -463,16 +463,16 @@ func _play_button() -> Button:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_theme_constant_override("separation", -3)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var t := Kit.label("Level %d" % n, 23, UI.display, Kit.ON_GREEN)
+	var t := Kit.label("Level %d" % n, UI.TITLE, UI.display, Kit.ON_GREEN)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	_fit_text(t, 23, v)
-	var bits := (["rich vein!"] if def.get("rich", false) else []) + (["streak %d" % Save.d.streak] if Save.d.streak >= 2 else [])
+	_fit_text(t, UI.TITLE, v)
+	var bits := (["rich"] if def.get("rich", false) else []) + (["streak %d" % Save.d.streak] if Save.d.streak >= 2 else [])
 	if bits:
-		var s := Kit.label(UI.sentence(" · ".join(bits)), 12, UI.body_bold, Color("#d8f0c8"))
+		var s := Kit.label(UI.sentence(" · ".join(bits)), UI.TINY, UI.body_bold, Color("#d8f0c8"))
 		s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(s)
-		_fit_text(s, 12, v)
+		_fit_text(s, UI.TINY, v)
 	b.add_child(v)
 	b.pressed.connect(_on_play)
 	return b
@@ -707,7 +707,7 @@ func _level_panel(dl: int, sel: Array) -> void:
 	var v := Ov.card(350)
 	Kit.lantern(Ov.holder())
 	_keep_clear()
-	v.add_child(UI.title("Level %d" % n, 26))
+	v.add_child(UI.title("Level %d" % n, UI.NAME))
 	v.add_child(Kit.rule(220))
 	# (24.12, the user: the middle was four things in four manners. Now: what is asked, the depth, what to take along, and Play,
 	# which says what lies down there)
@@ -920,7 +920,7 @@ func _play_face(b: Button, dl: int, rich: bool) -> void:
 		nv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		nv.add_theme_constant_override("separation", -5)
 		nv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		nv.add_child(Kit.label(fig, UI.FIGURE, UI.display, col))
+		nv.add_child(Kit.label(fig, UI.FIGURE, UI.figure, col))
 		nv.add_child(Kit.label(note, UI.TINY, UI.body_bold, nc))
 		for l: Label in nv.get_children(): l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cell.add_child(nv)
@@ -1036,14 +1036,16 @@ func _boss_panel(sel: Array) -> void:
 	col.add_theme_constant_override("separation", 4)
 	var nm := Reveal.chip(String(B.n), true)
 	nm.add_theme_font_override("font", UI.display)
-	nm.add_theme_font_size_override("font_size", UI.NAME)
+	var fs := UI.NAME      # a long name steps down so as not to run under the cross
+	while fs > UI.FIGURE and UI.display.get_string_size(String(B.n), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 152.0: fs -= 1
+	nm.add_theme_font_size_override("font_size", fs)
 	nm.add_theme_color_override("font_color", Kit.CREAM)
 	nm.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	# (flush left with the lines under it: the chip's own side margin off on the left)
 	(nm.get_theme_stylebox("normal") as StyleBoxEmpty).content_margin_left = 0
 	col.add_child(nm)
 	if B.has("sub"):
-		col.add_child(Kit.label(String(B.sub), 14, UI.body_bold, UI.GOLD))
+		col.add_child(Kit.label(String(B.sub), 14, UI.display, UI.GOLD))
 	col.add_child(Kit.label("%d m" % int(B.m), 13, UI.body, Kit.DIM))
 	head.add_child(col)
 	v.add_child(head)
@@ -1086,7 +1088,7 @@ func _need_row(kind: String, what: String, sub: String, ok: bool, action: Button
 	var tv := VBoxContainer.new()
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.add_theme_constant_override("separation", 0)
-	var nl := Kit.label(what, 15, UI.body_bold)
+	var nl := Kit.label(what, 15, UI.display)
 	nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tv.add_child(nl)
 	var sl := Kit.label(sub, 12, UI.body, UI.GOOD if ok else Kit.DIM)
@@ -1261,7 +1263,7 @@ static func ore_tag(kind: String, n: int, fs: int) -> HBoxContainer:
 	var ic := UI.icon(int(r * 2 + 2), func(ci: Control): Chrome.coin_icon(ci, kind, Vector2(r + 1, r + 1), r))
 	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(ic)
-	h.add_child(UI.label(str(n), fs, UI.display, UI.GOLD))
+	h.add_child(UI.label(str(n), fs, UI.figure, UI.GOLD))
 	return h
 
 ## a burst of sparks when something gets built
@@ -1419,7 +1421,7 @@ func _story_beat() -> String:
 func _arc_told() -> void:
 	var v := Ov.card(350)
 	_keep_clear()
-	v.add_child(UI.title("The tale is told", 24))
+	v.add_child(UI.title("The tale is told", UI.TITLE))
 	var r := Kit.rule(220)
 	r.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(r)
@@ -1444,7 +1446,7 @@ func _arc_told() -> void:
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation", 0)
 		var top := HBoxContainer.new()
-		var nm := UI.label(String(row[0]), 15, UI.body_bold, Kit.AMBER)
+		var nm := UI.label(String(row[0]), 15, UI.display, Kit.AMBER)
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		top.add_child(nm)
 		if String(row[1]) != "": top.add_child(UI.label(String(row[1]), 15, UI.body_bold, UI.GOLD))

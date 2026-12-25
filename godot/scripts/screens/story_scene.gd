@@ -258,7 +258,7 @@ func _build_card(vp: Vector2) -> void:
 	_card.size = Vector2(vp.x - 24, 150.0)
 	var v := VBoxContainer.new()
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_text = Kit.label("", 18, UI.body_bold)
+	_text = Kit.label("", UI.FIGURE, UI.speech)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.custom_minimum_size = Vector2(vp.x - 24 - 40, 0)
 	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL

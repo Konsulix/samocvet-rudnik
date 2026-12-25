@@ -13,6 +13,8 @@ uniform float focal = 420.0;              // points per unit of tangent
 uniform float yaw = 0.0;
 uniform float pit = 0.0;
 uniform float net = 1.0;
+uniform float trail = 0.0;                // whirled round (SkyWhirl): the glow drawn out along the turn, radians
+uniform float flash = 0.0;
 
 float h2(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -47,6 +49,10 @@ void fragment() {
 	a1.y = clamp(a1.y, 0.0, 0.999);
 	a2.y = clamp(a2.y, 0.0, 0.999);
 	vec3 c = mix(textureLod(night, a1, 0.0).rgb, textureLod(night, a2, 0.0).rgb, abs(t1 * 2.0 - 1.0));
+	if (abs(trail) > 0.004) {
+		for (int i = 1; i < 6; i++) c += textureLod(night, vec2(a1.x - trail / TAU * float(i) * 0.3, a1.y), 0.0).rgb;
+		c /= 6.0;
+	}
 	c *= c;
 	// light wandering through the clouds
 	float glow = textureLod(noise, at * vec2(7.0, 2.6) + TIME * vec2(-0.0065, 0.0040), 0.0).r;
@@ -63,6 +69,8 @@ void fragment() {
 	// the frame of the screen a little darker, so the look rests in the middle
 	vec2 q = UV - vec2(0.5, 0.45);
 	c *= 1.0 - 0.55 * smoothstep(0.16, 0.62, dot(q, q) * 1.55);
+	c *= 1.0 + 0.45 * flash;
+	c += vec3(0.09, 0.12, 0.18) * flash * (1.0 - min(1.0, c.b));
 	c += (h2(FRAGCOORD.xy) - 0.5) / 160.0;
 	COLOR = vec4(c, 1.0);
 }

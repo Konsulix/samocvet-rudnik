@@ -12,7 +12,6 @@ signal go(screen: String)
 const DIR := "res://assets/awards/"
 ## (the script, not the autoload: Save notes finds while loading, before the Spec autoload exists)
 const SPEC := preload("res://scripts/autoload/spec.gd")
-const FELL := "res://assets/fonts/IMFellEnglish.ttf"
 const INK := Color("#2b2218")
 const INK_SOFT := Color("#6a5238")
 const SIDE := 10.0          # the screen's margin
@@ -211,6 +210,7 @@ static var LIST := [
 	{tab = "secrets", icon = "leo_paw", n = "Velvet Paws", t = "He let you count his stars.", r = "Found the stars of Leo in a lion's pelt without making it roar", one = true, hide = true, ev = "leo_calm", give = {coins = 350, geode = 1}, items = ["i:star_crystal"]},
 	{tab = "secrets", icon = "needle_snap", n = "Death in a Needle", t = "He gathered himself. Slowly.", r = "Broke the needle that fell out of a deathless skull", one = true, hide = true, ev = "deathless_needle", give = {coins = 350}, items = ["i:egg_needle"]},
 	{tab = "secrets", icon = "duster", n = "What Did You Expect?", t = "Fifteen shakes. Still a rock.", r = "Shook the dust off one find fifteen times", one = true, hide = true, ev = "duster", give = {coins = 50}, items = ["i:duster"]},
+	{tab = "secrets", icon = "star_shaker", n = "Star Shaker", t = "You shook one loose.", r = "Whirled the sky till a star fell", one = true, hide = true, ev = "star_shaker", give = {coins = 350}, items = ["i:star_shaker"]},
 	{tab = "secrets", icon = "cage", n = "Don't Poke the Bird", t = "She's working. Let her work.", r = "Ten taps on the canary's cage", one = true, hide = true, ev = "poke_bird", give = {coins = 200}, items = ["i:canary"]},
 	{tab = "secrets", icon = "moon", n = "Night Shift", t = "Miners don't sleep. Apparently, neither do you.", r = "Played between midnight and four", one = true, hide = true, ev = "night", give = {lives = 2}, items = ["i:moon"]},
 	{tab = "secrets", icon = "unlucky", n = "Unlucky Charm", t = "Legendary. Shattered. Legendarily shattered.", r = "A legendary find dug out Damaged", one = true, hide = true, ev = "unlucky", give = {geode = 1}, items = ["i:cracked"]},
@@ -1296,7 +1296,7 @@ func _strip(e: Dictionary, w: float) -> Control:
 	t.size = Vector2(x3 + free * (CARD + GAP) - tx - 6, STRIP_H - 12)
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	s.add_child(t)
-	var nl := UI.label("???" if hidden else String(e.n), 14, UI.display, INK)
+	var nl := UI.label("???" if hidden else String(e.n), UI.NOTE, UI.display, INK)
 	nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nl.custom_minimum_size = Vector2(t.size.x, 0)
 	nl.add_theme_constant_override("line_spacing", -4)
@@ -1305,8 +1305,8 @@ func _strip(e: Dictionary, w: float) -> Control:
 		var c := _count(e)
 		# no "3/8": the niches show how far it is, the names stay secret until found
 		if _task(e) != "":
-			t.add_child(Marquee.wrap(UI.label(_task(e), 12, load(FELL) as Font, INK_SOFT), t.size.x, false))
-		else: t.add_child(_reward(e, 12, t.size.x))
+			t.add_child(Marquee.wrap(UI.label(_task(e), UI.TINY, UI.speech, INK_SOFT), t.size.x, false))
+		else: t.add_child(_reward(e, UI.TINY, t.size.x))
 	if st == "ready":
 		# ready to claim: a warm rim right on the parchment's edge, breathing
 		var rim := Control.new()
@@ -1445,13 +1445,13 @@ func _tabs(w: float) -> Control:
 			bg.modulate = Color(1.25, 1.08, 0.85)
 		var col := Kit.AMBER if on else Kit.CREAM
 		if on: bg.modulate = Color(1.08, 1.0, 0.9)
-		var nl := UI.label(String(t[1]), 9, UI.display, col)
+		var nl := UI.label(String(t[1]), 9, UI.body_bold, col)
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nl.position = Vector2(0, 32)
 		nl.size = Vector2(tw, 12)
 		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(nl)
-		var cl := UI.label("%d/%d" % [done, all], 10, UI.display, Color(col, 0.8))
+		var cl := UI.label("%d/%d" % [done, all], 10, UI.figure, Color(col, 0.8))
 		cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cl.position = Vector2(0, 44)
 		cl.size = Vector2(tw, 12)
@@ -1513,7 +1513,7 @@ func _sheet(e: Dictionary) -> void:
 	tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(tl)
 	if not hidden and _task(e) != "":
-		var cn := UI.label(_task(e), 15, load(FELL) as Font, INK)
+		var cn := UI.label(_task(e), 15, UI.speech, INK)
 		cn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cn.custom_minimum_size = Vector2(w - 44, 0)
@@ -1524,7 +1524,7 @@ func _sheet(e: Dictionary) -> void:
 		v.add_child(rw)
 	var g := _got(e)
 	# the teaser; a tap on a '?' puts a hint of where to look in its place
-	var tz := UI.label("A secret. You'll know it when it happens." if hidden else String(e.t), 16, load(FELL) as Font, INK)
+	var tz := UI.label("A secret. You'll know it when it happens." if hidden else String(e.t), 16, UI.speech, INK)
 	tz.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tz.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tz.custom_minimum_size = Vector2(w - 44, 0)
@@ -1612,7 +1612,7 @@ func _reward(e: Dictionary, fs: int, w: float, lead := "") -> HBoxContainer:
 	h.add_theme_constant_override("separation", 3)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.custom_minimum_size = Vector2(0, fs + 4)
-	var fell := load(FELL) as Font
+	var fell := UI.speech
 	var gv := give_of(e)
 	var r := String(gv.get("unlock", ""))
 	if lead == "": r = UI.sentence(r)

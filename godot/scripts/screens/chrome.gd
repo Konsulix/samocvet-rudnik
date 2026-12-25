@@ -160,7 +160,7 @@ static func _portrait() -> Control:
 	heart.size = Vector2(32, 32)
 	heart.position = Vector2(F - 20, F - 22)
 	w.add_child(heart)
-	var hn := Kit.label(str(Save.d.lives), 15, UI.display)
+	var hn := Kit.label(str(Save.d.lives), 15, UI.figure)
 	hn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hn.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hn.size = Vector2(32, 28)
@@ -372,14 +372,22 @@ static func story_card() -> void:
 	var v := Ov.card(300)
 	v.add_child(UI.title("Story so far", 22))
 	var any := false
+	# (25.12: eighteen scenes ran past the screen, the frame cut at both ends: the list scrolls inside the window)
+	var sc := UI.scroller()
+	var rows := VBoxContainer.new()
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rows.add_theme_constant_override("separation", v.get_theme_constant("separation"))
+	sc.add_child(rows)
+	v.add_child(sc)
 	for e: Array in StoryScene.JOURNAL:
 		if not Save.told(String(e[2])): continue
 		any = true
 		var id := String(e[0])
-		v.add_child(Ov.btn(String(e[1]), "glass", func():
+		rows.add_child(Ov.btn(String(e[1]), "glass", func():
 			StoryScene.play(Ov.holder(), id)
 			Ov.close()))
-	if not any: v.add_child(Kit.label("Nothing yet.", 15, UI.body, Kit.DIM))
+	if not any: rows.add_child(Kit.label("Nothing yet.", 15, UI.body, Kit.DIM))
+	sc.custom_minimum_size.y = minf(rows.get_combined_minimum_size().y, v.get_viewport_rect().size.y - 260.0)
 	Ov.cross()
 
 ## one resource plate: a dark rounded bar with its round badge sitting over the left end
@@ -466,7 +474,7 @@ static func nav_bar(active: String, on_go: Callable) -> PanelContainer:
 			PackedColorArray([Color(c, c.a * 0.3), Color(c, c.a * 0.3), Color(c, c.a), Color(c, c.a)])))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 5)
-	var tabs := [["map", "Mines", "map"], ["home", "Mine", "mine"], ["atlas", "Atlas", "collection"], ["museum", "Inventory", "equipment"]]
+	var tabs := [["map", "Map", "map"], ["home", "Mine", "mine"], ["atlas", "Atlas", "collection"], ["museum", "Inventory", "equipment"]]
 	for tab: Array in tabs:
 		var id: String = tab[0]
 		var on := id == active

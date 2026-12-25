@@ -641,7 +641,7 @@ func _tile(id: String, w: float) -> Control:
 	tm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tm.add_child(txt)
 	if got:
-		var nl := Kit.label(String(Stones.SKULL_N[skin]) if skin != "" else String(Data.SP[id].n), 12, UI.body_bold, Kit.CREAM)
+		var nl := Kit.label(String(Stones.SKULL_N[skin]) if skin != "" else String(Data.SP[id].n), UI.TINY, UI.display, Kit.CREAM)
 		nl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
 		nl.add_theme_constant_override("shadow_offset_y", 1)
 		nl.clip_text = true

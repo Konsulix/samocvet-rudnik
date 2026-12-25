@@ -59,7 +59,7 @@ func plate() -> Control:
 	st.content_margin_bottom = 5
 	p.add_theme_stylebox_override("panel", st)
 	_words = VBoxContainer.new()
-	_words.add_theme_constant_override("separation", -5)
+	_words.add_theme_constant_override("separation", -2)
 	_name = Kit.label("", UI.FIGURE, UI.display, Kit.AMBER)
 	_sub = Kit.label("", UI.TINY, UI.body_bold, Kit.DIM)
 	var w := 0.0
@@ -309,7 +309,7 @@ func _skull_page(sz: Vector2) -> Control:
 	return p
 
 ## a species as a collectible card: found - a small copy of the specimen card (its best stone on a ground of its
-## colour, name and rarity rule top-left, a rim of rarity and brass; rare ones glow); not found - the card's back
+## colour, name and rarity rule top-left, a rim of rarity and brass); not found - the card's back
 ## (assets/atlas/album/back.png) with the mine's medallion and where it turns up. A card found since the album was
 ## last opened lies face down and turns over when its page comes into view (AlbumCard.flip, Save.d.atlas_seen).
 func _card(id: String, sz: Vector2, open: bool, a: int, dl: int) -> Control:
@@ -365,8 +365,8 @@ func _pill(t: String) -> Control:
 		st.anti_aliasing = true
 		c.draw_style_box(st, Rect2(Vector2.ZERO, c.size))
 		var f: Font = UI.body_bold
-		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		c.draw_string(f, Vector2((c.size.x - w) / 2.0, 15), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Kit.CREAM))
+		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.NOTE).x
+		c.draw_string(f, Vector2((c.size.x - w) / 2.0, 15), t, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.NOTE, Kit.CREAM))
 	return c
 
 # ---------------------------------------------------------------- input: swipe pages, hit-test taps
@@ -434,7 +434,7 @@ class Medallion extends Control:
 			var an := -PI / 2.0 + TAU * i / 3.0
 			var c := Vector2(sg, sg) + Vector2(cos(an), sin(an)) * sg * AtlasBoard.RUBY_R
 			var g := TextureRect.new()
-			g.texture = AtlasBoard._pic("res://assets/atlas/board/ruby_%d.png" % AtlasBoard.RUBY_CUT, 96)
+			g.texture = AtlasBoard._pic(AtlasBoard.RUBY, 66)
 			g.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			g.position = c - Vector2(h, h)
 			g.size = Vector2(h, h) * 2.0
@@ -465,8 +465,8 @@ class Medallion extends Control:
 		for i in 3:
 			var an := -PI / 2.0 + TAU * i / 3.0
 			var c := Vector2(sg, sg) + Vector2(cos(an), sin(an)) * sg * AtlasBoard.RUBY_R
-			var tex := "res://assets/atlas/board/ruby_%d.png" % AtlasBoard.RUBY_CUT if i < n else "res://assets/atlas/board/socket.png"
-			draw_texture_rect(AtlasBoard._pic(tex, 96), Rect2(c - Vector2(h, h), Vector2(h, h) * 2.0), false, Color(1, 1, 1, 1.0 if open else 0.6))
+			var tex := AtlasBoard.RUBY if i < n else AtlasBoard.SOCKET
+			draw_texture_rect(AtlasBoard._pic(tex, 66), Rect2(c - Vector2(h, h), Vector2(h, h) * 2.0), false, Color(1, 1, 1, 1.0 if open else 0.6))
 			if open and i >= n:
 				var f := _flash(i)
 				if f > 0.001:

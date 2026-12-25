@@ -21,6 +21,7 @@ var _side: float
 var _grade: int
 var _phase: float
 var _free_tilt := Basis.IDENTITY
+static var _cut_foot := true   # (tests: false - as before 25.12)
 
 func _init(sd: int, lot: Roll, integ: int, external_sites := false) -> void:
     recipe=lot
@@ -84,17 +85,19 @@ func _free(foot: Vector3, direction: Vector3, length: float, size: float, roll: 
         n=turn*n
     _grow(p,n,length,size,roll,free)
 
-func _grow(foot: Vector3, direction: Vector3, length: float, size: float, roll: float, free: bool) -> void:
+func _grow(foot: Vector3, direction: Vector3, length: float, size: float, roll: float, free: bool, ground := Plane()) -> void:
     var i:=gems.size()
     if i>=MAX_GEMS: return
     var g:=Prism.new(_growth,recipe,foot,direction,length,size,roll,i,free)
     var grade:=_grade if i==0 else maxi(0,_grade-i)
     g.chip(_cuts,grade,_side if i%2==0 else -_side)
+    if ground.normal!=Vector3.ZERO: g.bury(ground)
     gems.append(g)
     g.emit(glass,i)
 
 func _plant(q: Vector2, axis: Vector3, reach: float, r: float, roll: float) -> void:
     if gems.size()>=MAX_GEMS: return
+    if r>0.17 and _cut_foot: q=_inland(q,axis.normalized(),r)
     var p:=bed.point(q)
     if p==Vector3.INF:
         p=bed.point(q*0.74)
@@ -102,10 +105,28 @@ func _plant(q: Vector2, axis: Vector3, reach: float, r: float, roll: float) -> v
     var n:=axis.normalized()
     var buried:=minf(r*0.69,0.293)
     var foot:=p-n*buried
-    _grow(foot,n,reach+buried,r,roll,false)
+    # (25.12, the user: the foot vanished at some turns) A thick, leaning prism went right through the rock: its square end stood
+    # out under and behind it in scraps. Cut its foot level with the ground, a little under it, and let the rock close below.
+    var ground:=Plane()
+    if r>0.17 and _cut_foot:
+        ground=bed.footing(foot,r)
+        bed.close_under(foot,r,ground)
+    _grow(foot,n,reach+buried,r,roll,false,ground)
     contacts.append([p,r])
     bed.shade(p,r*1.52,0.89)
     bed.shade(p+Vector3(r*0.43,0,-r*0.34),r*1.97,0.44)
+
+# A thick one planted on the brink hung over it: drawn in towards the middle while its foot reaches past the rim.
+func _inland(q: Vector2, n: Vector3, r: float) -> Vector2:
+    var back:=Vector2(n.x,n.z)*minf(r*0.69,0.293)
+    for step in 7:
+        var out:=Vector2.ZERO
+        for k in 12:
+            var u:=Vector2.from_angle(k*TAU/12.0)
+            if not Geometry2D.is_point_in_polygon(q-back+u*r*0.92,bed.outline): out+=u
+        if out.length()<0.3: break
+        q-=out.normalized()*0.055
+    return q
 
 func _solitaire() -> void:
     var r:=_f(0.36,0.554)

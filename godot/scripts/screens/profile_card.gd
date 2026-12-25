@@ -237,7 +237,7 @@ static func _find_plate(s: Dictionary) -> Control:
 	nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	nl.custom_minimum_size = Vector2(room, 0)
 	col.add_child(nl)
-	_price(line, price, 13, font)
+	_price(line, price, UI.NOTE, UI.figure)
 	col.add_child(line)
 	plate.add_child(col)
 	return plate
@@ -284,7 +284,7 @@ static func _records() -> Control:
 		c.add_child(l)
 		var plate := PanelContainer.new()
 		plate.add_theme_stylebox_override("panel", Kit.box("capsule", 2.0))
-		var n := Kit.label(String(r[2]), 15, UI.display, Kit.CREAM)
+		var n := Kit.label(String(r[2]), 15, UI.figure, Kit.CREAM)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		plate.add_child(n)
 		c.add_child(plate)

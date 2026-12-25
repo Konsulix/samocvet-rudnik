@@ -165,6 +165,9 @@ func _ready() -> void:
 		for i in ts.size():
 			Save.d.boss_tier[i] = int(ts[i])
 			Save.d.boss_won[i] = int(ts[i]) > 0
+	if args.has("deep"): Save.d.depth[Save.area()] = int(args.deep)       # deep=N: dug to the mine's depth N (0 - the first), whatever the screen
+	if args.has("tilt"): KitLantern.test_tilt = float(args.tilt)
+	if args.has("sky_zoom"): MinesSky.test_zoom = float(args.sky_zoom)
 	if args.has("sky_at"): MinesSky.test_look = Array(String(args.sky_at).split(","))   # sky_at=lon,lat: where the sky is turned to
 	if args.has("frame"):   # frame=<id>: that portrait frame worn (its boss counted as beaten)
 		for e: Dictionary in Profile.FRAMES:
@@ -1263,6 +1266,9 @@ func _ready() -> void:
 		if screen.has_method("_" + args.ui): screen.call("_" + args.ui)
 		# the end-of-level card and a toast, without playing (playtest 31.10)
 		elif args.ui == "win_card": _win_card({n = Save.d.level, coins = 152, mined = {iron = 11, ore = 9}})
+		elif args.ui == "replay_card":   # `-- save=x ui=replay_card [tier=2|3]`: the window after a boss is beaten again
+			var rt := int(args.get("tier", "2"))
+			_replay_card(Save.area(), rt - 1, rt, 72)
 		elif args.ui == "hunt_card":   # the window after hunt level 4 (test save): `-- save=x ui=hunt_card`
 			Save.d.hunt = {won = 3, geode = true, lost = false, clean = true}
 			_hunt_lv = 3
@@ -1427,6 +1433,9 @@ func _ready() -> void:
 					e.pressed = down
 					Input.parse_input_event(e)
 				print("tap ", t))
+	if args.has("text_tour"):
+		await get_tree().create_timer(2.0).timeout
+		TextAudit.tour(self, String(args.text_tour))
 	if args.has("shot"):
 		_take_shot()
 	if args.has("enter"):
@@ -1913,6 +1922,7 @@ func _maiden_done(res: Dictionary) -> void:
 	Save.d.area_back = -1
 	Save.d.coins += int(res.coins)
 	Save.owe(res.stone)
+	if int(res.caught) > 0: Awards.once("maiden_caught")      # (her figure in the Mines sky)
 	Save.persist()
 	if not (res.stone as Dictionary).is_empty():
 		await GeodeOpen.run([res.stone], {title = "Where she danced", short = true})
@@ -1986,21 +1996,41 @@ func _replay_done(res: Dictionary) -> void:
 	if res.won:
 		var bt: Array = Save.d.boss_tier
 		while bt.size() <= a: bt.append(0)
+		var was := Awards.tier_of(a)
 		bt[a] = maxi(int(bt[a]), _replay_tier)
 		Save.persist()
-		var v := Ov.card()
-		v.add_child(UI.title("%s is beaten again" % Data.AREAS[a].boss.n, 22))
-		if _replay_tier > 1: v.add_child(Ov.text("%s · %d of %d" % [Awards.TIER_N[_replay_tier], _replay_tier, Awards.TIERS], 15, Kit.AMBER))
-		var got := HBoxContainer.new()
-		got.alignment = BoxContainer.ALIGNMENT_CENTER
-		got.add_child(_res_chip("coin", int(res.coins)))
-		v.add_child(got)
-		v.add_child(Ov.btn("Continue", "green", func(): Ov.close()))
-		await Ov.closed
+		await _replay_card(a, was, _replay_tier, int(res.coins))
 	Atlas.start_area = -1
 	var back := _replay_from
 	_replay_from = "atlas"
 	go(back)
+
+## (25.12, the user) after a boss is beaten again: its medallion as in the window before the fight, the ruby just won
+## dropping into its socket — the rubies say which of the three it was. was: the rubies before this fight
+func _replay_card(a: int, was: int, tier: int, coins: int) -> void:
+	var v := Ov.card(300)
+	v.add_theme_constant_override("separation", 10)
+	var md := BossMedal.new(a)
+	md.shown = mini(was, Awards.TIERS)
+	md.custom_minimum_size = Vector2(158, 164)
+	md.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(md)
+	var tv := VBoxContainer.new()
+	tv.add_theme_constant_override("separation", 0)
+	tv.add_child(UI.title(String(Data.AREAS[a].boss.n), UI.NAME))
+	var won := tier > was
+	tv.add_child(Ov.text("Bows to you at last" if tier >= Awards.TIERS and won else "Beaten again", UI.TEXT, Kit.DIM))
+	v.add_child(tv)
+	v.add_child(Kit.rule(180))
+	var got := HBoxContainer.new()
+	got.alignment = BoxContainer.ALIGNMENT_CENTER
+	got.add_child(_res_chip("coin", coins))
+	v.add_child(got)
+	v.add_child(Ov.btn("Continue", "green", func(): Ov.close()))
+	if won:
+		get_tree().create_timer(0.55).timeout.connect(func() -> void:
+			if is_instance_valid(md): md.land())
+	await Ov.closed
 
 ## the end-of-level card: coins, iron and ore as the kit's badges, the win streak with the specials it gives
 func _win_card(res: Dictionary) -> void:
@@ -2033,7 +2063,7 @@ static func _res_chip(kind: String, n: int) -> HBoxContainer:
 	var ic := Kit.res_icon(kind, 30)
 	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(ic)
-	h.add_child(Kit.label("+" + UI.fmt(n), 20, UI.display, Kit.AMBER))
+	h.add_child(Kit.label("+" + UI.fmt(n), 20, UI.figure, Kit.AMBER))
 	return h
 
 ## the win streak in one short line: the count, then the specials the next level starts with as the board draws
@@ -2150,6 +2180,7 @@ func _perf(n: int) -> void:
 ## `shot=user://x.png after=S`; with `frames=N every=S` a strip of N shots (x_0.png, x_1.png...) to see a motion
 func _take_shot() -> void:
 	await get_tree().create_timer(float(args.get("after", "3"))).timeout
+	if args.has("text_audit"): TextAudit.run(get_tree().root, String(args.text_audit) == "all")
 	var n := int(args.get("frames", "1"))
 	for i in n:
 		if i > 0: await get_tree().create_timer(float(args.get("every", "0.1")), true, false, true).timeout

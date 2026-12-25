@@ -101,7 +101,7 @@ static func pick(area: int) -> Dictionary:
 	v.add_theme_constant_override("separation", 10)
 	v.modulate.a = 0.0
 	layer.add_child(v)
-	var t := UI.title("The hoard of %s" % String(B.get("n", "the boss")), 24)
+	var t := UI.title("The hoard of %s" % String(B.get("n", "the boss")), UI.TITLE)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
 	var sub := Ov.text("Turn it, pick one crystal. The rest stay in the rock.", 14)

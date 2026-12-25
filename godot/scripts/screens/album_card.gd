@@ -1,7 +1,7 @@
 class_name AlbumCard
 extends Control
 ## A species card in the atlas album (AtlasPages): face up - the specimen card in small (stone on a ground of its colour,
-## name, rarity rule, a rim of rarity and brass, a soft glow round rare ones); face down - the card's back with the
+## name, rarity rule, a rim of rarity and brass); face down - the card's back with the
 ## mine's medallion and where the species turns up. flip() turns it over (narrows to its edge, swaps, opens out, a
 ## flash of light). Drawn here; the stone is a picture from Atlas.cutout.
 
@@ -83,16 +83,7 @@ func _draw() -> void:
 
 func _face(r: Rect2) -> void:
 	var rim: Color = RecordRibbon.EDGES[Reveal.METALS[_rim]][1]   # (23.12: its card's metal)
-	# a soft glow of its rarity round a rare card
-	if _rim >= 2 and not gone:
-		for k in 4:
-			var g := StyleBoxFlat.new()
-			g.bg_color = Color(0, 0, 0, 0)
-			g.border_color = Color(rim, 0.2 - k * 0.045)
-			g.set_border_width_all(2)
-			g.set_corner_radius_all(10 + k * 2)
-			g.anti_aliasing = true
-			draw_style_box(g, r.grow(2 + k * 2))
+	# (25.12, the user) no glow round a rare one: the frame's metal and the stroke under the name say it
 	var st := StyleBoxFlat.new()
 	st.bg_color = _col.darkened(0.84)
 	st.border_color = Color(rim, 0.95)
@@ -106,18 +97,19 @@ func _face(r: Rect2) -> void:
 		var k := minf(box.size.x / stone.get_width(), box.size.y / stone.get_height())
 		var s := stone.get_size() * k
 		draw_texture_rect(stone, Rect2(box.get_center() - s / 2.0, s), false, Color(0.62, 0.62, 0.62) if gone else Color.WHITE)
-	var f: Font = UI.body_bold
+	var f: Font = UI.display     # the mineral's name in the book type (25.12), the words' small step: its letters are bigger than Inter's
 	var nm := name_of(id)
-	var fs := 10
+	var fs := UI.TINY
 	while nm.length() > 3 and f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > size.x - 12:
 		nm = nm.substr(0, nm.length() - 2) + "…"
 	draw_string(f, Vector2(7, 15), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.7))
 	draw_string(f, Vector2(6, 14), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Kit.CREAM)
-	draw_polyline_colors(PackedVector2Array([Vector2(6.5, 18.7), Vector2(12, 18.7), Vector2(30, 18.7)]), PackedColorArray([Reveal.stroke_col(_body), Reveal.stroke_col(_body), Color(Reveal.stroke_col(_body), 0.0)]), 1.6, true)
+	draw_polyline_colors(PackedVector2Array([Vector2(6.5, 20.7), Vector2(12, 20.7), Vector2(30, 20.7)]), PackedColorArray([Reveal.stroke_col(_body), Reveal.stroke_col(_body), Color(Reveal.stroke_col(_body), 0.0)]), 1.6, true)
 	if gone:
+		f = UI.body_bold
 		var t := "Sold"
-		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
-		draw_string(f, Vector2((size.x - w) / 2.0, size.y - 6), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Kit.DIM)
+		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.TINY).x
+		draw_string(f, Vector2((size.x - w) / 2.0, size.y - 6), t, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.TINY, Kit.DIM)
 
 func _back_side(r: Rect2) -> void:
 	var bone := _is_bone(id)
@@ -153,9 +145,9 @@ func _back_side(r: Rect2) -> void:
 	if open:
 		var f: Font = UI.body_bold
 		var t := "From %d m" % Data.depth_m(area, dl)
-		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x
-		draw_string(f, Vector2((size.x - w) / 2.0 + 1, size.y - 13), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0, 0, 0, 0.8))
-		draw_string(f, Vector2((size.x - w) / 2.0, size.y - 14), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(Kit.AMBER, 0.85) if not deep else Color(Kit.DIM, 0.9))
+		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.TINY).x
+		draw_string(f, Vector2((size.x - w) / 2.0 + 1, size.y - 13), t, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.TINY, Color(0, 0, 0, 0.8))
+		draw_string(f, Vector2((size.x - w) / 2.0, size.y - 14), t, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.TINY, Color(Kit.AMBER, 0.85) if not deep else Color(Kit.DIM, 0.9))
 
 ## the deepest depth dug in this card's mine (its index)
 func _dug() -> int:

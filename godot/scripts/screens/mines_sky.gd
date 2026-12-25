@@ -4,8 +4,11 @@ extends Control
 ## the constellation of the one who lives in it; tapped, it turns to the middle and its card opens - what is found there,
 ## how often its keeper was beaten, the way in and his fight again. What is still ahead is not shown at all.
 ## One kit for all mines: the sky, one star, one line, the plate; a mine's own are only its keeper's drawing and the places
-## of his stars on it (KEEPER). He is not beaten yet: the lines are only dotted in; once: drawn; twice: his body glows softly
-## behind them; three times: the whole engraving in gold.
+## of his stars on it (KEEPER). His stages (25.12, the user): not beaten yet - dotted in, a piece with every depth dug, his
+## head last, whole just when he can be fought; beaten once - his body glows softly behind drawn lines; twice - the whole
+## engraving in gold; three times - his eyes burn red (his stars stay stars: rubies in all of
+## them were too many, the user). Two small figures more come with the two chases
+## won (SMALL): no plate, no arrow to them, nothing says so beforehand.
 
 signal go(screen: String)
 signal pick(a: int)
@@ -14,18 +17,28 @@ signal view                    # to the list of banners (Mines) and back
 
 const DIR := "res://assets/ui/sky/"
 const SIGNS := ["poloz", "mistress", "kraken", "brontes", "apprentice", "spider", "koschei", "shubin"]
-## the keeper himself, drawn whole for the sky (sky/fig_<sign>_soft|_full.png, art/mines_sky/figures): his stars on his
-## joints, in thousandths of the drawing, and the lines between them, his skeleton
+## the keeper himself, drawn whole for the sky (sky/fig_<sign>_soft|_full|_big.png, art/mines_sky/figures): his stars, in
+## thousandths of the drawing; the lines between them in the order he grows with the depths, his head last; the small stars
+## where a line only bends. No line leaves the body (measured on the pictures: 25.12)
 const KEEPER := [
-	[[775,105, 668,83, 460,100, 320,230, 500,350, 730,425, 770,560, 560,605, 280,575, 115,700, 240,860, 480,915, 750,848, 915,912], [[0,1,2,3,4,5,6,7,8,9,10,11,12,13]]],
-	[[762,25, 828,108, 912,80, 745,310, 655,425, 715,565, 400,455, 495,530, 390,660, 170,555, 55,710, 225,890, 470,928, 690,868, 803,920], [[0,1,2],[1,3,6,9,10,11,12,13,14],[3,4,5],[6,7,8]]],
-	[[115,20, 20,140, 305,180, 403,433, 510,535, 590,260, 885,60, 485,740, 150,935, 110,330, 45,620, 785,260, 925,450, 840,705], [[0,3,4],[1,0,2],[4,5,6],[4,7,8],[4,9],[4,10],[4,11],[4,12],[4,13]]],
-	[[245,96, 390,110, 687,206, 471,233, 298,206, 387,325, 520,350, 693,356, 573,543, 288,705, 117,951, 736,718, 896,945], [[0,1,2],[1,4,5,6],[2,7,6],[3,6,8],[8,9,10],[8,11,12]]],
-	[[860,45, 830,130, 740,255, 610,285, 582,180, 485,335, 420,555, 408,660, 612,450, 720,690, 820,940, 400,750, 250,930, 85,250], [[0,1,2,3],[4,3],[3,5,6,7],[3,8],[8,9,10],[8,11,12],[3,13]]],
-	[[505,60, 512,450, 512,600, 240,110, 45,365, 190,320, 35,610, 205,765, 275,965, 785,110, 975,370, 815,320, 980,615, 815,765, 730,965], [[0,1,2],[1,3,4],[1,5,6],[1,7,8],[1,9,10],[1,11,12],[1,13,14]]],
-	[[387,15, 388,230, 378,325, 520,370, 540,270, 650,455, 763,345, 560,500, 445,700, 350,945, 627,705, 690,940, 95,560], [[0,1,2,3],[4,3,5,6],[3,7],[7,8,9],[7,10,11],[3,12]]],
-	[[240,60, 250,225, 293,960, 430,60, 620,155, 580,480, 735,310, 850,250, 838,178, 400,600, 380,955, 600,820, 710,935], [[0,1,2],[1,3,4,5],[4,6,7,8],[3,9,10],[5,11,12]]],
+	[[750,848, 480,915, 240,860, 115,700, 280,575, 560,605, 770,560, 730,425, 500,350, 320,230, 460,100, 668,83, 775,105], [[0,1,2,3,4,5,6,7,8,9,10,11,12]], [12]],
+	[[690,867, 470,928, 242,908, 120,840, 58,715, 170,555, 400,455, 492,530, 390,660, 745,310, 655,425, 715,565, 822,120, 775,66, 905,82], [[0,1,2,3,4,5,6],[6,7,8],[6,9],[9,10,11],[9,12],[12,13],[12,14]], [3,14]],
+	[[150,935, 299,887, 427,820, 482,719, 473,604, 495,535, 885,60, 798,134, 672,197, 592,263, 110,330, 174,373, 205,450, 330,490, 904,443, 733,466, 765,735, 702,769, 624,730, 585,621, 403,433, 180,170, 31,152, 126,36, 375,855, 747,168, 564,432, 765,735, 564,354, 258,484], [[0,1,24,2,3,4,5],[6,7,25,8,9,28,26,5],[5,13,29,12,11,10],[5,15,14],[5,19,18,17,27],[5,20,21],[21,22],[21,23]], [1,2,4,7,8,11,12,13,15,17,18,19,24,25,26,28,29]],
+	[[117,951, 288,705, 573,543, 890,940, 792,850, 745,725, 520,350, 693,356, 687,206, 387,325, 298,206, 390,110, 245,96, 471,233], [[0,1,2],[3,4,5,2],[2,6],[6,7,8],[6,9,10,11],[8,11],[11,12],[6,13]], [4]],
+	[[240,925, 263,850, 400,745, 612,450, 820,940, 737,751, 408,660, 420,555, 485,335, 610,285, 108,234, 202,227, 326,281, 466,275, 764,242, 796,194, 830,130, 860,45, 582,180, 770,860, 398,300, 155,226], [[0,1,2,3],[4,19,5,3],[6,7,8,9],[3,9],[9,13,20,12,11,21,10],[9,14,15,16,17],[9,18]], [1,11,12,13,15,19,20,21]],
+	[[247,932, 225,879, 207,766, 258,646, 397,596, 512,450, 757,919, 776,874, 801,766, 754,654, 624,599, 26,548, 79,421, 191,327, 358,465, 973,562, 936,424, 827,332, 662,462, 47,299, 92,210, 236,117, 247,238, 952,299, 917,232, 779,120, 767,235, 505,60, 512,600, 854,169, 268,421], [[0,1,2,3,4,5],[6,7,8,9,10,5],[11,12,13,30,14,5],[15,16,17,18,5],[19,20,21,22,5],[23,24,29,25,26,5],[5,27],[5,28]], [1,3,4,7,9,10,12,14,16,18,20,22,24,26,29,30]],
+	[[350,945, 445,700, 560,500, 690,940, 627,705, 520,370, 410,515, 189,505, 650,455, 715,409, 763,345, 378,325, 388,230, 385,16, 540,270, 300,548], [[0,1,2],[3,4,2],[2,5],[5,6,15,7],[5,8,9,10],[5,11,12,13],[5,14]], [6,9,15]],
+	[[284,960, 250,225, 237,60, 388,936, 371,826, 400,600, 705,940, 608,905, 600,820, 580,480, 620,155, 707,330, 752,302, 850,250, 838,178, 430,60], [[0,1,2],[3,4,5],[6,7,8,9,10],[10,11,12,13,14],[5,15],[1,15],[10,15]], [4,7,11]],
 ]
+## where the eyes are and how big: they burn once he is beaten three times
+const EYES := [[[670,84,10]], [[830,110,8]], [[406,435,17]], [[472,232,14]], [[580,174,6]],
+	[[478,594,14],[534,594,14],[452,577,8],[560,575,8],[449,605,6],[561,607,6]], [[530,271,6],[552,270,5]], [[591,171,7],[621,152,6]]]
+## the small figures: the drawing, where it stands, its name (shown a while when tapped), its stars
+const SMALL := {
+	maiden = ["The Fire Maiden", Vector2(-3, 38), Color(1.0, 0.90, 0.76), [[343,871, 571,950, 429,771, 100,643, 871,643, 479,350, 429,271, 150,371, 657,314, 821,314, 386,26, 871,107, 493,164], [[0,2],[1,2],[3,2,4],[2,5,6],[6,7],[6,8,9],[6,10,11],[6,12]], []]],
+	plesio = ["The Plesiosaur", Vector2(54, 39), Color(0.90, 0.93, 0.92), [[25,97, 103,117, 267,300, 425,483, 183,780, 850,377, 583,450, 633,550, 717,642, 817,903, 972,683, 858,742], [[0,1,2,3,7,8,11],[4,3,6,5],[9,8,10]], [6]]],
+}
+const SMALL_SPAN := 98.0
 const SPAN := 226.0            # a constellation across, points
 const GOLD := Color(1.0, 0.86, 0.60)
 const STEP := 27.0             # degrees from one mine to the next, in two rows
@@ -36,23 +49,50 @@ const PIC_H := 268.0           # a card's picture above the info panel, and the 
 const CARD_H := 446.0
 const PIC_TOP := [0.27, 0.25, 0.17, 0.22, 0.20, 0.14, 0.20, 0.42]   # where each mine's picture is cut from, in its widths
 const AIM := 5.0               # a mine turned to stands this much under the middle
+# turning by finger: how much further than the finger the sky goes; a flick's push - radians a second at most, how fast it
+# dies (across, up and down); two strong flicks are the whole way round
+const TURN := 1.5
+const FLICK := 6.5
+const DRAG := Vector2(3.0, 6.5)
+const ZOOM := 3.0
 
 static var _stars: MultiMesh
 
 var yaw := 0.0
 var pit := 0.0
 var _mats: Array[ShaderMaterial] = []
+var _town: Control            # the settlements: on the land, so they do not fade as the sky flies
 var _fig: Control
 var _glow: Control
 var _plates := {}              # mine -> its name on a plate under it
 var _arrows: Array[Button] = []   # the mine before and the one after, always in the same two places
 var _look := []                # [yaw, pitch] being turned to, radians; the yaw not wrapped, so a whole way round can be asked
 var _goal := -1                # the mine it is being turned to
-var _spin := Vector2.ZERO
+var _want := Vector2.ZERO      # where the finger has brought it; the sky follows a hair behind, evenly
+var _spin := Vector2.ZERO      # radians a second
+var _path: Array = []          # the finger's last moves: when, how far
+var _whirl: SkyWhirl         # flick after flick: the sky's own secret
+var _held := false             # touched while whirling: it flies on under the finger
+var _zoom := 1.0
+var _zoom_to := 0.0            # being brought closer or back by itself
+var _touch := {}               # the fingers down: which, where
+var _pinched := false
+var _tap_t := -9.0
+var _tap_at := Vector2.ZERO
+var _holds := {}               # mine -> what carries its plate: a Node2D, for a Control stands only on whole points and trembled
+var _edges := {}               # keeper or small one -> its lines one by one, [from, to], as they grow
+var _old := {}                 # mine -> how many of its lines were there at the last look
+var _switch: Control
+var _tag: Label                # a small figure's name
+var _tag_of := ""
+var _tag_t := -9.0
+var _near := -1                # looked at close: the keeper whose big drawing is here
+var _big: Texture2D
 var _down := false
 var _moved := 0.0
 var _last := Vector2.ZERO
 var _press_t := 0.0
+var _move_t := 0.0
 var _sel := -1
 var _lift := 0.0               # a card is open: the sky rises to clear it
 var _dive := 0.0               # going down into a mine
@@ -67,6 +107,7 @@ var _tx := {}
 var _dark: ColorRect
 var _shade: GradientTexture2D
 var _panes: Array = []         # the settlement's windows: x, y, w, h in shares of its picture
+static var test_zoom := 1.0    # (`sky_zoom=2.6`, with sky_at)
 static var test_look := []     # (a snapshot key: `sky_at=lon,lat`)
 
 static func place(a: int) -> Vector2:
@@ -93,6 +134,12 @@ func _ready() -> void:
 		_mats[2].set_shader_parameter(n[0], load(DIR + String(n[1]) + ".png"))
 	# (the strips are drawn for a phone's points: on a coarser screen their smaller copies, or they would crawl)
 	_mats[2].set_shader_parameter("lod", maxf(0.0, log(1700.0 / 90.0 * 57.3 / (_focal() * get_viewport_transform().get_scale().y)) / log(2.0)))
+	_town = Control.new()
+	_town.size = size
+	_town.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_town.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_town.draw.connect(func(): for a: int in _plates: _draw_hamlet(a))
+	add_child(_town)
 	# the drawn keepers shine out of the sky: sky_figure
 	_glow = Control.new()
 	_glow.size = size
@@ -114,7 +161,11 @@ func _ready() -> void:
 	_panes = JSON.parse_string(FileAccess.get_file_as_string(DIR + "hamlet.json"))
 	# only the figures there are to show
 	for a in SIGNS.size():
-		if Atlas.is_open(a) and wins(a) > 1: _tx[a] = load(DIR + "fig_%s_%s.png" % [SIGNS[a], "full" if wins(a) > 2 else "soft"])
+		if Atlas.is_open(a) and wins(a) > 0: _tx[a] = load(DIR + "fig_%s_%s.png" % [SIGNS[a], "full" if wins(a) > 1 else "soft"])
+	for id: String in SMALL:
+		if not small_won(id): continue
+		_tx[id] = load(DIR + "fig_%s_full.png" % id)
+		_edges[id] = _lines(SMALL[id][3])
 	var sg := Gradient.new()
 	sg.set_color(0, Color.WHITE)
 	sg.set_color(1, Color(1, 1, 1, 0))
@@ -129,16 +180,31 @@ func _ready() -> void:
 	_shade.height = 128
 	for a in Data.AREAS.size():
 		if not Atlas.is_open(a): continue
+		_edges[a] = _lines(KEEPER[a])
 		_plates[a] = _plate(a)
-		add_child(_plates[a])
+		_holds[a] = Node2D.new()
+		_holds[a].add_child(_plates[a])
+		add_child(_holds[a])
+	_tag = Kit.label("", UI.TEXT, UI.display, Kit.CREAM)
+	_tag.modulate.a = 0.0
+	var hold := Node2D.new()
+	hold.add_child(_tag)
+	add_child(hold)
 	_interface()
 	_make_arrows()
+	_note_seen()
 	var here := place(Save.area())
 	yaw = deg_to_rad(here.x)
 	pit = deg_to_rad(here.y + AIM)
 	if test_look.size() == 2:
 		yaw = deg_to_rad(float(test_look[0]))
 		pit = deg_to_rad(float(test_look[1]))
+		if test_zoom > 1.0: _zoom = test_zoom
+	if "sky_fall" in OS.get_cmdline_user_args(): _next_fall = 1.5      # (a snapshot key)
+	_want = Vector2(yaw, pit)
+	_whirl = SkyWhirl.new(self)
+	add_child(_whirl)
+	_fig.add_sibling(_whirl.over)
 	create_tween().tween_property(self, "_in", 1.0, 1.1).set_trans(Tween.TRANS_SINE)
 	_turn(0.0)
 
@@ -233,9 +299,10 @@ func _interface() -> void:
 	root.add_child(nav)
 	_top = 10.0 + UI.safe_top() + bar.get_combined_minimum_size().y
 	_nav = nav.get_combined_minimum_size().y
-	_foot = _nav + 62.0 + SWITCH.y + 4.0
+	_foot = _nav + (62.0 if _plates.size() > 1 else 8.0) + SWITCH.y + 4.0
 	shade.size = Vector2(size.x, _top + 26.0)
-	add_child(view_switch(self, _nav, true))
+	_switch = view_switch(self, _nav, true, _plates.size() > 1)
+	add_child(_switch)
 	_dark = ColorRect.new()
 	_dark.size = size
 	_dark.color = Color(0, 0, 0, 0)
@@ -243,15 +310,15 @@ func _interface() -> void:
 	add_child(_dark)
 
 ## the two looks of the tab - the sky, the stack of banners (Mines) - on one plate: a star, a bar, a stack; the one shown
-## is lit. In the middle, over the two arrows; on the list, where there are none, down on the tabs' bar: switched, it floats
-## from the one place to the other (opened, it is simply there)
+## is lit. In the middle, over the two arrows; where there are none (the list; one mine reached) - down on the tabs' bar:
+## switched, it floats from the one place to the other (opened, it is simply there)
 const SWITCH := Vector2(112, 42)
 static var _switched := false
-static func view_switch(host: Control, nav: float, sky: bool) -> Control:
+static func view_switch(host: Control, nav: float, sky: bool, arrows := false) -> Control:
 	var p := Kit.button("", "btn_dark", UI.TEXT, 0.0)
 	p.size = SWITCH
-	var high := host.size.y - nav - 54.0 - 8.0 - SWITCH.y
 	var low := host.size.y - nav - 8.0 - SWITCH.y
+	var high := low - 54.0 if arrows else low
 	p.position = Vector2(roundf((host.size.x - SWITCH.x) / 2.0), high if sky else low)
 	if _switched:
 		_switched = false
@@ -310,7 +377,7 @@ func _plate(a: int) -> Control:
 	p.reset_size()
 	return p
 
-func _rubies(a: int, d: float) -> Control:
+static func _rubies(a: int, d: float) -> Control:
 	var h := HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_theme_constant_override("separation", 3)
@@ -346,9 +413,37 @@ func _make_arrows() -> void:
 			var x := b.size.x - 19.0 if side > 0 else 19.0
 			var s: float = 5.0 * side
 			b.draw_polyline(PackedVector2Array([Vector2(x - s, 17), Vector2(x + s * 0.4, 23), Vector2(x - s, 29)]), Kit.AMBER, 2.2, true))
+		var l := Kit.label("", UI.TEXT, UI.display, Kit.CREAM)
+		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.42))
+		l.add_theme_constant_override("outline_size", 3)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.position = Vector2(26.0 if side < 0 else 8.0, -1)
+		l.size = Vector2(b.size.x - 34.0, b.size.y)
+		b.add_child(l)
+		b.button_down.connect(func(): l.position.y = 0.0)
+		b.button_up.connect(func(): l.position.y = -1.0)
+		b.set_meta("name", l)
 		b.pressed.connect(_step.bind(side))
 		_arrows.append(b)
 		add_child(b)
+
+## the name on an arrow gives way to the next as the words on the atlas's plate do (AtlasPages.go_to): out, changed, in. Asked
+## again before it is done, it goes on from where it is to the newest name
+func _say(b: Button, t: String) -> void:
+	if b.get_meta("says", "") == t: return
+	var l: Label = b.get_meta("name")
+	var first := not b.has_meta("says")
+	b.set_meta("says", t)
+	if first:
+		l.text = t
+		return
+	if b.has_meta("tw"): (b.get_meta("tw") as Tween).kill()
+	var tw := l.create_tween()
+	tw.tween_property(l, "modulate:a", 0.0, 0.1 * l.modulate.a)
+	tw.tween_callback(func(): l.text = t)
+	tw.tween_property(l, "modulate:a", 1.0, 0.16)
+	b.set_meta("tw", tw)
 
 ## the mine in the middle, or the one the sky is turning to
 func _centre() -> int:
@@ -370,10 +465,59 @@ func _step(side: int) -> void:
 static func wins(a: int) -> int:
 	return mini(3, Awards.tier_of(a))
 
+## how much of the keeper's figure is dotted in before he is beaten: a share with every depth dug, all of it when the last
+## job is built and he can be fought
+static func grown(a: int) -> float:
+	if wins(a) > 0: return 1.0
+	var n := Data.depths(a).size()
+	var k := int(Save.d.depth[a]) if a < (Save.d.depth as Array).size() else 0
+	var tasks: Array = Data.AREAS[a].get("tasks", [])
+	if k >= n - 1 and (k >= tasks.size() or String((tasks[k] as Array)[0]) in (Save.d.built[a] as Array)): return 1.0
+	return float(k + 1) / float(n + 1)
+
+## a chase won, its figure is in the sky. The plesiosaur: he has swallowed a find once, and none is in him now; the maiden:
+## caught at least once
+static func small_won(id: String) -> bool:
+	if "sky_small" in OS.get_cmdline_user_args(): return true
+	if id == "maiden": return Awards.n("maiden_caught") > 0
+	if not Save.told("gulp"): return false
+	for st: Dictionary in Save.d.coll:
+		if st.get("gulp", false): return false
+	return true
+
+static func _lines(f: Array) -> Array:
+	var out: Array = []
+	for l: Array in f[1]:
+		for i in l.size() - 1: out.append([int(l[i]), int(l[i + 1])])
+	return out
+
+func _shown(a: int) -> int:
+	return maxi(1, roundi(_edges[a].size() * grown(a)))
+
+## what has grown since the last look is drawn before the player's eyes; the rest is simply there
+func _note_seen() -> void:
+	var seen: Dictionary = Save.d.get("sky_seen", {})
+	var changed := false
+	for a: int in _plates:
+		var n := _shown(a)
+		_old[a] = mini(n, int(seen.get(str(a), n)))
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("sky_old="): _old[a] = mini(n, int(arg.trim_prefix("sky_old=")))
+		if int(seen.get(str(a), -1)) != n:
+			seen[str(a)] = n
+			changed = true
+	if changed:
+		Save.d["sky_seen"] = seen
+		Save.persist()
+
 # ---------------------------------------------------------------- turning it
 
 func _focal() -> float:
-	return size.y * 0.5 * (1.0 + 0.10 * _lift + 2.6 * _dive * _dive)
+	return size.y * 0.5 * (1.0 + 0.10 * _lift + 2.6 * _dive * _dive) * _zoom
+
+## the plates and buttons: gone when one looks close
+func _ui() -> float:
+	return clampf(1.0 - (_zoom - 1.0) / 0.35, 0.0, 1.0)
 
 func _mid() -> Vector2:
 	return Vector2(size.x / 2.0, lerpf((_top + size.y - _foot) / 2.0 - 4.0, _top + _over() / 2.0, _lift))
@@ -382,9 +526,9 @@ func _mid() -> Vector2:
 func _over() -> float:
 	return size.y - _nav - 10.0 - CARD_H - _top
 
-## where a place on the sphere is seen: x, y in points, z over 0 in front of the eye
-func _see(at: Vector2) -> Vector3:
-	var lo := deg_to_rad(at.x) - yaw
+## where a place on the sphere is seen: x, y in points, z over 0 in front of the eye (`back`: the land's own, SkyWhirl.slip)
+func _see(at: Vector2, back := 0.0) -> Vector3:
+	var lo := deg_to_rad(at.x) - yaw + back
 	var la := deg_to_rad(at.y)
 	var x := cos(la) * sin(lo)
 	var z0 := cos(la) * cos(lo)
@@ -405,54 +549,179 @@ func _turn_to(at: Vector2, way := 0) -> void:
 func _process(dt: float) -> void:
 	_t += dt
 	dt = minf(dt, 0.05)
-	if _look and not _down:
+	if _zoom_to > 0.0:
+		_set_zoom(lerpf(_zoom, _zoom_to, 1.0 - exp(-dt * 9.0)), _tap_at)
+		if absf(_zoom - _zoom_to) < 0.004: _zoom_to = 0.0
+	if _whirl.busy(): pass
+	elif _look and not _down:
 		var dx := float(_look[0]) - yaw
 		var dy := float(_look[1]) - pit
 		var k := 1.0 - exp(-dt * 6.0)
 		yaw += clampf(dx * k, -dt * 5.0, dt * 5.0)
 		pit += dy * k
 		if absf(dx) + absf(dy) < 0.0005: _look = []
-	elif not _down and _spin.length() > 0.00002:
-		yaw += _spin.x * dt * 60.0
-		pit += _spin.y * dt * 60.0
-		_spin *= exp(-dt * 4.2)
-	if not _look: pit = clampf(pit, deg_to_rad(LOW), deg_to_rad(HIGH))
+		_want = Vector2(yaw, pit)
+	else:
+		if (not _down or _held) and _spin != Vector2.ZERO:
+			_want += _spin * dt
+			# (a finger lying still on it brakes it)
+			var brake := 11.0 if _held and _t - maxf(_press_t, _move_t) > 0.12 else DRAG.x * _whirl.drag()
+			_spin *= Vector2(exp(-dt * brake), exp(-dt * DRAG.y))
+			if _spin.length() < 0.002: _spin = Vector2.ZERO
+		_want.y = clampf(_want.y, deg_to_rad(LOW), deg_to_rad(HIGH))
+		# (the phone's touches do not come in step with the frames: followed to the letter, the sky would go in jerks)
+		var k := 1.0 - exp(-dt * 38.0)
+		yaw += (_want.x - yaw) * k
+		pit += (_want.y - pit) * k
+	_whirl.step(dt)
+	_look_close()
 	_lift = move_toward(lerpf(_lift, 1.0 if _sel >= 0 else 0.0, 1.0 - exp(-dt * 8.0)), 1.0 if _sel >= 0 else 0.0, dt * 0.05)
 	if _next_fall > 0.0 and _t > _next_fall:
 		_next_fall = _t + randf_range(7.0, 16.0)
-		_fall = [_t, rad_to_deg(yaw) + randf_range(-18, 18), rad_to_deg(pit) + randf_range(4, 24), randf_range(-1.0, 1.0)]
+		# (its end over the mountains: it burns out in the open sky)
+		# (and towards the middle, or it would burn out past the edge of the screen)
+		var aside := randf_range(-15, 15)
+		_fall = [_t, rad_to_deg(yaw) + aside, maxf(24.0, rad_to_deg(pit) + randf_range(6, 24)), -signf(aside) * randf_range(0.3, 1.0)]
 	_turn(dt)
 
 func _turn(_dt: float) -> void:
+	var slip := _whirl.slip if _whirl else 0.0
 	for m in _mats:
 		m.set_shader_parameter("yaw", yaw)
 		m.set_shader_parameter("pit", pit)
 		m.set_shader_parameter("mid", _mid())
 		m.set_shader_parameter("focal", _focal())
+	_mats[2].set_shader_parameter("yaw", yaw - slip)
+	if _whirl:
+		var v := absf(_whirl.speed)
+		for i in 2:
+			_mats[i].set_shader_parameter("trail", _whirl.trail)
+			_mats[i].set_shader_parameter("flash", _whirl.flash())
+		_mats[0].set_shader_parameter("net", 1.0 - smoothstep(4.0, 9.0, v))
+		_mats[2].set_shader_parameter("smear", 3.2 * smoothstep(5.0, 13.0, v) * (1.0 - 0.6 * _whirl.strain()))
+		_fig.modulate.a = _whirl.calm()
+	if _whirl:
+		_mats[2].set_shader_parameter("lamp", _whirl.lamp())
+		_whirl.over.queue_redraw()
+	_town.queue_redraw()
 	_fig.queue_redraw()
 	_glow.queue_redraw()
 	_place_plates()
 
 func _place_plates() -> void:
+	var ui := _ui()
 	for a: int in _plates:
 		var s := _see(place(a))
 		var p: Control = _plates[a]
-		p.visible = s.z > 0.3 and _dive < 0.05
-		p.position = (Vector2(s.x - p.size.x / 2.0, s.y + SPAN * 0.5 + 4.0)).round()
-		p.modulate.a = clampf((size.y - _foot - p.position.y - 14.0) / 26.0, 0.0, 1.0) * _in * (1.0 - _lift)
+		var h: Node2D = _holds[a]
+		h.visible = s.z > 0.3 and _dive < 0.05 and ui > 0.0
+		h.position = Vector2(s.x - p.size.x / 2.0, s.y + _size_now() * 0.5 + 4.0)
+		h.modulate.a = clampf((size.y - _foot - h.position.y - 14.0) / 26.0, 0.0, 1.0) * _in * (1.0 - _lift) * ui * (_whirl.calm() if _whirl else 1.0)
+	if is_instance_valid(_switch):
+		_switch.modulate.a = ui
+		_switch.visible = ui > 0.0
+	if _tag_of != "":
+		var s := _see(SMALL[_tag_of][1]) if SMALL.has(_tag_of) else _see(_whirl.ember(), _whirl.slip)
+		var u := _t - _tag_t
+		(_tag.get_parent() as Node2D).position = Vector2(s.x - _tag.size.x / 2.0, s.y + (_small_now() * 0.54 if SMALL.has(_tag_of) else 16.0))
+		_tag.modulate.a = smoothstep(0.0, 0.35, u) * (1.0 - smoothstep(2.6, 3.4, u)) if s.z > 0.3 else 0.0
+		if u > 3.4: _tag_of = ""
 	if _arrows.is_empty(): return
 	var c := _centre()
 	for i in 2:
 		var b := _arrows[i]
-		b.text = String(Data.AREAS[posmod(c + (-1 if i == 0 else 1), _plates.size())].n)
-		b.modulate.a = _in * (1.0 - _lift)
-		var on: bool = _sel < 0 and _dive <= 0.0 and (_plates.size() > 2 or (c == 1) == (i == 0))
+		# (whirled round, the names would only flicker)
+		if not _whirl or absf(_whirl.speed) < 5.0: _say(b, String(Data.AREAS[posmod(c + (-1 if i == 0 else 1), _plates.size())].n))
+		b.modulate.a = _in * (1.0 - _lift) * ui
+		var on: bool = _sel < 0 and _dive <= 0.0 and ui > 0.0 and (not _whirl or not _whirl.busy()) and (_plates.size() > 2 or (c == 1) == (i == 0))
 		if b.visible != on: b.visible = on
 
+## closer or further about a place on the screen: what is under the fingers stays under them
+func _set_zoom(z: float, at: Vector2) -> void:
+	var spot := _under(at)
+	_zoom = clampf(z, 1.0, ZOOM)
+	var from := Vector2(yaw, pit)
+	for i in 3:
+		var s := _see(spot)
+		yaw += (s.x - at.x) / _focal() / maxf(0.35, cos(pit))
+		pit = clampf(pit - (s.y - at.y) / _focal(), deg_to_rad(LOW), deg_to_rad(HIGH))
+	_want += Vector2(yaw, pit) - from
+
+## the place on the sphere under a point of the screen, degrees (_see, the other way)
+func _under(at: Vector2) -> Vector2:
+	var p := (at - _mid()) / _focal()
+	var v := Vector3(p.x, -p.y, 1.0).normalized()
+	var y := v.y * cos(pit) + v.z * sin(pit)
+	var z := -v.y * sin(pit) + v.z * cos(pit)
+	return Vector2(rad_to_deg(atan2(v.x, z) + yaw), rad_to_deg(asin(clampf(y, -1.0, 1.0))))
+
+## looked at close, the engraving is changed for the drawing at its full size (loaded aside, dropped when one steps back)
+func _look_close() -> void:
+	if _zoom < 1.2:
+		_near = -1
+		_big = null
+		return
+	var a := _centre()
+	if a != _near:
+		_near = a
+		_big = null
+		if wins(a) > 1: ResourceLoader.load_threaded_request(DIR + "fig_%s_big.png" % SIGNS[a])
+	elif _big == null and wins(a) > 1:
+		var f := DIR + "fig_%s_big.png" % SIGNS[a]
+		if ResourceLoader.load_threaded_get_status(f) == ResourceLoader.THREAD_LOAD_LOADED: _big = ResourceLoader.load_threaded_get(f)
+
 func _gui_input(e: InputEvent) -> void:
+	if _whirl.busy():
+		# (it has been let go of: the show is its own)
+		_touch.clear()
+		_down = false
+		_held = false
+		_pinched = false
+		accept_event()
+		return
 	var press := false
 	var lift := false
 	var at := Vector2.ZERO
+	# two fingers: closer and further, and along with them
+	if e is InputEventScreenTouch:
+		if e.pressed: _touch[e.index] = e.position
+		else: _touch.erase(e.index)
+		if _touch.size() == 2 and e.pressed:
+			_pinched = true
+			_zoom_to = 0.0
+			_look = []
+			_spin = Vector2.ZERO
+	if e is InputEventScreenDrag and _touch.has(e.index):
+		if _touch.size() >= 2 and _sel < 0:
+			var ks := _touch.keys()
+			var p0: Vector2 = _touch[ks[0]]
+			var q0: Vector2 = _touch[ks[1]]
+			_touch[e.index] = e.position
+			var p1: Vector2 = _touch[ks[0]]
+			var q1: Vector2 = _touch[ks[1]]
+			_set_zoom(_zoom * p1.distance_to(q1) / maxf(20.0, p0.distance_to(q0)), (p1 + q1) / 2.0)
+			var d := (p1 + q1 - p0 - q0) / 2.0
+			_want += Vector2(-d.x / maxf(0.35, cos(pit)), d.y) / _focal()
+			accept_event()
+			return
+		_touch[e.index] = e.position
+	if _pinched:
+		# (the finger left behind does not throw the sky about; the next touch is a new one)
+		if _touch.is_empty() and not e is InputEventScreenDrag:
+			_pinched = false
+			_down = false
+			_path.clear()
+		accept_event()
+		return
+	if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		_zoom_to = 0.0
+		if _sel < 0: _set_zoom(_zoom * (1.12 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.12), e.position)
+		accept_event()
+		return
+	if e is InputEventMagnifyGesture:
+		if _sel < 0: _set_zoom(_zoom * e.factor, e.position)
+		accept_event()
+		return
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		press = e.pressed
 		lift = not e.pressed
@@ -465,122 +734,266 @@ func _gui_input(e: InputEvent) -> void:
 		var d: Vector2 = e.position - _last
 		_last = e.position
 		_moved += d.length()
-		var turn := Vector2(-d.x / _focal() / maxf(0.35, cos(pit)), d.y / _focal())
-		yaw += turn.x
-		pit = clampf(pit + turn.y, deg_to_rad(LOW), deg_to_rad(HIGH))
-		_spin = _spin * 0.5 + turn * 0.5
+		# (close to, the sky keeps to the finger, or the figure would run off the screen)
+		var gain := lerpf(TURN, 1.0, clampf((_zoom - 1.0) / 0.8, 0.0, 1.0))
+		var turn := Vector2(-d.x / maxf(0.35, cos(pit)), d.y) * gain / _focal()
+		_want += turn
+		if d.length() > 0.5: _move_t = _t
+		if _held and turn.x * _spin.x < 0.0 and _moved > 10.0:
+			_held = false
+			_spin = Vector2.ZERO
+		if d != Vector2.ZERO: _path.append([Time.get_ticks_usec(), turn])
+		if _path.size() > 24: _path.pop_front()
 		accept_event()
 		return
 	if press:
+		# (a touch comes twice, as itself and as the mouse it stands for)
+		if not _down:
+			_path.clear()
+			_moved = 0.0
+			_press_t = _t
+			_held = absf(_spin.x) > SkyWhirl.CARRY and _look.is_empty()
 		_down = true
-		_moved = 0.0
 		_last = at
-		_press_t = _t
 		_look = []
 		_goal = -1
-		_spin = Vector2.ZERO
+		_zoom_to = 0.0
+		if not _held:
+			_spin = Vector2.ZERO
+			_want = Vector2(yaw, pit) if _moved == 0.0 else _want
 		accept_event()
 	elif lift and _down:
 		_down = false
-		_spin = _spin.limit_length(0.03)
+		_spin = _whirl.join(_spin.x if _held else 0.0, _flick())
 		if _moved < 10.0 and _t - _press_t < 0.5:
 			_spin = Vector2.ZERO
-			var best := -1
-			var near := SPAN * 0.56
-			for a: int in _plates:
-				var s := _see(place(a))
-				var l := Vector2(s.x, s.y + 14.0).distance_to(at)
-				if s.z > 0.3 and l < near:
-					near = l
-					best = a
-			if best >= 0: open(best)
+			# (a touch on the flying sky only stops it)
+			if not _held: _tapped(at)
+		_held = false
 		accept_event()
+
+## how fast the finger left the glass, over its last moments; one that had stopped throws nothing. Across: a slow move ends
+## where it was left, a quick one flies on - the quicker, the further
+func _flick() -> Vector2:
+	var now := Time.get_ticks_usec()
+	var way := Vector2.ZERO
+	var from := 0
+	for m: Array in _path:
+		if now - int(m[0]) > 90000: continue
+		# (the first one's own way was gone before its moment)
+		if from == 0: from = int(m[0])
+		else: way += m[1]
+	if _path.is_empty() or now - int(_path[-1][0]) > 60000 or from == 0 or now - from < 4000: return Vector2.ZERO
+	var v := way / (maxf(16000.0, now - from) / 1000000.0)
+	v.x *= lerpf(0.30, 1.0, smoothstep(2.0, 12.0, absf(v.x) * _zoom))
+	return Vector2(clampf(v.x, -FLICK / _zoom, FLICK / _zoom), clampf(v.y, -2.5 / _zoom, 2.5 / _zoom))
+
+## a tap: a mine's plate or its figure - its card; a small figure - its name; twice on the bare sky (or anywhere, looking
+## close) - closer and back
+func _tapped(at: Vector2) -> void:
+	var twice := _t - _tap_t < 0.4 and at.distance_to(_tap_at) < 40.0
+	_tap_t = _t
+	_tap_at = at
+	if _zoom > 1.3:
+		if twice:
+			_tap_t = -9.0
+			_zoom_to = 1.0
+		return
+	if _whirl.tapped(at):
+		_name_it("star", "A fallen star")
+		return
+	# (the plate looks like no button and is one: docs/ui-system.md)
+	for a: int in _plates:
+		if (_holds[a] as Node2D).visible and _holds[a].modulate.a > 0.3 and Rect2(_holds[a].position, _plates[a].size).grow(10.0).has_point(at):
+			open(a)
+			return
+	for id: String in _edges.keys().filter(func(k: Variant) -> bool: return k is String):
+		var s := _see(SMALL[id][1])
+		if s.z > 0.3 and Vector2(s.x, s.y).distance_to(at) < _small_now() * 0.56:
+			_name_it(id, SMALL[id][0])
+			Sfx.buzz(6)
+			return
+	var best := -1
+	var near := SPAN * 0.56
+	for a: int in _plates:
+		var s := _see(place(a))
+		var l := Vector2(s.x, s.y + 14.0).distance_to(at)
+		if s.z > 0.3 and l < near:
+			near = l
+			best = a
+	if best >= 0: open(best)
+	elif twice:
+		_tap_t = -9.0
+		_zoom_to = 2.4
+
+func _name_it(id: String, n: String) -> void:
+	_tag_of = id
+	_tag_t = _t
+	_tag.text = n
+	_tag.reset_size()
 
 # ---------------------------------------------------------------- the constellations
 
 func _size_now() -> float:
-	return SPAN * (lerpf(1.0, clampf(_over() / (SPAN + 8.0), 0.55, 1.0), _lift) + 2.6 * _dive * _dive)
+	return SPAN * (lerpf(1.0, clampf(_over() / (SPAN + 8.0), 0.55, 1.0), _lift) + 2.6 * _dive * _dive) * _zoom
+
+func _small_now() -> float:
+	return SMALL_SPAN * (1.0 + 2.6 * _dive * _dive) * _zoom
+
+func _seen(s: Vector3, z: float) -> bool:
+	return s.z > 0.3 and s.x > -z and s.x < size.x + z and s.y > -z and s.y < size.y + z
 
 func _draw_glow() -> void:
 	for a: int in _plates:
 		if not _tx.has(a): continue
 		var s := _see(place(a))
-		if s.z < 0.3 or s.x < -SPAN or s.x > size.x + SPAN: continue
 		var z := _size_now()
-		var k := (0.92 if wins(a) > 2 else 0.90) + 0.07 * sin(_t * 0.7 + a)
-		_glow.draw_texture_rect(_tx[a], Rect2(Vector2(s.x, s.y) - Vector2(z, z) / 2.0, Vector2(z, z)), false, Color(1, 1, 1, k * _in))
+		if not _seen(s, z): continue
+		var k := 0.91 + 0.07 * sin(_t * 0.7 + a)
+		var fly := absf(_whirl.trail) > 0.02
+		for i in (6 if fly else 1):
+			# (flying past, it is drawn out along its way as the stars are)
+			var q := _see(place(a), _whirl.trail * i / 6.0) if fly else s
+			_glow.draw_texture_rect(_big if a == _near and _big else _tx[a], Rect2(Vector2(q.x, q.y) + _whirl.shiver(a) - Vector2(z, z) / 2.0, Vector2(z, z)), false, Color(1, 1, 1, k * _in / (4.0 if fly else 1.0)))
+	for id: String in SMALL:
+		if not _edges.has(id): continue
+		var s := _see(SMALL[id][1])
+		var z := _small_now()
+		if not _seen(s, z): continue
+		# (fainter than the keepers: they are not of their rank)
+		_glow.draw_texture_rect(_tx[id], Rect2(Vector2(s.x, s.y) - Vector2(z, z) / 2.0, Vector2(z, z)), false, Color(SMALL[id][2], (0.84 + 0.05 * sin(_t * 0.6)) * _in * (1.0 - 0.6 * _lift)))
+
+func _points(f: Array, box: Rect2) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in range(0, (f[0] as Array).size(), 2):
+		pts.append(box.position + Vector2(float(f[0][i]), float(f[0][i + 1])) / 1000.0 * box.size.x)
+	return pts
 
 func _draw_figures() -> void:
 	var star: Texture2D = _tx.star
-	for a: int in _plates: _draw_hamlet(a)
+	var near := sqrt(_zoom)
 	for a: int in _plates:
 		var s := _see(place(a))
-		if s.z < 0.3 or s.x < -SPAN or s.x > size.x + SPAN: continue
 		var z := _size_now()
-		var at := Vector2(s.x, s.y)
+		if not _seen(s, z): continue
+		var at := Vector2(s.x, s.y) + _whirl.shiver(a)
 		var w := wins(a)
 		var me := a == Save.area()
-		var box := Rect2(at - Vector2(z, z) / 2.0, Vector2(z, z))
 		var f: Array = KEEPER[a]
-		var pts := PackedVector2Array()
-		for i in range(0, (f[0] as Array).size(), 2):
-			pts.append(box.position + Vector2(float(f[0][i]), float(f[0][i + 1])) / 1000.0 * z)
+		var pts := _points(f, Rect2(at - Vector2(z, z) / 2.0, Vector2(z, z)))
+		var es: Array = _edges[a]
+		var n := _shown(a)
+		var old: int = _old[a]
+		# the stars there are: 0 not yet .. 1; over 1 - just lit
+		var lit := PackedFloat32Array()
+		lit.resize(pts.size())
 		# the lines stop short of the stars, as on the old charts; the keeper not beaten yet - only dotted in
-		for l: Array in f[1]:
-			var run := (l.size() - 1) * _in
-			for i in l.size() - 1:
-				if run <= 0.0: break
-				var p: Vector2 = pts[int(l[i])]
-				var q: Vector2 = pts[int(l[i + 1])]
-				var long := p.distance_to(q) - 16.0
-				var d := (q - p).normalized()
-				var to := long * minf(1.0, run)
-				if w > 0:
-					_fig.draw_line(p + d * 8.0, p + d * (8.0 + to), Color(GOLD, 0.42 if w > 2 else 0.62 if w > 1 else 0.80), 1.2, true)
-				elif to > 2.0:
-					var n := maxi(1, roundi(long / 6.5))
-					for k in n + 1:
-						if k * long / n > to: break
-						_fig.draw_circle(p + d * (8.0 + k * long / n), 0.85, Color(GOLD, 0.62), true, -1.0, true)
-				run -= 1.0
+		for i in n:
+			# (the old ones all together as the screen opens, the new ones after them, one by one)
+			var run := _in if i < old else clampf((_t - 1.2 - (i - old) * 0.55) / 0.5, 0.0, 1.0)
+			var e: Array = es[i]
+			var flare := 0.0 if i < old else 1.6 * exp(-maxf(0.0, _t - 1.7 - (i - old) * 0.55) * 1.6)
+			if i < old or run > 0.0: lit[e[0]] = maxf(lit[e[0]], 1.0)
+			if i < old: lit[e[1]] = maxf(lit[e[1]], 1.0)
+			elif run >= 1.0: lit[e[1]] = maxf(lit[e[1]], 1.0 + flare)
+			if run <= 0.0: continue
+			var p := pts[e[0]]
+			var q := pts[e[1]]
+			var bare := minf(8.0, p.distance_to(q) * 0.24)
+			var long := p.distance_to(q) - bare * 2.0
+			var d := (q - p).normalized()
+			var to := long * run
+			if w > 0:
+				_fig.draw_line(p + d * bare, p + d * (bare + to), Color(GOLD, 0.42 if w > 1 else 0.62), 1.2 * near, true)
+			elif to > 1.0:
+				var m := maxi(1, roundi(long / (6.5 * near)))
+				for k in m + 1:
+					if k * long / m > to: break
+					_fig.draw_circle(p + d * (bare + k * long / m), 0.85 * near, Color(GOLD, 0.62), true, -1.0, true)
 		for i in pts.size():
+			if lit[i] <= 0.0: continue
 			var b := fposmod(i * 0.37 + a * 0.19, 1.0)
 			var r := (21.0 + 19.0 * b) * (1.12 if me else 1.0) * (0.86 + 0.14 * sin(_t * (1.1 + 1.3 * b) + i * 2.1 + a) + 0.22 * pow(maxf(0.0, sin(_t * (0.5 + 0.35 * b) + i * 2.9 + a)), 14.0))
-			_fig.draw_texture_rect(star, Rect2(pts[i] - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1.0, 0.95, 0.84, 0.55 + 0.45 * _in))
+			r *= near * (0.6 if i in f[2] else 1.0) * lit[i]
+			var full := Rect2(pts[i] - Vector2(r, r), Vector2(r, r) * 2.0)
+			_fig.draw_texture_rect(star, full, false, Color(1.0, 0.95, 0.84, 0.55 + 0.45 * _in))
+		if w > 2: _draw_eyes(a, at, z)
 		# the beaten keeper's lines: a glint runs along them now and then, one line after another
 		if w > 0 and _lift < 0.5:
-			var n := (f[1] as Array).size()
 			var beat := fposmod(_t + a * 2.7, 9.0) / 3.4
 			if beat < 1.0:
-				var l: Array = f[1][int((_t + a * 2.7) / 9.0) % n]
+				var l: Array = f[1][int((_t + a * 2.7) / 9.0) % (f[1] as Array).size()]
 				var at_l := beat * (l.size() - 1)
 				var i := mini(int(at_l), l.size() - 2)
 				var g := pts[int(l[i])].lerp(pts[int(l[i + 1])], at_l - i)
-				var r := 26.0 * sin(beat * PI)
+				var r := 26.0 * sin(beat * PI) * near
 				_fig.draw_texture_rect(star, Rect2(g - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1.0, 0.88, 0.62, 0.95 * _in))
-	# a falling star
-	var u := (_t - float(_fall[0])) / 0.75
-	if u >= 0.0 and u < 1.35 and float(_fall[0]) >= 0.0:
+	for id: String in SMALL:
+		if not _edges.has(id): continue
+		var s := _see(SMALL[id][1])
+		var z := _small_now()
+		if not _seen(s, z): continue
+		var f: Array = SMALL[id][3]
+		var pts := _points(f, Rect2(Vector2(s.x, s.y) - Vector2(z, z) / 2.0, Vector2(z, z)))
+		for i in pts.size():
+			if i in f[2]: continue
+			var b := fposmod(i * 0.37 + 0.3, 1.0)
+			var r := (9.0 + 8.0 * b) * near * (0.84 + 0.16 * sin(_t * (1.2 + b) + i * 2.3))
+			_fig.draw_texture_rect(star, Rect2(pts[i] - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1.0, 0.95, 0.86, 0.85 * _in * (1.0 - 0.6 * _lift)))
+	_draw_fall(_fig, (_t - float(_fall[0])) / 1.05, _fall)
+
+## a falling star: it slows as it goes, flares and burns out where it is, its trail melts after it (25.12, the user: its head
+## used to stop dead while the tail ran on into it, as if it slid behind the edge of something)
+func _draw_fall(on: Control, u: float, f: Array) -> void:
+	var star: Texture2D = _tx.star
+	var big: float = f[4] if f.size() > 4 else 1.0
+	var tint: Color = f[6] if f.size() > 6 else Color.WHITE
+	var thick := sqrt(big)
+	if u >= 0.0 and u < 1.7 and float(f[0]) >= 0.0:
 		var c := PackedVector2Array()
 		var cl := PackedColorArray()
-		for i in 9:
-			var v := clampf(u - 0.35 * (1.0 - i / 8.0), 0.0, 1.0)
-			var g := _see(Vector2(float(_fall[1]) + float(_fall[3]) * 16.0 * v, float(_fall[2]) - 9.0 * v))
+		var wide := PackedColorArray()
+		const M := 22
+		var head := 1.0 - pow(1.0 - minf(u, 1.0), 1.7)
+		var live := smoothstep(0.0, 0.16, u) * (1.0 - smoothstep(0.62, 1.0, u))
+		for i in M + 1:
+			var v := head * i / M
+			var g := _see(Vector2(float(f[1]) + float(f[3]) * 20.0 * big * v, float(f[2]) - 11.0 * big * v))
 			c.append(Vector2(g.x, g.y))
-			cl.append(Color(0.9, 0.95, 1.0, 0.85 * i / 8.0 * clampf((1.35 - u) / 0.4, 0.0, 1.0)))
-		if c[0].distance_to(c[8]) > 2.0:
-			_fig.draw_polyline_colors(c, cl, 1.8, true)
-			var r := 11.0 * clampf((1.0 - u) / 0.3, 0.0, 1.0)
-			if r > 0.5: _fig.draw_texture_rect(star, Rect2(c[8] - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(0.92, 0.96, 1.0))
+			var back := (head - v)
+			var tail := pow(clampf(1.0 - back / 0.42, 0.0, 1.0), 1.6) * live
+			var glow := 0.07 * smoothstep(0.0, 0.45, v) * (1.0 - smoothstep(0.75, 1.4, u))   # what hangs in the air after it
+			cl.append(Color(0.88, 0.94, 1.0, maxf(0.9 * tail, glow)) * tint)
+			wide.append(Color(0.70, 0.84, 1.0, 0.20 * tail) * tint)
+		if c[0].distance_to(c[M]) > 2.0:
+			on.draw_polyline_colors(c, wide, 4.5 * thick, true)
+			on.draw_polyline_colors(c, cl, 1.5 * thick, true)
+		var r := big * (9.0 + 15.0 * exp(-pow((u - 0.66) / 0.10, 2.0))) * smoothstep(0.0, 0.2, u) * (1.0 - smoothstep(0.66, 1.0, u))
+		if r > 0.5: on.draw_texture_rect(star, Rect2(c[M] - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(0.94, 0.97, 1.0, minf(1.0, r / 5.0)) * tint)
+
+## the eyes of a keeper beaten three times: embers in the engraving, now and then they flare
+func _draw_eyes(a: int, at: Vector2, z: float) -> void:
+	var star: Texture2D = _tx.star
+	var beat := fposmod(_t + a * 3.1, 7.5)
+	var up := smoothstep(0.0, 0.25, beat) * (1.0 - smoothstep(0.5, 2.0, beat))
+	var k := (0.74 + 0.10 * sin(_t * 2.1 + a) + 0.05 * sin(_t * 5.3)) * _in
+	for e: Array in EYES[a]:
+		var p := at + (Vector2(float(e[0]), float(e[1])) / 1000.0 - Vector2(0.5, 0.5)) * z
+		var r := maxf(float(e[2]) / 1000.0 * z, 1.7)
+		var far := r * (2.6 + 1.6 * up)
+		_fig.draw_texture_rect(_shade, Rect2(p - Vector2(far, far), Vector2(far, far) * 2.0), false, Color(1.0, 0.04, 0.05, 0.55 * k * (1.0 + 0.5 * up)))
+		_fig.draw_texture_rect(_shade, Rect2(p - Vector2(r, r) * 1.15, Vector2(r, r) * 2.3), false, Color(1.0, 0.24, 0.12, k))
+		var c := r * (2.0 + 2.6 * up)
+		_fig.draw_texture_rect(star, Rect2(p - Vector2(c, c), Vector2(c, c) * 2.0), false, Color(1.0, 0.72, 0.55, 0.9 * k))
 
 ## the settlement of a mine reached, on the near hills under its constellation. Its people are up: every window has its own
 ## unsteady lamp, one goes out and another comes on, smoke leans from the chimney, now and then someone walks out with a lantern
 func _draw_hamlet(a: int) -> void:
-	var c := _see(Vector2(place(a).x + 5.0 * sin(a * 2.4 + 1.0), -20.6))
-	if c.z < 0.3 or c.x < -90.0 or c.x > size.x + 90.0 or c.y > size.y: return
+	var c := _see(Vector2(place(a).x + 5.0 * sin(a * 2.4 + 1.0), -20.6), _whirl.slip)
+	if c.z < 0.3 or c.x < -90.0 * _zoom or c.x > size.x + 90.0 * _zoom or c.y > size.y: return
 	var star: Texture2D = _tx.star
 	var tx: Texture2D = _tx.hamlet
-	var w := 172.0
+	var w := 172.0 * _zoom
 	var h := w * tx.get_height() / tx.get_width()
 	var flip := a % 2 == 1
 	var o := Vector2(c.x - w / 2.0, c.y - h)
@@ -589,12 +1002,12 @@ func _draw_hamlet(a: int) -> void:
 	var ch := Vector2(o.x + w * (0.33 if flip else 0.67), o.y + h * 0.22)
 	for k in 7:
 		var u := fposmod(_t * 0.085 + k / 7.0 + a * 0.13, 1.0)
-		var r := 2.5 + 11.0 * u
-		var p := ch + Vector2(16.0 * u * u + 2.2 * sin(_t * 0.6 + u * 7.0) * u, -52.0 * u)
-		_fig.draw_texture_rect(_shade, Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(0.50, 0.60, 0.72, 0.46 * sin(minf(1.0, u * 1.15) * PI) * dim))
-	if flip: _fig.draw_set_transform(Vector2(c.x * 2.0, 0), 0.0, Vector2(-1, 1))
-	_fig.draw_texture_rect(tx, Rect2(o, Vector2(w, h)), false)
-	_fig.draw_set_transform(Vector2.ZERO)
+		var r := (2.5 + 11.0 * u) * _zoom
+		var p := ch + Vector2(16.0 * u * u + 2.2 * sin(_t * 0.6 + u * 7.0) * u, -52.0 * u) * _zoom
+		_town.draw_texture_rect(_shade, Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(0.50, 0.60, 0.72, 0.46 * sin(minf(1.0, u * 1.15) * PI) * dim))
+	if flip: _town.draw_set_transform(Vector2(c.x * 2.0, 0), 0.0, Vector2(-1, 1))
+	_town.draw_texture_rect(tx, Rect2(o, Vector2(w, h)), false)
+	_town.draw_set_transform(Vector2.ZERO)
 	for k in _panes.size():
 		var q: Array = _panes[k]
 		# each lamp's own spell: lit for some while, dark for less, fading between
@@ -606,18 +1019,18 @@ func _draw_hamlet(a: int) -> void:
 		var x: float = q[0] if not flip else 1.0 - float(q[0]) - float(q[2])
 		var pane := Rect2(o + Vector2(x * w, float(q[1]) * h), Vector2(float(q[2]) * w, float(q[3]) * h))
 		# (the adit's own lantern is a flame, not a pane)
-		if float(q[3]) < 0.1: _fig.draw_rect(pane, Color(1.0, 0.74, 0.36, on))
-		var r := 16.0
-		_fig.draw_texture_rect(star, Rect2(pane.get_center() - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1.0, 0.60, 0.24, 0.85 * on))
+		if float(q[3]) < 0.1: _town.draw_rect(pane, Color(1.0, 0.74, 0.36, on))
+		var r := 16.0 * _zoom
+		_town.draw_texture_rect(star, Rect2(pane.get_center() - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1.0, 0.60, 0.24, 0.85 * on))
 	# the lantern: out of the adit, along the hill, a stop, and home
 	var walk := fposmod(_t + a * 9.0, 34.0)
 	if walk < 24.0:
 		var u := walk / 24.0
 		var go_ := smoothstep(0.0, 0.42, u) * (1.0 - smoothstep(0.58, 1.0, u))
 		var side := -1.0 if flip else 1.0
-		var p := Vector2(c.x + side * (4.0 + 92.0 * go_), c.y - 3.5 + 4.0 * go_ - 0.9 * absf(sin(_t * 3.4)) * (1.0 if u < 0.42 or u > 0.58 else 0.0))
-		var r := 8.0 * minf(1.0, minf(u, 1.0 - u) * 14.0) * (1.2 + 0.1 * sin(_t * 9.0))
-		_fig.draw_texture_rect(star, Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1.0, 0.76, 0.42, dim))
+		var p := Vector2(c.x, c.y) + Vector2(side * (4.0 + 92.0 * go_), -3.5 + 4.0 * go_ - 0.9 * absf(sin(_t * 3.4)) * (1.0 if u < 0.42 or u > 0.58 else 0.0)) * _zoom
+		var r := 8.0 * _zoom * minf(1.0, minf(u, 1.0 - u) * 14.0) * (1.2 + 0.1 * sin(_t * 9.0))
+		_town.draw_texture_rect(star, Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1.0, 0.76, 0.42, dim))
 
 # ---------------------------------------------------------------- a mine's card
 
@@ -627,10 +1040,19 @@ func _draw_hamlet(a: int) -> void:
 func open(a: int) -> void:
 	_sel = a
 	_goal = a
+	_tag_of = ""
+	_tag.modulate.a = 0.0
 	_turn_to(place(a))
 	var A: Dictionary = Data.AREAS[a]
 	var v := Ov.find_card()
 	(Ov.get("_dim") as ColorRect).self_modulate.a = 0.35
+	# (a find's card stands on a deep shadow, over a motley screen; here the sky is dark by itself and the shadow only ate its stars)
+	for c in Ov.holder().get_children():
+		if c is Panel and c.has_meta("halo"):
+			var sh: StyleBoxFlat = (c as Panel).get_theme_stylebox("panel")
+			sh.shadow_color = Color(0, 0, 0, 0.42)
+			sh.shadow_size = 7
+			sh.shadow_offset = Vector2(0, 2)
 	var card: PanelContainer = Ov.get("_card")
 	var rim_box := Kit.box("window", Reveal.CARD_PAD)
 	rim_box.fill = null
@@ -719,7 +1141,7 @@ func _fact(ic: Control, fig: String, note: String, col: Color) -> HBoxContainer:
 	var v := VBoxContainer.new()
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	v.add_theme_constant_override("separation", -4)
-	v.add_child(Kit.label(fig, UI.FIGURE, UI.display, col))
+	v.add_child(Kit.label(fig, UI.FIGURE, UI.figure, col))
 	v.add_child(Kit.label(note, UI.NOTE, UI.body_bold, Kit.DIM))
 	h.add_child(v)
 	return h

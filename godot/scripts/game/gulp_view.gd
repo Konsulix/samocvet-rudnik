@@ -502,10 +502,10 @@ func _draw() -> void:
 		var fs := int(TS * (0.85 if big else 0.62))
 		var at: Vector2 = (p[1] as Vector2) + Vector2(0, -TS * (0.5 + age * 1.1))
 		var al := clampf((1.1 - age) / 0.35, 0.0, 1.0)
-		var f := UI.display
+		var f := UI.figure
 		var sz := f.get_string_size(String(p[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 		at.x = clampf(at.x - sz.x / 2, 4.0, board.size.x - sz.x - 4.0)
-		draw_string_outline(f, at, String(p[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, Color(0.02, 0.06, 0.08, al))
+		draw_string_outline(f, at, String(p[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UI.EDGE, Color(UI.EDGE_COL, UI.EDGE_COL.a * al))
 		draw_string(f, at, String(p[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(glow.lerp(Color.WHITE, 0.5), al))
 	# the find flying out of his mouth onto the board
 	if _spit >= 0.0:

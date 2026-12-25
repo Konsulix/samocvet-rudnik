@@ -133,6 +133,10 @@ func _ready() -> void:
 		for s in d.coll:
 			note_find(s, int(s.get("area", 0)), int(s.get("dl", 0)))
 	_mend_beasts()
+	# (25.12) her figure in the sky: whoever has had the Fire Maiden's chase before it was written down whether she was caught
+	if not d.has("sky_v"):
+		d.sky_v = 1
+		if int(d.get("maiden_day", -100)) >= 0 and int(d.aw_ev.get("maiden_caught", 0)) == 0: d.aw_ev["maiden_caught"] = 1
 	_mend_tiers()
 	_kintsugi_skulls()
 	_astra_port()

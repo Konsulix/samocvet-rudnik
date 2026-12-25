@@ -679,22 +679,57 @@ func _draw_nodule(ci: Node2D, r: int, c: int, now: float) -> void:
 		ci.draw_texture_rect(BoardSprites.malachite("nodule_%d_%d" % [v, j]), Rect2(piv + (r0.position - piv) * s, r0.size * s), false)
 	if from > 0: BoardSprites.draw(ci, BoardSprites.malachite("nodule_%d_s%d" % [v, from]), ctr, TS)
 
-## the stone flower on its 2x2: its rings as they are; full and about to bloom it glows, pulsing; it flashes as it
-## grows or blooms. Its sprite is drawn at the pixel frame's scale (1 pt = cell / 42)
+## the stone flower on its 2x2 (BoardModel.flower_turn): the petals still on, one by one (they unfold from the middle as a
+## ring opens), the core under them, the moves left on it in its middle, and round it the cells a match takes a petal
+## from. The outer ring is the last chance: it burns redder as its last move comes. Its sprite is drawn at the pixel
+## frame's scale (1 pt = cell / 42)
+const FLOWER_K: Array[float] = [1.35, 1.6, 1.0]    # the bud and the inner ring drawn bigger: on a 2x2 they were lost
+var flower_count := true      # the number on it (not in the hardest fight: LevelBoss.tier_of)
 func _draw_flower(ci: Node2D) -> void:
 	if model == null or model.flower.is_empty(): return
 	var F: Dictionary = model.flower
+	var st := int(F.st)
 	var ctr := Vector2(PAD + (float(F.c) + 1.0) * TS, PAD + (float(F.r) + 1.0) * TS)
 	var now := Time.get_ticks_msec() / 1000.0
-	var hot := 1.0 - clampf((now - flower_at) / 0.5, 0.0, 1.0)
-	if int(F.st) >= 3:
-		var pulse := 0.5 + 0.5 * sin(now * 4.0)
-		GemArt.radial_disc(ci, ctr, TS * 1.25, Color(0.4, 1.0, 0.6, 0.22 + 0.18 * pulse), Color(0.3, 0.9, 0.5, 0.1), Color(0.3, 0.9, 0.5, 0))
+	var since := now - flower_at
+	var hot := 1.0 - clampf(since / 0.5, 0.0, 1.0)
+	var last := int(F.left) <= 1
+	var pulse := 0.5 + 0.5 * sin(now * (7.0 if last else 3.5))
+	if st > 0:
+		var glow := Color(1.0, 0.45, 0.25) if last and st == 2 else Color(0.4, 1.0, 0.6)
+		GemArt.radial_disc(ci, ctr, TS * 1.3, Color(glow, 0.2 + 0.2 * pulse), Color(glow, 0.1), Color(glow, 0))
+		# the cells beside it: from here a match takes a petal
+		for d: Vector2i in [Vector2i(-1, 0), Vector2i(-1, 1), Vector2i(2, 0), Vector2i(2, 1), Vector2i(0, -1), Vector2i(1, -1), Vector2i(0, 2), Vector2i(1, 2)]:
+			var p := Vector2i(int(F.r) + d.x, int(F.c) + d.y)
+			if not model.playable(p.x, p.y): continue
+			var side := Vector2(-signf(d.y - 0.5) if d.y in [-1, 2] else 0.0, -signf(d.x - 0.5) if d.x in [-1, 2] else 0.0)
+			var mid := cell_center(p.x, p.y) + side * TS * 0.44
+			var along := Vector2(side.y, side.x) * TS * 0.3
+			ci.draw_line(mid - along, mid + along, Color(glow, 0.45 + 0.4 * pulse), maxf(2.0, TS * 0.06), true)
 	if hot > 0.0:
 		GemArt.radial_disc(ci, ctr, TS * 1.4, Color(0.6, 1.0, 0.7, 0.5 * hot), Color(0.4, 1.0, 0.6, 0.2 * hot), Color(0.4, 1.0, 0.6, 0))
-	var tex: Texture2D = BoardSprites.flower("flower_s%d" % clampi(int(F.st), 1, 3))
-	var sz := Vector2(tex.get_size()) * TS / 42.0
+	var k: float = TS / 42.0 * FLOWER_K[st]
+	var i := 0
+	for nm: String in F.petals:
+		var u := clampf((since - 0.03 * i) / 0.4, 0.0, 1.0)
+		u = 1.0 + 2.2 * pow(u - 1.0, 3.0) + 1.2 * pow(u - 1.0, 2.0)
+		var pt: Texture2D = BoardSprites.flower("flower_" + nm)
+		var ps := Vector2(pt.get_size()) * k * clampf(u, 0.0, 1.1)
+		# (a petal's picture is as large as the whole flower, the petal in its own place on it)
+		ci.draw_texture_rect(pt, Rect2((ctr - ps * 0.5).round(), ps.round()), false)
+		i += 1
+	# the core: buds; under the outer ring the whole inner flower
+	var tex: Texture2D = BoardSprites.flower("flower_s2" if st == 2 else "flower_s1")
+	var swell := 1.0 + (0.06 * sin(now * 5.0) if st == 0 and last else 0.0)
+	var sz := Vector2(tex.get_size()) * k * swell
 	ci.draw_texture_rect(tex, Rect2((ctr - sz * 0.5).round(), sz.round()), false)
+	if st > 0 and flower_count:
+		var n := str(int(F.left))
+		var fs := roundi(TS * 0.62)
+		var w := UI.figure.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var at := ctr + Vector2(-w * 0.5, fs * 0.36)
+		ci.draw_string_outline(UI.figure, at, n, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(4, roundi(TS * 0.16)), Color(0.02, 0.08, 0.05, 0.9))
+		ci.draw_string(UI.figure, at, n, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#ff7a5a") if last else Kit.CREAM)
 
 ## the nodules that just grew: [{r, c, from, stage}] from BoardModel.nodule_grow
 func grow_nodules(list: Array) -> void:

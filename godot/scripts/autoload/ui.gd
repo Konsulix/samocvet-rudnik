@@ -1,9 +1,13 @@
 extends Node
 ## Shared look: fonts, the app theme, glass panels and the chunky game buttons.
 
-var display: FontVariation   # Nunito Sans black — titles, numbers
-var body: FontVariation      # Nunito Sans — everything else
-var body_bold: FontVariation
+## Two voices (25.12): Alegreya, a book type, says names, titles and buttons; Inter says figures, genes, notes and sentences.
+## Both files are scaled to one letter height (Alegreya x1.18 with the line height of x1.04, Inter x0.94), so a size means the same in either.
+var display: FontVariation   # Alegreya bold - names, titles, buttons
+var body: FontVariation      # Inter - sentences and notes
+var body_bold: FontVariation # Inter bold - genes, captions, words on tiles
+var speech: FontVariation    # Alegreya medium - what a person says (the story scenes)
+var figure: FontVariation    # Inter bold - a figure standing alone: moves, goals, coins, damage
 var theme: Theme
 
 const GOLD := Color("#e6c47e")   # calm brass, one with Kit.AMBER
@@ -25,9 +29,15 @@ func step(size: int) -> int:
 const GOOD := Color("#4cd480")
 
 func _ready() -> void:
-	display = _font("res://assets/fonts/NunitoSans.ttf", 900)
-	body = _font("res://assets/fonts/NunitoSans.ttf", 600)
-	body_bold = _font("res://assets/fonts/NunitoSans.ttf", 800)
+	body = _font("res://assets/fonts/Inter.ttf", 500)
+	body_bold = _font("res://assets/fonts/Inter.ttf", 700)
+	figure = body_bold
+	display = _font("res://assets/fonts/Alegreya.ttf", 700)
+	display.opentype_features = {TextServerManager.get_primary_interface().name_to_tag("lnum"): 1}   # figures of one height
+	display.fallbacks = [body_bold]
+	display.spacing_space = 1     # its own word space is narrow: "Level 5" ran together
+	speech = display.duplicate() as FontVariation
+	speech.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 500}
 	theme = Theme.new()
 	theme.default_font = body
 	theme.default_font_size = TEXT
@@ -235,6 +245,38 @@ func label(text: String, size := 16, font: Font = null, col := INK) -> Label:
 	l.add_theme_color_override("font_color", col)
 	return l
 
+# words over a picture (the board, a scene): one thin dark edge and a soft shadow for all of them (24.12: edges of 2 to 10,
+# black and brown), and three colours - brass for praise and cascades, cream for plain numbers, ruby for blows and losses
+const EDGE := 4
+const EDGE_COL := Color(0.06, 0.04, 0.03, 0.88)
+const RUBY := Color("#ff6b57")
+func over_picture(l: Label) -> Label:
+	l.add_theme_constant_override("outline_size", EDGE)
+	l.add_theme_color_override("font_outline_color", EDGE_COL)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
+	l.add_theme_constant_override("shadow_offset_x", 0)
+	l.add_theme_constant_override("shadow_offset_y", 2)
+	l.add_theme_constant_override("shadow_outline_size", 7)
+	return l
+
+## a word in letters of brass (shaders/brass_text.gdshader), `fs` in points, not on the ladder; a glint crosses it once
+func brass(text: String, fs: int, box: Vector2) -> Label:
+	var l := over_picture(label(text, fs, display, Color.WHITE))
+	l.add_theme_font_size_override("font_size", fs)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.size = box
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/brass_text.gdshader")
+	m.set_shader_parameter("top", box.y * 0.5 - fs * 0.40)
+	m.set_shader_parameter("foot", box.y * 0.5 + fs * 0.36)
+	m.set_shader_parameter("wide", box.x)
+	m.set_shader_parameter("glint", 0.0)
+	l.material = m
+	l.ready.connect(func(): l.create_tween().tween_property(m, "shader_parameter/glint", 1.0, 0.7).from(0.0).set_delay(0.12))
+	return l
+
 func title(text: String, size := TITLE) -> Label:
 	var l := label(text, size, display)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -276,7 +318,7 @@ func coins(n: int) -> String:
 	return "%s %s" % [fmt(n), plural(n, "coin", "coins")]
 
 ## (10.12) a price on a kit button: a coin drawn in place of the word — the em space here is where Kit.button puts it
-const COIN := " · \u2003 "   # (the dot kept, the coin just before the number: «Sell · ◆287»)
+const COIN := " · \u2003\u2009 "   # (25.12: a thin space more, the coin did not breathe; the dot kept, the coin just before the number: «Sell · ◆287»)
 func price(n: int) -> String:
 	return COIN + fmt(n)
 

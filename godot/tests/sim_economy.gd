@@ -30,6 +30,8 @@ static func streak_pre() -> Array:
 ## the longest cascade of the last level played (steps of one move, as Level counts them for Avalanche)
 static var cascade_max := 0
 
+## the stone flower over a report's fights: opened, grew its second ring, bloomed
+static var flw := {open = 0, second = 0, bloom = 0}
 static func play(n: int, dl: int, seed_v: int, level: Dictionary = {}, area := 0) -> Dictionary:
 	var m := BoardModel.new()
 	m.rng.seed = seed_v
@@ -132,6 +134,12 @@ static func play(n: int, dl: int, seed_v: int, level: Dictionary = {}, area := 0
 			# the forge's own move (Brontes): the thunderbolt charges or strikes
 			var ft := m.forge_turn()
 			if not ft.bolt.is_empty(): _resolve(m, [], [], broken)
+			# the stone flower's own (the Mistress): it unfolds, blooms
+			var fw := m.flower_turn()
+			if not fw.is_empty():
+				if fw.has("bloom"): flw.bloom += 1
+				if int(fw.get("grow", 0)) == 1: flw.open += 1
+				if int(fw.get("grow", 0)) == 2: flw.second += 1
 			var bt := m.boss_turn()
 			if not bt.get("blast", []).is_empty():
 				_resolve(m, bt.blast.map(func(q: Vector2i) -> Dictionary: return {t = 0.0, r = q.x, c = q.y, kind = "fx"}), [], broken)
@@ -288,6 +296,9 @@ static func _worth(m: BoardModel) -> float:
 		for c in m.C:
 			if m.POT[r][c] == 2: v -= 0.6
 	if m.boss_on() and not m.bolt.is_empty(): v -= float(m.bolt.ch) * 0.8
+	# the stone flower: every petal left is worth more the fewer moves there are to take it (its bloom undoes a turn or two)
+	if m.boss_on() and not m.flower.is_empty() and int(m.flower.st) > 0:
+		v -= float((m.flower.petals as Array).size()) * (3.2 if int(m.flower.st) == 2 else 1.8)
 	return v
 
 ## the board as it is between moves, to try a move on: every field, the stones copied, its own dice
@@ -453,6 +464,12 @@ static func maiden_report(n: int, moves := -1) -> String:
 ## (one more lost fight each): wins, the board it got to, the health left
 static func boss_report(area: int, n: int) -> String:
 	var B: Dictionary = Data.AREAS[area].boss
+	for x in OS.get_cmdline_user_args():     # fk=moves:2,dmg:60 - the stone flower's numbers to try
+		if String(x).begins_with("fk="):
+			for kv in String(x).substr(3).split(","): 
+				var vs := Array(String(kv.get_slice(":", 1)).split("/")).map(func(q: String) -> float: return float(q))
+				B.act.flower[kv.get_slice(":", 0)] = vs if vs.size() > 1 else vs[0]
+		if String(x).begins_with("flv="): B.stages[2].every = int(String(x).substr(4))
 	if B.has("scale"):
 		# Shubin: no health - how often the song wins, the bird falls, the moves run out; moves used; the tilt at the end
 		var won := 0
@@ -495,6 +512,8 @@ static func boss_report(area: int, n: int) -> String:
 				hp_left += int(r.hp)
 		lines.append("hp %d | %d | %.0f | %s | %.0f | %.1f" % [hp, tries, 100.0 * wins / n, "/".join(reach.map(func(x: int) -> String: return str(x))),
 			hp_left / maxf(1.0, n - wins), used / maxf(1.0, wins)])
+	if flw.open: lines.append("FLOWER opened %d: cleared at once %d, on the second ring %d, bloomed %d (a fight %.1f / %.1f)" % [
+		flw.open, flw.open - flw.second, flw.second - flw.bloom, flw.bloom, float(flw.open) / n, float(flw.bloom) / n])
 	return "\n".join(lines)
 
 ## generated levels (LevelGen) at every depth of the first mine: how often the autoplayer wins, the moves given and

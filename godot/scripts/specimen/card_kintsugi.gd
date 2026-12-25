@@ -1195,7 +1195,7 @@ func _mend_pick() -> void:
 		var ph := Museum.photo(Spec.of_stone(st), 84)
 		ph.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		bv.add_child(ph)
-		var nl := Kit.label(Stones.name_of(st), 12, UI.body_bold, Kit.CREAM)
+		var nl := Kit.label(Stones.name_of(st), 12, UI.display, Kit.CREAM)
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		nl.custom_minimum_size = Vector2(88, 0)

@@ -30,7 +30,7 @@ static func _stand(ci: CanvasItem, t: Texture2D, bottom_mid: Vector2, h: float, 
 ## a number on a dark round-ended plate, as the goals show theirs
 static func badge(ci: CanvasItem, at: Vector2, ts: float, text: String, col: Color, icon: Texture2D = null) -> void:
 	var fs := int(round(ts * 0.44))
-	var font: Font = UI.display
+	var font: Font = UI.figure
 	var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var iw := ts * 0.36 if icon else 0.0
 	var w := tw + iw + ts * 0.22
@@ -47,7 +47,7 @@ static func badge(ci: CanvasItem, at: Vector2, ts: float, text: String, col: Col
 		ci.draw_texture_rect(icon, Rect2(Vector2(x - ts * 0.02, at.y - iw * 0.55), Vector2(iw, iw) * 1.1), false)
 		x += iw
 	var base := Vector2(x, at.y + fs * 0.36)
-	ci.draw_string_outline(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(2, int(ts * 0.06)), Color(0, 0, 0, 0.8))
+	ci.draw_string_outline(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(2, int(ts * 0.06)), UI.EDGE_COL)
 	ci.draw_string(font, base, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 # ---------------------------------------------------------------- carts, kegs, buckets

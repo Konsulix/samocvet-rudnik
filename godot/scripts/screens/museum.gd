@@ -288,7 +288,7 @@ func _tile(g: Array, w: float) -> Control:
 	txt.position = Vector2(9, 7)
 	txt.add_theme_constant_override("separation", 2)
 	txt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var nl := Kit.label(Stones.name_of(s0), 11, UI.body_bold, Kit.CREAM)
+	var nl := Kit.label(Stones.name_of(s0), UI.TINY, UI.display, Kit.CREAM)
 	nl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
 	nl.add_theme_constant_override("shadow_offset_y", 1)
 	nl.clip_text = true
@@ -679,7 +679,7 @@ func _cut_panel(s: Dictionary) -> void:
 		var nl := Kit.label(c.n, 15, UI.display, Kit.CREAM)
 		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		top.add_child(nl)
-		top.add_child(Kit.label("%d%%" % roundi(chance.call(c) * 100), 15, UI.display, UI.GOOD))
+		top.add_child(Kit.label("%d%%" % roundi(chance.call(c) * 100), 15, UI.figure, UI.GOOD))
 		bv.add_child(top)
 		var sm := UI.label("success: %s · failure: %s · labour %s" % [UI.fmt(roundi(float(s.value) * float(c.m))), UI.fmt(roundi(float(s.value) * float(c.fail))), UI.coins(Data.priced(int(c.cost), int(s.get("area", 0))))], 11, UI.body, Kit.DIM)
 		bv.add_child(sm)
@@ -827,7 +827,7 @@ func _jewel_case(j: Dictionary, w: float) -> Button:
 	v.size = Vector2(w - 16, 40)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_theme_constant_override("separation", -2)
-	var n := Kit.label(R0.get("n", ""), UI.NOTE, UI.body_bold, Kit.CREAM)
+	var n := Kit.label(R0.get("n", ""), UI.NOTE, UI.display, Kit.CREAM)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(n)
 	var sm := Kit.label(UI.coins(int(j.value)) + (" · " + String(R0.perk) if R0.has("perk") else ""), UI.TINY, UI.body_bold, UI.GOOD if R0.has("perk") else Kit.AMBER)
