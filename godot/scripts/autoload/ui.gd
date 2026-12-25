@@ -1,9 +1,13 @@
 extends Node
 ## Shared look: fonts, the app theme, glass panels and the chunky game buttons.
 
-var display: FontVariation   # Nunito Sans black — titles, numbers
-var body: FontVariation      # Nunito Sans — everything else
-var body_bold: FontVariation
+## Two voices (25.12): Alegreya, a book type, says names, titles and buttons; Inter says figures, genes, notes and sentences.
+## Both files are scaled to one letter height (Alegreya x1.04, Inter x0.94), so a size means the same in either.
+var display: FontVariation   # Alegreya bold - names, titles, buttons
+var body: FontVariation      # Inter - sentences and notes
+var body_bold: FontVariation # Inter bold - genes, captions, words on tiles
+var speech: FontVariation    # Alegreya medium - what a person says (the story scenes)
+var figure: FontVariation    # Inter bold - a figure standing alone: moves, goals, coins, damage
 var theme: Theme
 
 const GOLD := Color("#e6c47e")   # calm brass, one with Kit.AMBER
@@ -25,9 +29,15 @@ func step(size: int) -> int:
 const GOOD := Color("#4cd480")
 
 func _ready() -> void:
-	display = _font("res://assets/fonts/NunitoSans.ttf", 900)
-	body = _font("res://assets/fonts/NunitoSans.ttf", 600)
-	body_bold = _font("res://assets/fonts/NunitoSans.ttf", 800)
+	body = _font("res://assets/fonts/Inter.ttf", 500)
+	body_bold = _font("res://assets/fonts/Inter.ttf", 700)
+	figure = body_bold
+	display = _font("res://assets/fonts/Alegreya.ttf", 700)
+	display.opentype_features = {TextServerManager.get_primary_interface().name_to_tag("lnum"): 1}   # figures of one height
+	display.fallbacks = [body_bold]
+	display.spacing_space = 1     # its own word space is narrow: "Level 5" ran together
+	speech = display.duplicate() as FontVariation
+	speech.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 500}
 	theme = Theme.new()
 	theme.default_font = body
 	theme.default_font_size = TEXT

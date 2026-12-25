@@ -1445,13 +1445,13 @@ func _tabs(w: float) -> Control:
 			bg.modulate = Color(1.25, 1.08, 0.85)
 		var col := Kit.AMBER if on else Kit.CREAM
 		if on: bg.modulate = Color(1.08, 1.0, 0.9)
-		var nl := UI.label(String(t[1]), 9, UI.display, col)
+		var nl := UI.label(String(t[1]), 9, UI.body_bold, col)
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nl.position = Vector2(0, 32)
 		nl.size = Vector2(tw, 12)
 		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(nl)
-		var cl := UI.label("%d/%d" % [done, all], 10, UI.display, Color(col, 0.8))
+		var cl := UI.label("%d/%d" % [done, all], 10, UI.figure, Color(col, 0.8))
 		cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cl.position = Vector2(0, 44)
 		cl.size = Vector2(tw, 12)

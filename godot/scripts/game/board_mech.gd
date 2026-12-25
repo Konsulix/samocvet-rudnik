@@ -30,7 +30,7 @@ static func _stand(ci: CanvasItem, t: Texture2D, bottom_mid: Vector2, h: float, 
 ## a number on a dark round-ended plate, as the goals show theirs
 static func badge(ci: CanvasItem, at: Vector2, ts: float, text: String, col: Color, icon: Texture2D = null) -> void:
 	var fs := int(round(ts * 0.44))
-	var font: Font = UI.display
+	var font: Font = UI.figure
 	var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var iw := ts * 0.36 if icon else 0.0
 	var w := tw + iw + ts * 0.22

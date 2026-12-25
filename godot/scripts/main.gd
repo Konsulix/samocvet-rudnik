@@ -2033,7 +2033,7 @@ static func _res_chip(kind: String, n: int) -> HBoxContainer:
 	var ic := Kit.res_icon(kind, 30)
 	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(ic)
-	h.add_child(Kit.label("+" + UI.fmt(n), 20, UI.display, Kit.AMBER))
+	h.add_child(Kit.label("+" + UI.fmt(n), 20, UI.figure, Kit.AMBER))
 	return h
 
 ## the win streak in one short line: the count, then the specials the next level starts with as the board draws

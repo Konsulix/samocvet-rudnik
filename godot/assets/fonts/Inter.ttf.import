@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://bhn00hawcg7o1"
-path="res://.godot/imported/NunitoSans.ttf-3534d008ada260d85b28f151af816d8e.fontdata"
+uid="uid://dfwormfs44s72"
+path="res://.godot/imported/Inter.ttf-48d80b607bc8c026a4a7deff5f7e1456.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/NunitoSans.ttf"
-dest_files=["res://.godot/imported/NunitoSans.ttf-3534d008ada260d85b28f151af816d8e.fontdata"]
+source_file="res://assets/fonts/Inter.ttf"
+dest_files=["res://.godot/imported/Inter.ttf-48d80b607bc8c026a4a7deff5f7e1456.fontdata"]
 
 [params]
 

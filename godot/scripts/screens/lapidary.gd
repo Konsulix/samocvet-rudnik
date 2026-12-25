@@ -49,7 +49,6 @@ const LIFT := Vector3(0, 0.157, 0)
 const TRAY_OPEN := 410.0
 const TRAY_WORK := 194.0
 const DIAL_HEIGHT := 288.0
-const BOOK := preload("res://assets/fonts/IMFellEnglish.ttf")
 const GILT := Color("#ebc584")
 const PAPER_INK := Color("#32211d")
 const RUSSET := Color("#873517")
@@ -503,7 +502,7 @@ func _ready() -> void:
 	_root.add_child(_drawer)
 	var title := _line(41, 22 if _ledger else 30, Kit.CREAM)
 	title.text = Stones.name_of(stone)
-	title.add_theme_font_override("font", UI.display if _ledger else BOOK)
+	title.add_theme_font_override("font", UI.display)
 	title.add_theme_constant_override("outline_size", 3)
 	title.autowrap_mode = TextServer.AUTOWRAP_OFF
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -1820,7 +1819,7 @@ func _draw_diag() -> void:
 func _pop(t: String, col: Color) -> void:
 	var at := _scr(_holder.position)
 	var notice := t.length() > 10
-	var l := Kit.label(t, 16 if notice else (23 if _ledger else 34), UI.display if _ledger or notice else BOOK, col)
+	var l := Kit.label(t, 16 if notice else (23 if _ledger else 34), UI.display, col)
 	l.add_theme_constant_override("outline_size", 3)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -2162,8 +2161,8 @@ func _draw_grade(seal: Control, grade: String) -> void:
 			seal.draw_line(c+a*40,c+a*44,ink,0.9,true)
 	for r in [35,38]:
 		seal.draw_arc(c,r,0,TAU,96,ink,1.2,true)
-	seal.draw_string(UI.display, Vector2(0,37),"Grade",HORIZONTAL_ALIGNMENT_CENTER,seal.size.x,10,ink)
-	seal.draw_string(BOOK, Vector2(0,78),grade,HORIZONTAL_ALIGNMENT_CENTER,seal.size.x,48,ink)
+	seal.draw_string(UI.body_bold, Vector2(0,37),"Grade",HORIZONTAL_ALIGNMENT_CENTER,seal.size.x,10,ink)
+	seal.draw_string(UI.display, Vector2(0,78),grade,HORIZONTAL_ALIGNMENT_CENTER,seal.size.x,48,ink)
 
 func _draw_appraisal(page: Control, perfect: int) -> void:
 	var w := page.size.x
@@ -2174,7 +2173,7 @@ func _draw_appraisal(page: Control, perfect: int) -> void:
 		for i in 3:
 			var y := 115 + i*32
 			page.draw_string(UI.body,Vector2(w*0.46,y),["Perfect","Good","Chips"][i],HORIZONTAL_ALIGNMENT_LEFT,110,16,PAPER_INK)
-			page.draw_string(UI.display,Vector2(w-99,y),str(tally[i]),HORIZONTAL_ALIGNMENT_RIGHT,56,17,PAPER_INK)
+			page.draw_string(UI.figure,Vector2(w-99,y),str(tally[i]),HORIZONTAL_ALIGNMENT_RIGHT,56,17,PAPER_INK)
 			if i != 2: page.draw_line(Vector2(w*0.46,y+8),Vector2(w-41,y+8),Color(RUSSET,0.42),0.9,true)
 		return
 	var c := Vector2(w*0.5,79)
@@ -2192,7 +2191,7 @@ func _show_appraisal(g: String, old: int, pull: Tween) -> void:
 	var y := vs.y - TRAY_RESULT
 	_step_l.hide()
 	_group_l.position.y = y + (19 if _ledger else 135)
-	_group_l.add_theme_font_override("font",BOOK)
+	_group_l.add_theme_font_override("font",UI.display)
 	_group_l.add_theme_font_size_override("font_size",25)
 	_group_l.size.y = 33
 	_flow_l.position.y = y + (50 if _ledger else 166)
@@ -2216,7 +2215,7 @@ func _show_appraisal(g: String, old: int, pull: Tween) -> void:
 	seal.modulate.a = 0.0
 	_root.add_child(seal)
 	var val := _engraved(y + 221,21,true)
-	val.add_theme_font_override("font",UI.display)
+	val.add_theme_font_override("font",UI.figure)
 	val.text = UI.coins(old)
 	for element: Control in [page,_group_l,_flow_l,val]:
 		element.modulate.a = 0.0
@@ -2444,7 +2443,7 @@ func _ledger_head(grid: GridContainer) -> void:
 	var w := grid.size.x
 	var ink := Color("#753822")
 	for entry in [[0.10,"CUT"],[0.47,"CARATS"],[0.64,"VALUE"],[0.79,"STEPS"],[0.93,"LEVEL"]]:
-		grid.draw_string(UI.display,Vector2(w*entry[0]-30,-8),entry[1],HORIZONTAL_ALIGNMENT_CENTER,60,10,ink)
+		grid.draw_string(UI.body_bold,Vector2(w*entry[0]-30,-8),entry[1],HORIZONTAL_ALIGNMENT_CENTER,60,10,ink)
 	grid.draw_line(Vector2(0,-2),Vector2(w,-2),ink,1.2,true)
 	for x in [0.375,0.56,0.718,0.86]:
 		grid.draw_line(Vector2(w*x,-19),Vector2(w*x,grid.size.y),Color(ink,0.38),0.8,true)
@@ -2466,7 +2465,7 @@ func _draw_tile(b: Button, id: String, steps: int) -> void:
 			b.draw_rect(Rect2(0,1,3,h-2),Color("#983d23"))
 		b.draw_line(Vector2(0,h),Vector2(w,h),Color("#763b226b"),0.84,true)
 		b.draw_texture_rect_region(_catalog.get_texture(),Rect2(Vector2(3,5),CELL*0.61),_cells[id])
-		b.draw_string(BOOK,Vector2(50,28), name_cut,HORIZONTAL_ALIGNMENT_LEFT,w*0.37-49,17,ink)
+		b.draw_string(UI.display,Vector2(50,28), name_cut,HORIZONTAL_ALIGNMENT_LEFT,w*0.37-49,17,ink)
 		for entry in [[0.47,weight],[0.64,price],[0.79,str(steps)]]:
 			b.draw_string(UI.display if on else UI.body,Vector2(w*entry[0]-28,27),entry[1],HORIZONTAL_ALIGNMENT_CENTER,56,14,ink)
 		b.draw_string(UI.body,Vector2(w*0.93-27,26),["Easy","Medium","Hard"][level-1],HORIZONTAL_ALIGNMENT_CENTER,54,11,ink)
@@ -2481,7 +2480,7 @@ func _draw_tile(b: Button, id: String, steps: int) -> void:
 	b.draw_texture_rect(FxLayer.puff(),Rect2(c-Vector2(44,8),Vector2(88,44)),false,Color(0,0,0,0.94))
 	b.draw_texture_rect_region(_catalog.get_texture(),Rect2(c - CELL*0.5,CELL),_cells[id])
 	if on: _star(b,c+Vector2(-16,-16),Vector2.from_angle(0.18),8.0,Color("#fff6dc"))
-	b.draw_string(BOOK,Vector2(0,74),name_cut,HORIZONTAL_ALIGNMENT_CENTER,w,19,GILT if on else Kit.CREAM)
+	b.draw_string(UI.display,Vector2(0,74),name_cut,HORIZONTAL_ALIGNMENT_CENTER,w,19,GILT if on else Kit.CREAM)
 	b.draw_string(UI.body,Vector2(0,91),"%s ct · %s" % [weight,price],HORIZONTAL_ALIGNMENT_CENTER,w,12,Color("#d3e2d9"))
 	for i in 3:
 		var dc := Vector2(w*0.5-10+i*10,99)

@@ -441,7 +441,7 @@ func _build_hud() -> void:
 		var k: String = kind
 		var ic := Kit.res_icon(k, 20)
 		h.add_child(ic)
-		var count := UI.label("0", 15, UI.display)
+		var count := UI.label("0", 15, UI.figure)
 		count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		h.add_child(count)
 		var vein := UI.label("", 11, UI.body_bold, UI.MUTED)
@@ -469,12 +469,12 @@ func _build_hud() -> void:
 		moves_token.draw_texture_rect(ring, Rect2(c - Vector2(d, d) / 2, Vector2(d, d)), false))
 	var mv := VBoxContainer.new()
 	mv.alignment = BoxContainer.ALIGNMENT_CENTER
-	mv.add_theme_constant_override("separation", -8)
+	mv.add_theme_constant_override("separation", -4)
 	var small := Kit.label("Moves", 9, UI.body_bold, Kit.DIM)
 	_moves_cap = small
 	small.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mv.add_child(small)
-	moves_label = Kit.label("0", 28, UI.display, Kit.AMBER)
+	moves_label = Kit.label("0", 28, UI.figure, Kit.AMBER)
 	moves_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mv.add_child(moves_label)
 	moves_token.add_child(mv)
@@ -557,7 +557,7 @@ func _render_hud() -> void:
 		if gic.material == null: gic.material = BoardSprites.plain_material()
 		gic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		box.add_child(gic)
-		var l := UI.label("", 13 if k == "find" else 15, UI.display)
+		var l := UI.label("", 13 if k == "find" else 15, UI.figure)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(l)
 		row.add_child(box)
@@ -2038,7 +2038,7 @@ func _code_reward() -> void:
 	if gic.material == null: gic.material = BoardSprites.plain_material()
 	gic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(gic)
-	var l := UI.label("", 15, UI.display)
+	var l := UI.label("", 15, UI.figure)
 	_goal_tick(l, true)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_color_override("font_color", UI.GOOD)

@@ -397,7 +397,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	head.position = Vector2(20, 15)
 	head.add_theme_constant_override("separation", 0)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var name_l := Kit.label(String(s.get("name_as", Stones.name_of(s))), 26, UI.body_bold, Color("#f6eddb"))
+	var name_l := Kit.label(String(s.get("name_as", Stones.name_of(s))), 26, UI.display, Color("#f6eddb"))
 	_name_l = name_l
 	name_l.add_theme_constant_override("outline_size", 0)
 	name_l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
@@ -872,7 +872,7 @@ static func find_button(text: String, kind: String, font_size := 17) -> Button:
 	b.set_meta("metal", metal)
 	b.set_meta("find_kind", kind)
 	b.text = text
-	b.add_theme_font_override("font", UI.body_bold)
+	b.add_theme_font_override("font", UI.display)
 	b.add_theme_font_size_override("font_size", UI.step(font_size))
 	var ink := Color("#211606") if kind == "gold" else Color("#fff3da")
 	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:

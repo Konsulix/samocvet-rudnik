@@ -920,7 +920,7 @@ func _play_face(b: Button, dl: int, rich: bool) -> void:
 		nv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		nv.add_theme_constant_override("separation", -5)
 		nv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		nv.add_child(Kit.label(fig, UI.FIGURE, UI.display, col))
+		nv.add_child(Kit.label(fig, UI.FIGURE, UI.figure, col))
 		nv.add_child(Kit.label(note, UI.TINY, UI.body_bold, nc))
 		for l: Label in nv.get_children(): l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cell.add_child(nv)
@@ -1043,7 +1043,7 @@ func _boss_panel(sel: Array) -> void:
 	(nm.get_theme_stylebox("normal") as StyleBoxEmpty).content_margin_left = 0
 	col.add_child(nm)
 	if B.has("sub"):
-		col.add_child(Kit.label(String(B.sub), 14, UI.body_bold, UI.GOLD))
+		col.add_child(Kit.label(String(B.sub), 14, UI.display, UI.GOLD))
 	col.add_child(Kit.label("%d m" % int(B.m), 13, UI.body, Kit.DIM))
 	head.add_child(col)
 	v.add_child(head)
@@ -1261,7 +1261,7 @@ static func ore_tag(kind: String, n: int, fs: int) -> HBoxContainer:
 	var ic := UI.icon(int(r * 2 + 2), func(ci: Control): Chrome.coin_icon(ci, kind, Vector2(r + 1, r + 1), r))
 	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(ic)
-	h.add_child(UI.label(str(n), fs, UI.display, UI.GOLD))
+	h.add_child(UI.label(str(n), fs, UI.figure, UI.GOLD))
 	return h
 
 ## a burst of sparks when something gets built

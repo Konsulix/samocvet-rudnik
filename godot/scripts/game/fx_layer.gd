@@ -739,7 +739,7 @@ func zap(r: int, c: int, tr: int, tc: int) -> void:
 
 ## a number that rises off a cell: `fs` by what it is worth (a blow to the boss is the loudest thing on the board)
 func pop_text(r: float, c: float, txt: String, col := UI.RUBY, fs := UI.TEXT) -> void:
-	var l := UI.over_picture(UI.label(txt, fs, UI.display, col))
+	var l := UI.over_picture(UI.label(txt, fs, UI.figure, col))
 	l.add_theme_font_size_override("font_size", fs)
 	l.material = BoardSprites.plain_material()
 	l.size = Vector2(140, fs + 12)

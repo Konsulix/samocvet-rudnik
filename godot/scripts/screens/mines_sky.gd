@@ -719,7 +719,7 @@ func _fact(ic: Control, fig: String, note: String, col: Color) -> HBoxContainer:
 	var v := VBoxContainer.new()
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	v.add_theme_constant_override("separation", -4)
-	v.add_child(Kit.label(fig, UI.FIGURE, UI.display, col))
+	v.add_child(Kit.label(fig, UI.FIGURE, UI.figure, col))
 	v.add_child(Kit.label(note, UI.NOTE, UI.body_bold, Kit.DIM))
 	h.add_child(v)
 	return h

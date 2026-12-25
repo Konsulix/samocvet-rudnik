@@ -85,10 +85,10 @@ func _ready() -> void:
 	var mvv := VBoxContainer.new()
 	mvv.set_anchors_preset(Control.PRESET_FULL_RECT)
 	mvv.alignment = BoxContainer.ALIGNMENT_CENTER
-	mvv.add_theme_constant_override("separation", -7)
+	mvv.add_theme_constant_override("separation", -4)
 	mvv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ml := Kit.label("Moves", 8, UI.body_bold, Kit.DIM)
-	moves_label = Kit.label("0", 23, UI.display, Kit.AMBER)
+	moves_label = Kit.label("0", 23, UI.figure, Kit.AMBER)
 	for l: Label in [ml, moves_label]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		mvv.add_child(l)
@@ -190,9 +190,9 @@ func _draw() -> void:
 		draw_texture_rect(Kit.tex("bar_mark"), Rect2(x - 4.5, r.position.y, 9, 18), false)
 	var txt := "%d / %d" % hp
 	var fs := UI.TINY
-	var at := Vector2(r.get_center().x - UI.display.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2, r.get_center().y + 4)
-	draw_string_outline(UI.display, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0.12, 0.01, 0.02, 0.75))
-	draw_string(UI.display, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Kit.CREAM)
+	var at := Vector2(r.get_center().x - UI.figure.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / 2, r.get_center().y + 4)
+	draw_string_outline(UI.figure, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0.12, 0.01, 0.02, 0.75))
+	draw_string(UI.figure, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Kit.CREAM)
 
 static func _soft(rad: int) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -273,8 +273,8 @@ func _draw_bubble() -> void:
 	bubble.draw_texture_rect(Kit.tex("ring"), Rect2(cc - Vector2(18, 18), Vector2(36, 36)), false)
 	# (a boss fought again at tier III does not say when: -1, a "?")
 	var n := str(int(intent.left)) if int(intent.left) >= 0 else "?"
-	var nw := UI.display.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.FIGURE).x
-	bubble.draw_string(UI.display, Vector2(cc.x - nw / 2, cc.y + 7), n, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.FIGURE, Color("#ff7a5a") if int(intent.left) >= 0 and int(intent.left) <= 1 else INK)
+	var nw := UI.figure.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.FIGURE).x
+	bubble.draw_string(UI.figure, Vector2(cc.x - nw / 2, cc.y + 7), n, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.FIGURE, Color("#ff7a5a") if int(intent.left) >= 0 and int(intent.left) <= 1 else INK)
 
 ## the action's sign: the board's own pieces where it has them
 func _draw_act(act: String, c: Vector2) -> void:

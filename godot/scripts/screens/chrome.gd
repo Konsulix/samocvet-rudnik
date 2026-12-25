@@ -160,7 +160,7 @@ static func _portrait() -> Control:
 	heart.size = Vector2(32, 32)
 	heart.position = Vector2(F - 20, F - 22)
 	w.add_child(heart)
-	var hn := Kit.label(str(Save.d.lives), 15, UI.display)
+	var hn := Kit.label(str(Save.d.lives), 15, UI.figure)
 	hn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hn.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hn.size = Vector2(32, 28)

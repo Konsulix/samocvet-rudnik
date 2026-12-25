@@ -679,7 +679,7 @@ func _cut_panel(s: Dictionary) -> void:
 		var nl := Kit.label(c.n, 15, UI.display, Kit.CREAM)
 		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		top.add_child(nl)
-		top.add_child(Kit.label("%d%%" % roundi(chance.call(c) * 100), 15, UI.display, UI.GOOD))
+		top.add_child(Kit.label("%d%%" % roundi(chance.call(c) * 100), 15, UI.figure, UI.GOOD))
 		bv.add_child(top)
 		var sm := UI.label("success: %s · failure: %s · labour %s" % [UI.fmt(roundi(float(s.value) * float(c.m))), UI.fmt(roundi(float(s.value) * float(c.fail))), UI.coins(Data.priced(int(c.cost), int(s.get("area", 0))))], 11, UI.body, Kit.DIM)
 		bv.add_child(sm)

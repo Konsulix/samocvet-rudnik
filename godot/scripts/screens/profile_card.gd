@@ -284,7 +284,7 @@ static func _records() -> Control:
 		c.add_child(l)
 		var plate := PanelContainer.new()
 		plate.add_theme_stylebox_override("panel", Kit.box("capsule", 2.0))
-		var n := Kit.label(String(r[2]), 15, UI.display, Kit.CREAM)
+		var n := Kit.label(String(r[2]), 15, UI.figure, Kit.CREAM)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		plate.add_child(n)
 		c.add_child(plate)
