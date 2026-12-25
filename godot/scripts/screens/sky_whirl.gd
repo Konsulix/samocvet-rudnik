@@ -2,18 +2,21 @@ class_name SkyWhirl
 extends Node
 ## The secret of the Mines sky (25.12, the user's idea; docs/backlog.md): flick after flick the same way and the sky gathers
 ## speed - its stars drawn out into arcs as on a long exposure, the land falling behind it, the wind rising. After three
-## whole turns on end it catches and stops dead: a blow, a shower of stars, and the brightest of them comes down behind a
+## whole turns on end it catches, hangs for a breath in silence - and the blow: sparks fly off the figures, a shower of stars, and the brightest of them comes down behind a
 ## settlement and lies there glowing. The first time - the secret award Star Shaker. What the fallen star is good for is
 ## not decided yet: tapped, it only says its name.
 ## One flick is as it always was: a throw joins the run only when the sky is still flying the same way (CARRY).
 
 const TURNS := 3.0
+const THROWS := 5              # and not in fewer swipes than this, however hard they are
+const HUSH := 0.30             # it hangs still, dark, before the blow
 const TOP := 15.0              # radians a second, the most it can be whirled up to
 const CARRY := 2.0             # still flying so fast, a touch does not stop it at once
 const NEED := 6.0              # and so fast it must go to break
 const FOLLOW := 1.75           # after the blow: the great star is let go; how long it falls
 const FLY := 1.55
-const LIE := Vector2(-16.5, -14.2)   # where it lies: from its mine across (on the side away from the houses), and down
+const LIE := Vector3(16.5, 7.0, -14.2)   # where it lies: from its mine across, on the side away from the houses - under a
+                               # low mine clear of its plate, under a high one clear of its low neighbours' - and down
 
 var s: MinesSky
 var speed := 0.0               # radians a second, evened
@@ -32,15 +35,26 @@ var _told := false
 var _wind: AudioStreamPlayer
 var _auto := -1.0              # (a snapshot key, sky_whirl: throws it by itself)
 var _tap := -9.0
+var over: Control              # its own light, added over the sky and the land
+var _throws := 0
+var _hush := -1.0
+var _sparks: Array = []        # shaken off the figures: from, speed, how long, tint
+var _great := false
 
 func _init(sky: MinesSky) -> void:
 	s = sky
+	over = Control.new()
+	over.size = s.size
+	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	over.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	over.material = FxLayer.add_material()
+	over.draw.connect(func(): draw(over, s._tx.star, s._shade))
 
 func _ready() -> void:
 	_was = s.yaw
 	if "sky_whirl" in OS.get_cmdline_user_args(): _auto = 1.6
 	_wind = AudioStreamPlayer.new()
-	var w := (load("res://assets/audio/amb/ice/wind.ogg") as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
+	var w := (load("res://assets/audio/sfx/sky_wind.ogg") as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
 	w.loop = true
 	_wind.stream = w
 	_wind.volume_db = -80.0
@@ -52,24 +66,41 @@ func strain() -> float:
 
 ## the sky is not the finger's now: it is being stopped, or the star is on its way
 func busy() -> bool:
-	return not _brake.is_empty() or (at >= 0.0 and at < FOLLOW + FLY + 0.35)
+	return not _brake.is_empty() or _hush >= 0.0 or (at >= 0.0 and at < FOLLOW + FLY + 0.35)
 
 ## what of the figures is seen: flying past too fast to be read, they fade
 func calm() -> float:
-	return 1.0 - 0.85 * smoothstep(6.5, 11.0, absf(speed))
+	return 1.0 - smoothstep(4.0, 8.0, absf(speed))
 
 func flash() -> float:
+	if _hush >= 0.0: return -0.42 * smoothstep(0.0, 0.12, _hush)
 	if at < 0.0: return 0.0
 	var land := at - FOLLOW - FLY
 	return exp(-at * 5.0) + (0.45 * exp(-land * 3.0) if land > 0.0 else 0.0)
 
+## the figures shaken by the blow, each its own way
+func shiver(a: int) -> Vector2:
+	if at < 0.0 or at > 1.6: return Vector2.ZERO
+	var k := 8.0 * exp(-at * 3.4)
+	return Vector2(sin(at * 46.0 + a * 1.7), cos(at * 39.0 + a * 2.9)) * k
+
+## the light on the hills: for the ridge's shader
+func lamp() -> Vector4:
+	var e := ember()
+	if e == Vector2.INF: return Vector4.ZERO
+	var hit := at - FOLLOW - FLY if at >= 0.0 else 99.0
+	var up := exp(-(s._t - _tap) * 1.8)
+	var k := 0.42 + 0.06 * sin(s._t * 1.3) + 0.7 * up + 1.9 * exp(-hit * 1.6)
+	return Vector4(e.x, e.y, k * s._in, 8.0 + 5.0 * up + 26.0 * smoothstep(0.0, 0.16, hit) * exp(-hit * 0.9))
+
 ## a new throw on top of what is left of the last
 func join(left: float, flick: Vector2) -> Vector2:
+	if absf(flick.x) > 1.5: _throws += 1
 	if left * flick.x <= 0.0 or s._zoom > 1.3: return flick
-	return Vector2(clampf(left * 0.96 + flick.x, -TOP, TOP), flick.y)
+	return Vector2(clampf(left * 0.84 + flick.x, -TOP, TOP), flick.y)
 
 func drag() -> float:
-	return lerpf(1.0, 0.36, minf(1.0, strain() * 1.4))
+	return lerpf(1.0, 0.62, strain())
 
 ## every frame, the sky already turned
 func step(dt: float) -> void:
@@ -81,6 +112,11 @@ func step(dt: float) -> void:
 		at += dt
 		_after(dt)
 	if not _brake.is_empty(): _stop(dt)
+	elif _hush >= 0.0:
+		_hush += dt
+		if _hush >= HUSH:
+			_hush = -1.0
+			_blow()
 	var d := s.yaw - _was
 	_was = s.yaw
 	speed = lerpf(speed, d / maxf(dt, 0.001), 1.0 - exp(-dt * 14.0))
@@ -88,10 +124,14 @@ func step(dt: float) -> void:
 	# (the arrows' own turns do not count)
 	if s._look or s._zoom > 1.3 or s._sel >= 0 or busy(): turned = turned if busy() else 0.0
 	else:
-		if d * turned < 0.0 and v > 0.5: turned = 0.0
+		if d * turned < 0.0 and v > 0.5:
+			turned = 0.0
+			_throws = 1 if s._spin != Vector2.ZERO else 0
 		turned += d
 		_rest = _rest + dt if v < 1.5 else 0.0
-		if _rest > 0.35: turned *= exp(-dt * 5.0)
+		if _rest > 0.35:
+			turned *= exp(-dt * 5.0)
+			_throws = 0
 	var k := strain()
 	# the land lets go of the sky as it gathers speed, and comes back under it as it slows
 	if _brake.is_empty():
@@ -107,13 +147,13 @@ func step(dt: float) -> void:
 		Sfx.buzz(6 + int(16.0 * k))
 		if n in [5, 8, 10]: Sfx.play("sky_creak", n - 5)
 	_tick = n
-	var loud := smoothstep(3.0, 13.0, v) * (0.35 + 0.65 * k)
+	var loud := smoothstep(3.5, 10.0, v) * (0.30 + 0.70 * k) if _hush < 0.0 else 0.0
 	if loud > 0.01 and not Save.d.get("mute", false):
 		if not _wind.playing: _wind.play(randf() * 4.0)
-		_wind.volume_db = linear_to_db(loud) + 2.0
-		_wind.pitch_scale = 0.8 + 0.9 * loud
+		_wind.volume_db = linear_to_db(loud) - 4.0
+		_wind.pitch_scale = 0.75 + 0.75 * loud
 	elif _wind.playing: _wind.stop()
-	if k >= 1.0 and v > NEED and not busy(): _break()
+	if k >= 1.0 and _throws >= THROWS and v > NEED and not busy(): _break()
 
 # ---------------------------------------------------------------- the blow
 
@@ -129,6 +169,8 @@ func _break() -> void:
 			far = l
 			_mine = a
 	_brake = {from = s.yaw, to = s.yaw + way * far, t = 0.0, long = 1.35 * far / v, pit = s.pit, slip = slip, way = way}
+	_throws = 0
+	Sfx.duck(16.0, 0.5)
 	s._spin = Vector2.ZERO
 	s._down = false
 	s._path.clear()
@@ -144,25 +186,43 @@ func _stop(dt: float) -> void:
 	slip = lerpf(_brake.slip, roundf(float(_brake.slip) / TAU) * TAU, u * u)
 	s._want = Vector2(s.yaw, s.pit)
 	if u < 1.0: return
-	_blow(float(_brake.way), float(_brake.to))
+	set_meta("way", _brake.way)
+	set_meta("yaw", _brake.to)
 	_brake = {}
+	_hush = 0.0
+	# (the sound draws its breath first, HUSH long)
+	Sfx.play("sky_slam")
 
 func _row() -> float:
 	return deg_to_rad(clampf(MinesSky.place(_mine).y + MinesSky.AIM, MinesSky.LOW, MinesSky.HIGH))
 
-func _blow(way: float, yaw: float) -> void:
+func _blow() -> void:
+	var yaw := float(get_meta("yaw"))
 	at = 0.0
+	_great = false
 	turned = 0.0
 	slip = roundf(slip / TAU) * TAU
-	set_meta("way", way)
-	set_meta("yaw", yaw)
-	Sfx.play("sky_slam")
+	Sfx.play("sky_shower")
 	Sfx.buzz(70)
 	falls.clear()
 	var c := rad_to_deg(yaw)
-	for i in 84:
+	# a wave at once, then fewer and fewer; three fireballs among them
+	for i in 104:
 		var off := randf_range(-36.0, 36.0)
-		falls.append([0.05 + 4.2 * pow(randf(), 2.3), c + off, randf_range(16.0, 64.0), off / 36.0 * 0.75 + randf_range(-0.12, 0.12), 0.7 + 1.3 * pow(randf(), 2.0)])
+		var wave := i < 46
+		falls.append([randf_range(0.0, 0.75) if wave else 0.8 + 4.0 * pow(randf(), 1.7), c + off, randf_range(12.0, 66.0), off / 36.0 * 0.75 + randf_range(-0.12, 0.12),
+			0.6 + 1.5 * pow(randf(), 2.4), randf_range(0.6, 1.0), [Color.WHITE, Color.WHITE, Color(0.85, 0.95, 1.0), Color(1.0, 0.86, 0.66), Color(0.78, 1.0, 0.90)][randi() % 5]])
+	for i in 3:
+		var off: float = [-15.0, 13.0, 4.0][i] + randf_range(-3.0, 3.0)
+		falls.append([[0.22, 0.95, 4.0][i], c + off, rad_to_deg(_row()) + randf_range(15.0, 21.0), signf(off) * randf_range(0.10, 0.28), 3.4, 1.5, [Color(1.0, 0.84, 0.60), Color(0.66, 1.0, 0.86), Color(0.80, 0.88, 1.0)][i]])
+	# sparks off every star of the figures in sight
+	_sparks.clear()
+	for a: int in s._plates:
+		var p := s._see(MinesSky.place(a))
+		var z := s._size_now()
+		if not s._seen(p, z): continue
+		for q: Vector2 in s._points(MinesSky.KEEPER[a], Rect2(Vector2(p.x, p.y) - Vector2(z, z) / 2.0, Vector2(z, z))):
+			for k in 5: _sparks.append([q, Vector2.from_angle(randf() * TAU) * randf_range(20.0, 130.0) + Vector2(0, -30), randf_range(0.6, 1.7), randf_range(0.7, 1.6)])
 	# (counted now: whoever leaves before it is down has shaken it loose all the same)
 	Save.d["star_down"] = _mine
 	Awards.once("star_shaker")
@@ -178,13 +238,16 @@ func _after(dt: float) -> void:
 		var hit := at - FOLLOW - FLY
 		if hit > 0.0: s.pit += 0.014 * exp(-hit * 7.0) * sin(hit * 34.0)
 		s._want = Vector2(s.yaw, s.pit)
-	if at < 3.0 and randf() < dt * 3.0: Sfx.play("sky_chime")
+	if not _great and at > FOLLOW:
+		_great = true
+		Sfx.play("sky_star")
 	if not _landed and at > FOLLOW + FLY:
 		_landed = true
 		Sfx.play("sky_land")
 		Sfx.buzz(90)
 	if not _told and at > FOLLOW + FLY + 1.3:
 		_told = true
+		Sfx.duck(0.0, 2.5)
 		Awards.check()
 	if at > 7.0:
 		at = -1.0
@@ -200,7 +263,7 @@ func ember() -> Vector2:
 
 func _lies(a: int) -> Vector2:
 	# (the houses stand to one side of the middle: MinesSky._draw_hamlet)
-	return Vector2(MinesSky.place(a).x - signf(sin(a * 2.4 + 1.0)) * absf(LIE.x), LIE.y)
+	return Vector2(MinesSky.place(a).x - signf(sin(a * 2.4 + 1.0)) * (LIE.x if a % 2 == 0 else LIE.y), LIE.z)
 
 func tapped(p: Vector2) -> bool:
 	var e := ember()
@@ -213,7 +276,16 @@ func tapped(p: Vector2) -> bool:
 	return true
 
 func draw(on: Control, star: Texture2D, soft: Texture2D) -> void:
-	for f: Array in falls: s._draw_fall((at - float(f[0])) / 0.85, f)
+	for f: Array in falls: s._draw_fall(on, (at - float(f[0])) / float(f[5]), f)
+	if at >= 0.0 and at < 1.8:
+		for k: Array in _sparks:
+			var u := at / float(k[2])
+			if u >= 1.0: continue
+			var v: Vector2 = k[1]
+			var slow := (1.0 - exp(-at * 2.6)) / 2.6
+			var p: Vector2 = k[0] + v * slow + Vector2(0, 70.0 * at * at)
+			var go := (v * exp(-at * 2.6) + Vector2(0, 140.0 * at)) * 0.045
+			on.draw_line(p - go, p, Color(1.0, 0.84, 0.52, 0.95 * (1.0 - u) * (1.0 - u * 0.5)), float(k[3]), true)
 	_draw_ember(on, star, soft)
 	var u := (at - FOLLOW) / FLY
 	if at < 0.0 or u <= 0.0 or u > 1.5: return
@@ -264,19 +336,27 @@ func _draw_ember(on: Control, star: Texture2D, soft: Texture2D) -> void:
 	var p := Vector2(q.x, q.y)
 	var z := s._zoom
 	var dim := s._in * (1.0 - 0.7 * s._lift)
-	# the light of its fall over the whole slope
+	# the blow of light as it lands (the hills themselves are lit by the ridge's shader: lamp)
 	var hit := at - FOLLOW - FLY if at >= 0.0 else 99.0
-	if hit < 3.0:
-		var w := (250.0 - 90.0 * exp(-hit * 6.0)) * z
-		on.draw_texture_rect(soft, Rect2(p - Vector2(w, w * 0.40), Vector2(w, w * 0.40) * 2.0), false, Color(1.0, 0.74, 0.42, 0.62 * exp(-hit * 1.9)))
+	if hit < 1.6:
+		var w := (70.0 + 190.0 * smoothstep(0.0, 0.25, hit)) * z
+		on.draw_texture_rect(soft, Rect2(p - Vector2(w, w * 0.8), Vector2(w, w * 0.8) * 2.0), false, Color(1.0, 0.80, 0.50, 0.75 * exp(-hit * 4.2)))
+		var f := 95.0 * z * exp(-hit * 2.4)
+		for k in 2: on.draw_texture_rect(star, Rect2(p - Vector2(f, f), Vector2(f, f) * 2.0), false, Color(1.0, 0.95, 0.82))
+		for i in 26:
+			var a := -PI * (0.08 + 0.84 * fposmod(i * 0.618, 1.0))
+			var v := Vector2.from_angle(a) * (60.0 + 130.0 * fposmod(i * 0.377, 1.0)) * z
+			var c := p + v * hit + Vector2(0, 110.0 * hit * hit) * z
+			var go := (v + Vector2(0, 220.0 * hit) * z) * 0.05
+			on.draw_line(c - go, c, Color(1.0, 0.78, 0.44, pow(1.0 - hit / 1.6, 1.5)), 1.5, true)
 	var up := 1.4 * exp(-(s._t - _tap) * 1.8) + 1.6 * exp(-hit * 1.2)
 	var beat := 0.80 + 0.14 * sin(s._t * 1.3) + 0.06 * sin(s._t * 4.1) + up
-	var g := 27.0 * z * (0.9 + 0.25 * beat)
+	var g := 34.0 * z * (0.9 + 0.25 * beat)
 	on.draw_texture_rect(soft, Rect2(p - Vector2(g, g * 0.62), Vector2(g, g * 0.62) * 2.0), false, Color(1.0, 0.72, 0.36, minf(0.8, 0.40 * beat) * dim))
 	# a thin light standing over it
-	var tall := (54.0 + 44.0 * up) * z
-	on.draw_texture_rect(soft, Rect2(p - Vector2(2.2 * z, tall), Vector2(4.4 * z, tall * 1.12)), false, Color(1.0, 0.90, 0.68, minf(0.7, 0.34 * beat) * dim))
-	var r := 21.0 * z * (0.8 + 0.3 * beat)
+	var tall := (78.0 + 60.0 * up) * z
+	on.draw_texture_rect(soft, Rect2(p - Vector2(3.0 * z, tall), Vector2(6.0 * z, tall * 1.12)), false, Color(1.0, 0.90, 0.68, minf(0.7, 0.34 * beat) * dim))
+	var r := 29.0 * z * (0.8 + 0.3 * beat)
 	for k in 2: on.draw_texture_rect(star, Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1.0, 0.95, 0.84, dim))
 	for i in 5:
 		var u := fposmod(s._t * 0.16 + i * 0.2, 1.0)

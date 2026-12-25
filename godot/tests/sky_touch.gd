@@ -157,7 +157,7 @@ func _ready() -> void:
 		swipes += 1
 		await _swipe(340.0, -1.0, 1500.0)
 		await _wait(12)
-	_say(s._whirl.busy() and swipes >= 4 and swipes <= 9, "whirled: it broke at swipe %d" % swipes)
+	_say(s._whirl.busy() and swipes >= 5 and swipes <= 9, "whirled: it broke at swipe %d" % swipes)
 	_finger(Vector2(200, 300), true)
 	_finger(Vector2(200, 300), false)
 	await _wait(330)
@@ -168,6 +168,34 @@ func _ready() -> void:
 	await _tap(Vector2(ep.x, ep.y))
 	await _wait(30)
 	_say(s._tag.text == "A fallen star" and s._tag.modulate.a > 0.9 and not Ov.is_open(), "the star tapped at %.0f, %.0f: %s" % [ep.x, ep.y, s._tag.text])
+	# the hardest swipes, hardly a pause between them
+	await _fresh(3)
+	swipes = 0
+	while not s._whirl.busy() and swipes < 20:
+		swipes += 1
+		await _swipe(380.0, -1.0, 3600.0)
+		await _wait(5)
+	_say(s._whirl.busy() and swipes >= 5, "the hardest: it broke at swipe %d" % swipes)
+	# wherever it falls, no plate is over it, however one looks
+	for a in 5:
+		await _fresh(4)
+		Save.d["star_down"] = a
+		var bad := 1e9
+		for dx in range(-30, 31, 6):
+			for dy in [MinesSky.LOW, 12.0, 26.0, 41.0]:
+				var e := s._whirl.ember()
+				s.yaw = deg_to_rad(e.x + dx)
+				s.pit = deg_to_rad(dy)
+				s._want = Vector2(s.yaw, s.pit)
+				s._place_plates()
+				var q := s._see(e, s._whirl.slip)
+				if q.x < 0.0 or q.x > s.size.x or q.y > s.size.y - s._foot: continue
+				for b: int in s._plates:
+					if not s._holds[b].visible: continue
+					var pr := Rect2(s._holds[b].position, s._plates[b].size)
+					bad = minf(bad, Vector2(q.x, q.y).distance_to(Vector2(q.x, q.y).clamp(pr.position, pr.end)))
+		_say(bad > 24.0, "the star under mine %d: no plate nearer than %.0f pt" % [a, bad])
+	Save.d.erase("star_down")
 	# there and back again: never breaks
 	await _fresh(3)
 	for k in 16:

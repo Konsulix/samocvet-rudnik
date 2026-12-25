@@ -35,11 +35,14 @@ const SAMPLES := {
 	# her own laugh: a girl's giggle (BigSoundBank #1660, CC0; prototype/tools/maiden_laugh.py), a little higher
 	mdn_laugh = {f = ["maiden_laugh_0", "maiden_laugh_1"], db = -4.0, pitch = 1.18},
 	mdn_caught = {f = ["amb/fire/burn", "magical_6"], all = true, db = -6.0, pitch = 1.4},
-	# the Mines sky whirled round (SkyWhirl): it strains, catches, its stars come down, the great one lands
-	sky_creak = {f = ["amb/ice/crack_0", "amb/ice/crack_1", "amb/ice/crack_2"], db = -9.0, pitch = 0.75, step = 0.04},
-	sky_slam = {f = ["impactPunch_heavy_001", "amb/sea/thunder_near_0", "bfh1_glass_breaking_05"], all = true, db = -3.0, pitch = 0.72},
-	sky_chime = {f = ["magical_1", "magical_5"], db = -17.0, pitch = 1.5},
-	sky_land = {f = ["bfh1_rock_falling_04", "impactPunch_heavy_000"], all = true, db = -3.0, pitch = 0.6},
+	# the Mines sky whirled round (SkyWhirl; prototype/tools/sky_sounds.py): it strains, the blow (0.30 s of drawn breath
+	# first), its stars coming down, the great one's rush, its landing. (The music sinks under them: duck)
+	sky_creak = {f = ["amb/ice/crack_0", "amb/ice/crack_1", "amb/ice/crack_2"], db = 0.0, pitch = 0.8, step = 0.05},
+	sky_slam = {f = ["sky_slam"], db = -1.0, exact = true},
+	sky_shower = {f = ["sky_shower"], db = -3.0, exact = true},
+	sky_star = {f = ["sky_star"], db = -4.0, exact = true},
+	sky_land = {f = ["sky_land"], db = -1.0, exact = true},
+	sky_chime = {f = ["bowl_ping"], db = -7.0, pitch = 2.0},
 	coin = {f = ["chips-stack-1", "chips-stack-2", "chips-collide-1"], db = -6.0},
 	# a step of building: a plank set down, two hammer knocks, a brass latch (sfx_cut.py; was a digital ding)
 	build = {f = ["build_knock"], db = 0.0},
@@ -424,6 +427,14 @@ func music_fade(sec: float) -> void:
 	# eased out: most of the drop comes late, the theme seems to sink rather than switch off
 	tw.tween_property(p, "volume_db", -60.0, sec).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	tw.tween_callback(p.stop)
+
+## the music sunk under something louder for a while: by so many decibels, 0 - back
+func duck(db: float, sec := 0.4) -> void:
+	if music_off() or not _music[_cur].playing: return
+	if _fade and _fade.is_valid(): _fade.kill()
+	_music[1 - _cur].stop()
+	_fade = create_tween()
+	_fade.tween_property(_music[_cur], "volume_db", _music_db() - db, sec)
 
 ## the music off ("effects only" in the settings, or `nomusic` for a test run - not saved)
 var no_music := false

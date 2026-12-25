@@ -6,7 +6,8 @@ extends Control
 ## One kit for all mines: the sky, one star, one line, the plate; a mine's own are only its keeper's drawing and the places
 ## of his stars on it (KEEPER). His stages (25.12, the user): not beaten yet - dotted in, a piece with every depth dug, his
 ## head last, whole just when he can be fought; beaten once - his body glows softly behind drawn lines; twice - the whole
-## engraving in gold; three times - his eyes burn and his stars are rubies. Two small figures more come with the two chases
+## engraving in gold; three times - his eyes burn red (his stars stay stars: rubies in all of
+## them were too many, the user). Two small figures more come with the two chases
 ## won (SMALL): no plate, no arrow to them, nothing says so beforehand.
 
 signal go(screen: String)
@@ -60,6 +61,7 @@ static var _stars: MultiMesh
 var yaw := 0.0
 var pit := 0.0
 var _mats: Array[ShaderMaterial] = []
+var _town: Control            # the settlements: on the land, so they do not fade as the sky flies
 var _fig: Control
 var _glow: Control
 var _plates := {}              # mine -> its name on a plate under it
@@ -132,6 +134,12 @@ func _ready() -> void:
 		_mats[2].set_shader_parameter(n[0], load(DIR + String(n[1]) + ".png"))
 	# (the strips are drawn for a phone's points: on a coarser screen their smaller copies, or they would crawl)
 	_mats[2].set_shader_parameter("lod", maxf(0.0, log(1700.0 / 90.0 * 57.3 / (_focal() * get_viewport_transform().get_scale().y)) / log(2.0)))
+	_town = Control.new()
+	_town.size = size
+	_town.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_town.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_town.draw.connect(func(): for a: int in _plates: _draw_hamlet(a))
+	add_child(_town)
 	# the drawn keepers shine out of the sky: sky_figure
 	_glow = Control.new()
 	_glow.size = size
@@ -196,6 +204,7 @@ func _ready() -> void:
 	_want = Vector2(yaw, pit)
 	_whirl = SkyWhirl.new(self)
 	add_child(_whirl)
+	_fig.add_sibling(_whirl.over)
 	create_tween().tween_property(self, "_in", 1.0, 1.1).set_trans(Tween.TRANS_SINE)
 	_turn(0.0)
 
@@ -591,7 +600,10 @@ func _turn(_dt: float) -> void:
 		_mats[0].set_shader_parameter("net", 1.0 - smoothstep(4.0, 9.0, v))
 		_mats[2].set_shader_parameter("smear", 3.2 * smoothstep(5.0, 13.0, v) * (1.0 - 0.6 * _whirl.strain()))
 		_fig.modulate.a = _whirl.calm()
-		_glow.modulate.a = _fig.modulate.a
+	if _whirl:
+		_mats[2].set_shader_parameter("lamp", _whirl.lamp())
+		_whirl.over.queue_redraw()
+	_town.queue_redraw()
 	_fig.queue_redraw()
 	_glow.queue_redraw()
 	_place_plates()
@@ -787,14 +799,14 @@ func _tapped(at: Vector2) -> void:
 			_tap_t = -9.0
 			_zoom_to = 1.0
 		return
+	if _whirl.tapped(at):
+		_name_it("star", "A fallen star")
+		return
 	# (the plate looks like no button and is one: docs/ui-system.md)
 	for a: int in _plates:
 		if (_holds[a] as Node2D).visible and _holds[a].modulate.a > 0.3 and Rect2(_holds[a].position, _plates[a].size).grow(10.0).has_point(at):
 			open(a)
 			return
-	if _whirl.tapped(at):
-		_name_it("star", "A fallen star")
-		return
 	for id: String in _edges.keys().filter(func(k: Variant) -> bool: return k is String):
 		var s := _see(SMALL[id][1])
 		if s.z > 0.3 and Vector2(s.x, s.y).distance_to(at) < _small_now() * 0.56:
@@ -838,7 +850,11 @@ func _draw_glow() -> void:
 		var z := _size_now()
 		if not _seen(s, z): continue
 		var k := 0.91 + 0.07 * sin(_t * 0.7 + a)
-		_glow.draw_texture_rect(_big if a == _near and _big else _tx[a], Rect2(Vector2(s.x, s.y) - Vector2(z, z) / 2.0, Vector2(z, z)), false, Color(1, 1, 1, k * _in))
+		var fly := absf(_whirl.trail) > 0.02
+		for i in (6 if fly else 1):
+			# (flying past, it is drawn out along its way as the stars are)
+			var q := _see(place(a), _whirl.trail * i / 6.0) if fly else s
+			_glow.draw_texture_rect(_big if a == _near and _big else _tx[a], Rect2(Vector2(q.x, q.y) + _whirl.shiver(a) - Vector2(z, z) / 2.0, Vector2(z, z)), false, Color(1, 1, 1, k * _in / (4.0 if fly else 1.0)))
 	for id: String in SMALL:
 		if not _edges.has(id): continue
 		var s := _see(SMALL[id][1])
@@ -855,13 +871,12 @@ func _points(f: Array, box: Rect2) -> PackedVector2Array:
 
 func _draw_figures() -> void:
 	var star: Texture2D = _tx.star
-	for a: int in _plates: _draw_hamlet(a)
 	var near := sqrt(_zoom)
 	for a: int in _plates:
 		var s := _see(place(a))
 		var z := _size_now()
 		if not _seen(s, z): continue
-		var at := Vector2(s.x, s.y)
+		var at := Vector2(s.x, s.y) + _whirl.shiver(a)
 		var w := wins(a)
 		var me := a == Save.area()
 		var f: Array = KEEPER[a]
@@ -901,12 +916,7 @@ func _draw_figures() -> void:
 			var r := (21.0 + 19.0 * b) * (1.12 if me else 1.0) * (0.86 + 0.14 * sin(_t * (1.1 + 1.3 * b) + i * 2.1 + a) + 0.22 * pow(maxf(0.0, sin(_t * (0.5 + 0.35 * b) + i * 2.9 + a)), 14.0))
 			r *= near * (0.6 if i in f[2] else 1.0) * lit[i]
 			var full := Rect2(pts[i] - Vector2(r, r), Vector2(r, r) * 2.0)
-			if w < 3 or i in f[2]:
-				_fig.draw_texture_rect(star, full, false, Color(1.0, 0.95, 0.84, 0.55 + 0.45 * _in))
-			else:
-				# a ruby set in the engraving: a small cut stone that sparkles as the star did, hardly a glow - no red spot
-				_ruby(pts[i], (2.7 + 1.3 * b) * near)
-				_fig.draw_texture_rect(star, full.grow(-r * 0.22), false, Color(1.0, 0.72, 0.70, 0.62 * _in))
+			_fig.draw_texture_rect(star, full, false, Color(1.0, 0.95, 0.84, 0.55 + 0.45 * _in))
 		if w > 2: _draw_eyes(a, at, z)
 		# the beaten keeper's lines: a glint runs along them now and then, one line after another
 		if w > 0 and _lift < 0.5:
@@ -930,14 +940,15 @@ func _draw_figures() -> void:
 			var b := fposmod(i * 0.37 + 0.3, 1.0)
 			var r := (9.0 + 8.0 * b) * near * (0.84 + 0.16 * sin(_t * (1.2 + b) + i * 2.3))
 			_fig.draw_texture_rect(star, Rect2(pts[i] - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1.0, 0.95, 0.86, 0.85 * _in * (1.0 - 0.6 * _lift)))
-	_draw_fall((_t - float(_fall[0])) / 1.05, _fall)
-	_whirl.draw(_fig, star, _shade)
+	_draw_fall(_fig, (_t - float(_fall[0])) / 1.05, _fall)
 
 ## a falling star: it slows as it goes, flares and burns out where it is, its trail melts after it (25.12, the user: its head
 ## used to stop dead while the tail ran on into it, as if it slid behind the edge of something)
-func _draw_fall(u: float, f: Array) -> void:
+func _draw_fall(on: Control, u: float, f: Array) -> void:
 	var star: Texture2D = _tx.star
 	var big: float = f[4] if f.size() > 4 else 1.0
+	var tint: Color = f[6] if f.size() > 6 else Color.WHITE
+	var thick := sqrt(big)
 	if u >= 0.0 and u < 1.7 and float(f[0]) >= 0.0:
 		var c := PackedVector2Array()
 		var cl := PackedColorArray()
@@ -952,28 +963,13 @@ func _draw_fall(u: float, f: Array) -> void:
 			var back := (head - v)
 			var tail := pow(clampf(1.0 - back / 0.42, 0.0, 1.0), 1.6) * live
 			var glow := 0.07 * smoothstep(0.0, 0.45, v) * (1.0 - smoothstep(0.75, 1.4, u))   # what hangs in the air after it
-			cl.append(Color(0.88, 0.94, 1.0, maxf(0.9 * tail, glow)))
-			wide.append(Color(0.70, 0.84, 1.0, 0.20 * tail))
+			cl.append(Color(0.88, 0.94, 1.0, maxf(0.9 * tail, glow)) * tint)
+			wide.append(Color(0.70, 0.84, 1.0, 0.20 * tail) * tint)
 		if c[0].distance_to(c[M]) > 2.0:
-			_fig.draw_polyline_colors(c, wide, 4.5 * big, true)
-			_fig.draw_polyline_colors(c, cl, 1.5 * big, true)
+			on.draw_polyline_colors(c, wide, 4.5 * thick, true)
+			on.draw_polyline_colors(c, cl, 1.5 * thick, true)
 		var r := big * (9.0 + 15.0 * exp(-pow((u - 0.66) / 0.10, 2.0))) * smoothstep(0.0, 0.2, u) * (1.0 - smoothstep(0.66, 1.0, u))
-		if r > 0.5: _fig.draw_texture_rect(star, Rect2(c[M] - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(0.94, 0.97, 1.0, minf(1.0, r / 5.0)))
-
-## a cut ruby seen from above: eight facets, lit from the upper left as everything here is, the bright table in the middle
-func _ruby(c: Vector2, r: float) -> void:
-	var g := r * 2.6
-	_fig.draw_texture_rect(_shade, Rect2(c - Vector2(g, g), Vector2(g, g) * 2.0), false, Color(0.95, 0.0, 0.07, 0.42 * _in))
-	var rim := PackedVector2Array()
-	for k in 9: rim.append(c + Vector2.from_angle(PI / 8.0 + TAU * k / 8.0) * r)
-	for k in 8:
-		var lit := 0.5 - 0.5 * sin(TAU * (k + 0.5) / 8.0 + PI / 8.0 + PI / 4.0)
-		_fig.draw_colored_polygon(PackedVector2Array([c, rim[k], rim[k + 1]]), Color(0.42 + 0.55 * lit, 0.01 + 0.16 * lit, 0.05 + 0.16 * lit, _in))
-	var t := PackedVector2Array()
-	for k in 8: t.append(c + Vector2.from_angle(TAU * k / 8.0) * r * 0.48)
-	_fig.draw_colored_polygon(t, Color(1.0, 0.30, 0.32, 0.9 * _in))
-	rim.resize(9)
-	_fig.draw_polyline(rim, Color(0.28, 0.0, 0.03, 0.8 * _in), 0.5, true)
+		if r > 0.5: on.draw_texture_rect(star, Rect2(c[M] - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(0.94, 0.97, 1.0, minf(1.0, r / 5.0)) * tint)
 
 ## the eyes of a keeper beaten three times: embers in the engraving, now and then they flare
 func _draw_eyes(a: int, at: Vector2, z: float) -> void:
@@ -1008,10 +1004,10 @@ func _draw_hamlet(a: int) -> void:
 		var u := fposmod(_t * 0.085 + k / 7.0 + a * 0.13, 1.0)
 		var r := (2.5 + 11.0 * u) * _zoom
 		var p := ch + Vector2(16.0 * u * u + 2.2 * sin(_t * 0.6 + u * 7.0) * u, -52.0 * u) * _zoom
-		_fig.draw_texture_rect(_shade, Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(0.50, 0.60, 0.72, 0.46 * sin(minf(1.0, u * 1.15) * PI) * dim))
-	if flip: _fig.draw_set_transform(Vector2(c.x * 2.0, 0), 0.0, Vector2(-1, 1))
-	_fig.draw_texture_rect(tx, Rect2(o, Vector2(w, h)), false)
-	_fig.draw_set_transform(Vector2.ZERO)
+		_town.draw_texture_rect(_shade, Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(0.50, 0.60, 0.72, 0.46 * sin(minf(1.0, u * 1.15) * PI) * dim))
+	if flip: _town.draw_set_transform(Vector2(c.x * 2.0, 0), 0.0, Vector2(-1, 1))
+	_town.draw_texture_rect(tx, Rect2(o, Vector2(w, h)), false)
+	_town.draw_set_transform(Vector2.ZERO)
 	for k in _panes.size():
 		var q: Array = _panes[k]
 		# each lamp's own spell: lit for some while, dark for less, fading between
@@ -1023,9 +1019,9 @@ func _draw_hamlet(a: int) -> void:
 		var x: float = q[0] if not flip else 1.0 - float(q[0]) - float(q[2])
 		var pane := Rect2(o + Vector2(x * w, float(q[1]) * h), Vector2(float(q[2]) * w, float(q[3]) * h))
 		# (the adit's own lantern is a flame, not a pane)
-		if float(q[3]) < 0.1: _fig.draw_rect(pane, Color(1.0, 0.74, 0.36, on))
+		if float(q[3]) < 0.1: _town.draw_rect(pane, Color(1.0, 0.74, 0.36, on))
 		var r := 16.0 * _zoom
-		_fig.draw_texture_rect(star, Rect2(pane.get_center() - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1.0, 0.60, 0.24, 0.85 * on))
+		_town.draw_texture_rect(star, Rect2(pane.get_center() - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1.0, 0.60, 0.24, 0.85 * on))
 	# the lantern: out of the adit, along the hill, a stop, and home
 	var walk := fposmod(_t + a * 9.0, 34.0)
 	if walk < 24.0:
@@ -1034,7 +1030,7 @@ func _draw_hamlet(a: int) -> void:
 		var side := -1.0 if flip else 1.0
 		var p := Vector2(c.x, c.y) + Vector2(side * (4.0 + 92.0 * go_), -3.5 + 4.0 * go_ - 0.9 * absf(sin(_t * 3.4)) * (1.0 if u < 0.42 or u > 0.58 else 0.0)) * _zoom
 		var r := 8.0 * _zoom * minf(1.0, minf(u, 1.0 - u) * 14.0) * (1.2 + 0.1 * sin(_t * 9.0))
-		_fig.draw_texture_rect(star, Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1.0, 0.76, 0.42, dim))
+		_town.draw_texture_rect(star, Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1.0, 0.76, 0.42, dim))
 
 # ---------------------------------------------------------------- a mine's card
 

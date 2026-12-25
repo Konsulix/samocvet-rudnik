@@ -13,6 +13,7 @@ uniform float focal = 420.0;
 uniform float yaw = 0.0;
 uniform float pit = 0.0;
 uniform float lod = 0.0;
+uniform vec4 lamp = vec4(0.0, -14.0, 0.0, 10.0);   // a light on the slopes (the fallen star): longitude, latitude, strength, reach - degrees
 uniform float smear = 0.0;   // flying past (SkyWhirl)
 
 // a strip's place: `top`: the latitude of its upper edge, `tall`, `wide`: its size, degrees
@@ -51,5 +52,13 @@ void fragment() {
 	c = vec4(mix(c.rgb, f.rgb, f.a), max(c.a, f.a));
 	// (the strip ends there: plain dark ground, not its last row drawn out)
 	c.rgb = mix(c.rgb, vec3(0.010, 0.013, 0.021), smoothstep(-22.5, -26.8, la));
+	if (lamp.z > 0.0) {
+		// it shows the hills themselves, warm, not a fog over them; what stands nearer is lit from behind and less
+		float dx = (fract((lo - lamp.x) / 360.0 + 0.5) - 0.5) * 360.0;
+		float dy = (la - lamp.y) * 1.5;
+		float l = lamp.z * exp(-(dx * dx + dy * dy) / (lamp.w * lamp.w));
+		float lum = dot(c.rgb, vec3(0.3, 0.5, 0.2));
+		c.rgb += vec3(1.0, 0.70, 0.36) * l * (lum * 2.6 + 0.012) * mix(1.0, 0.55, f.a);
+	}
 	COLOR = c;
 }
