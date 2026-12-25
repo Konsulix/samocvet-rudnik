@@ -73,6 +73,16 @@ var _vm := 0.0
 var _off := Vector3.ZERO   # what it was beside the shaft as it came to it
 var _hover := 0.0
 var _touch := 0.0     # seconds since its feet came down
+# (25.12, the user: it twitches as it lands) The height it is shown at on the way down: far up its own, bounce and all; the nearer
+# the rock the less of the bounce, which over the spot was only a shake. And the last of the way, braked evenly to a stop.
+var _calm := 0.0
+var _high := 0.0
+var _off_k := 1.0
+var _set_s := 0.0     # how high it was as it began to settle, and how long that takes
+var _set_t := 0.0
+var _since := 0.0     # seconds in the shaft
+var _shown := Quaternion.IDENTITY   # how it is turned on the screen: never faster than it could turn
+var _turned := false
 var _low := false     # (the monarch) so near the rock that its stroke is held short
 var _guide_pos := Vector3.ZERO
 var _guide_basis := Basis.IDENTITY
@@ -395,17 +405,27 @@ func _navigate(dt: float) -> Vector3:
         return shaft(current,_approach)
     if _leg==DESCEND:
         _hover-=dt
-        _off*=exp(-dt*5.5)
-        if _s>0.30*fly.size:
+        _since+=dt
+        _off*=exp(-dt*5.5*smoothstep(0.0,0.35,_since))
+        if _set_t<=0.0:
             # It hangs over the spot a moment, then comes down to it, slower and slower.
             var down := clampf(_s/fly.size*1.9,1.0,maxf(3.4,top/fly.size/1.9))*fly.size
             _beat_step(dt,0.0 if _hover>0.0 else -down)
             _s=maxf(_s,0.0)
             _touch=0.0
+            _calm=lerpf(_calm,_s,1.0-exp(-dt/0.15))
+            var was := _high
+            _high=_calm+(_s-_calm)*smoothstep(1.2,5.0,_calm/fly.size)
+            if _high<=0.42*fly.size and dt>0.0:
+                _set_s=_high
+                _set_t=clampf(2.0*_high/maxf((was-_high)/dt,0.01),0.35,0.75)
         else:
             _touch+=dt
-            _s=lerpf(_s,0.0,1.0-exp(-dt*14.0))
-            if _touch>0.22:
+            var left := 1.0-clampf(_touch/_set_t,0.0,1.0)
+            _high=_set_s*left*left
+            _s=_high
+            if left<=0.0:
+                _set_t=0.0
                 _leg=PERCHED
                 _touch=0.0
                 _guide_state=fly.SIT
@@ -416,8 +436,8 @@ func _navigate(dt: float) -> Vector3:
                 fly.sun=0.0
                 fly.sun_to=0.0
                 fly.sun_t=0.9+rng.randf()
-        _approach=_at_height(current,_s) if _leg==DESCEND else 0.0
-        return shaft(current,_approach)+Vector3.UP*maxf(0.0,_s-top)+_off*smoothstep(0.35,0.9,_approach)
+        _approach=_at_height(current,_high) if _leg==DESCEND else 0.0
+        return shaft(current,_approach)+Vector3.UP*maxf(0.0,_high-top)+_off*minf(1.0,smoothstep(0.35,0.9,_approach)/_off_k)
     if not sites.is_empty() and taken[place]<0:
         _seek-=dt
         if _seek<=0.0: _take(_free(rng.randi_range(0,sites.size()-1)))
@@ -441,13 +461,19 @@ func _navigate(dt: float) -> Vector3:
                 return at
             _leg=DESCEND
             _held=0.0
-            _off=at-g
-            _off.y=0.0
             _s=top+at.y-g.y
+            _calm=_s
+            _high=_s
+            _set_t=0.0
+            _since=0.0
             _vs=fly.vel.y
             _vm=0.0
             _hover=rng.randf_range(0.25,0.6)
-            _approach=1.0
+            # (over a perch high on the stone the shaft is short and it joins it part of the way down: from where it is, not a hop)
+            _approach=_at_height(current,_s)
+            _off=at-shaft(current,_approach)
+            _off.y=0.0
+            _off_k=maxf(0.25,smoothstep(0.35,0.9,_approach))
     return at
 
 # Its place in the air: the pilot's own, its slow rises flattened to keep it by the find, its bounce whole.
@@ -484,6 +510,17 @@ func update_pose(dt: float) -> void:
         var seated := Basis(Quaternion(Vector3.UP,normal))*Basis(nose,Vector3.UP,nose.cross(Vector3.UP))
         blend=smoothstep(0.38,1.0,_approach)
         fly.basis=seated.slerp(_guide_basis,blend)
+    # (Turned half round from its seat, the way between the two swung from one side to the other within a frame, up to 130
+    # degrees.) On the screen it turns there no faster than a butterfly does, and eases into the pose.
+    var aim := fly.basis.get_rotation_quaternion()
+    if _turned and dt>0.0:
+        var gap := _shown.angle_to(aim)
+        var go := gap*(1.0-exp(-dt*11.0)) if _leg!=CRUISE else gap
+        go=minf(go,dt*(6.5 if _leg!=CRUISE else 13.0))
+        if gap>0.0001: aim=_shown.slerp(aim,clampf(go/gap,0.0,1.0))
+    _shown=aim.normalized()
+    _turned=true
+    fly.basis=Basis(_shown)
     # Put the lowest foot on the chosen interior point, even when the
     # model origin is behind its legs. Recenter before the first full beat.
     var settle := 1.0-smoothstep(0.14,0.42,room/wings)
@@ -500,22 +537,25 @@ func update_pose(dt: float) -> void:
         ap.seek(fposmod(age/(6.0 if fly.kind=="monarch" else ap.get_animation(nm).length),1.0)*ap.get_animation(nm).length,true)
         return
     _air_clip()
+    # close over the rock its wings stay up, clear of it, but go on quivering till the feet are down
+    var near := air
+    if _leg==DESCEND or _leg==CLIMB: near=maxf(air,0.2*smoothstep(0.02,0.4,(_high if _leg==DESCEND else _s)/fly.size))
     if fly.full:
         # The monarch's clip is its own beat, whole; near the rock the same beat, but short of it.
         if fly.beat or air<0.5: _low=air<0.99
         var ct: float = fly.ct
-        if _low: ct=(0.5-0.5*cos(TAU*fposmod(ct if ct<0.42 else ct-0.42,0.11)/0.11))*0.215*air*ap.get_animation(fly.anim.fly).length
+        if _low: ct=(0.5-0.5*cos(TAU*fposmod(ct if ct<0.42 else ct-0.42,0.11)/0.11))*0.215*near*ap.get_animation(fly.anim.fly).length
         ap.seek(ct,true)
     else:
         if ap.current_animation!=String(fly.anim.fly):
             ap.play(fly.anim.fly,0.0)
         var up: float = fly.st.up
-        var a: float = lerpf(up,fly.pose_a,air)
+        var a: float = lerpf(up,fly.pose_a,near)
         if sits: fly.get_child(0).position.y-=float(LIFT.get(fly.kind,0.0))*wings
         elif _leg==PERCHED:
-            # A few dying flicks as it settles, then as it sits: closed, now and then opened to the sun, a slow clap.
-            var f := clampf(_touch/0.6,0.0,1.0)
-            a=lerpf(up,fly.pose_a,smoothstep(0.0,1.0,clampf((_touch-0.5)*2.0,0.0,1.0)))-absf(sin(_touch*20.0))*0.5*(1.0-f)*(1.0-f)
+            # Two soft dying flicks as it settles, then as it sits: closed, now and then opened to the sun, a slow clap.
+            var f := clampf(_touch/0.8,0.0,1.0)
+            a=lerpf(up,fly.pose_a,smoothstep(0.0,1.0,clampf((_touch-0.5)*2.0,0.0,1.0)))-pow(sin(_touch*9.0),2.0)*0.34*(1.0-f)*(1.0-f)
         fly.stage=0
         fly.pose_a=a
         fly._m_pose()

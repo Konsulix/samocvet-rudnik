@@ -193,6 +193,34 @@ func point(q: Vector2) -> Vector3:
     var row:=hit(q)
     return row.position/SCALE if not row.is_empty() else Vector3.INF
 
+# The plane a crystal's foot is cut along: level with the ground there, under the lowest of it round the foot.
+func footing(foot: Vector3, r: float) -> Plane:
+    var up:=Vector3(-dip.x,1.0,-dip.y).normalized()
+    var low:=INF
+    for k in 25:
+        var u:=Vector2.ZERO if k==0 else Vector2.from_angle(k*TAU/12.0)*r*(1.05 if k>12 else 0.6)
+        var p:=point(Vector2(foot.x,foot.z)+u)
+        if p!=Vector3.INF: low=minf(low,up.dot(p))
+    if low==INF: return Plane()
+    return Plane(-up,-(low-0.05))
+
+# The rock under that foot pushed down where it was too thin to hide it. The rim and the upper face stay.
+func close_under(foot: Vector3, r: float, ground: Plane) -> void:
+    if ground.normal==Vector3.ZERO: return
+    var held:={}
+    for p in lip: held[p]=true
+    for i in range(top_count,rock.positions.size()):
+        var p:=rock.positions[i]
+        if held.has(p): continue
+        var k:=1.0-smoothstep(1.0,1.75,Vector2(p.x-foot.x,p.z-foot.z).length()/r)
+        var over:=0.10-ground.distance_to(p)   # (beyond the plane is down)
+        if k>0.0 and over>0.0: rock.positions[i]=p-Vector3.UP*over*k
+    for i in range(top_count-top_count%3,rock.positions.size(),3):
+        var n:=(rock.positions[i+2]-rock.positions[i]).cross(rock.positions[i+1]-rock.positions[i])
+        if n.length_squared()<1e-14: continue
+        n=n.normalized()
+        for j in 3: rock.normals[i+j]=n
+
 # Thin feldspar cleavages belong to the host. A sheaf follows one local
 # joint, with outlying splinters rotated out of the parent cleavage.
 func feldspar(recipe: Roll, contacts: Array) -> void:

@@ -1263,6 +1263,9 @@ func _ready() -> void:
 		if screen.has_method("_" + args.ui): screen.call("_" + args.ui)
 		# the end-of-level card and a toast, without playing (playtest 31.10)
 		elif args.ui == "win_card": _win_card({n = Save.d.level, coins = 152, mined = {iron = 11, ore = 9}})
+		elif args.ui == "replay_card":   # `-- save=x ui=replay_card [tier=2|3]`: the window after a boss is beaten again
+			var rt := int(args.get("tier", "2"))
+			_replay_card(Save.area(), rt - 1, rt, 72)
 		elif args.ui == "hunt_card":   # the window after hunt level 4 (test save): `-- save=x ui=hunt_card`
 			Save.d.hunt = {won = 3, geode = true, lost = false, clean = true}
 			_hunt_lv = 3
@@ -1986,21 +1989,41 @@ func _replay_done(res: Dictionary) -> void:
 	if res.won:
 		var bt: Array = Save.d.boss_tier
 		while bt.size() <= a: bt.append(0)
+		var was := Awards.tier_of(a)
 		bt[a] = maxi(int(bt[a]), _replay_tier)
 		Save.persist()
-		var v := Ov.card()
-		v.add_child(UI.title("%s is beaten again" % Data.AREAS[a].boss.n, 22))
-		if _replay_tier > 1: v.add_child(Ov.text("%s · %d of %d" % [Awards.TIER_N[_replay_tier], _replay_tier, Awards.TIERS], 15, Kit.AMBER))
-		var got := HBoxContainer.new()
-		got.alignment = BoxContainer.ALIGNMENT_CENTER
-		got.add_child(_res_chip("coin", int(res.coins)))
-		v.add_child(got)
-		v.add_child(Ov.btn("Continue", "green", func(): Ov.close()))
-		await Ov.closed
+		await _replay_card(a, was, _replay_tier, int(res.coins))
 	Atlas.start_area = -1
 	var back := _replay_from
 	_replay_from = "atlas"
 	go(back)
+
+## (25.12, the user) after a boss is beaten again: its medallion as in the window before the fight, the ruby just won
+## dropping into its socket — the rubies say which of the three it was. was: the rubies before this fight
+func _replay_card(a: int, was: int, tier: int, coins: int) -> void:
+	var v := Ov.card(300)
+	v.add_theme_constant_override("separation", 10)
+	var md := BossMedal.new(a)
+	md.shown = mini(was, Awards.TIERS)
+	md.custom_minimum_size = Vector2(158, 164)
+	md.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(md)
+	var tv := VBoxContainer.new()
+	tv.add_theme_constant_override("separation", 0)
+	tv.add_child(UI.title(String(Data.AREAS[a].boss.n), UI.NAME))
+	var won := tier > was
+	tv.add_child(Ov.text("Bows to you at last" if tier >= Awards.TIERS and won else "Beaten again", UI.TEXT, Kit.DIM))
+	v.add_child(tv)
+	v.add_child(Kit.rule(180))
+	var got := HBoxContainer.new()
+	got.alignment = BoxContainer.ALIGNMENT_CENTER
+	got.add_child(_res_chip("coin", coins))
+	v.add_child(got)
+	v.add_child(Ov.btn("Continue", "green", func(): Ov.close()))
+	if won:
+		get_tree().create_timer(0.55).timeout.connect(func() -> void:
+			if is_instance_valid(md): md.land())
+	await Ov.closed
 
 ## the end-of-level card: coins, iron and ore as the kit's badges, the win streak with the specials it gives
 func _win_card(res: Dictionary) -> void:

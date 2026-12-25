@@ -409,6 +409,11 @@ def health():
     veins = noise(rng, x * .5 + y * .7, y * 1.3 - x * .1, 5) + .5 * noise(rng, x, y, 1.6)
     ruby = ruby * (1 + .09 * veins)[..., None] + (26 * bell(veins, .9, .10))[..., None] * np.array([1, .45, .45])
     write("bar_fill", ruby, edge(deep, -.5))
+    # the loading screen's (25.12): the same tube, the light of its amethyst in it
+    write("load_bed", np.broadcast_to(mix([8, 6, 13], [27, 20, 38], np.clip(y / (h / P), 0, 1)), (h, w, 3)), edge(deep, -.6))
+    lilac = np.stack([np.interp(t, [0, .22, .55, 1], c) for c in ([140, 196, 124, 62], [92, 148, 74, 34], [186, 244, 184, 104])], -1)
+    lilac = lilac * (1 + .09 * veins)[..., None] + (22 * bell(veins, .9, .10))[..., None] * np.array([.8, .6, 1])
+    write("load_fill", lilac, edge(deep, -.5))
     P = 3
 
 

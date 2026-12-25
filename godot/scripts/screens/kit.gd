@@ -7,7 +7,7 @@ const DIR := "res://assets/ui/kit/"
 ## frame -> [left, top, right, bottom corners (picture px), picture px per point]
 const FRAMES := {
 	window = [78, 78, 78, 78, 3.0], card = [48, 48, 48, 48, 3.4], tab = [36, 36, 36, 36, 3.0], tile = [36, 36, 36, 36, 3.0], small = [36, 36, 36, 36, 3.0], row = [36, 36, 36, 36, 3.0],
-	speech = [96, 112, 48, 44, 3.4], bar = [40, 36, 40, 36, 4.0], bar_bed = [40, 36, 40, 36, 4.0], bar_fill = [40, 36, 40, 36, 4.0],
+	speech = [96, 112, 48, 44, 3.4], bar = [40, 36, 40, 36, 4.0], bar_bed = [40, 36, 40, 36, 4.0], bar_fill = [40, 36, 40, 36, 4.0], load_fill = [40, 36, 40, 36, 4.0], load_bed = [40, 36, 40, 36, 4.0],
 	tab_on = [36, 36, 36, 36, 3.0], tile_on = [36, 36, 36, 36, 3.0], small_on = [36, 36, 36, 36, 3.0], row_on = [36, 36, 36, 36, 3.0],
 	# (23.12) the buttons: the find card's, in the windows' calm gold (art/astra/find_frame.py); "<frame>_down": pressed
 	btn_green = [42, 42, 42, 42, 3.0], btn_ruby = [42, 42, 42, 42, 3.0], btn_gold = [42, 42, 42, 42, 3.0], btn_dark = [42, 42, 42, 42, 3.0],
@@ -19,7 +19,7 @@ const FRAMES := {
 	parchment_tall = [72, 72, 72, 72, 2.75],   # the guide's parchment note (GuideBubble; art/ui_kit/bubble/cut.py)
 }
 ## plates whose round ends must keep their shape: scaled to the height, stretched only sideways (KitBox.fit_h)
-const FIT_H := ["capsule", "bar", "bar_bed", "bar_fill"]
+const FIT_H := ["capsule", "bar", "bar_bed", "bar_fill", "load_fill", "load_bed"]
 ## plates with a round rivet on each short end: half the rivet's height in picture px, kept as drawn (KitBox.pin)
 const PIN := {}
 ## panels drawn as a hollow frame over a tiled slate (art/ui_kit/slate_fill.py, hollow_frame.py; the tile —
@@ -52,7 +52,9 @@ static func note(metal := "", pad := 10.0) -> KitBox:
 	var b := box("title", pad)
 	if metal != "": b.tex = tex("find/%s/note" % metal)
 	b.shadow = StyleBoxFlat.new()
-	b.shadow.draw_center = false
+	# (25.12, the user: a strip of light between the frame's foot and its shadow) the shadow lies 3 pt lower than the note:
+	# hollow, it began that much under the frame. Filled, it goes on beneath it
+	b.shadow.bg_color = Color(0, 0, 0, 0)
 	b.shadow.set_corner_radius_all(9)
 	b.shadow.shadow_color = Color(0, 0, 0, 0.6)
 	b.shadow.shadow_size = 10
@@ -176,7 +178,9 @@ static func _coin_in(b: Button, coin: Texture2D = null) -> void:
 	# (a size bigger than the letters, and a soft dark shadow under it: gold on the gold plate it got lost)
 	var r := fs * 0.5 * 1.15
 	var ct := coin if coin else tex("icons/" + res_name("coin"))
-	var rc := Rect2(c - Vector2(r, r) * 1.1, Vector2(r, r) * 2.2)
+	# (25.12, the user: "a little flattened") the coin is taller than wide: its own shape, not a square
+	var cs := ct.get_size() / maxf(ct.get_width(), ct.get_height()) * r * 2.2
+	var rc := Rect2(c - cs * 0.5, cs)
 	var al := 0.4 if b.disabled else 1.0
 	for k in 3:
 		var g := 1.5 + 1.2 * k

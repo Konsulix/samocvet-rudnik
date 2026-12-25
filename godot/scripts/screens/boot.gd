@@ -39,8 +39,10 @@ var _shown := 0.0
 var _gem: TextureRect
 var _frame: AtlasTexture
 var _halo: Control
-var _bar_fill: Panel
-var _bar_w := 220.0
+var _bar: Control
+var _bar_w := 236.0
+const BAR_H := 14.0
+var _tube := {}
 var _leaving := false
 
 func _ready() -> void:
@@ -76,26 +78,20 @@ func _ready() -> void:
 	# once" was said at every slow start — after a long break iOS may clear its compiled-shader cache and the
 	# warm-up is slow again: then it is plain "Preparing graphics")
 	_first = _first_of_build()
-	var note := UI.label("Preparing graphics for your device — only this once" if _first else "Preparing graphics…", 12, UI.body, Color("#8a93a6"))
+	var note := UI.label("Preparing graphics for your device — only this once" if _first else "Preparing graphics…", 12, UI.body, Kit.DIM)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.name = "Note"
 	note.modulate.a = 0.0
 	add_child(note)
-	var bar := Panel.new()
-	var bs := StyleBoxFlat.new()
-	bs.bg_color = Color(1, 1, 1, 0.08)
-	bs.set_corner_radius_all(5)
-	bar.add_theme_stylebox_override("panel", bs)
-	bar.name = "Bar"
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bar)
-	_bar_fill = Panel.new()
-	var fs := StyleBoxFlat.new()
-	fs.bg_color = UI.GOLD
-	fs.set_corner_radius_all(5)
-	_bar_fill.add_theme_stylebox_override("panel", fs)
-	_bar_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.add_child(_bar_fill)
+	# (25.12, the user: the flat bar was the old design) the kit's glass tube, as the bosses' health, with the light of the
+	# stone above in it instead of ruby: ruby is a fight's
+	for k: String in ["bar", "load_bed", "load_fill"]: _tube[k] = Kit.box(k, 0.0)
+	_bar = Control.new()
+	_bar.name = "Bar"
+	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_bar.draw.connect(_draw_bar)
+	add_child(_bar)
 	# + the pictures of the mine on the home screen, and the scripts of the other mines' screens (compiling them
 	# when the home screen is built held the frame the loading screen leaves on)
 	# + this mine's board backgrounds
@@ -130,9 +126,8 @@ func _layout() -> void:
 	var title: Label = get_node("Title")
 	title.position = Vector2(0, c.y + 110)
 	title.size.x = size.x
-	var bar: Panel = get_node("Bar")
-	bar.size = Vector2(_bar_w, 10)
-	bar.position = Vector2(c.x - _bar_w / 2, c.y + 170)
+	_bar.size = Vector2(_bar_w, BAR_H)
+	_bar.position = Vector2(c.x - _bar_w / 2, c.y + 168)
 	var note: Label = get_node("Note")
 	note.position = Vector2(0, c.y + 192)
 	note.size.x = size.x
@@ -164,9 +159,27 @@ func _process(dt: float) -> void:
 		note.modulate.a = minf(1.0, note.modulate.a + dt * 2.0)
 	var want := 0.55 * Spec.warm_progress + 0.45 * _loaded_fraction()
 	_shown = move_toward(_shown, want, dt * 1.6)
-	_bar_fill.size = Vector2(maxf(10.0, _bar_w * _shown), 10)
+	_bar.queue_redraw()
 	if Spec.warm_done and want >= 0.999 and _shown >= 0.999 and _t >= MIN_TIME and not has_meta("hold"):
 		_finish()
+
+func _draw_bar() -> void:
+	var r := Rect2(Vector2.ZERO, _bar.size)
+	var ci := _bar.get_canvas_item()
+	var w := maxf(r.size.y, r.size.x * _shown)
+	# its light on the dark round it
+	GemArt.radial_disc(_bar, Vector2(w, r.size.y / 2), 26.0, Color(GLOW, 0.26), Color(GLOW, 0.08), Color(GLOW, 0.0))
+	(_tube.load_bed as KitBox).draw(ci, r)
+	(_tube.load_fill as KitBox).draw(ci, Rect2(Vector2.ZERO, Vector2(w, r.size.y)))
+	# a slow gleam along it, so a long wait does not look stuck
+	var x := fposmod(_t / 1.9, 1.0) * (w + 80.0) - 40.0
+	var a := maxf(x - 34.0, 5.0)
+	var b := minf(x + 34.0, w - 5.0)
+	if b > a:
+		var pf := FxLayer.puff()
+		var sz := pf.get_size()
+		_bar.draw_texture_rect_region(pf, Rect2(a, 3.0, b - a, r.size.y - 6.0), Rect2((a - x + 34.0) / 68.0 * sz.x, sz.y * 0.3, (b - a) / 68.0 * sz.x, sz.y * 0.4), Color(0.95, 0.88, 1.0, 0.5))
+	(_tube.bar as KitBox).draw(ci, r)
 
 func _draw_halo() -> void:
 	var c := size / 2 + Vector2(0, -40 - sin(_t * 2.2) * 12.0)
