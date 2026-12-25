@@ -309,7 +309,7 @@ func _skull_page(sz: Vector2) -> Control:
 	return p
 
 ## a species as a collectible card: found - a small copy of the specimen card (its best stone on a ground of its
-## colour, name and rarity rule top-left, a rim of rarity and brass; rare ones glow); not found - the card's back
+## colour, name and rarity rule top-left, a rim of rarity and brass); not found - the card's back
 ## (assets/atlas/album/back.png) with the mine's medallion and where it turns up. A card found since the album was
 ## last opened lies face down and turns over when its page comes into view (AlbumCard.flip, Save.d.atlas_seen).
 func _card(id: String, sz: Vector2, open: bool, a: int, dl: int) -> Control:

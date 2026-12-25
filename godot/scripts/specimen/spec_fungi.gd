@@ -20,15 +20,17 @@ const GLOW_COL := Color(0.2, 1.0, 0.45)   # (the glowing ones' light on the rock
 ## k: how tall a grown one stands beside the size asked for; tuft: the model is a whole tuft (fewer of them, none tiny);
 ## ages: the look's models are one mushroom at three ages, grown to button; shelf: grows out of a steep face as gladly
 ## as on a flat one (the rest keep to rock that faces up, where there is any); glow, tint, gain, sat, rough: the material
+## (own: a model's own gain; 25.12, the user: too light on the card — the pale ones held under what its lamps burn to white)
 const KINDS := [
-	{looks = [["agaric_red"], ["agaric_gold_a", "agaric_gold_b"]], k = 1.0, rough = 0.4, gain = 0.95, sat = 1.15},
-	{looks = [["chanterelle"]], k = 0.66, gain = 1.25},
+	{looks = [["agaric_red"], ["agaric_gold_a", "agaric_gold_b"]], k = 1.0, rough = 0.4, gain = 0.95, sat = 1.15,
+		own = {agaric_gold_a = 0.7, agaric_gold_b = 0.7}},
+	{looks = [["chanterelle"]], k = 0.66, gain = 1.05},
 	{looks = [["bolete_brown", "bolete_jack", "bolete_suede", "bolete_wine"]], k = 0.82, rough = 0.45},
 	{looks = [["mycena"]], k = 0.95, glow = 2.6, tint = Color(0.82, 0.92, 0.84), gain = 0.75, sat = 0.3},
 	{looks = [["honey"]], k = 0.95, tuft = true, shelf = true, rough = 0.4},
-	{looks = [["morel"]], k = 0.9, gain = 1.15},
-	{looks = [["oyster"]], k = 0.85, tuft = true, shelf = true, rough = 0.45},
-	{looks = [["panther_0", "panther_1", "panther_2"]], k = 1.05, ages = true, gain = 0.8},
+	{looks = [["morel"]], k = 0.9, gain = 0.85},
+	{looks = [["oyster"]], k = 0.85, tuft = true, shelf = true, rough = 0.45, gain = 0.62, sat = 1.2},
+	{looks = [["panther_0", "panther_1", "panther_2"]], k = 1.05, ages = true, gain = 0.48, sat = 1.25},
 ]
 
 static var _meshes := {}
@@ -65,7 +67,7 @@ static func mat_of(name: String, kind: int) -> ShaderMaterial:
 	m.set_shader_parameter("tex_n", load(DIR + name + "_n.png"))
 	var t: Color = K.get("tint", Color(1, 1, 1))
 	m.set_shader_parameter("tint", Vector3(t.r, t.g, t.b))
-	m.set_shader_parameter("gain", float(K.get("gain", 1.1)))
+	m.set_shader_parameter("gain", float((K.get("own", {}) as Dictionary).get(name, K.get("gain", 1.1))))
 	m.set_shader_parameter("sat", float(K.get("sat", 1.0)))
 	m.set_shader_parameter("rough", float(K.get("rough", 0.55)))
 	m.set_shader_parameter("glow", float(K.get("glow", 0.0)))

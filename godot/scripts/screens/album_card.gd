@@ -1,7 +1,7 @@
 class_name AlbumCard
 extends Control
 ## A species card in the atlas album (AtlasPages): face up - the specimen card in small (stone on a ground of its colour,
-## name, rarity rule, a rim of rarity and brass, a soft glow round rare ones); face down - the card's back with the
+## name, rarity rule, a rim of rarity and brass); face down - the card's back with the
 ## mine's medallion and where the species turns up. flip() turns it over (narrows to its edge, swaps, opens out, a
 ## flash of light). Drawn here; the stone is a picture from Atlas.cutout.
 
@@ -83,16 +83,7 @@ func _draw() -> void:
 
 func _face(r: Rect2) -> void:
 	var rim: Color = RecordRibbon.EDGES[Reveal.METALS[_rim]][1]   # (23.12: its card's metal)
-	# a soft glow of its rarity round a rare card
-	if _rim >= 2 and not gone:
-		for k in 4:
-			var g := StyleBoxFlat.new()
-			g.bg_color = Color(0, 0, 0, 0)
-			g.border_color = Color(rim, 0.2 - k * 0.045)
-			g.set_border_width_all(2)
-			g.set_corner_radius_all(10 + k * 2)
-			g.anti_aliasing = true
-			draw_style_box(g, r.grow(2 + k * 2))
+	# (25.12, the user) no glow round a rare one: the frame's metal and the stroke under the name say it
 	var st := StyleBoxFlat.new()
 	st.bg_color = _col.darkened(0.84)
 	st.border_color = Color(rim, 0.95)

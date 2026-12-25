@@ -568,13 +568,12 @@ static func _pic(path: String, px: int) -> Texture2D:
 	return _em[path]
 
 ## how many of the boss's three rubies are won: one for the first win, then one for each harder fight (2nd and 3rd
-## tier: more health or fewer moves - not made yet). Kept in Save.d.boss_rubies when it exists; test key rubies=N
+## tier: more health or fewer moves - not made yet). Save.d.boss_tier (Awards.tier_of); test key rubies=N
 static func rubies(a: int) -> int:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("rubies="): return clampi(int(arg.trim_prefix("rubies=")), 0, 3)
-	var r: Array = Save.d.get("boss_rubies", [])
-	if a < r.size(): return clampi(int(r[a]), 0, 3)
-	return 1 if a < Save.d.boss_won.size() and bool(Save.d.boss_won[a]) else 0
+	# (25.12: it read a field nobody wrote, so a boss beaten again kept one ruby)
+	return clampi(Awards.tier_of(a), 0, 3)
 
 ## the sockets come with the first win (the first ruby in one of them): before it the sign alone — sockets for
 ## difficulties not yet even known said nothing

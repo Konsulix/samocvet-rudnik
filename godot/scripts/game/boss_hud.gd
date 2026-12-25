@@ -26,6 +26,7 @@ var intent := {}             # {act, left}
 var speech := ""
 var _speech_until := 0.0
 var _t := 0.0
+var _unknown: Texture2D = preload("res://assets/atlas/emblem_empty.png")
 var _icons := {}             # the actions' signs, loaded up front: a texture first drawn the frame it loads shows white
 
 ## a slate plate trimmed with the mine's metal
@@ -270,11 +271,14 @@ func _draw_bubble() -> void:
 	bubble.draw_string(UI.display, Vector2(tx, cy - 1), String(nm[0]), HORIZONTAL_ALIGNMENT_LEFT, r.end.x - 48 - tx, UI.TEXT, INK)
 	bubble.draw_string(UI.body_bold, Vector2(tx, cy + 13), UI.sentence(String(nm[1])), HORIZONTAL_ALIGNMENT_LEFT, r.end.x - 46 - tx, UI.TINY, SUB)
 	var cc := Vector2(r.end.x - 25, cy)
+	# (a boss fought again at tier III does not say when: -1, the "?" of the empty medallions, cast)
+	if int(intent.left) < 0:
+		bubble.draw_texture_rect(_unknown, Rect2(cc - Vector2(18, 18), Vector2(36, 36)), false)
+		return
 	bubble.draw_texture_rect(Kit.tex("ring"), Rect2(cc - Vector2(18, 18), Vector2(36, 36)), false)
-	# (a boss fought again at tier III does not say when: -1, a "?")
-	var n := str(int(intent.left)) if int(intent.left) >= 0 else "?"
+	var n := str(int(intent.left))
 	var nw := UI.display.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.FIGURE).x
-	bubble.draw_string(UI.display, Vector2(cc.x - nw / 2, cc.y + 7), n, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.FIGURE, Color("#ff7a5a") if int(intent.left) >= 0 and int(intent.left) <= 1 else INK)
+	bubble.draw_string(UI.display, Vector2(cc.x - nw / 2, cc.y + 7), n, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.FIGURE, Color("#ff7a5a") if int(intent.left) <= 1 else INK)
 
 ## the action's sign: the board's own pieces where it has them
 func _draw_act(act: String, c: Vector2) -> void:

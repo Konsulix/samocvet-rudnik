@@ -264,6 +264,9 @@ func _boss_damage(dmg: int, r: int, c: int, t: float) -> void:
 	var fl := boss_floor()
 	if int(bolt.get("daze", 0)) > 0: dmg *= 2
 	g.left = maxi(fl, int(g.left) - dmg)
+	# (25.12, the user: at 1069 of 3201 the bar stood at the mark and the board stayed) under a hundredth of his health
+	# from the mark counts as reaching it; his last board still goes down to nothing
+	if fl > 0 and int(g.left) - fl < _boss_hp_max() * 0.01: g.left = fl
 	if g.left <= fl and fl > 0: boss.clear = true
 	_fx(t, "boss_hit", {dmg = dmg, r = r, c = c, left = g.left})
 

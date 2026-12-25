@@ -222,6 +222,13 @@ func chip(rng: RandomNumberGenerator, grade: int, side: float) -> void:
         var bite := 0.84 if hollow>0.0 else 0.25
         _strike(n,n.y*(height-head*0.3)+bite*n.dot(other))
 
+# The foot cut off along a plane of the specimen (its normal down, what lies beyond it goes): it ends inside the rock.
+# The shader knows four cuts to a crystal; hidden in the ground, this one can do without.
+func bury(ground: Plane) -> void:
+    var n := (frame.transposed()*ground.normal).normalized()
+    _strike(n,(ground.d-ground.normal.dot(foot))/radius)
+    if cuts.size()>4: cuts.resize(4)
+
 # Centre-relative bounds for the common moving inclusion, in root axes.
 func pocket_bounds() -> Array[Plane]:
     var bounds: Array[Plane] = []
