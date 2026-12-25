@@ -1295,7 +1295,7 @@ func _strip(e: Dictionary, w: float) -> Control:
 	t.size = Vector2(x3 + free * (CARD + GAP) - tx - 6, STRIP_H - 12)
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	s.add_child(t)
-	var nl := UI.label("???" if hidden else String(e.n), 14, UI.display, INK)
+	var nl := UI.label("???" if hidden else String(e.n), UI.NOTE, UI.display, INK)
 	nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nl.custom_minimum_size = Vector2(t.size.x, 0)
 	nl.add_theme_constant_override("line_spacing", -4)
@@ -1304,8 +1304,8 @@ func _strip(e: Dictionary, w: float) -> Control:
 		var c := _count(e)
 		# no "3/8": the niches show how far it is, the names stay secret until found
 		if _task(e) != "":
-			t.add_child(Marquee.wrap(UI.label(_task(e), 12, UI.speech, INK_SOFT), t.size.x, false))
-		else: t.add_child(_reward(e, 12, t.size.x))
+			t.add_child(Marquee.wrap(UI.label(_task(e), UI.TINY, UI.speech, INK_SOFT), t.size.x, false))
+		else: t.add_child(_reward(e, UI.TINY, t.size.x))
 	if st == "ready":
 		# ready to claim: a warm rim right on the parchment's edge, breathing
 		var rim := Control.new()

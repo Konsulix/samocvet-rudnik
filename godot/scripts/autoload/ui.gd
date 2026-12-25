@@ -2,7 +2,7 @@ extends Node
 ## Shared look: fonts, the app theme, glass panels and the chunky game buttons.
 
 ## Two voices (25.12): Alegreya, a book type, says names, titles and buttons; Inter says figures, genes, notes and sentences.
-## Both files are scaled to one letter height (Alegreya x1.04, Inter x0.94), so a size means the same in either.
+## Both files are scaled to one letter height (Alegreya x1.18 with the line height of x1.04, Inter x0.94), so a size means the same in either.
 var display: FontVariation   # Alegreya bold - names, titles, buttons
 var body: FontVariation      # Inter - sentences and notes
 var body_bold: FontVariation # Inter bold - genes, captions, words on tiles

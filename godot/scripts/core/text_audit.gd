@@ -60,7 +60,7 @@ static func run(root: Node, all := false) -> void:
 			up = up.get_parent()
 		if not scrolls and (words.position.y < view.position.y - 2.0 or words.end.y > view.end.y + 2.0): bad.append("EDGE")
 		if not fs in [UI.TINY, UI.NOTE, UI.TEXT, UI.FIGURE, UI.TITLE, UI.NAME] and fs < 30: bad.append("SIZE")
-		if fam.begins_with("Alegreya") and fs < UI.NOTE: bad.append("SMALL")
+		if fam.begins_with("Alegreya") and fs < UI.TINY: bad.append("SMALL")
 		if all or not bad.is_empty():
 			print("TEXT %s | %s %d | %s | %s" % [",".join(bad) if bad.size() else "ok", fam, fs, txt.replace("\n", " / ").left(70), root.get_path_to(c)])
 	print("TEXT total %d" % n)

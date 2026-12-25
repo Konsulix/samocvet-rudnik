@@ -97,9 +97,9 @@ func _face(r: Rect2) -> void:
 		var k := minf(box.size.x / stone.get_width(), box.size.y / stone.get_height())
 		var s := stone.get_size() * k
 		draw_texture_rect(stone, Rect2(box.get_center() - s / 2.0, s), false, Color(0.62, 0.62, 0.62) if gone else Color.WHITE)
-	var f: Font = UI.display     # the mineral's name in the book type (25.12), a step bigger: its strokes are thin
+	var f: Font = UI.display     # the mineral's name in the book type (25.12), the words' small step: its letters are bigger than Inter's
 	var nm := name_of(id)
-	var fs := UI.NOTE
+	var fs := UI.TINY
 	while nm.length() > 3 and f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > size.x - 12:
 		nm = nm.substr(0, nm.length() - 2) + "…"
 	draw_string(f, Vector2(7, 15), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.7))

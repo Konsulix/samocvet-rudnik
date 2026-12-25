@@ -707,7 +707,7 @@ func _level_panel(dl: int, sel: Array) -> void:
 	var v := Ov.card(350)
 	Kit.lantern(Ov.holder())
 	_keep_clear()
-	v.add_child(UI.title("Level %d" % n, UI.TITLE))
+	v.add_child(UI.title("Level %d" % n, UI.NAME))
 	v.add_child(Kit.rule(220))
 	# (24.12, the user: the middle was four things in four manners. Now: what is asked, the depth, what to take along, and Play,
 	# which says what lies down there)

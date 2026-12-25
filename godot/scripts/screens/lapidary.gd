@@ -2194,7 +2194,7 @@ func _show_appraisal(g: String, old: int, pull: Tween) -> void:
 	_group_l.add_theme_font_override("font",UI.display)
 	_group_l.add_theme_font_size_override("font_size",UI.NAME)
 	_group_l.size.y = 33
-	_flow_l.position.y = y + (50 if _ledger else 166)
+	_flow_l.position.y = y + (50 if _ledger else 170)
 	_flow_l.add_theme_color_override("font_color", _ink())
 	_flow_l.add_theme_constant_override("outline_size",0)
 	_flow_l.text = "%s ct   ·   %s" % [str(float(stone.ct)),String(Stones.condition(int(stone.integ))[1])]

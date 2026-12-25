@@ -288,7 +288,7 @@ func _tile(g: Array, w: float) -> Control:
 	txt.position = Vector2(9, 7)
 	txt.add_theme_constant_override("separation", 2)
 	txt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var nl := Kit.label(Stones.name_of(s0), UI.NOTE, UI.display, Kit.CREAM)
+	var nl := Kit.label(Stones.name_of(s0), UI.TINY, UI.display, Kit.CREAM)
 	nl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
 	nl.add_theme_constant_override("shadow_offset_y", 1)
 	nl.clip_text = true
