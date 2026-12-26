@@ -12,14 +12,14 @@ float hash(vec2 p) {
 }
 
 float cinders(vec2 uv, float t) {
-	vec2 p = vec2(uv.x*12.,uv.y*4. - t*1.7);
+	vec2 p = vec2(uv.x*15.,uv.y*5. - t*1.57);
 	p.x += .57*sin(p.y*1.3+t*2.35);
 	vec2 cell = floor(p);
 	float n = hash(cell);
 	vec2 d = fract(p) - (.15+.7*vec2(hash(cell-4.9),n));
-	d.x *= 1.67;
-	float sparks = 1.-smoothstep(.0,.017,dot(d,d));
-	return sparks*smoothstep(.70,.96,n)*smoothstep(.15,.43,uv.y)*(1.-smoothstep(.59,.98,uv.y));
+	d.x *= 1.46;
+	float sparks = 1.-smoothstep(.0,.0082,dot(d,d));
+	return sparks*smoothstep(.62,.95,n)*smoothstep(.15,.43,uv.y)*(1.-smoothstep(.61,.98,uv.y));
 }
 
 void fragment() {
@@ -27,23 +27,24 @@ void fragment() {
 	vec2 p = vec2(UV.x*2.-1.,1.-UV.y);
 	float y = p.y;
 	vec3 billow = texture(draught, vec2(p.x*.357,y*.345-t*.42)).rgb-.5;
-	float x = p.x + (billow.r*.32+.071*sin(t*4.7+y*5.2)) * (y+.33);
-	vec2 lift = vec2(x*.83,y*.663-t*.826);
+	float x = p.x + (billow.r*.31+.083*sin(t*4.2-y*5.7)) * (y+.36);
+	vec2 lift = vec2(x*1.24,y*.534-t*.607);
 	vec3 curl = texture(draught, lift + billow.gb*.272).rgb-.5;
 	float heat = texture(draught, lift*2.69 + vec2(curl.y*.33,t*.476)).r-.5;
-	float tongues = .25*cos(x*14.75-1.6*billow.g+2.6*curl.r+.75*sin(t*6.4));
-	float body = .93 - 1.13*abs(x) - y*1.33;
-	float field = body + .72*billow.g+.57*curl.r+.266*heat + tongues*.53;
+	// Each tongue tightens and bends as it rises out of the embers.
+	float tongues = cos(x*20.73-1.91*billow.g+2.16*curl.r+.85*sin(t*5.4-y*2.7));
+	float body = .895 - 1.07*abs(x) - y*1.29;
+	float field = body + .67*billow.g+.592*curl.r+.213*heat + (.107+.185*y)*tongues;
 	field += .52*(hearth_pulse(TIME)-1.);
-	float flame = smoothstep(-.108,.059,field);
-	float rim = exp(-14.0*abs(field));
-	float hot = smoothstep(.016,.41,field);
-	vec3 color = mix(vec3(1.,.112,.004),vec3(1.,.72,.094),hot);
-	color += vec3(.12,.27,.39)*smoothstep(.35,.68,field);
-	color *= flame + .36*rim;
-	color += vec3(.17,.032,.0017)*max(0.,1.+body)*.54;
+	float flame = smoothstep(-.064,.047,field);
+	float rim = exp(-19.0*abs(field));
+	float hot = smoothstep(.011,.394,field);
+	vec3 color = mix(vec3(.979,.144,.006),vec3(1.,.758,.153),hot);
+	color += vec3(.12,.22,.33)*smoothstep(.35,.68,field);
+	color *= flame + .21*rim;
+	color += vec3(.13,.027,.0017)*max(0.,1.+body)*.57;
 	color *= smoothstep(.0,.087,y)*(1.-smoothstep(.77,1.,y))*(1.-smoothstep(.72,1.,abs(p.x)));
 	if (layer < .5) color += vec3(1.,.407,.032)*cinders(vec2(UV.x,y),t);
 	ALBEDO = color;
-	ALPHA = layer < .5 ? .82 : (layer < 1.5 ? .93 : .61);
+	ALPHA = layer < .5 ? .85 : (layer < 1.5 ? .96 : .57);
 }

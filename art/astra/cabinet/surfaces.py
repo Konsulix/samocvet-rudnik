@@ -1,5 +1,5 @@
 """Grain and shallow relief, all built offline. Run with ordinary Python.
-One sample per surface in the game. R = value around 0.5, GB = slopes.
+R = value around 0.5, GB = slopes. Stone adds a finer second sample.
 All input is CC0. See source/README.md for the scans.
 """
 from pathlib import Path
@@ -10,6 +10,7 @@ from scipy import ndimage as nd
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE.parents[2] / "godot/assets"
 OUT = ASSETS / "cabinet3d"
+OUT.mkdir(exist_ok=True)
 rng = np.random.default_rng(12271)
 
 

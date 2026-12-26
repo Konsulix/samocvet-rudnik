@@ -34,7 +34,7 @@ void fragment() {
 	vec3 view = mat3(INV_VIEW_MATRIX) * VIEW;
 	vec3 r = reflect(-view,n);
 	vec3 lamp = vec3(0.0,3.451,0.0) - world;
-	vec3 fire = vec3(3.63,0.538,0.0) - world;
+	vec3 fire = vec3(3.57,0.521,0.0) - world;
 	float df = dot(fire,fire);
 	float flame = hearth_pulse(TIME);
 	float flicker = 1.0 + (flame-1.0) / (1.0 + df*0.86);
@@ -72,13 +72,18 @@ void fragment() {
 		shine(r,vec3(-1.626,2.035,3.764)-world,sharp)) * 0.79;
 	if (kind == 1) {
 		// Broken colour from the night under the tall panes.
-		col *= vec3(.78,.80,.89);
+		col *= vec3(.78,.8,.86);
 		spec += vec3(.38,.60,1.0) * (
 			shine(r,vec3(0.0,2.2,5.9)-world,13.0) * 3.2 +
 			shine(r,vec3(3.1,1.8,-3.1)-world,22.0) * 2.1);
 		spec += vec3(1.,.61,.26) * (
 			shine(r,vec3(-3.65,2.0,1.51)-world,27.0) +
 			shine(r,vec3(-3.65,2.0,-1.51)-world,27.0));
+		// Broken reflection of the full firebox across the floorboard ribs.
+		vec3 streak = vec3(r.x,r.y*.42,r.z);
+		float reflected = shine(cabinet_dir(streak),fire*vec3(1.,.42,1.),13.);
+		spec += vec3(1.,.393,.083)*reflected*flame*(.73+.83*map.r);
+		col += vec3(.24,.074,.012)*flame/(.42+df)*max(0.,map.r+.18);
 	}
 	float sky = clamp(light.b-light.r*.58,.0,1.0);
 	spec += vec3(.45,.64,1.0)*sky * (0.03+0.12*max(0.0,r.z));
@@ -99,17 +104,38 @@ void fragment() {
 		col += gold*(kind == 6 ? .39 : .26)*smoothstep(.24,.91,n.y)*worn;
 	}
 	if (kind == 4) {
-		// Irregular, abraded mineral grains, especially at the firebox.
-		col += vec3(.129,.092,.063)*light*lip*smoothstep(.23,.71,map.r);
-		col += vec3(.11,.072,.062)*smoothstep(.52,.81,map.r)*abs(dip);
+		// Rough scale and pale mica in the split faces. Smoke has settled
+		// above the mouth, the low embers warm the edges of the returns.
+		vec3 flake = texture(surface,UV*2.7+.189).rgb;
+		float mica = smoothstep(.5,.819,.72*map.r+.28*flake.r);
+		float fracture = clamp(1.45*abs(n.y)+.65*lip+.28*abs(n.z),0.,1.);
+		col *= vec3(.954,1.,.931) * (.8+.39*flake.r);
+		col += vec3(.375,.304,.243)*light*(.13+fracture)*mica;
+		col += vec3(.08,.063,.041)*light*fracture*smoothstep(.26,.64,flake.r);
+		if (world.x > 3. && world.y > 0.) {
+			vec2 edge = max(vec2(abs(world.z)-.54,world.y-.965),vec2(0.));
+			float soot = (1.-smoothstep(.95,1.33,world.y))*smoothstep(.565,.991,world.y);
+			soot *= 1.-smoothstep(.37,.791,abs(world.z));
+			float back = smoothstep(3.63,3.98,world.x);
+			col *= (1.-soot*.42)*(1.-back*.237);
+			float warmth = 1./(1.+128.*dot(edge,edge));
+			warmth *= smoothstep(3.26,3.655,world.x)+.31*smoothstep(.33,.79,n.y);
+			warmth *= (1.-.745*back)*(1.-.67*soot);
+			col += vec3(.369,.13,.024) * warmth * (.24+.65*map.r+fracture) * flame;
+		}
 	}
 	if (kind == 7) {
 		// Brass star charts are inlaid in the ceiling, not luminous.
 		col = mix(col, COLOR.rgb * (0.335+light*.474), .71);
 	}
 	if (kind == 8) {
-		float ember = smoothstep(.49,.74,map.r+0.053*sin(world.x*24.0+TIME*4.8));
-		col += vec3(1.0,.32,.034) * (ember*.74+.05) * flame;
+		float pulse = .049*sin(world.x*24.+TIME*4.8+world.y*16.);
+		float ember = smoothstep(.565,.812,map.r+pulse);
+		float cracks = smoothstep(.138,.45,base.r);
+		float ash = smoothstep(.315,.557,world.y);
+		col *= .42;
+		col += vec3(1.0,.312,.034) * (ember*.74+.041+.49*cracks) * flame;
+		col += vec3(1.,.198,.016)*(1.-ash)*(.114+.185*map.r)*flame;
 	}
 	float edge = dot(SCREEN_UV-.5,SCREEN_UV-.5);
 	col *= 1.04 - .46*edge;

@@ -122,8 +122,15 @@ def face(points, normal, m, grain, shade, lane, offset, density, cast, uv=None, 
         base = points[0] + t*(u0-s[0][0]) + b*(v0-s[0][1])
         charts.append([*base, *(du*t), *(dv*b), *normal, du, dv, density])
         if cast:
-            for i in range(2, len(points)):
-                triangles.append((tuple(points[0]), tuple(points[i-1]), tuple(points[i])))
+            if len(points) > 4 and name == "Slate":
+                # The perimeter of a dressed block has small indentations.
+                # A fan from one corner would fill the chips all along it.
+                centre = sum(points,V((0,0,0)))/len(points)
+                for a,bp in zip(points,points[1:]+points[:1]):
+                    triangles.append((tuple(centre), tuple(a), tuple(bp)))
+            else:
+                for i in range(2, len(points)):
+                    triangles.append((tuple(points[0]), tuple(points[i-1]), tuple(points[i])))
     color = tuple(min(1., c*shade) for c in m[1])
     # Fourth vertex channel is the distance across a face. The shader
     # uses it to catch the worn lips, even at grazing incidence.
@@ -186,7 +193,8 @@ def solid(frame, verts, polys, mat, grain=Z, bevel=0, cast=True, rough=0, densit
 def panel(frame, verts, mat, grain=Z, uv=None, density=1., cast=True, zone=""):
     """One-sided plane, wound CCW looking at the finished side."""
     p = [frame(v) for v in verts]
-    n = (p[1]-p[0]).cross(p[2]-p[0]).normalized()
+    # Area-weighted normal also works when the first corner is concave.
+    n = sum(((a-p[0]).cross(b-p[0]) for a,b in zip(p[1:],p[2:])), V((0,0,0))).normalized()
     face(p, n, mat, frame.axis(grain), 1., rng.randrange(8), rng.random(),
          density, cast, uv, zone)
 
