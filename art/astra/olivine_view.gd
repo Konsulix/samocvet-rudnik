@@ -8,7 +8,8 @@ func _init() -> void:
 
 func run() -> void:
     var args := OS.get_cmdline_user_args()
-    var px := int(args[1])
+    # Keep the studio's glow mip chain even on compact contact sheets.
+    var px := maxi(400,int(args[1]))
     var list := args[2].split(",",false)
     var cols := int(args[3]) if args.size()>3 else mini(list.size(),4)
     var rows := ceili(float(list.size())/cols)

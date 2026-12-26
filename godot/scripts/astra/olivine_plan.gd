@@ -9,8 +9,8 @@ const LABEL := {
     "olivine_sun":"Sun gold", "olivine_moss":"Olive grove",
     "olivine_citron":"Citron", "olivine_reed":"Spring leaf"
 }
-const DYE := [Vector3(0.94,0.54,3.83),Vector3(1.48,1.05,4.27),
-        Vector3(0.72,0.58,4.66),Vector3(1.62,0.54,3.05)]
+const DYE := [Vector3(1.76,0.88,5.51),Vector3(2.48,1.62,5.50),
+        Vector3(1.25,0.92,6.21),Vector3(2.60,0.83,4.82)]
 const GLOW := [Color("887734"),Color("73732c"),Color("96852c"),Color("5b8136")]
 
 var sd: int

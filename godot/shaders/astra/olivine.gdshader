@@ -39,11 +39,14 @@ vec3 studio(vec3 r,float blur) {
 vec3 landscape(vec3 r,vec3 at,float rough) {
     vec3 e=normalize(r+at*0.67);
     float sky=smoothstep(-0.12,0.63,e.y-0.27*e.x);
-    float white=smoothstep(-0.68,-0.02,-e.z)*smoothstep(-0.91,0.16,e.y-0.61*e.x);
+    float white=smoothstep(-0.63,-0.03,-e.z)*smoothstep(-0.42,0.36,e.y-0.61*e.x);
     float ground=1.0-smoothstep(0.03,0.46,abs(e.y+0.47-0.27*e.x));
     float warm=1.0-smoothstep(0.05,0.86,abs(e.x-0.41+0.54*e.y));
-    return vec3(0.022+0.49*sky+0.53*white+0.38*ground*warm)
-           +vec3(0.49,0.42,0.29)*warm*warm*white+studio(e,0.10+rough*0.18)*0.41;
+    float flag=smoothstep(-0.32,0.28,e.x+e.y*0.78);
+    float horizon=1.0-smoothstep(0.014,0.23,abs(e.y+0.29*e.x+0.092));
+    float light=(0.76*sky+0.56*white+0.55*ground*warm)*(0.06+0.94*flag)+0.006;
+    return vec3(light+0.56*horizon*white)+vec3(0.49,0.42,0.29)*warm*warm*white
+           +studio(e,0.077+rough*0.14)*0.51;
 }
 
 float plane_at(vec3 p,vec3 ray,vec3 n,float offset) {
@@ -122,20 +125,20 @@ void fragment() {
     vec4 fog=textureLod(growth,(mid.xy+mid.z*vec2(0.42,-0.31))*0.39+key,lod);
     vec4 dust=textureLod(growth,(rear.yz+rear.x*vec2(-0.32,0.65))*0.41*scale+UV.x,lod);
     float haze=0.67*fog.b+0.33*dust.b;
-    float milk=clamp((0.07+wear*1.07)*smoothstep(0.13,0.84,haze+0.14*wear),0.0,1.0);
-    float density=0.92+0.31*(key-0.5)+0.79*(haze-0.44)+0.14*(wear-0.41);
+    float milk=clamp((0.03+wear*0.76)*smoothstep(0.23,0.91,haze+0.13*wear),0.0,1.0);
+    float density=0.97+0.23*(key-0.5)+0.63*(haze-0.44)+0.14*(wear-0.41);
     vec3 sigma=dye*max(0.46,density)*vec3(1.0+0.21*abs(eye.x),1.0+0.11*abs(ray.y),1.0-0.12*abs(ray.z));
     sigma*=pow(max(0.12,0.62*scale),0.74);
     float thickness=wall.w+length2;
     vec3 transmission=exp2(-sigma*thickness);
     vec3 tint=exp2(-dye*0.97);
     vec3 through=mix(back_light,back_light*(0.11+0.28*back)+vec3(0.27*back*back),trapped);
-    through=mix(through,vec3(0.13+0.53*direct+0.16*dust.b),milk*0.47);
+    through=mix(through,vec3(0.046+0.27*direct+0.16*dust.b),milk*0.34);
     vec3 body=through*transmission;
-    body+=tint*(1.0-transmission)*(0.053+0.38*back*back+0.14*milk)*(direct+0.40);
+    body+=tint*(1.0-transmission)*(0.028+0.27*back*back+0.096*milk)*(direct+0.35);
     float grain=(fog.a+0.54*dust.a)*(0.04+0.46*wear)*smoothstep(0.0,0.51,thickness*scale);
     body+=grain*(tint+vec3(0.10))*(direct+0.42);
-    body+=milk*(vec3(0.038,0.040,0.026)+tint*0.08)*(direct+0.33);
+    body+=milk*(vec3(0.029,0.031,0.01)+tint*0.06)*(direct+0.33);
     if (size.x>0.16) {
         body=healed(body,p,ray,wall.w,sigma,normalize(vec3(0.72-key,0.61,0.83)),
                 (0.66*key-0.41)*size.x,key,wear,lod);
