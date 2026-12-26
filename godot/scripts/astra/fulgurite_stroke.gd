@@ -23,7 +23,8 @@ var phase: float
 var polish: float
 var rock := -1
 var hue: int
-var break_sites: Array[Vector4] = []
+var break_sites := PackedVector4Array()
+var break_axes := PackedVector3Array()
 var pin_target := Vector4.ZERO
 var flip: float
 
@@ -295,27 +296,32 @@ func return_stroke() -> void:
 # Quenched halfway through a shock. The fragments retain their positions
 # and share a common oblique fracture direction across the gaps.
 func stillfall() -> void:
-    var a := pt(-0.64,0.86,0.33,0.36,0.054)
-    var b := pt(-0.43,0.67,-0.01,0.296,0.039)
-    var c := pt(-0.074,0.60,0.033,0.258,0.024)
-    var d := pt(0.18,0.47,0.035,0.23,0.028)
-    var e := pt(0.29,0.23,0.06,0.226,0.054)
-    var f := pt(0.07,-0.085,0.031,0.172,0.03)
-    var g := pt(0.18,-0.35,0.031,0.154,0.025)
-    var h := pt(0.56,-0.52,0.01,0.133,0.05)
-    var j := pt(0.61,-0.84,-0.06,0.068,0.05)
-    path([a,b,c],Vector3(0.51,1.21,0.87),true)
+    var a := pt(-0.81,0.96,0.33,0.384,0.054)
+    var b := pt(-0.57,0.69,-0.01,0.293,0.039)
+    var c := pt(-0.18,0.53,0.033,0.236,0.024)
+    var d := pt(0.185,0.41,0.035,0.224,0.028)
+    var e := pt(0.46,0.19,0.06,0.215,0.054)
+    var f := pt(0.07,-0.106,0.031,0.168,0.03)
+    var g := pt(0.09,-0.48,0.05,0.16,0.02)
+    var h := pt(0.53,-0.642,0.01,0.127,0.05)
+    var j := pt(0.57,-0.968,-0.06,0.078,0.05)
+    path([a,b,c],Vector3(0.42,1.21,1.27),true)
     path([d,e,f],Vector3(-0.26,1.3,1.21),true)
-    path([g,h,j,pt(0.91,-1.04,-0.04,0.043),pt(1.04,-1.25,-0.06,0.003)],Vector3(-0.22,0.94,1.16),true)
+    path([g,h,j,pt(0.87,-1.16,-0.04,0.037),pt(1.04,-1.42,-0.06,0.003)],Vector3(-0.22,0.94,1.16),true)
     badge("fulgurite_still","Stillfall",d)
-    break_sites = [c.lerp(d,0.48),f.lerp(g,0.57)]
-    var k := pt(-0.81,0.16,0.11,0.12)
-    path([child(b,0.17),k,pt(-0.76,-0.17,0.14,0.065),pt(-1.12,-0.36,0.19,0.009)],
+    break_sites = PackedVector4Array([c.lerp(d,0.48),f.lerp(g,0.57)])
+    break_axes = PackedVector3Array([Vector3(d.x-c.x,d.y-c.y,d.z-c.z).normalized(),
+            Vector3(g.x-f.x,g.y-f.y,g.z-f.z).normalized()])
+    var k := pt(-0.97,0.34,0.11,0.12)
+    path([child(b,0.17),k,pt(-0.90,-0.083,0.14,0.082),pt(-1.21,-0.36,0.19,0.009)],
             Vector3(0.26,0.87,0.91))
     spur(k,Vector3(-0.44,-0.19,-0.15),0.062)
-    var v := pt(0.76,0.14,-0.08,0.115)
-    path([child(e,0.148),v,pt(0.96,0.38,0.11,0.073),pt(1.26,0.33,0.18,0.005)],
+    var v := pt(0.853,0.16,-0.08,0.115)
+    path([child(e,0.148),v,pt(1.05,0.46,0.11,0.073),pt(1.33,0.39,0.18,0.005)],
             Vector3(0.15,0.86,0.94))
     spur(v,Vector3(0.36,-0.36,0.04),0.045)
-    spur(g,Vector3(-0.64,-0.61,0.14),0.082,true)
+    var foot := pt(-0.34,-0.77,-0.095,0.096)
+    path([child(g,0.112),foot,pt(-0.36,-1.05,0.008,0.052),pt(-0.61,-1.29,0.17,0.005)],
+            Vector3(0.025,0.88,1.047))
+    spur(foot,Vector3(-0.53,-0.19,0.07),0.058,true)
     if rng.randf()<0.61: spur(j,Vector3(-0.17,-0.44,0.14),0.044)

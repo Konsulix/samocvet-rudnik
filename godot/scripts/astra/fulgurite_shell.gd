@@ -328,6 +328,69 @@ func seed_grains(start: int, cols: int, rows: int) -> void:
             pigment[i].g *= 0.86
             stones += 1
 
+# The moving front of the shock has stopped. These are sectors of the
+# same vitrified annulus as the parent, with a matching return surface.
+func spall(hub: Vector3, direction: Vector3, r: float, size: float) -> void:
+    var axis := direction.rotated(Vector3.BACK,rng.randf_range(-1.06,1.06))
+    axis = axis.rotated(axis.cross(Vector3.BACK).normalized(),rng.randf_range(-0.74,0.74))
+    var radial := Vector3.BACK.slide(axis).normalized().rotated(axis,rng.randf_range(-2.9,2.9))
+    var center := hub-radial*r*0.81
+    var ro := r*rng.randf_range(0.94,1.04)
+    var ri := ro-size*rng.randf_range(0.23,0.45)
+    var sweep_width := size*rng.randf_range(0.61,1.16)/r
+    var skew := rng.randf_range(-0.33,0.33)
+    var twist := rng.randf_range(-0.37,0.37)
+    var crust := rng.randf_range(0.39,1.12)
+    var start := verts.size()
+    var cols := 9
+    var rows := 6
+    var ends := PackedVector2Array()
+    for col in cols:
+        var u := float(col)/(cols-1)
+        ends.append(Vector2(rng.randf_range(-0.064,0.064),rng.randf_range(-0.064,0.064)))
+    for layer in 2:
+        for i in rows:
+            var v := float(i)/(rows-1)
+            for k in cols:
+                var u := float(k)/(cols-1)
+                var angle := sweep_width*((u-0.5)*(0.86+twist*(v-0.5))+skew*(v-0.5))
+                var offset := (u-0.5)*twist+lerpf(ends[k].x,ends[k].y,v)
+                var span := 0.87-0.58*absf(2.0*u-1.0)
+                var pivot := center+axis*size*(offset+span*(v-0.5))
+                var vec := radial.rotated(axis,angle)
+                var loc := ro+rng.randf_range(-0.035,0.035)*size if layer==0 else ri
+                var dust := clampf(crust+0.38*u-0.15,0.0,1.0) if layer==0 else 0.0
+                vertex(pivot+vec*loc,Color(dust,0.93,0.0,0.4),pivot,loc if layer==0 else ro,axis,ri)
+        grid(start+layer*cols*rows,cols,rows,layer==1)
+    for edge in 4:
+        var count := cols if edge<2 else rows
+        var rim := verts.size()
+        for j in 3:
+            var q := 0.5*j
+            for k in count:
+                var i := (0 if edge==0 else rows-1) if edge<2 else k
+                var col := k if edge<2 else (0 if edge==2 else cols-1)
+                var a := start+i*cols+col
+                var p := verts[a+rows*cols].lerp(verts[a],q)
+                var c := Vector3(centers[4*a],centers[4*a+1],centers[4*a+2])
+                if j==1: p += size*0.03*axis
+                vertex(p,Color(q*q*pigment[a].r,0.94,1,0.5),c,centers[4*a+3],axis,ri)
+        grid(rim,count,3,edge==1 or edge==2)
+
+func burst(strike: Stroke) -> void:
+    for j in strike.break_sites.size():
+        var target := strike.break_sites[j]
+        var axis := strike.break_axes[j]
+        var spread := axis.cross(Vector3.BACK).normalized()
+        var leader := 1.0 if rng.randf()<0.5 else -1.0
+        for i in rng.randi_range(13,21):
+            var sign_p := -1.0 if i%2 else 1.0
+            var weight := rng.randf_range(0.61,0.92) if i<2 else rng.randf_range(0.067,0.44)
+            var push := rng.randf_range(0.66,1.42) if i<3 else rng.randf_range(0.28,3.8)
+            var p := xyz(target)+leader*sign_p*push*target.w*spread
+            p += target.w*(axis*rng.randf_range(-0.34,0.32)+Vector3.BACK*rng.randf_range(-1.03,1.74))
+            spall(p,axis,target.w*pow(weight,0.76),weight*target.w)
+
 func finish(parent: Node3D, mat: Material) -> void:
     var data := []
     data.resize(Mesh.ARRAY_MAX)

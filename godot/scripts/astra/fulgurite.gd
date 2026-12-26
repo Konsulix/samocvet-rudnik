@@ -16,6 +16,7 @@ static func build(seed_v: int) -> Node3D:
     var shell := Shell.new(seed_v,strike)
     for bolt: Stroke.Bolt in strike.bolts:
         shell.sweep(bolt)
+    shell.burst(strike)
     var root := Node3D.new()
     root.name = TITLE
     var mat := ShaderMaterial.new()
