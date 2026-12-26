@@ -113,24 +113,29 @@ box('mantel',3,(-1.05,1.05),(-.66,0),(1.35,1.47),STONE); box('step',3,(-1.0,1.0)
 box('breast',3,(-.72,.72),(-.42,0),(1.47,3.34),STONE)
 box('stack',3,(-.45,.45),(T,T+.55),(-.3,6.0),STONE)
 for x in(-.2,0,.2): bar('flame',3,(x,-.25,.2),(x*.6,-.25,.62-abs(x)*.6),.13,FIRE)
-# the winter garden: a low house of glass against wall 5, its vault under the eaves
-g=T; e=g+GD; r=GW/2
-box('gfloor',5,(-r-.08,r+.08),(-.12,e+.1),(-.1,GSTEP),STONE); 
-for s in(-1,1): box('gknee',5,sorted((s*r,s*(r+.12))),(g,e+.1),(GSTEP,.62),STONE)
-box('gknee',5,(-r,r),(e,e+.1),(GSTEP,.62),STONE)
-slope=DOME/((R-RING)*cos(pi/8)); zr=lambda y:H+.2-slope*y     # one sheet of glass from the ring down to the garden's far end
-for q in(-1,1):
-    bar('ge',5,(q*(r+.05),0,zr(0)-.05),(q*(r+.05),e+.1,zr(e+.1)-.05),.17,WOOD); bar('gp',5,(q*(r+.03),e+.03,.62),(q*(r+.03),e+.03,zr(e)-.02),.15,WOOD)
-    bar('gm',5,(q*(r+.03),g,1.5),(q*(r+.03),e,1.5),.045,BAR)
-    for i in range(1,4): y=g+GD*i/4; bar('gs',5,(q*(r+.03),y,.62),(q*(r+.03),y,zr(y)),.045,BAR)
-bar('gt',5,(-r-.05,e+.05,zr(e)-.03),(r+.05,e+.05,zr(e)-.03),.15,WOOD)
-W5=SIDE/2
-for u in(.25,.5,.75): x=(2*u-1)*W5; bar('g',5,(x,0,zr(0)),(x,e+.05,zr(e+.05)),.06,WOOD); bar('gw',5,(x,e+.05,.62),(x,e+.05,zr(e)),.05,BAR)
-for y in(0,.8,1.6): bar('g',5,(-r,y,zr(y)),(r,y,zr(y)),.035,BAR)
-bar('gw',5,(-r,e+.05,1.25),(r,e+.05,1.25),.045,BAR)
+# the winter garden: one space with the room; its glass breaks at the eaves and goes on almost level, so the far end stays tall.
+# end=flat - a straight end; end=bay - three-sided, as the house itself
+END=next((a[4:] for a in A if a.startswith('end=')),'bay'); g=T; e=g+GD; r=GW/2; W5=SIDE/2
+zr=lambda y:H+.2-.20*y
+PTS=[(-r,0),(-r,e),(r,e),(r,0)] if END=='flat' else [(-r,0),(-r,e-.95),(-r+.95,e+.15),(r-.95,e+.15),(r,e-.95),(r,0)]
+F5=frame(5); v=[F5@Vector((x,y,z)) for z in(-.1,GSTEP) for x,y in PTS]; n5=len(PTS)
+mesh('gfloor',v,[tuple(range(n5)),tuple(range(n5,2*n5))]+[(i,(i+1)%n5,(i+1)%n5+n5,i+n5) for i in range(n5)],STONE)
+for (x0,y0),(x1,y1) in zip(PTS,PTS[1:]):
+    L=hypot(x1-x0,y1-y0); m=max(2,round(L/.62)); at=lambda t:(x0+(x1-x0)*t,y0+(y1-y0)*t)
+    d=Vector((x1-x0,y1-y0,0)).normalized(); o=Vector((-d.y,d.x,0)); 
+    kv=[F5@(Vector((x,y,z))+o*q) for z in(GSTEP-.24,.62) for q in(0,.12) for x,y in((x0,y0),(x1,y1))]
+    mesh('gknee',kv,[(0,1,3,2),(4,5,7,6),(0,1,5,4),(2,3,7,6),(0,2,6,4),(1,3,7,5)],STONE)
+    bar('gsill',5,(x0,y0,.65),(x1,y1,.65),.09,WOOD); bar('gplate',5,(x0,y0,zr(y0)-.05),(x1,y1,zr(y1)-.05),.13,WOOD)
+    bar('gtr',5,(x0,y0,2.15),(x1,y1,2.15),.05,BAR)
+    for i in range(m+1):
+        x,y=at(i/m); c=i in(0,m) and y>.01; bar('gm',5,(x,y,.62),(x,y,zr(y)-.05),.12 if c else .045,WOOD if c else BAR)
+yend=lambda x: e if END=='flat' else (e+.15 if abs(x)<=r-.95 else e+.15-(abs(x)-(r-.95))*1.1/.95)
+for u in(.25,.5,.75): x=(2*u-1)*W5; bar('g',5,(x,0,zr(0)),(x,yend(x),zr(yend(x))),.06,WOOD)
+for y in(.8,1.6): bar('g',5,(-r if y<=e-.95 or END=='flat' else -r+(y-(e-.95))*.95/1.1,y,zr(y)),(r if y<=e-.95 or END=='flat' else r-(y-(e-.95))*.95/1.1,y,zr(y)),.035,BAR)
+bar('geave',5,(-r,0,zr(0)),(r,0,zr(0)),.07,WOOD)
 # bench round the corner, beds of earth, the telescope
-box('bench',5,(-r+.02,-r+.47),(g+.1,e-.02),(GSTEP,.58),WOOD); box('seat',5,(-r+.02,-r+.49),(g+.1,e-.02),(.58,.66),CLOTH)
-box('bed',5,(r-.42,r-.02),(g+.1,e-.02),(GSTEP,.42),WOOD); box('earth',5,(r-.39,r-.05),(g+.13,e-.05),(.42,.46),GREEN)
+box('bench',5,(-r+.02,-r+.47),(g+.1,e-1.0),(GSTEP,.58),WOOD); box('seat',5,(-r+.02,-r+.49),(g+.1,e-1.0),(.58,.66),CLOTH)
+box('bed',5,(r-.42,r-.02),(g+.1,e-1.0),(GSTEP,.42),WOOD); box('earth',5,(r-.39,r-.05),(g+.13,e-1.03),(.42,.46),GREEN)
 c0=(.22,e-.6,1.22)
 for q in(0,120,240): bar('leg',5,c0,(.22+.28*sin(radians(q)),e-.6+.28*cos(radians(q)),GSTEP),.03,BRASS)
 bar('tube',5,(.1,e-.92,1.06),(.36,e-.25,1.5),.1,BRASS)
@@ -174,6 +179,8 @@ if 'phone' in PICS:
     for k in range(1,9): d=D(45*(k-1)); shot('phone_%d'%k,d*-1.75+Z*1.6,d*3+Z*1.85,75,390,844)
 if 'wide' in PICS:
     shot('front',D(22.5)*-3.1+Z*1.6,D(22.5)*2+Z*1.75,70,1600,900); shot('back',D(202.5)*-3.1+Z*1.6,D(202.5)*2+Z*1.75,70,1600,900)
+if 'try' in PICS:
+    d=D(180); shot('phone_5',d*-1.75+Z*1.6,d*3+Z*1.85,75,390,844); shot('back',D(202.5)*-3.1+Z*1.6,D(202.5)*2+Z*1.75,70,1600,900)
 if 'out' in PICS:
     light('SUN','day',(0,0,9),2.2,(1,.95,.9),rot=(-.3,.5,-.8)); shot('outside',D(150)*13.5+Z*6.2,Z*2.0+D(180)*.8,38,1200,900)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,'house.blend'))
