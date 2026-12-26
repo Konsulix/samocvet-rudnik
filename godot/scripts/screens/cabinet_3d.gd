@@ -36,6 +36,7 @@ const MOUSE := -1
 
 var house: Node3D
 var _camera: Camera3D
+var _back_flame: MeshInstance3D
 var _angle := Vector2(0, PITCH)
 var _target := Vector2(0, PITCH)
 var _speed := Vector2.ZERO
@@ -184,6 +185,11 @@ func _lights() -> void:
 		var flame := _sheet(fire, extent, m)
 		flame.position = Vector3(0,extent.y*.5,.16-.124*i)
 		flame.rotation.y = (-.15 if i == 0 else .09)
+		if i == 0:
+			# Queue the fire's main-viewport pipeline during opening. This
+			# single quad is still clipped, and costs nothing on the turn.
+			_back_flame = flame
+			flame.extra_cull_margin = 7.0
 
 
 # The angle increases clockwise through the wall numbers. Keep the eye on
@@ -224,6 +230,7 @@ func _gui_input(e: InputEvent) -> void:
 	# A touch can also arrive as its emulated mouse. Only the pointer
 	# that took hold of the room can move or release it.
 	if e is InputEventScreenTouch:
+		if e.canceled and e.index == _pointer: _speed = Vector2.ZERO
 		_press(e.index, e.pressed, e.position)
 	elif e is InputEventScreenDrag:
 		_drag(e.index, e.position)
@@ -247,6 +254,7 @@ func _notification(what: int) -> void:
 
 
 func _process(dt: float) -> void:
+	if _angle.is_equal_approx(_target) and _speed == Vector2.ZERO: return
 	dt = minf(dt,.05)
 	if _pointer == IDLE and not _speed.is_zero_approx():
 		# Integral of the exponential. Same throw on 60 and 120 Hz phones.
@@ -268,7 +276,7 @@ func _process(dt: float) -> void:
 func _memory() -> String:
 	var tex := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)
 	var vram := Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)
-	if tex == 0.0: return "texture counters pending"
+	if tex == 0.0: return "texture counter pending, VRAM %.1f MiB" % (vram/1048576.0)
 	var delta := " (change %+.1f)" % ((tex-_tex_at_open)/1048576.0) if _tex_at_open > 0.0 else ""
 	return "textures %.1f MiB%s, VRAM %.1f MiB" % [tex/1048576.0, delta, vram/1048576.0]
 
@@ -278,6 +286,7 @@ func _measure() -> void:
 	# The first frame belongs to the opening, not to the subsequent samples.
 	var now := Time.get_ticks_usec()
 	if _previous_us == 0:
+		_back_flame.extra_cull_margin = 0.0
 		Diag.end("Cabinet3D open")
 		Diag.note("Cabinet3D first draw %.1f ms, %s" % [(now-_open_us)*.001, _memory()])
 		_previous_us = now

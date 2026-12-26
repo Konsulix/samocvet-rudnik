@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/charts.png-06546682d9d2bcb2d51d2d0ea97e084b.c
 
 [params]
 
-compress/mode=0
+compress/mode=3
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
