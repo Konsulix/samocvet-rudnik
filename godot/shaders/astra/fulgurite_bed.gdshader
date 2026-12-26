@@ -51,6 +51,9 @@ void fragment() {
     float seam = dot(split.xy,site.xz)+split.z+0.53*h+0.135*large.r+0.052*pores.g;
     float fissure = 1.0-smoothstep(0.002,0.016+0.4*fwidth(joint),abs(joint));
     float crack = 1.0-smoothstep(0.002,0.026+0.5*fwidth(seam),abs(seam));
+    float strata = h+0.19+0.084*site.x+0.054*site.z+0.071*large.b+0.027*pores.g;
+    float cleavage = 1.0-smoothstep(0.002,0.031,abs(strata));
+    float ledge = 1.0-smoothstep(0.004,0.024,abs(strata+0.027));
     float mineral = smoothstep(0.37,0.95,grain*2.7+0.32*large.b+0.31*pores.r);
     float oxidation = smoothstep(0.09,0.32,large.r-0.35*large.b+pores.a*0.32);
     vec3 core = vec3(0.133,0.166,0.176);
@@ -71,6 +74,8 @@ void fragment() {
     float fresh = smoothstep(0.048,0.079,abs(joint))-smoothstep(0.08,0.13,abs(joint));
     color *= clamp(0.37+grain*2.47+pores.g*0.37+large.b*0.43,0.36,1.52)*(0.32+COLOR.r*0.61-COLOR.b*0.09);
     color *= 1.0-0.41*crack-0.46*fissure+0.24*fresh;
+    color *= (1.0-0.38*cleavage+0.27*ledge)*(1.0-0.12*step(0.0,strata));
+    color = mix(color,vec3(0.316,0.221,0.147),0.19*ledge*smoothstep(-0.24,0.19,large.a));
     float fired = clamp(mark.g+0.39*large.g+0.31*pores.g,0.0,1.0);
     color = mix(color,color*vec3(0.58,0.31,0.22),fired);
     ALBEDO = color*(0.62-0.41*mark.r);

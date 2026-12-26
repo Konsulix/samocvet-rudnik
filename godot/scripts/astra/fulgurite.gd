@@ -7,6 +7,7 @@ const Stroke := preload("res://scripts/astra/fulgurite_stroke.gd")
 const Shell := preload("res://scripts/astra/fulgurite_shell.gd")
 const Bed := preload("res://scripts/astra/fulgurite_bed.gd")
 const Echo := preload("res://scripts/astra/fulgurite_echo.gd")
+const Impact := preload("res://scripts/astra/fulgurite_impact.gd")
 const Sand := preload("res://assets/astra/fulgurite_grit.png")
 const Relief := preload("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg")
 const Fields := preload("res://assets/astra/fulgurite_flow.png")
@@ -35,6 +36,7 @@ static func build(seed_v: int) -> Node3D:
     var bed: Bed
     if strike.rock>=0:
         bed = Bed.new(seed_v,strike)
+        if strike.form==Stroke.Form.FORK: Impact.new(seed_v,strike,shell,bed)
         bed.finish(root,strike)
         if bed.broad:
             for i in shell.verts.size():

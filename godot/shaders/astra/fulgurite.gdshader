@@ -257,6 +257,7 @@ vec3 glass(vec3 n, vec3 v, float shadow, float cut, float lod, float pixel) {
     float fresnel = 0.042+0.83*pow(clamp(1.0-dot(n,v),0.0,1.0),5.0);
     float blur = 0.042+0.069*cut+0.041*etch;
     vec3 sheen = reflection(to_view*spec,blur);
+    if (profile.y < -1.5) sheen *= 0.39;
     float reflection_span = 0.0;
     if (dot(n,p)<0.0 && profile.y>0.0) {
         vec3 side = spec-t*dot(t,spec);

@@ -27,6 +27,7 @@ var contact := PackedFloat32Array()
 var soot := PackedFloat32Array()
 var groove := PackedFloat32Array()
 var frame := Basis.IDENTITY
+var top := 0
 
 func _init(sd: int, strike: Stroke) -> void:
     rng.seed = sd ^ 0x170fcba9
@@ -48,6 +49,23 @@ func _init(sd: int, strike: Stroke) -> void:
     for bolt in strike.bolts:
         for i in range(1,bolt.knots.size()):
             scorch(bolt.knots[i-1],bolt.knots[i])
+    face(0)
+    top = piece.positions.size()
+    for i in range(1,walls.size()): face(i)
+
+# The real triangles, including the small offsets from weathering. Sand
+# splashes near an eroded edge must not rely on the analytic height alone.
+func support(p: Vector2) -> float:
+    var origin := Vector3(p.x,1.3,p.y)
+    for i in range(0,top,3):
+        var a := piece.positions[i]
+        var b := piece.positions[i+1]
+        var c := piece.positions[i+2]
+        if p.x<minf(a.x,minf(b.x,c.x)) or p.x>maxf(a.x,maxf(b.x,c.x)): continue
+        if p.y<minf(a.z,minf(b.z,c.z)) or p.y>maxf(a.z,maxf(b.z,c.z)): continue
+        var hit = Geometry3D.ray_intersects_triangle(origin,Vector3.DOWN,a,b,c)
+        if hit!=null: return hit.y
+    return -INF
 
 func form_planes() -> void:
     walls.append(Plane(Vector3.UP,0.0))
@@ -103,7 +121,9 @@ func shape(p: Vector3) -> Vector3:
         var distance := absf(shift.x)+absf(shift.y*0.57)+absf(shift.z*0.94)
         bite = maxf(bite,0.208-0.64*distance)
     var crack := absf(p.x*split.x+p.z*split.y+0.5*p.y+split.z+0.052*a)
-    var erode := 0.038*a+0.017*b-bite*0.79-maxf(0.0,0.047-crack)
+    var shelf := absf(p.y+0.19+0.087*p.x+0.045*p.z+0.047*a)
+    var notch := maxf(0.0,0.061-shelf)
+    var erode := 0.038*a+0.017*b-bite*0.79-maxf(0.0,0.047-crack)-notch*0.81
     p.x *= scale.x*(1.0+erode)
     p.z *= scale.z*(1.0+erode)
     p.y += height(p.x,p.z)+under*(a*0.075+b*0.036+0.47*bite)
@@ -186,7 +206,6 @@ func scorch(a: Vector4, b: Vector4) -> void:
             soot[index] = maxf(soot[index],stain)
 
 func finish(parent: Node3D, strike: Stroke) -> void:
-    for i in walls.size(): face(i)
     var img := Image.create_empty(MAP,MAP,false,Image.FORMAT_RG8)
     for y in MAP:
         for x in MAP:
