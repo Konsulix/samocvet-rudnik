@@ -1,0 +1,88 @@
+## A roll fixes the independent streams. Adding a satellite to the vein
+## cannot change the type of rock, optics, or the accessory mineral.
+extends RefCounted
+
+enum Form { VENT, SADDLE, VEIN, CHIMNEY, CALDERA, RAIN }
+enum Heart { BLUE, LAGOON, RIME, FIRE }
+enum Guest { NONE, SANIDINE, MICA }
+
+const FORMS := ["Vent","Saddle","Fault","Chimney","Caldera","Upward rain"]
+const HUES := ["Ultramarine","Lagoon","Rime","Cold fire"]
+const AURAS := [Color("3659c9"),Color("1276ba"),Color("476bc2"),Color("1454c4")]
+
+var form := Form.VENT
+var heart := Heart.BLUE
+var guest := Guest.NONE
+var eroded := false
+var palette: int
+var hand: float
+var opacity: float
+var color_shift: float
+var purity: float
+var cut: float
+var scale: Vector3
+var axes: Basis
+var cleft := Vector2.ZERO
+
+func _init(sd: int) -> void:
+    var rng := RandomNumberGenerator.new()
+    rng.seed = sd ^ 0x58ab13
+    var composition := rng.randf()
+    if composition<0.05:
+        form = Form.RAIN
+    elif composition<0.12:
+        heart = Heart.FIRE
+    elif composition<0.32:
+        form = Form.SADDLE
+    elif composition<0.55:
+        form = Form.VEIN
+    elif composition<0.68:
+        form = Form.CHIMNEY
+    elif composition<0.76:
+        form = Form.CALDERA
+    var rock := rng.randf()
+    palette = 0 if rock<0.42 else (1 if rock<0.76 else 2)
+    var inclusion := rng.randf()
+    if heart!=Heart.FIRE and form!=Form.RAIN:
+        if inclusion<0.19:
+            heart = Heart.LAGOON
+        elif inclusion<0.33:
+            heart = Heart.RIME
+        eroded = rng.randf()<0.22
+    var accessory := rng.randf()
+    if accessory<0.34:
+        guest = Guest.SANIDINE
+    elif accessory<0.62:
+        guest = Guest.MICA
+    hand = -1.0 if rng.randf()<0.5 else 1.0
+    opacity = rng.randf_range(0.79,1.22)
+    color_shift = rng.randf_range(-0.25,0.27)
+    purity = 0.21+0.78*pow(rng.randf(),1.42)
+    cut = rng.randf_range(1.015,1.265)
+    var pitch := rng.randf_range(0.08,0.32)
+    var yaw := rng.randf_range(-0.26,0.26)
+    var roll := rng.randf_range(0.06,0.35)*hand
+    match form:
+        Form.VENT:
+            scale = Vector3(0.91,0.47,0.67)
+        Form.SADDLE:
+            scale = Vector3(0.83,0.47,0.62)
+            roll *= -1.1
+        Form.VEIN:
+            scale = Vector3(1.16,0.45,0.62)
+            roll = rng.randf_range(0.30,0.70)*hand
+            pitch = rng.randf_range(0.23,0.45)
+            cleft = Vector2(0.21,0.32*hand)
+        Form.CHIMNEY:
+            scale = Vector3(0.52,0.92,0.54)
+            pitch = rng.randf_range(-0.06,0.16)
+            roll = rng.randf_range(0.18,0.40)*hand
+        Form.CALDERA:
+            scale = Vector3(1.06,0.58,0.82)
+            pitch = rng.randf_range(0.47,0.80)
+            roll = rng.randf_range(0.16,0.44)*hand
+            cleft = Vector2(0.54,0.0)
+        Form.RAIN:
+            scale = Vector3(0.96,0.43,0.64)
+    scale *= Vector3(rng.randf_range(0.92,1.1),rng.randf_range(0.81,1.21),rng.randf_range(0.91,1.15))
+    axes = Basis.from_euler(Vector3(pitch,yaw,roll))

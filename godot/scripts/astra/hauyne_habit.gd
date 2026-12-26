@@ -68,6 +68,34 @@ func support(n: Vector3) -> float:
     var axis := (n*frame)*aspect
     return size*(growth.support(axis)*(1.0-wear)+wear*axis.length())
 
+## Conservative plane clearance for siting younger growths near the shell.
+func clearance(at: Vector3) -> float:
+    var p := ((at-center)*frame)/(size*aspect)
+    var a := p.abs()
+    var side := Vector3(p.y,p.z,p.x)
+    var u := (p+side).abs()-plus
+    var v := (p-side).abs()-minus
+    var h := maxf(a[a.max_axis_index()]-1.0,(a.x+a.y+a.z-oct)/SQRT3)
+    h = maxf(h,maxf(u[u.max_axis_index()],v[v.max_axis_index()])/SQRT2)
+    return maxf(h,Vector3(cleavage.x,cleavage.y,cleavage.z).dot(p)-cleavage.w)*size
+
+func pin(towards: Vector3) -> Array:
+    var axis := towards.normalized()
+    var score := -INF
+    var point := center
+    var outward := axis
+    for i in growth.faces.size():
+        var poly := growth.faces[i]
+        if poly.is_empty(): continue
+        var n := growth.planes[i].normal
+        var mid := world(Hull.mean(poly)*(1.0-wear)+n*wear)
+        var weight := normal(n).dot(axis)+(mid-center).dot(axis)/size
+        if weight>score:
+            score = weight
+            point = mid
+            outward = normal(n)
+    return [point,outward]
+
 func _vertex(batch: Batch, p: Vector3, n: Vector3, u: Vector3, v: Vector3,
         face: float, distance: float, rim: float) -> int:
     var st := Vector2(u.dot(p),v.dot(p)) + Vector2(face,key)

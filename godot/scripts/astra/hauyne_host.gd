@@ -19,6 +19,7 @@ var frame: Basis
 var extent: Vector3
 var planes := PackedVector3Array()
 var rock_type: int
+var hollow: Vector2
 var breakage: Vector3
 var bedding: Vector3
 var offset: Vector3
@@ -28,12 +29,13 @@ var warp := FastNoiseLite.new()
 var holes := FastNoiseLite.new()
 var block := FastNoiseLite.new()
 
-func _init(seed_v: int, shape: Vector3, axes: Basis, palette: int) -> void:
+func _init(seed_v: int, shape: Vector3, axes: Basis, palette: int, cleft: Vector2) -> void:
     var rng := RandomNumberGenerator.new()
     rng.seed = seed_v ^ 0x7d359b36
     extent = shape
     frame = axes
     rock_type = palette
+    hollow = cleft
     size_factor = rng.randf_range(0.82,1.28)
     offset = Vector3(rng.randf(),rng.randf(),rng.randf())
     breakage = Vector3(rng.randf_range(-0.78,0.63),rng.randf_range(-0.80,0.63),rng.randf_range(-0.31,0.33))
@@ -99,6 +101,10 @@ func _chip(dir: Vector3) -> int:
     var grain_size := 1.0/maxf(0.54,q.length())
     var h := 1.0 + drift*0.069 + grit*(0.013+erosion*0.024)*grain_size
     h -= gully*0.16 + ledge*0.072 + (pit*0.038 + cracks*(0.012+0.018*erosion))*grain_size
+    if hollow.x>0.0 and p.y>0.0:
+        var dist := absf(p.z+hollow.y*p.x) if hollow.y!=0.0 else Vector2(p.x,p.z).length()
+        var trough := 1.0-smoothstep(0.18,0.74,dist+0.091*drift)
+        h -= trough*hollow.x*smoothstep(0.36,0.77,p.y)
     var shade := clampf(0.96 - gully*0.58 - ledge*0.42 - pit*0.73 - cracks*0.31 + grit*0.16,0.17,1.0)
     var warm := clampf(0.52+drift*0.75+0.14*grit+0.32*cracks,0.0,1.0)
     var surface := Color(shade,erosion,warm,clampf(0.55*(1.0+p.y),0.0,1.0))

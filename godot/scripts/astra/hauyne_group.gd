@@ -1,0 +1,119 @@
+## Layout coordinates are directions from the centre of the host.
+## A traditional vent exposes one large face. A fault follows a low seam,
+## whereas the chimney turns that seam over the lip and down one side.
+extends RefCounted
+
+const Plan := preload("res://scripts/astra/hauyne_plan.gd")
+const Host := preload("res://scripts/astra/hauyne_host.gd")
+const Habit := preload("res://scripts/astra/hauyne_habit.gd")
+
+var plan: Plan
+var bed: Host
+var stones: Array[Habit] = []
+var rng := RandomNumberGenerator.new()
+var hand: float
+
+func _init(sd: int, blueprint: Plan) -> void:
+    plan = blueprint
+    rng.seed = sd ^ 0x126df5
+    bed = Host.new(sd,plan.scale,plan.axes,plan.palette,plan.cleft)
+    hand = plan.hand
+    match plan.form:
+        Plan.Form.VENT: _vent()
+        Plan.Form.SADDLE: _saddle()
+        Plan.Form.VEIN: _vein()
+        Plan.Form.CHIMNEY: _chimney()
+        Plan.Form.CALDERA: _caldera()
+        Plan.Form.RAIN: _spring()
+
+func _vary(a: float, b: float) -> float:
+    return rng.randf_range(a,b)
+
+func _sit(x: float, z: float, radius: float, lift: float, tall := 1.0,
+        level := 1.0, free := false) -> bool:
+    if stones.size()>=32: return false
+    var i := stones.size()
+    var point := bed.site(x*hand,z,level)
+    var normal := bed.frame*Vector3(0.31*hand*x,level,0.42*z).normalized()
+    if level<0.92:
+        normal = bed.frame*Vector3(hand*x,level*0.52,z).normalized()
+    var center := point+normal*lift*radius
+    if free:
+        for older in stones:
+            if older.clearance(center)<0.36*radius:
+                return false
+    var aspect := Vector3(_vary(0.87,1.08),tall*_vary(0.92,1.08),_vary(0.83,1.09))
+    var orientation := Basis.from_euler(Vector3(_vary(-0.74,0.64),_vary(-1.5,1.5),_vary(-0.9,0.9)))
+    var wear := _vary(0.017,0.074)+0.085*pow(rng.randf(),4.0)
+    if plan.eroded:
+        wear = _vary(0.35,0.59)
+    if radius<0.18: wear += _vary(0.0,0.11)
+    var polish := clampf(plan.purity+_vary(-0.13,0.14),0.14,0.99)
+    var habit := clampf(plan.cut+_vary(-0.085,0.085),0.98,1.32)
+    var growth := Habit.new(i,rng,center,orientation,radius,aspect,polish,wear,habit)
+    stones.append(growth)
+    return true
+
+func _tail(count: int, begin: Vector2, end: Vector2, largest: float) -> void:
+    for j in count:
+        var along := (_vary(0.0,1.0)+j)/count
+        var p := begin.lerp(end,along)
+        var r := largest*(1.0-0.64*along)*_vary(0.61,1.11)
+        _sit(p.x+_vary(-0.19,0.19),p.y+_vary(-0.19,0.19),r,_vary(0.08,0.37),1.0,1.0,true)
+
+func _vent() -> void:
+    var r := _vary(0.68,0.83)
+    _sit(_vary(-0.29,0.03),_vary(-0.21,0.08),r,_vary(0.37,0.51),_vary(1.0,1.16))
+    _tail(rng.randi_range(5,11),Vector2(0.38,0.12),Vector2(1.34,0.53),_vary(0.16,0.29))
+    if rng.randf()<0.57:
+        _tail(6,Vector2(-0.09,0.72),Vector2(-1.04,0.69),0.115)
+
+func _saddle() -> void:
+    var r := _vary(0.57,0.68)
+    _sit(-_vary(0.40,0.61),-0.17,r,0.47,_vary(1.06,1.27))
+    _sit(_vary(0.46,0.72),0.12,r*_vary(0.68,0.96),_vary(0.29,0.48),_vary(0.86,1.05))
+    if rng.randf()<0.78:
+        _sit(_vary(-0.15,0.25),0.89,r*_vary(0.34,0.53),0.31,1.06)
+    _tail(9,Vector2(0.67,0.63),Vector2(-0.83,1.07),0.165)
+
+func _vein() -> void:
+    var width := _vary(0.41,0.56)
+    var length := rng.randi_range(4,6)
+    var stop := rng.randi_range(1,length-2)
+    for k in length:
+        var j := posmod(k+stop,length)
+        var t := 2.0*j/(length-1)-1.0
+        var x := t*1.12+_vary(-0.096,0.096)
+        var z := -t*0.32+_vary(-0.26,0.27)
+        var r := width if k==0 else width*_vary(0.49,0.88)*(1.0-absf(t)*0.20)
+        _sit(x,z,r,_vary(0.19,0.49),_vary(1.02,1.34))
+    _tail(14,Vector2(1.24,0.18),Vector2(-1.25,0.92),0.19)
+    _tail(7,Vector2(-1.04,-0.36),Vector2(0.78,-0.59),0.16)
+
+func _chimney() -> void:
+    var r := _vary(0.49,0.63)
+    _sit(_vary(-0.49,-0.16),0.26,r,0.37,_vary(0.89,1.12))
+    _sit(0.89,0.55,r*_vary(0.48,0.80),0.37,1.1,0.83)
+    var count := rng.randi_range(4,7)
+    for j in count:
+        var t := float(j)/count
+        var height := 0.81-1.42*t
+        var x := lerpf(0.94,-0.71,t)+_vary(-0.31,0.31)
+        _sit(x,1.0,_vary(0.13,0.285)*(1.0-t*0.54),0.35,1.09,height,true)
+    for j in 12:
+        var t := rng.randf()
+        _sit(0.91-1.57*t+_vary(-0.29,0.29),1.0,_vary(0.04,0.109),0.16,1.0,0.83-1.5*t,true)
+
+func _caldera() -> void:
+    _sit(-0.3,-0.22,_vary(0.32,0.44),0.42,1.16)
+    for j in 74:
+        var a := rng.randf()*TAU
+        var d := 0.99*sqrt(rng.randf())
+        var r := _vary(0.177,0.312) if j<24 else _vary(0.069,0.17)
+        _sit(d*cos(a),d*sin(a),r,_vary(0.17,0.51),_vary(0.83,1.22),1.0,true)
+        if stones.size()>=24: break
+
+func _spring() -> void:
+    _sit(-0.16,0.03,0.58,0.32,1.04)
+    _sit(0.74,0.22,0.29,0.28)
+    _tail(8,Vector2(0.51,0.67),Vector2(-1.16,0.37),0.156)

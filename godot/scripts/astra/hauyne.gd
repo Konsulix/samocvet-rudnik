@@ -4,38 +4,35 @@ extends RefCounted
 const TITLE := "Haüyne"
 const Habit := preload("res://scripts/astra/hauyne_habit.gd")
 const Batch := preload("res://scripts/astra/hauyne_mesh.gd")
-const Host := preload("res://scripts/astra/hauyne_host.gd")
+const Plan := preload("res://scripts/astra/hauyne_plan.gd")
+const Group := preload("res://scripts/astra/hauyne_group.gd")
 const LIMIT := 32
 
 static func build(seed_v: int) -> Node3D:
     var root := Node3D.new()
     root.name = TITLE
-    var rng := RandomNumberGenerator.new()
-    rng.seed = seed_v
-    var cluster: Array[Habit] = []
+    var plan := Plan.new(seed_v)
+    var group := Group.new(seed_v,plan)
+    var bed := group.bed
+    var cluster := group.stones
     var batch := Batch.new()
-    var intensity := rng.randf_range(0.8,1.3)
-    var rotation := Basis.from_euler(Vector3(rng.randf_range(-0.5,0.5),rng.randf_range(-1,1),rng.randf_range(-0.7,0.7)))
-    var axes := Basis.from_euler(Vector3(0.23,rng.randf_range(-0.2,0.2),rng.randf_range(-0.32,0.32)))
-    var bed := Host.new(seed_v,Vector3(1.02,0.47,0.67),axes,posmod(seed_v,3))
-    var place := bed.site(-0.22,-0.05)+axes.y*0.32
-    var stone := Habit.new(0,rng,place,rotation,0.70,Vector3(1.0,1.08,0.92),
-        rng.randf_range(0.23,0.91),rng.randf_range(0.014,0.12),rng.randf_range(1.04,1.31))
-    cluster.append(stone)
-    var younger := Habit.new(1,rng,bed.site(0.73,0.24)+axes.y*0.16,axes,0.34,
-        Vector3(1,1.1,1),0.50,0.080,1.27)
-    cluster.append(younger)
     for member in cluster:
         member.emit(batch)
     bed.shade(cluster)
     bed.finish(root)
     var glass := _glass(cluster)
     bed.bind(glass)
-    glass.set_shader_parameter("density",intensity)
+    glass.set_shader_parameter("density",plan.opacity)
     batch.finish(root,"Haüyne",glass)
-    root.set_meta("glow",Color("315ed4"))
-    root.set_meta("astra_genes",{})
-    root.set_meta("grown",{})
+    var genes := {}
+    var pins := {}
+    if plan.eroded:
+        genes.hauyne_pillows = "Resorbed"
+        pins.hauyne_pillows = [cluster[0].pin(Vector3(0.42,0.57,1.0))]
+    root.set_meta("composition",Plan.FORMS[plan.form])
+    root.set_meta("glow",Plan.AURAS[plan.heart])
+    root.set_meta("astra_genes",genes)
+    root.set_meta("grown",pins)
     root.set_meta("face",true)
     root.set_meta("sway",0.48)
     return root
