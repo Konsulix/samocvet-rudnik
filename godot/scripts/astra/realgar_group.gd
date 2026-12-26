@@ -94,23 +94,28 @@ func _foot(x: float, z: float, lean: float, pitch: float, turn: float,
 
 func _throne() -> void:
     spread = Vector3(r(0.86, 1.02), r(0.52, 0.76), r(0.59, 0.75))
-    var tilt := hand * r(0.13, 0.41)
-    var turn := -hand * r(0.17, 0.63)
+    var tilt := hand * r(0.086, 0.48)
+    var turn := -hand * r(0.29, 0.78)
     var size := r(0.37, 0.51)
-    var tall := r(1.43, 1.79)
+    var tall := r(1.34, 1.83)
     var lead := _foot(-0.1*hand, -0.03, tilt, r(-0.17, 0.05), turn,
-            size, tall, r(0.69, 0.95), r(0.74, 1.3))
+            size, tall, r(0.62, 1.01), r(0.93, 1.4))
     # Stagger the parasitic shoulders. One has already reached
     # the head, the others end much lower on the side of the prism.
     for i in rng.randi_range(2, 4):
         var angle := hand * (1.84 + i * 2.45 + r(-0.28, 0.28))
         var offset := lead.axes * Vector3(cos(angle), 0, sin(angle)*lead.depth)
-        var side := r(0.3, 0.58)
-        var h := tall * (r(0.58, 0.84) if i == 0 else r(0.22, 0.52))
+        var side := r(0.31, 0.64)
+        var h := tall * (r(0.63, 0.93) if i == 0 else r(0.27, 0.62))
         _place(lead.origin + size*offset*r(0.79, 1.03), lead.axes.rotated(
                 lead.axes.z, r(-0.15, 0.12)), size*side, h+size*0.58, r(0.58, 0.95))
     _foot(-0.42*hand, 0.11, -hand*r(0.48, 0.86), 0.12, -turn,
             size*r(0.32, 0.55), tall*r(0.26, 0.51), 0.82)
+    # Along the rear arris larger offshoots break the rectangular
+    # profile of a particularly broad host.
+    if lead.depth > 0.79 or size>0.422:
+        var arm := hand*0.43
+        _foot(arm,-0.145,tilt+hand*0.237,-0.22,turn*0.72,size*0.48,tall*0.57,0.71)
 
 func _scissors() -> void:
     spread = Vector3(r(0.86, 1.18), r(0.55, 0.82), r(0.66, 0.84))
@@ -154,27 +159,52 @@ func _comb() -> void:
     focus = 0.82
 
 func _rosette() -> void:
-    spread = Vector3(r(0.81, 1.01), r(0.45, 0.64), r(0.62, 0.82))
-    var count := rng.randi_range(7, 11)
-    var offset := r(-0.2, 0.16)
-    var angle := r(-0.19, 0.18)
-    var turn := r(0.21, 0.69) * hand
-    # Broad, foreshortened blades turn almost edge-on at the front.
-    var len := r(1.08, 1.39)
-    _foot(offset, -0.1, angle, -0.26, turn, r(0.27, 0.36), len, 0.65)
+    # Vary the opening of the cup and the plane in which it unfolds.
+    # A shallow basin, a side-facing shell and an upturned sheaf
+    # are continuous changes of the same radial growth.
+    var aperture := r(0.0, 1.0)
+    var step := r(-0.49, 0.41)
+    var sweep := hand*r(0.08, 0.47)
+    var rise := r(0.04, 0.36)
+    spread = Vector3(r(0.83,1.08)+0.13*aperture, r(0.47, 0.72), r(0.64, 0.83))
+    if guest:
+        spread.z += 0.096
+    dip.x *= 0.78
+    dip.y -= 0.045
+    var count := rng.randi_range(7, 12)
+    var offset := r(-0.17, 0.16)
+    var turn := r(0.19, 0.8)*hand
+    var len := r(1.09, 1.43)
+    var core := lerpf(1.29,0.64,aperture)
+    _foot(offset,-0.17,sweep*0.68,r(-0.31,0.04),turn,r(0.215,0.336),len*core,r(0.53,0.79))
+    var largest := len*core
     for i in count:
-        var a := TAU*i/count + angle
-        var d := r(0.17, 0.36)
-        var spread_angle := r(0.68, 1.17)
-        var axis := Vector3(sin(spread_angle)*cos(a), cos(spread_angle), sin(spread_angle)*sin(a))
-        var x := Vector3(sin(a), 0, -cos(a))
-        var base := Basis(x, axis, x.cross(axis)).rotated(axis, r(-0.21, 0.27))
-        var point := seat(offset*0.4+d*cos(a), d*sin(a)) - axis*0.28 - Vector3.UP*0.04
-        _place(point, base, r(0.226, 0.365), len*r(0.57, 0.99)+0.26, r(0.32, 0.59), 1.21)
-    for i in 4:
-        var a := i*1.52+angle
-        _foot(0.17*cos(a), 0.11+0.14*sin(a), 0.41*cos(a), 0.39+0.31*sin(a),
-                a*1.1, r(0.14, 0.24), len*r(0.49, 0.81), 0.64)
+        var a := TAU*i/count + step+r(-0.092,0.092)
+        var toward := sin(a)
+        var side := cos(a)
+        var d := r(0.17, 0.31)
+        var spread_angle := r(0.32, 0.71)+0.52*aperture
+        spread_angle += rise*toward+side*sweep*0.49
+        spread_angle = clampf(spread_angle,0.25,1.34)
+        var axis := Vector3(sin(spread_angle)*side, cos(spread_angle), sin(spread_angle)*toward)
+        axis = axis.rotated(Vector3.BACK,-sweep*0.56)
+        var x := Vector3(toward,0,-side).rotated(Vector3.BACK,-sweep*0.56)
+        var base := Basis(x,axis,x.cross(axis)).rotated(axis,step*0.63+r(-0.32,0.36))
+        var point := seat(offset*0.4+d*side,d*toward-0.09)-axis*0.237-Vector3.UP*0.032
+        var front := maxf(0.0,toward)
+        var tall := len*r(0.61,1.0)*(1.02-0.27*toward+0.12*side*hand)
+        # Leave a bank for a companion without thinning the rear fan.
+        if guest:
+            tall *= 1.0-0.31*front
+        var broad := r(0.169,0.311)+aperture*0.064
+        if tall*axis.y > largest:
+            largest = tall*axis.y
+            hero = bodies.size()
+        _place(point,base,broad,tall+0.238,r(0.31,0.69),r(0.88,1.42))
+    for i in rng.randi_range(3, 6):
+        var a := i*1.52+step
+        _foot(0.21*cos(a),0.073+0.17*sin(a),sweep+0.36*cos(a),0.22+0.42*sin(a),
+                a*1.1,r(0.119,0.237),len*r(0.27,0.64),0.64)
 
 func _eclipse() -> void:
     spread = Vector3(r(0.76, 1.02), r(0.39, 0.57), r(0.46, 0.66))
