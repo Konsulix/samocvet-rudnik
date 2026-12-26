@@ -5,7 +5,7 @@ extends RefCounted
 
 const Solid := preload("res://scripts/astra/olivine_solid.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
-const MAX_GEMS := 48
+const MAX_GEMS := 64 # Matches the uniform arrays in olivine_bed.gdshaderinc.
 const VIEW := Vector3(0,0.154,0.988)
 
 var solid := Solid.new()

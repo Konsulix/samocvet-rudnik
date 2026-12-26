@@ -1,10 +1,7 @@
 // Symmetry of an orthorhombic habit. Each slab represents two opposite
 // faces. Project four slab pairs together and recover the exit normal only
 // once, at the winning family. p and d here are in specimen-length units.
-uniform vec4 radius[48];
-uniform vec4 slopes[48];
-uniform vec4 corner[48];
-uniform vec4 fracture[96];
+uniform vec4 fracture[128];
 
 float first4(vec4 t) {
     return min(min(t.x,t.y),min(t.z,t.w));

@@ -128,11 +128,12 @@ func _bomb() -> void:
     var s := r.randf_range(0.34,0.48)
     var dir := _habit(r.randf_range(-1.27,1.41),r.randf_range(-0.26,0.16),r.randf_range(-0.57,0.46))
     var size := Vector3(s,s*r.randf_range(1.23,1.53),s*r.randf_range(0.74,0.99))
-    gems.append(Crystal.new(r.randi(),bed.axes*(root+Vector3.UP*s*0.58),dir,size,plan.wear,r.randi_range(0,2)))
+    gems.append(Crystal.new(r.randi(),bed.axes*(root+Vector3.UP*s*0.69),dir,size,plan.wear,r.randi_range(0,2)))
     spots.append(Vector3(u,w,s*0.94))
     var fill := r.randf_range(0.73,0.84)
-    var count := r.randi_range(41,48)
-    for k in 540:
+    var count := r.randi_range(57,Crystal.MAX_GEMS)
+    var crowd := plan.stream(0x9223).randf_range(1.02,1.21)
+    for k in 680:
         if gems.size()>=count: break
         var a := r.randf()*TAU
         var b := r.randf_range(0.105,0.265)*maxf(0.29,1.0-0.0026*k)
@@ -147,13 +148,13 @@ func _bomb() -> void:
         if not fit: continue
         var base := bed.root_at(p.x,p.y)
         if base.y< -1.42*bed.size.y: continue
-        var pos := bed.axes*(base+Vector3.UP*b*r.randf_range(0.07,0.46))
+        var pos := bed.axes*(base+Vector3.UP*b*r.randf_range(-0.15,0.34))
         var frame := _habit(r.randf()*TAU,r.randf_range(-0.26,0.85),r.randf_range(-1.23,1.27))
-        var dim := Vector3(b,b*r.randf_range(0.94,1.53),b*r.randf_range(0.71,1.26))
+        var dim := Vector3(b,b*r.randf_range(0.88,1.49),b*r.randf_range(0.75,1.24))*crowd
         spots.append(Vector3(p.x,p.y,b))
         gems.append(Crystal.new(r.randi(),pos,frame,dim,
                 lerpf(plan.wear,r.randf_range(0.37,0.88),0.64),r.randi_range(0,2)))
-        bed.shade(base,b)
+        bed.shade(base,b*crowd)
 
 
 # The gap is empty space. Clipping two copies of one crystal on opposite

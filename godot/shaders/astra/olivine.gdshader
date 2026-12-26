@@ -7,15 +7,15 @@ uniform sampler2D growth : repeat_enable, filter_linear_mipmap;
 uniform vec3 dye;
 uniform bool pair = false;
 uniform bool coil = false;
-uniform vec4 nearby[96];
+uniform vec4 nearby[128];
 varying vec3 local_p;
 varying vec3 site;
 varying flat mat3 frame;
 varying flat vec4 spin;
 varying flat int stone;
 #include "res://shaders/astra/common/optics.gdshaderinc"
-#include "res://shaders/astra/olivine_ray.gdshaderinc"
 #include "res://shaders/astra/olivine_bed.gdshaderinc"
+#include "res://shaders/astra/olivine_ray.gdshaderinc"
 
 void vertex() {
     mat3 m=mat3(MODELVIEW_MATRIX);

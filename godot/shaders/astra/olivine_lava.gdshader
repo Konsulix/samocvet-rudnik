@@ -4,9 +4,6 @@ render_mode unshaded, cull_back;
 varying vec3 site;
 varying vec3 rock_n;
 varying flat mat3 eye_space;
-uniform vec4 radius[48];
-uniform vec4 slopes[48];
-uniform vec4 corner[48];
 #include "res://shaders/astra/olivine_bed.gdshaderinc"
 
 void vertex() {
