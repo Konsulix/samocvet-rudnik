@@ -49,6 +49,8 @@ static func _land(root: Node3D,plan: Plan) -> void:
 static func _material(plan: Plan, gems: Array[Crystal], host: ShaderMaterial) -> ShaderMaterial:
     var mat := ShaderMaterial.new()
     mat.shader=_glass
+    mat.set_shader_parameter("pair",plan.form==Plan.Form.FAULT)
+    mat.set_shader_parameter("coil",plan.form==Plan.Form.VOLUTE)
     mat.set_shader_parameter("growth",GROWTH)
     mat.set_shader_parameter("dye",Plan.DYE[plan.palette]*(0.88+plan.tint*0.25))
     var size := PackedVector4Array()
@@ -57,8 +59,10 @@ static func _material(plan: Plan, gems: Array[Crystal], host: ShaderMaterial) ->
     var breaks := PackedVector4Array()
     var centres := PackedVector4Array()
     var spins := PackedVector4Array()
-    centres.resize(12)
-    spins.resize(12)
+    centres.resize(Crystal.MAX_GEMS)
+    spins.resize(Crystal.MAX_GEMS)
+    var neighbours := PackedVector4Array()
+    neighbours.resize(Crystal.MAX_GEMS*2)
     size.resize(Crystal.MAX_GEMS)
     pitch.resize(Crystal.MAX_GEMS)
     stop.resize(Crystal.MAX_GEMS)
@@ -69,11 +73,23 @@ static func _material(plan: Plan, gems: Array[Crystal], host: ShaderMaterial) ->
         pitch[i]=gem.pitch
         stop[i]=gem.stops
         for j in gem.cuts.size(): breaks[2*i+j]=gem.cuts[j]
-        if i<12:
-            var c := gem.centre
-            var q := gem.axes.transposed().get_rotation_quaternion()
-            centres[i]=Vector4(c.x,c.y,c.z,gem.size.length())
-            spins[i]=Vector4(q.x,q.y,q.z,q.w)
+        var c := gem.centre
+        var q := gem.axes.transposed().get_rotation_quaternion()
+        centres[i]=Vector4(c.x,c.y,c.z,gem.size.length())
+        spins[i]=Vector4(q.x,q.y,q.z,q.w)
+        # Candidate occluders are bounded independently of total population.
+        var nearby: Array[Vector2] = []
+        for j in gems.size():
+            if j==i: continue
+            var dist := c.distance_to(gems[j].centre)
+            var score := dist-0.67*gems[j].size.length()
+            nearby.append(Vector2(score,j+1))
+        nearby.sort()
+        for j in mini(nearby.size(),8):
+            var index := i*2+(j>>2)
+            var ids := neighbours[index]
+            ids[j%4]=nearby[j].y
+            neighbours[index]=ids
     for m: ShaderMaterial in [mat,host]:
         if not m: continue
         m.set_shader_parameter("radius",size)
@@ -82,4 +98,5 @@ static func _material(plan: Plan, gems: Array[Crystal], host: ShaderMaterial) ->
         m.set_shader_parameter("anchors",centres)
         m.set_shader_parameter("reverse_spin",spins)
     mat.set_shader_parameter("fracture",breaks)
+    mat.set_shader_parameter("nearby",neighbours)
     return mat

@@ -6,8 +6,8 @@ uniform vec3 bed_seed;
 uniform sampler2D bed_top : repeat_disable, filter_linear;
 uniform sampler2D grit_map : repeat_enable, filter_linear_mipmap;
 uniform sampler2D cleft_map : repeat_enable, filter_linear_mipmap;
-uniform vec4 anchors[12];
-uniform vec4 reverse_spin[12];
+uniform vec4 anchors[48];
+uniform vec4 reverse_spin[48];
 
 float upper_surface(vec3 p) {
     vec2 uv=p.xz/(2.96*bed_size.xz)+vec2(0.5);

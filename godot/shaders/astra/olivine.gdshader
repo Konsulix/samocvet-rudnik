@@ -5,6 +5,9 @@ render_mode unshaded, cull_back;
 // surface and a possible internal reflection, in this same opaque pass.
 uniform sampler2D growth : repeat_enable, filter_linear_mipmap;
 uniform vec3 dye;
+uniform bool pair = false;
+uniform bool coil = false;
+uniform vec4 nearby[96];
 varying vec3 local_p;
 varying vec3 site;
 varying flat mat3 frame;
@@ -57,10 +60,10 @@ vec4 beyond(vec3 origin,vec3 ray,int id,vec3 sigma) {
     float best=bed_limit(origin,ray,4.0);
     vec4 answer=vec4(0.0);
     if (best<4.0) answer=vec4(foot_colour(origin+ray*best),1.0);
-    for (int i=0;i<12;i++) {
+    for (int j=0;j<8;j++) {
+        int i=int(nearby[id*2+(j>>2)][j&3])-1;
+        if (i<0) break;
         vec4 c=anchors[i];
-        if (c.w<=0.0) break;
-        if (i==id) continue;
         vec3 delta=origin-c.xyz;
         vec3 near_point=delta-ray*clamp(dot(delta,ray),-best,0.0);
         if (dot(near_point,near_point)>c.w*c.w) continue;
@@ -72,12 +75,38 @@ vec4 beyond(vec3 origin,vec3 ray,int id,vec3 sigma) {
         float start=max(0.0,hi(min(a,b)));
         float limit=lo(max(a,b));
         if (start>=best || limit<=start) continue;
+        if (pair && i<2) {
+            vec4 cut=fracture[i*2];
+            float dist=cut.w-dot(cut.xyz,p/radius[i].xyz);
+            float speed=dot(cut.xyz,d/radius[i].xyz);
+            if (speed>0.00001) limit=min(limit,dist/speed);
+            else if (speed< -0.00001) start=max(start,dist/speed);
+            else if (dist<0.) continue;
+            if (start>=best || limit<=start) continue;
+        }
         vec3 rear=(p+limit*d)/radius[i].xyz;
         float back=clamp(0.29+0.38*rear.y-0.18*rear.x-0.25*rear.z,0.04,0.79);
         best=start;
         answer=vec4(vec3(0.013)+back*exp2(-sigma*(limit-start+0.09)),1.0);
     }
     return answer;
+}
+
+float junction(int id) {
+    float gap=1.0;
+    for (int j=0;j<4;j++) {
+        int i=int(nearby[id*2][j])-1;
+        if (i<0) break;
+        vec4 c=anchors[i];
+        vec3 delta=site-c.xyz;
+        if (dot(delta,delta)>1.35*c.w*c.w) continue;
+        vec3 p=abs(rotate_by(reverse_spin[i],delta)/radius[i].xyz);
+        vec4 k=slopes[i];
+        vec4 h=vec4(p.x+p.z,p.y+k.x*p.x,p.y+k.y*p.z,p.y+k.z*p.x+k.w*p.z)-corner[i];
+        float s=max(hi(p)-1.0,max(max(h.x,h.y),max(h.z,h.w))*0.77);
+        gap=min(gap,s);
+    }
+    return 0.46+0.54*smoothstep(-0.07,0.21,gap);
 }
 
 void fragment() {
@@ -140,7 +169,10 @@ void fragment() {
     float milk=clamp((0.03+wear*0.76)*smoothstep(0.23,0.91,haze+0.13*wear),0.0,1.0);
     float density=0.97+0.23*(key-0.5)+0.63*(haze-0.44)+0.14*(wear-0.41);
     vec3 mineral=dye;
-    if (id!=0) {
+    if (coil) {
+        mineral=mix(dye,vec3(1.39,1.14,4.87),smoothstep(0.0,16.0,float(id))*0.79);
+        mineral*=vec3(0.92+0.18*key,0.96+0.17*UV.x,1.0);
+    } else if (id!=0 && (!pair || id>1)) {
         float shift=smoothstep(0.31,0.90,UV.x);
         mineral=mix(dye,vec3(0.87,1.24,5.6),shift*0.83);
         mineral=mix(mineral,vec3(2.94,1.18,4.35),0.73*(1.0-smoothstep(0.02,0.44,UV.x)));
@@ -172,10 +204,12 @@ void fragment() {
     }
     if (chip>0.01) {
         vec2 st=pos*vec2(0.62,1.28)+vec2(0.33-key,UV.x-0.68);
-        float arc=length(st)+0.059*etch.b+0.016*etch.g;
-        float crack=smoothstep(0.57,0.96,sin(arc*71.0+etch.r*2.1));
-        vec3 fresh=(vec3(0.096)+0.48*tint)*(direct+0.25)*(0.41+0.74*etch.b+crack*0.25);
-        body=mix(body,fresh,0.33+0.50*etch.b);
+        vec4 pit=textureLod(growth,st*vec2(0.92,1.23),lod);
+        float arc=length(st)+0.141*etch.b+0.048*pit.b;
+        float crack=smoothstep(0.53,0.91,sin(arc*52.0+pit.r*3.1));
+        float scale_frost=clamp(0.22+0.53*pit.b+0.37*etch.a,0.0,0.94);
+        vec3 fresh=(vec3(0.089)+0.41*tint)*(direct+0.24)*(0.34+0.91*etch.b+crack*0.18+pit.a*0.34);
+        body=mix(body,fresh,scale_frost);
     }
     float graze=pow(1.0-cosine,5.0);
     float f=0.063+0.63*graze;
@@ -187,6 +221,7 @@ void fragment() {
         vec3 bp=bed_inv*site;
         foot=0.24+0.76*smoothstep(-0.019,0.31*size.x,bp.y-upper_surface(bp));
     }
+    if (!pair) foot*=junction(id);
     if (id!=0) glass*=0.55+0.45*smoothstep(0.09,0.37,size.x);
     if (size.x<0.124) {
         float ore=smoothstep(0.046,0.124,size.x);
