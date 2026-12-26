@@ -134,8 +134,8 @@ func emit(mesh: Batch, idx: int, bevel := true) -> void:
             var edge := poly[k]-poly[k-1]
             if edge.length_squared()>0.0000001:
                 span = minf(span,edge.normalized().cross(mid-poly[k]).length())
-        var lift := minf(0.0032+0.0068*wear,0.17*span)
-        var inward := minf(0.24,lift*1.85/maxf(0.0001,span))
+        var lift := minf(0.00155+0.0039*wear,0.13*span)
+        var inward := minf(0.17,lift*1.43/maxf(0.0001,span))
         var rim := Color(color.r,wear,1.0,phase)
         var inside := PackedVector3Array()
         for p in poly: inside.append(p.lerp(mid,inward) + n*lift)

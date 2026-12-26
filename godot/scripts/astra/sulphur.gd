@@ -4,6 +4,7 @@ extends RefCounted
 const TITLE := "Sulphur"
 const Batch := preload("res://scripts/astra/batch.gd")
 const Habit := preload("res://scripts/astra/sulphur_habit.gd")
+const Bed := preload("res://scripts/astra/sulphur_bed.gd")
 
 var rng := RandomNumberGenerator.new()
 var crystals: Array[Habit] = []
@@ -13,6 +14,7 @@ var honey: float
 var plump: float
 var aspect: float
 var brass := Batch.new()
+var bed := Bed.new()
 
 static func build(seed_v: int) -> Node3D:
     return new()._make(seed_v)
@@ -23,16 +25,20 @@ func _make(seed_v: int) -> Node3D:
     rng.seed = seed_v ^ 0x73260823
     damage = pow(rng.randf(),0.53)*0.84
     mist = rng.randf_range(0.055,0.51)
-    honey = pow(rng.randf(),1.7)*0.71
+    honey = pow(rng.randf(),1.7)*0.43
     plump = rng.randf_range(0.037,0.39)
     aspect = rng.randf_range(1.0,1.56)
     var tilt := rng.randf_range(-0.49,0.59)
     var yaw := rng.randf_range(-1.43,1.33)
-    var hero := _add(Vector3(-0.17,0.76,0),0.71,Vector3(tilt,1,-0.13),yaw)
-    for i in 6:
+    bed.setup(seed_v,Vector3(1.04,rng.randf_range(0.25,0.38),0.69),
+            Vector2(rng.randf_range(-0.21,0.22),-0.18),rng.randi_range(0,2),0.0)
+    var hero := _add(Vector3(-0.17,0.41,0),0.64,Vector3(tilt,1,-0.13),yaw)
+    for i in 11:
         var side := Vector3.RIGHT.rotated(Vector3.UP,0.03+i*2.39)
-        var r := rng.randf_range(0.19,0.41)
-        _add(side*0.52+Vector3.UP*0.32,r,side*0.65+Vector3.UP,rng.randf()*TAU)
+        var r := rng.randf_range(0.18,0.38) if i<6 else rng.randf_range(0.063,0.15)
+        var at := side*Vector3(0.64,0,0.35)*rng.randf_range(0.7,1.14)
+        at.y = maxf(bed.height(Vector2(at.x,at.z)),-0.28)+r*0.47
+        _add(at,r,side*0.65+Vector3.UP,rng.randf()*TAU)
     _glass(root)
     root.set_meta("astra_genes",{"sulphur_spire":"High seat"})
     root.set_meta("grown",{"sulphur_spire":[[hero.highest(),hero.frame.y]]})
@@ -79,4 +85,6 @@ func _glass(root: Node3D) -> void:
     mat.set_shader_parameter("scars",scars)
     mat.set_shader_parameter("centers",centers)
     mat.set_shader_parameter("count",crystals.size())
+    bed.bind(mat)
+    bed.finish(root,centers)
     brass.finish(root,"Sulphur",mat,"crystal")
