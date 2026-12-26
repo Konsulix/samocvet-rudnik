@@ -25,25 +25,25 @@ func _make(seed_v: int) -> Node3D:
     growth.bed.finish_map()
     guest.finish(root)
     _glass(root)
-    if growth.hopper: _seat_pins()
+    _seat_pins()
     root.set_meta("astra_genes",growth.badges)
     root.set_meta("grown",growth.anchors)
     root.set_meta("glow",growth.glow)
     return root
 
 func _seat_pins() -> void:
-    # The envelope used to choose a label may cross the open hopper.
-    # Pin its projected point to the first actual tread, wall or bevel.
+    # The envelope used to choose a label precedes the raised facets
+    # and the open hopper. Seat its projection on the visible triangle.
     var view := Vector3(0,0.2,1).normalized()
     for key in growth.anchors:
         if key in ["sulphur_celestine","sulphur_aragonite"]: continue
         var pin: Array = growth.anchors[key][0]
         var p: Vector3 = pin[0]
-        var src := p+view*0.04
-        var nearest := 0.79
+        var src := p+view*3.0
+        var nearest := 4.0
         for i in range(0,brass.positions.size(),3):
             var n := brass.normals[i]
-            if n.dot(view)<0.02: continue
+            if n.dot(view)<=0.0: continue
             var at = Geometry3D.ray_intersects_triangle(src,-view,brass.positions[i],
                     brass.positions[i+1],brass.positions[i+2])
             if at==null: continue
