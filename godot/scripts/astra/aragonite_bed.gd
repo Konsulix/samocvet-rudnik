@@ -1,0 +1,177 @@
+## A limestone nodule bounded by joint planes, then split along bedding
+## and weathered. One surface is used both to seat roots and to cast rays.
+extends RefCounted
+
+const Batch := preload("res://scripts/astra/batch.gd")
+const SLAB := preload("res://assets/textures/marble_rock_03/marble_rock_03_diff_1k.jpg")
+const CRUST := preload("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg")
+const GRAIN := preload("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg")
+const NAMES := ["blue_limestone","iron_limestone","green_marl"]
+const CORE := [Vector3(0.13,0.175,0.236),Vector3(0.235,0.119,0.084),Vector3(0.108,0.177,0.163)]
+const SKIN := [Vector3(0.239,0.202,0.163),Vector3(0.323,0.178,0.083),Vector3(0.216,0.196,0.121)]
+const SCALE := 64.0
+const RES := 8
+
+var dim: Vector3
+var frame: Basis
+var mesh := Batch.new()
+var rng := RandomNumberGenerator.new()
+var noise := FastNoiseLite.new()
+var terrain := TriangleMesh.new()
+var seams := PackedVector4Array()
+var colour: int
+var shear: Vector3
+var along: Vector3
+var offset: float
+var crust: Vector3
+var core: Vector3
+var cells := {}
+var planes: Array[Plane] = []
+var ages := PackedFloat32Array()
+
+func _r(a: float,b: float) -> float:
+    return rng.randf_range(a,b)
+
+func _init(sd: int, slope: Basis, size: Vector3) -> void:
+    rng.seed = sd ^ 0x31fc46b2
+    dim=size
+    frame=slope
+    colour=rng.randi_range(0,2)
+    crust=SKIN[colour]*_r(0.86,1.14)
+    core=CORE[colour]*_r(0.77,1.13)
+    noise.seed=rng.randi_range(-10000000,10000000)
+    noise.frequency=_r(1.47,2.1)
+    noise.fractal_octaves=4
+    noise.fractal_gain=0.54
+    offset=_r(0.17,5.87)
+    shear=Vector3(_r(-0.49,0.51),1.0,_r(-0.36,0.31))
+    along=Vector3(_r(0.63,1.0),_r(-0.31,0.21),_r(-0.92,0.93)).normalized()
+    _quarry()
+    cells.clear()
+    terrain.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*SCALE)*mesh.positions)
+
+# Horizontal coordinates measured as fractions of the two axes.
+func sample(x: float,z: float) -> Vector3:
+    var start := frame*Vector3(dim.x*x,dim.y*1.6,dim.z*z)*SCALE
+    var hit := terrain.intersect_segment(start,start-4.1*SCALE*dim.y*frame.y)
+    return hit.position/SCALE if not hit.is_empty() else Vector3.INF
+
+func seat(x: float,z: float,radius := 0.0) -> Vector3:
+    for k in 10:
+        var p := sample(x,z)
+        if p.is_finite():
+            if radius>0.0: shade(p,radius)
+            return p
+        x*=0.86
+        z*=0.86
+    return frame*Vector3(0,-0.09,0)
+
+func shade(root: Vector3,radius: float) -> void:
+    if seams.size()<24:
+        seams.append(Vector4(root.x,root.y,root.z,radius))
+
+# Coordinates for the joint planes are normalised about the middle of
+# the rock. Moving the joints changes the silhouette on every find.
+func _cut(n: Vector3, d: float, surface: float) -> void:
+    planes.append(Plane(n,d).normalized())
+    ages.append(surface)
+
+func _quarry() -> void:
+    var sides := rng.randi_range(6,9)
+    var slant := _r(-0.33,0.33)
+    for i in sides:
+        var a := offset+TAU*(i+_r(-0.24,0.24))/sides
+        var n := Vector3(cos(a),_r(-0.39,0.32),sin(a))
+        _cut(n,_r(0.76,1.01),_r(0.06,0.46))
+    _cut(Vector3(_r(-0.17,0.17),1,_r(-0.23,0.19)),0.52,1.0)
+    _cut(Vector3(_r(-0.31,0.32),-1,_r(-0.23,0.29)),_r(0.46,0.71),0.04)
+    for i in 5:
+        var a := offset+TAU*(i+_r(-0.37,0.29))/5
+        var n := Vector3(cos(a),1.0,sin(a))
+        _cut(n*Vector3(0.68,1,0.68),_r(0.67,1.02),_r(0.67,0.94))
+    for i in 6:
+        var a := offset*0.68+TAU*(i+_r(-0.18,0.25))/6
+        var n := Vector3(cos(a)+slant,-_r(0.71,1.58),sin(a))
+        _cut(n,_r(0.75,1.14),_r(0.0,0.24))
+    var points := Geometry3D.compute_convex_mesh_points(planes)
+    for i in planes.size():
+        var boundary := planes[i]
+        var polygon := []
+        var c := Vector3.ZERO
+        for p in points:
+            if absf(boundary.distance_to(p))<0.00005:
+                c+=p
+                polygon.append(p)
+        if polygon.size()<3: continue
+        c/=polygon.size()
+        var u: Vector3=(polygon[0]-c).normalized()
+        var v := boundary.normal.cross(u)
+        polygon.sort_custom(func(a: Vector3,b: Vector3) -> bool:
+            return atan2((a-c).dot(v),(a-c).dot(u))<atan2((b-c).dot(v),(b-c).dot(u)))
+        var out := (boundary.normal/dim).normalized()
+        var raw := _r(0.82,1.14)
+        for j in polygon.size():
+            _panel(c,polygon[j-1],polygon[j],out,ages[i],raw)
+
+func _worn(q: Vector3) -> Vector3:
+    var key := Vector3i((q*80000.0).round())
+    if cells.has(key): return cells[key]
+    var p := (q-Vector3.UP*0.49)*dim
+    var broad := noise.get_noise_3dv(p)
+    var grain := noise.get_noise_3dv(p*3.93+Vector3.ONE*offset)
+    var dry := 0.72+0.38*smoothstep(-0.23,0.35,q.y)
+    var bed := p.dot(shear)+0.044*broad
+    var s := absf(sin(bed*9.31+offset))
+    var split := 1.0-smoothstep(0.02,0.22,s)
+    var joint := p.dot(along)+0.049*broad+0.022*grain
+    var nick := 1.0-smoothstep(0.0,0.061,absf(joint-0.18))
+    var throw_v := smoothstep(-0.045,0.038,joint+0.24)-0.58
+    var shift := 0.103*broad+0.046*grain-0.064*split-0.092*nick
+    p += q.normalized()*dim*dry*shift
+    p.y += 0.069*throw_v+0.013*grain+0.006*split
+    p.z += 0.026*smoothstep(-0.05,0.04,bed+0.35)-0.014
+    var result := frame*p
+    cells[key]=result
+    return result
+
+func _panel(a: Vector3,b: Vector3,c: Vector3,n: Vector3,age: float,factor: float) -> void:
+    var last := PackedVector3Array()
+    var plane := n.octahedron_encode()
+    var colour_v := Color(age,factor*0.79,0.0,1.0)
+    for line in RES+1:
+        var row := PackedVector3Array()
+        for j in line+1:
+            var p := (a*(RES-line)+b*(line-j)+c*j)/float(RES)
+            row.append(_worn(p))
+        for j in line:
+            _wall(last[j],row[j],row[j+1],colour_v,plane)
+            if j>0:
+                _wall(last[j-1],row[j],last[j],colour_v,plane)
+        last=row
+
+# Keep the polygon's winding across undercuts where a local normal can
+# legitimately point away from the original supporting plane.
+func _wall(a: Vector3,b: Vector3,c: Vector3,tone: Color,plane: Vector2) -> void:
+    var n := (b-a).cross(c-a).normalized()
+    mesh.vertex(a,n,tone,plane)
+    mesh.vertex(c,n,tone,plane)
+    mesh.vertex(b,n,tone,plane)
+
+func finish(parent: Node3D) -> void:
+    var mat := ShaderMaterial.new()
+    mat.shader=load("res://shaders/astra/aragonite_bed.gdshader")
+    mat.set_shader_parameter("bedrock",SLAB)
+    mat.set_shader_parameter("grain",GRAIN)
+    mat.set_shader_parameter("rind",CRUST)
+    mat.set_shader_parameter("core",core)
+    mat.set_shader_parameter("skin",crust)
+    mat.set_shader_parameter("strata",frame.transposed())
+    mat.set_shader_parameter("slope",shear)
+    mat.set_shader_parameter("fault",along)
+    mat.set_shader_parameter("shift",offset)
+    mat.set_shader_parameter("extent",dim)
+    var roots := seams.duplicate()
+    roots.resize(24)
+    mat.set_shader_parameter("roots",roots)
+    mesh.finish(parent,"Limestone",mat,"base")
+    parent.set_meta("rock_mineral",NAMES[colour])

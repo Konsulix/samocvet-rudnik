@@ -6,6 +6,7 @@ func _init() -> void:
     run.call_deferred()
 
 func run() -> void:
+    create_timer(90.0).timeout.connect(func(): quit(2))
     var args := OS.get_cmdline_user_args()
     var gen := load("res://scripts/astra/aragonite.gd") as GDScript
     if not gen or not gen.can_instantiate():
@@ -18,7 +19,20 @@ func run() -> void:
     for key in args[2].split(",",false):
         var fields := key.split(":")
         var start := Time.get_ticks_usec()
-        var stone: Node3D = gen.build(int(fields[0]))
+        var stone: Node3D
+        if key.begins_with("b"):
+            var bed = load("res://scripts/astra/aragonite_bed.gd")
+            if not bed or not bed.can_instantiate():
+                quit(2)
+                return
+            var sd := int(fields[0].trim_prefix("b"))
+            var host = bed.new(sd,Basis(Vector3.RIGHT,0.12),Vector3(1.0,0.65,0.73))
+            stone=Node3D.new()
+            stone.set_meta("glow",Color("829bad"))
+            host.finish(stone)
+        else:
+            stone=gen.build(int(fields[0]))
+
         var ms := (Time.get_ticks_usec()-start)*0.001
         if not is_instance_valid(stone):
             quit(2)
