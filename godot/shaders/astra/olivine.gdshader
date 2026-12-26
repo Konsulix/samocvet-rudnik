@@ -1,0 +1,158 @@
+shader_type spatial;
+render_mode unshaded, cull_back;
+
+// The mesh writes depth once. Resolve the glass, including its rear
+// surface and a possible internal reflection, in this same opaque pass.
+uniform sampler2D growth : repeat_enable, filter_linear_mipmap;
+uniform vec3 dye;
+varying vec3 local_p;
+varying vec3 site;
+varying flat mat3 frame;
+varying flat vec4 spin;
+varying flat int stone;
+#include "res://shaders/astra/common/optics.gdshaderinc"
+#include "res://shaders/astra/olivine_ray.gdshaderinc"
+
+void vertex() {
+    mat3 m=mat3(MODELVIEW_MATRIX);
+    site=VERTEX;
+    spin=CUSTOM1;
+    local_p=CUSTOM0.xyz;
+    stone=int(round(CUSTOM0.w));
+    frame=mat3(normalize(m*rotate_by(spin,vec3(1,0,0))),
+               normalize(m*rotate_by(spin,vec3(0,1,0))),
+               normalize(m*rotate_by(spin,vec3(0,0,1))));
+}
+
+// White and amber banks with a finite angular size. Integrating across
+// that width makes a bright flash travel over a bowed facet on rotation.
+vec3 studio(vec3 r,float blur) {
+    float a=panel(r,vec3(-0.74,0.47,0.48),vec3(0.544,0,0.839),vec2(0.085,0.40),blur);
+    float b=panel(r,vec3(0.92,0.27,0.27),vec3(0.283,0,-0.959),vec2(0.053,0.56),blur);
+    float c=panel(r,vec3(0.04,0.97,-0.25),vec3(0.987,0,0.16),vec2(0.65,0.082),blur);
+    float d=panel(r,vec3(-0.87,0.08,-0.49),vec3(-0.49,0,0.87),vec2(0.042,0.55),blur*0.68);
+    float e=panel(r,vec3(0.26,0.80,0.54),vec3(0.901,0,-0.434),vec2(0.36,0.018),blur*0.72);
+    float sky=smoothstep(-0.23,0.66,r.y)+0.48*smoothstep(0.13,0.88,-r.z);
+    return vec3(1.0,0.934,0.772)*(9.8*a+7.3*e+3.9*d+0.013)+vec3(0.68,0.86,1.0)*(7.87*b+5.9*c+0.195*sky);
+}
+
+vec3 landscape(vec3 r,vec3 at,float rough) {
+    vec3 e=normalize(r+at*0.67);
+    float sky=smoothstep(-0.12,0.63,e.y-0.27*e.x);
+    float white=smoothstep(-0.68,-0.02,-e.z)*smoothstep(-0.91,0.16,e.y-0.61*e.x);
+    float ground=1.0-smoothstep(0.03,0.46,abs(e.y+0.47-0.27*e.x));
+    float warm=1.0-smoothstep(0.05,0.86,abs(e.x-0.41+0.54*e.y));
+    return vec3(0.022+0.49*sky+0.53*white+0.38*ground*warm)
+           +vec3(0.49,0.42,0.29)*warm*warm*white+studio(e,0.10+rough*0.18)*0.41;
+}
+
+float plane_at(vec3 p,vec3 ray,vec3 n,float offset) {
+    float delta=dot(n,ray);
+    return (offset-dot(n,p))/(delta+(delta<0.0 ? -0.00001 : 0.00001));
+}
+
+vec3 healed(vec3 body,vec3 p,vec3 ray,float limit,vec3 sigma,vec3 n,float offset,
+            float key,float wear,float lod) {
+    float t=plane_at(p,ray,n,offset);
+    if (t<=0.0 || t>=limit) return body;
+    vec3 hit=p+t*ray;
+    vec3 u=normalize(cross(n,vec3(0,1,0)));
+    vec3 v=cross(u,n);
+    vec2 uv=vec2(dot(hit,u),dot(hit,v))*vec2(0.33,0.69)+key;
+    vec4 leaf=textureLod(growth,uv,lod);
+    vec3 facet=normalize(n+u*(leaf.r-0.50)*0.38+v*(leaf.g-0.50)*0.48);
+    vec3 r=frame*reflect(ray,facet);
+    float lit=0.07+0.76*smoothstep(-0.38,0.79,r.y-0.57*r.x);
+    float broken=smoothstep(0.17,0.70,leaf.b+0.13*leaf.g);
+    float edge=smoothstep(0.0,0.037,min(t,limit-t));
+    float amount=clamp((leaf.a*0.96+leaf.b*0.09)*broken*edge*(0.39+wear),0.,0.9);
+    vec3 tint=exp2(-sigma*t)*vec3(0.99,0.98,0.82);
+    return mix(body,tint*(lit*lit*0.91+0.034),amount);
+}
+
+void fragment() {
+    int id=stone;
+    vec3 size=radius[id].xyz;
+    vec3 p=local_p*0.99994;
+    vec3 q=p/size;
+    vec3 eye=normalize(transpose(frame)*VIEW);
+    vec3 n=normalize(transpose(frame)*NORMAL);
+    vec3 u=normalize(cross(abs(n.y)>0.88 ? vec3(0,0,1) : vec3(0,1,0),n));
+    vec3 v=cross(n,u);
+    float key=COLOR.r;
+    float wear=COLOR.g;
+    float chip=COLOR.b;
+    float lip=COLOR.a;
+    float cosine=clamp(dot(n,eye),0.0,1.0);
+    float scale=1.0/size.x;
+    vec2 pos=vec2(dot(p,u),dot(p,v))*scale;
+    vec4 etch=texture(growth,pos*vec2(0.48,0.31)+vec2(key,UV.x));
+    float pixel=clamp(min(length(dFdx(p)),length(dFdy(p)))*scale,0.0001,0.13);
+    float lod=clamp(log2(262.*pixel),0.0,5.0);
+    float matte=clamp(wear*(0.36+etch.b*0.59+etch.a*0.68)+chip*0.91,0.0,1.0);
+    float streak=sin(pos.x*176.+3.7*etch.b+key*19.)*(1.0-smoothstep(0.009,0.019,fwidth(pos.x)));
+    vec3 rough=(u*(etch.r-0.5)+v*(etch.g-0.5))*(0.012+0.109*matte+0.38*chip);
+    rough+=u*streak*(0.002+0.006*wear)*(1.0-abs(n.y));
+    rough+=q*(0.014+0.035*wear);
+    n=normalize(n+rough*smoothstep(0.016,0.28,cosine));
+    vec3 ray=refract(-eye,n,0.5988);
+    vec4 wall=depart(p,ray,id);
+    vec3 rear=p+wall.w*ray;
+    vec3 exit_n=wall.xyz;
+    vec3 last=ray;
+    float length2=0.0;
+    float first_cos=dot(ray,exit_n);
+    if (first_cos<0.803 && size.x>0.085) {
+        last=reflect(ray,exit_n);
+        vec4 back=depart(rear-0.001*size.x*exit_n,last,id);
+        length2=back.w;
+        rear+=last*length2;
+        exit_n=back.xyz;
+    }
+    float escape_cos=dot(last,exit_n);
+    vec3 out_d=refract(last,-exit_n,1.67);
+    float trapped=1.0-smoothstep(0.765,0.84,escape_cos);
+    if (dot(out_d,out_d)<0.0001) out_d=reflect(last,exit_n);
+    vec3 back_light=landscape(frame*out_d,frame*rear,wear);
+    vec3 bounced=frame*reflect(last,exit_n);
+    vec3 rear_n=frame*exit_n;
+    float back=clamp(0.42+0.38*rear_n.y-0.31*rear_n.x+0.32*bounced.y-0.23*bounced.x+0.30*(frame*q).y,0.,1.);
+    float direct=clamp(0.39+dot(frame*n,vec3(-0.56,0.67,0.2))+0.19*(frame*q).y,0.018,1.0);
+    vec3 mid=(p+ray*wall.w*0.54)/size;
+    vec4 fog=textureLod(growth,(mid.xy+mid.z*vec2(0.42,-0.31))*0.39+key,lod);
+    vec4 dust=textureLod(growth,(rear.yz+rear.x*vec2(-0.32,0.65))*0.41*scale+UV.x,lod);
+    float haze=0.67*fog.b+0.33*dust.b;
+    float milk=clamp((0.07+wear*1.07)*smoothstep(0.13,0.84,haze+0.14*wear),0.0,1.0);
+    float density=0.92+0.31*(key-0.5)+0.79*(haze-0.44)+0.14*(wear-0.41);
+    vec3 sigma=dye*max(0.46,density)*vec3(1.0+0.21*abs(eye.x),1.0+0.11*abs(ray.y),1.0-0.12*abs(ray.z));
+    sigma*=pow(max(0.12,0.62*scale),0.74);
+    float thickness=wall.w+length2;
+    vec3 transmission=exp2(-sigma*thickness);
+    vec3 tint=exp2(-dye*0.97);
+    vec3 through=mix(back_light,back_light*(0.11+0.28*back)+vec3(0.27*back*back),trapped);
+    through=mix(through,vec3(0.13+0.53*direct+0.16*dust.b),milk*0.47);
+    vec3 body=through*transmission;
+    body+=tint*(1.0-transmission)*(0.053+0.38*back*back+0.14*milk)*(direct+0.40);
+    float grain=(fog.a+0.54*dust.a)*(0.04+0.46*wear)*smoothstep(0.0,0.51,thickness*scale);
+    body+=grain*(tint+vec3(0.10))*(direct+0.42);
+    body+=milk*(vec3(0.038,0.040,0.026)+tint*0.08)*(direct+0.33);
+    if (size.x>0.16) {
+        body=healed(body,p,ray,wall.w,sigma,normalize(vec3(0.72-key,0.61,0.83)),
+                (0.66*key-0.41)*size.x,key,wear,lod);
+        body=healed(body,p,ray,wall.w,sigma,normalize(vec3(-0.58,0.93,0.28+UV.x*0.41)),
+                (0.51-0.95*UV.x)*size.y,UV.x,wear,lod);
+    }
+    if (chip>0.01) {
+        vec2 st=pos*vec2(0.62,1.28)+vec2(0.33-key,UV.x-0.68);
+        float arc=length(st)+0.059*etch.b+0.016*etch.g;
+        float crack=smoothstep(0.57,0.96,sin(arc*71.0+etch.r*2.1));
+        vec3 fresh=(vec3(0.096)+0.48*tint)*(direct+0.25)*(0.41+0.74*etch.b+crack*0.25);
+        body=mix(body,fresh,0.33+0.50*etch.b);
+    }
+    float graze=pow(1.0-cosine,5.0);
+    float f=0.063+0.63*graze;
+    vec3 mirror=normalize(frame*(reflect(-eye,n)+p*0.54));
+    vec3 glass=studio(mirror,0.027+matte*0.084+chip*0.093)*f*(1.0-0.32*matte);
+    glass+=vec3(0.84,0.91,1.0)*(0.047*graze+lip*0.052+chip*0.027);
+    ALBEDO=(1.0-f)*body+glass;
+}

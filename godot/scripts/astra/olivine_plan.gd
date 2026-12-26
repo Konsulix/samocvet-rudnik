@@ -1,0 +1,41 @@
+## Independent rolls for silhouette, colour, defects and associations.
+## Geometry generation never changes what goes in the catalogue.
+extends RefCounted
+
+enum Form { RIFT, SHEAF, BOMB, PALLASITE, FAULT, VOLUTE }
+const FORMS := ["rift","sheaf","bomb","pallasite","fault","volute"]
+const PALETTE := ["olivine_sun","olivine_moss","olivine_citron","olivine_reed"]
+const LABEL := {
+    "olivine_sun":"Sun gold", "olivine_moss":"Olive grove",
+    "olivine_citron":"Citron", "olivine_reed":"Spring leaf"
+}
+const DYE := [Vector3(0.94,0.54,3.83),Vector3(1.48,1.05,4.27),
+        Vector3(0.72,0.58,4.66),Vector3(1.62,0.54,3.05)]
+const GLOW := [Color("887734"),Color("73732c"),Color("96852c"),Color("5b8136")]
+
+var sd: int
+var badges := {}
+var palette: int
+var form := Form.RIFT
+var hand: float
+var wear: float
+var tint: float
+var host: int
+var guest := ""
+var heart := ""
+
+func stream(salt: int) -> RandomNumberGenerator:
+    var r := RandomNumberGenerator.new()
+    r.seed = sd ^ salt
+    return r
+
+func _init(seed_v: int) -> void:
+    sd=seed_v
+    var colors := stream(0xb10f1)
+    var tone := colors.randf()
+    palette=0 if tone<0.37 else (1 if tone<0.61 else (2 if tone<0.78 else 3))
+    tint=colors.randf()
+    wear=0.035+0.83*pow(stream(0xea44a).randf(),0.74)
+    hand=-1.0 if stream(0x877ab).randf()<0.5 else 1.0
+    var rock := stream(0xb415).randf()
+    host=0 if rock<0.53 else (1 if rock<0.82 else 2)
