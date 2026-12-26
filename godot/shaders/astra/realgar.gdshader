@@ -124,9 +124,12 @@ vec3 phantom(vec3 p, vec3 d, float reach, float h, float tint, vec3 sigma) {
     float outer = 1.0-smoothstep(0.019,0.093,max(wall,ceiling));
     float inner = 1.0-smoothstep(0.0,0.033,abs(ceiling-0.134+0.053*flakes.b));
     float stratum = smoothstep(0.08,0.4,(hit.y/top))*smoothstep(0.0,0.057,span.y-span.x);
-    float grit = 0.43+0.75*flakes.b+0.63*flakes.a;
+    // Patches of old growth are clearer than their neighbours. Break
+    // the bright seam into translucent ridges on its buried surface.
+    float grain = smoothstep(0.20,0.77,flakes.b+0.26*flakes.a+0.19*(flakes.r-0.5));
+    float grit = 0.31+0.46*grain+0.42*flakes.b+0.60*flakes.a;
     vec3 color = vec3(0.28,0.023,0.007)*(0.12+0.58*flakes.a) +
-            vec3(1.25,0.32,0.032)*(0.48*cap+0.86*outer+0.36*inner);
+            vec3(1.18,0.29,0.032)*(0.45*cap+0.87*outer+0.42*inner);
     return color*exp(-sigma*span.x*0.72)*stratum*grit;
 }
 
@@ -172,14 +175,28 @@ void fragment() {
     vec3 hit = p+ray*dist;
     float incidence = dot(ray,rear.xyz);
     float tir = 1.0-smoothstep(0.8,0.87,incidence);
-    vec3 bounced = reflect(ray,rear.xyz);
-    vec4 second = escape(hit-0.0002*rear.xyz,bounced,id,h,cell,diagonals);
-    vec3 end = hit+bounced*second.w;
     vec3 out1 = rotate_q(spin,exit_ray(ray,rear.xyz));
-    vec3 out2 = rotate_q(spin,exit_ray(bounced,second.xyz));
+    vec3 out2 = out1;
+    vec3 end = hit;
+    float return_path = 0.0;
+    if (tir>0.0) {
+        vec3 bounced = reflect(ray,rear.xyz);
+        vec4 second = escape(hit-0.0002*rear.xyz,bounced,id,h,cell,diagonals);
+        return_path = second.w;
+        end += bounced*return_path;
+        out2 = rotate_q(spin,exit_ray(bounced,second.xyz));
+    }
     vec3 out_dir = tir>0.5 ? out2 : out1;
     vec3 back = site+rotate_q(spin,(tir>0.5 ? end : hit)-p)*radius;
 
+    // Interrupt the optical path before sampling any buried structures.
+    vec3 into_bed = rotate_q(spin,ray);
+    float buried = 0.0;
+    if (bed_y(site+into_bed*dist*radius)<0.19 && bed_y(into_bed)<-0.08) {
+        float rock_t = ground(site,into_bed)/radius;
+        buried = smoothstep(0.0,0.12,dist-rock_t);
+        dist = min(dist,max(rock_t,0.002));
+    }
     vec3 mid = p+ray*(0.51*dist);
     vec2 cloud_uv = vec2(mid.x+0.39*mid.z, mid.y-mid.z*0.62)*0.33+roll;
     vec4 cloudy = textureLod(fields,cloud_uv,1.9);
@@ -199,17 +216,9 @@ void fragment() {
     vec3 lit_path = mix(lamp1,lamp2,tir);
     vec3 env = scene_light(id,site,back,out_dir,lit_path,contact);
     env = mix(env,lit_path,4.0*tir*(1.0-tir));
-    vec3 light = env*mix(vec3(1),0.65*exp(-sigma*second.w),tir);
-    // At a buried heel the first chord can end on matrix before
-    // reaching glass again. Terminate absorption at that surface.
-    vec3 into_bed = rotate_q(spin,ray);
-    if (bed_y(site+into_bed*dist*radius)<0.19 && bed_y(into_bed)<-0.08) {
-        float rock_t = ground(site,into_bed)/radius;
-        if (rock_t<dist) {
-            float shadow = smoothstep(0.0,0.12,dist-rock_t);
-            light = mix(light,wall_color(site+into_bed*rock_t)*0.43,shadow);
-            dist = max(rock_t,0.002);
-        }
+    vec3 light = env*mix(vec3(1),0.65*exp(-sigma*return_path),tir);
+    if (buried>0.0) {
+        light = mix(light,wall_color(site+into_bed*dist*radius)*0.43,buried);
     }
     vec3 t = exp(-sigma*dist);
     vec3 body = t*light;
@@ -242,7 +251,7 @@ void fragment() {
     body = body*(1.0-0.36*mica)+mica*vec3(0.73,0.38,0.13)*exp(-sigma*clamp(s,0.0,dist));
     vec2 cut_uv = vec2(hit.x-0.63*hit.z,hit.y+0.48*hit.z)*vec2(0.37,0.24)+roll;
     vec4 far_side = textureLod(fields,cut_uv,1.27);
-    float crack = smoothstep(0.21,0.92,far_side.a+0.22*far_side.b);
+    float crack = smoothstep(0.21,0.92,far_side.a+0.22*far_side.b)*(1.0-buried);
     body = body*(1.0-0.34*crack*wear) + (0.18+0.82*wear)*crack*t*vec3(0.36,0.24,0.12);
     vec3 ancient = p;
     float intact = h;
@@ -281,6 +290,6 @@ void fragment() {
     NORMAL = nview;
     ALBEDO = mix(resin*(0.073+0.09*wear),sulfur,dust)*shade;
     EMISSION = (body*(1.0-0.63*fresnel)*(1.0-dust)+spec)*shade;
-    ROUGHNESS = 0.155+0.22*scuff+0.46*dust;
-    SPECULAR = (0.257-0.17*dust)*shade;
+    ROUGHNESS = 0.207+0.208*scuff+0.46*dust;
+    SPECULAR = (0.229-0.16*dust)*shade;
 }

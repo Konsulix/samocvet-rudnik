@@ -75,8 +75,12 @@ void fragment() {
     float strata = 0.5+0.5*sin(v+0.51*sin(1.63*v+shift.x)+1.62*grain.r);
     float center = plane-shift.z+0.103+0.386*shift.y;
     float broken = smoothstep(0.19,0.76,0.68*COLOR.b+shift.x*0.4+0.24*a);
-    float vein = (1.0-smoothstep(0.002,0.024+0.029*shift.x,abs(center)))*broken;
-    float gap = (1.0-smoothstep(0.001,0.017,abs(center+0.025+0.023*shift.x)))*broken;
+    // A pinched vein, locally widened by fresh exposure. The rusty
+    // old wall interrupts it on the most weathered ledges.
+    float fill = smoothstep(0.16,0.69,0.6*COLOR.r+0.43*shift.z+0.26*grain.r);
+    float width = (0.018+0.027*shift.x)*(0.62+0.50*fill+0.34*strata);
+    float vein = (1.0-smoothstep(0.002,width,abs(center)))*broken*(0.29+0.71*fill);
+    float gap = (1.0-smoothstep(0.001,0.016,abs(center+0.91*width)))*broken;
     float fresh = smoothstep(0.22,0.87,0.82*COLOR.r+0.41*a-0.39*b+0.29*COLOR.b);
     vec3 crust = vec3(0.176,0.121,0.075);
     vec3 core = vec3(0.398,0.371,0.336);

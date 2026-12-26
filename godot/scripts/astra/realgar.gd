@@ -32,6 +32,7 @@ static func build(seed_v: int) -> Node3D:
     host.shader = stone
     _set_common(host, plan, seats)
     wall.bind(host)
+    host.set_shader_parameter("bed_size", plan.spread)
     host.set_shader_parameter("bed_map", depth)
     host.set_shader_parameter("cover", wall.profile.extent)
     wall.batch.finish(root, "Matrix", host, "base")
@@ -93,7 +94,6 @@ static func _set_common(mat: ShaderMaterial, plan: Group, seats: Array[PackedVec
     mat.set_shader_parameter("turns", seats[1])
     mat.set_shader_parameter("extents", seats[2])
     mat.set_shader_parameter("bends", seats[3])
-    mat.set_shader_parameter("bed_size", plan.spread)
     mat.set_shader_parameter("dip", plan.dip)
     mat.set_shader_parameter("rock", plan.matrix)
 

@@ -7,7 +7,6 @@ uniform vec4 centers[16];
 uniform vec4 turns[16];
 uniform vec4 extents[16];
 uniform vec4 bends[16];
-uniform vec3 bed_size;
 uniform vec2 dip;
 uniform int rock;
 
@@ -22,7 +21,8 @@ vec3 to_axes(vec4 q, vec3 a) {
 void pair_hit(inout vec4 hit, vec3 p, vec3 d, vec3 axis, float low, float high) {
     float a = dot(p,axis);
     float v = dot(d,axis);
-    float t = (v < 0.0 ? a+low : high-a) / max(0.000001,abs(v));
+    if (abs(v)<0.000001) return;
+    float t = (v < 0.0 ? a+low : high-a) / abs(v);
     if (t < hit.w) hit = vec4(axis * sign(v),t);
 }
 
