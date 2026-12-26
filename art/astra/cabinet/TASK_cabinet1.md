@@ -39,6 +39,9 @@ How you get there is yours: modelling, textures, baked or live light, shaders, s
   `place_jewels`, `place_tapestry`, `place_bench`, `place_niche_0..2`, `place_carpet`), at its foot, facing the middle.
 - Phone: iPhone 15 Pro Max, mobile renderer, 60 frames a second. It is one screen that is mostly still: most of the light can be baked.
   Report draw calls, triangles, texture memory and the GPU time on this computer at 1170x2532. Nothing may stutter while turning.
+- Its cost must also be measured on the phone itself: the author opens it there from the admin (`screens/admin.gd`: a button "Cabinet 3D"),
+  and the diagnostics log (`Diag`, hold the note button) must show for this screen the frame rate, the slow frames, the time to open and
+  the memory.
 - iPhone rules: every canvas item needs the game's own material (`UI._plain` gives it by itself - do not work round it); no `pow` of a
   negative, no `normalize(0)`; shaders live in `res://shaders` (they are warmed up on the loading screen). Typed GDScript.
 - Read `CLAUDE.md` ("Как работать") for the keys of screenshots. Always run the game with your own save: `save=cab3d quiet`.
@@ -49,7 +52,7 @@ Turn the view through all eight walls at 1170x2532 and put each beside its pictu
 it is not done. The game screenshots are what the author will judge, not Blender renders.
 
 ## Hand over
-By the hour the runner gives you (01:00), committed in this branch in Russian with your co-author line, in small steps:
+By the deadline in the runner's log (`art/astra/cabinet1_log.txt`), committed in this branch in Russian with your co-author line, in small steps:
 - the screen working by `-- save=cab3d quiet screen=cabinet3d` after a clean import;
 - the Blender script and textures' sources in `art/astra/cabinet/`;
 - `art/astra/cabinet/sheet1.png`: the eight walls from the game, upright; a film of one full slow turn, `turn1.mp4`, under 20 MB;
