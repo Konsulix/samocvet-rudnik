@@ -20,6 +20,7 @@ most beautiful and interesting specimen, a reward a player is delighted to find.
 look of the agate.**
 
 Among your own genes make **2–3 that are impossible in nature**: impossible in meaning, real in material and light.
+These ideas are already taken by other stones of the game, find your own: a sun, moon or landscape inside the stone; a stone frozen while shattering; a crystal floating above its base; a spiral or a breaking wave of crystals; an object hanging inside a ring.
 
 ## What the owner wants (lessons of earlier species)
 - **Mythic geology, never a toy.** Colours may be bright when the stone calls for it — a permission, not a demand;

@@ -29,7 +29,7 @@ most beautiful and interesting specimen, a reward a player is delighted to find.
 look of the {thing}.**
 
 Among your own genes make **2–3 that are impossible in nature**: impossible in meaning, real in material and light.
-
+{taken}
 ## What the owner wants (lessons of earlier species)
 - **Mythic geology, never a toy.** Colours may be bright when the stone calls for it — a permission, not a demand;
   muted natural tones are as welcome. No icon, candy, plastic or neon.
@@ -56,6 +56,10 @@ Among your own genes make **2–3 that are impossible in nature**: impossible in
 Two other Astra sessions run beside you on this PC (other species, other worktrees): keep your Godot windows few and short.
 '''
 
+# (the owner, 26.12: her species are made apart and repeated each other's wonders) ideas other stones already have; a mine passes build(..., taken=TAKEN)
+TAKEN = ['a sun, moon or landscape inside the stone', 'a stone frozen while shattering', 'a crystal floating above its base',
+    'a spiral or a breaking wave of crystals', 'an object hanging inside a ring']
+
 def check(key, v):
     bad = []
     if set(v) != FIELDS: bad.append(f'fields must be exactly {sorted(FIELDS)}, got {sorted(v)}')
@@ -69,11 +73,12 @@ def check(key, v):
         if not v['ref'].startswith('real '): bad.append('"ref" starts with "real ..."')
     return [f'{key}: {b}' for b in bad]
 
-def build(mine, out, S):
+def build(mine, out, S, taken=()):
     bad = [b for k, v in S.items() for b in check(k, v)]
     if bad: raise SystemExit('NOT BUILT, nothing written:\n  ' + '\n  '.join(bad))
+    line = 'These ideas are already taken by other stones of the game, find your own: ' + '; '.join(taken) + '.\n' if taken else ''
     for k, v in S.items():
-        t = BODY.format(mine=mine, key=k, script=k, title_low=v['title'].lower(), **v)
+        t = BODY.format(taken=line, mine=mine, key=k, script=k, title_low=v['title'].lower(), **v)
         open(os.path.join(out, f'TASK_{k}.md'), 'w', encoding='utf8', newline='\n').write(t)
     # the sheet the owner reads is written here too, from the same fields: it can't lag behind the tasks
     first = next(iter(S)); one = open(os.path.join(out, f'TASK_{first}.md'), encoding='utf8').read()

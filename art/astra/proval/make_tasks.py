@@ -2,7 +2,7 @@
 #   py art/astra/proval/make_tasks.py
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
-from species_tasks import build
+from species_tasks import build, TAKEN
 S = dict(
 siderite=dict(title='Siderite', a='a', thing='crystals',
   what='iron carbonate, honey to dark brown, pearly to glassy, with warm light at the thin edges.',
@@ -26,4 +26,4 @@ rhodochrosite=dict(title='Rhodochrosite', a='a', thing='crystals',
   what='manganese carbonate, raspberry to pink and cherry red, glassy, with light glowing through its whole body.',
   ref='real rhodochrosite makes glowing rhombs on white quartz and dark ore, dogtooth crystals, balls, and banded pink stalactites that are sawn and polished.'),
 )
-build('proval', HERE, S)
+build('proval', HERE, S, TAKEN)
