@@ -6,6 +6,7 @@ const TITLE := "Siderite"
 const Batch := preload("res://scripts/astra/batch.gd")
 const Habit := preload("res://scripts/astra/siderite_habit.gd")
 const Host := preload("res://scripts/astra/siderite_host.gd")
+const Fold := preload("res://scripts/astra/siderite_fold.gd")
 const STEPS := preload("res://assets/astra/siderite_steps.png")
 const SILT := preload("res://assets/astra/siderite_silt.png")
 
@@ -41,6 +42,8 @@ static func recipe(seed_v: int) -> Dictionary:
     if kind>=.29 and kind<.52: form = "rose"
     elif kind>=.52 and kind<.72: form = "comb"
     elif kind>=.72 and kind<.88: form = "septaria"
+    elif kind>=.88 and kind<.94: form = "mobius"
+    elif kind>=.94: form = "weave"
     var hue := "honey"
     if shade>=.85: hue = "coffee"
     elif shade>=.64: hue = "bronze"
@@ -61,7 +64,7 @@ func _grow(at: Vector3, axes: Basis, size: Vector3, bend: float, shade: float,
         detail: int) -> Habit:
     var body := Habit.new(cutter,at,axes,size,bend,iron+shade,rough+cutter.randf_range(-.12,.14),detail)
     crystals.append(body)
-    body.emit(bodies,cutter,minf(255.,crystals.size())/255.)
+    body.emit(bodies,cutter,minf(222.,crystals.size())/255.)
     return body
 
 func _badge(id: String, title: String, pin: Array) -> void:
@@ -188,6 +191,31 @@ func _nodule(seed_v: int) -> void:
             var root: Vector3 = frame*seat.position+frame.y*h*.057
             _grow(root,frame_v,Vector3(.79*h,h,.33*h),.24*h,_f(-.34,-.096),3 if h>.085 else 1)
 
+func _folds() -> void:
+    var growth := Fold.new(bodies,rng,iron,rough,hand)
+    if composition=="mobius":
+        growth.mobius(_tilt(_f(-6.,21.),hand*_f(9.,29.),hand*_f(-19.,19.)))
+        _badge("mobius","Möbius",growth.pin)
+    else:
+        growth.weave(_tilt(_f(-6.,13.),hand*_f(-9.,15.),hand*_f(-14.,19.)))
+        _badge("siderite_loom","Stone loom",growth.pin)
+    # Separate islands of old saddles root the return and the crossing
+    # blades. Keep the centre of the loop entirely open.
+    for sign_v: float in [-1.,1.]:
+        var mid := _f(.302,.482)*sign_v
+        var azimuth := sign_v*_f(24.,63.)
+        var count := rng.randi_range(2,5)
+        var leader := _f(.212,.364)
+        for i in count:
+            var h := leader*_f(.728,1.123)
+            var at := Vector3(mid+_f(-.128,.128),h*.454,_f(-.182,.246))
+            var spin := _tilt(_f(7.,52.),_f(-46.,52.),-azimuth+_f(-12.,13.))
+            _grow(at,spin,Vector3(h*_f(.52,.92),h,h*_f(.231,.418)),h*_f(.11,.23),
+                    _f(-.046,.164),4 if i<2 else 3)
+            leader *= .826
+    outcrop = Vector3(_f(.838,.996),_f(.274,.402),_f(.48,.639))
+    inclination = Vector2(_f(-.152,.156),_f(-.214,-.068))
+
 # Small intergrowths inherit a parent orientation and then diverge by
 # a few degrees. The bases start inside the old cleavage.
 func _offsets(parent: Habit, side: float) -> void:
@@ -256,6 +284,7 @@ func _make(seed_v: int) -> Node3D:
         "comb": _comb()
         "rose": _rose()
         "septaria": _nodule(seed_v)
+        "weave", "mobius": _folds()
         _: _saddles()
     if not rock:
         rock = Host.new(seed_v,outcrop,inclination)

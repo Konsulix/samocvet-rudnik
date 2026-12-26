@@ -57,7 +57,8 @@ void vertex() {
                 normalize(m*rotate_axis(CUSTOM1,vec3(0,0,1))));
     site = VERTEX;
     spin = CUSTOM1;
-    contact = ambient(site,int(round(COLOR.a*255.))-1);
+    int number = int(round(COLOR.a*255.));
+    contact = ambient(site,number-1)*(number==250 ? UV2.y : 1.);
     cell = CUSTOM0.xyz;
     habit = vec4(UV,UV2.x,CUSTOM0.w);
     snips = mod(floor(UV2.y/vec4(262144.,4096.,64.,1.)),64.)/128.;
@@ -156,6 +157,44 @@ vec3 carbonate(vec3 v, vec3 n, float iron, float etch, float seed, float lod, in
     return body;
 }
 
+// A bent plate is locally a skew slab. At the two edges a ray can
+// leave early or be internally reflected across the thickness. The
+// long axis follows the transported frame of each individual station.
+vec3 folded_body(vec3 v, vec3 n, float iron, float etch, float seed) {
+    vec3 incoming = refract(-v,n,.5917);
+    vec3 d = incoming*axes;
+    vec2 rate = vec2((d.x-.237*d.z)/habit.x,d.z/habit.z);
+    vec2 stop_v = (1.-sign(rate)*cell.xz*.9997)/max(abs(rate),vec2(.0001));
+    float reach = min(stop_v.x,stop_v.y);
+    vec3 side = stop_v.x<stop_v.y ? normalize(vec3(1.,0.,-.237))*sign(rate.x) : vec3(0.,0.,sign(rate.y));
+    vec3 q = cell+vec3(rate.x,d.y*1.76,rate.y)*reach;
+    vec3 bounce = reflect(d,side);
+    vec2 br = vec2((bounce.x-.237*bounce.z)/habit.x,bounce.z/habit.z);
+    vec2 next = (1.-sign(br)*q.xz*.9997)/max(abs(br),vec2(.0001));
+    float total = 1.-smoothstep(.76,.826,dot(d,side));
+    float second = total*min(next.x,next.y);
+    vec3 old = (cell+q)*.5;
+    vec3 salt = textureLod(silt,old.xy*vec2(.491,.64)+.11*old.z+seed,1.22).rgb;
+    vec3 dust = textureLod(silt,q.xy*vec2(.76,.24)+q.z*.032-seed,.96).rgb;
+    float path = (reach+.69*second)/(.09+.79*habit.x);
+    float border = abs(old.x+.029*(salt.r-.5));
+    float depth = path*(.66+.6*salt.r+.22*dust.r)*(1.36-.61*smoothstep(.57,.74,border));
+    vec3 k = mix(vec3(.82,1.9,4.27),vec3(3.21,5.63,9.37),iron);
+    k.g += red*.67;
+    vec3 amber = exp(-k*depth*richness);
+    vec3 sky = axes*mix(d,bounce,total);
+    float radiance = clamp(.64+.46*sky.y-.43*sky.x+.31*salt.r,.17,1.6);
+    vec3 back_light = vec3(.83,.667,.536)*(.31+.86*radiance*radiance);
+    back_light += .071*studio(axes*bounce,.38);
+    vec3 core = mix(vec3(.413,.174,.031),vec3(.076,.021,.006),iron);
+    float light = clamp(.5+.47*n.y-.31*n.x,.05,1.);
+    vec3 fog = core*(.196+.64*light*light)*(.22+.89*dust.r+.46*salt.g);
+    vec3 result = back_light*amber + fog*(1.-exp(-3.7*depth));
+    result += vec3(.76,.318,.057)*exp(-k*(.09+3.68*(1.-abs(cell.x))))*light;
+    result += vec3(.196,.133,.066)*salt.b*etch;
+    return result;
+}
+
 void fragment() {
     vec3 v = normalize(VIEW);
     vec3 n = normalize(NORMAL);
@@ -163,9 +202,11 @@ void fragment() {
     float wear = COLOR.g;
     vec3 g = abs(n*axes);
     vec2 uv = cell.xy;
+    bool folded = COLOR.a>.944;
     if (g.z<.49) {
         uv = vec2(cell.x-cell.y,.57*cell.z);
     }
+    if (folded) uv = vec2(cell.x,cell.y*1.24);
     vec2 field = .394*uv+vec2(seed*.73,phase+seed);
     vec3 rough = texture(steps,field).rgb;
     vec3 grit = texture(steps,field.yx*2.07+.19).rgb;
@@ -177,7 +218,13 @@ void fragment() {
     vec3 perturb = axes*vec3(slope.x-slope.y,slope.x+slope.y,.34*slope.x);
     vec3 surface = normalize(n+perturb*(.035+.277*etch));
     float nv = clamp(dot(v,surface),0.,1.);
-    vec3 body = carbonate(v,normalize(n+.17*(surface-n)),iron,etch,seed,lod,int(round(COLOR.a*255.))-1);
+    vec3 refraction_normal = normalize(n+.17*(surface-n));
+    vec3 body;
+    if (folded) {
+        body = folded_body(v,refraction_normal,iron,etch,seed);
+    } else {
+        body = carbonate(v,refraction_normal,iron,etch,seed,lod,int(round(COLOR.a*255.))-1);
+    }
     vec3 refl = reflect(-v,surface);
     vec3 lights = studio(refl,.055+.61*etch);
     float f = .048+.653*pow(1.0-nv,4.7);
