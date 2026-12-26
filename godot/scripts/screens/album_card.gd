@@ -90,7 +90,9 @@ func _face(r: Rect2) -> void:
 	st.set_border_width_all(2 if _rim >= 2 else 1)
 	st.set_corner_radius_all(9)
 	st.anti_aliasing = true
+	if _rim == 4: st.border_color = Color(rim, 0.0)
 	draw_style_box(st, r)
+	if _rim == 4: Reveal.film_rim(self, r, 9.0, 2.0)
 	GemArt.radial_disc(self, size * Vector2(0.5, 0.58), size.x * 0.6, Color(_col, 0.32), Color(_col, 0.1), Color(_col, 0.0))
 	if stone:
 		var box := Rect2(Vector2(5, 22), size - Vector2(10, 27))

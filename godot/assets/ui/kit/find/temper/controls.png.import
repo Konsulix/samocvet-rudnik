@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://by4082yf0ibc7"
-path="res://.godot/imported/underline.png-3656aadb3c3db5ae10ac71ad3ab0ad8d.ctex"
+uid="uid://dcbjyj4l6moo"
+path="res://.godot/imported/controls.png-1924aa99ecea8ec9669de8fe984670e0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/kit/find/oxide/underline.png"
-dest_files=["res://.godot/imported/underline.png-3656aadb3c3db5ae10ac71ad3ab0ad8d.ctex"]
+source_file="res://assets/ui/kit/find/temper/controls.png"
+dest_files=["res://.godot/imported/controls.png-1924aa99ecea8ec9669de8fe984670e0.ctex"]
 
 [params]
 

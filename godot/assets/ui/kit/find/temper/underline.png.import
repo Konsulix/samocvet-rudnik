@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ddmpauu7tiju2"
-path="res://.godot/imported/divider.png-bb244fa2bbf69ad0de6a0e01f276a629.ctex"
+uid="uid://buxhniuy8coly"
+path="res://.godot/imported/underline.png-e80acbf614412b0bc7f8a669b0d6fca0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/kit/find/oxide/divider.png"
-dest_files=["res://.godot/imported/divider.png-bb244fa2bbf69ad0de6a0e01f276a629.ctex"]
+source_file="res://assets/ui/kit/find/temper/underline.png"
+dest_files=["res://.godot/imported/underline.png-e80acbf614412b0bc7f8a669b0d6fca0.ctex"]
 
 [params]
 

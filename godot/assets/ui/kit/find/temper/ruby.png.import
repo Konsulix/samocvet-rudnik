@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://thtrmmg7t48r"
-path="res://.godot/imported/ruby.png-6b066419448c3501c60739f273003bab.ctex"
+uid="uid://cfkh07n0pdyne"
+path="res://.godot/imported/ruby.png-b70fcb197268febfad2c8e49c14243af.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/kit/find/oxide/ruby.png"
-dest_files=["res://.godot/imported/ruby.png-6b066419448c3501c60739f273003bab.ctex"]
+source_file="res://assets/ui/kit/find/temper/ruby.png"
+dest_files=["res://.godot/imported/ruby.png-b70fcb197268febfad2c8e49c14243af.ctex"]
 
 [params]
 

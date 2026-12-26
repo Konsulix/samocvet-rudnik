@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c0wyxylti5dti"
-path="res://.godot/imported/green.png-d8f342954ca7fd63ea822c0d7e9824e8.ctex"
+uid="uid://dk7ubfxle575o"
+path="res://.godot/imported/green.png-61cb3e7100118da92546dcdae20d8c21.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/kit/find/oxide/green.png"
-dest_files=["res://.godot/imported/green.png-d8f342954ca7fd63ea822c0d7e9824e8.ctex"]
+source_file="res://assets/ui/kit/find/temper/green.png"
+dest_files=["res://.godot/imported/green.png-61cb3e7100118da92546dcdae20d8c21.ctex"]
 
 [params]
 

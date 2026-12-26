@@ -2,6 +2,7 @@
 
 Run with Python, numpy and Pillow. The frame and buttons are KitBox nine-patches.
 """
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -53,8 +54,8 @@ METALS = {
     # Champagne gold in the light, umber in the reflections.
     "gold": [[25, 16, 15], [79, 52, 33], [153, 111, 63], [213, 176, 113], [255, 233, 178], [255, 252, 235]],
     "rose": [[28, 14, 15], [88, 48, 44], [160, 98, 84], [214, 156, 134], [250, 212, 192], [255, 244, 236]],
-    # oxidised silver: nearly black, only its edges lit, so a legendary effect burns on it
-    "oxide": [[7, 8, 11], [22, 25, 31], [48, 53, 62], [96, 103, 114], [188, 197, 207], [250, 252, 255]],
+    # (26.12) tempered steel, a legend's: this is its light, the film's colours run across it (FILM)
+    "temper": [[14, 14, 18], [50, 50, 58], [104, 104, 116], [166, 166, 178], [226, 226, 234], [255, 255, 255]],
     "calm": [[22, 15, 14], [70, 48, 32], [132, 98, 58], [182, 148, 96], [222, 196, 146], [246, 232, 204]],
     # the same gold out of the light: a tab not chosen
     "calm_dim": [[14, 10, 9], [42, 29, 20], [76, 57, 35], [104, 84, 56], [134, 115, 84], [170, 154, 126]],
@@ -62,9 +63,19 @@ METALS = {
 NOW = "gold"
 
 
+# the film on hot steel, left to right: straw, copper, purple, violet, blue, sea blue
+FILM = np.array([[226, 186, 110], [206, 120, 84], [168, 76, 130], [104, 78, 184], [62, 112, 206], [70, 170, 190]], float) / 190
+
+
 def ramp(light, name):
-    return np.stack([np.interp(light, [0, .25, .48, .68, .92, 1.17], channel)
-                     for channel in np.array(METALS[name], float).T], axis=-1)
+    rgb = np.stack([np.interp(light, [0, .25, .48, .68, .92, 1.17], channel)
+                    for channel in np.array(METALS[name], float).T], axis=-1)
+    if name == "temper":
+        across = np.broadcast_to(np.linspace(0, 1, light.shape[1])[None, :], light.shape)
+        film = np.stack([np.interp(across, np.linspace(0, 1, 6), channel) for channel in FILM.T], axis=-1)
+        white = np.clip((light - .75) / .4, 0, 1)[..., None]      # the brightest glints stay white
+        rgb = rgb * (film * (1 - white) + white)
+    return rgb
 
 
 def metal(light):
@@ -234,8 +245,8 @@ def controls():
     h = heart(x, y)
     top, foot = np.array([255, 244, 216.]), np.array([212, 196, 163.])
     if NOW != "gold":
-        # the glyphs take a light tone of the card's metal (oxidised silver is too dark for them: silver's)
-        p = np.array(METALS["silver" if NOW == "oxide" else NOW], float)
+        # the glyphs take a light tone of the card's metal (tempered steel: its bare light)
+        p = np.array(METALS[NOW], float)
         if NOW == "bronze":
             p = np.array(METALS["rose"], float) * .5 + np.array(METALS["gold"], float) * .5
         top, foot = .6 * p[4] + .4 * p[5], .45 * p[3] + .55 * p[4]
@@ -252,7 +263,7 @@ def underline():
     kit = np.array(Image.open(DEST.parents[1] / "underline.png").convert("RGBA"), float)
     if NOW != "gold":
         light = np.clip(kit[..., :3] @ [.3, .59, .11] / 255 * 1.15, 0, 1.17)
-        kit[..., :3] = ramp(light, {"oxide": "silver", "bronze": "rose"}.get(NOW, NOW))
+        kit[..., :3] = ramp(light, {"bronze": "rose"}.get(NOW, NOW))
         if NOW == "bronze":
             kit[..., :3] *= [.86, .84, .8]
     write("underline", kit[..., :3], kit[..., 3] / 255)
@@ -550,7 +561,7 @@ def ground():
 
 if __name__ == "__main__":
     KIT = DEST.parent
-    for NOW in ["bronze", "silver", "gold", "rose", "oxide"]:
+    for NOW in sys.argv[1:] or ["bronze", "silver", "rose", "gold", "temper"]:
         DEST = KIT / "find" / NOW
         DEST.mkdir(parents=True, exist_ok=True)
         frame()
@@ -562,6 +573,7 @@ if __name__ == "__main__":
         button("green", [35, 112, 78], [11, 48, 36], 47)
         button("dark", [63, 64, 66], [25, 24, 24], 54)
         button("ruby", [135, 47, 54], [65, 17, 26], 65)
+    if sys.argv[1:]: sys.exit()      # only the metals named
     # every other window and button of the game: calm gold (Kit)
     NOW, DEST = "calm", KIT
     window()

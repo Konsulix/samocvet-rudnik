@@ -221,7 +221,7 @@ const EDGES := {gold = [Color(0.86, 0.8, 0.69), Color(0.63, 0.56, 0.45), Color(0
 	bronze = [Color(0.67, 0.48, 0.37), Color(0.44, 0.3, 0.22), Color(0.24, 0.155, 0.115)],
 	silver = [Color(0.86, 0.89, 0.92), Color(0.6, 0.63, 0.67), Color(0.33, 0.36, 0.4)],
 	rose = [Color(0.96, 0.8, 0.72), Color(0.77, 0.54, 0.46), Color(0.47, 0.285, 0.25)],
-	oxide = [Color(0.67, 0.7, 0.75), Color(0.35, 0.38, 0.42), Color(0.17, 0.185, 0.215)]}
+	temper = [Color(0.95, 0.93, 1.0), Color(0.72, 0.7, 0.78), Color(0.36, 0.34, 0.42)]}
 static func brass(of := "gold") -> ImageTexture:
 	if not _brass.has(of):
 		const TW := 192
@@ -250,6 +250,10 @@ static func brass(of := "gold") -> ImageTexture:
 					c = lo.lerp(md, lit).lerp(hi, pow(lit, 6.0) * 0.8)
 					c = c.lerp(lo if a < 0.0 else hi, absf(a) * 0.4)
 					if rng.randf() < 0.012: c = c.lerp(Color.WHITE, 0.5)   # a speck
+				if of == "temper" and v >= 0.2 and v <= 0.93:   # its film, there and back: the strip repeats
+					var h := Reveal.film(1.0 - absf(1.0 - 2.0 * x / TW))
+					c = Color(c.r * h.r, c.g * h.g, c.b * h.b) * 1.25
+					c.a = 1.0
 				img.set_pixel(x, y, c)
 		img.generate_mipmaps()
 		_brass[of] = ImageTexture.create_from_image(img)

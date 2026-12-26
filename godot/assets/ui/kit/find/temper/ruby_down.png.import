@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://1o0lpqt8y3pn"
-path="res://.godot/imported/gold_down.png-0a7fc8ab28078d73453a3f1cd34e5786.ctex"
+uid="uid://bmi1n4ynoabj3"
+path="res://.godot/imported/ruby_down.png-e701685d614abc01e1ba1217c62ff56d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/kit/find/oxide/gold_down.png"
-dest_files=["res://.godot/imported/gold_down.png-0a7fc8ab28078d73453a3f1cd34e5786.ctex"]
+source_file="res://assets/ui/kit/find/temper/ruby_down.png"
+dest_files=["res://.godot/imported/ruby_down.png-e701685d614abc01e1ba1217c62ff56d.ctex"]
 
 [params]
 
