@@ -52,6 +52,7 @@ func _seat_pins() -> void:
                 nearest = t
                 pin[0] = at
                 pin[1] = n
+
 # Keep a short list of crystals subtending a large angle at each
 # neighbour. Indexing the optical data avoids a second drawing pass.
 func _neighbours(gem: Habit) -> Vector4:

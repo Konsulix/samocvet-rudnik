@@ -195,10 +195,10 @@ func surface(towards: Vector3) -> Array:
 
 # Used only during placement. Intersect the convex interval in world
 # units, including any fractures which removed part of a broad face.
-func blocks(origin: Vector3, direction: Vector3) -> bool:
+func blocks(origin: Vector3, direction: Vector3, margin := 0.0) -> bool:
     var delta := origin-at
     var along := maxf(-delta.dot(direction),0.0)
-    if (delta+direction*along).length_squared()>radius*radius*(pole*pole+1.23): return false
+    if margin==0.0 and (delta+direction*along).length_squared()>radius*radius*(pole*pole+1.23): return false
     var p := delta*frame
     var d := direction*frame
     var entry := 0.0
@@ -206,6 +206,7 @@ func blocks(origin: Vector3, direction: Vector3) -> bool:
     for q in cuts:
         var denom := d.dot(q)
         var dist := radius-p.dot(q)
+        if margin>0.0: dist += margin*q.length()
         if denom>0.00001: exit = minf(exit,dist/denom)
         elif denom< -0.00001: entry = maxf(entry,dist/denom)
         elif dist<0: return false

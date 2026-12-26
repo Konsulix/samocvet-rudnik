@@ -87,6 +87,14 @@ func grow() -> void:
                 if other==hero: continue
                 if target==hero or other.radius>target.radius: target = other
         var face := _point(target,Vector3(-0.15*flip,0.17,1.0))
+        # A long exposed tooth reads more clearly with the strata
+        # identified on the next parallel crystal down the slope.
+        if form==Form.COMB:
+            for j in [1,2,3]:
+                var tooth := _point(crystals[j],Vector3(0,0.12,1.0))
+                if _exposed(tooth[0]) and _space(tooth[0])>0.36:
+                    face = tooth
+                    break
         if interior==Interior.EMBER: mark("ember","Fire heart",face)
         if interior==Interior.MILK: mark("milk","Milk bands",face)
 
@@ -332,6 +340,14 @@ func plume(t: float, angle: float, spread: float) -> Vector3:
     var x := stream.x*(t-0.42)+stream.y*arch+w*cos(angle)
     return Vector3(x,0.32+t*stream.z,0.57*w*sin(angle)+0.09*arch)
 
+# Offset the cut planes by the grain radius and project at three
+# angles. This leaves a ribbon of air even during the card's sway.
+func crosses_tip(pos: Vector3, margin: float) -> bool:
+    for yaw in [0.0,-0.16,0.16]:
+        var view := Vector3(yaw,0.2,1.0).normalized()
+        if hero.blocks(pos-view*1.6,view,margin): return true
+    return false
+
 # A plume that falls upwards. A free doubly terminated crystal crowns
 # a tapering trail of separate fragments over the broken vent.
 func _upfall() -> void:
@@ -354,12 +370,10 @@ func _upfall() -> void:
         var fragment := _add(pos,_r(0.044,0.089)*(0.77+t),axis,_r(0,TAU))
         # Keep a visible break between the tip and the falling shards
         # in the card projection, even for the longest double pyramid.
-        var view := Vector3(0.0,0.2,1.0).normalized()
-        var check := -view*1.1 + Vector3.UP*fragment.radius*1.31
-        for k in 6:
-            if not hero.blocks(fragment.at+check,view): break
+        for k in 8:
+            if not crosses_tip(fragment.at,fragment.radius*0.94+0.013): break
             var side := 1.0 if fragment.at.x>=hero.at.x else -1.0
-            fragment.at += Vector3(side*0.052,-0.029,0)
+            fragment.at += Vector3(side*0.047,-0.023,0)
     _plant(-0.38,-0.039,0.207,Vector3(-0.72,1,-0.31),_r(0,TAU))
     _train(Vector2(-0.49,0.17),Vector2(0.53,0.08),11,0.154,0.26)
     _train(Vector2(-0.43,-0.21),Vector2(0.47,-0.26),6,0.128,-0.54)

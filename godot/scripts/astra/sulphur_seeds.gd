@@ -103,7 +103,9 @@ func _vapour() -> void:
         pos.x *= parent.flip
         pos.z += _r(-0.076,0.106)
         var dir := Vector3(_r(-0.71,0.72),1,_r(-0.41,0.77)).normalized()
-        _grain(pos,_r(0.011,0.031),dir,1.0,0.79)
+        var r := _r(0.011,0.031)
+        if parent.crosses_tip(pos,r*1.22+0.021): continue
+        _grain(pos,r,dir,1.0,0.79)
 
 func _grain(p: Vector3, r: float, axis: Vector3, light: float, tone: float) -> void:
     young.origin = p

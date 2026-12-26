@@ -147,7 +147,8 @@ func signature(node: Node3D) -> Array:
         var mesh: ArrayMesh = part.mesh
         result.append(hash(mesh.surface_get_arrays(0)))
         var mat: ShaderMaterial = mesh.surface_get_material(0)
-        for key in ["habit","trims","inclusions","centers","scars","aperture","neighbours","drift","offset_uv"]:
+        for key in ["habit","trims","inclusions","centers","scars","aperture","neighbours",
+                "drift","offset_uv","axes","path_frame","cycle","terrace_widths","terrace_floors"]:
             result.append(hash(mat.get_shader_parameter(key)))
     return result
 
@@ -176,4 +177,4 @@ func run() -> void:
             " failures ",failures," inspect support ",detached," below ",underside," obscured pins ",bad_pins,
             " min hopper ",minimum," worker ",args.has("repeat"))
     print("SULPHUR GENES ",features)
-    quit(1 if failures>0 else 0)
+    quit(1 if failures+detached+underside+bad_pins>0 else 0)
