@@ -185,10 +185,14 @@ func sample_at(x: float, z: float) -> Dictionary:
         hit.position /= SCALE
     return hit
 
-func _profile(crystals: Batch) -> void:
+func _profile(crystals: Batch, guests: Batch) -> void:
     var brush := TriangleMesh.new()
     var inverse := Transform3D(frame.transposed(),Vector3.ZERO)
-    brush.create_from_faces(inverse.scaled(Vector3.ONE*SCALE)*crystals.positions)
+    var gems := crystals.positions
+    if guests:
+        gems = gems.duplicate()
+        gems.append_array(guests.positions)
+    brush.create_from_faces(inverse.scaled(Vector3.ONE*SCALE)*gems)
     var atlas := Image.create_empty(RES,RES,false,Image.FORMAT_RGBA8)
     for j in RES:
         var z := ((float(j)+.5)/RES-.5)*span
@@ -209,8 +213,8 @@ func _profile(crystals: Batch) -> void:
     atlas.generate_mipmaps()
     profile = ImageTexture.create_from_image(atlas)
 
-func finish(parent: Node3D, crystals: Batch, stone: ShaderMaterial) -> void:
-    _profile(crystals)
+func finish(parent: Node3D, crystals: Batch, stone: ShaderMaterial, guests: Batch) -> void:
+    _profile(crystals,guests)
     var rock := ShaderMaterial.new()
     rock.shader = load("res://shaders/astra/siderite_host.gdshader")
     rock.set_shader_parameter("chips",CHIPS)

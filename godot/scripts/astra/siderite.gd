@@ -7,6 +7,7 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const Habit := preload("res://scripts/astra/siderite_habit.gd")
 const Host := preload("res://scripts/astra/siderite_host.gd")
 const Fold := preload("res://scripts/astra/siderite_fold.gd")
+const Guest := preload("res://scripts/astra/siderite_guest.gd")
 const STEPS := preload("res://assets/astra/siderite_steps.png")
 const SILT := preload("res://assets/astra/siderite_silt.png")
 
@@ -54,7 +55,9 @@ static func recipe(seed_v: int) -> Dictionary:
     if deposit_roll<.18: mineral=1
     elif deposit_roll<.35: mineral=2
     elif deposit_roll<.61 and form in ["saddles","septaria"]: mineral=3
-    return {shape=form, color=hue, deposit=mineral}
+    var neighbour := pick.randf()
+    var other := 1 if neighbour<.244 else (2 if neighbour<.402 else 0)
+    return {shape=form, color=hue, deposit=mineral, guest=other}
 
 static func build(seed_v: int) -> Node3D:
     return new()._make(seed_v)
@@ -341,8 +344,16 @@ func _make(seed_v: int) -> Node3D:
     for i in amount: crystals[i].pack_frame(frames,i)
     mat.set_shader_parameter("frames",frames)
     mat.set_shader_parameter("count",amount)
-    rock.finish(specimen,bodies,mat)
+    var guest: Guest
+    if choice.guest:
+        guest = Guest.new(seed_v,choice.guest,rock,bodies)
+        if guest.metal:
+            _badge("marcasite","Marcasite",guest.pin)
+        else:
+            _badge("quartz","Milky quartz",guest.pin)
+    rock.finish(specimen,bodies,mat,guest.mesh if guest else null)
     bodies.finish(specimen,"Saddles",mat,"crystal")
+    if guest: guest.finish(specimen,SILT)
     specimen.set_meta("astra_genes",genes)
     specimen.set_meta("grown",sites)
     specimen.set_meta("composition",composition)

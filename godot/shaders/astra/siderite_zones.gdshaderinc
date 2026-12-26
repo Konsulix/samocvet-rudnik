@@ -70,14 +70,14 @@ vec3 tarnish(vec3 light, vec3 g, vec3 r, float cosine, float seed, float etch, i
     vec2 coord = cell.xy*.147+seed+phase;
     vec3 map = texture(silt,coord).rgb;
     float actual = .78*map.r+.16*g.b+.06*map.g;
-    float wet = smoothstep(.252,.573,actual+.176*cell.x+.065*g.g+.082*cell.y);
+    float wet = smoothstep(.349,.644,actual+.187*cell.x+.053*g.g+.089*cell.y);
     float thickness = 212.+76.*actual+26.*cell.y+26.*seed;
     float projected = sqrt(.68+.32*cosine*cosine);
     vec3 phase_v = thickness*projected*23.46/vec3(638.,527.,442.);
     vec3 spectrum = .5+.5*cos(phase_v+.09);
     float strike = smoothstep(-.796,.627,r.y-.321*r.x+.136*r.z);
-    vec3 iridescence = (.061+pow(spectrum,vec3(1.29))*vec3(.67,.76,.98));
-    vec3 oxide = iridescence*(.031+.105*strike+.109*(1.-cosine));
+    vec3 iridescence = (.078+pow(spectrum,vec3(1.29))*vec3(.63,.724,.943));
+    vec3 oxide = iridescence*(.026+.087*strike+.073*(1.-cosine));
     body *= 1.-wet*(.771-.169*etch);
     return mix(light,oxide+light*(.519+.74*iridescence),wet*(.88-.17*etch));
 }
