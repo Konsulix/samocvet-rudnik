@@ -8,6 +8,7 @@ uniform vec3 pearl;
 uniform vec3 core_tint;
 uniform float phase;
 uniform float wear;
+uniform bool rust;
 uniform int n_cores;
 uniform vec4 cores[20];
 uniform vec4 poles[20];
@@ -48,6 +49,39 @@ vec3 studio(vec3 r) {
 vec3 cloud_at(vec3 p, float seed, float lod) {
     vec2 sample_uv = p.xy*vec2(0.31,0.22)+p.z*vec2(-0.14,0.29);
     return textureLod(cloud, sample_uv+vec2(seed,phase),lod).rgb;
+}
+
+// Two short precipitation events at different depths in the twin.
+// Their projected thickness is the part of this chord inside each sheet.
+float section(vec2 heights, float level, float width, out float at) {
+    float speed = heights.y-heights.x;
+    float inv = (speed<0.0 ? -1.0 : 1.0)/max(abs(speed),0.00001);
+    float mid = (level-heights.x)*inv;
+    float extent = width*abs(inv);
+    vec2 span = clamp(vec2(mid-extent,mid+extent),0.0,1.0);
+    at = (span.x+span.y)*0.5;
+    return span.y-span.x;
+}
+
+vec3 precipitate(vec3 p, vec3 end_p, float seed, float lod, float h, vec3 body) {
+    vec3 up = vec3(0.45*(seed-0.39),1.0,0.20-0.42*seed);
+    vec2 plane = vec2(dot(p,up), dot(end_p,up))/h;
+    float age = 0.62+0.244*(seed-0.42)+0.038*sin(phase*6.28);
+    float at;
+    float skin;
+    float size = section(plane,age,0.145,at);
+    if (size<=0.0) return body;
+    vec3 haze = cloud_at(mix(p,end_p,at).zxy*1.18,seed,lod);
+    float a = section(plane,age+0.045*(haze.b-0.46),0.012+0.067*haze.r,at);
+    float b = section(plane,age+0.083+0.031*haze.r,0.006,skin);
+    vec3 hazy = cloud_at(mix(p,end_p,at).zxy*1.81,seed,lod);
+    vec3 fine = cloud_at(mix(p,end_p,skin).zxy*2.7,seed,lod);
+    float clots = smoothstep(0.23,0.76,hazy.r*0.56+hazy.g*0.22+haze.r*0.22);
+    float dust = 0.22*size*smoothstep(0.41,0.72,haze.r+0.21*(hazy.g-0.5));
+    float density = (a*(0.05+1.4*clots)+b*fine.g*1.06+dust)*distance(p,end_p);
+    vec3 pigment = mix(vec3(0.135,0.026,0.007),vec3(1.07,0.43,0.112),hazy.g*hazy.b);
+    vec3 trans = exp2(-vec3(1.27,5.3,8.4)*density);
+    return body*trans + pigment*(1.0-trans)*mix(vec3(1),body,0.46);
 }
 
 vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec4 tint_v, vec4 sizes) {
@@ -123,6 +157,7 @@ vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec
     body += pearl*chips.a*chips.g*(0.08+0.56*b+0.14*gleam);
     float inside = 1.0-smoothstep(0.013,0.083+pixel,abs(h-back.y));
     body += filter_v*pearl*inside*0.098;
+    if (rust && radius>=0.054) body = precipitate(p,back,seed,lod,h,body);
     body *= mix(0.30,1.0,smoothstep(0.00,0.77,level));
 
     return body;
