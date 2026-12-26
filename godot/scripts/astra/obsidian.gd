@@ -7,10 +7,12 @@ const Layout := preload("res://scripts/astra/obsidian_layout.gd")
 const Tuff := preload("res://scripts/astra/obsidian_tuff.gd")
 const N_CUTS := 21
 
-enum Body { PITCH, MAHOGANY, SNOW, GOLD, RAINBOW, MOON }
-const VARIETIES := ["","obsidian_mahogany","obsidian_snow","obsidian_sheen","obsidian_rainbow","obsidian_moon"]
-const NAMES := ["","Mahogany","Snowflake","Gold sheen","Rainbow","Moonwake"]
-const GLOW := [Color("405064"),Color("68483e"),Color("475d74"),Color("675236"),Color("374c62"),Color("365276")]
+enum Body { PITCH, MAHOGANY, SNOW, GOLD, RAINBOW, MOON, BACKFLOW }
+const VARIETIES := ["","obsidian_mahogany","obsidian_snow","obsidian_sheen",
+    "obsidian_rainbow","obsidian_moon","obsidian_backflow"]
+const NAMES := ["","Mahogany","Snowflake","Gold sheen","Rainbow","Moonwake","Backflow"]
+const GLOW := [Color("405064"),Color("68483e"),Color("475d74"),Color("675236"),
+    Color("374c62"),Color("365276"),Color("694032")]
 
 var _rng := RandomNumberGenerator.new()
 var _glass := Shell.new()
@@ -27,6 +29,8 @@ static func variety(seed_v: int) -> int:
     rng.seed=seed_v ^ 0x7CAC56A
     var u := rng.randf()
     if u<0.125 and Layout.choose(seed_v) in [Layout.Form.FLAKE,Layout.Form.FLOW]: return Body.MOON
+    if u>=0.125 and u<0.235 and not Layout.choose(seed_v) in [Layout.Form.ROSE,Layout.Form.TEARS]:
+        return Body.BACKFLOW
     if u<0.235: return Body.PITCH
     if u<0.385: return Body.MAHOGANY
     if u<0.525: return Body.SNOW
@@ -148,7 +152,7 @@ func _material() -> ShaderMaterial:
     mat.set_shader_parameter("melt",load("res://assets/astra/obsidian_melt.png"))
     mat.set_shader_parameter("patina",_patina)
     mat.set_shader_parameter("variety",_body)
-    if _body in [Body.MAHOGANY,Body.SNOW,Body.GOLD,Body.RAINBOW]:
+    if _body!=Body.PITCH and _body!=Body.MOON:
         mat.set_shader_parameter("deposits",load("res://assets/astra/obsidian_deposits.png"))
     return mat
 
@@ -169,6 +173,7 @@ func _make(seed_v: int) -> Node3D:
     if not layout.bed.is_empty():
         var rock := _bed.material()
         _contacts(rock)
+        rock.set_shader_parameter("embers",_body==Body.BACKFLOW)
         _bed.mesh.finish(root,"Matrix",rock,"base")
     _glass.finish(root,"Glass",_material(),"crystal")
     root.set_meta("composition",Layout.FORMS[layout.form])

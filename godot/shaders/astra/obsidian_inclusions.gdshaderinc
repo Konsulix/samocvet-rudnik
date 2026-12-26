@@ -98,6 +98,41 @@ vec3 sheen(vec3 p,vec3 d,float len,vec3 tau,vec3 axes,float seed,vec3 eye,bool i
     return gold*filled*flash*dust*filament*max(0.0,veil+0.27*streak.r-0.08);
 }
 
+// A hot seam flows up through the cold glass. Two oblique sheets shear
+// past one another at different rates. The near one carries dark rafts of
+// cooling glass; the farther one can be glimpsed between them.
+vec4 lava(vec3 p,vec3 d,float len,vec3 tau,vec3 n,float level,mat2 flow,float seed) {
+    float v=dot(n,d);
+    float t=(level-dot(n,p))/(v+(v<0.0 ? -0.0001 : 0.0001));
+    float depth=clamp(t,0.0,len);
+    vec2 uv=flow*(p+d*depth).xy;
+    float extent=smoothstep(-0.02,0.072,min(t,len-t))*smoothstep(0.06,0.28,abs(v));
+    vec2 shift=vec2(0.31,0.18)*seed;
+    vec4 banks=textureLod(melt,vec2(0.013,uv.y*0.19)+shift,3.8);
+    float stream=uv.x+0.84*(banks.r-0.5)+0.17*sin(4.29*uv.y+seed);
+    float speed=(0.017+0.012*level)*TIME;
+    vec2 st=vec2(0.48*stream,uv.y*0.179-speed);
+    vec4 hot=texture(deposits,st+shift);
+    vec4 slag=texture(melt,st*1.47-shift+vec2(0.0,0.56*speed));
+    vec4 crust=texture(deposits,st*vec2(1.49,1.74)-shift+vec2(0.083,0.35*speed));
+    float width=0.192+0.28*banks.b;
+    float lava_front=abs(stream+0.134*(hot.b-0.5)+0.069*(slag.g-0.5));
+    float channel=1.0-smoothstep(0.0,width,lava_front);
+    float plume=exp(-3.31*lava_front);
+    float fault=1.0-smoothstep(0.004,0.102,abs(crust.b-0.53));
+    float islands=1.0-smoothstep(0.41,0.56,crust.b+0.21*(slag.b-0.5));
+    float heat=channel*(0.16+0.72*islands+0.37*(slag.r-0.5))+fault*(0.017+0.45*plume);
+    float flow_light=0.53+0.61*hot.b+0.52*(hot.a-0.5);
+    vec3 coal=vec3(0.134,0.019,0.0047)*plume*plume;
+    vec3 light=vec3(1.04,0.146,0.01)*smoothstep(0.055,0.81,heat);
+    light+=vec3(1.37,1.05,0.247)*smoothstep(0.62,1.23,heat);
+    light+=vec3(0.79,0.45,0.118)*channel*fault*smoothstep(0.59,0.86,hot.a);
+    vec3 scatter=(light*flow_light+coal)*exp(-tau*depth*0.66);
+    scatter/=1.0+0.61*scatter;
+    float mask=(0.6+0.37*islands)*smoothstep(0.02,0.79,plume);
+    return vec4(scatter,mask)*extent;
+}
+
 vec3 included(vec3 body,vec3 p,vec3 d,float len,vec3 tau,vec3 size,float seed,vec3 eye) {
     vec3 axes=size/max(size.x,max(size.y,size.z));
     if (variety==1) return iron(body,p,d,len,tau,axes,seed);
@@ -108,5 +143,11 @@ vec3 included(vec3 body,vec3 p,vec3 d,float len,vec3 tau,vec3 size,float seed,ve
         return body+ice;
     }
     if (variety==3 || variety==4) return body+sheen(p,d,len,tau,axes,seed,eye,variety==4);
+    if (variety==6) {
+        mat2 flow=turn(size.x>1.17*size.y ? 1.27 : 0.37*sin(4.0*seed));
+        vec4 a=lava(p,d,len,tau,vec3(0.19,-0.26,1.0),0.18,flow,seed);
+        vec4 b=lava(p,d,len,tau,vec3(-0.39,0.11,1.0),-0.23,flow,seed+7.13);
+        return body+a.rgb*(1.0-step(0.0,d.z)*b.a)+b.rgb*(1.0-step(d.z,0.0)*a.a);
+    }
     return body;
 }

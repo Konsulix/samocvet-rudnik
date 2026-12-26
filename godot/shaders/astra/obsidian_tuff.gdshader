@@ -6,9 +6,11 @@ uniform sampler2D crust : source_color,filter_linear_mipmap,repeat_enable;
 uniform sampler2D relief : filter_linear_mipmap,repeat_enable;
 uniform sampler2D pore : filter_linear_mipmap,repeat_enable;
 uniform vec3 phase;
+uniform bool embers;
 varying vec3 pos;
 varying vec3 axis;
 varying float contact;
+varying float warm;
 varying flat mat3 to_view;
 
 void vertex() {
@@ -19,7 +21,9 @@ void vertex() {
                  normalize(m*rotate_q(bed_spin,vec3(0,1,0))),
                  normalize(m*rotate_q(bed_spin,vec3(0,0,1))));
     vec3 shaft=vec3(-0.49,0.79,0.35)*m;
-    contact=close_to_glass(VERTEX,-1)*(0.32+0.68*close_to_glass(VERTEX+normalize(shaft)*0.26,-1));
+    float reach=close_to_glass(VERTEX,-1);
+    warm=(1.0-reach)*max(0.0,axis.y);
+    contact=reach*(0.32+0.68*close_to_glass(VERTEX+normalize(shaft)*0.26,-1));
     contact*=close_to_bed(VERTEX,int(UV.x+0.5));
 }
 
@@ -58,5 +62,6 @@ void fragment() {
     NORMAL=normalize(mix(NORMAL,plane,0.45)+to_view*grain*1.58);
     float seam=1.0-smoothstep(0.0,0.04,UV2.x);
     ALBEDO=max(vec3(0.0),albedo*contact*(1.0-0.096*seam)*0.43);
+    if (embers) EMISSION=vec3(0.134,0.029,0.003)*warm*light;
     ROUGHNESS=0.97;
 }
