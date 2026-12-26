@@ -248,6 +248,11 @@ func sweep(bolt: Stroke.Bolt) -> void:
         var waist := 1.0+0.134*noise.get_noise_1d(3.91*run+s)
         var flow := 0.069*noise.get_noise_1d(twist*1.94)
         var eruption := smoothstep(0.0,0.27,run) if bolt.mouth else 1.0
+        # The high side of a fallen tube sheds loosely fused sand. Abrade
+        # the outer wall there, exposing the glass from behind as well.
+        var wash_at := 0.69*sin(twist*0.79)+0.26*offset
+        var erosion := 0.27*sin(6.6*run+s)+0.39*noise.get_noise_1d(s+run*1.46)
+        var weather := smoothstep(0.024,0.106,rad)*(0.86+0.14*eruption)
         # Sand forced sideways along a bedding plane leaves a long, thin
         # flange. Let it die away before the tighter bends of the leader.
         var arc_start := seam+opening
@@ -293,6 +298,11 @@ func sweep(bolt: Stroke.Bolt) -> void:
                 wing = height*ridge*ridge*(1.04+0.041*ribs+0.032*ruffle)
                 ro += rad*wing
                 ri += rad*wing*0.11
+            var worn := 0.0
+            if x<0.0 and hollow:
+                var dist := absf(y-wash_at)-erosion-0.27*roll+0.16*ribs+0.21*ruffle
+                worn = (1.0-smoothstep(0.12,0.49,dist))*smoothstep(0.02,0.64,-x)*weather
+                ro = lerpf(ro,ri+rad*(0.223+0.51*wing+0.042*ribs),worn*0.76)
             ro = maxf(ro,ri+rad*0.155)
             var shift := 0.0
             if bolt.mouth:
@@ -324,6 +334,7 @@ func sweep(bolt: Stroke.Bolt) -> void:
             elif bolt.mouth:
                 var wash := smoothstep(0.19,0.76,roll+0.32*offset+0.18*ruffle)
                 dust *= 1.0-0.62*wash
+            dust *= 1.0-0.97*worn
             vertex(skin,Color(dust,shade,0.0,0.5+roll*0.47),pivot,ro,axis,ri)
             if optics:
                 section[-1] = Vector2(th,strip+i+0.5)
