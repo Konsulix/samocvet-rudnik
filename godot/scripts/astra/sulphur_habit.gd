@@ -23,6 +23,7 @@ var aperture := Vector4.ZERO
 var widths := Vector4.ZERO
 var floors := Vector4.ZERO
 var drift := Vector2.ZERO
+var foot := -5.0
 
 func _init(center: Vector3, axes: Basis, size: float) -> void:
     at = center
@@ -216,6 +217,7 @@ func blocks(origin: Vector3, direction: Vector3) -> bool:
 # face. Seating continues past that first contact by part of one radius.
 func first_touch(bed: RefCounted) -> float:
     var seat := -5.0
+    foot = -5.0
     for i in faces.size():
         var poly := faces[i]
         if poly.size()<3 or (frame*cuts[i]).y>0.0: continue
@@ -223,8 +225,11 @@ func first_touch(bed: RefCounted) -> float:
         for p in poly:
             var delta := frame*(p*radius)
             mid += delta
-            var y: float = bed.height(Vector2(at.x+delta.x,at.z+delta.z))
+            var xz := Vector2(at.x+delta.x,at.z+delta.z)
+            var y: float = bed.height(xz)
             if y> -2.0: seat = maxf(seat,y-delta.y)
+            if delta.y<0.0:
+                foot = maxf(foot,bed.bottom(xz)-delta.y+minf(0.026,0.17*radius))
         mid /= float(poly.size())
         var h: float = bed.height(Vector2(at.x+mid.x,at.z+mid.z))
         if h> -2.0: seat = maxf(seat,h-mid.y)

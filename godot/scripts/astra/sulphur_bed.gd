@@ -273,6 +273,17 @@ func height(pos: Vector2) -> float:
     if uv.x<0 or uv.y<0 or uv.x>=MAP or uv.y>=MAP: return -3.0
     return shelf[int(uv.x)+int(uv.y)*MAP]
 
+func bottom(pos: Vector2) -> float:
+    if (pos/Vector2(size.x,size.z)).length()>0.86: return -3.0
+    var uv := (pos/width+Vector2.ONE*0.5)*MAP
+    var col := profile.get_pixel(int(uv.x),int(uv.y))
+    return col.g if col.r-col.g>0.109 else -3.0
+
+# The map contains the exact intersection at each texel centre. Offsets
+# smaller than a texel can otherwise leave a seed stranded beside a cliff.
+func on_sample(pos: Vector2) -> Vector2:
+    return ((pos*MAP/width).floor()+Vector2.ONE*0.5)*(width/MAP)
+
 func bind(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("map_width",width)
     mat.set_shader_parameter("bed",columns)

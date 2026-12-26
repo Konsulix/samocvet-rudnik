@@ -58,9 +58,10 @@ func _gather(p: Vector2, axis: Vector3, reach: float, size: float, n: int) -> vo
     for i in n:
         var f := sqrt((float(i)+0.3)/float(n))
         var offset := Vector2.RIGHT.rotated(i*2.39+_r(-0.31,0.33))*reach*f
-        var xy := p+offset*Vector2(1,breadth)
+        var xy := bed.on_sample(p+offset*Vector2(1,breadth))
         var h := bed.height(xy)
         if h< -2.0: continue
+        if h-xy.dot(bed.slope)< -0.21 and parent.form!=Growth.Form.VENT: continue
         # A steep overhang can share a height-map texel with air. Keep
         # young pinpoints on a continuous patch near the vein.
         var unstable := false

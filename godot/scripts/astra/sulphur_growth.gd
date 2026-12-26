@@ -73,10 +73,9 @@ func grow() -> void:
         Form.UPFALL:
             _upfall()
             direction = Vector3(0,0.17,1.0)
-    mark(ID[form],LABEL[form],hero.surface(direction+Vector3(flip*0.52,0.64,0)))
+    mark(ID[form],LABEL[form],_point(hero,direction+Vector3(flip*0.52,0.64,0)))
     if hopper:
-        var lip := hero.hopper_lip()
-        mark("hopper","Hopper",lip)
+        mark("hopper","Hopper",_lip())
     if interior!=Interior.CLEAR:
         var target := hero
         if form==Form.TWINS: target = crystals[1]
@@ -85,7 +84,7 @@ func grow() -> void:
             for other in crystals:
                 if other==hero: continue
                 if target==hero or other.radius>target.radius: target = other
-        var face := target.surface(Vector3(-0.15*flip,0.17,1.0))
+        var face := _point(target,Vector3(-0.15*flip,0.17,1.0))
         if interior==Interior.EMBER: mark("ember","Fire heart",face)
         if interior==Interior.MILK: mark("milk","Milk bands",face)
 
@@ -98,6 +97,60 @@ func intensity(gem: Habit) -> float:
 func mark(key: String, label: String, site: Array) -> void:
     badges["sulphur_"+key] = label
     anchors["sulphur_"+key] = [site]
+
+# Find the nearest exposed point to a preferred face. The same convex
+# half-spaces used for cutting also catch foreground occluders here.
+func _exposed(p: Vector3) -> bool:
+    var view := Vector3(0,0.2,1).normalized()
+    var start := p+view*0.007
+    for gem in crystals:
+        if gem.blocks(start,view): return false
+    for i in 6:
+        var test := start+view*(i*0.082)
+        if bed.height(Vector2(test.x,test.z))>test.y+0.009: return false
+    return true
+
+func _space(p: Vector3) -> float:
+    var dist := 0.41
+    for k in anchors:
+        var delta: Vector3 = p-anchors[k][0][0]
+        dist = minf(dist,Vector2(delta.x,delta.y-0.2*delta.z).length())
+    return dist
+
+func _point(gem: Habit, direction: Vector3) -> Array:
+    var preferred := gem.surface(direction)
+    if _exposed(preferred[0]) and _space(preferred[0])>0.22: return preferred
+    var place := preferred
+    var score := -100.0
+    for i in 36:
+        var t := 2.4*i
+        var v := direction+Vector3(cos(t),sin(t),0)*(0.47+0.082*i)
+        var trial := gem.surface(v)
+        var p: Vector3 = trial[0]
+        if not _exposed(p): continue
+        var grade := _space(p)*1.3-p.distance_to(preferred[0])
+        if grade>score:
+            place=trial
+            score=grade
+    return place
+
+func _lip() -> Array:
+    var pin := hero.hopper_lip()
+    var window := hero.aperture
+    var score := -1.0
+    for i in 24:
+        var t := TAU*(i+0.21)/24.0
+        var radial := Vector2.from_angle(t)
+        radial *= 1.04/(absf(radial.x)+absf(radial.y))
+        var x := window.x+radial.x*window.z
+        var y := window.y+radial.y*window.w
+        var p := hero.point(Vector3(x,y,1.0/hero.stops.z))
+        if not _exposed(p): continue
+        var grade := _space(p)-radial.dot(hero.drift)*0.084
+        if grade>score:
+            pin = [p,hero.frame.z]
+            score = grade
+    return pin
 
 func _rock(x: float, half_height: float, z: float, tilt: float, pitch: float, vent := 0.0) -> void:
     bed.setup(order_seed,Vector3(x,half_height,z),Vector2(tilt*flip,pitch),palette,vent)
@@ -131,13 +184,17 @@ func _add(at: Vector3, r: float, axis: Vector3, yaw: float, elongation := 1.0) -
 func _plant(x: float, z: float, r: float, axis: Vector3, yaw: float,
         elongation := 1.0, embed := 0.49) -> Habit:
     var gem := _add(Vector3(x,0,z),r,axis,yaw,elongation)
-    var contact := gem.first_touch(bed)
+    var xy := Vector2(gem.at.x,z)
     for k in 6:
-        if contact> -2.0: break
-        gem.at *= 0.84
-        contact = gem.first_touch(bed)
-    var floor_y := bed.height(Vector2(gem.at.x,gem.at.z))
-    gem.at.y = maxf(floor_y-0.18*r,contact-embed*r)
+        if bed.height(xy)> -2.0: break
+        xy *= 0.88
+    if r<0.16: xy = bed.on_sample(xy)
+    gem.at = Vector3(xy.x,0,xy.y)
+    var contact := gem.first_touch(bed)
+    var floor_y := bed.height(xy)
+    var rise := maxf(floor_y-0.18*r,contact-embed*r)
+    if r<0.16: rise = clampf(rise,floor_y,floor_y+0.33*r)
+    gem.at.y = maxf(rise,minf(gem.foot,contact-0.12*r))
     return gem
 
 # A disordered run of younger crystals. The band leaves strips of bare
@@ -239,6 +296,16 @@ func _coil() -> void:
         var w := 0.404*radius*_r(0.93,1.16)+0.019
         var gem := _add(at,w,dir,yaw+_r(-0.25,0.24),1.05)
         if i==roundi(n*0.35): hero = gem
+    # Shift the entire whorl when its first turn reaches a thin edge.
+    # Moving individual teeth would open up the continuous seam.
+    var lower := 0.0
+    var contact := -8.0
+    for i in 4:
+        var tooth := crystals[i]
+        contact = maxf(contact,tooth.first_touch(bed)-tooth.at.y)
+        lower = maxf(lower,tooth.foot-tooth.at.y)
+    var lift_by := minf(contact-0.034,lower)
+    for tooth in crystals: tooth.at.y += lift_by
     _train(Vector2(-0.59,-0.09),Vector2(0.56,0.25),9,0.206,0.53)
     _train(Vector2(-0.29,0.24),Vector2(0.52,-0.25),7,0.115,-0.17)
 

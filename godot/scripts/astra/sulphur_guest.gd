@@ -66,7 +66,7 @@ func _pick() -> Vector3:
     for i in 98:
         var a := _r(-1.59,1.59)
         var r := _r(0.44,0.89)
-        var xy := Vector2(sin(a)*host.bed.size.x,cos(a)*host.bed.size.z)*r
+        var xy := host.bed.on_sample(Vector2(sin(a)*host.bed.size.x,cos(a)*host.bed.size.z)*r)
         var here := host.bed.height(xy)
         if here< -2.0: continue
         var relief := 0.0
