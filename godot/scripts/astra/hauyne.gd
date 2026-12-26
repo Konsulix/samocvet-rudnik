@@ -8,6 +8,7 @@ const Plan := preload("res://scripts/astra/hauyne_plan.gd")
 const Group := preload("res://scripts/astra/hauyne_group.gd")
 const Rain := preload("res://scripts/astra/hauyne_rain.gd")
 const Guests := preload("res://scripts/astra/hauyne_guests.gd")
+const Breccia := preload("res://scripts/astra/hauyne_breccia.gd")
 const LIMIT := 32
 
 static func build(seed_v: int) -> Node3D:
@@ -22,6 +23,7 @@ static func build(seed_v: int) -> Node3D:
         member.emit(batch)
     var guests := Guests.new(seed_v,group)
     bed.shade(cluster,guests.shadows)
+    Breccia.new(seed_v,group)
     bed.finish(root)
     var glass := _glass(cluster)
     bed.bind(glass)

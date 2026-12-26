@@ -31,12 +31,13 @@ void fragment() {
     float fresh = smoothstep(0.11,0.83,UV.x);
     float ash = mix(0.68,1.0,COLOR.g)*(1.0-0.31*fresh);
     float depth = mix(1.0,max(0.086,pow(vugs.y,1.76)),ash);
-    float crack = max(0.096,pow(vugs.x,2.13));
+    float crack = 0.17+0.83*pow(vugs.x,1.75);
     float vein = abs(UV.y+0.094-0.059*slab.b+0.027*(grit.r-grit.g));
     float boundary = 1.0-smoothstep(0.003,0.029,vein);
     color *= (0.78+0.15*fresh+0.21*slab.r+0.11*COLOR.b);
     color = mix(color,color*vec3(1.18,0.86,0.51),boundary*0.8);
-    color *= (1.0-0.63*(1.0-smoothstep(0.0,0.007,vein)))*depth*crack;
+    color *= (1.0-0.51*(1.0-smoothstep(0.0,0.007,vein)))*depth*crack;
+    if (UV.x>1.0) color *= 0.51+0.82*(UV.x-1.0);
     vec3 geom = normalize(cross(dFdx(VERTEX),dFdy(VERTEX)));
     geom *= sign(dot(geom,NORMAL));
     vec3 shade_n = normalize(normal_to_view*(n+slope*(1.76+0.56*COLOR.g)));
