@@ -9,6 +9,7 @@ const Habit := preload("res://scripts/astra/hauyne_habit.gd")
 var drops := Batch.new()
 var roots := PackedVector4Array()
 var bends := PackedVector4Array()
+var profiles := PackedVector4Array()
 var pin := []
 var rng := RandomNumberGenerator.new()
 var hand: float
@@ -18,19 +19,20 @@ func _init(sd: int, group: Group) -> void:
     hand = group.hand
     var lead := group.stones[0]
     var sister := group.stones[1]
-    var top := rng.randf_range(0.89,1.13)
-    _stem(lead,Vector3(-0.15,1,-0.05),top,rng.randf_range(0.179,0.225),
-        Vector4(-0.096,0.047,-0.28,-0.17))
-    _stem(lead,Vector3(-1,0.53,0.21),top*rng.randf_range(0.49,0.71),0.182,
-        Vector4(-0.38,0.06,-0.27,0.22))
-    _stem(sister,Vector3(0.18,1,0),top*rng.randf_range(0.54,0.79),0.203,
-        Vector4(0.24,-0.04,0.21,0.13))
-    if rng.randf()<0.73:
-        _stem(lead,Vector3(0.67,0.81,0.53),top*rng.randf_range(0.32,0.51),0.166,
-            Vector4(0.27,0.13,0.18,0.16))
-    if rng.randf()<0.41:
-        _stem(sister,Vector3(0.82,0.52,0.19),top*rng.randf_range(0.26,0.40),0.162,
-            Vector4(0.43,0.12,0.26,-0.10))
+    var top := rng.randf_range(0.93,1.18)
+    var wind := rng.randf_range(0.08,0.34)
+    _stem(lead,Vector3(-0.31,1,0.11),top,rng.randf_range(0.151,0.212),
+        Vector4(wind,0.043,-0.67,-0.17))
+    _stem(lead,Vector3(-0.83,0.69,0.17),top*rng.randf_range(0.41,0.73),rng.randf_range(0.111,0.151),
+        Vector4(-0.35+0.38*wind,-0.04,-0.56,0.41))
+    _stem(lead,Vector3(0.51,0.83,0.41),top*rng.randf_range(0.32,0.61),rng.randf_range(0.105,0.184),
+        Vector4(0.25+wind,0.16,0.31,0.12))
+    if rng.randf()<0.57:
+        _stem(sister,Vector3(0.62,0.83,0.14),top*rng.randf_range(0.21,0.42),0.154,
+            Vector4(0.56,0.06,0.37,0.19))
+    if rng.randf()<0.63:
+        _stem(lead,Vector3(-0.12,0.79,0.81),top*rng.randf_range(0.31,0.45),0.104,
+            Vector4(0.12,0.22,-0.02,0.22))
 
 func _stem(body: Habit, anchor: Vector3, height: float, width: float, curve: Vector4) -> void:
     var j := roots.size()
@@ -40,14 +42,20 @@ func _stem(body: Habit, anchor: Vector3, height: float, width: float, curve: Vec
     var bend := Vector2(hand*curve.z,curve.w)*rng.randf_range(0.75,1.27)
     roots.append(Vector4(root.x,root.y,root.z,height))
     bends.append(Vector4(lean.x,lean.y,bend.x,bend.y))
+    var shape := rng.randf_range(0.32,0.99)
+    var thread := rng.randf_range(0.005,0.013)
+    var phase := rng.randf_range(0.0,12.0)
+    profiles.append(Vector4(shape,thread,phase,width))
     var count := 64 if j==0 else 40
     var rows := 54 if j==0 else 40
     var foot := drops.point(root,Vector3.DOWN,Vector2.ZERO,Vector2(j,width),Color.WHITE)
     var last := -1
     for ring in rows:
         var t := 0.5-0.5*cos(PI*ring/rows)
-        var r2 := 12.2*pow(t,4)*(1.0-t)+0.56*pow(1.0-t,16)+0.011*(1.0-t)
-        var dr2 := 12.2*pow(t,3)*(4.0-5.0*t)-8.96*pow(1.0-t,15)-0.011
+        var bulb := lerpf(12.2*pow(t,4),23.09*pow(t,8),shape)
+        var gradient := lerpf(12.2*pow(t,3)*(4.0-5.0*t),23.09*pow(t,7)*(8.0-9.0*t),shape)
+        var r2 := (bulb+thread)*(1.0-t)+0.91*pow(1.0-t,15)
+        var dr2 := gradient-13.65*pow(1.0-t,14)-thread
         var center := lean*t + bend*(t*(1.0-t))
         var dv := lean+bend*(1.0-2.0*t)
         var row := drops.positions.size()
@@ -78,8 +86,10 @@ func finish(parent: Node3D, group: Group) -> void:
     mat.shader = load("res://shaders/astra/hauyne_rain.gdshader")
     roots.resize(5)
     bends.resize(5)
+    profiles.resize(5)
     mat.set_shader_parameter("wells",roots)
     mat.set_shader_parameter("curve",bends)
+    mat.set_shader_parameter("profiles",profiles)
     mat.set_shader_parameter("field",load("res://assets/astra/hauyne_growth.png"))
     mat.set_shader_parameter("tone",group.plan.opacity)
     group.bed.bind(mat)
