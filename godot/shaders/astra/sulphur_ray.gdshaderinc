@@ -28,6 +28,40 @@ vec4 boundary(vec3 p, vec3 d, vec4 h, vec4 s, mat3 chips) {
     return vec4(normalize(hit.xyz),max(hit.w,0.0001));
 }
 
+// Subtract a stack of four open, tapered diamond prisms. A ray can
+// enter a riser, cross a step, or leave through the floor of a recess.
+// The normal always points from crystal into air, even in a hollow.
+vec4 recess(vec3 p, vec3 d, float iz, vec4 pit, vec4 hit) {
+    vec3 scale = vec3(1.0/pit.z,1.0/pit.w,iz);
+    vec3 q = (p-vec3(pit.xy,0.0))*scale;
+    vec3 v = d*scale;
+    vec4 x = vec4(1,1,-1,-1);
+    vec4 y = vec4(1,-1,1,-1);
+    vec4 proj = q.x*x+q.y*y-q.z*0.22;
+    vec4 slope = v.x*x+v.y*y-v.z*0.22;
+    vec4 inv = mix(vec4(-1),vec4(1),step(vec4(0.0),slope))/max(abs(slope),vec4(0.00001));
+    vec4 outwards = step(vec4(0.0),slope);
+    vec4 widths = vec4(1.0,0.741,0.475,0.294);
+    vec4 levels = vec4(0.74,0.39,0.15,-0.12);
+    float z_inv = (v.z<0.0 ? -1.0 : 1.0)/max(abs(v.z),0.00001);
+    for (int k=0; k<4; k++) {
+        float start = k==0 ? 1.0 : levels[k-1];
+        vec4 t = (widths[k]-0.22*start-proj)*inv;
+        vec4 a = mix(t,vec4(-100.0),outwards);
+        vec4 b = mix(vec4(100.0),t,outwards);
+        float floor_t = (levels[k]-q.z)*z_inv;
+        float entry = max(hi(a.xyz),a.w);
+        float exit_t = min(lo(b.xyz),b.w);
+        float near_t = v.z>0.0 ? max(entry,floor_t) : entry;
+        float far_t = v.z>0.0 ? exit_t : min(exit_t,floor_t);
+        if (near_t<0.00001 || far_t<=near_t || near_t>=hit.w) continue;
+        int j = a.x>=entry ? 0 : (a.y>=entry ? 1 : (a.z>=entry ? 2 : 3));
+        vec3 n = near_t>entry ? vec3(0,0,1) : normalize(vec3(-x[j],-y[j],0.22)*scale);
+        hit = vec4(n,near_t);
+    }
+    return hit;
+}
+
 // Depth of an older, sharper dipyramid on the refracted chord. The second
 // sign combination in each pair accounts for the opposite side.
 vec2 fossil(vec3 p, vec3 d, float r, float length_in) {

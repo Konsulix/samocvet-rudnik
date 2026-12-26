@@ -9,7 +9,7 @@ uniform vec3 scars[144];
 uniform vec4 centers[48];
 uniform vec4 axes[48];
 uniform vec4 neighbours[48];
-uniform int count;
+uniform vec4 aperture;
 
 varying vec3 site;
 varying vec3 cell;
@@ -182,8 +182,10 @@ void fragment() {
     float pixel = max(length(dFdx(cell)),length(dFdy(cell)));
     float lod = clamp(log2(max(0.001,pixel)*205.0),0.0,6.0);
     vec3 ray = refract(-eye,normal,0.548);
-    vec3 start = cell*0.992;
+    bool hollow = id==0 && aperture.z>0.0;
+    vec3 start = hollow ? cell-0.002*face : cell*0.992;
     vec4 end = boundary(start,ray,h,s,chips);
+    if (hollow) end = recess(start,ray,s.z,aperture,end);
     vec3 next = start+end.w*ray;
     vec3 out_dir = refract(ray,-end.xyz,1.825);
     float total_reflection = 1.0-step(0.1,dot(out_dir,out_dir));
@@ -196,7 +198,9 @@ void fragment() {
         end.w = floor_t/UV.y;
     } else if (total_reflection>0.5) {
         vec3 inner = reflect(ray,end.xyz);
-        vec4 second = boundary(next*0.997,inner,h,s,chips);
+        vec3 from = next-end.xyz*0.001;
+        vec4 second = boundary(from,inner,h,s,chips);
+        if (hollow) second = recess(from,inner,s.z,aperture,second);
         vec3 last = refract(inner,-second.xyz,1.825);
         bool stuck = dot(last,last)<0.1;
         if (stuck) last = reflect(inner,second.xyz);
@@ -215,5 +219,10 @@ void fragment() {
     gloss += (marks.a+0.5*pits.a)*rough*vec3(0.16,0.13,0.11)*(1.0+0.6*r.y);
     float depth = site.y-column(site.xz).x;
     float ao = contact*(0.24+0.76*smoothstep(-0.011,min(0.19,UV.y*0.52),depth));
+    if (hollow && cell.z*s.z> -0.13) {
+        vec2 pit = abs((cell.xy-aperture.xy)/aperture.zw);
+        float deep = 1.0-smoothstep(-0.21,1.0,cell.z*s.z);
+        ao *= 1.0-0.57*deep*(1.0-smoothstep(0.54,1.02,pit.x+pit.y));
+    }
     ALBEDO = body*ao + gloss*mix(0.35,1.0,ao);
 }

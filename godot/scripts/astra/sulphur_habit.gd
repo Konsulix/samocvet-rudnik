@@ -19,6 +19,7 @@ var pole: float
 var depth: float
 var belt: float
 var plane_count := 0
+var aperture := Vector4.ZERO
 
 func _init(center: Vector3, axes: Basis, size: float) -> void:
     at = center
@@ -54,13 +55,13 @@ func shape(rise: float, waist: float, thick: float, end: float,
 
 # Clip a polygon against one half-space, retaining the actual intersections
 # instead of reconstructing a rounded mesh from a distance function.
-static func clip(poly: PackedVector3Array, q: Vector3) -> PackedVector3Array:
+static func clip(poly: PackedVector3Array, q: Vector3, limit := 1.0) -> PackedVector3Array:
     var result := PackedVector3Array()
     if poly.is_empty(): return result
     var a := poly[-1]
-    var da := a.dot(q)-1.0
+    var da := a.dot(q)-limit
     for b in poly:
-        var db := b.dot(q)-1.0
+        var db := b.dot(q)-limit
         if (da>0.0) != (db>0.0):
             result.append(a.lerp(b,da/(da-db)))
         if db<=0.0: result.append(b)
@@ -98,6 +99,59 @@ func finish(rng: RandomNumberGenerator, damage: float) -> void:
 
 func point(p: Vector3) -> Vector3:
     return at + frame * (p*radius)
+
+# A negative stepped pyramid in the broad +Z face. Fit the opening
+# to all of the actual cuts, including any accidental damage.
+func open_hopper() -> void:
+    var origin := Vector3((phase-0.5)*0.061,(phase-0.36)*0.13,1.0/stops.z)
+    var rx := 4.0
+    var ry := 4.0
+    for q in cuts:
+        var gap := 1.0-origin.dot(q)
+        if absf(q.x)>0.001: rx = minf(rx,gap/absf(q.x))
+        if absf(q.y)>0.001: ry = minf(ry,gap/absf(q.y))
+    aperture = Vector4(origin.x,origin.y,rx*0.88,ry*0.89)
+
+func hopper_lip() -> Array:
+    var p := Vector3(aperture.x+0.745*aperture.z,aperture.y-0.28*aperture.w,1.0/stops.z)
+    return [point(p),frame.z]
+
+func _terraces(mesh: Batch, poly: PackedVector3Array, shade: Color, key: Vector2) -> void:
+    var origin := Vector3(aperture.x,aperture.y,0)
+    var z := Vector3.BACK/stops.z
+    var start := [1.0,0.741,0.475,0.294,0.0]
+    var depth_z := [1.0,0.74,0.39,0.15,-0.12]
+    for sx: float in [-1.0,1.0]:
+        for sy: float in [-1.0,1.0]:
+            var x := Vector3.RIGHT*sx
+            var y := Vector3.UP*sy
+            var edge := x/aperture.z + y/aperture.w
+            var ledge := clip(poly,-x,-x.dot(origin))
+            ledge = clip(ledge,-y,-y.dot(origin))
+            ledge = clip(ledge,-edge,-1.0-edge.dot(origin))
+            for i in range(2,ledge.size()):
+                mesh.local_tri(ledge[0],ledge[i-1],ledge[i],Vector3.BACK,shade,key)
+            for j in 4:
+                # The shallow batter of each riser is also part of the
+                # optical hull. See recess() in sulphur_ray.gdshaderinc.
+                var high: float = depth_z[j]
+                var low: float = depth_z[j+1]
+                var r: float = start[j]
+                var small: float = start[j+1]
+                var lower := r-0.22*(high-low)
+                var u := origin+z*high
+                var v := origin+z*low
+                var a := u+x*aperture.z*r
+                var b := u+y*aperture.w*r
+                var c := v+x*aperture.z*lower
+                var d := v+y*aperture.w*lower
+                var e := v+x*aperture.z*small
+                var f := v+y*aperture.w*small
+                var wall := Color(fposmod(shade.r+j*0.29,1.0),0.34+0.37*wear,0.51,phase)
+                mesh.local_tri(a,b,c,-edge,wall,key)
+                mesh.local_tri(c,d,b,-edge,wall,key)
+                mesh.local_tri(c,d,e,Vector3.BACK,shade,key)
+                if small>0.0: mesh.local_tri(e,f,d,Vector3.BACK,shade,key)
 
 func surface(towards: Vector3) -> Array:
     var u := towards * frame
@@ -172,6 +226,9 @@ func emit(mesh: Batch, idx: int, bevel := true) -> void:
         var q := cuts[j]
         var n := q.normalized()
         var color := Color(fposmod(phase+float(j)*0.618,1.0),wear,0.51 if j>=plane_count else 0.0,phase)
+        if aperture.z>0.0 and n.dot(Vector3.BACK)>0.99999:
+            _terraces(mesh,poly,color,key)
+            continue
         if not bevel:
             for k in range(2,poly.size()):
                 mesh.local_tri(poly[0],poly[k-1],poly[k],n,color,key)

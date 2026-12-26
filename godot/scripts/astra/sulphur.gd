@@ -78,7 +78,7 @@ func _glass(root: Node3D) -> void:
     mat.set_shader_parameter("centers",centers)
     mat.set_shader_parameter("axes",axes)
     mat.set_shader_parameter("neighbours",neighbours)
-    mat.set_shader_parameter("count",crystals.size())
+    mat.set_shader_parameter("aperture",growth.hero.aperture)
     bed.bind(mat)
     bed.finish(root,centers)
     brass.finish(root,"Sulphur",mat,"crystal")

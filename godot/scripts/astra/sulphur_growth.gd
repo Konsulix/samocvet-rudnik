@@ -20,6 +20,7 @@ var form: int
 var palette: int
 var interior: int
 var guest: int
+var hopper := false
 var damage: float
 var mist: float
 var honey: float
@@ -48,6 +49,7 @@ func _init(seed_v: int) -> void:
     traits.seed = seed_v ^ 0x61d51bb
     interior = traits.rand_weighted(PackedFloat32Array([60,21,19]))
     guest = traits.rand_weighted(PackedFloat32Array([56,24,20]))
+    hopper = form in [Form.MONARCH,Form.TWINS,Form.UPFALL] and traits.randf()<0.27
     if interior==Interior.EMBER:
         honey *= 0.46
         glow = glow.lerp(Color("70362a"),0.51)
@@ -72,6 +74,9 @@ func grow() -> void:
             _upfall()
             direction = Vector3(0,0.17,1.0)
     mark(ID[form],LABEL[form],hero.surface(direction+Vector3(flip*0.52,0.64,0)))
+    if hopper:
+        var lip := hero.hopper_lip()
+        mark("hopper","Hopper",lip)
     if interior!=Interior.CLEAR:
         var target := hero
         if form==Form.TWINS: target = crystals[1]
@@ -99,17 +104,27 @@ func _rock(x: float, half_height: float, z: float, tilt: float, pitch: float, ve
 
 func _add(at: Vector3, r: float, axis: Vector3, yaw: float, elongation := 1.0) -> Habit:
     var dir := Vector3(axis.x*flip,axis.y,axis.z).normalized()
+    var window := hopper and crystals.is_empty()
+    if window:
+        yaw = yaw*0.14+0.12
+        dir = Vector3(dir.x,dir.y,minf(dir.z,-0.17)).normalized()
     var frame := Basis(Quaternion(Vector3.UP,dir))*Basis(Vector3.UP,yaw*flip)
     var gem := Habit.new(Vector3(at.x*flip,at.y,at.z),frame,r)
     var rise := aspect*elongation*cut_rng.randf_range(0.92,1.09)
     var thick := cut_rng.randf_range(0.61,0.89)
     var waist := plump*cut_rng.randf_range(0.72,1.19)
     var end := (rise+waist)*cut_rng.randf_range(0.79,0.99)
-    gem.shape(rise,waist,thick,end,cut_rng.randf_range(0.78,1.02),thick*cut_rng.randf_range(0.63,0.99),
-            cut_rng.randf_range(1.02,1.21))
+    var width := cut_rng.randf_range(0.78,1.02)
+    var front := thick*cut_rng.randf_range(0.63,0.99)
+    var shoulder := cut_rng.randf_range(1.02,1.21)
+    if window:
+        front = thick*(0.296+0.135*(width-0.78))
+        shoulder = 1.055
+    gem.shape(rise,waist,thick,end,width,front,shoulder)
     gem.haze = clampf(mist*cut_rng.randf_range(0.72,1.53),0.025,1)
     gem.honey = clampf(honey*cut_rng.randf_range(0.68,1.34),0,1)
-    gem.finish(cut_rng,damage)
+    gem.finish(cut_rng,damage*0.43 if window else damage)
+    if window: gem.open_hopper()
     crystals.append(gem)
     return gem
 
