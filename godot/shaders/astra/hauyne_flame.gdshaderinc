@@ -19,7 +19,7 @@ vec3 burn(vec3 point, vec3 ray, float reach, vec3 absorb, float roll, float hand
     d.y *= rise;
     s = s/span+vec3(0.5,0.0762,0.5);
     d /= span;
-    vec3 inv = sign(d)/max(abs(d),vec3(0.00001));
+    vec3 inv = (step(vec3(0),d)*2.0-1.0)/max(abs(d),vec3(0.00001));
     vec3 first = -s*inv;
     vec3 last = first+inv;
     vec3 lo = min(first,last);
@@ -38,8 +38,8 @@ vec3 burn(vec3 point, vec3 ray, float reach, vec3 absorb, float roll, float hand
         uvw.x += h*(0.024*flicker.x+0.052*flicker.y*(h-0.42));
         uvw.z += h*(0.046*flicker.y+0.088*flicker.x*(h-0.63));
         vec3 gas = textureLod(plume,uvw,0.0).rgb;
-        vec3 heat = vec3(0.06,3.9,12.0)*gas.x+vec3(19.0,9.5,5.8)*gas.y;
-        heat += vec3(0.036,0.18,1.97)*gas.z;
+        vec3 heat = vec3(0.056,4.4,14.0)*gas.x+vec3(23.0,10.5,5.1)*gas.y;
+        heat += vec3(0.023,0.093,0.72)*gas.z;
         color += through*heat;
         through *= through_step;
         p += d*step_t;

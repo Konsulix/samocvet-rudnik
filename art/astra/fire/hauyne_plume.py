@@ -42,7 +42,7 @@ def smooth(t):
 # are kept separate so the optical path can attenuate each in the glass.
 large = turbulence(6)
 fine = turbulence(13)
-X = x + (.039+.053*y)*large + fine*.022
+X = x + (.038+.082*y)*large + fine*.031
 Z = z + turbulence(7)*.069
 Y = y + turbulence(8)*.047
 mantle = np.zeros_like(y)
@@ -61,20 +61,20 @@ def tongue(x0, z0, bottom, top, width, gain, skew, sway, curl, tilt):
     radial = np.hypot(X-peak, (Z-spine)*1.13)
     r = radial/(size+.0001)
     luminosity = gain*smooth(h*12)*smooth((1-h)*10)
-    sheet = np.exp(-((r-.91)/.19)**2)
-    inner = .64*np.exp(-((r-.52)/.13)**2)
-    ripples = .97 + .41*fine + .16*np.sin(43*X + 32*Z + 3.1*large)
+    sheet = np.exp(-((r-.91)/.155)**2)
+    inner = .58*np.exp(-((r-.49)/.116)**2)
+    ripples = (.79 + .58*fine + .29*np.sin(65*X + 42*Z + 3.1*large)).clip(.08, 1.8)**1.43
     edge[:] += luminosity * (sheet+inner)*ripples
-    heart[:] += luminosity * np.exp(-1.6*r*r)*(1.55-h)*ripples
+    heart[:] += luminosity * np.exp(-4.8*r*r)*(1.59-h)*ripples
     mantle[:] += luminosity * np.exp(-(radial/(size+.061))**2)
 
 
-tongue(-.03, .00, .01, 1.00, .214, 1.00, .075, .114, -.43, -.014)
-tongue(-.14, -.03, .04, .69, .113, .93, -.146, .066, 1.8, .075)
-tongue(.115, -.02, .014, .77, .117, .91, .158, -.079, 1.49, -.09)
-tongue(.038, .074, .008, .62, .106, 1.06, -.037, .106, .12, -.18)
-tongue(-.21, .00, .045, .48, .059, .72, -.14, .045, 2.91, .035)
-tongue(.125, .095, .03, .44, .078, .70, .176, .036, .74, .037)
+tongue(-.03, .00, .01, 1.00, .163, 1.00, .051, .133, -.24, -.014)
+tongue(-.14, -.03, .04, .69, .098, .95, -.158, .081, 1.77, .075)
+tongue(.103, -.02, .014, .79, .085, .95, .198, -.086, 1.64, -.09)
+tongue(.038, .074, .008, .61, .095, 1.06, -.037, .117, .12, -.18)
+tongue(-.19, .00, .035, .48, .049, .79, -.155, .055, 2.91, .035)
+tongue(.105, .078, .03, .47, .061, .76, .209, .072, .74, .037)
 
 packed = np.stack((edge*.47, heart*.51, mantle*.36), axis=-1)
 packed = np.rint(packed.clip(0, 1)*255).astype("uint8")

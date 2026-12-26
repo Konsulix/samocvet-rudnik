@@ -99,6 +99,7 @@ void fragment() {
     float age = min(1.0,1.0-COLOR.b+wash*0.17);
     vec4 etch = texture(field,UV*0.76);
     vec2 scratches = (etch.rg-0.5)*(0.058+0.24*age);
+    if (zone==3 && i==0) scratches *= 0.32;
     vec3 tangent = normalize(cross(n,abs(n.y)<0.89 ? vec3(0,1,0) : vec3(1,0,0)));
     float trim = 1.0-smoothstep(0.0,0.066,UV2.y);
     float pit = (0.28+0.72*etch.b)*(0.23+COLOR.r*0.72+trim*0.46);
@@ -191,7 +192,7 @@ void fragment() {
     body_light += fractures(p,d,wall.w,normalize(vec3(-0.84,0.38,0.29+0.18*cos(roll))),-0.23,age,roll*0.33,absorb);
     if (zone==2) body_light = frost(body_light,first,ray,wall.w,axis,absorb,roll,p,d,i);
     if (zone==3 && i==0) {
-        body_light *= vec3(0.66,0.39,0.44);
+        body_light *= vec3(0.71,0.41,0.39);
         body_light += burn(first,ray,wall.w,absorb,roll,slope);
     }
     front *= 1.0-wash*0.36;
