@@ -4,6 +4,7 @@ extends RefCounted
 const TITLE := "Haüyne"
 const Habit := preload("res://scripts/astra/hauyne_habit.gd")
 const Batch := preload("res://scripts/astra/hauyne_mesh.gd")
+const Host := preload("res://scripts/astra/hauyne_host.gd")
 const LIMIT := 32
 
 static func build(seed_v: int) -> Node3D:
@@ -15,11 +16,21 @@ static func build(seed_v: int) -> Node3D:
     var batch := Batch.new()
     var intensity := rng.randf_range(0.8,1.3)
     var rotation := Basis.from_euler(Vector3(rng.randf_range(-0.5,0.5),rng.randf_range(-1,1),rng.randf_range(-0.7,0.7)))
-    var stone := Habit.new(0,rng,Vector3.ZERO,rotation,0.87,Vector3(1.0,1.08,0.92),
+    var axes := Basis.from_euler(Vector3(0.23,rng.randf_range(-0.2,0.2),rng.randf_range(-0.32,0.32)))
+    var bed := Host.new(seed_v,Vector3(1.02,0.47,0.67),axes,posmod(seed_v,3))
+    var place := bed.site(-0.22,-0.05)+axes.y*0.32
+    var stone := Habit.new(0,rng,place,rotation,0.70,Vector3(1.0,1.08,0.92),
         rng.randf_range(0.23,0.91),rng.randf_range(0.014,0.12),rng.randf_range(1.04,1.31))
     cluster.append(stone)
-    stone.emit(batch)
+    var younger := Habit.new(1,rng,bed.site(0.73,0.24)+axes.y*0.16,axes,0.34,
+        Vector3(1,1.1,1),0.50,0.080,1.27)
+    cluster.append(younger)
+    for member in cluster:
+        member.emit(batch)
+    bed.shade(cluster)
+    bed.finish(root)
     var glass := _glass(cluster)
+    bed.bind(glass)
     glass.set_shader_parameter("density",intensity)
     batch.finish(root,"Haüyne",glass)
     root.set_meta("glow",Color("315ed4"))
