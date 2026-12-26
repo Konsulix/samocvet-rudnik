@@ -1,0 +1,83 @@
+## Photograph the game reward screen, keeping poses steady as if held
+## by a finger. Run in one short session with a separate test save.
+## -- save=astra_proval_siderite quiet area=0 astra=siderite reveal=...
+##    shot=user://siderite_warm.png after=3600 dest=... cards=7,2,11
+extends SceneTree
+
+var stone: Node3D
+var dest := ""
+var cards := PackedStringArray()
+var hold := false
+var pose := Vector3.ZERO
+
+func _init() -> void:
+    var test := false
+    for part in OS.get_cmdline_user_args():
+        if part=="save=astra_proval_siderite": test=true
+        if part.begins_with("dest="): dest=part.trim_prefix("dest=")
+        if part.begins_with("cards="): cards=part.trim_prefix("cards=").split(",",false)
+    if not test or cards.is_empty() or dest.is_empty():
+        quit(1)
+        return
+    node_added.connect(_observe)
+    RenderingServer.frame_pre_draw.connect(_pose)
+    _run.call_deferred()
+
+func _observe(child: Node) -> void:
+    if child is Node3D and child.name=="Siderite" and child.has_meta("astra_genes"):
+        stone = child
+
+func _pose() -> void:
+    if not hold or not is_instance_valid(stone): return
+    var pivot := stone.get_parent() as Node3D
+    if pivot: pivot.rotation=pose
+
+func _ready_card() -> bool:
+    var time := Time.get_ticks_msec()
+    while Time.get_ticks_msec()-time<90000:
+        await RenderingServer.frame_post_draw
+        if not is_instance_valid(stone): continue
+        var check := root.get_texture().get_image()
+        var lit := 0
+        for y in range(148,221,2):
+            for x in range(38,183,2):
+                if check.get_pixel(x,y).r>.72: lit+=1
+        if lit>60: return true
+    return false
+
+func _run() -> void:
+    change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+    var helper := load(get_script().resource_path.get_base_dir().get_base_dir().path_join("catchup_reveal.gd"))
+    var sheet := Image.create_empty(390*cards.size(),844,false,Image.FORMAT_RGB8)
+    for i in cards.size():
+        var values := cards[i].split(":")
+        var sd := int(values[0])
+        pose = Vector3(deg_to_rad(float(values[2]) if values.size()>2 else 9.),
+                deg_to_rad(float(values[1]) if values.size()>1 else 4.),.0)
+        if i>0:
+            hold = false
+            helper.call("close")
+            await create_timer(.76).timeout
+            stone = null
+            helper.call("show_card",sd,"siderite")
+        hold = true
+        if not await _ready_card():
+            push_error("Siderite card timed out "+str(sd))
+            quit(2)
+            return
+        await create_timer(9.4 if i==0 else 4.1).timeout
+        for j in 4: await RenderingServer.frame_post_draw
+        var pic := root.get_texture().get_image()
+        if pic.get_size()!=Vector2i(390,844):
+            quit(3)
+            return
+        pic.convert(Image.FORMAT_RGB8)
+        sheet.blit_rect(pic,Rect2i(0,0,390,844),Vector2i(390*i,0))
+        var file := dest.path_join(str(sd)+".png")
+        var err := pic.save_png(file)
+        print("CARD ",sd," ",stone.get_meta("composition")," ",stone.get_meta("siderite_palette"),
+                " ",stone.get_meta("siderite_host")," ",stone.get_meta("astra_genes")," ",error_string(err))
+        if err!=OK:
+            quit(4)
+            return
+    quit(sheet.save_png(dest.path_join("sheet.png")))
