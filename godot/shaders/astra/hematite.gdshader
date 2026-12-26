@@ -68,24 +68,24 @@ vec3 radial_ore(vec2 uv, float radial, float seed, vec4 roughness, vec4 etch,
     float r = radial+0.071*(roughness.a-0.5)+0.029*(etch.b-0.5);
     vec2 unit = uv/max(0.005,radial);
     float angle = atan(unit.y,unit.x);
-    float scale = 116.0+seed*37.0;
+    float scale = 87.0+seed*46.0;
     float phase_a = angle*floor(scale)+roughness.a*1.71+0.72*r;
     float phase_b = angle*floor(2.67*scale)-r*4.5;
     float fibers = 0.19*sin(phase_a)*(1.0-smoothstep(1.7,4.7,fwidth(phase_a)));
     fibers += 0.15*sin(phase_b)*(1.0-smoothstep(1.7,4.7,fwidth(phase_b)));
     fibers += 0.14*(roughness.b-0.5)+0.14*(etch.a-0.5);
-    float rings = sin(r*51.0+1.77*sin(19.0*r+seed*3.0)+fibers);
+    float rings = sin(r*38.0+1.77*sin(19.0*r+seed*3.0)+fibers);
     float dark = smoothstep(0.49,0.73,r)+0.47*(1.0-smoothstep(0.04,0.27,r));
-    float contrast = 0.83+0.23*rings+0.45*(etch.b-0.5)+0.23*(roughness.a-0.5)+fibers;
+    float contrast = 0.86+0.14*rings+0.83*(etch.b-0.5)+0.31*(roughness.a-0.5)+fibers;
     float oxide = smoothstep(0.05,0.55,dark+0.26*rings+0.66*(etch.a-0.5)+0.21*fibers);
-    vec3 core = mix(vec3(0.22,0.019,0.009),vec3(0.42,0.048,0.011),roughness.a);
-    vec3 blood = mix(core,vec3(0.079,0.006,0.005),0.51*oxide);
+    vec3 core = mix(vec3(0.089,0.016,0.007),vec3(0.33,0.041,0.013),roughness.a);
+    vec3 blood = mix(core,vec3(0.059,0.009,0.005),0.43*oxide);
     float daylight = 0.45+0.65*max(dot(n,normalize(vec3(-0.49,0.8,0.65))),0.0);
-    float metal = smoothstep(0.67,0.92,r+fibers*0.19-0.085*rings);
-    metal += 0.61*smoothstep(0.25,0.47,r)*smoothstep(0.8,1.0,rings)*oxide;
+    float metal = smoothstep(0.53,0.83,r+fibers*0.28-0.059*rings+0.28*(roughness.a-0.52));
+    metal += 0.42*smoothstep(0.25,0.47,r)*smoothstep(0.8,1.0,rings)*oxide;
     vec3 exposed = blood*daylight*(0.78+0.41*contrast);
     exposed += vec3(0.059,0.046,0.041)*pow(clamp(dot(n,sight),0.0,1.0),5.0)*abs(fibers);
-    vec3 silk = lamp*vec3(0.18,0.142,0.13)+vec3(0.014,0.011,0.017);
+    vec3 silk = lamp*vec3(0.113,0.106,0.12)+vec3(0.021,0.023,0.029);
     return mix(exposed,silk,min(1.0,metal))*max(0.19,contrast);
 }
 
@@ -134,7 +134,7 @@ void fragment() {
     flow += 0.024*step_edge*normalize(UV+vec2(0.00007));
     flow.y += side*0.061*flutes;
     flow += bow+vec2(0.031,0.053)*(stain.a-0.5)*worn;
-    if (dome) flow = slope*(0.14+0.24*worn)+0.086*(stain.ba-0.5);
+    if (dome) flow = slope*(0.021+0.047*worn)+0.023*(stain.ba-0.5);
     vec3 n = normalize(NORMAL+t*flow.x+b*flow.y);
     vec3 local_n = transpose(view)*NORMAL;
     vec3 key = transpose(view)*normalize(vec3(-0.49,0.78,0.58));
@@ -144,7 +144,8 @@ void fragment() {
     float nv = clamp(dot(n,VIEW),0.0,1.0);
     float fresnel = pow(1.0-nv,5.0);
     float lod = clamp(1.12+2.9*rough*worn+0.64*side+0.78*pits-0.33*bevel,0.4,4.7);
-    if (dome) lod = 3.75+rough*1.21;
+    if (dome) lod = 2.67+rough*1.17;
+    if (section) lod = 4.81;
     vec3 sky = light_field(ray+view*site*0.33,lod);
     sky = neighbour(sky,local_n,local_ray,view,lod);
     vec3 graphite = mix(vec3(0.091,0.101,0.124),vec3(0.316,0.332,0.363),
@@ -163,8 +164,8 @@ void fragment() {
     graphite = mix(graphite,vec3(0.093,0.031,0.024),red);
     vec3 metal = mix(graphite,vec3(0.84,0.88,0.96),fresnel);
     if (dome) {
-        metal *= 0.71;
-        trace *= clamp(0.86+1.21*(fine.b-0.46)+0.51*(stain.a-0.43),0.38,1.43);
+        metal *= 0.47;
+        trace = clamp(0.93+0.62*(fine.b-0.46)+0.32*(stain.a-0.43),0.38,1.37);
     }
     vec3 light = sky*metal*trace;
     light /= 1.0+0.37*light;
@@ -178,6 +179,8 @@ void fragment() {
     light *= exposure*ao;
     NORMAL = n;
     ALBEDO = mix(0.049*metal,vec3(0.31,0.034,0.018),powder)*ao;
+    if (dome) ALBEDO *= 0.12;
+    if (section) ALBEDO *= 0.19;
     ROUGHNESS = mix(clamp(0.22+lod*0.055,0.19,0.54),0.94,powder);
     METALLIC = 1.0-powder;
     EMISSION = light*(1.0-powder);

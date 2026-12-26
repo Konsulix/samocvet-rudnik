@@ -43,49 +43,55 @@ func f(lo: float, hi: float) -> float:
 
 func grow() -> void:
     var s := cut.roll.hand
-    var cant := f(-0.41,0.3)
-    var base := Basis(Vector3.BACK,cant*s)
-    var size := f(0.58,0.71)
-    var anchor := Vector3(s*f(0.04,0.16),f(-0.17,0.02),f(0.09,0.21))
-    var facing := (base*Vector3(s*f(0.22,0.7),f(-0.82,-0.43),f(0.66,1.0))).normalized()
-    centre = anchor+facing*size*0.58
-    normal = facing
+    var cant := f(-0.19,0.31)
+    var base := Basis(Vector3.BACK,cant*s).rotated(Vector3.RIGHT,f(-0.14,0.09))
+    var size := f(0.47,0.61)
+    var facing := (base*Vector3(s*f(-0.32,0.25),-1.0,f(0.06,0.22))).normalized()
     var iris := 1.0 if cut.roll.peacock else 0.0
-    var twist := Cut.facing(facing).rotated(facing,cant)
-    var dimensions := Vector3(size*1.14,size*f(0.83,1.01),size*0.84)
-    nodule(anchor,twist,dimensions,108,f(0.34,0.62),iris)
-    var other := [
-        Vector3(-s*f(0.44,0.59),0.17,-0.03),
-        Vector3(s*f(-0.22,0.26),f(0.37,0.59),-0.18),
-        Vector3(s*f(0.45,0.62),0.12,-0.25),
-        Vector3(-s*f(0.41,0.59),f(-0.51,-0.34),-0.02),
-        Vector3(s*f(0.02,0.27),f(-0.43,-0.35),-0.27)]
-    var ranges := [f(0.43,0.56),f(0.36,0.56),f(0.31,0.47),f(0.26,0.39),f(0.34,0.48)]
-    for i in other.size():
-        var p: Vector3 = base*other[i]
-        var r: float = ranges[i]
-        var h := Vector3(1,f(0.71,1.13),f(0.78,1.13))*r
-        var n := (p+Vector3(f(-0.57,0.57),0.48,0.97)).normalized()
-        var frame := Cut.facing(n).rotated(n,f(0,PI))
-        var break_at := f(0.53,0.79) if i==3 or (i==2 and rng.randf()<0.4) else 1.0
-        nodule(p,frame,h,48 if i<2 else 40,break_at,iris*f(0.57,0.92))
-        var group_n := n.rotated(frame.x,f(-0.62,0.62))
-        for j in rng.randi_range(1,4):
-            var dir := group_n.rotated(frame.y,f(-1.28,1.27))
-            var pt := p+dir*r*f(0.68,0.96)
-            var rr := r*f(0.21,0.54)
-            nodule(pt,frame,Vector3(rr,rr*f(0.79,1.21),rr),22,1.0,iris*f(0.22,0.85))
-    # A trail of younger nuclei interrupts the line where blooms meet.
-    for i in rng.randi_range(2,4):
-        var a := f(1.37,3.98)
-        var sweep := base*Vector3(cos(a)*s,sin(a),0)
-        var rim := anchor+Vector3.BACK*size*f(0.31,0.65)+sweep*size*f(0.71,0.96)
-        var k := f(0.079,0.16)
-        nodule(rim,base,Vector3(1.1,0.94,1.0)*k,24,1.0,iris*0.57)
-        for j in rng.randi_range(3,8):
-            var arm := Vector3(f(-1,1),f(-1,1),f(0.21,0.66)).normalized()
-            var r := k*f(0.21,0.57)
-            nodule(rim+arm*k*0.88,base,Vector3(1.0,1.0,0.92)*r,12,1.0,iris*0.36)
+    var anchor := Vector3(s*f(-0.31,-0.05),f(0.03,0.17),f(0.14,0.28))
+    var centers: Array[Vector3] = [
+        anchor,
+        Vector3(s*f(0.37,0.53),f(-0.1,0.13),0.17),
+        Vector3(-s*f(0.55,0.72),f(-0.14,0.06),-0.09),
+        Vector3(s*f(-0.33,0.03),f(0.16,0.34),-0.34),
+        Vector3(s*f(0.24,0.51),f(0.1,0.24),-0.29)]
+    var sizes := [size,f(0.35,0.49),f(0.27,0.39),f(0.38,0.53),f(0.34,0.48)]
+    var foundation := f(-0.63,-0.44)
+    for i in centers.size():
+        var p := base*centers[i]
+        var r: float = sizes[i]
+        var downhill := facing.rotated(base.z,f(-0.21,0.17)).rotated(base.x,f(-0.12,0.17))
+        var frame := Cut.facing(downhill,base.z).rotated(downhill,f(-0.38,0.23))
+        var height := r*f(0.68,1.02)
+        var dims := Vector3(r*1.11,r*f(0.82,1.03),height)
+        var reach := (centers[i].y-foundation)*f(0.78,1.16)
+        nodule(p,frame,dims,92 if i==0 else 60,f(0.03,0.24),iris*f(0.67,1.0),0.76,reach)
+        if i==0:
+            centre = p-downhill*height*0.52+base.z*r*0.67
+            normal = (base.z-downhill).normalized()
+        var parent := skin.duplicate()
+        var faces := normals.duplicate()
+        var around := slices
+        var rows := rings
+        var count := rng.randi_range(5,9)
+        var offset := rng.randf()
+        for j in count:
+            var a := f(-0.31,0.31)+j
+            var k := posmod(roundi(around*(offset+a/count)),around)
+            var row := roundi(rows*f(0.07,0.64))
+            var site := parent[k+around*row]
+            var n := faces[k+around*row]
+            var rr := r*f(0.19,0.48)
+            var location := site-n*rr*f(0.31,0.8)
+            var heading := Cut.facing(n,frame.z).rotated(n,f(0,PI))
+            var bud := Vector3(rr,rr*f(0.79,1.23),rr*f(0.78,1.16))
+            nodule(location,heading,bud,28 if rr>0.14 else 20,1.0,iris*f(0.36,0.89),0.4)
+            if j%3==0:
+                for m in rng.randi_range(2,5):
+                    var x := Vector3(f(-1,1),f(-1,1),f(0.05,0.35)).normalized()
+                    var rad := rr*f(0.22,0.49)
+                    nodule(location+heading*(x*bud)*0.84,heading,Vector3(1,1,0.92)*rad,
+                            12,1.0,iris*0.38,0.23)
 
 func _kernels(count: int) -> void:
     poles.clear()
@@ -96,28 +102,28 @@ func _kernels(count: int) -> void:
         var lateral := sqrt(1.0-z*z)
         var a := f(-PI,PI)
         poles.append(Vector3(cos(a)*lateral,sin(a)*lateral,z))
-        speeds.append(f(0.59,0.94))
-        bulges.append(f(0.096,0.31))
+        speeds.append(f(0.53,0.83))
+        bulges.append(f(0.026,0.132))
 
 func _front(d: Vector3) -> float:
     var h := 0.0
     for i in poles.size():
         var gate := speeds[i]
         var extent := maxf(0.0,(poles[i].dot(d)-gate)/(1.0-gate))
-        var bud := bulges[i]*extent*(2.0-extent)
+        var bud := bulges[i]*extent*extent
         h = maxf(h,bud)
-    return 0.94+h+ridge*hills.get_noise_3dv(d+texture_offset)+0.011*grains.get_noise_3dv(d)
+    return 0.957+h+ridge*(hills.get_noise_3dv(d+texture_offset)+0.067*grains.get_noise_3dv(d))
 
 ## A value below one for 'cut_height' opens an oblique fracture. Other
 ## calls make whole kernels for the mantle and suspended iron globules.
 func nodule(p: Vector3, basis: Basis, size: Vector3, sides: int, cut_height: float,
-        iridescence: float, age := 1.0) -> void:
+        iridescence: float, age := 1.0, reach := 0.0) -> void:
     core = p
     axis = basis
     radius = size
-    ridge = f(0.037,0.086)*age
+    ridge = f(0.012,0.035)*age
     slices = sides
-    rings = maxi(5,roundi(sides*(0.39 if cut_height<1.0 else 0.47)))
+    rings = maxi(5,roundi(sides*(0.29 if cut_height<1.0 else 0.47)))
     sample_count = slices*(rings+1)
     density = f(0.63,0.97)
     texture_offset = Vector3(f(-11,11),f(-11,11),f(-11,11))
@@ -161,7 +167,7 @@ func nodule(p: Vector3, basis: Basis, size: Vector3, sides: int, cut_height: flo
                 _skin_vertex(d)
                 _skin_vertex(c)
     if cut_height<1.0:
-        _section(cut_height)
+        _section(reach)
 
 func _normal_grid(full: bool) -> void:
     for j in rings+1:
@@ -174,35 +180,64 @@ func _normal_grid(full: bool) -> void:
             var down := skin[id+slices]-skin[id-slices if j>0 else id]
             var n := down.cross(east).normalized()
             normals[id] = n
+    # Average the polar cap over the actual distorted meridians.
+    for j in [0,rings]:
+        if j==0 and not full: continue
+        var avg := Vector3.ZERO
+        var offset := slices if j==0 else (rings-1)*slices
+        for i in slices: avg += normals[offset+i]
+        avg = avg.normalized()
+        for i in slices: normals[j*slices+i] = avg
 
 func _skin_vertex(index: int) -> void:
     var p := skin[index]
     var v := axis.transposed()*(p-core)
     cut.put(p,normals[index],axis.x,Cut.Face.DOME,Vector2(v.x,v.y),0.0,shading[index])
 
-func _section(cut_height: float) -> void:
+func _section(reach: float) -> void:
     var rim := skin.slice(0,slices)
-    var bands := maxi(9,roundi(slices*0.22))
-    var origin := core+axis*(Vector3(f(-0.23,0.19),f(-0.24,0.24),cut_height-f(0.04,0.21))*radius)
+    var bands := maxi(13,roundi(slices*0.2))
+    var origin := core+axis*(Vector3(f(-0.19,0.28),f(-0.29,0.26),0)*radius+Vector3.BACK*reach*1.13)
     var inner := PackedVector3Array()
     var outer := PackedVector3Array()
     var ray := PackedFloat32Array()
     var polar := PackedVector2Array()
+    var foot := PackedVector3Array()
+    var crest := PackedFloat32Array()
     inner.resize(slices)
     inner.fill(origin)
     outer.resize(slices)
+    # A shallow set of independent planar fractures closes the column.
+    var sides := rng.randi_range(5,8)
+    var phase := f(0,TAU)
+    var scale := f(0.56,0.96)
+    var tilt := Vector2(f(-0.31,0.36),f(-0.36,0.31))
     for i in slices:
-        polar.append(Vector2.from_angle(TAU*i/slices))
-        ray.append(f(-0.022,0.022))
+        var angle := TAU*i/slices
+        var v := Vector2.from_angle(angle)
+        polar.append(v)
+        ray.append(f(-0.045,0.044))
+        var local := fposmod(angle+phase+PI/sides,TAU/sides)-PI/sides
+        var edge := scale*cos(PI/sides)/cos(local)+0.042*sin(3*angle+phase)+f(-0.033,0.031)
+        var thickness := reach*(0.92+v.dot(tilt)+0.11*cos(5*angle-phase)+f(-0.046,0.043))
+        var width := Vector3(v.x*radius.x,v.y*radius.y,0)*edge
+        foot.append(core+axis*(width+Vector3.BACK*thickness))
+        crest.append(f(0.39,0.62)+0.12*absf(v.y))
     for j in range(1,bands+1):
         var r := float(j)/bands
         var u := float(j-1)/bands
+        var edge := 0.38
         for i in slices:
-            var p := origin.lerp(rim[i],r)
+            var p := origin.lerp(foot[i],minf(1.0,r/edge))
+            if r>edge:
+                var height := (r-edge)/(1.0-edge)
+                p = foot[i].lerp(rim[i],height)
+                var side := Vector3(polar[i].x,polar[i].y,0)
+                var band := smoothstep(crest[i]-0.072,crest[i]+0.021,height)
+                p += axis*side*radius.x*(0.026*band+ray[i]+0.021*sin(27*r))*(1.0-height)
             if j<bands:
                 var chips := grains.get_noise_3dv(p/radius+texture_offset)
-                var lift := 0.033*chips+0.011*sin(r*37.0)+ray[i]*r
-                p += axis.z*radius.z*lift*smoothstep(0.0,0.23,r)
+                p += (p-core).normalized()*radius.x*0.044*chips
             outer[i] = p
         for i in slices:
             var k := (i+1)%slices
@@ -211,7 +246,9 @@ func _section(cut_height: float) -> void:
         inner = outer.duplicate()
 
 func _shard(a: Vector3,b: Vector3,c: Vector3,u: Vector2,v: Vector2,w: Vector2) -> void:
-    var n := axis.z.lerp((c-a).cross(b-a).normalized(),0.58).normalized()
+    var n := (c-a).cross(b-a).normalized()
+    var outward := ((a+b+c)/3.0-core).normalized()
+    n = n.lerp(outward,0.26).normalized()
     cut.put(a,n,axis.x,Cut.Face.SECTION,u,u.length(),density)
     cut.put(b,n,axis.x,Cut.Face.SECTION,v,v.length(),density)
     cut.put(c,n,axis.x,Cut.Face.SECTION,w,w.length(),density)
