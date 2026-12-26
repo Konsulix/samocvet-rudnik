@@ -1,0 +1,83 @@
+// Work in units of one crystal radius. Heights are paired across opposite
+// faces. This keeps a complete convex exit test at four groups of slabs.
+uniform vec4 origin[32];
+uniform vec4 rotation_q[32];
+uniform vec4 stretch[32];    // xyz scales, {111} support
+uniform vec4 positive[32];   // {110} supports, rounding
+uniform vec4 negative[32];   // {1-10} supports, optical depth
+uniform vec4 cut[32];        // late fracture
+uniform float density = 1.0;
+uniform sampler2D field : repeat_enable, filter_linear_mipmap;
+
+const float INDEX = 1.495;
+const float CRITICAL = 0.74336;
+
+vec3 turn(vec4 q, vec3 p) {
+    return p + 2.0 * cross(q.xyz,cross(q.xyz,p)+q.w*p);
+}
+
+vec3 slabs(vec3 p, vec3 d, vec3 limit) {
+    return (limit - p*sign(d)) / max(abs(d),vec3(0.00001));
+}
+
+vec4 first3(vec3 t, vec3 d) {
+    vec3 n = t.x<=min(t.y,t.z) ? vec3(1,0,0) : (t.y<=t.z ? vec3(0,1,0) : vec3(0,0,1));
+    return vec4(n*sign(d),min(t.x,min(t.y,t.z)));
+}
+
+vec4 body(vec3 p) {
+    float a = p.x+p.y+p.z;
+    return vec4(a, a - 2.0*p);
+}
+
+vec4 boundary(vec3 p0, vec3 ray, int i) {
+    vec4 shape = stretch[i];
+    vec3 p = p0/shape.xyz;
+    vec3 d = ray/shape.xyz;
+    vec4 hit = first3(slabs(p,d,vec3(1)),d);
+    vec3 diag = d+d.yzx;
+    vec4 cross_a = first3(slabs(p+p.yzx,diag,positive[i].xyz),diag);
+    if (cross_a.w<hit.w) {
+        hit = vec4(cross_a.xyz+cross_a.zxy,cross_a.w);
+    }
+    diag = d-d.yzx;
+    vec4 cross_b = first3(slabs(p-p.yzx,diag,negative[i].xyz),diag);
+    if (cross_b.w<hit.w) {
+        hit = vec4(cross_b.xyz-cross_b.zxy,cross_b.w);
+    }
+    vec4 w = body(d);
+    vec4 t = (vec4(shape.w)-sign(w)*body(p))/max(abs(w),vec4(0.00001));
+    float l = min(min(t.x,t.y),min(t.z,t.w));
+    if (l<hit.w) {
+        vec4 b = (t.x==l ? vec4(1,0,0,0) : (t.y==l ? vec4(0,1,0,0) :
+            (t.z==l ? vec4(0,0,1,0) : vec4(0,0,0,1))))*sign(w);
+        hit = vec4(vec3(dot(b,vec4(1.0)))-2.0*b.yzw,l);
+    }
+    vec4 gap = cut[i];
+    float speed = dot(gap.xyz,d);
+    if (speed>0.0001) {
+        float s = (gap.w-dot(p,gap.xyz))/speed;
+        if (s<hit.w) hit = vec4(gap.xyz,s);
+    }
+    return vec4(normalize(hit.xyz/shape.xyz),max(0.0001,hit.w));
+}
+
+float second3(vec3 v) {
+    return min(max(v.x,v.y),max(min(v.x,v.y),v.z));
+}
+
+// A far edge is where two supports coincide. The front edges are actual
+// rolled bevels and catch the same lights as the flat faces.
+float ridge(vec3 p, int i) {
+    p /= stretch[i].xyz;
+    vec3 a = positive[i].xyz-abs(p+p.yzx);
+    vec3 b = negative[i].xyz-abs(p-p.yzx);
+    vec3 face = vec3(1.0)-abs(p);
+    vec4 c = vec4(stretch[i].w)-abs(body(p));
+    float cr = min(min(c.x,c.y),min(c.z,c.w));
+    float broken = cut[i].w-dot(p,cut[i].xyz);
+    vec3 s = min(a,b);
+    float sides = min(s.x,min(s.y,s.z));
+    float cap = min(min(face.x,min(face.y,face.z)),min(broken,cr));
+    return min(second3(s),max(cap,sides));
+}
