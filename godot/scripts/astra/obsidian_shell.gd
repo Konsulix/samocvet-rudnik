@@ -111,9 +111,13 @@ func _sample(dir: Vector3) -> void:
 # The join is shared in space, but not in normal. Keep the two vertices
 # adjacent so each neighbour can use the side belonging to its own cut.
 func _divide(a: int, b: int, i: int, j: int) -> int:
+    # Two cube patches can approach this edge from opposite directions.
+    # Always interpolate starting at the lower cut ID, including across
+    # patch boundaries where the index cache is deliberately local.
+    if i>j: return _divide(b,a,j,i)+1
     var key := (mini(a,b)<<32) | maxi(a,b)
     var seam := int(_edges.get(key,-1))
-    if seam>=0: return seam if int(_faces[seam].y)==i else seam+1
+    if seam>=0: return seam
     var n := _norm[i]-_norm[j]
     var k := _bend[i]-_bend[j]
     var da := n.dot(_dirs[a])+k
@@ -126,7 +130,7 @@ func _divide(a: int, b: int, i: int, j: int) -> int:
     return seam
 
 func _other(v: int, f: int) -> int:
-    return v+1 if v+1<_faces.size() and int(_faces[v+1].y)==f and _positions[v+1]==_positions[v] else v-1
+    return v+1 if int(_faces[v].y)<f else v-1
 
 func _tri(a: int, b: int, c: int) -> void:
     _indices.append(a)
@@ -176,7 +180,7 @@ func _patch(z: Vector3, x: Vector3, steps: int) -> void:
     var side := steps+1
     var line := PackedFloat32Array()
     for i in side:
-        var t := 2.0*i/steps-1.0
+        var t := (2.0*i-steps)/steps
         line.append(t*(0.804+0.196*t*t))
     for j in side:
         var row := z+y*line[j]
