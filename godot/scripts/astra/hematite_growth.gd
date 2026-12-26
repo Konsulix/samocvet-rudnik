@@ -43,20 +43,20 @@ func rose() -> void:
 func _rosette(centre: Vector3, n: Vector3, r: float, lead: bool) -> void:
     var base := Cut.facing(n)
     var offset := f(-PI,PI)
-    var spiral := hand*f(0.18,0.46)
-    var turn := f(0.19,0.46)*hand
+    var spiral := hand*f(0.24,0.51)
+    var turn := f(0.23,0.43)*hand
     var cant := f(-0.17,0.15)
     var rows := 4 if lead else 3
-    var outer := rng.randi_range(7,10) if lead else rng.randi_range(5,8)
+    var outer := rng.randi_range(9,12) if lead else rng.randi_range(6,9)
     for row in rows:
         var k := float(row)/(rows-1)
         var pop := outer-roundi(k*(outer-4))+rng.randi_range(-1,1)
         var pigment := 1.0 if plan.sanguine and row == rows-2 else 0.0
         var max_r := lerpf(1.0,0.22,k)
-        var length := lerpf(0.53,0.213,k)*r
-        var cc := lerpf(0.54,0.117,k)*r
-        var z := lerpf(-0.11,0.335,k)*r
-        var slant := lerpf(0.27,1.09,k)
+        var length := lerpf(0.48,0.156,k)*r
+        var cc := lerpf(0.55,0.114,k)*r
+        var z := lerpf(-0.12,0.36,k)*r
+        var slant := lerpf(0.32,1.16,k)
         if not lead: slant -= 0.13
         for i in pop:
             var a := offset+(i+f(-0.095,0.095))*TAU/pop
@@ -68,9 +68,9 @@ func _rosette(centre: Vector3, n: Vector3, r: float, lead: bool) -> void:
             var x := rad.cross(n).rotated(up,turn+f(-0.14,0.17))
             var axes := Basis(x,up,x.cross(up))
             var p := centre+dir*cc*f(0.84,1.14)+n*(z+r*f(-0.059,0.047))+across*f(-0.029,0.029)*r
-            var w := r*max_r*f(0.86,1.21)*sin(PI/pop)
+            var w := r*max_r*f(0.93,1.29)*sin(PI/pop)
             var h := length*f(0.79,1.16)
-            var d := w*f(0.077,0.21)
+            var d := w*f(0.064,0.165)*(0.56 if pigment>0 else 1.0)
             var detail := (2 if row<2 else 1) if lead else 0
             var tarnish := iris(1.0-k*0.53)
             var red := pigment*f(0.61,1.0)
@@ -80,9 +80,9 @@ func _rosette(centre: Vector3, n: Vector3, r: float, lead: bool) -> void:
                 var t := p-axes.z*d*f(1.1,1.8)+x*f(-0.18,0.18)*w+up*h*f(-0.07,0.14)
                 cut.plate(t,twin,w*f(0.73,1.05),h*f(0.9,1.09),d*0.42,Cut.Shape.PETAL,1,red,tarnish,0.76)
         offset += hand*f(0.27,0.61)
-    var pivot := centre+n*r*0.316
+    var pivot := centre+n*r*0.382
     var innermost := base.rotated(n,offset).rotated(base.x,f(-0.46,0.55))
-    cut.plate(pivot,innermost,r*0.18,r*0.22,r*0.16,Cut.Shape.TABULAR,1,0.0,iris(0.52))
+    cut.plate(pivot,innermost,r*0.109,r*0.128,r*0.072,Cut.Shape.TABULAR,1,0.0,iris(0.52))
 
 func tables() -> void:
     var lean := -hand*f(0.17,0.67)
@@ -104,7 +104,7 @@ func tables() -> void:
         var n := Vector3(f(-1.35,1.35),f(-0.31,1.02),1).normalized()
         var axes := Cut.facing(n).rotated(n,f(-1.54,1.54))
         var radius := f(0.135,0.33)
-        tablet(q,axes,radius*f(0.56,0.97),radius,radius*f(0.16,0.42),1,
+        tablet(q,axes,radius*f(0.56,0.97),radius,radius*f(0.16,0.42)*(0.29 if plan.sanguine else 1.0),1,
                 f(0.81,1.0) if plan.sanguine else 0.0,iris(0.7))
     bed_height = -0.47
 
@@ -142,6 +142,7 @@ func plume() -> void:
             var d := w*f(0.09,0.32)
             var p := root+up*h*f(0.74,0.98)+Vector3.RIGHT*u*0.17
             var red := f(0.8,1.0) if plan.sanguine and row==1 else 0.0
+            if red > 0.0: d *= 0.45
             var tone := iris(1.0-row*0.11)
             cut.plate(p,frame,w,h,d,Cut.Shape.LANCE,2,red,tone)
             if i == count>>1 and row==0:

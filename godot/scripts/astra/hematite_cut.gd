@@ -10,6 +10,7 @@ enum Shape { TABULAR, PETAL, LANCE, SCALE }
 
 var roll: Roll
 var rng := RandomNumberGenerator.new()
+var etch := RandomNumberGenerator.new()
 var body := Batch.new()
 var span := Vector2.ONE
 var gauge := 0.1
@@ -27,6 +28,7 @@ var sites: Array = []
 func _init(sd: int, plan: Roll) -> void:
     roll = plan
     rng.seed = sd ^ 0x5ca4b204
+    etch.seed = sd ^ 0x15678ba2
 
 func f(lo: float, hi: float) -> float:
     return rng.randf_range(lo, hi)
@@ -78,7 +80,7 @@ func _outline(shape: Shape, detail: int) -> PackedVector2Array:
             # One locally broken and re-entrant edge.
             var mid := f(0.29,0.68)
             var lo := f(0.03,0.12)
-            var bite := f(0.024,0.114)*roll.surface
+            var bite := f(0.014,0.083)*roll.surface
             poly.append(a.lerp(b,mid-lo))
             poly.append(a.lerp(b,mid-0.26*lo)*(1.0-bite))
             poly.append(a.lerp(b,mid+0.67*lo)*(1.0-bite*0.77))
@@ -138,6 +140,61 @@ func _join(a: PackedVector3Array, b: PackedVector3Array, na: Vector3, role: int,
         tri(a[i],a[j],b[i],out,role,ra,ra,rb)
         tri(b[i],a[j],b[j],out,role,rb,ra,rb)
 
+# Successive leaves cleave short of one flank. Very thin, offset steps
+# interrupt the straight edge and catch a different part of the window.
+func _parting(poly: PackedVector2Array, upper: PackedVector3Array,
+        lower: PackedVector3Array, count: int) -> void:
+    var u := upper
+    var drift := Vector2(etch.randf_range(-1,1),etch.randf_range(-1,1))
+    var reach := clampf(0.38*gauge/span.x,0.017,0.089)
+    var inv := Vector2(1,span.x/span.y)
+    var pivot := etch.randf_range(0.2,0.88)
+    for level in count:
+        var k := lerpf(0.11,0.87,(level+0.5)/count)
+        var offset := drift*inv*reach*(0.6-absf(k-pivot))
+        var lip := PackedVector3Array()
+        var joint := PackedVector3Array()
+        var lip_radius := reach*etch.randf_range(0.11,0.91)
+        for i in poly.size():
+            var q := poly[i]
+            var rim := offset+q*inv*lip_radius*etch.randf_range(0.73,1.17)
+            var recess := offset-q*inv*reach*etch.randf_range(0.21,0.62)
+            lip.append(upper[i].lerp(lower[i],k)+frame*Vector3(rim.x*span.x,rim.y*span.y,0))
+            joint.append(upper[i].lerp(lower[i],k+0.23/count)
+                    +frame*Vector3(recess.x*span.x,recess.y*span.y,0))
+        _join(u,lip,Vector3.ZERO,Face.EDGE,1.0,1.0)
+        _join(lip,joint,-frame.z,Face.BEVEL,1.0,0.993)
+        u = joint
+    _join(u,lower,Vector3.ZERO,Face.EDGE,0.993,1.0)
+
+func _terrace(front: PackedVector3Array, poly: PackedVector2Array, rim: float,
+        steps: int) -> void:
+    var r := rim
+    var ring := front
+    var growth := Vector2(etch.randf_range(-0.57,0.57),etch.randf_range(-0.59,0.59))
+    var height := 1.0
+    var rise := minf(0.061,0.011*span.x/gauge)
+    for k in steps:
+        var scale := 1.0-etch.randf_range(0.039,0.179)
+        var q := PackedVector3Array()
+        var edge := PackedVector3Array()
+        var delta := rise*etch.randf_range(0.43,1.27)
+        var incline := delta*gauge/span.x*etch.randf_range(0.49,1.5)
+        for i in poly.size():
+            var a := frame.transposed()*(ring[i]-centre)
+            var uv := Vector2(a.x/span.x,a.y/span.y)
+            var b := growth.lerp(uv,scale)+poly[i]*etch.randf_range(-0.005,0.005)
+            q.append(_point(b,height))
+            edge.append(_point(b*(1.0-incline),height+delta))
+        _join(ring,q,frame.z,Face.TABLE,r,r*scale)
+        _join(q,edge,frame.z,Face.BEVEL,r*scale,r*scale-incline)
+        height += delta
+        r = r*scale-incline
+        ring = edge
+    var pole := _point(growth*(1.0-r),height)
+    for i in ring.size():
+        tri(pole,ring[i],ring[(i+1)%ring.size()],frame.z,Face.TABLE,0.0,r,r)
+
 ## width, length and depth are half-dimensions.
 func plate(p: Vector3, axes: Basis, width: float, length: float, depth: float,
         kind: Shape, detail: int, red := 0.0, tarnish := 0.0, ao := 1.0) -> void:
@@ -158,7 +215,7 @@ func plate(p: Vector3, axes: Basis, width: float, length: float, depth: float,
     var waist2 := PackedVector3Array()
     var front := PackedVector3Array()
     var back := PackedVector3Array()
-    var inset := clampf(depth/width*f(0.29,0.77),0.027,0.245)
+    var inset := clampf(depth/width*f(0.16,0.59),0.017,0.195)
     var lower := f(0.83,1.25)
     var high := f(0.16,0.73)
     var low := f(0.21,0.82)
@@ -171,15 +228,21 @@ func plate(p: Vector3, axes: Basis, width: float, length: float, depth: float,
         back.append(_point(b,-1.0))
         waist1.append(_point(q,high*f(0.75,1.14)))
         waist2.append(_point(q*f(0.975,1.013),-low*f(0.73,1.1)))
-    var tip := _point(Vector2.ZERO,1.0)
     var heel := _point(Vector2.ZERO,-1.0)
     var rim := 1.0-inset
     for i in poly.size():
         var j := (i+1)%poly.size()
-        tri(tip,front[i],front[j],frame.z,Face.TABLE,0.0,rim,rim)
         tri(heel,back[j],back[i],-frame.z,Face.TABLE,0.0,rim,rim)
+    var terraces := 0
+    if detail >= 2 and width > 0.145:
+        terraces = etch.randi_range(1,3) if kind != Shape.TABULAR else etch.randi_range(2,5)
+    _terrace(front,poly,rim,terraces)
     _join(front,waist1,frame.z,Face.BEVEL,rim,1.0)
-    _join(waist1,waist2,Vector3.ZERO,Face.EDGE,1.0,1.0)
+    var leaves := 0
+    if detail >= 1 and depth > 0.015:
+        leaves = etch.randi_range(1,3) if depth < 0.06 else etch.randi_range(3,6)
+    _parting(poly,waist1,waist2,leaves)
     _join(waist2,back,-frame.z,Face.BEVEL,1.0,rim)
+    var tip := _point(Vector2.ZERO,1.0)
     anchor = tip.lerp(_point(Vector2(0,0.73),1.0),0.78)
     sites.append([anchor, frame.z, red, tarnish, width*length])

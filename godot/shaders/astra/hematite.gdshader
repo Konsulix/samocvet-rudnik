@@ -85,8 +85,13 @@ void fragment() {
     vec2 slope = (growth.rg-0.5)+0.47*(fine.rg-0.5)+0.19*(stain.rg-0.5);
     float shell = (1.0-smoothstep(0.0,0.9,1.0-radius));
     float flutes = sin(UV.y*691.0+stain.a*6.0)*(1.0-smoothstep(0.001,0.005,fwidth(UV.y)));
+    float line = radius*(126.0+65.0*layer)+1.2*growth.a+0.38*fine.a;
+    float ridges = smoothstep(0.26,0.78,radius)*smoothstep(0.08,0.48,salt);
+    ridges *= (1.0-smoothstep(1.0,4.0,fwidth(line)))*(1.0-bevel)*(1.0-side);
+    float step_edge = sin(line)*ridges;
     vec2 bow = (0.023+0.062*worn)*xy*vec2(1.0,0.4);
-    vec2 flow = slope*(0.043+0.096*rough*worn+0.071*shell);
+    vec2 flow = slope*(0.025+0.066*rough*worn+0.052*shell);
+    flow += 0.024*step_edge*normalize(UV+vec2(0.00007));
     flow.y += side*0.061*flutes;
     flow += bow+vec2(0.031,0.053)*(stain.a-0.5)*worn;
     vec3 n = normalize(NORMAL+t*flow.x+b*flow.y);
@@ -100,23 +105,28 @@ void fragment() {
     float lod = clamp(1.12+2.9*rough*worn+0.64*side+0.78*pits-0.33*bevel,0.4,4.7);
     vec3 sky = light_field(ray+view*site*0.33,lod);
     sky = neighbour(sky,local_n,local_ray,view,lod);
-    vec3 graphite = mix(vec3(0.135,0.144,0.177),vec3(0.364,0.376,0.405),
+    vec3 graphite = mix(vec3(0.091,0.101,0.124),vec3(0.316,0.332,0.363),
         clamp(steel*0.54+salt*0.32+0.23*(1.0-cloud)+0.095*bevel,0.0,1.0));
     graphite *= mix(vec3(0.86,0.955,1.13),vec3(1.07,0.998,0.907),layer*0.87);
     float oxide = smoothstep(0.57,0.815,cloud+0.096*shell+0.036*worn);
     graphite = mix(graphite,vec3(0.224,0.121,0.073),oxide*0.54);
     if (habit.w>0.0) {
-        float bath = 0.43*radius+0.21*layer+0.27*salt+0.72*(cloud-0.35)+0.24*(1.0-nv);
-        float mask = habit.w*smoothstep(0.23,0.55,cloud+0.18*radius);
+        float bath = 0.51*radius+0.27*layer+0.23*salt+0.84*(cloud-0.51)+0.24*(1.0-nv);
+        float mask = habit.w*smoothstep(0.25,0.625,cloud+0.18*radius);
         graphite = mix(graphite,tarnish(bath),mask);
     }
-    float trace = clamp(1.0+0.87*(growth.b-0.52)+0.27*(fine.b-0.49)-0.25*pits+0.077*flutes*side,0.33,1.38);
-    float red = clamp(leaf*(0.41+0.65*radius+0.45*(growth.a-0.5)),0.0,1.0);
-    graphite = mix(graphite,vec3(0.31,0.062,0.047),red);
+    float trace = clamp(1.0+0.69*(growth.b-0.52)+0.23*(fine.b-0.49)-0.15*pits+0.077*flutes*side+0.12*step_edge,0.33,1.38);
+    float red = clamp(leaf*(0.43+0.74*radius+0.68*(growth.a-0.5)),0.0,1.0);
+    graphite = mix(graphite,vec3(0.093,0.031,0.024),red);
     vec3 metal = mix(graphite,vec3(0.84,0.88,0.96),fresnel);
     vec3 light = sky*metal*trace;
-    light += pow(red,1.6)*vec3(0.37,0.01,0.003)*(0.47+0.94*cloud+0.26*bevel);
-    light += vec3(0.007,0.008,0.01);
+    light /= 1.0+0.37*light;
+    // Thin hematite transmits the red end of the spectrum. Thickness
+    // grows with distance from the broken edge and at grazing incidence.
+    float path = (1.0-0.55*radius+0.29*(stain.a-0.5))/max(0.36,0.73+0.27*nv);
+    vec3 passed = exp(-vec3(2.65,10.6,14.4)*path);
+    light += passed*red*red*(0.071+0.91*cloud+0.19*bevel)*(0.48+0.52*nv);
+    light += vec3(0.004,0.0045,0.0054);
     light *= exposure*ao;
     NORMAL = n;
     ALBEDO = mix(0.049*metal,vec3(0.31,0.034,0.018),powder)*ao;
