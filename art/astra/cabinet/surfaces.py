@@ -14,8 +14,9 @@ rng = np.random.default_rng(12271)
 
 
 def scan(name):
-    if (f := HERE / "source" / (name + "_2k.jpg")).exists():
-        return np.asarray(Image.open(f).convert("L"), np.float32)
+    for suffix in ("_2k.jpg","_1k.jpg"):
+        if (f := HERE / "source" / (name + suffix)).exists():
+            return np.asarray(Image.open(f).convert("L"), np.float32)
     return np.asarray(Image.open(ASSETS / "textures" / name / (name + "_diff_1k.jpg")).convert("L"), np.float32)
 
 
@@ -46,6 +47,31 @@ def save(name, pic):
     Image.fromarray(data).save(OUT / (name + ".png"))
 
 
+def fibres(shape):
+    """Long latewood streaks bending round knots. A fracture follows
+    the grain, with a bright lip on just one side of it."""
+    h,w = shape
+    y,x = np.mgrid[:h,:w].astype(np.float32)
+    v = y + noise(4,8,shape)*1.21 + noise(9,27,shape)*.43
+    knot = np.zeros(shape,np.float32)
+    for _ in range(rng.integers(1,4)):
+        u = (x-rng.uniform(150,w-150))/rng.uniform(1.7,3.8)
+        t = y-rng.uniform(10,h-10)
+        r = np.sqrt(u*u+t*t)
+        size = rng.uniform(4.0,12.)
+        v -= t*np.exp(-r*r/(size*size*4.1))*1.07
+        knot += np.exp(-r*r/(size*size)) * (-1.47+.69*np.cos(r*1.57))
+    k = (v,x)
+    def line(n, m):
+        return nd.map_coordinates(noise(n,m,shape),k,mode="grid-wrap",order=1)
+    broad = line(32,9)
+    fine = line(86,37)
+    shade = .86*broad + .44*fine + .29*line(17,5)
+    cut = np.maximum(0,line(89,13)-1.21)
+    depth = std(shade) + np.roll(cut,1,axis=0)*1.41 - 2.64*cut + knot
+    return depth
+
+
 def planks():
     # Keep a whole board in a strip. These are the seams in the 2K scans.
     def cut_boards(src, ys):
@@ -59,6 +85,13 @@ def planks():
 
     def strip(src):
         sample = nd.zoom(src, (128 / src.shape[0], 1), order=1)
+        # Some scanned boards were already sawn through. Repair those
+        # transverse gaps: the actual ends have been cut by the mesh.
+        joint = sample.mean(0) < .64*sample.mean()
+        if joint.any():
+            good = np.nonzero(~nd.binary_dilation(joint,iterations=5))[0]
+            i = np.arange(sample.shape[1])
+            sample = np.stack([np.interp(i,good,row[good]) for row in sample]).astype(np.float32)
         return std(np.roll(sample, rng.integers(2048), axis=1))
 
     result = []
@@ -68,13 +101,13 @@ def planks():
         b = strip(grain[(i * 3) % 13])
         c = strip(worn[(i * 5) % 9])
         rough = i >= 8
-        streak = noise(120, 26, shape)
+        streak = fibres(shape)
         old = noise(15, 75, shape)
         mixed = std((.52 if rough else 1.0)*a + (.97 if rough else .58)*b + .54*c)
         fibre = std(mixed - blur(mixed, (2.8, 9.0)) + .33*streak)
         cuts = np.maximum(0, -blur(fibre, (.42, 3.7)) - .99) * (1.2 + .38 * old)
-        v = .078*mixed + .031*fibre - .10*cuts + .023*old
-        dt = (.128 if rough else .095) * (mixed*.8 + fibre*.6 - .8*cuts + .42*streak)
+        v = .072*mixed + .026*fibre - .084*cuts + .020*old + (.111 if rough else .073)*streak
+        dt = (.119 if rough else .094) * (mixed*.64 + fibre*.49 - .8*cuts + .82*streak)
         result.append(slopes(v, dt))
     save("oak", np.concatenate(result))
 
@@ -82,13 +115,14 @@ def planks():
 def mineral():
     shape = (1024, 1024)
     trowel = std(scan("concrete_moss"))
+    plaster = std(scan("grey_plaster_02"))
     pit = std(scan("rock_pitted_mossy"))
     ash = std(scan("rock_04"))
     clouds = std(sum(noise(k, k, shape) for k in (6, 12, 21, 43, 97, 233)))
     flake = std(trowel*.68 - pit*.53 + .22*ash)
     # Patches of old lime through tinted plaster. No lines at the tile boundaries.
-    v = .054 * clouds + .048 * flake + .034 * np.tanh((clouds + .35*flake)*3)
-    save("lime", slopes(v, .121*flake + .057*clouds))
+    v = .029 * clouds + .031 * flake + .056*plaster + .013*np.tanh((clouds + .35*flake)*3)
+    save("lime", slopes(v, .078*flake + .04*clouds + .145*plaster))
     vein = std(scan("rock_face_03"))
     chips = std(ash + .75 * pit)
     r = std(.62 * vein + .62 * chips + .37 * clouds)

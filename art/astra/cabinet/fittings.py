@@ -5,8 +5,8 @@ from carpenter import (V, X, Y, Z, WORLD, Frame, box, panel, beam, rod, sweep, p
                        BRONZE, GOLD, COPPER, GLASS, STONE, PANE)
 
 CLOTH = ("Damask", (.355, .064, .079))
-INK = ("Etch", (.494, .307, .125))
-FOIL = ("Etch", (.853, .667, .33))
+INK = ("Etch", (.608, .474, .301))
+FOIL = ("Etch", (.990, .842, .573))
 
 
 def star(f, x, y, z, r, mat, points=4, angle=0):
@@ -41,13 +41,13 @@ def chart(f, k, length):
         for a,b in zip(p,p[1:]):
             p0,p1 = at(*a),at(*b)
             d = (p1-p0).normalized()
-            l = d.cross(Y)*.0019
+            l = d.cross(Y)*.0025
             p0 += d*.019
             p1 -= d*.019
             panel(f,[p0-l,p1-l,p1+l,p0+l],INK,cast=False,density=.35)
         for i, point in enumerate(dict.fromkeys(p)):
             x,y,z = at(*point)
-            star(f,x,y-.001,z,.068 if i==2 else .033,FOIL,8 if i==2 else 4)
+            star(f,x,y-.001,z,.078 if i==2 else .037,FOIL,8 if i==2 else 4)
         for j in range(24):
             z = rng.uniform(.19, length*.85)
             x = rng.uniform(.126, 1.47-.33*z)*s
@@ -70,7 +70,7 @@ def curtain(f, sign):
             h += .031*cos(u*9*pi)*q
             outer = 1.522+.054*q
         x = outer-w*u
-        d = -.143-.062*sin(min(t,.55)*pi/.55)
+        d = -.143-.062*sin(min(t,.55)*pi/.55) - .124*max(0.,t-.55)/.45
         d += (.029+.012*q)*cos(10*pi*u+.72*t)+.010*cos(19*pi*u+u)
         return V((x*s, d, h))
 
@@ -85,7 +85,8 @@ def curtain(f, sign):
             col = tint(CLOTH,.87+.11*sin(j*1.41))
             if j == n-1:
                 col = tint(CLOTH,1.58)
-            panel(f, shape, col, Z, density=.87)
+            panel(f, shape[:3], col, Z, density=.87)
+            panel(f, [shape[0],shape[2],shape[3]], col, Z, density=.87)
     for t in (.534,.546,.558,.570):
         p = [V((sign*(1.55-.216*i/9), -.154-.061*sin(pi*i/9), 2.992-2.507*t-.064*sin(pi*i/12))) for i in range(10)]
         for a,b in zip(p,p[1:]):
@@ -115,8 +116,7 @@ def window(f):
     box(f, (-1.48,1.48), (-.183,.187), (.528,.619), OAK,.011)
     box(f, (-1.42,1.42), (-.108,.050), (.476,.543), HEART,.008)
     for s in (-1,1):
-        for x in (.625,):
-            box(f,(s*x-.026,s*x+.026),(.018,.087),(.613,spring),HEART,.006)
+        box(f,(s*.625-.026,s*.625+.026),(.018,.087),(.613,spring),HEART,.006)
         path = [(s*1.25*(1-cos(pi*i/54)),spring+1.25*sin(pi*i/54)) for i in range(19)]
         sweep(f,path,.056,(-.015,.090),HEART)
         sweep(f,path,.011,(-.021,-.013),OAK,cast=False)
@@ -206,7 +206,7 @@ def niches(f):
                [(0,.026),(.37,.042),(.84,.070),(1,.077)],COPPER,12,cast=False)
         turned(f,(x,.033,2.031),(x,.033,2.010),
                [(0,.061),(.65,.044),(1,.024)],GLASS,12,cast=False)
-        source("niche_lamp_"+str(i),f((x,.035,2.003)),(.122,.058,.018),.048,.09,1)
+        source("niche_lamp_"+str(i),f((x,.035,2.003)),(.243,.144,.041),.048,.09,1)
     for x in (-.95,.95):
         beam(f,(x,-.018,1.048),(x,-.168,1.335),.091,.082,OAK,.007)
         box(f,(x-.071,x+.071),(-.056,.002),(1.047,1.34),HEART)
@@ -252,7 +252,7 @@ def sconce(f, x, h, name, idx):
     beam(f,(x,-.133,h+.042),(x,d,h+.284),.027,.023,IRON,.003,cast=False)
     beam(f,(x,-.148,h+.278),(x,d-.021,h+.278),.037,.031,BRONZE,.006,cast=False)
     lantern(Frame(f((x,d,0)),f.x,f.y,Z), h)
-    source(name+"_lamp_"+str(idx), f((x,d,h)), (.55,.258,.074), .089, .14)
+    source(name+"_lamp_"+str(idx), f((x,d,h)), (.703,.361,.119), .089, .14)
 
 
 def picture_light(f, h, name):
@@ -288,4 +288,4 @@ def crown(h):
         path = [(.0235*cos(tau*j/10),top+i*step+.048*sin(tau*j/10)) for j in range(11)]
         sweep(frame,path,.011,(-.005,.005),BRONZE,cast=False,density=.24)
     lantern(WORLD,z,True)
-    source("crown_lamp",V((0,0,z)),(5.3,3.13,1.65),.176,.29)
+    source("crown_lamp",V((0,0,z)),(6.6,4.0,2.4),.176,.29)

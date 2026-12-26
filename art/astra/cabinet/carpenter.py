@@ -18,21 +18,21 @@ ORIGIN = V((0, 0, 0))
 SIZE = 2048
 # Base colours are painter's swatches, in display space. The shader does
 # the conversion at the very end. Keep headroom for the worn bevels.
-OAK = ("Oak", (.46, .259, .140))
-HEART = ("Oak", (.385, .195, .095))
-BROWN = ("Oak", (.286, .150, .089))
-RUSSET = ("Oak", (.445, .220, .115))
-LIGHT = ("Oak", (.548, .337, .174))
-FLOOR = ("Floor", (.370, .232, .163))
-NIGHT = ("Blue", (.113, .179, .289))
-LIME = ("Lime", (.397, .392, .328))
-STONE = ("Slate", (.36, .312, .287))
+OAK = ("Oak", (.542, .366, .235))
+HEART = ("Oak", (.426, .287, .183))
+BROWN = ("Oak", (.289, .190, .135))
+RUSSET = ("Oak", (.496, .308, .178))
+LIGHT = ("Oak", (.645, .46, .275))
+FLOOR = ("Floor", (.319, .244, .203))
+NIGHT = ("Blue", (.118, .177, .270))
+LIME = ("Lime", (.381, .409, .367))
+STONE = ("Slate", (.339, .321, .332))
 MORTAR = ("Slate", (.166, .138, .122))
-IRON = ("Iron", (.143, .137, .146))
+IRON = ("Iron", (.172, .173, .183))
 BLACK = ("Iron", (.075, .062, .069))
-BRONZE = ("Iron", (.287, .172, .075))
-GOLD = ("Brass", (.672, .404, .134))
-COPPER = ("Brass", (.475, .244, .096))
+BRONZE = ("Iron", (.248, .187, .123))
+GOLD = ("Brass", (.72, .503, .218))
+COPPER = ("Brass", (.521, .323, .163))
 GLASS = ("Lamp", (1.0, .66, .32))
 PANE = ("Pane", (1.0, 1.0, 1.0))
 COAL = ("Coal", (.099, .069, .067))
@@ -103,7 +103,7 @@ def face(points, normal, m, grain, shade, lane, offset, density, cast, uv=None, 
     if uv is None:
         if name in WOOD:
             # Stay off adjacent strips even at the last useful mip level.
-            span = min(.865, max(.055, dv/.228))
+            span = min(.865, max(.055, dv/.183))
             uv = [(offset+a/2.83, (lane+.5+(q-.5)*span)/16) for (a, v), (p, q) in zip(s, local)]
         else:
             meter = {"Lime": 3.48, "Slate": 1.64, "Iron": .72, "Brass": .62}.get(name, 1.0)
@@ -117,7 +117,10 @@ def face(points, normal, m, grain, shade, lane, offset, density, cast, uv=None, 
             for i in range(2, len(points)):
                 triangles.append((tuple(points[0]), tuple(points[i-1]), tuple(points[i])))
     color = tuple(min(1., c*shade) for c in m[1])
-    meshes[name+zone].append((idx, [tuple(p) for p in points], uv, local, color))
+    # Fourth vertex channel is the distance across a face. The shader
+    # uses it to catch the worn lips, even at grazing incidence.
+    cross = [v if dv > .067 else .5 for u,v in local]
+    meshes[name+zone].append((idx, [tuple(p) for p in points], uv, local, color, cross))
 
 
 def solid(frame, verts, polys, mat, grain=Z, bevel=0, cast=True, rough=0, density=1.,
@@ -138,7 +141,9 @@ def solid(frame, verts, polys, mat, grain=Z, bevel=0, cast=True, rough=0, densit
             v.co += V([rng.uniform(-rough, rough) for _ in range(3)])
     # Non-convex cross sections and chipped block faces must cast the
     # very same silhouette as the one that is drawn.
-    ngons = [f for f in bm.faces if len(f.verts) > 4]
+    # Unlike a planar board a chipped quad can occlude its own atlas:
+    # give each of its triangles its actual plane in the bake.
+    ngons = [f for f in bm.faces if len(f.verts) > (3 if rough else 4)]
     if ngons:
         bmesh.ops.triangulate(bm, faces=ngons)
     bm.normal_update()
@@ -148,8 +153,8 @@ def solid(frame, verts, polys, mat, grain=Z, bevel=0, cast=True, rough=0, densit
     var = rng.uniform(.89, 1.09) if name in WOOD else rng.uniform(.93, 1.06)
     if name in UNLIT:
         var = 1.
-    gain = {"Oak": 1.26, "Floor": 1.19, "Blue": 1.16, "Slate": 1.21,
-            "Iron": 1.38, "Brass": 1.23}.get(name, 1.)
+    gain = {"Oak": 1.46, "Floor": 1.04, "Blue": 1.16, "Slate": 1.36,
+            "Iron": 1.78, "Brass": 1.39}.get(name, 1.)
     for f in bm.faces:
         if f.calc_area() < 1e-9:
             continue
@@ -292,11 +297,11 @@ def export(out, temp):
              lights=np.asarray(sources, np.float32))
     for group, surfaces in meshes.items():
         points, polygons, grain, light, colors = [], [], [], [], []
-        for idx, p, uv, st, color in surfaces:
+        for idx, p, uv, st, color, cross in surfaces:
             polygons.append(tuple(range(len(points), len(points)+len(p))))
             points.extend(p)
             grain.extend((u, 1-v) for u, v in uv)
-            colors.extend([(*color, 1.)]*len(p))
+            colors.extend([(*color, a) for a in cross])
             if idx == -1:
                 light.extend([(0., 0.)]*len(p))
                 continue

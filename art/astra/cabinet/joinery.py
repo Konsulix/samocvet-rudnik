@@ -52,7 +52,6 @@ def floor():
     # follow them, never a repeated decal across the floor.
     panel(WORLD, [(x, y, -.029) for x, y in ((-AP,-AP), (AP,-AP), (AP,AP), (-AP,AP))], MORTAR, Y)
     x = -AP
-    i = 0
     while x < AP-.001:
         width = .273+rng.uniform(-.031, .031)
         if x+width > AP-.14:
@@ -78,7 +77,6 @@ def floor():
                     u += rng.uniform(-.004, .004)
                     turned(WORLD, (u,y,level-.002), (u,y,level+.0014),
                            [(0,.008), (.72,.007), (1,.0055)], BRONZE, 6, cast=False, density=.2)
-        i += 1
         x += width
 
 
@@ -166,10 +164,10 @@ def roof(k):
     if k == 5:
         panel(f, outline, PANE, cast=False, zone="_5")
         for t in (-.5, 0, .5):
-            beam(f, (W*t,.0,0), (w1*t,.0,length), .061, .080, BROWN, .005)
+            beam(f, (W*t,.0,0), (w1*t,.0,length), .076, .094, BROWN, .005)
         for u in (.2,.4,.6,.8):
             w = width(u)
-            box(f, (-w,w), (-.024,.016), (length*u-.0175,length*u+.0175), IRON, .004)
+            box(f, (-w,w), (-.033,.020), (length*u-.023,length*u+.023), IRON, .004)
         return
     panel(f, [(x,.025,z) for x,y,z in outline], tint(NIGHT, .38))
     # Each plank ends on a hip rafter. They don't converge or stretch at
@@ -266,10 +264,10 @@ def garden():
     panel(f, [(x,y,roof_z(y)) for x,y in BAY], PANE, cast=False, zone="_5")
     for x in (-W*.5,0,W*.5):
         d = end_y(x)
-        beam(f,(x,0,EAVES),(x,d,roof_z(d)),.061,.078, BROWN,.005)
+        beam(f,(x,0,EAVES),(x,d,roof_z(d)),.074,.095, BROWN,.005)
     for y in (.8,1.6):
         w = rim(y)
-        beam(f,(-w,y,roof_z(y)),(w,y,roof_z(y)),.037,.044, IRON,.004,side=Y)
+        beam(f,(-w,y,roof_z(y)),(w,y,roof_z(y)),.046,.058, IRON,.004,side=Y)
     box(f, (-W,W), (-.043,.044), (EAVES-.047,EAVES+.037), HEART,.006)
     for s in (-1,1):
         box(f, sorted((s*GR, s*(W+.008))), (-.076,.125), (0,EAVES), OAK,.008)
@@ -294,6 +292,8 @@ def build():
     # Two reading lights over the yet-unbuilt cabinets, kept above their footprints.
     fittings.picture_light(wall(6), 2.285, "jewels")
     fittings.picture_light(wall(1), 2.784, "stones")
+    for i,k in enumerate((6,7)):
+        fittings.sconce(radial(22.5+45*(k-1), R-.120), 0., 1.99, "west", i)
     export(HERE.parents[2]/"godot/assets/cabinet3d", Path(sys.argv[sys.argv.index("--")+1]))
 
 

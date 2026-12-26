@@ -69,10 +69,10 @@ def trace(scene, lamps, p, n, seed, draft):
         d = np.column_stack((x*cs-y*sn, x*sn+y*cs, np.full(len(p),z,F)))
         cos = dot(n,d)
         d[cos<0] *= -1
-        limit = np.full(len(p),1.1,F)
+        limit = np.full(len(p),1.6,F)
         dist = scene.run(p,d,query="DISTANCE",dists=limit)
         weight += np.abs(cos)
-        result[:,0] += np.abs(cos)*dist/(.113+dist)*1.103
+        result[:,0] += np.abs(cos)*dist/(.27+dist)*1.169
 
     result[:,0] /= np.maximum(.001,weight)
     # Analytic falloff, area samples on each emitter. Sources clustered
@@ -113,7 +113,7 @@ def trace(scene, lamps, p, n, seed, draft):
     on = (c>0) & (np.abs(p[:,0]+p[:,2]*sky[0]/sky[2]) < 2.6)
     o = p[on]
     count = 9 if draft else 52
-    for v in samples(count)*.0093:
+    for v in samples(count)*.0042:
         d = np.empty_like(o)
         d[:] = sky + v
         result[on,6] += (scene.run(o,d,query="OCCLUDED")==-1)*c[on]/count
@@ -167,19 +167,22 @@ def grade(directory):
     # Approximate the second bounce from the fireplace and the night air.
     dist2 = lambda x,y,z: (p[:,0]-x)**2+(p[:,1]-y)**2+(p[:,2]-z)**2
     bounce = 1/(.64+dist2(3.26,0,.62))
-    ambient = (.075,.060,.079)
+    ambient = (.056,.047,.064)
     c = color(ao*ao,ambient)
-    c += color(ao*bounce,(.77,.192,.043))
-    c += color(ao/(2.+dist2(0,-4.32,1.24)),(.09,.24,.70))
-    c += color(ao/(1.+dist2(2.83,2.83,1.52)),(.06,.13,.43))
-    shade = .24+.76*np.clip(ao,0,1)
+    c += color(ao*bounce,(1.00,.288,.070))
+    c += color(ao/(2.+dist2(0,-4.32,1.24)),(.09,.24,.74))
+    c += color(ao/(1.+dist2(2.83,2.83,1.52)),(.085,.20,.63))
+    shade = .14+.86*np.clip(ao,0,1)**1.92
     c += color(shade*lamp, lamps[lamps[:,2]>3][0,3:6])
     c += color(shade*fire, lamps[lamps[:,2]<1][0,3:6])
     conical = lamps[lamps[:,8]>0]
     c += color(shade*niche, conical[conical[:,2]<2.1][0,3:6])
     c += color(shade*picture, conical[conical[:,2]>2.1][0,3:6])
     c += color(shade*garden, lamps[(lamps[:,8]==0) & (lamps[:,2]>1) & (lamps[:,2]<3)][0,3:6])
-    c += color(shade*moon,(.59,2.79,11.3))
+    # Soften the pool towards the far wall. The spilt light already
+    # in the room is warmer there. Keep the shadow of each glazing bar.
+    pool = np.clip(1.-.145*(p[:,1]+1)-.37*np.maximum(p[:,2],0),.024,1.27)
+    c += color(shade*moon*pool*np.clip(moon*2.15-.12,0,1),(.62,2.92,7.44))
     c += color(shade*window,(.15,.42,1.3))
     c += color(shade*bay,(.091,.284,.92))
     # Compand irradiance into 8 bits per channel. This is data, not sRGB.
