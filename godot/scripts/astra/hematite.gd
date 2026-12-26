@@ -8,6 +8,7 @@ const Growth := preload("res://scripts/astra/hematite_growth.gd")
 const Shadow := preload("res://scripts/astra/hematite_shadow.gd")
 const Host := preload("res://scripts/astra/hematite_host.gd")
 const Foot := preload("res://scripts/astra/hematite_foot.gd")
+const Kidney := preload("res://scripts/astra/hematite_kidney.gd")
 const LIGHT := preload("res://assets/astra/hematite_light.png")
 const STEPS := preload("res://assets/astra/hematite_steps.png")
 static var metal := load("res://shaders/astra/hematite.gdshader") as Shader
@@ -22,6 +23,11 @@ static func build(seed_v: int) -> Node3D:
     match plan.form:
         Roll.Form.TABLES: group.tables()
         Roll.Form.PLUME: group.plume()
+        Roll.Form.KIDNEY:
+            var ore := Kidney.new(seed_v,cut)
+            ore.grow()
+            group.main_position = ore.centre
+            group.main_normal = ore.normal
         _: group.rose()
     var root := Node3D.new()
     root.name = TITLE

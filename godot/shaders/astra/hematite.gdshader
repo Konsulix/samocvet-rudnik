@@ -60,6 +60,35 @@ vec3 tarnish(float depth) {
     return mix(c,vec3(0.32,0.34,0.095),smoothstep(0.82,1.,depth));
 }
 
+// On a burst lobe the growth rings cross a sheaf of radiating fibres.
+// The bright grey bands reflect like the outside, the soft red ones
+// scatter light from the fracture. The two surfaces share the cut edge.
+vec3 radial_ore(vec2 uv, float radial, float seed, vec4 roughness, vec4 etch,
+        vec3 n, vec3 lamp, vec3 sight) {
+    float r = radial+0.071*(roughness.a-0.5)+0.029*(etch.b-0.5);
+    vec2 unit = uv/max(0.005,radial);
+    float angle = atan(unit.y,unit.x);
+    float scale = 116.0+seed*37.0;
+    float phase_a = angle*floor(scale)+roughness.a*1.71+0.72*r;
+    float phase_b = angle*floor(2.67*scale)-r*4.5;
+    float fibers = 0.19*sin(phase_a)*(1.0-smoothstep(1.7,4.7,fwidth(phase_a)));
+    fibers += 0.15*sin(phase_b)*(1.0-smoothstep(1.7,4.7,fwidth(phase_b)));
+    fibers += 0.14*(roughness.b-0.5)+0.14*(etch.a-0.5);
+    float rings = sin(r*51.0+1.77*sin(19.0*r+seed*3.0)+fibers);
+    float dark = smoothstep(0.49,0.73,r)+0.47*(1.0-smoothstep(0.04,0.27,r));
+    float contrast = 0.83+0.23*rings+0.45*(etch.b-0.5)+0.23*(roughness.a-0.5)+fibers;
+    float oxide = smoothstep(0.05,0.55,dark+0.26*rings+0.66*(etch.a-0.5)+0.21*fibers);
+    vec3 core = mix(vec3(0.22,0.019,0.009),vec3(0.42,0.048,0.011),roughness.a);
+    vec3 blood = mix(core,vec3(0.079,0.006,0.005),0.51*oxide);
+    float daylight = 0.45+0.65*max(dot(n,normalize(vec3(-0.49,0.8,0.65))),0.0);
+    float metal = smoothstep(0.67,0.92,r+fibers*0.19-0.085*rings);
+    metal += 0.61*smoothstep(0.25,0.47,r)*smoothstep(0.8,1.0,rings)*oxide;
+    vec3 exposed = blood*daylight*(0.78+0.41*contrast);
+    exposed += vec3(0.059,0.046,0.041)*pow(clamp(dot(n,sight),0.0,1.0),5.0)*abs(fibers);
+    vec3 silk = lamp*vec3(0.18,0.142,0.13)+vec3(0.014,0.011,0.017);
+    return mix(exposed,silk,min(1.0,metal))*max(0.19,contrast);
+}
+
 void fragment() {
     mat3 mv = mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX);
     mat3 view = mv*inversesqrt(dot(mv[0],mv[0]));
@@ -68,6 +97,8 @@ void fragment() {
     float role = basis_role.w;
     float bevel = 1.0-step(0.5,abs(role-1.0));
     float side = 1.0-step(0.5,abs(role-2.0));
+    bool dome = abs(role-4.0)<0.5;
+    bool section = abs(role-5.0)<0.5;
     float worn = COLOR.g;
     float salt = COLOR.r;
     float layer = COLOR.b;
@@ -79,6 +110,15 @@ void fragment() {
     vec4 growth = texture(steps,xy*0.53+anchor);
     vec4 fine = texture(steps,xy*1.96+anchor.yx);
     vec4 stain = texture(steps,xy*0.29+vec2(phase,0.2)+0.27*anchor);
+    if (dome) {
+        vec3 p = site+vec3(phase,salt,layer);
+        vec3 a = transpose(view)*NORMAL;
+        vec3 wt = a*a;
+        wt /= dot(wt,vec3(1.0));
+        growth = texture(steps,p.xy*0.96)*wt.z+texture(steps,p.zy*0.96)*wt.x+texture(steps,p.xz*0.96)*wt.y;
+        fine = texture(steps,p.xy*3.52+p.z*0.79);
+        stain = texture(steps,p.yz*0.53+p.x*0.19);
+    }
     float cloud = 0.58*stain.a+0.27*growth.a+0.15*fine.a;
     float rough = clamp(0.23*worn+0.84*cloud+0.18*growth.b-0.08,0.0,1.0);
     float pits = max(0.0,0.57-growth.b)+0.4*max(0.0,0.54-fine.b);
@@ -94,6 +134,7 @@ void fragment() {
     flow += 0.024*step_edge*normalize(UV+vec2(0.00007));
     flow.y += side*0.061*flutes;
     flow += bow+vec2(0.031,0.053)*(stain.a-0.5)*worn;
+    if (dome) flow = slope*(0.14+0.24*worn)+0.086*(stain.ba-0.5);
     vec3 n = normalize(NORMAL+t*flow.x+b*flow.y);
     vec3 local_n = transpose(view)*NORMAL;
     vec3 key = transpose(view)*normalize(vec3(-0.49,0.78,0.58));
@@ -103,6 +144,7 @@ void fragment() {
     float nv = clamp(dot(n,VIEW),0.0,1.0);
     float fresnel = pow(1.0-nv,5.0);
     float lod = clamp(1.12+2.9*rough*worn+0.64*side+0.78*pits-0.33*bevel,0.4,4.7);
+    if (dome) lod = 3.75+rough*1.21;
     vec3 sky = light_field(ray+view*site*0.33,lod);
     sky = neighbour(sky,local_n,local_ray,view,lod);
     vec3 graphite = mix(vec3(0.091,0.101,0.124),vec3(0.316,0.332,0.363),
@@ -112,6 +154,7 @@ void fragment() {
     graphite = mix(graphite,vec3(0.224,0.121,0.073),oxide*0.54);
     if (habit.w>0.0) {
         float bath = 0.51*radius+0.27*layer+0.23*salt+0.84*(cloud-0.51)+0.24*(1.0-nv);
+        if (dome) bath += 0.27+0.19*sin(site.y*7.0+phase*6.28);
         float mask = habit.w*smoothstep(0.25,0.625,cloud+0.18*radius);
         graphite = mix(graphite,tarnish(bath),mask);
     }
@@ -119,6 +162,10 @@ void fragment() {
     float red = clamp(leaf*(0.43+0.74*radius+0.68*(growth.a-0.5)),0.0,1.0);
     graphite = mix(graphite,vec3(0.093,0.031,0.024),red);
     vec3 metal = mix(graphite,vec3(0.84,0.88,0.96),fresnel);
+    if (dome) {
+        metal *= 0.71;
+        trace *= clamp(0.86+1.21*(fine.b-0.46)+0.51*(stain.a-0.43),0.38,1.43);
+    }
     vec3 light = sky*metal*trace;
     light /= 1.0+0.37*light;
     // Thin hematite transmits the red end of the spectrum. Thickness
@@ -127,6 +174,7 @@ void fragment() {
     vec3 passed = exp(-vec3(2.65,10.6,14.4)*path);
     light += passed*red*red*(0.071+0.91*cloud+0.19*bevel)*(0.48+0.52*nv);
     light += vec3(0.004,0.0045,0.0054);
+    if (section) light = radial_ore(UV,radius,layer,growth,fine,n,sky,VIEW);
     light *= exposure*ao;
     NORMAL = n;
     ALBEDO = mix(0.049*metal,vec3(0.31,0.034,0.018),powder)*ao;
