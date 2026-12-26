@@ -12,7 +12,6 @@ var cut: Cut
 var motes: Cut
 var source := Vector3.ZERO
 var tip := Vector3.ZERO
-var summit := Vector3.ZERO
 var focus := Vector3.ZERO
 var face := Vector3.UP
 var hand := 1.0
@@ -34,8 +33,7 @@ func grow() -> void:
     sway = f(0.117,0.224)
     phase = f(-PI,PI)
     source = Vector3(-hand*lean,level-0.038,0.042)
-    summit = Vector3(hand*lean,f(0.68,0.86),-0.06)
-    tip = summit+Vector3(-hand*0.08,-0.148,0.047)
+    tip = Vector3(hand*lean,f(0.29,0.41),0.008)
     _rift()
     _crown()
     _stream()
@@ -61,39 +59,49 @@ func _rift() -> void:
                     Cut.Shape.SCALE,0,red,0,0.62)
 
 func _crown() -> void:
-    var n := Vector3(-hand*f(0.08,0.45),f(0.42,0.89),1).normalized()
-    var main := Cut.facing(n).rotated(n,-hand*f(0.27,0.76))
-    var w := f(0.437,0.573)
-    var h := f(0.31,0.425)
-    var d := f(0.112,0.172)
+    # Oblique sheaf. Blades in a course start along one sweeping fault.
+    # Their roots turn towards the incoming stream. The rear course carries
+    # the long blades, followed by two successively shorter flights.
     var film := 1.0 if cut.roll.peacock else 0.0
-    var centre := summit+Vector3.UP*0.054
-    cut.plate(centre,main,w,h,d,Cut.Shape.TABULAR,2,0.0,film)
-    focus = centre+main.z*d
-    face = main.z
-    # The upper tablet sheds thin scales in the same inclined plane.
-    for i in rng.randi_range(3,5):
-        var t := (i+0.3)*0.23
-        var q := centre+main.x*w*f(-0.34,0.19)+main.y*h*f(-0.34,0.39)-n*d*(0.5+t*0.93)
-        var twin := main.rotated(n,f(-0.33,0.38)).rotated(main.x,f(-0.27,0.16))
-        cut.plate(q,twin,w*f(0.74,1.14),h*f(0.91,1.07),d*f(0.24,0.57),Cut.Shape.TABULAR,2,0,film*0.82)
-    # Swept outer leaves draw the eye back down to the incoming grains.
-    for i in rng.randi_range(8,13):
-        var a := f(-1.43,1.24)
-        var up := Vector3(sin(a),cos(a),f(-0.24,0.48)).normalized()
-        var across := up.cross(Vector3.BACK).normalized().rotated(up,f(-0.84,0.96))
-        var frame := Basis(across,up,across.cross(up))
-        var high := f(0.157,0.365)
-        var width := high*f(0.34,0.68)
-        var q := tip+up*high*f(0.43,1.21)+Vector3.RIGHT*f(-0.18,0.18)
-        var red := f(0.52,0.87) if i%4==0 else 0.0
-        cut.plate(q,frame,width,high,width*f(0.062,0.25),Cut.Shape.LANCE,1,red,film*f(0.41,0.88))
-    for i in 12:
-        var q := tip+Vector3(f(-0.19,0.19),f(-0.087,0.013),f(0.01,0.16))
+    var cant := f(0.18,0.41)
+    var breadth := f(0.89,1.18)
+    var extent := f(0.86,1.12)
+    var face_dir := Vector3(hand*f(-0.2,0.17),f(0.16,0.51),1).normalized()
+    var plane := Cut.facing(face_dir)
+    for row in 3:
+        var count := rng.randi_range(6,8)-row
+        var gain := [1.0,0.66,0.38][row] as float
+        var foot := tip+face_dir*(row-1)*0.119+Vector3.UP*(0.092-row*0.061)
+        for i in count:
+            var u := (float(i)+f(-0.12,0.14))/(count-1.0)
+            var lean := hand*(u*1.65-1.02-cant+0.11*row)*breadth
+            var sweep := plane*Vector3(sin(lean),cos(lean),0.0)
+            var up := sweep.rotated(sweep.cross(face_dir),f(-0.19,0.18)+row*0.19)
+            var x := up.cross(face_dir).normalized().rotated(up,hand*f(0.12,0.67))
+            var frame := Basis(x,up,x.cross(up))
+            var h := extent*gain*f(0.42,0.573)*(1.12-0.58*u*u)
+            var w := h*f(0.29,0.56)
+            var d := w*f(0.12,0.36)
+            var start := foot+hand*plane.x*(u-0.5)*f(0.14,0.38)*gain
+            var p := start+up*h*f(0.77,0.95)
+            var red := f(0.53,0.99) if (row==2 or row==1 and i==0) else 0.0
+            if red>0.0: d *= 0.36
+            var tint := film*f(0.73,1.0)
+            cut.plate(p,frame,w,h,d,Cut.Shape.LANCE,2,red,tint)
+            if row==1 and i==2:
+                focus = p+frame.z*d+up*h*0.45
+                face = frame.z
+            for j in rng.randi_range(1,2):
+                var q := p-frame.z*d*f(0.59,1.63)-up*h*f(0.13,0.36)+x*w*f(-0.61,0.53)
+                var twin := frame.rotated(x,f(-0.21,0.16)).rotated(frame.z,f(-0.15,0.16))
+                cut.plate(q,twin,w*f(0.46,0.97),h*f(0.67,1.0),d*0.58,Cut.Shape.LANCE,1,red,tint,0.78)
+    # The underside accretes down towards the rising fragments.
+    for i in 14:
+        var q := tip+Vector3(f(-0.148,0.141),f(-0.056,0.03),f(0.01,0.16))
         var down := Vector3(f(-0.75,0.43),-1.0,f(0.12,0.52)).normalized()
         var x := down.cross(Vector3.BACK).normalized().rotated(down,f(-1.46,1.25))
         var frame := Basis(x,down,x.cross(down))
-        var r := f(0.058,0.139)
+        var r := f(0.045,0.129)
         cut.plate(q,frame,r*f(0.43,0.88),r,r*0.16,Cut.Shape.SCALE,1,f(0.29,0.89),0,0.73)
 
 # Generate rest positions on the same curves used in the vertex program.
@@ -106,17 +114,17 @@ func _path(t: float, a: float, orbit: float) -> Vector3:
 
 func _stream() -> void:
     var batch := motes.body
-    for i in 132:
-        var big := i<13
-        var mid := i>=13 and i<48
+    for i in 173:
+        var big := i<16
+        var mid := i>=16 and i<65
         var t := f(0.0,1.0)
-        if big: t = (i+f(0.19,0.84))/13
-        var swatch := phase+PI*(i%2)+f(-0.53,0.57)
-        var orbit := f(0.061,0.242) if i<100 else f(0.124,0.389)
+        if big: t = (i+f(0.19,0.84))/16
+        var swatch := phase+PI*(i%2)+f(-0.44,0.45)
+        var orbit := f(0.091,0.27) if i<139 else f(0.137,0.414)
         var p := _path(t,swatch,orbit)
         var axis := Vector3(f(-1,1),f(-0.56,0.57),f(-1,1)).normalized()
         var frame := Cut.facing(axis).rotated(axis,f(-0.69,0.73))
-        var r := f(0.039,0.086) if big else (f(0.013,0.036) if mid else f(0.0045,0.016))
+        var r := f(0.038,0.076) if big else (f(0.012,0.038) if mid else f(0.004,0.017))
         var red := f(0.53,1.0) if i%2==0 else f(0.0,0.19)
         var first := batch.positions.size()
         motes.plate(p,frame,r*f(0.34,0.8),r,r*f(0.068,0.36),Cut.Shape.SCALE,0)

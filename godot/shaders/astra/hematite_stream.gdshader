@@ -39,12 +39,12 @@ void fragment() {
     uv.y = clamp(uv.y,0.042,0.958);
     vec3 light = textureLod(tent,uv,4.5-1.6*COLOR.b).rgb;
     float nv = clamp(dot(NORMAL,VIEW),0.0,1.0);
-    vec3 metal = mix(vec3(0.213,0.226,0.269),vec3(0.116,0.037,0.019),COLOR.r);
+    vec3 metal = mix(vec3(0.198,0.219,0.245),vec3(0.099,0.024,0.016),COLOR.r);
     metal = mix(metal,vec3(0.78,0.83,0.89),pow(1.0-nv,5.0));
     vec3 glint = light*light*8.0*metal;
-    vec3 red = COLOR.r*COLOR.r*vec3(0.239,0.021,0.007)*(0.67+0.5*nv);
+    vec3 red = COLOR.r*COLOR.r*vec3(0.166,0.012,0.004)*(0.61+0.46*nv);
     ALBEDO = metal*0.042;
-    EMISSION = (glint/(1.0+glint*0.38)+red+0.016)*(0.64+0.61*COLOR.g)*contact;
+    EMISSION = (glint/(1.0+glint*0.59)+red+0.005)*(0.48+0.54*COLOR.g)*contact;
     METALLIC = 1.0;
     ROUGHNESS = 0.37;
 }
