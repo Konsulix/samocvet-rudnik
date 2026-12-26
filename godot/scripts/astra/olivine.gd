@@ -4,6 +4,7 @@ extends RefCounted
 const TITLE := "Olivine"
 const Plan := preload("res://scripts/astra/olivine_plan.gd")
 const Group := preload("res://scripts/astra/olivine_group.gd")
+const Iron := preload("res://scripts/astra/olivine_iron.gd")
 const Crystal := preload("res://scripts/astra/olivine_crystal.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const GROWTH := preload("res://assets/astra/olivine_growth.png")
@@ -16,6 +17,23 @@ static func build(seed_v: int) -> Node3D:
     var plan := Plan.new(seed_v)
     var root := Node3D.new()
     root.name=TITLE
+    if plan.form==Plan.Form.PALLASITE:
+        var space := Iron.new(plan)
+        space.finish(root)
+    else:
+        _land(root,plan)
+    root.set_meta("composition",Plan.FORMS[plan.form])
+    root.set_meta("palette",Plan.PALETTE[plan.palette])
+    root.set_meta("astra_palette",Plan.LABEL[Plan.PALETTE[plan.palette]])
+    root.set_meta("face",true)
+    root.set_meta("face_at",0.0)
+    root.set_meta("sway",0.40)
+    root.set_meta("glow",Plan.GLOW[plan.palette].darkened(0.32))
+    root.set_meta("astra_genes",plan.badges)
+    root.set_meta("grown",{})
+    return root
+
+static func _land(root: Node3D,plan: Plan) -> void:
     var group := Group.new(plan)
     var gems := group.gems
     if group.bed: group.bed.bake()
@@ -27,16 +45,6 @@ static func build(seed_v: int) -> Node3D:
         group.bed.attach(mat)
         group.bed.slab.finish(root,"Mantle",host,"base")
     batch.finish(root,"Peridot",mat,"crystal")
-    root.set_meta("composition",Plan.FORMS[plan.form])
-    root.set_meta("palette",Plan.PALETTE[plan.palette])
-    root.set_meta("astra_palette",Plan.LABEL[Plan.PALETTE[plan.palette]])
-    root.set_meta("face",true)
-    root.set_meta("face_at",0.0)
-    root.set_meta("sway",0.40)
-    root.set_meta("glow",Plan.GLOW[plan.palette].darkened(0.32))
-    root.set_meta("astra_genes",plan.badges)
-    root.set_meta("grown",{})
-    return root
 
 static func _material(plan: Plan, gems: Array[Crystal], host: ShaderMaterial) -> ShaderMaterial:
     var mat := ShaderMaterial.new()

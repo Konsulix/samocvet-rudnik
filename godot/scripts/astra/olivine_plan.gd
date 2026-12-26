@@ -42,3 +42,4 @@ func _init(seed_v: int) -> void:
     var u := stream(0x418ee).randf()
     if u<0.25: form=Form.SHEAF
     elif u<0.44: form=Form.BOMB
+    elif u<0.57: form=Form.PALLASITE

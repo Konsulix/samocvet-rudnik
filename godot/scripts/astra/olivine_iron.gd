@@ -1,0 +1,270 @@
+## A sawn pallasite. A power diagram gives the grains unequal territories.
+## Each cell owns a metal collar and a solid, melted olivine window. Outer
+## edges of neighbouring cells coincide, including the distortion field.
+extends RefCounted
+
+const Plan := preload("res://scripts/astra/olivine_plan.gd")
+const Batch := preload("res://scripts/astra/batch.gd")
+const GROWTH := preload("res://assets/astra/olivine_growth.png")
+const GRIT := preload("res://assets/textures/rock_04/rock_04_diff_1k.jpg")
+static var _alloy: Shader=load("res://shaders/astra/olivine_iron.gdshader")
+static var _window: Shader=load("res://shaders/astra/olivine_pallasite.gdshader")
+const RES := 384
+const SPAN := 3.64
+
+var iron := Batch.new()
+var glass := Batch.new()
+var plan: Plan
+var frame: Basis
+var depth: float
+var rim: PackedVector2Array
+var seeds := PackedVector3Array()
+var field := FastNoiseLite.new()
+var r: RandomNumberGenerator
+var atlas := PackedByteArray()
+var largest := 0.0
+var pin := []
+var metal_pin := []
+
+func _init(recipe: Plan) -> void:
+    plan=recipe
+    r=plan.stream(0xc9f11)
+    frame=Basis(Vector3.BACK,plan.hand*r.randf_range(0.23,1.18))
+    frame*=Basis(Vector3.UP,plan.hand*r.randf_range(0.12,0.45))
+    frame*=Basis(Vector3.RIGHT,r.randf_range(-0.15,0.11))
+    field.seed=r.randi()
+    field.frequency=1.0
+    field.noise_type=FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+    field.fractal_octaves=3
+    depth=r.randf_range(0.097,0.167)
+    atlas.resize(RES*RES*2)
+    glass.frame=frame
+    glass.rotation=frame.get_rotation_quaternion()
+    _outline()
+    _nuclei()
+    for i in seeds.size():
+        var cell := _territory(i)
+        if cell.size()>=3: _melt(cell,i)
+
+# Sutherland–Hodgman in the saw plane. The cutting normal need not be unit.
+static func _clip(loop: PackedVector2Array, n: Vector2, d: float) -> PackedVector2Array:
+    var result := PackedVector2Array()
+    if loop.is_empty(): return result
+    var a := loop[-1]
+    var da := a.dot(n)-d
+    for b in loop:
+        var db := b.dot(n)-d
+        if (da>0.0)!=(db>0.0): result.append(a.lerp(b,da/(da-db)))
+        if db<=0.0: result.append(b)
+        a=b
+        da=db
+    return result
+
+func _outline() -> void:
+    var w := r.randf_range(1.13,1.43)
+    var h := r.randf_range(0.79,1.06)
+    rim=PackedVector2Array([Vector2(-w,-h),Vector2(w,-h),Vector2(w,h),Vector2(-w,h)])
+    for i in 12:
+        var n := Vector2.from_angle((i+r.randf_range(-0.29,0.29))*TAU/12.0)
+        rim=_clip(rim,n/Vector2(w,h),r.randf_range(0.80,1.09))
+    var corner := Vector2.from_angle(r.randf()*TAU)
+    rim=_clip(rim,corner/Vector2(w,h),r.randf_range(0.58,0.86))
+
+func _nuclei() -> void:
+    var origin := Vector3(r.randf_range(-0.37,0.41),r.randf_range(-0.28,0.27),r.randf_range(0.29,0.49))
+    seeds.append(origin)
+    var count := r.randi_range(32,59)
+    for k in 1300:
+        if seeds.size()>=count: break
+        var p := Vector2(r.randf_range(-1.43,1.43),r.randf_range(-1.06,1.06))
+        if not Geometry2D.is_point_in_polygon(p,rim): continue
+        var b := r.randf_range(0.12,0.30)*clampf(1.04-0.0025*k,0.38,1.0)
+        var free := true
+        for other in seeds:
+            if p.distance_squared_to(Vector2(other.x,other.y))<0.92*pow(b+other.z,2):
+                free=false
+                break
+        if free: seeds.append(Vector3(p.x,p.y,b))
+
+func _territory(i: int) -> PackedVector2Array:
+    var cell := rim
+    var a := seeds[i]
+    var u := Vector2(a.x,a.y)
+    for j in seeds.size():
+        if j==i: continue
+        var b := seeds[j]
+        var v := Vector2(b.x,b.y)
+        var boundary := (v.length_squared()-u.length_squared()+a.z*a.z-b.z*b.z)*0.5
+        cell=_clip(cell,v-u,boundary)
+        if cell.is_empty(): break
+    return cell
+
+func _warp(p: Vector2) -> Vector2:
+    var a := field.get_noise_2dv(p*1.63+Vector2(12,2))
+    var b := field.get_noise_2dv(p*1.87+Vector2(2,17))
+    return p+Vector2(a,b)*0.091+Vector2(p.y*p.y*0.13,p.x*p.x*0.13*plan.hand)
+
+func _on_border(a: Vector2,b: Vector2) -> bool:
+    for i in rim.size():
+        var edge := (rim[i]-rim[i-1]).normalized()
+        if absf((a-rim[i]).cross(edge))<0.00004 and absf((b-rim[i]).cross(edge))<0.00004: return true
+    return false
+
+func _melt(cell: PackedVector2Array, id: int) -> void:
+    var centre := Vector2.ZERO
+    var area := 0.0
+    for j in cell.size():
+        centre+=cell[j]
+        area+=cell[j-1].cross(cell[j])
+    centre/=cell.size()
+    var rad := sqrt(absf(area)/(2.0*PI))
+    var inset := r.randf_range(0.042,0.18)+0.009/maxf(rad,0.05)
+    if r.randf()<0.18 and id>0: inset+=r.randf_range(0.12,0.33)
+    var clear := rad>0.055 and (id==0 or r.randf()>0.074)
+    var boundary := PackedVector2Array()
+    var inner := PackedVector2Array()
+    var middle := _warp(centre)
+    var rounding := r.randf_range(0.07,0.24)
+    for i in cell.size():
+        var a := cell[i-1]
+        var b := cell[i]
+        var outer := _on_border(a,b)
+        if outer and (metal_pin.is_empty() or (a+b).y>0.19):
+            var point := _warp((a+b)*0.5)
+            metal_pin=[frame*Vector3(point.x,point.y,depth),frame.z]
+        for j in 4:
+            var u := float(j)*0.25
+            var p := a.lerp(b,u)
+            var outer_p := _warp(p)
+            boundary.append(outer_p)
+            if outer: _edge(outer_p,_warp(a.lerp(b,u+0.25)))
+            # The melt takes the sharp corners first. Keep common boundary
+            # vertices fixed so each web meets its neighbour on both sides.
+            var f := inset+r.randf_range(-0.028,0.036)
+            if outer: f+=0.12
+            var q := p
+            if j==0:
+                q=p.lerp((cell[i-2]+b)*0.5,rounding)
+            var hole := _warp(q.lerp(centre,clampf(f,0.048,0.74)))
+            inner.append(hole if clear else middle)
+    var base := r.randf()
+    var thick := r.randf_range(0.022,0.076)
+    if id==0: thick=r.randf_range(0.105,0.174)
+    var crown := minf(thick,rad*0.56)
+    var tilt := Vector2.from_angle(r.randf()*TAU)*minf(0.16,crown/maxf(rad,0.05)*0.49)
+    var shade := Color(base,r.randf(),plan.wear,0.0)
+    if clear and rad>largest:
+        largest=rad
+        pin=[frame*Vector3(middle.x,middle.y,depth+crown),frame.z]
+    glass.height=float(id+1)
+    for i in boundary.size():
+        var a := boundary[i-1]
+        var b := boundary[i]
+        var c := inner[i]
+        var d := inner[i-1]
+        for sign_z: float in [-1.0,1.0]:
+            _web(a,b,c,d,sign_z,base)
+        if not clear: continue
+        _pane(middle,d,c,crown,tilt,shade,1.0)
+        _pane(middle,d,c,crown*0.57,-tilt*0.51,shade,-1.0)
+        _seal(d,c,base,shade)
+        _raster(middle,d,c,id+1)
+
+func _point(p: Vector2, z: float) -> Vector3:
+    return Vector3(p.x,p.y,z)
+
+func _metal(a: Vector3,b: Vector3,c: Vector3,n: Vector3,shade: Color) -> void:
+    iron.triangle(frame*a,frame*b,frame*c,frame*n,shade)
+
+func _web(a: Vector2,b: Vector2,c: Vector2,d: Vector2,s: float,key: float) -> void:
+    var h := depth*s
+    var n := Vector3.BACK*s
+    var patina := Color(key,0,0,0)
+    var u := a.lerp(d,0.81)
+    var v := b.lerp(c,0.81)
+    _metal(_point(a,h),_point(b,h),_point(v,h),n,patina)
+    _metal(_point(v,h),_point(u,h),_point(a,h),n,patina)
+    patina.b=1.0
+    var rim_z := h*0.946
+    _metal(_point(u,h),_point(v,h),_point(c,rim_z),n,patina)
+    _metal(_point(c,rim_z),_point(d,rim_z),_point(u,h),n,patina)
+
+func _edge(a: Vector2,b: Vector2) -> void:
+    var n := Vector3(b.y-a.y,a.x-b.x,0)
+    var a1 := _point(a,-depth)
+    var b1 := _point(b,-depth)
+    for j in range(1,8):
+        var t := j/7.0
+        var f := sin(PI*t)
+        var z := lerpf(-depth,depth,t)
+        var da := field.get_noise_3dv(_point(a,z)*11.9)
+        var db := field.get_noise_3dv(_point(b,z)*11.9)
+        var a2 := _point(a*(1.0+f*(0.068+0.059*da)),z)
+        var b2 := _point(b*(1.0+f*(0.068+0.059*db)),z)
+        var shade := Color(0.5+0.25*(da+db),1,0,0)
+        _metal(a1,b1,b2,n,shade)
+        _metal(b2,a2,a1,n,shade)
+        a1=a2
+        b1=b2
+
+func _pane(m: Vector2,a: Vector2,b: Vector2,h: float,tilt: Vector2,shade: Color,s: float) -> void:
+    var f := 0.52+0.26*shade.g
+    var normal := Vector3.BACK*s
+    var c := b.lerp(m,1.0-f)
+    var d := a.lerp(m,1.0-f)
+    var upper := s*(depth+h)
+    var ca := _point(d,upper+tilt.dot(d-m))
+    var cb := _point(c,upper+tilt.dot(c-m))
+    var lower := depth*0.946*s
+    glass.local_tri(_point(m,upper),ca,cb,normal,shade,m)
+    shade.a=0.56
+    glass.local_tri(_point(a,lower),_point(b,lower),cb,normal,shade,m)
+    glass.local_tri(cb,ca,_point(a,lower),normal,shade,m)
+
+func _seal(a: Vector2,b: Vector2,key: float,shade: Color) -> void:
+    var n := Vector3(b.y-a.y,a.x-b.x,0)
+    var a1 := _point(a,-depth*0.946)
+    var b1 := _point(b,-depth*0.946)
+    var a2 := _point(a,depth*0.946)
+    var b2 := _point(b,depth*0.946)
+    # A shared interface. The outer wall is visible from within the
+    # stone through the exit calculation; only its metal side is drawn.
+    var inside := Color(key,1,1,shade.g)
+    _metal(a1,b1,b2,-n,inside)
+    _metal(b2,a2,a1,-n,inside)
+
+# Cell id and distance to the join, in the coordinates of the cut.
+func _raster(centre: Vector2, a: Vector2, b: Vector2, id: int) -> void:
+    var m := (centre/SPAN+Vector2(0.5,0.5))*RES-Vector2(0.5,0.5)
+    var u := (a-centre)*RES/SPAN
+    var v := (b-centre)*RES/SPAN
+    var det := u.cross(v)
+    if absf(det)<0.00001: return
+    var first := (m+u.min(v).min(Vector2.ZERO)).ceil().max(Vector2.ZERO)
+    var last := (m+u.max(v).max(Vector2.ZERO)).floor().min(Vector2(RES-1,RES-1))
+    for j in range(int(first.y),int(last.y)+1):
+        for i in range(int(first.x),int(last.x)+1):
+            var w := Vector2(i,j)-m
+            var f := w.cross(v)/det
+            var g := u.cross(w)/det
+            if f<0.0 or g<0.0 or f+g>1.0: continue
+            var index := 2*(j*RES+i)
+            atlas[index]=id
+            atlas[index+1]=clampi(roundi(255.0*(f+g)),0,255)
+
+func finish(root: Node3D) -> void:
+    var metal := ShaderMaterial.new()
+    metal.shader=_alloy
+    metal.set_shader_parameter("grit_map",GRIT)
+    metal.set_shader_parameter("iron_inv",frame.transposed())
+    metal.set_shader_parameter("phase",plan.tint)
+    iron.finish(root,"StarIron",metal,"base")
+    var img := Image.create_from_data(RES,RES,false,Image.FORMAT_RG8,atlas)
+    var gem := ShaderMaterial.new()
+    gem.shader=_window
+    gem.set_shader_parameter("growth",GROWTH)
+    gem.set_shader_parameter("cells",ImageTexture.create_from_image(img))
+    gem.set_shader_parameter("span",SPAN)
+    gem.set_shader_parameter("depth",depth)
+    gem.set_shader_parameter("dye",Plan.DYE[plan.palette])
+    glass.finish(root,"Windows",gem,"crystal")
