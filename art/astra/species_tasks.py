@@ -73,7 +73,7 @@ def check(key, v):
         if not v['ref'].startswith('real '): bad.append('"ref" starts with "real ..."')
     return [f'{key}: {b}' for b in bad]
 
-def build(mine, out, S, taken=()):
+def build(mine, out, S, taken=(), sheet='FOR_OWNER.md'):
     bad = [b for k, v in S.items() for b in check(k, v)]
     if bad: raise SystemExit('NOT BUILT, nothing written:\n  ' + '\n  '.join(bad))
     line = 'These ideas are already taken by other stones of the game, find your own: ' + '; '.join(taken) + '.\n' if taken else ''
@@ -83,6 +83,6 @@ def build(mine, out, S, taken=()):
     # the sheet the owner reads is written here too, from the same fields: it can't lag behind the tasks
     first = next(iter(S)); one = open(os.path.join(out, f'TASK_{first}.md'), encoding='utf8').read()
     rest = ''.join(f"\n## {v['title']}\nHow it is known: {v['what']}\n\nFor reference only: {v['ref']}\n" for k, v in S.items() if k != first)
-    open(os.path.join(out, 'FOR_OWNER.md'), 'w', encoding='utf8', newline='\n').write(
+    open(os.path.join(out, sheet), 'w', encoding='utf8', newline='\n').write(
         f'Общий текст один на все виды, целиком показан на первом. Ниже — поля остальных.\n\n{one}\n---\n{rest}')
     print(f'{mine}: {len(S)} tasks built, all fields pass')
