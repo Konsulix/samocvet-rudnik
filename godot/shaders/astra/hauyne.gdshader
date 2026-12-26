@@ -3,6 +3,7 @@ render_mode unshaded, cull_back;
 #include "hauyne_ray.gdshaderinc"
 #include "hauyne_basalt.gdshaderinc"
 #include "hauyne_contact.gdshaderinc"
+#include "hauyne_flame.gdshaderinc"
 
 uniform int zone;
 uniform float hue;
@@ -189,6 +190,10 @@ void fragment() {
     body_light += fractures(p,d,wall.w,slant,0.28*sin(roll),age,roll,absorb);
     body_light += fractures(p,d,wall.w,normalize(vec3(-0.84,0.38,0.29+0.18*cos(roll))),-0.23,age,roll*0.33,absorb);
     if (zone==2) body_light = frost(body_light,first,ray,wall.w,axis,absorb,roll,p,d,i);
+    if (zone==3 && i==0) {
+        body_light *= vec3(0.66,0.39,0.44);
+        body_light += burn(first,ray,wall.w,absorb,roll,slope);
+    }
     front *= 1.0-wash*0.36;
     body_light += wash*vec3(0.026,0.068,0.16)*(0.14+etch.b*0.47);
     ALBEDO = mix(body_light,front,glint)*(0.17+0.83*shadow);

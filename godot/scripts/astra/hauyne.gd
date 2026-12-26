@@ -29,7 +29,11 @@ static func build(seed_v: int) -> Node3D:
     batch.finish(root,"Haüyne",glass)
     var genes := {}
     var pins := {}
-    if plan.heart==Plan.Heart.LAGOON:
+    if plan.heart==Plan.Heart.FIRE:
+        glass.set_shader_parameter("plume",load("res://assets/astra/hauyne_flame.res"))
+        genes.hauyne_fire = "Cold fire"
+        pins.hauyne_fire = [cluster[0].pin(Vector3(0,0.17,1))]
+    elif plan.heart==Plan.Heart.LAGOON:
         genes.hauyne_lagoon = "Lagoon"
         pins.hauyne_lagoon = [cluster[0].pin(Vector3(-0.31*plan.hand,-0.23,1.0))]
     elif plan.heart==Plan.Heart.RIME:
