@@ -20,6 +20,7 @@ func verify(ok: bool, sd: int, reason: String) -> void:
     print("FAIL ",sd," ",reason)
 
 func run() -> void:
+    check_coils(3072)
     var seeds := range(1,49)
     seeds.append_array([0,-1,2147483647,4294967297])
     var picks := {}
@@ -105,3 +106,30 @@ func examine(sd: int,stone: Node3D,detail: bool) -> int:
             is_equal_approx(mass.span,bounds.get_longest_axis_size()),sd,"mass")
     worst=maxi(worst,total)
     return hash(signature)
+
+# Sufficient test for physical contact. At least one earlier crystal
+# must overlap this one on the line joining their two centres, even
+# allowing for the bevels. Child buds are stored after all terraces.
+func check_coils(limit: int) -> void:
+    var families := 0
+    var links := 0
+    for sd in range(1,limit+1):
+        var plan := Plan.new(sd)
+        if plan.form!=Plan.Form.VOLUTE: continue
+        var group := Generator.Group.new(plan)
+        families+=1
+        for i in range(1,group.gems.size()):
+            var a := group.gems[i]
+            var joined := false
+            for j in i:
+                var b := group.gems[j]
+                var gap := b.centre-a.centre
+                if gap.length()>a.size.length()+b.size.length(): continue
+                var ra := -a.solid.entry(Vector3.ZERO,a.axes.transposed()*(-gap)/a.size)
+                var rb := -b.solid.entry(Vector3.ZERO,b.axes.transposed()*gap/b.size)
+                if is_finite(ra+rb) and ra+rb>=1.02:
+                    joined=true
+                    break
+            verify(joined,sd,"detached terrace or bud "+str(i))
+            links+=1
+    print("COILS ",families," families, ",links," links")
