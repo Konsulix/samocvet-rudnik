@@ -5,9 +5,10 @@ extends RefCounted
 const Cut := preload("res://scripts/astra/hematite_cut.gd")
 const Roll := preload("res://scripts/astra/hematite_plan.gd")
 const Shadow := preload("res://scripts/astra/hematite_shadow.gd")
-const EYE := Vector3(0,0.26,0.966)
+const Batch := preload("res://scripts/astra/batch.gd")
+const EYE := Vector3(0,0.216,0.976)
 
-static func locate(cut: Cut, field: Shadow, end: int, focus: Vector3,
+static func locate(cut: Cut, field: Shadow, parts: Array, end: int, focus: Vector3,
         spare: Vector3) -> Dictionary:
     var points := {}
     var taken := PackedVector2Array()
@@ -18,6 +19,7 @@ static func locate(cut: Cut, field: Shadow, end: int, focus: Vector3,
         var best := -INF
         var position := Vector3.ZERO
         var normal := Vector3.BACK
+        var shortlist: Array = []
         var guest := name=="hematite_spar"
         var red := name=="hematite_red"
         var film := name=="hematite_peacock"
@@ -51,13 +53,69 @@ static func locate(cut: Cut, field: Shadow, end: int, focus: Vector3,
             var uv := Vector2(p.x,p.y-0.27*p.z)
             for other in taken:
                 score -= 1.62*(1.0-smoothstep(0.13,0.54,uv.distance_to(other)))
-            if score+5.0<=best: continue
+            if score+5.0<=best-1.08: continue
             score += 5.0*field.visible(p)
+            if score>best-1.08:
+                # Keep the best face in each neighbourhood. This also gives
+                # a distinct second choice if a thin overhang hides the first.
+                var cell := Vector2i((uv*9.0).floor())
+                var slot := -1
+                for j in shortlist.size():
+                    if shortlist[j][3]==cell:
+                        slot = j
+                        break
+                var rank := [score,p,n,cell]
+                if slot>=0:
+                    if shortlist[slot][0]<score: shortlist[slot]=rank
+                elif shortlist.size()<8:
+                    shortlist.append(rank)
+                else:
+                    var weak := 0
+                    for j in range(1,8):
+                        if shortlist[j][0]<shortlist[weak][0]: weak=j
+                    if shortlist[weak][0]<score: shortlist[weak]=rank
             if score>best:
                 best = score
                 position = p
                 normal = n
         if best>-INF:
+            shortlist.sort_custom(func(a: Array,b: Array) -> bool: return a[0]>b[0])
+            for j in mini(3,shortlist.size()):
+                var hit := _front(parts,shortlist[j][1],shortlist[j][2],name)
+                if not hit.is_empty():
+                    position = hit[0]
+                    normal = hit[1]
+                    break
             taken.append(Vector2(position.x,position.y-0.27*position.z))
             points[name] = [[position,normal]]
     return points
+
+# Resolve sub-voxel overlap against the real metal and host triangles.
+# A film may only move to an equally coated face, never to the bare rim.
+static func _front(parts: Array, target: Vector3, normal: Vector3, name: String) -> Array:
+    var ray := (EYE-target*0.149).normalized()
+    var from := target+0.00005*ray
+    var depth := target.dot(ray)
+    var surface := [target,normal]
+    var match_tag := true
+    for batch: Batch in parts:
+        var v := batch.positions
+        var norm := batch.normals
+        for i in range(0,v.size(),3):
+            if norm[i].dot(ray)<=0.01: continue
+            var p: Variant = Geometry3D.ray_intersects_triangle(from,ray,v[i],v[i+1],v[i+2])
+            if p==null or p.dot(ray)<=depth: continue
+            depth = p.dot(ray)
+            surface = [p,norm[i]]
+            if batch.optical.is_empty():
+                match_tag = false
+                continue
+            var face := int(batch.optical[i*4+3])
+            var red := batch.rotations[i*4+1]
+            var coat := batch.rotations[i*4+3]
+            match name:
+                "hematite_red": match_tag = red>=0.44
+                "hematite_peacock": match_tag = coat>=0.26 and red<0.48 and face!=Cut.Face.SECTION
+                "hematite_spar": match_tag = face==Cut.Face.SPAR
+                _: match_tag = face!=Cut.Face.SPAR
+    return surface if match_tag else []

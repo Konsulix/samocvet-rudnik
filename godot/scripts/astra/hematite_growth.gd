@@ -6,6 +6,7 @@ const Cut := preload("res://scripts/astra/hematite_cut.gd")
 const Roll := preload("res://scripts/astra/hematite_plan.gd")
 
 var cut: Cut
+var stem: Cut
 var plan: Roll
 var rng := RandomNumberGenerator.new()
 var hand: float
@@ -16,6 +17,8 @@ var bed_height := -0.39
 func _init(sd: int, shape: Cut) -> void:
     cut = shape
     plan = cut.roll
+    stem = Cut.new(sd^0x127d7218,plan)
+    stem.body = cut.body
     hand = plan.hand
     rng.seed = sd ^ 0x379466ce
 
@@ -83,6 +86,10 @@ func _rosette(centre: Vector3, n: Vector3, r: float, lead: bool) -> void:
     var pivot := centre+n*r*0.382
     var innermost := base.rotated(n,offset).rotated(base.x,f(-0.46,0.55))
     cut.plate(pivot,innermost,r*0.109,r*0.128,r*0.072,Cut.Shape.TABULAR,1,0.0,iris(0.52))
+    # A short axial intergrowth is buried beneath the curled heart. It
+    # crosses all the whorls even when a small side rose has only three.
+    stem.plate(centre+n*r*0.119,base.rotated(n,offset),r*0.152,r*0.18,r*0.246,
+            Cut.Shape.TABULAR,0,0.0,0.0,0.45)
 
 func tables() -> void:
     var lean := -hand*f(0.17,0.67)
@@ -126,6 +133,9 @@ func plume() -> void:
     var axis := Vector3(hand*f(-0.31,0.2),f(-0.13,0.23),1).normalized()
     var fan := Cut.facing(axis)
     var height := f(1.29,1.71)
+    var joint := apex+axis*0.16-Vector3.UP*0.041
+    stem.plate(joint,fan.rotated(fan.x,-1.16),0.282,0.271,0.142,
+            Cut.Shape.TABULAR,1,0.0,0.0,0.42)
     for row in 3:
         var count := rng.randi_range(6,10)-row
         var level := [1.0,0.69,0.43][row] as float
@@ -140,7 +150,7 @@ func plume() -> void:
             var h := 0.5*height*(1.0-0.36*u*u)*level*f(0.84,1.24)
             var w := h*f(0.16,0.36)
             var d := w*f(0.09,0.32)
-            var p := root+up*h*f(0.74,0.98)+Vector3.RIGHT*u*0.17
+            var p := root+up*h*f(0.74,0.94)+Vector3.RIGHT*u*0.17-Vector3.UP*row*0.021
             var red := f(0.8,1.0) if plan.sanguine and row==1 else 0.0
             if red > 0.0: d *= 0.45
             var tone := iris(1.0-row*0.11)

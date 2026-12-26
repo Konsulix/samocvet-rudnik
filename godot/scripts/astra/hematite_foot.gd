@@ -53,8 +53,8 @@ func _scales(p: Vector3, n: Vector3, radius: float) -> void:
         var t := (float(i)+0.4)/count
         var scale := radius*(1.0-0.65*t)*f(0.64,1.23)
         var dir := Vector2.from_angle(2.4*i+f(-0.3,0.3))
-        var drift := (bedding.y*dir.x+bedding.x*dir.y*0.67)*radius*t*1.31
-        var q := p+drift-n*scale*f(-0.12,0.19)
+        var drift := (bedding.y*dir.x+bedding.x*dir.y*0.67)*radius*t*0.89
+        var q := p+drift-n*scale*f(0.03,0.23)
         var axis := normal.rotated(bedding.x,f(-0.67,0.65)).rotated(bedding.y,f(-0.66,0.73))
         var frame := Cut.facing(axis,bedding.x).rotated(axis,f(-0.69,0.81))
         cut.plate(q,frame,scale*f(0.48,0.98),scale,scale*f(0.13,0.52),Cut.Shape.SCALE,0,

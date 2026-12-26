@@ -38,7 +38,7 @@ func _project() -> void:
     # in a column gives its approximate visible depth.
     front.resize(2*SLICE)
     for z in N:
-        var tilt := roundi((N*0.5-z)*0.27)+(N>>1)
+        var tilt := roundi((N*0.5-z)*0.22)+(N>>1)
         for y in N:
             var row := z*SLICE+y*N
             var base := (tilt+y)*N
@@ -48,7 +48,7 @@ func _project() -> void:
 func visible(point: Vector3) -> float:
     var p := point*scale+offset
     var x := int(p.x)
-    var y := int(p.y)+roundi((N*0.5-int(p.z))*0.27)+(N>>1)
+    var y := int(p.y)+roundi((N*0.5-int(p.z))*0.22)+(N>>1)
     var index := x+N*y
     var cover := float(front[index])-p.z
     var cost := smoothstep(0.8,2.1,cover)

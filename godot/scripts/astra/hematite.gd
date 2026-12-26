@@ -72,7 +72,7 @@ static func build(seed_v: int) -> Node3D:
         root.set_meta("matrix",Roll.ROCKS[plan.host])
     cut.body.finish(root,"Specularite",mat,"crystal")
     if ascent: ascent.finish(root)
-    var points := Sites.locate(cut,field,end,group.main_position,spar.centre if spar else Vector3.ZERO)
+    var points := Sites.locate(cut,field,parts,end,group.main_position,spar.centre if spar else Vector3.ZERO)
     root.set_meta("astra_genes",plan.badges)
     root.set_meta("grown",points)
     root.set_meta("composition",Roll.NAMES[plan.form])
