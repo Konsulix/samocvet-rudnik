@@ -73,6 +73,52 @@ vec3 studio(vec3 r, float blur) {
             +vec3(0.63,0.81,1.0)*side*6.2+vec3(1.0,0.834,0.679)*(kicker*3.6+venetian*edge*0.48);
 }
 
+// Ray-space proxies for what is behind a thin lip. A second intersection
+// in specimen space keeps seams, other flakes and the ledge visible in
+// transmission without a framebuffer copy or another transparent pass.
+vec2 interval(vec3 p,vec3 d,float r) {
+    float a=dot(d,d);
+    float b=dot(p,d);
+    float c=dot(p,p)-r*r;
+    float h=b*b-a*c;
+    if (h<=0.0 || b>=sqrt(h)) return vec2(20.0,0.0);
+    return vec2(max(0.0,(-b-sqrt(h))/a),smoothstep(0.0,0.22,h/a));
+}
+
+vec3 beyond(vec3 base,vec3 start,vec3 dir,int owner) {
+    float near=12.0;
+    vec3 out_light=base;
+    if (bed_axes.y>0.0) {
+        vec3 p=to_frame(bed_spin,start-bed_origin);
+        vec3 d=to_frame(bed_spin,dir);
+        vec2 s=interval(p/bed_axes,d/bed_axes,1.05);
+        if (s.x<near) {
+            near=s.x;
+            vec3 q=p+d*s.x;
+            vec2 uv=vec2(q.x+0.38*q.y,q.z-0.77*q.y);
+            vec3 lava=textureLod(ash,uv*0.39,1.55).rgb;
+            float sky=clamp(0.44+0.42*q.y/bed_axes.y,0.09,0.92);
+            vec3 rock=bed_tint.rgb*(0.24+lava*2.7)*sky*(0.37+0.63*smoothstep(0.0,0.35,s.x));
+            out_light=mix(base,rock,s.y);
+        }
+    }
+    for (int slot=0;slot<11;slot++) {
+        int j=slot<owner ? slot : slot+1;
+        if (j>=neighbors) break;
+        vec3 p=to_frame(spins[j],start-cores[j].xyz)/spans[j].xyz;
+        vec3 d=to_frame(spins[j],dir)/spans[j].xyz;
+        vec2 s=interval(p,d,spans[j].w<0.0 ? 0.99 : 0.91);
+        if (s.x<near) {
+            near=s.x;
+            vec3 n=normalize(p+s.x*d);
+            float key=smoothstep(0.18,0.88,n.y-0.52*n.x);
+            vec3 glint=vec3(0.058,0.078,0.105)*(key+0.061);
+            out_light=mix(out_light,glint,s.y);
+        }
+    }
+    return out_light;
+}
+
 void fragment() {
     int id=int(UV.x+0.5);
     int facet=int(UV.y+0.5);
@@ -127,9 +173,16 @@ void fragment() {
     vec3 travel=mix(out_ray,reflect(refr,wall),internal);
     vec2 middle=(p+0.5*hit.w*d).xy;
     float haze=texture(melt,middle*0.33+off).r;
-    vec3 density=vec3(6.9,9.3,12.7)*abs(size.w)*(0.7+0.53*haze);
-    vec3 through=(vec3(0.12,0.105,0.088)+studio(travel,0.23)*0.47)*(1.0-0.72*internal);
+    vec3 density=vec3(7.91,9.61,12.12)*abs(size.w)*(0.74+0.51*haze);
+    vec3 through=(vec3(0.096,0.098,0.106)+studio(travel,0.19)*0.45)*(1.0-0.72*internal);
     vec3 trans=exp(-path*density);
+    if (trans.r>0.006 && internal<0.5) {
+        vec3 u=p+d*hit.w;
+        u.z+=bow(curl,u.xy);
+        u.x+=curl.w*u.y*u.y;
+        vec3 start=cores[id].xyz+rotate_q(spins[id],u*size.xyz);
+        through=beyond(through,start,rotate_q(spins[id],travel*frame),id);
+    }
     vec3 body=mix(vec3(0.00088,0.00068,0.00092),through,trans);
     float blur=0.012+worn*(0.017+0.058*tooth);
     vec3 spec=studio(normalize(refl+0.32*(frame*(p*size.xyz))),blur)*fresnel;
@@ -140,6 +193,6 @@ void fragment() {
     spec+=vec3(0.85,0.92,1.0)*(0.14+0.86*scuff)*(
             bevel*(0.017+0.20*max(0.0,normal.y+0.26)) +
             worn*(0.042*chip+tooth*(0.008+0.12*chip)));
-    spec=spec/(1.0+0.58*spec);
-    ALBEDO=spec*(0.07+0.93*occlusion)+(1.0-fresnel)*body*occlusion;
+    spec=spec/(1.0+1.19*spec);
+    ALBEDO=spec*(0.033+0.967*occlusion)+(1.0-fresnel)*body*occlusion;
 }
