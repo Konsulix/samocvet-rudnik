@@ -25,16 +25,22 @@ void triplet(inout vec4 hit, vec3 a, vec3 v, float width, float slope, float vy)
 }
 
 vec4 boundary(vec3 p, vec3 d, float height, float tip, float crown) {
-    float depth = height-p.y;
+    // Real chipped edges and tilted caps can protrude past the fitted
+    // envelope. Move the query just inside before solving for the exit.
+    // The true entry point still locates the inclusions and the lamp.
+    float y = clamp(p.y,0.009,height-0.009);
+    float depth = height-y;
     float slope = AP*(1.0-tip)/height;
     float width = AP*tip+slope*depth;
-    vec4 h = vec4(0,sign(d.y),0,(d.y>0.0 ? depth : p.y)/max(0.00001,abs(d.y)));
-    vec3 a = sections(p);
-    vec3 v = sections(d);
-    triplet(h,a,v,width,slope,d.y);
     float bevel = min(0.47*crown,0.28);
     float cut = bevel/max(0.01,crown);
-    triplet(h,a,v,width-bevel+cut*depth,slope+cut,d.y);
+    float rim = width-bevel+cut*depth;
+    vec4 h = vec4(0,d.y>0.0 ? 1.0 : -1.0,0,(d.y>0.0 ? depth : y)/max(0.00001,abs(d.y)));
+    vec3 a = sections(p);
+    a *= min(1.0,max(0.018,min(width,rim)-0.011)/max(0.0001,hi(abs(a))));
+    vec3 v = sections(d);
+    triplet(h,a,v,width,slope,d.y);
+    triplet(h,a,v,rim,slope+cut,d.y);
     return vec4(normalize(h.xyz),max(h.w,0.001));
 }
 

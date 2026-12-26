@@ -47,9 +47,9 @@ vec3 studio(vec3 r) {
     float ceiling = smoothstep(-0.45,0.87,r.y-0.26*r.x);
     float wall = smoothstep(0.51,0.98,-r.z+0.33*r.x);
     float key = panel(r,vec3(-0.26,0.83,0.49),vec3(0.88,0.0,0.467),vec2(0.45,0.095),0.09);
-    float thin = panel(r,vec3(0.515,-0.23,0.824),vec3(0.847,0,-0.53),vec2(0.039,0.54),0.052);
+    float thin = panel(r,vec3(0.515,-0.23,0.824),vec3(0.847,0,-0.53),vec2(0.029,0.54),0.107);
     float low = panel(r,vec3(-0.81,-0.41,0.41),vec3(0.452,0,0.899),vec2(0.12,0.068),0.093);
-    return bank_light(r)*0.63 + vec3(0.51,0.69,0.91)*(0.42*ceiling+0.21*wall+thin*4.8)
+    return bank_light(r)*0.63 + vec3(0.51,0.69,0.91)*(0.42*ceiling+0.21*wall+thin*3.1)
             + vec3(1,0.88,0.74)*(key*6.2+low*4.4);
 }
 
@@ -144,21 +144,25 @@ vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec
         exit_p += reflected*second.w*turn;
     }
     vec3 outside = refract(out_ray,-exit_n,IOR);
-    bool trapped = dot(outside,outside)<0.0001;
-    if (trapped) outside = reflect(out_ray,exit_n);
+    // Near the critical angle a spread of microfacet slopes softens
+    // the transition, particularly on the narrow re-entrant ridges.
+    float incidence = dot(out_ray,exit_n);
+    float through = smoothstep(0.788,0.869,incidence);
+    float trapped = 1.0-smoothstep(0.72,0.788,incidence);
+    if (through==0.0) outside = reflect(out_ray,exit_n);
     vec3 wall = frame*far_wall.xyz;
     float b = clamp(0.5+0.42*wall.y-0.34*wall.x+0.22*(frame*reflected).y,0.0,1.0);
     float backlight = 0.012+0.51*b*b*b;
     vec3 distant = frame*outside;
     vec3 env = studio(distant);
     vec3 incoming_light = pearl*(backlight+0.093*smoothstep(-0.46,0.81,distant.y));
-    incoming_light += env*(trapped ? 0.10 : 0.17);
+    incoming_light += env*(0.10*trapped+0.17*through)+pearl*(0.039*(1.0-trapped-through));
     if (buried) {
         incoming_light = behind_foot(site+rotate_by(spin,exit_p-p)*radius);
-    } else if (radius>=0.094 && !trapped) {
+    } else if (radius>=0.094 && through>0.0) {
         vec3 exit_site = site+rotate_by(spin,exit_p-p)*radius;
         vec4 subject = beyond(exit_site,rotate_by(spin,outside),int(round(sizes.y)));
-        incoming_light = mix(incoming_light,subject.rgb,subject.a*0.93);
+        incoming_light = mix(incoming_light,subject.rgb,subject.a*0.93*through);
     }
     // Sample at three fractions of the actual refracted chord. Cloud
     // scatter broadens the coloured heel and leaves clear lateral windows.
@@ -222,9 +226,10 @@ void fragment() {
     vec4 grain = texture(striae,coord);
     vec2 ripple = texture(striae,coord*0.37+0.28).rg;
     float rough = clamp(0.13+0.54*wear+0.27*COLOR.r+0.65*(0.54-grain.a),0.02,1.0);
-    vec2 slope = (grain.rg-0.5)*vec2(0.19,0.26)+(ripple-0.5)*vec2(0.068,0.094);
-    slope += sin(coord*2.35)*0.016;
-    slope.x += dot(p,tangent)*(0.026+0.036*COLOR.r);
+    vec2 groove = (grain.rg-0.5)*vec2(0.19,0.26);
+    vec2 bow = sin(coord*2.35)*0.016;
+    bow.x += dot(p,tangent)*(0.026+0.036*COLOR.r);
+    vec2 slope = bow+groove+(ripple-0.5)*vec2(0.068,0.094);
     vec3 local = normalize(normal+rough*(tangent*slope.x+up*slope.y));
     vec3 n = frame*local;
     vec3 v = normalize(VIEW);
@@ -236,7 +241,11 @@ void fragment() {
     float contact = 0.21+0.79*shadow.x;
     float warm = clamp(dot(n,key)*0.63+0.54,0.03,1.0)*shadow.y;
     body *= mix(vec3(0.36,0.41,0.55),vec3(1.34,1.25,1.14),warm)*contact;
-    vec3 mirror = normalize(reflect(-v,n)-vec3(0.16*VERTEX.xy,0.0));
+    // A broad reflected bank spans many fine striations. Keep the
+    // bowed facet and a fraction of the individual groove slopes.
+    vec2 polish = mix(bow,slope,0.19+0.19*rough);
+    vec3 face = frame*normalize(normal+rough*(tangent*polish.x+up*polish.y));
+    vec3 mirror = normalize(reflect(-v,face)-vec3(0.16*VERTEX.xy,0.0));
     vec3 reflection = studio(mirror);
     float facing = clamp(dot(n,v),0.0,1.0);
     float fresnel = 0.076+0.43*pow(1.0-facing,4.7);

@@ -37,7 +37,20 @@ func _corner(a: Vector3,b: Vector3,c: Vector3,na: Vector3,nb: Vector3,nc: Vector
     body.vertex(c,(nc+n*0.99).normalized(),cc,w)
     body.vertex(b,(nb+n*0.99).normalized(),cb,v)
 
-func _skin(path: PackedVector3Array,radii: PackedFloat32Array,sides: int,start_age: float) -> void:
+# Lower the individual ribs into the jointed rock. If a ridge stops at
+# a ledge, draw its toe in towards the socket before sinking it.
+func _embed(p: Vector3,socket: Vector3) -> Vector3:
+    var vertical := host.frame.y
+    for attempt in 8:
+        var local := host.frame.transposed()*p
+        var seat := host.sample(local.x/host.dim.x,local.z/host.dim.z)
+        if seat.is_finite():
+            var drop := (p-seat).dot(vertical)
+            if drop<0.24: return p-vertical*maxf(0.0,drop+0.062)
+        p=p.lerp(socket,0.27)
+    return p-vertical*0.042
+
+func _skin(path: PackedVector3Array,radii: PackedFloat32Array,sides: int,start_age: float,rooted := false) -> void:
     var last := PackedVector3Array()
     var last_n := PackedVector3Array()
     var last_c := PackedColorArray()
@@ -65,6 +78,7 @@ func _skin(path: PackedVector3Array,radii: PackedFloat32Array,sides: int,start_a
             var radial := right*cos(a)+lateral*sin(a)
             var size := flutes[j]+relief*sin(3.0*a+t*7.0)+_r(-0.049,0.049)
             var b := p+radial*radii[k]*size
+            if rooted and k==0: b=_embed(b,p)
             var age := lerpf(start_age,1.0,t)
             var taper := 0.095 if k<path.size()-1 else 0.52
             row.append(b)
@@ -118,7 +132,7 @@ func _blossom(p: Vector3,d: Vector3,r: float,age: float,terminal := false) -> vo
 # Integrate the tip direction in a slightly precessing plane. Main arms
 # arch back towards the light. Daughter arms can turn through a half loop.
 func _fork(start: Vector3,axis: Vector3,pivot: Vector3,length: float,radius: float,
-        turn: float,arch: float,order: int,start_age: float) -> PackedVector3Array:
+        turn: float,arch: float,order: int,start_age: float,rooted := false) -> PackedVector3Array:
     var path := PackedVector3Array([start])
     var widths := PackedFloat32Array([radius])
     var steps := 19 if order==0 else (11 if order==1 else 7)
@@ -142,7 +156,7 @@ func _fork(start: Vector3,axis: Vector3,pivot: Vector3,length: float,radius: flo
         if order==0 and k%3==0:
             _joint(p,width*1.14)
             growth.shade_link(path[maxi(0,k-2)],p,width*1.12)
-    _skin(path,widths,24 if order==0 else 14,start_age)
+    _skin(path,widths,24 if order==0 else 14,start_age,rooted)
     var last := (path[-1]-path[-2]).normalized()
     var head := clampf(widths[-1]+_r(0.004,0.021),0.026,0.072)
     if order==0:
@@ -200,7 +214,7 @@ func flower() -> void:
     var r := _r(0.133,0.189)
     main_plane=(frame*Vector3(_r(-0.31,0.24),0.0,hand)).normalized()
     var leader := _fork(main,frame*Vector3(tilt,1,-0.13),main_plane,
-            length,r,_r(1.47,2.65),_r(-1.06,-0.42),0,0.0)
+            length,r,_r(1.47,2.65),_r(-1.06,-0.42),0,0.0,true)
     tip=leader[-1]
     direction=(leader[-1]-leader[-2]).normalized()
     heart=leader[7]
@@ -213,7 +227,7 @@ func flower() -> void:
         _fork(root,d,plane,h,r*_r(0.54,0.83),_r(-0.87,1.38),_r(0.43,1.27),0,0.09)
     var p := host.seat(hand*_r(0.25,0.52),_r(0.12,0.29),0.19)
     _fork(p-frame.y*0.04,frame*Vector3(hand*0.61,0.94,0.47),main_plane,
-            length*_r(0.39,0.66),r*0.49,_r(1.08,2.02),_r(-0.66,0.04),1,0.2)
+            length*_r(0.39,0.66),r*0.49,_r(1.08,2.02),_r(-0.66,0.04),1,0.2,true)
 
 func finish(parent: Node3D,glass: ShaderMaterial) -> void:
     var mat := ShaderMaterial.new()
@@ -262,7 +276,7 @@ func crest() -> void:
         var p := Vector3(hand*(v.x*span+v.y*inclination),v.y*lift-0.061,v.z)
         path.append(start+frame*p)
         radii.append(width*lerpf(1.0,0.137,t)*(1.0+0.074*sin(t*24)))
-    _skin(path,radii,24,0.0)
+    _skin(path,radii,24,0.0,true)
     tip=path[-2]
     direction=path[-1]-path[-2]
     heart=path[11]
@@ -286,7 +300,7 @@ func crest() -> void:
             var p := path[k]+v*radii[k]*shift*minf(1.0,0.32+0.34*k)
             arm.append(p)
             sizes.append(radii[k]*breadth)
-        _skin(arm,sizes,8,0.03)
+        _skin(arm,sizes,8,0.03,true)
         var d := (arm[-1]-arm[-2]).normalized()
         _blossom(arm[-1],d,sizes[-1],0.7)
     for k in range(1,steps):
