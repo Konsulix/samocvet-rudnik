@@ -4,7 +4,7 @@ extends RefCounted
 
 const Group := preload("res://scripts/astra/realgar_group.gd")
 const Habit := preload("res://scripts/astra/realgar_habit.gd")
-const Batch := preload("res://scripts/astra/batch.gd")
+const Batch := preload("res://scripts/astra/realgar_mesh.gd")
 const Relief := preload("res://scripts/astra/realgar_relief.gd")
 
 var rng := RandomNumberGenerator.new()

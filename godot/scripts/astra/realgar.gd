@@ -4,7 +4,7 @@ extends RefCounted
 const TITLE := "Realgar"
 const Group := preload("res://scripts/astra/realgar_group.gd")
 const Habit := preload("res://scripts/astra/realgar_habit.gd")
-const Batch := preload("res://scripts/astra/batch.gd")
+const Batch := preload("res://scripts/astra/realgar_mesh.gd")
 const Bed := preload("res://scripts/astra/realgar_bed.gd")
 const Guest := preload("res://scripts/astra/realgar_guest.gd")
 const Sites := preload("res://scripts/astra/realgar_sites.gd")

@@ -2,7 +2,7 @@
 extends SceneTree
 
 const Habit := preload("res://scripts/astra/realgar_habit.gd")
-const Batch := preload("res://scripts/astra/batch.gd")
+const Batch := preload("res://scripts/astra/realgar_mesh.gd")
 
 func _init() -> void:
     var rng := RandomNumberGenerator.new()
@@ -26,12 +26,13 @@ func _init() -> void:
         var mid := Vector3.UP * 0.5 * length_v
         var bad := 0
         var verts := batch.positions
-        for j in range(0, verts.size(), 3):
-            if (verts[j]-mid).dot(batch.normals[j]) < -0.0001:
+        var ids := batch.indices
+        for j in range(0, ids.size(), 3):
+            if (verts[ids[j]]-mid).dot(batch.normals[ids[j]]) < -0.0001:
                 bad += 1
             for k in 3:
-                var a := verts[j+k]
-                var b := verts[j+(k+1)%3]
+                var a := verts[ids[j+k]]
+                var b := verts[ids[j+(k+1)%3]]
                 if not a.is_finite(): bad += 1
                 for plane in prism.planes:
                     excess = maxf(excess, plane.distance_to(a))
@@ -42,7 +43,7 @@ func _init() -> void:
             if edges[key] != 0: holes += 1
         if holes > 0: open += 1
         peak = maxf(peak, excess)
-        tris += verts.size()
+        tris += ids.size()
         if bad or holes or excess > 0.0005 or verts.is_empty() or batch.volume() < thick*length_v:
             if failures < 10:
                 print("HULL ", i, " bad=", bad, " unpaired=", holes, " outside=", excess)

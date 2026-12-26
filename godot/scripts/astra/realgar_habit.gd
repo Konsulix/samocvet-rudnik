@@ -2,7 +2,7 @@
 ## The exit ray and the actual mesh use the same clipping planes.
 extends RefCounted
 
-const Batch := preload("res://scripts/astra/batch.gd")
+const Batch := preload("res://scripts/astra/realgar_mesh.gd")
 const SLOTS := 16
 
 var origin: Vector3
@@ -206,6 +206,16 @@ func emit(batch: Batch, index: int, detailed := true, divisions := 0) -> void:
         var normal := axes * n
         var root := pts[ids[0]]
         var forward := n.dot((pts[ids[1]] - root).cross(pts[ids[2]] - root)) > 0
+        if divisions == 0:
+            var first := batch.positions.size()
+            for id in ids:
+                batch.local_vertex(pts[id],normal,tone,uv)
+            for t in range(2,ids.size()):
+                batch.indices.append(first)
+                batch.indices.append(first + (t if forward else t-1))
+                batch.indices.append(first + (t-1 if forward else t))
+            continue
+        batch.corners.clear()
         for t in range(2, ids.size()):
             _facet(batch, root, pts[ids[t if forward else t-1]], pts[ids[t-1 if forward else t]],
                     normal, tone, uv, divisions)
@@ -223,6 +233,6 @@ func _facet(batch: Batch, a: Vector3, b: Vector3, c: Vector3, n: Vector3,
         _facet(batch, ac, bc, c, n, tone, uv, divisions-1)
         _facet(batch, ab, bc, ac, n, tone, uv, divisions-1)
         return
-    batch.local_vertex(a,n,tone,uv)
-    batch.local_vertex(b,n,tone,uv)
-    batch.local_vertex(c,n,tone,uv)
+    batch.corner(a,n,tone,uv)
+    batch.corner(b,n,tone,uv)
+    batch.corner(c,n,tone,uv)

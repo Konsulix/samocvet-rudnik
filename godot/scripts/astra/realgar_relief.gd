@@ -30,12 +30,12 @@ func sample_y(p: Vector3, lower := false) -> float:
         return -EMPTY if lower else EMPTY
     return data[(iz*N+ix)*2+int(lower)]
 
-func raster(points: PackedVector3Array, start := 0) -> void:
+func raster(points: PackedVector3Array, indices: PackedInt32Array, start := 0) -> void:
     var ox := 0.5*(N-1)
-    for k in range(start,points.size(),3):
-        var a := points[k]
-        var b := points[k+1]
-        var c := points[k+2]
+    for k in range(start,indices.size(),3):
+        var a := points[indices[k]]
+        var b := points[indices[k+1]]
+        var c := points[indices[k+2]]
         var p := Vector2(a.x*step.x+ox,a.z*step.y+ox)
         var q := Vector2(b.x*step.x+ox,b.z*step.y+ox)
         var t := Vector2(c.x*step.x+ox,c.z*step.y+ox)

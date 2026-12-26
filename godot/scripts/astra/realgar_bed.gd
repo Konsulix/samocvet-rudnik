@@ -3,7 +3,7 @@
 extends RefCounted
 
 const Group := preload("res://scripts/astra/realgar_group.gd")
-const Batch := preload("res://scripts/astra/batch.gd")
+const Batch := preload("res://scripts/astra/realgar_mesh.gd")
 const Relief := preload("res://scripts/astra/realgar_relief.gd")
 const MARBLE := preload("res://assets/textures/marble_cliff_05/marble_cliff_05_diff_1k.jpg")
 const CLIFF := preload("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg")
@@ -42,8 +42,8 @@ func _init(group: Group) -> void:
     _lump(Vector3.DOWN * 0.49 * s.y, Vector3(s.x, s.y*0.5, s.z),
             Basis(Vector3.UP, r(-0.21, 0.21)), Vector3i(68, 34, 51), true)
     profile = Relief.new(s)
-    profile.raster(batch.positions)
-    var before := batch.positions.size()
+    profile.raster(batch.positions,batch.indices)
+    var before := batch.indices.size()
     # Inclined flakes at the edges of the break have one common
     # cleavage direction and unequal setbacks into the parent.
     var reef := r(0.14, 2.9)
@@ -68,8 +68,8 @@ func _init(group: Group) -> void:
         var frame := Basis(Vector3.UP, PI*0.5-theta+r(-0.37, 0.42))
         frame = frame.rotated(frame.x, r(-0.64, 0.42)).rotated(frame.z, r(-0.33, 0.48))
         _lump(p, size, frame, Vector3i(14, 7, 9), false)
-    profile.raster(batch.positions, before)
-    before = batch.positions.size()
+    profile.raster(batch.positions,batch.indices,before)
+    before = batch.indices.size()
     # Loose cleavages concentrate along short stretches of one seam.
     for i in rng.randi_range(2, 4):
         var theta := r(-0.49, 3.76)
@@ -83,7 +83,7 @@ func _init(group: Group) -> void:
             if top > -0.37 and top-profile.sample_y(pos,true) > 0.06:
                 pos.y = top-plan.dip.dot(Vector2(pos.x,pos.z))-minf(size.y*0.35,0.043)
                 _lump(pos, size, frame, Vector3i(4, 4, 4), false)
-    profile.raster(batch.positions, before)
+    profile.raster(batch.positions,batch.indices,before)
     _attach()
 
 func _attach() -> void:
@@ -209,23 +209,22 @@ func _lump(center: Vector3, size: Vector3, frame: Basis, steps: Vector3i, main: 
                 if outer:
                     n = -n
                 normals[i] = normals[i].lerp(n, 0.65 if main else 0.42).normalized()
+        var offset := batch.positions.size()
+        batch.positions.append_array(points)
+        batch.normals.append_array(normals)
+        batch.tints.append_array(shades)
         for y in rows:
             for x in cols:
-                var a := x+y*(cols+1)
+                var a := offset+x+y*(cols+1)
                 var c := a+cols+1
                 if rng.randf() < 0.5:
-                    _triangle(points, shades, normals, a, a+1, c, outer)
-                    _triangle(points, shades, normals, c, a+1, c+1, outer)
+                    _triangle(a, a+1, c, outer)
+                    _triangle(c, a+1, c+1, outer)
                 else:
-                    _triangle(points, shades, normals, a, a+1, c+1, outer)
-                    _triangle(points, shades, normals, c, a, c+1, outer)
+                    _triangle(a, a+1, c+1, outer)
+                    _triangle(c, a, c+1, outer)
 
-func _triangle(points: PackedVector3Array, shades: PackedColorArray, normals: PackedVector3Array,
-        i: int, j: int, k: int, negative: bool) -> void:
-    if negative:
-        var swap := k
-        k = j
-        j = swap
-    batch.vertex(points[i], normals[i], shades[i])
-    batch.vertex(points[k], normals[k], shades[k])
-    batch.vertex(points[j], normals[j], shades[j])
+func _triangle(i: int, j: int, k: int, negative: bool) -> void:
+    batch.indices.append(i)
+    batch.indices.append(j if negative else k)
+    batch.indices.append(k if negative else j)
