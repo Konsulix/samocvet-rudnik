@@ -6,8 +6,8 @@ from math import *
 from mathutils import Vector, Matrix
 A=sys.argv[sys.argv.index('--')+1:]; OUT=A[0]; FURN='furn' in A
 PICS=next((a[5:].split(',') for a in A if a.startswith('pics=')),['phone','wide','out'])
-R=4.4; AP=R*cos(pi/8); SIDE=2*R*sin(pi/8); H=3.1; DOME=2.5; RING=0.45; T=0.16   # corner radius, wall distance, wall width, wall and dome heights
-GW=2.6; GD=2.5; GS=1.55; GSTEP=0.14       # the garden: width, depth, where its vault springs, the step up
+R=4.4; AP=R*cos(pi/8); SIDE=2*R*sin(pi/8); H=3.1; DOME=2.15; RING=0.42; T=0.16   # corner radius, wall distance, wall width, wall and dome heights
+GW=2.6; GD=2.5; GS=1.95; RIDGE=2.95; GDOOR=2.35; GSTEP=0.14       # the garden: width, depth, where its vault springs, the step up
 bpy.ops.wm.read_factory_settings(use_empty=True)
 S=bpy.context.scene; C=S.collection
 def mat(n,c,rough=.7,alpha=1,emit=0):
@@ -32,7 +32,8 @@ def box(n,k,x,y,z,m):  # ranges on wall k
     v=[F@Vector((X,Y,Z)) for Z in z for Y in y for X in x]
     return mesh(n,v,[(0,1,3,2),(4,5,7,6),(0,1,5,4),(2,3,7,6),(0,2,6,4),(1,3,7,5)],m)
 def arch(w,z0,spring,n=20,rise=None):  # an arched outline, counter-clockwise
-    r=w/2; h=rise or r
+    r=w/2; h=r if rise is None else rise
+    if h==0: return [(-r,z0),(r,z0),(r,spring),(-r,spring)]
     return [(-r,z0),(r,z0)]+[(r*cos(pi*i/n),spring+h*sin(pi*i/n)) for i in range(n+1)]
 def prism(n,k,o,y0,y1,m):
     F=frame(k); L=len(o); v=[F@Vector((x,y,z)) for y in (y0,y1) for x,z in o]
@@ -47,30 +48,30 @@ def bar(n,k,p,q,w,m):   # a stick between two points of wall k
     return mesh(n,v,[(0,1,2,3),(4,5,6,7)]+[(i,(i+1)%4,(i+1)%4+4,i+4) for i in range(4)],m)
 # walls
 W=SIDE/2+.06
-holes={2:arch(2.6,.7,1.85,rise=.95),4:arch(1.0,0,1.65),5:arch(GW,GSTEP,GS)}
+holes={2:arch(2.7,.75,2.35,rise=0),4:arch(1.05,0,2.1,rise=0),5:arch(GW,GSTEP,GDOOR,rise=0)}
 for k in range(1,9):
     low=box('dado%d'%k,k,(-W,W),(-.035,T),(0,.85),WOOD if k not in(3,) else STONE); up=box('wall%d'%k,k,(-W,W),(0,T),(.85,H),PLAST)
     if k in holes:
         c=prism('cut',k,holes[k],-.5,.6,WOOD); cut(low,c); cut(up,c); drop(c)
-        o=holes[k]; o2=arch((o[1][0])*2+.2,o[0][1]-(.0 if k!=2 else .1),{2:1.85,4:1.65,5:GS}[k],rise={2:1.05}.get(k,o[1][0]+.1))
+        o=holes[k]; hw=o[1][0]; o2=arch(hw*2+.28,o[0][1]-(.12 if k==2 else 0),o[2][1]+.18,rise=0)
         fr=prism('frame%d'%k,k,o2,-.07,T+.03,WOOD); c=prism('cut',k,o if k==2 else [(x,z-1 if z<=GSTEP else z) for x,z in o],-.5,.6,WOOD); cut(fr,c); drop(c)
     if k==8:
-        c=prism('cut',k,arch(1.25,1.45,1.8,rise=.3),-.2,.30,WOOD); cut(up,c); drop(c)
-        b=prism('niche',k,arch(1.35,1.4,1.8,rise=.36),.0,.36,STONE); c=prism('cut',k,arch(1.25,1.45,1.8,rise=.3),-.3,.30,WOOD); cut(b,c); drop(c)
+        c=prism('cut',k,arch(1.3,1.45,1.98,rise=0),-.2,.30,WOOD); cut(up,c); drop(c)
+        b=prism('niche',k,arch(1.46,1.37,2.08,rise=0),.0,.36,STONE); c=prism('cut',k,arch(1.3,1.45,1.98,rise=0),-.3,.30,WOOD); cut(b,c); drop(c)
     box('plate%d'%k,k,(-W,W),(-.10,T),(H,H+.2),WOOD)
     for s in(-1,1):  # braces from the posts to the plate
         if k!=3: bar('brace',k,(s*(SIDE/2-.05),-.03,H-.5),(s*(SIDE/2-.5),-.03,H+.03),.1,WOOD)
 # posts, ribs, ring
-def dome(t): a=t*pi/2; return RING+(R-RING)*cos(a), H+.2+DOME*sin(a)
-N=14
+def dome(t): return R+(RING-R)*t, H+.2+DOME*t   # straight rafters, as the real octagon cabins have
+N=1
 for i in range(8):
     a=radians(22.5+45*i); d=Vector((sin(a),cos(a),0)); s=Vector((cos(a),-sin(a),0)); w=.12
     v=[d*r+s*q+Vector((0,0,z)) for z in(0,H+.2) for r,q in((R-.17,-w),(R+.1,-w),(R+.1,w),(R-.17,w))]
     mesh('post',v,[(0,1,2,3),(4,5,6,7)]+[(j,(j+1)%4,(j+1)%4+4,j+4) for j in range(4)],WOOD)
     v=[];f=[]
     for j in range(N+1):
-        r,z=dome(j/N); n=Vector((cos(j/N*pi/2)*DOME,sin(j/N*pi/2)*(R-RING))).normalized(); 
-        for b,q in((-.17,-.075),(-.17,.075),(.05,.075),(.05,-.075)): v.append(d*(r+n.x*b)+s*q+Vector((0,0,z+n.y*b)))
+        r,z=dome(j/N); n=Vector((DOME,R-RING)).normalized(); 
+        for b,q in((-.22,-.085),(-.22,.085),(.03,.085),(.03,-.085)): v.append(d*(r+n.x*b)+s*q+Vector((0,0,z+n.y*b)))
     for j in range(N):
         for q in range(4): f.append((j*4+q,j*4+(q+1)%4,j*4+4+(q+1)%4,j*4+4+q))
     mesh('rib',v,f+[(0,1,2,3),tuple(N*4+q for q in range(4))],WOOD)
@@ -79,10 +80,12 @@ for k in range(1,9):
     e=[radians(45*(k-1)+x) for x in(-22.5,22.5)]; P=lambda t,u:(lambda r,z:(Vector((sin(e[0]),cos(e[0]),0))*(1-u)+Vector((sin(e[1]),cos(e[1]),0))*u)*r+Vector((0,0,z)))(*dome(t))
     if k!=5:
         v=[P(j/N,u) for j in range(N+1) for u in(0,1)]; mesh('field%d'%k,v,[(2*j,2*j+1,2*j+3,2*j+2) for j in range(N)],BLUE)
+        bar('jack',0,P(.0,.5)-Vector((0,0,.09)),P(.97,.5)-Vector((0,0,.09)),.12,WOOD); bar('purlin',0,P(.5,0)-Vector((0,0,.16)),P(.5,1)-Vector((0,0,.16)),.13,WOOD)
     else:
+        bar('purlin',0,P(.5,0)-Vector((0,0,.16)),P(.5,1)-Vector((0,0,.16)),.13,WOOD)
         for u in(.25,.5,.75):
             for j in range(N): bar('g',0,P(j/N,u),P((j+1)/N,u),.035,BAR)
-        for t in(.0,.2,.42,.68): bar('g',0,P(t,.02),P(t,.98),.035,BAR)
+        for t in(.0,.25,.75): bar('g',0,P(t,.02),P(t,.98),.035,BAR)
 bpy.ops.mesh.primitive_cylinder_add(vertices=8,radius=RING+.1,depth=.24,location=(0,0,H+.2+DOME),rotation=(0,0,pi/8)); bpy.context.object.data.materials.append(WOOD)
 # floor
 v=[Vector((sin(radians(22.5+45*i))*(R+.2),cos(radians(22.5+45*i))*(R+.2),0)) for i in range(8)]; mesh('floor',v,[tuple(range(8))],FLOOR)
@@ -91,15 +94,14 @@ for i in range(-24,25):
     l=min(AP,(R*sqrt(2)*.0+AP*sqrt(2)-abs(x))) if abs(x)<AP else 0
     if l>0: box('gap',0,(x-.006,x+.006),(-l,l),(0,.002),BAR)
 # the window bars
-for x in(-.65,0,.65): bar('m',2,(x,.06,.7),(x,.06,1.85+.95*sqrt(max(0,1-(x/1.3)**2))),.05,WOOD)
-for z in(1.27,1.85): bar('m',2,(-1.3,.06,z),(1.3,.06,z),.045,WOOD)
+for x in(-.675,0,.675): bar('m',2,(x,.06,.75),(x,.06,2.35),.07 if x==0 else .05,WOOD)
+for z in(1.9,): bar('m',2,(-1.35,.06,z),(1.35,.06,z),.06,WOOD)
 # the door, ajar towards the garden
-F=frame(4); d=prism('door',4,arch(.98,.02,1.65),.02,.08,WOOD)
+F=frame(4); d=prism('door',4,arch(1.03,.02,2.08,rise=0),.02,.08,WOOD)
 # the fire
-c=prism('cut',3,arch(1.05,.22,.75,rise=.42),-1,.02,WOOD); b=box('hearth',3,(-.95,.95),(-.55,0),(0,1.35),STONE); cut(b,c); drop(c)
+c=prism('cut',3,arch(1.15,.22,1.0,rise=0),-1,.02,WOOD); b=box('hearth',3,(-.95,.95),(-.55,0),(0,1.35),STONE); cut(b,c); drop(c)
 box('mantel',3,(-1.05,1.05),(-.66,0),(1.35,1.47),STONE); box('step',3,(-1.0,1.0),(-.85,-.5),(0,.12),STONE); box('back',3,(-.6,.6),(-.03,.0),(.1,1.3),BAR)
-F=frame(3); v=[F@Vector(p) for p in((-.75,-.5,1.47),(.75,-.5,1.47),(.75,.0,1.47),(-.75,.0,1.47),(-.42,-.34,3.4),(.42,-.34,3.4),(.42,-.1,3.4),(-.42,-.1,3.4))]
-mesh('hood',v,[(0,1,2,3),(4,5,6,7)]+[(i,(i+1)%4,(i+1)%4+4,i+4) for i in range(4)],STONE)
+box('breast',3,(-.72,.72),(-.42,0),(1.47,3.34),STONE)
 box('stack',3,(-.45,.45),(T,T+.55),(-.3,6.0),STONE)
 for x in(-.2,0,.2): bar('flame',3,(x,-.25,.2),(x*.6,-.25,.62-abs(x)*.6),.13,FIRE)
 # the winter garden: a low house of glass against wall 5, its vault under the eaves
@@ -107,13 +109,16 @@ g=T; e=g+GD; r=GW/2
 box('gfloor',5,(-r-.08,r+.08),(-.12,e+.1),(-.1,GSTEP),STONE); 
 for s in(-1,1): box('gknee',5,sorted((s*r,s*(r+.12))),(g,e+.1),(GSTEP,.62),STONE)
 box('gknee',5,(-r,r),(e,e+.1),(GSTEP,.62),STONE)
-ar=lambda y,t:(r*cos(t),y,GS+r*sin(t))
-for y in(g+.03,g+GD/3,g+2*GD/3,e+.03):
-    for s in(-1,1): bar('gb',5,(s*r,y,.62),(s*r,y,GS),.05,BAR)
-    for i in range(16): bar('gb',5,ar(y,pi*i/16),ar(y,pi*(i+1)/16),.05,BAR)
-for t in(0,pi/6,pi/3,pi/2,2*pi/3,5*pi/6,pi): bar('gb',5,ar(g,t),ar(e,t),.04,BAR)
-for x in(-r/2,0,r/2): bar('gb',5,(x,e+.03,.62),(x,e+.03,GS+sqrt(r*r-x*x)),.04,BAR)
-for z in(1.05,GS): bar('gb',5,(-r,e+.03,z),(r,e+.03,z),.04,BAR)
+for y in(g+.03,g+GD/2,e+.03):
+    w=.12
+    for q in(-1,1):
+        bar('gp',5,(q*r,y,.62),(q*r,y,GS),w,WOOD); bar('gr',5,(q*(r+.05),y,GS),(0,y,RIDGE),w,WOOD); bar('gk',5,(q*r,y,GS-.42),(q*(r-.42),y,GS+.36),.08,WOOD)
+for q in(-1,1): bar('gpl',5,(q*r,g,GS),(q*r,e+.06,GS),.12,WOOD)
+bar('ridge',5,(0,g,RIDGE),(0,e+.06,RIDGE),.12,WOOD); bar('tie',5,(-r,e+.03,GS),(r,e+.03,GS),.12,WOOD)
+for q in(-1,1):
+    for i in(1,3): 
+        y=g+GD*i/4; bar('gg',5,(q*r,y,.62),(q*r,y,GS),.04,WOOD); bar('gg',5,(q*r,y,GS),(0,y,RIDGE),.04,WOOD)
+for x in(-r/3,r/3): bar('gg',5,(x,e+.03,.62),(x,e+.03,GS+(RIDGE-GS)*(1-abs(x)/r)),.05,WOOD)
 # bench round the corner, beds of earth, the telescope
 box('bench',5,(-r+.02,-r+.47),(g+.1,e-.02),(GSTEP,.58),WOOD); box('seat',5,(-r+.02,-r+.49),(g+.1,e-.02),(.58,.66),CLOTH)
 box('bed',5,(r-.42,r-.02),(g+.1,e-.02),(GSTEP,.42),WOOD); box('earth',5,(r-.39,r-.05),(g+.13,e-.05),(.42,.46),GREEN)
