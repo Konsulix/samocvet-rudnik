@@ -7,6 +7,7 @@ const Habit := preload("res://scripts/astra/realgar_habit.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const Bed := preload("res://scripts/astra/realgar_bed.gd")
 const Guest := preload("res://scripts/astra/realgar_guest.gd")
+const Sites := preload("res://scripts/astra/realgar_sites.gd")
 const FIELDS := preload("res://assets/astra/realgar_fields.png")
 const SEATS := 16
 
@@ -57,10 +58,7 @@ static func build(seed_v: int) -> Node3D:
         mineral.set_shader_parameter("fields", FIELDS)
         guest.batch.finish(root, Group.GUEST_NAME[plan.guest], mineral, "realgar_"+Group.GUEST[plan.guest])
     glass.set_mass(root, wall.batch, 1.47, 3.56)
-    if plan.mark:
-        var lead := plan.bodies[plan.hero]
-        var height := 0.84 if plan.mark == 1 else 0.57
-        plan.badge(Group.MARK[plan.mark], Group.MARK_NAME[plan.mark], lead.pin(height, 0.18*plan.hand))
+    Sites.new().locate(plan,guest)
     root.set_meta("astra_genes", plan.badges)
     root.set_meta("grown", plan.pins)
     root.set_meta("glow", Group.LIGHT[plan.palette])

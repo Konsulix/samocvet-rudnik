@@ -70,9 +70,6 @@ func _init(seed_v: int) -> void:
     _terraces()
     rooted = bodies.size()
     _sprouts()
-    var lead := bodies[hero]
-    badge(FORM[shape], FORM_NAME[shape], lead.pin(focus))
-    badge(TONE[palette], TONE_NAME[palette], lead.pin(0.43, -0.24 * hand))
 
 func badge(key: String, label: String, pin: Array) -> void:
     var gene := "realgar_" + key

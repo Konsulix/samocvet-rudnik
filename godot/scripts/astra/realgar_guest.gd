@@ -12,7 +12,7 @@ var batch := Batch.new()
 var plan: Group
 var profile: Relief
 var golden := false
-var pin := []
+var bodies: Array[Habit] = []
 
 func r(a: float, b: float) -> float:
     return rng.randf_range(a,b)
@@ -30,7 +30,6 @@ func _init(group: Group, bed: Relief) -> void:
         var there := _ledge(-signf(here.x),here)
         if here.distance_to(there) > 0.4:
             _patch(there, scale*r(0.48,0.72))
-    plan.badge(Group.GUEST[group.guest], Group.GUEST_NAME[group.guest], pin)
 
 # Test the proposed crown and points along the line of sight against
 # the already tilted bodies. Leave clear space around the leader.
@@ -116,8 +115,7 @@ func _patch(p: Vector3, scale: float) -> void:
             _spar(gem)
         gem.emit(batch, 0, i < 6)
         profile.ground_shadow(base,width,0.49 if golden else 0.0)
-        if pin.is_empty():
-            pin = gem.pin(0.71)
+        bodies.append(gem)
 
 # Orpiment books open at the tip, pinched and embedded at the root.
 func _orpiment(gem: Habit) -> void:
