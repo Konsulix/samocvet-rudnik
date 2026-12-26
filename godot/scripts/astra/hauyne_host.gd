@@ -168,12 +168,15 @@ func site(x: float, z: float, height := 1.0) -> Vector3:
     var mid := p+(1 if du>dv else WIDTH)
     return points[ranges[p]]*(1.0-maxf(du,dv))+points[ranges[p+WIDTH+1]]*minf(du,dv)+points[ranges[mid]]*absf(du-dv)
 
-func shade(stones: Array[Habit]) -> void:
+func shade(stones: Array[Habit], shadows: PackedVector4Array) -> void:
     var centers := PackedVector3Array()
     var sizes := PackedFloat32Array()
     for s in stones:
         centers.append(s.center)
         sizes.append(s.size*0.846)
+    for spot in shadows:
+        centers.append(Vector3(spot.x,spot.y,spot.z))
+        sizes.append(spot.w)
     for j in rock.positions.size():
         var p := rock.positions[j]
         var contact := 1.0

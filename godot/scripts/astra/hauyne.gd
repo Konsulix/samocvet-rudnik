@@ -7,6 +7,7 @@ const Batch := preload("res://scripts/astra/hauyne_mesh.gd")
 const Plan := preload("res://scripts/astra/hauyne_plan.gd")
 const Group := preload("res://scripts/astra/hauyne_group.gd")
 const Rain := preload("res://scripts/astra/hauyne_rain.gd")
+const Guests := preload("res://scripts/astra/hauyne_guests.gd")
 const LIMIT := 32
 
 static func build(seed_v: int) -> Node3D:
@@ -19,7 +20,8 @@ static func build(seed_v: int) -> Node3D:
     var batch := Batch.new()
     for member in cluster:
         member.emit(batch)
-    bed.shade(cluster)
+    var guests := Guests.new(seed_v,group)
+    bed.shade(cluster,guests.shadows)
     bed.finish(root)
     var glass := _glass(cluster)
     bed.bind(glass)
@@ -49,6 +51,7 @@ static func build(seed_v: int) -> Node3D:
         genes.hauyne_pillows = "Resorbed"
         var index := 1 if cluster.size()>1 and cluster[1].size>0.22 else 0
         pins.hauyne_pillows = [cluster[index].pin(Vector3(-0.57*plan.hand,0.22,1.0))]
+    guests.finish(root,genes,pins)
     root.set_meta("composition",Plan.FORMS[plan.form])
     root.set_meta("glow",Plan.AURAS[plan.heart])
     root.set_meta("astra_genes",genes)
