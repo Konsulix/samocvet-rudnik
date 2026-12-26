@@ -135,7 +135,6 @@ void fragment() {
     vec4 slow=texture(melt,uv*0.38+off);
     vec4 skin=texture(melt,uv*0.91-off);
     vec4 grain=texture(melt,uv.yx*2.35+off);
-    float pixel=length(fwidth(p));
     float worn=patina*mix(0.28,1.0,smoothstep(0.17,0.82,slow.r+0.28*skin.g));
     float tiny=step(float(CUTS)-0.5,float(facet));
     float edge=1.0-smoothstep(0.0,0.122,UV2.x);
@@ -144,6 +143,12 @@ void fragment() {
     float rind=step(-0.01,-size.w)*(1.0-step(0.5,float(facet)));
     vec3 axis=mix(normalize(cut.xyz+vec3(0,0,0.0001)),normalize((NORMAL*frame)*size.xyz),max(tiny,rind));
     vec3 anchor=axis+0.63*vec3(sin(seed),cos(1.24*seed),0.57*cos(5.5*seed));
+    if (variety==0 && facet<2 && size.w>0.0) {
+        // The blow that detached the main flake started on its lip.
+        vec2 impact=vec2(sin(seed),cos(seed));
+        anchor.xy=impact*(0.89+0.12*axis.y)+0.23*axis.xy;
+        anchor.z=axis.z*0.81;
+    }
     vec3 delta=(p-anchor)*size.xyz;
     vec3 normal=normalize(NORMAL);
     vec3 ripple=normalize(frame*delta);
@@ -199,7 +204,20 @@ void fragment() {
         body=included(body,p,d,hit.w,density*scale,size.xyz,cores[id].w,-refr*frame);
     }
     float blur=0.012+worn*(0.017+0.058*tooth);
-    vec3 spec=studio(normalize(refl+0.32*(frame*(p*size.xyz))),blur)*fresnel;
+    vec3 reflected=normalize(refl+0.32*(frame*(p*size.xyz)));
+    vec3 spec=studio(reflected,blur)*fresnel;
+    if (variety==0) {
+        // A low, oblique softbox for pitch-black glass. At normal
+        // incidence the percussion waves run through its penumbra.
+        float rake=reflected.x-0.64*reflected.y;
+        float fill=smoothstep(-0.02-blur,0.17,rake)*
+                (1.0-smoothstep(0.17,0.56+blur,rake));
+        fill+=0.68*smoothstep(-0.69,-0.43,rake)*
+                (1.0-smoothstep(-0.43,-0.29+blur,rake));
+        float bank=smoothstep(-0.43,0.36,reflected.y+0.51*reflected.x);
+        spec+=vec3(0.69,0.79,0.94)*(0.41+1.14*bank)*fill*fresnel*
+                smoothstep(0.52,0.95,reflected.z);
+    }
     float bevel=1.0-smoothstep(0.0,0.009+0.48*fwidth(UV2.x),UV2.x);
     float scuff=smoothstep(0.42,0.8,skin.r+0.41*(skin.b-0.5));
     float chip=abs(skin.a-0.5)+0.53*abs(grain.a-0.5);
