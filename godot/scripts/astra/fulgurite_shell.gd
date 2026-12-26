@@ -222,10 +222,10 @@ func sweep(bolt: Stroke.Bolt) -> void:
         var eruption := smoothstep(0.0,0.27,run) if bolt.mouth else 1.0
         # Sand forced sideways along a bedding plane leaves a long, thin
         # flange. Let it die away before the tighter bends of the leader.
-        var fin_angle := 1.57+0.28*offset+0.13*sin(3.1*run+s)
-        var fin_span := absf(bolt.flange)*(1.0-smoothstep(0.19,0.65,t))
-        var major := fin_span*(0.92+0.58*noise.get_noise_1d(s+run*5.7))
-        var minor := fin_span*(0.52+0.49*noise.get_noise_1d(s-run*4.6))
+        var fin_angle := 1.78+0.15*sin(3.1*run+s)+0.08*offset
+        var fin_span := absf(bolt.flange)*(1.0-smoothstep(0.21,0.59,t))
+        var major := fin_span*(0.59+0.37*smoothstep(0.0,0.32,run)+0.25*noise.get_noise_1d(s+run*3.1))
+        var minor := fin_span*(0.24+0.11*sin(s+run*5.1))
         for k in cols:
             var u := float(k)/(cols-1)
             var th := seam+opening+u*(TAU-2.0*opening)
@@ -244,8 +244,8 @@ func sweep(bolt: Stroke.Bolt) -> void:
             if fin_span>0.0:
                 var height := major if y*bolt.flange>0.0 else minor
                 var angle := absf(absf(wrapf(th,-PI,PI))-fin_angle)
-                var ridge := maxf(0.0,1.0-angle/(0.42+0.08*roll))
-                wing = height*ridge*ridge*(1.07+0.33*ribs+0.25*ruffle)
+                var ridge := 1.0-smoothstep(0.0,0.52+0.09*roll,angle)
+                wing = height*ridge*ridge*(1.04+0.08*ribs+0.037*ruffle)
                 ro += rad*wing
                 ri += rad*wing*0.11
             ro = maxf(ro,ri+rad*0.155)
@@ -271,7 +271,7 @@ func sweep(bolt: Stroke.Bolt) -> void:
                 if score>reach:
                     reach = score
                     peak = skin
-                dust *= 1.0-0.77*smoothstep(0.17,0.72,wing-0.23*ruffle)
+                dust *= 1.0-0.79*smoothstep(0.15,0.67,wing-0.14*ruffle)
                 shade *= 0.69+0.31*smoothstep(0.14,0.54,wing)
             if base>0.0:
                 shade *= 1.0-0.31*base
