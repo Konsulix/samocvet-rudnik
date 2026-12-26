@@ -51,7 +51,7 @@ void fragment() {
         vec3 dye=vec3(1.91+0.77*COLOR.g,6.91,4.87+1.12*COLOR.r);
         vec3 body=exp2(-dye*(len+0.18)*(0.61+skin.b));
         color=body*(0.11+0.65*bright*bright)+vec3(0.094,0.013,0.023)*(0.14+key);
-        color+=bank_light(normalize(mirror+frame*grain*0.18))*(0.026+0.19*pow(1.0-facing,5.0));
+        color+=bank_light(normalize(mirror+frame*grain*0.18))*(0.018+0.096*pow(1.0-facing,5.0));
     } else {
         float lines=sin(uv.x*92.0+1.44*skin.g)*(1.0-smoothstep(0.012,0.043,fwidth(uv.x)));
         vec3 base=mix(vec3(0.25,0.146,0.063),vec3(0.69,0.58,0.42),COLOR.r);

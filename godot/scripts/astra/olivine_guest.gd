@@ -81,18 +81,22 @@ func _octahedra(p: Vector3) -> void:
 
 func _blades(p: Vector3) -> void:
     var bed := group.bed
-    var lean := -signf(p.x)*r.randf_range(0.34,0.82)
+    var lean := -signf(p.x)*r.randf_range(0.23,0.64)
     var turn := r.randf_range(-0.40,0.35)
     var height := r.randf_range(0.178,0.242)
     var count := r.randi_range(13,25)
     for i in count:
-        var d := 0.0 if i==0 else r.randfn(0.0,0.091)
+        var d := 0.0 if i==0 else r.randfn(0.0,0.081)
         var root := bed.root_at(p.x+d,p.z+(r.randfn(0.0,0.057) if i else 0.0))
         if i>0 and absf(root.y-p.y)>0.21: continue
         var h := height*(1.0 if i==0 else r.randf_range(0.38,1.02))
         var ratio := r.randf_range(0.135,0.29)
         var size := Vector3(h*ratio,h,h*ratio*r.randf_range(0.31,0.73))
-        var open := clampf(lean-2.89*d+r.randfn(0.0,0.24),-1.28,1.28)
+        # A long blade at a free edge grows more steeply than one
+        # sheltered at the centre of the spray.
+        var edge := smoothstep(0.57,0.87,absf(root.x)/bed.size.x)
+        var spread := 1.06-0.29*edge
+        var open := clampf(lean-2.75*d+r.randfn(0.0,0.24),-spread,spread)
         var basis := bed.axes*Basis(Vector3.BACK,open)*Basis(Vector3.RIGHT,r.randf_range(-0.19,0.47))
         basis*=Basis(Vector3.UP,turn+r.randf_range(-0.77,0.77))
         var center := bed.axes*root+basis.y*h*r.randf_range(0.44,0.71)
