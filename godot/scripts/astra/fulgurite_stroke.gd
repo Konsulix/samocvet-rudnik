@@ -151,7 +151,7 @@ func strata(sd: int) -> void:
     band = Vector4(v.x,v.y,v.z,-v.dot(Vector3(layer.x,layer.y,layer.z)))
     var other: int = [1,3,0,1,0][hue] if rng.randf()<0.58 else [4,0,1,4,1][hue]
     alloy = BODIES[other]
-    badge("fulgurite_strata","Two sands",b)
+    badge("fulgurite_strata","Two sands",points[1] if form==Form.FORK else b)
 
 func badge(id: String, label: String, p: Vector4) -> void:
     badges[id] = label

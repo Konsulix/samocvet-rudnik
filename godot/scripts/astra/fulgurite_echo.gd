@@ -47,7 +47,9 @@ func _init(sd: int, strike: Stroke, shell: Shell, bed: Bed) -> void:
         for i in path.size():
             path[i].z += rock.height(path[i].x,-path[i].y)
         pin.z += rock.height(pin.x,-pin.y)
-    strike.pins["fulgurite_echo"] = [[pin,Vector3.BACK]]
+    var view := Vector3(0,0.19,1.0).normalized()
+    if rock and rock.broad: view = rock.frame.transposed()*view
+    strike.pins["fulgurite_echo"] = Shell.anchor(metal.positions,metal.normals,pin,view,0,metal.positions.size())
 
 func discharge(knots: PackedVector4Array, scale: float, crown: bool) -> PackedVector4Array:
     var points := PackedVector4Array()

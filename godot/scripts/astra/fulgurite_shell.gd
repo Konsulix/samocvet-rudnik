@@ -25,6 +25,7 @@ var joints := {}
 var laterals := {}
 var rng := RandomNumberGenerator.new()
 var stones := 0
+var shards := 0
 
 func _init(sd: int, strike: Stroke) -> void:
     for bolt in strike.bolts:
@@ -448,6 +449,7 @@ func spall(hub: Vector3, direction: Vector3, r: float, size: float) -> void:
         grid(rim,count,3,edge==1 or edge==2)
 
 func burst(strike: Stroke) -> void:
+    shards = verts.size()
     for j in strike.break_sites.size():
         var target := strike.break_sites[j]
         var axis := strike.break_axes[j]
@@ -460,6 +462,43 @@ func burst(strike: Stroke) -> void:
             var p := xyz(target)+leader*sign_p*push*target.w*spread
             p += target.w*(axis*rng.randf_range(-0.34,0.32)+Vector3.BACK*rng.randf_range(-1.03,1.74))
             spall(p,axis,target.w*pow(weight,0.76),weight*target.w)
+
+# Pick the actual face closest to a badge's target in the camera plane.
+# Bias toward a front-facing lip when two walls overlap in projection.
+static func anchor(ps: PackedVector3Array, ns: PackedVector3Array, target: Vector3,
+        view: Vector3, start: int, stop: int, tints := PackedColorArray()) -> Array:
+    var best := INF
+    var best_id := start
+    for i in range(start,stop):
+        var delta := ps[i]-target
+        var distance := delta.length_squared()
+        if distance>best*4.8+0.29: continue
+        var facing := view.dot(ns[i])
+        if facing<0.064: continue
+        var depth := delta.dot(view)
+        var cost := distance-0.72*depth*depth-0.055*depth
+        if not tints.is_empty():
+            var tint := tints[i]
+            if tint.b>0.38 and tint.b<0.44: continue
+            cost += 0.021*tint.r-0.012*tint.b-0.013*facing
+        else:
+            cost -= 0.0012*facing
+        if cost<best:
+            best = cost
+            best_id = i
+    return [[ps[best_id],ns[best_id].normalized()]]
+
+func pin_glass(strike: Stroke, plate: RefCounted) -> void:
+    var view := Vector3(0,0.19,1.0).normalized()
+    if plate and plate.broad: view = plate.frame.transposed()*view
+    for key: String in strike.pins:
+        if key=="fulgurite_echo": continue
+        var aim: Vector3 = strike.pins[key][0][0]
+        if plate and plate.broad: aim.z += plate.height(aim.x,-aim.y)
+        var shard := key=="fulgurite_still"
+        if shard: aim = xyz(strike.break_sites[0])
+        strike.pins[key] = anchor(verts,norms,aim,view,
+                shards if shard else 0,verts.size() if shard else shards,pigment)
 
 func finish(parent: Node3D, mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("wall",ImageTexture.create_from_image(wall))

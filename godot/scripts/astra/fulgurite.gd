@@ -45,6 +45,7 @@ static func build(seed_v: int) -> Node3D:
             for i in shell.pores.size():
                 var p := shell.pores[i]
                 shell.pores[i].z += bed.height(p.x,-p.y)
+    shell.pin_glass(strike,bed)
     shell.finish(root,mat)
     if strike.echo:
         Echo.new(seed_v,strike,shell,bed).finish(root,mat)
@@ -52,8 +53,8 @@ static func build(seed_v: int) -> Node3D:
         for item: Node3D in root.get_children(): item.basis = bed.frame*item.basis
         for key: String in strike.pins:
             var p: Vector3 = strike.pins[key][0][0]
-            if key!="fulgurite_echo": p.z += bed.height(p.x,-p.y)
-            strike.pins[key] = [[bed.frame*p,bed.frame*Vector3.BACK]]
+            var n: Vector3 = strike.pins[key][0][1]
+            strike.pins[key] = [[bed.frame*p,bed.frame*n]]
     root.set_meta("astra_genes",strike.badges)
     root.set_meta("grown",strike.pins)
     root.set_meta("glow",strike.glow)
