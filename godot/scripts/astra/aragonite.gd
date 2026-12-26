@@ -52,6 +52,7 @@ func _material() -> ShaderMaterial:
 
 func _grow(sd: int) -> Node3D:
     stone.name=TITLE
+    stone.set_meta("aragonite_seed",sd)
     rng.seed=sd ^ 0x6732b70
     growth=Prism.new(sd)
     tone=rng.randi_range(0,4)
