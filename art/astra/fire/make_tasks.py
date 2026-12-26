@@ -1,13 +1,8 @@
-# Fire Horizon, iteration 1: the agreed short task (docs/astra-task-template.md). The body is the cove's own text, only the
-# fields differ. Not launched: the owner reads the texts first.
+# Fire Horizon, iteration 1: only the fields; the text itself and its check are in art/astra/species_tasks.py. Texts accepted by the owner 26.12.
 #   py art/astra/fire/make_tasks.py
-import os, importlib.util
-HERE = os.path.dirname(os.path.abspath(__file__))
-src = open(os.path.join(HERE, '..', 'cove', 'make_tasks.py'), encoding='utf8').read().split('\nS = dict(')[0]
-ns = {'__file__': __file__}; exec(src, ns)
-COMMON = ns['COMMON'].replace('astra-cove-', 'astra-fire-').replace('astra/cove/', 'astra/fire/')
-FANTASY = '\nAmong your own genes make **2–3 that are impossible in nature**: impossible in meaning, real in material and light.\n'
-# what: the material, colour and light only; every shape stands in ref, as an example (the owner, 26.12: her freedom first)
+import os, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
+from species_tasks import build
 S = dict(
 sulphur=dict(title='Sulphur', a='a', thing='crystals',
   what='lemon-yellow crystals, glassy to resinous, with light glowing in the body.',
@@ -34,6 +29,4 @@ simetite=dict(title='Simetite', a='a', thing='resin and what it holds',
   what='the red amber of Sicily, warm light through its whole thickness, a blue glow on the surface in sunlight.',
   ref='real simetite is wine-red, orange, brown-black, sometimes greenish or blue, in river-worn lumps with a dark cracked crust, now and then with an insect inside.'),
 )
-for k, v in S.items():
-    t = COMMON.format(key=k, script=k, title_low=v['title'].lower(), fantasy=FANTASY, **v)
-    open(os.path.join(HERE, f'TASK_{k}.md'), 'w', encoding='utf8', newline='\n').write(t)
+build('fire', HERE, S)
