@@ -213,14 +213,28 @@ func pin(target: Vector3) -> Array:
     var selected := 0
     for i in range(0,_positions.size(),2):
         var n := _normals[i]
-        if n.z+0.12*n.y<0.24: continue
+        if n.z+0.12*n.y+0.06*n.x<0.46: continue
         var p := _positions[i]-target
+        var x := p.x-0.06*p.z
         var y := p.y-0.12*p.z
-        var score := 0.12*(p.z+0.12*p.y)-p.x*p.x-y*y
+        var score := 0.16*(p.z+0.12*p.y+0.06*p.x)-x*x-y*y
         if score>best:
             best=score
             selected=i
     return [_positions[selected],_normals[selected]]
+
+func displace(offset: Callable) -> void:
+    for i in _positions.size():
+        _positions[i]+=offset.call(_positions[i])
+
+func surface() -> TriangleMesh:
+    var vertices := PackedVector3Array()
+    vertices.resize(_indices.size())
+    for i in _indices.size():
+        vertices[i]=_positions[_indices[i]]
+    var query := TriangleMesh.new()
+    query.create_from_faces(vertices)
+    return query
 
 func finish(root: Node3D, label: String, mat: Material, tag: String) -> void:
     var data := []

@@ -11,12 +11,15 @@ uniform float patina;
 varying vec3 local;
 varying flat mat3 frame;
 varying float occlusion;
+varying float clearance;
 
 void vertex() {
     int id=int(UV.x+0.5);
     vec4 q=spins[id];
     local=unwind(curls[id],to_frame(q,VERTEX-cores[id].xyz)/spans[id].xyz);
-    occlusion=close_to_bed(VERTEX,-1)*close_to_glass(VERTEX,id);
+    float gap;
+    occlusion=close_to_bed(VERTEX,-1,gap)*close_to_glass(VERTEX,id);
+    clearance=gap;
     mat3 m=mat3(MODELVIEW_MATRIX);
     frame=mat3(normalize(m*rotate_q(q,vec3(1,0,0))),
                normalize(m*rotate_q(q,vec3(0,1,0))),
@@ -203,4 +206,19 @@ void fragment() {
             worn*(0.042*chip+tooth*(0.008+0.12*chip)));
     spec=spec/(1.0+1.19*spec);
     ALBEDO=spec*(0.033+0.967*occlusion)+(1.0-fresnel)*body*occlusion;
+    if (size.w<0.0) {
+        // The last patches of hydrated glass remain attached to the skin
+        // of a nodule. Erode them back from the new percussion scars.
+        vec3 grit=texture(ash,0.49*uv+off).rgb;
+        float stain=0.39*slow.r+0.27*slow.g+0.2*skin.b+0.14*grain.b;
+        float weather=clamp(0.46+0.19*patina+0.31*rind,0.0,1.0);
+        float cover=(0.63+0.29*weather)*stain+0.24*grit.r;
+        float rise=clearance/max(size.y,0.19);
+        float crust=smoothstep(0.32,0.41,cover-0.51*rise);
+        float dry=smoothstep(0.37,0.85,cover-0.14*rise);
+        float key=clamp(0.41+0.53*normal.y-0.22*normal.x+0.24*normal.z,0.18,1.0);
+        vec3 scale_color=(bed_tint.rgb*0.46+vec3(0.125,0.122,0.118))*
+                (0.32+1.34*grit)*key*(0.31+0.69*occlusion);
+        ALBEDO=mix(ALBEDO,scale_color,max(0.47*dry,crust));
+    }
 }

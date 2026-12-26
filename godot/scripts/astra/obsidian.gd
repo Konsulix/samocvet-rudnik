@@ -70,13 +70,15 @@ func _flake(at: Vector3, pose: Basis, size: Vector3, steps: int, shape: int) -> 
         # A rounded residual skin with a few new scars where perlite spalled.
         _glass.cut(Vector3.BACK,1.0,1.0)
         var spot := _f(0,TAU)
-        for i in N_CUTS-1:
+        _glass.cut(Vector3(cos(spot)*0.81,sin(spot)*0.81,1.0),_f(0.61,0.88),_f(-0.88,-0.29))
+        for i in N_CUTS-2:
             var a := spot+2.39996*i
             var axis := Vector3(cos(a),sin(a),_f(-1.3,1.18))
-            var reach := _f(0.76,0.94) if i<2 else _f(0.93,1.095)
+            var reach := _f(0.67,0.88) if i<3 else _f(0.86,1.11)
             _glass.cut(axis,reach,_f(-1.2,0.41))
-        wear=0.073
-        scars=roundi(0.2*steps)
+        _glass.curl=Vector4(_f(-0.16,0.24),_f(-0.19,0.18),0.12,_f(-0.17,0.17))
+        wear=0.062
+        scars=roundi(0.5*steps)
     elif shape==Layout.Shape.PETAL:
         _petal()
         _glass.curl=Vector4(_f(1.23,1.96),_f(-0.32,-0.11),_f(-0.29,0.25),_f(-0.18,0.21))
@@ -164,12 +166,10 @@ func _make(seed_v: int) -> Node3D:
     _body=variety(seed_v)
     if not layout.bed.is_empty():
         _bed.build(seed_v,layout.bed)
+        if layout.form==Layout.Form.TEARS: _bed.enclose(layout.glass)
     _patina=pow(_rng.randf(),0.55)
     for spec in layout.glass:
-        var center: Vector3=spec.at
-        if spec.shape==Layout.Shape.NODULE:
-            center=_bed.seat(center)
-        _flake(center,spec.pose,spec.size,spec.steps,spec.shape)
+        _flake(spec.at,spec.pose,spec.size,spec.steps,spec.shape)
     if not layout.bed.is_empty():
         var rock := _bed.material()
         _contacts(rock)

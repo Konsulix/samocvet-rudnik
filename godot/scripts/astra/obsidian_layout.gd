@@ -87,18 +87,28 @@ func _fan(s: float) -> void:
 
 func _tears(s: float) -> void:
     _host(_f(0.95,1.13),_f(0.36,0.54),_f(0.67,0.91))
-    var big := _f(0.43,0.58)
+    var big := _f(0.47,0.61)
     var pose := Basis.from_euler(Vector3(-_f(0.44,0.86),_f(-0.4,0.31),_f(-0.78,0.75)))
-    _add(Vector3(-s*0.24,big*0.31,-0.12),pose,
-        Vector3(big,big*_f(0.92,1.33),big*_f(0.77,0.91)),38,Shape.NODULE)
-    var n := _rng.randi_range(3,6)
-    var a := _f(-0.6,0.11)
+    _add(Vector3(-s*_f(0.16,0.32),big*_f(0.15,0.37),_f(-0.24,-0.035)),pose,
+        Vector3(big,big*_f(0.91,1.27),big*_f(0.74,0.96)),41,Shape.NODULE)
+    # A short seam with a second large pocket and tapering remnants.
+    # Moving the seam independently of the block avoids a ring of beads.
+    var small := _f(0.211,0.39)
+    var seam := Vector3(s*_f(0.42,0.58),small*_f(0.04,0.34),_f(-0.3,0.27))
+    _add(seam,Basis.from_euler(Vector3(_f(-1.09,-0.31),_f(-0.56,0.71),_f(0.0,PI))),
+        small*Vector3(1,_f(0.86,1.28),_f(0.72,0.93)),27,Shape.NODULE)
+    var n := _rng.randi_range(2,5)
     for i in n:
-        var r := _f(0.22,0.32) if i==0 else _f(0.081,0.21)
-        var center := Vector3(s*(-0.12+0.73*cos(a)),r*_f(0.17,0.58),0.51*sin(a))
-        var turn := Vector3(_f(-1.3,1.3),_f(-1.4,1.4),a)
-        _add(center,Basis.from_euler(turn),r*Vector3(1,_f(1,1.39),_f(0.78,0.97)),23 if i==0 else 15,Shape.NODULE)
-        a+=_f(0.47,0.99)
+        var r := _f(0.095,0.207) if i<2 else _f(0.077,0.137)
+        var along := _f(-0.26,0.31)
+        var pos := Vector3(seam.x+s*along,0,seam.z+small+0.45*r)
+        if i==1 or i==3:
+            pos=Vector3(s*_f(-0.72,-0.19),0,_f(0.34,0.51))
+        if i==2 or i==4:
+            pos=Vector3(s*_f(0.08,0.47),0,_f(0.24,0.54))
+        pos.y=r*_f(0.11,0.54)
+        var turn := Vector3(_f(-1.3,1.3),_f(-1.4,1.4),_f(0.0,PI))
+        _add(pos,Basis.from_euler(turn),r*Vector3(1,_f(0.92,1.48),_f(0.74,0.97)),15,Shape.NODULE)
 
 func _flow(s: float) -> void:
     _host(_f(0.86,1.06),_f(0.39,0.57),_f(0.51,0.67),-s*0.13)

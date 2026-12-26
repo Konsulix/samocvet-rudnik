@@ -24,7 +24,8 @@ void vertex() {
     float reach=close_to_glass(VERTEX,-1);
     warm=(1.0-reach)*max(0.0,axis.y);
     contact=reach*(0.32+0.68*close_to_glass(VERTEX+normalize(shaft)*0.26,-1));
-    contact*=close_to_bed(VERTEX,int(UV.x+0.5));
+    float gap;
+    contact*=close_to_bed(VERTEX,int(UV.x+0.5),gap);
 }
 
 vec3 planar(sampler2D tex,vec3 p,vec3 w) {

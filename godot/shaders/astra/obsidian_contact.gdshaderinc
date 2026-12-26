@@ -46,11 +46,13 @@ float close_to_glass(vec3 site, int owner) {
     return max(0.055,cover);
 }
 
-float close_to_bed(vec3 site, int own) {
+float close_to_bed(vec3 site, int own, out float gap) {
+    gap=1.0;
     if (bed_axes.y==0.0) return 1.0;
     vec3 u=to_frame(bed_spin,site-bed_origin)/bed_axes;
     float d=0.0;
     for (int i=0;i<18;i++) d=max(d,dot(bed_planes[i].xyz,u));
+    gap=(d-1.0)*bed_axes.y;
     float ao=own==0 ? 1.0 : mix(0.19,1.0,smoothstep(0.96,1.25,d));
     for (int i=0;i<6;i++) {
         if (i>=spur_count) break;

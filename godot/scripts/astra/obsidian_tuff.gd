@@ -16,6 +16,8 @@ var _spurs := PackedVector4Array()
 var _radii := PackedVector4Array()
 var _spins := PackedVector4Array()
 var _host: Dictionary
+var _seam := PackedVector3Array()
+var _erosion := FastNoiseLite.new()
 
 func _f(low: float, high: float) -> float:
     return _rng.randf_range(low,high)
@@ -87,7 +89,7 @@ func _spur(pos: Vector3, turn: Basis, size: Vector3) -> void:
     mesh.chip(_rng,21,_f(0.09,0.14))
     mesh.shell(_spurs.size(),at,pose,size,14)
 
-func seat(pos: Vector3) -> Vector3:
+func _seat(pos: Vector3) -> Vector3:
     var pose: Basis=_host.pose
     var local: Vector3=pose.transposed()*(pos-_host.at)/_host.size
     var upper := 1.0
@@ -104,6 +106,43 @@ func seat(pos: Vector3) -> Vector3:
     local.y=upper+(pose.y.dot(pos)-0.07)/_host.size.y
     return _host.at+pose*(local*_host.size)
 
+# The remnant perlite stands proud in irregular patches around the glass.
+# Use the same height field across all rock joints so ridges stay closed.
+func enclose(nodules: Array[Dictionary]) -> void:
+    _erosion.seed=_rng.randi()
+    _erosion.fractal_octaves=4
+    _erosion.frequency=2.4
+    _erosion.fractal_gain=0.36
+    for part in nodules:
+        part.at=_seat(part.at)
+        var local: Vector3=_host.pose.transposed()*(part.at-_host.at)
+        var r: float=(part.size.x+part.size.y+part.size.z)/3.0
+        _seam.append(Vector3(local.x,local.z,r))
+    mesh.displace(_rind)
+    # For pea-sized remnants the difference between the support plane
+    # and the final eroded surface can exceed a whole diameter.
+    var query := mesh.surface()
+    var up: Vector3=_host.pose.y
+    for i in range(2,nodules.size()):
+        var part: Dictionary=nodules[i]
+        var hit := query.intersect_ray(part.at+up*2.0,-up)
+        if not hit.is_empty():
+            part.at=hit.position+up*_seam[i].z*_f(-0.25,0.12)
+
+func _rind(pos: Vector3) -> Vector3:
+    var pose: Basis=_host.pose
+    var p: Vector3=pose.transposed()*(pos-_host.at)
+    if p.y<=0: return Vector3.ZERO
+    var grain := _erosion.get_noise_2d(p.x,p.z)
+    var height := 0.0
+    for seam in _seam:
+        var dx := p.x-seam.x
+        var dz := p.z-seam.y
+        var dist := sqrt(dx*dx+dz*dz)/seam.z
+        var ridge := 1.0-smoothstep(0.65,1.43,dist-0.19*grain)
+        height=maxf(height,seam.z*ridge)
+    var depth: float=_host.size.y
+    return pose.y*height*clampf(0.16+0.25*grain,0.01,0.31)*smoothstep(0.0,depth*0.74,p.y)
 func contact(mat: ShaderMaterial) -> void:
     var q: Quaternion=_host.pose.get_rotation_quaternion()
     mat.set_shader_parameter("bed_spin",Vector4(q.x,q.y,q.z,q.w))
