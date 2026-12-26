@@ -23,12 +23,22 @@ static func build(seed_v: int) -> Node3D:
     var glass := _glass(cluster)
     bed.bind(glass)
     glass.set_shader_parameter("density",plan.opacity)
+    glass.set_shader_parameter("hue",plan.color_shift)
+    glass.set_shader_parameter("zone",plan.heart)
+    glass.set_shader_parameter("slope",plan.hand)
     batch.finish(root,"Haüyne",glass)
     var genes := {}
     var pins := {}
+    if plan.heart==Plan.Heart.LAGOON:
+        genes.hauyne_lagoon = "Lagoon"
+        pins.hauyne_lagoon = [cluster[0].pin(Vector3(-0.31*plan.hand,-0.23,1.0))]
+    elif plan.heart==Plan.Heart.RIME:
+        genes.hauyne_rime = "Rime"
+        pins.hauyne_rime = [cluster[0].pin(Vector3(0.21*plan.hand,0.72,1.0))]
     if plan.eroded:
         genes.hauyne_pillows = "Resorbed"
-        pins.hauyne_pillows = [cluster[0].pin(Vector3(0.42,0.57,1.0))]
+        var index := 1 if cluster.size()>1 and cluster[1].size>0.22 else 0
+        pins.hauyne_pillows = [cluster[index].pin(Vector3(-0.57*plan.hand,0.22,1.0))]
     root.set_meta("composition",Plan.FORMS[plan.form])
     root.set_meta("glow",Plan.AURAS[plan.heart])
     root.set_meta("astra_genes",genes)

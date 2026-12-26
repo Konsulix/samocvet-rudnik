@@ -100,7 +100,7 @@ func _vertex(batch: Batch, p: Vector3, n: Vector3, u: Vector3, v: Vector3,
         face: float, distance: float, rim: float) -> int:
     var st := Vector2(u.dot(p),v.dot(p)) + Vector2(face,key)
     var data := Vector2(index,distance)
-    return batch.point(world(p+n*wear),normal(n),st,data,Color(face,rim,quality,1.0))
+    return batch.point(world(p+n*wear),normal(n),st,data,Color(face,rim,quality,key/12.0))
 
 func emit(batch: Batch) -> void:
     # Each edge is traversed twice, so the second visit can join the two

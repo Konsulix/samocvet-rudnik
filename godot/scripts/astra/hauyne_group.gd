@@ -46,7 +46,8 @@ func _sit(x: float, z: float, radius: float, lift: float, tall := 1.0,
     var orientation := Basis.from_euler(Vector3(_vary(-0.74,0.64),_vary(-1.5,1.5),_vary(-0.9,0.9)))
     var wear := _vary(0.017,0.074)+0.085*pow(rng.randf(),4.0)
     if plan.eroded:
-        wear = _vary(0.35,0.59)
+        wear = _vary(0.25,0.465)
+        aspect *= Vector3(1.11,0.88,1.02)
     if radius<0.18: wear += _vary(0.0,0.11)
     var polish := clampf(plan.purity+_vary(-0.13,0.14),0.14,0.99)
     var habit := clampf(plan.cut+_vary(-0.085,0.085),0.98,1.32)
