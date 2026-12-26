@@ -64,8 +64,8 @@ func _triple(h: float, top: float, bite: float) -> void:
     var splits := PackedFloat32Array()
     var sizes := PackedFloat32Array()
     var flaw := rng.randi_range(0,5)
-    var cut := _r(0.0,0.42)*damage
-    var slope := Vector2.from_angle(rng.randf()*TAU)*_r(0.02,0.135)
+    var cut := _r(0.07,0.50)*damage
+    var slope := Vector2.from_angle(rng.randf()*TAU)*_r(0.04,0.205)
     for i in 6:
         splits.append(_r(0.30,0.72))
         sizes.append(_r(0.969,1.027))
@@ -178,7 +178,7 @@ func grow(foot: Vector3, axis: Vector3, length: float, radius: float, spin: floa
     glass.height = length/radius
     var tip := taper
     if tip<0.0:
-        tip = _r(0.87,1.07) if kind<=SPAR else _r(0.36,0.83)
+        tip = _r(0.77,1.09) if kind<=SPAR else _r(0.36,0.83)
     var crown := minf(0.34*glass.height,_r(0.056,0.206) if kind<=SPAR else _r(1.6,4.4))
     var id := -1
     if kind<=SPAR and radius>=0.094 and centres.size()<MAX_CAST:

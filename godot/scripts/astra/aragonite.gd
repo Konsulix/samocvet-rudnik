@@ -159,14 +159,14 @@ func _foundation(sd: int,dim: Vector3) -> void:
 func _sugar(x: float,z: float,size: float,number: int) -> void:
     var mark := bed.seat(x,z,size*0.83)
     var up := bed.frame.y
-    var start := mark-up*size*0.14
-    var bias := Vector3(_r(-0.53,0.51),1,_r(-0.43,0.46)).normalized()
+    var start := mark-up*size*0.24
+    var bias := bed.frame*Vector3(_r(-0.53,0.51),1,_r(-0.43,0.46)).normalized()
     for i in number:
         var a := i*2.399+_r(-0.41,0.41)
-        var v := Vector3(cos(a),0,sin(a))
+        var v := bed.frame*Vector3(cos(a),0,sin(a))
         var d := (bias+v*_r(0.18,1.79)).normalized()
         var reach := size*_r(0.51,1.26)
-        growth.grow(start,d,reach,reach*_r(0.084,0.30),a,Prism.SPAR,0.88)
+        growth.grow(start,d,reach,reach*_r(0.068,0.258),a,Prism.SPAR,0.88)
 
 func _towers(sd: int) -> void:
     _foundation(sd,Vector3(_r(1.02,1.29),_r(0.49,0.83),_r(0.66,0.93)))
@@ -207,7 +207,12 @@ func _towers(sd: int) -> void:
     for i in rng.randi_range(7,14):
         var x := _r(-0.84,0.77)
         var z := trail+0.17*sin(x*5.2)+_r(-0.18,0.19)
-        _sugar(x*hand,z,_r(0.073,0.241),rng.randi_range(6,19))
+        _sugar(x*hand,z,_r(0.083,0.215),rng.randi_range(5,18))
+    var spur := _r(0.18,0.54)
+    for i in rng.randi_range(17,31):
+        var x := _r(-0.79,0.83)
+        var z := spur+0.136*sin(x*5.2)+_r(-0.12,0.16)
+        _sugar(x*hand,z,_r(0.023,0.091),rng.randi_range(2,7))
 
 func _mantle(root: Vector3,axis: Vector3,h: float,r: float,twist: float,rank: int) -> void:
     var frame := Prism.basis(axis,twist)
@@ -217,7 +222,7 @@ func _mantle(root: Vector3,axis: Vector3,h: float,r: float,twist: float,rank: in
         var a := first+i*2.38+_r(-0.14,0.16)
         var out := frame.x*cos(a)+frame.z*sin(a)
         var dir := (axis+out*_r(0.046,0.35)).normalized()
-        var foot := root+out*_r(0.62,0.89)*r+axis*_r(0.02,0.19)*h
+        var foot := root+out*_r(0.59,0.77)*r+axis*_r(0.02,0.19)*h
         var reach := h*_r(0.31,0.78)
         if out.z>0.42 and rank==0: reach*=0.57
         var radius := minf(0.28*reach,r*_r(0.146,0.42))

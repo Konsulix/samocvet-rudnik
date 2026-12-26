@@ -52,7 +52,8 @@ void fragment() {
     vec3 tex = stone(bedrock,p*0.63+shift,w);
     vec3 warm = stone(rind,p*0.68+shift*0.62+tex.r*0.047,w);
     vec3 sand = stone(rind,p.zxy*1.95-shift,w.zxy);
-    vec3 bump = stone(grain,p*1.72+shift*0.91,w)-0.5;
+    vec3 bump = stone(grain,p*0.98+shift*0.91,w)-0.5;
+    vec3 coarse = stone(grain,p.zyx*0.44-shift*0.32,w.zyx)-0.5;
     float height = p.y/extent.y;
     float bed = dot(p,slope)+0.089*(tex.r-0.18)+0.069*(warm.g-0.15);
     float split = 1.0-smoothstep(0.01,0.22,abs(sin(bed*9.31+shift)));
@@ -72,12 +73,14 @@ void fragment() {
     host *= mix(fresh,grit*(0.34+0.76*pores),erosion);
     float vein = 1.0-smoothstep(0.003,0.023,abs(bed+0.268+0.046*sand.g+0.136*sin(shift)));
     host = mix(host,vec3(0.45,0.375,0.27),0.49*vein*brown+0.11*stripe);
-    float cavity = clamp(0.91+0.63*bump.x-0.73*bump.y,0.48,1.34);
+    float cavity = clamp(0.93+1.50*bump.x-1.42*bump.y+0.58*coarse.x,0.36,1.51);
+    float meal = clamp(0.79+1.54*sand.r+0.69*warm.g-0.23,0.63,1.41);
+    host *= meal;
     vec3 t = normalize(cross(norm,abs(norm.y)>0.88 ? vec3(0,0,1) : vec3(0,1,0)));
-    vec3 grain_n = t*bump.x+cross(norm,t)*bump.y;
+    vec3 grain_n = t*(bump.x+0.57*coarse.x)+cross(norm,t)*(bump.y+0.55*coarse.y);
     vec3 blended = mix(NORMAL,to_eye*norm,0.56-0.26*erosion);
     NORMAL = normalize(blended+to_eye*grain_n*(1.17+0.81*erosion));
-    ALBEDO = host*cavity*(0.116+0.884*shade)*0.72;
+    ALBEDO = host*cavity*(0.116+0.884*shade)*0.65;
     ROUGHNESS = 0.94;
     SPECULAR = 0.086;
 }

@@ -59,7 +59,7 @@ func sample(x: float,z: float) -> Vector3:
 func seat(x: float,z: float,radius := 0.0) -> Vector3:
     for k in 10:
         var p := sample(x,z)
-        if p.is_finite():
+        if p.is_finite() and p.dot(frame.y)>-0.37*dim.y:
             if radius>0.0: shade(p,radius)
             return p
         x*=0.86

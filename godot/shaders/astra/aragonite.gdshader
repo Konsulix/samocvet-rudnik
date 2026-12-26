@@ -48,8 +48,8 @@ vec3 studio(vec3 r) {
     float key = panel(r,vec3(-0.26,0.83,0.49),vec3(0.88,0.0,0.467),vec2(0.45,0.095),0.09);
     float thin = panel(r,vec3(0.515,-0.23,0.824),vec3(0.847,0,-0.53),vec2(0.039,0.54),0.052);
     float low = panel(r,vec3(-0.81,-0.41,0.41),vec3(0.452,0,0.899),vec2(0.12,0.068),0.093);
-    return bank_light(r)*0.89 + vec3(0.51,0.69,0.91)*(0.42*ceiling+0.21*wall+thin*5.7)
-            + vec3(1,0.88,0.74)*(key*7.8+low*4.9);
+    return bank_light(r)*0.63 + vec3(0.51,0.69,0.91)*(0.42*ceiling+0.21*wall+thin*4.8)
+            + vec3(1,0.88,0.74)*(key*6.2+low*4.4);
 }
 
 vec3 cloud_at(vec3 p, float seed, float lod) {
@@ -172,6 +172,13 @@ vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec
     float luminous = 0.098+0.62*light+0.25*b+0.12*gleam+0.18*cloudy;
     vec3 body = mix(filter_v*incoming_light,sqrt(filter_v)*mineral*luminous,scatter);
     body += mineral*(0.10+0.35*gleam)*fibres*(0.19+0.49*milk);
+    // The local fibre fan gives a soft travelling streak below the
+    // surface. Its centre slides across a chord when the stone turns.
+    vec3 half_v = (view+vec3(-0.71,0.37,0.60))*frame;
+    vec2 weave = normalize(half_v.zx+vec2(0.001));
+    float cross_v = dot(mid.xz,vec2(weave.x,-weave.y))+0.168*(silk_v-0.58);
+    float strand = exp2(-12.0*cross_v*cross_v)*smoothstep(0.12,0.47,path);
+    body += mix(mineral,pearl,0.49)*sqrt(filter_v)*strand*(0.054+0.24*gleam)*(0.28+0.93*fibres);
     body += pearl*chips.a*chips.g*(0.08+0.56*b+0.14*gleam);
     float inside = 1.0-smoothstep(0.013,0.083+pixel,abs(h-back.y));
     body += filter_v*pearl*inside*0.098;
@@ -192,7 +199,8 @@ void fragment() {
     vec2 ripple = texture(striae,coord*0.37+0.28).rg;
     float rough = clamp(0.13+0.54*wear+0.27*COLOR.r+0.65*(0.54-grain.a),0.02,1.0);
     vec2 slope = (grain.rg-0.5)*vec2(0.19,0.26)+(ripple-0.5)*vec2(0.068,0.094);
-    slope += (fract(coord*0.31)-0.5)*0.027;
+    slope += sin(coord*2.35)*0.016;
+    slope.x += dot(p,tangent)*(0.026+0.036*COLOR.r);
     vec3 local = normalize(normal+rough*(tangent*slope.x+up*slope.y));
     vec3 n = frame*local;
     vec3 v = normalize(VIEW);
@@ -211,5 +219,5 @@ void fragment() {
     float scratches = smoothstep(0.32,0.61,grain.a);
     float bright = (0.16+0.84*contact)*(0.58+0.42*shadow.y)*(0.89+0.32*scratches-0.16*rough);
     vec3 gloss = reflection*(bright*fresnel);
-    ALBEDO = body*(1.0-0.73*fresnel)+gloss;
+    ALBEDO = body*(1.0-0.73*fresnel)+gloss/(1.0+hi(gloss)*0.23);
 }
