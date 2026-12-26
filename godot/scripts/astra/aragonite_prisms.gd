@@ -196,6 +196,15 @@ func grow(foot: Vector3, axis: Vector3, length: float, radius: float, spin: floa
     else:
         _simple(glass.height,tip,crown,kind)
 
+# Reserve short cylinders along a fibrous core. Their shadow reaches the
+# needles and twin plates that emerge from it on both sides.
+func shade_link(a: Vector3,b: Vector3,r: float) -> void:
+    if centres.size()>=MAX_CAST: return
+    var d := (b-a).normalized()
+    var start := a-d*0.49*r
+    centres.append(Vector4(start.x,start.y,start.z,r))
+    poles.append(Vector4(d.x,d.y,d.z,a.distance_to(b)+r))
+
 func bind(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("n_cores",centres.size())
     var core := centres.duplicate()

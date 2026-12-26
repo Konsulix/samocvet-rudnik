@@ -129,7 +129,9 @@ func _fork(start: Vector3,axis: Vector3,pivot: Vector3,length: float,radius: flo
         var width := radius*lerpf(1.0,taper,t)*(1.0+0.079*sin(t*18.0+offset))
         path.append(p)
         widths.append(width)
-        if order==0 and k%3==0: _joint(p,width*1.14)
+        if order==0 and k%3==0:
+            _joint(p,width*1.14)
+            growth.shade_link(path[maxi(0,k-2)],p,width*1.12)
     _skin(path,widths,24 if order==0 else 14,start_age)
     var last := (path[-1]-path[-2]).normalized()
     var head := clampf(widths[-1]+_r(0.004,0.021),0.026,0.072)
@@ -216,20 +218,20 @@ func crest() -> void:
     var frame := host.frame*Basis(Vector3.UP,_r(-0.31,0.28))
     var start := host.seat(hand*_r(-0.58,-0.28),_r(-0.21,0.07),0.46)
     var lift := _r(0.82,1.09)
-    var span := _r(0.86,1.21)
-    var tail := _r(0.65,0.96)
+    var span := _r(0.78,1.27)
+    var tail := _r(0.43,1.0)
     var width := _r(0.16,0.26)
     var path := PackedVector3Array()
     var radii := PackedFloat32Array()
     var steps := 34
-    var inclination := _r(-0.14,0.13)
-    var depth := _r(-0.19,0.22)
+    var inclination := _r(-0.23,0.19)
+    var depth := _r(-0.23,0.28)
     var twist := _r(0.38,1.05)
     var stem := Vector3.ZERO
     var top := Vector3(0.82,1.67,depth)
     var lip := Vector3(1.39,0.94,-depth)
     var curl := Vector3(0.88,0.87,depth*0.52)
-    var elbow := _r(-0.49,-0.06)
+    var elbow := _r(-0.59,0.08)
     for k in steps+1:
         var t := (k/float(steps))*(0.75+0.25*tail)
         var v: Vector3
@@ -249,7 +251,9 @@ func crest() -> void:
     tip=path[-2]
     direction=path[-1]-path[-2]
     heart=path[11]
-    for k in range(1,steps,2): _joint(path[k],radii[k]*1.18)
+    for k in range(1,steps,2):
+        _joint(path[k],radii[k]*1.18)
+        growth.shade_link(path[k-1],path[k+1],radii[k]*1.25)
     var count := rng.randi_range(7,11)
     for rank in count:
         var arm := PackedVector3Array()
@@ -278,7 +282,7 @@ func crest() -> void:
         if k<5: reach*=0.69
         if k>23: reach*=0.59
         var r := radii[k]
-        var splay := 0.41+0.51*sin(PI*t)+_r(-0.21,0.24)
+        var splay := 0.34+0.44*sin(PI*t)+_r(-0.22,0.29)
         for j in (3 if k<23 else 2):
             var angle := (j-1)*0.66+_r(-0.37,0.35)
             var across := flank*cos(angle)+frame.z*sin(angle)
@@ -296,7 +300,7 @@ func crest() -> void:
             var a := j*2.39+_r(-0.25,0.25)
             var across := flank*cos(a)+frame.z*sin(a)
             var dir := (outward+across*_r(0.24,0.83)).normalized()
-            var h := r*_r(1.36,3.41)
+            var h := r*_r(1.22,3.37)
             var root := path[k]+r*across*0.73
             growth.grow(root,dir,h,h*_r(0.084,0.19),a,Prism.SPAR,t*0.6)
     _blossom(path[-1],direction.normalized(),0.05,0.6,true)
