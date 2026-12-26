@@ -4,6 +4,7 @@
 extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
+const Concretion := preload("res://scripts/astra/siderite_concretion.gd")
 const WALL := preload("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg")
 const CHIPS := preload("res://assets/textures/rock_boulder_cracked/rock_boulder_cracked_diff_1k.jpg")
 const NORMALS := preload("res://assets/textures/rock_04/rock_04_nor_gl_1k.jpg")
@@ -31,8 +32,10 @@ var stone_tint: Color
 var wall_normal: Vector3
 var fresh: Vector3
 var crust: Vector3
+var section: Concretion
+var frame := Basis.IDENTITY
 
-func _init(sd: int, size: Vector3, tilt: Vector2) -> void:
+func _init(sd: int, size: Vector3, tilt: Vector2, orientation := Basis.IDENTITY) -> void:
     rng.seed = sd ^ 0x32840a99
     slope = tilt
     radii = size
@@ -50,7 +53,11 @@ func _init(sd: int, size: Vector3, tilt: Vector2) -> void:
     split = Vector2.from_angle(_f(-PI,PI))
     shift = _f(-.37,.37)
     beds = Vector3(_f(-.55,.56),1,_f(-.35,.42)).normalized()
-    _quarry()
+    frame = orientation
+    if frame==Basis.IDENTITY:
+        _quarry()
+    else:
+        section = Concretion.new(blocks,rng,radii,relief)
     cache.clear()
     surface.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*SCALE)*blocks.positions)
 
@@ -180,7 +187,8 @@ func sample_at(x: float, z: float) -> Dictionary:
 
 func _profile(crystals: Batch) -> void:
     var brush := TriangleMesh.new()
-    brush.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*SCALE)*crystals.positions)
+    var inverse := Transform3D(frame.transposed(),Vector3.ZERO)
+    brush.create_from_faces(inverse.scaled(Vector3.ONE*SCALE)*crystals.positions)
     var atlas := Image.create_empty(RES,RES,false,Image.FORMAT_RGBA8)
     for j in RES:
         var z := ((float(j)+.5)/RES-.5)*span
@@ -210,10 +218,15 @@ func finish(parent: Node3D, crystals: Batch, stone: ShaderMaterial) -> void:
     rock.set_shader_parameter("layers",beds)
     rock.set_shader_parameter("seam",shift)
     for mat: ShaderMaterial in [stone,rock]:
+        mat.set_shader_parameter("to_bed",frame.transposed())
         mat.set_shader_parameter("ore",WALL)
         mat.set_shader_parameter("fresh",fresh)
         mat.set_shader_parameter("crust",crust)
         mat.set_shader_parameter("host",profile)
         mat.set_shader_parameter("span",span)
+    if section:
+        var transform := Transform3D(frame,Vector3.ZERO)
+        blocks.positions = transform*blocks.positions
+        blocks.normals = transform*blocks.normals
     blocks.finish(parent,"Jointed wall",rock,"base")
     parent.set_meta("siderite_host",ROCKS[family])

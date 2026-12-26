@@ -40,6 +40,7 @@ static func recipe(seed_v: int) -> Dictionary:
     var form := "saddles"
     if kind>=.29 and kind<.52: form = "rose"
     elif kind>=.52 and kind<.72: form = "comb"
+    elif kind>=.72 and kind<.88: form = "septaria"
     var hue := "honey"
     if shade>=.85: hue = "coffee"
     elif shade>=.64: hue = "bronze"
@@ -133,7 +134,7 @@ func _comb() -> void:
     var ridge := _f(-.4,.4)
     for i in crest:
         var u := 2.*i/(crest-1.)-1.
-        var rise := height*_f(.916,1.055)*maxf(.46,1.-.263*absf(ridge-u))
+        var rise := height*_f(.79,1.112)*maxf(.46,1.-.347*absf(ridge-u))
         var breadth := rise*(widths+_f(-.031,.083))
         var spin := _tilt(sweep+_f(-7.,14.),_f(-24.,23.)+u*13.,rake-u*spread+_f(-5.,5.))
         var start := Vector3(.35*u,.018+hand*u*.043,_f(-.24,.088))
@@ -149,6 +150,43 @@ func _comb() -> void:
                 h*_f(.115,.296),_f(-.16,.116),4)
     outcrop = Vector3(_f(.92,1.119),_f(.301,.495),_f(.54,.71))
     inclination = Vector2(hand*_f(.01,.152),_f(-.22,-.02))
+
+func _nodule(seed_v: int) -> void:
+    var frame := _tilt(-_f(54.,79.),hand*_f(14.,38.),_f(-38.,37.))
+    outcrop = Vector3(_f(.86,1.13),_f(.612,.87),_f(.874,1.061))
+    rock = Host.new(seed_v,outcrop,Vector2.ZERO,frame)
+    var palm := frame*Basis(Vector3.RIGHT,-PI*.5)
+    var target := Vector2(-hand*_f(.075,.32),_f(-.21,.181))
+    var at := target
+    for spot in rock.section.junctions:
+        if spot.distance_to(target)<at.distance_to(target) or at==target: at=spot
+    var face := rock.sample_at(at.x,at.y)
+    var garden: Vector3 = frame*face.position
+    var spine := palm*_tilt(_f(-11.,22.),-hand*_f(5.,29.),hand*_f(3.,29.))
+    var radius := _f(.403,.574)
+    var heart := _grow(garden+frame.y*.136,spine,Vector3(radius*.831,radius,.165),
+            .115,-.178,7)
+    _badge("septaria","Septaria",heart.pin(Vector2(.24,-.07)))
+    for i in rng.randi_range(2,4):
+        var seed_at := at+Vector2.from_angle(rng.randf()*TAU)*_f(.295,.447)
+        var seat := rock.sample_at(seed_at.x,seed_at.y)
+        if seat.is_empty(): continue
+        var frame_v := palm*_tilt(_f(-32.,35.),_f(-46.,54.),_f(-58.,72.))
+        var h := radius*_f(.38,.754)
+        _grow(frame*seat.position+frame.y*h*.097,frame_v,Vector3(.66*h,h,.32*h),
+                h*_f(-.24,.32),_f(-.1,.12),5)
+    large = crystals.size()
+    for loc in rock.section.junctions:
+        if loc.distance_to(at)<.32 or rng.randf()<.58: continue
+        var radius_v := _f(.044,.144)
+        for i in rng.randi_range(4,11):
+            var xz := loc+Vector2.from_angle(rng.randf()*TAU)*_f(.0,radius_v*.91)
+            var seat := rock.sample_at(xz.x,xz.y)
+            if seat.is_empty(): continue
+            var h := radius_v if i==0 else radius_v*_f(.093,.63)
+            var frame_v := palm*_tilt(_f(-61.,64.),_f(-41.,42.),_f(-88.,87.))
+            var root: Vector3 = frame*seat.position+frame.y*h*.057
+            _grow(root,frame_v,Vector3(.79*h,h,.33*h),.24*h,_f(-.34,-.096),3 if h>.085 else 1)
 
 # Small intergrowths inherit a parent orientation and then diverge by
 # a few degrees. The bases start inside the old cleavage.
@@ -174,7 +212,7 @@ func _apron() -> void:
     for i in wells:
         var direction := Vector2.from_angle(phi+(i+_f(-.29,.29))*TAU/wells)
         var anchor := direction*Vector2(rock.radii.x,rock.radii.z)*_f(.46,.79)
-        var h := _f(.084,.195)
+        var h := _f(.074,.176)
         var roll := _f(-31.,32.)-direction.x*26.
         var hue := _f(-.23,.044)
         var size := rng.randi_range(9,24)
@@ -185,7 +223,7 @@ func _apron() -> void:
             if hit.is_empty() or hit.normal.y<.34: continue
             var r := h*_f(.44,1.1) if j<large_count else h*_f(.074,.41)
             var dim := Vector3(r*_f(.68,1.12),r,r*_f(.21,.56))
-            var foot: Vector3 = hit.position+hit.normal*_f(.061,.32)*r
+            var foot: Vector3 = hit.position+hit.normal*_f(-.05,.146)*r
             var frame := _tilt(_f(-6,63),_f(-70.,70.),roll+_f(-24.,23.))
             var grade := 3 if r>.128 else (2 if r>.074 else 1)
             _grow(foot,frame,dim,_f(-.23,.33)*r,hue+_f(-.065,.11),grade)
@@ -217,13 +255,15 @@ func _make(seed_v: int) -> Node3D:
     match composition:
         "comb": _comb()
         "rose": _rose()
+        "septaria": _nodule(seed_v)
         _: _saddles()
-    rock = Host.new(seed_v,outcrop,inclination)
-    large = crystals.size()
-    if composition=="saddles":
-        _offsets(crystals[0],hand)
-        if rng.randf()<.73: _offsets(crystals[1],-hand)
-    _apron()
+    if not rock:
+        rock = Host.new(seed_v,outcrop,inclination)
+        large = crystals.size()
+        if composition=="saddles":
+            _offsets(crystals[0],hand)
+            if rng.randf()<.73: _offsets(crystals[1],-hand)
+        _apron()
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/siderite.gdshader")
     mat.set_shader_parameter("steps",STEPS)

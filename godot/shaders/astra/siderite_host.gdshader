@@ -10,6 +10,7 @@ uniform vec3 crust;
 uniform vec3 layers;
 uniform float span;
 uniform float seam;
+uniform mat3 to_bed;
 
 varying vec3 site;
 varying vec3 slope;
@@ -17,9 +18,9 @@ varying flat mat3 frame;
 
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
-    frame = mat3(normalize(m[0]),normalize(m[1]),normalize(m[2]));
-    site = VERTEX;
-    slope = NORMAL;
+    frame = mat3(normalize(m[0]),normalize(m[1]),normalize(m[2]))*transpose(to_bed);
+    site = to_bed*VERTEX;
+    slope = to_bed*NORMAL;
 }
 
 vec3 planar(sampler2D tex, vec3 xyz, vec3 w) {
@@ -66,4 +67,20 @@ void fragment() {
     ROUGHNESS = clamp(.76+.18*coat+.09*crack-.075*salt,.66,.97);
     SPECULAR = .155;
     AO = clamp(shade*(.53+.47*smoothstep(.06,.32,light)),.084,1.);
+    if (COLOR.b<.41) {
+        vec3 patina = mix(vec3(.067,.029,.012),crust,.25+.58*slabs.g);
+        ALBEDO = patina*(.18+light*1.78+.76*sand.r+grit)*(.65+.4*ore_v);
+        ROUGHNESS = .91;
+    }
+    if (COLOR.b>.66) {
+        float ore_fill = smoothstep(.83,.96,COLOR.b);
+        float cleft = clamp(1.09*light+.74*slabs.g+.42*sand.r+.36*grit,.0,1.);
+        vec3 oxide = vec3(.131,.061,.023)*(.11+cleft);
+        vec3 vein = mix(vec3(.093,.029,.009),vec3(.711,.339,.084),cleft*cleft);
+        vein *= .34+.68*smoothstep(.047,.495,light+.16*grit+.29*sand.g);
+        ALBEDO = mix(oxide,vein,ore_fill)*shade;
+        ROUGHNESS = .52-.28*ore_fill;
+        SPECULAR = .24+.13*ore_fill;
+        EMISSION = vein*ore_fill*(.046+.17*cleft)*shade;
+    }
 }

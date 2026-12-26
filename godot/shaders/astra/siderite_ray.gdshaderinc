@@ -87,7 +87,9 @@ float central_layer(vec3 p, vec3 r, float radius, float distance_v) {
 // Trace the rays that leave the back of a saddle against the displaced
 // bed and the eight largest siblings. Use their tangent slabs for the
 // distant image, with one correction for the bend at the point of entry.
-vec4 beyond(vec3 p, vec3 d, int owner) {
+vec4 beyond(vec3 source, vec3 direction, int owner) {
+    vec3 p = to_bed*source;
+    vec3 d = to_bed*direction;
     float best = 12.;
     vec4 result = vec4(0.);
     if (p.y<.24 || d.y<-.01) {
@@ -109,9 +111,9 @@ vec4 beyond(vec3 p, vec3 d, int owner) {
     for (int i=0;i<8;i++) {
         if (i>=count) break;
         if (i==owner) continue;
-        vec3 q = lattice(p,i);
+        vec3 q = lattice(source,i);
         vec4 m = frames[4*i+3];
-        vec3 r = vec3(dot(frames[4*i].xyz,d),dot(frames[4*i+1].xyz,d),dot(frames[4*i+2].xyz,d));
+        vec3 r = vec3(dot(frames[4*i].xyz,direction),dot(frames[4*i+1].xyz,direction),dot(frames[4*i+2].xyz,direction));
         vec3 inv = (step(vec3(0),r)*2.-1.)/max(abs(r),vec3(.00001));
         vec3 near = -q*inv-abs(inv);
         vec3 far_v = -q*inv+abs(inv);

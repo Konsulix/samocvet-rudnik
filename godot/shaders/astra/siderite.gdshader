@@ -13,6 +13,7 @@ uniform vec3 crust;
 uniform float span;
 uniform vec4 frames[32];
 uniform int count;
+uniform mat3 to_bed;
 
 varying flat mat3 axes;
 varying flat vec4 habit;
@@ -187,9 +188,10 @@ void fragment() {
     float split_face = mix(.53+grit.r*.29+.08*ribs,1.,prism);
     vec3 color = body*(1.0-f)*split_face+lights*pearl*f*mix(.72,1.,prism);
     color += vec3(.068,.041,.018)*etch*frost*(.09+face*face);
-    vec4 foot = textureLod(host,.5+site.xz/span,.6);
+    vec3 local = to_bed*site;
+    vec4 foot = textureLod(host,.5+local.xz/span,.6);
     float level = (foot.r/max(foot.a,.01)-.53)/.63;
-    float shade = mix(1.,.276+.724*smoothstep(-.04,.23,site.y-level),foot.a);
+    float shade = mix(1.,.276+.724*smoothstep(-.04,.23,local.y-level),foot.a);
     float scale_v = smoothstep(.042,.32,habit.y);
     vec3 mix_v = mix(color*.84+vec3(.029,.013,.006)*face,color,scale_v);
     ALBEDO = max(mix_v,vec3(0.))*mix(.19+.81*contact,contact,scale_v)*mix(.21+.79*shade,shade,scale_v);
