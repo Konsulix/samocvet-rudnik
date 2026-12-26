@@ -1,0 +1,161 @@
+## A break in glass, in ellipsoid coordinates. Each cut keeps
+## dot(n,p) + k*length(p) <= 1. Negative k scoops a concave scar.
+## Along any ray from the core, inverse radius is simply the largest
+## of the supports. The same equations are used for the optical path.
+extends RefCounted
+
+var cuts := PackedVector4Array()
+var _norm := PackedVector3Array()
+var _bend := PackedFloat32Array()
+
+var center: Vector3
+var frame: Basis
+var axes: Vector3
+var _id: int
+var _positions := PackedVector3Array()
+var _normals := PackedVector3Array()
+var _faces := PackedVector2Array()
+var _detail := PackedVector2Array()
+var _indices := PackedInt32Array()
+var _dirs := PackedVector3Array()
+var _edges := {}
+
+func cut(axis: Vector3, reach: float, curve: float) -> void:
+    var n := axis.normalized() * (1.0 / reach - curve)
+    _norm.append(n)
+    _bend.append(curve)
+    cuts.append(Vector4(n.x,n.y,n.z,curve))
+
+func _point(dir: Vector3, height: float, face: int, margin: float) -> int:
+    var index := _positions.size()
+    _positions.append(center + frame * (axes * dir / height))
+    _dirs.append(dir)
+    _normals.append(frame * ((_norm[face]+_bend[face]*dir)/axes).normalized())
+    _faces.append(Vector2(_id,face))
+    _detail.append(Vector2(margin,0))
+    return index
+
+func _sample(dir: Vector3) -> void:
+    var lead := -1.0
+    var next := -1.0
+    var face := 0
+    for i in _norm.size():
+        var h := _norm[i].dot(dir)+_bend[i]
+        if h>lead:
+            next = lead
+            lead = h
+            face = i
+        elif h>next:
+            next = h
+    _point(dir,lead,face,lead-next)
+
+# The join is shared in space, but not in normal. Keep the two vertices
+# adjacent so each neighbour can use the side belonging to its own cut.
+func _divide(a: int, b: int, i: int, j: int) -> int:
+    var key := (mini(a,b)<<32) | maxi(a,b)
+    var seam := int(_edges.get(key,-1))
+    if seam>=0: return seam if int(_faces[seam].y)==i else seam+1
+    var n := _norm[i]-_norm[j]
+    var k := _bend[i]-_bend[j]
+    var da := n.dot(_dirs[a])+k
+    var db := n.dot(_dirs[b])+k
+    var dir := _dirs[a].lerp(_dirs[b],clampf(da/maxf(da-db,1e-10),0.0,1.0)).normalized()
+    var h := (_norm[i].dot(dir)+_bend[i]+_norm[j].dot(dir)+_bend[j])*0.5
+    seam = _point(dir,h,i,0.0)
+    _point(dir,h,j,0.0)
+    _edges[key]=seam
+    return seam
+
+func _other(v: int, f: int) -> int:
+    return v+1 if v+1<_faces.size() and int(_faces[v+1].y)==f and _positions[v+1]==_positions[v] else v-1
+
+func _tri(a: int, b: int, c: int) -> void:
+    _indices.append(a)
+    _indices.append(c)
+    _indices.append(b)
+
+func _split(a: int, b: int, c: int, i: int, j: int) -> void:
+    var ab := _divide(a,b,i,j)
+    var ac := _divide(a,c,i,j)
+    _tri(a,ab,ac)
+    ab = _other(ab,j)
+    ac = _other(ac,j)
+    _tri(ab,b,c)
+    _tri(ab,c,ac)
+
+func _triangle(a: int, b: int, c: int) -> void:
+    var i := int(_faces[a].y)
+    var j := int(_faces[b].y)
+    var k := int(_faces[c].y)
+    if i==j and i==k:
+        _tri(a,b,c)
+    elif j==k:
+        _split(a,b,c,i,j)
+    elif k==i:
+        _split(b,c,a,j,k)
+    elif i==j:
+        _split(c,a,b,k,i)
+    else:
+        var ab := _divide(a,b,i,j)
+        var bc := _divide(b,c,j,k)
+        var ca := _divide(c,a,k,i)
+        var dir := (_dirs[ab]+_dirs[bc]+_dirs[ca]).normalized()
+        var h := ((_norm[i]+_norm[j]+_norm[k]).dot(dir)+_bend[i]+_bend[j]+_bend[k])/3.0
+        var mid := _point(dir,h,i,0.0)
+        _point(dir,h,j,0.0)
+        _point(dir,h,k,0.0)
+        _tri(a,ab,mid)
+        _tri(a,mid,_other(ca,i))
+        _tri(b,bc,mid+1)
+        _tri(b,mid+1,_other(ab,j))
+        _tri(c,ca,mid+2)
+        _tri(c,mid+2,_other(bc,k))
+
+func _patch(z: Vector3, x: Vector3, steps: int) -> void:
+    var y := z.cross(x)
+    var start := _positions.size()
+    var side := steps+1
+    var line := PackedFloat32Array()
+    for i in side:
+        var t := 2.0*i/steps-1.0
+        line.append(t*(0.804+0.196*t*t))
+    for j in side:
+        var row := z+y*line[j]
+        for i in side: _sample((row+x*line[i]).normalized())
+    _edges.clear()
+    for j in steps:
+        for i in steps:
+            var v := start+j*side+i
+            _triangle(v,v+1,v+1+side)
+            _triangle(v,v+1+side,v+side)
+
+func shell(id: int, at: Vector3, pose: Basis, size: Vector3, steps: int) -> void:
+    center=at
+    frame=pose
+    axes=size
+    _id=id
+    _patch(Vector3.BACK,Vector3.RIGHT,steps)
+    _patch(Vector3.FORWARD,Vector3.LEFT,steps)
+    _patch(Vector3.RIGHT,Vector3.FORWARD,steps)
+    _patch(Vector3.LEFT,Vector3.BACK,steps)
+    _patch(Vector3.UP,Vector3.RIGHT,steps)
+    _patch(Vector3.DOWN,Vector3.RIGHT,steps)
+    _norm.clear()
+    _bend.clear()
+
+func finish(root: Node3D, label: String, mat: Material, tag: String) -> void:
+    var data := []
+    data.resize(Mesh.ARRAY_MAX)
+    data[Mesh.ARRAY_VERTEX] = _positions
+    data[Mesh.ARRAY_NORMAL] = _normals
+    data[Mesh.ARRAY_TEX_UV] = _faces
+    data[Mesh.ARRAY_TEX_UV2] = _detail
+    data[Mesh.ARRAY_INDEX] = _indices
+    var mesh := ArrayMesh.new()
+    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+    mesh.surface_set_material(0,mat)
+    var instance := MeshInstance3D.new()
+    instance.name=label
+    instance.mesh=mesh
+    instance.set_meta(tag,true)
+    root.add_child(instance)
