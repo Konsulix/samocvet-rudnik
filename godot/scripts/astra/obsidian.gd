@@ -10,6 +10,7 @@ var _glass := Shell.new()
 var _centers := PackedVector4Array()
 var _sizes := PackedVector4Array()
 var _turns := PackedVector4Array()
+var _patina: float
 
 static func build(seed_v: int) -> Node3D:
     return new()._make(seed_v)
@@ -42,6 +43,7 @@ func _flake(at: Vector3, pose: Basis, size: Vector3, steps: int) -> void:
         var axis := Vector3(cos(a),sin(a),side*dip)
         var radius := _f(0.76,1.065)
         _glass.cut(axis,radius,_f(-2.44,-0.44))
+    _glass.chip(_rng,roundi(steps*(0.62+0.87*_patina)),0.016+0.031*_patina)
     _glass.shell(id,at,pose,size,steps)
 
 func _material() -> ShaderMaterial:
@@ -51,6 +53,8 @@ func _material() -> ShaderMaterial:
     mat.set_shader_parameter("cores",_centers)
     mat.set_shader_parameter("spans",_sizes)
     mat.set_shader_parameter("spins",_turns)
+    mat.set_shader_parameter("melt",load("res://assets/astra/obsidian_melt.png"))
+    mat.set_shader_parameter("patina",_patina)
     return mat
 
 func _make(seed_v: int) -> Node3D:
@@ -58,7 +62,8 @@ func _make(seed_v: int) -> Node3D:
     var root := Node3D.new()
     root.name=TITLE
     var pose := Basis.from_euler(Vector3(_f(-0.16,0.04),_f(-0.36,0.41),_f(-0.62,0.52)))
-    _flake(Vector3.ZERO,pose,Vector3(_f(0.67,1.02),1.0,_f(0.42,0.61)),38)
+    _patina=pow(_rng.randf(),0.55)
+    _flake(Vector3.ZERO,pose,Vector3(_f(0.67,1.02),1.0,_f(0.38,0.58)),48)
     _glass.finish(root,"Glass",_material(),"crystal")
     root.set_meta("astra_genes",{})
     root.set_meta("grown",{})

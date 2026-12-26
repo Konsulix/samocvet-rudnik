@@ -6,6 +6,8 @@ uniform vec4 cuts[252];
 uniform vec4 cores[12];
 uniform vec4 spans[12];
 uniform vec4 spins[12];
+uniform sampler2D melt : filter_linear_mipmap,repeat_enable;
+uniform float patina;
 varying vec3 local;
 varying flat mat3 frame;
 
@@ -65,30 +67,48 @@ vec3 studio(vec3 r, float blur) {
     float rim=strip(r,vec3(0.15,0.81,-0.565),vec3(0.967,0,0.255),vec2(0.59,0.16),blur+0.062);
     float kicker=strip(r,vec3(-0.975,-0.073,-0.207),vec3(-0.207,0,0.978),vec2(0.084,0.48),blur+0.048);
     float venetian=1.0-smoothstep(0.036,0.12+blur,abs(r.y-0.21*r.x+0.42));
-    vec3 ambient=vec3(0.033,0.044,0.066)+vec3(0.33,0.435,0.623)*(0.18+daylight)*(edge+daylight)
+    vec3 ambient=vec3(0.051,0.062,0.088)+vec3(0.29,0.353,0.455)*(0.32+daylight)*(edge+daylight)
             +vec3(0.75,0.85,1.0)*pow(max(0.0,-r.z),4.0);
-    return ambient+vec3(0.88,0.95,1.0)*(high*(3.25+9.1*max(r.y-0.31,0.0))+rim*6.5)
-            +vec3(0.63,0.81,1.0)*side*7.8+vec3(1.0,0.834,0.679)*(kicker*5.2+venetian*edge*0.68);
+    float v=r.y+0.48*r.x;
+    float overcast=smoothstep(-0.02,0.64,v)*(1.0-smoothstep(0.59,0.70+blur,v));
+    float return_light=(1.0-smoothstep(0.0,0.32+blur,abs(r.x-0.38*r.y+0.53)))*smoothstep(-0.6,0.3,r.y);
+    ambient+=vec3(0.64,0.78,1.0)*(overcast*1.52+return_light*1.08+0.3*smoothstep(-0.16,0.45,-v))*max(0.0,r.z);
+    return ambient+vec3(0.88,0.95,1.0)*(high*(2.25+8.1*max(r.y-0.31,0.0))+rim*4.5)
+            +vec3(0.63,0.81,1.0)*side*6.2+vec3(1.0,0.834,0.679)*(kicker*3.6+venetian*edge*0.48);
 }
 
 void fragment() {
     int id=int(UV.x+0.5);
     int facet=int(UV.y+0.5);
-    vec4 cut=cuts[id*CUTS+facet];
+    vec4 cut=cuts[id*CUTS+min(facet,CUTS-1)];
     vec4 size=spans[id];
-    vec3 p=local;
+    vec3 p=normalize(local)*UV2.y;
+    vec2 uv=vec2(p.x+0.48*p.z,p.y-0.54*p.z);
+    vec2 off=cores[id].w*vec2(0.832,-0.463);
+    vec4 slow=texture(melt,uv*0.38+off);
+    vec4 skin=texture(melt,uv*0.91-off);
+    vec4 grain=texture(melt,uv.yx*2.35+off);
+    float pixel=length(fwidth(p));
+    float worn=patina*mix(0.28,1.0,smoothstep(0.17,0.82,slow.r+0.28*skin.g));
+    float tiny=step(float(CUTS)-0.5,float(facet));
+    float edge=1.0-smoothstep(0.0,0.122,UV2.x);
+    float tooth=clamp(0.93*edge+tiny+0.65*(skin.g-0.5),0.0,1.0);
     float seed=cores[id].w+float(facet)*16.763;
-    vec3 axis=normalize(cut.xyz);
+    vec3 axis=mix(normalize(cut.xyz),normalize((NORMAL*frame)*size.xyz),tiny);
     vec3 anchor=axis+0.63*vec3(sin(seed),cos(1.24*seed),0.57*cos(5.5*seed));
     vec3 delta=(p-anchor)*size.xyz;
     vec3 normal=normalize(NORMAL);
     vec3 ripple=normalize(frame*delta);
     ripple-=normal*dot(normal,ripple);
-    float r=length(delta);
-    float speed=34.0+9.0*sin(3.0*seed);
-    float ring=r*speed+3.0*sin(6.7*r+seed);
-    float ripples=0.024*sin(ring)+0.01*sin(2.18*ring+seed)+0.005*sin(4.65*ring);
-    normal=normalize(normal+ripple*ripples);
+    float r=length(delta)+0.044*(slow.r-0.5)+0.009*(slow.g-0.5);
+    float speed=35.0+10.0*sin(3.0*seed);
+    float ring=r*speed+2.7*sin(6.7*r+seed);
+    float clarity=(1.0-smoothstep(0.9,3.8,fwidth(ring)));
+    float ripples=(0.045*sin(ring)+0.026*sin(2.18*ring+seed)+0.009*sin(4.65*ring)*clarity)
+            *(0.5+slow.b)*(0.38+0.62*clarity);
+    vec3 polish=0.036*(slow.rbg-0.5)+0.014*(skin.grb-0.5);
+    vec3 abrasion=(0.011+0.101*tooth)*worn*(skin.bag-0.5+0.58*(grain.bag-0.5));
+    normal=normalize(normal+ripple*ripples+frame*(polish+abrasion));
     float incidence=clamp(dot(normal,VIEW),0.0,1.0);
     float fresnel=0.041+0.89*pow(1.0-incidence,5.0);
     vec3 refl=reflect(-VIEW,normal);
@@ -102,13 +122,20 @@ void fragment() {
     vec3 out_ray=refract(refr,-wall,1.49);
     float internal=1.0-step(0.5,dot(out_ray,out_ray));
     vec3 travel=mix(out_ray,reflect(refr,wall),internal);
-    float haze=0.5+0.5*sin(p.x*7.3+p.z*6.7+sin(7.5*p.y)+seed*0.01);
-    vec3 density=vec3(8.7,11.4,14.4)*size.w*(0.78+0.32*haze);
-    vec3 through=(vec3(0.11,0.095,0.077)+studio(travel,0.23)*0.39)*(1.0-0.81*internal);
+    vec2 middle=(p+0.5*hit.w*d).xy;
+    float haze=texture(melt,middle*0.33+off).r;
+    vec3 density=vec3(6.9,9.3,12.7)*size.w*(0.7+0.53*haze);
+    vec3 through=(vec3(0.12,0.105,0.088)+studio(travel,0.23)*0.47)*(1.0-0.72*internal);
     vec3 trans=exp(-path*density);
     vec3 body=mix(vec3(0.00088,0.00068,0.00092),through,trans);
-    vec3 spec=studio(normalize(refl+0.32*(frame*(p*size.xyz))),0.018)*fresnel;
-    float bevel=1.0-smoothstep(0.0,0.012+0.52*fwidth(UV2.x),UV2.x);
-    spec+=vec3(0.85,0.92,1.0)*bevel*(0.021+0.15*max(0.0,normal.y+0.26));
+    float blur=0.012+worn*(0.017+0.058*tooth);
+    vec3 spec=studio(normalize(refl+0.32*(frame*(p*size.xyz))),blur)*fresnel;
+    float bevel=1.0-smoothstep(0.0,0.009+0.48*fwidth(UV2.x),UV2.x);
+    float scuff=smoothstep(0.42,0.8,skin.r+0.41*(skin.b-0.5));
+    float chip=abs(skin.a-0.5)+0.53*abs(grain.a-0.5);
+    spec*=mix(1.0,0.64+0.56*grain.b,worn*(0.4+0.6*tooth));
+    spec+=vec3(0.85,0.92,1.0)*(0.14+0.86*scuff)*(
+            bevel*(0.017+0.20*max(0.0,normal.y+0.26)) +
+            worn*(0.042*chip+tooth*(0.008+0.12*chip)));
     ALBEDO=spec+(1.0-fresnel)*body;
 }

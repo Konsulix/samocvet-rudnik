@@ -19,6 +19,8 @@ var _detail := PackedVector2Array()
 var _indices := PackedInt32Array()
 var _dirs := PackedVector3Array()
 var _edges := {}
+var _wear := FastNoiseLite.new()
+var _depth := 0.0
 
 func cut(axis: Vector3, reach: float, curve: float) -> void:
     var n := axis.normalized() * (1.0 / reach - curve)
@@ -26,13 +28,60 @@ func cut(axis: Vector3, reach: float, curve: float) -> void:
     _bend.append(curve)
     cuts.append(Vector4(n.x,n.y,n.z,curve))
 
+# Little flake scars run in short groups along a sharp arris. These only
+# affect the surface mesh. The back-wall calculation uses the parent cuts.
+func chip(rng: RandomNumberGenerator, count: int, roughness: float) -> void:
+    _wear.seed=rng.randi()
+    _wear.frequency=4.7
+    _wear.fractal_octaves=4
+    _depth=roughness
+    var u := Vector3.ZERO
+    var line := Vector3.ZERO
+    var width := 0.0
+    for j in count:
+        if j%3==0:
+            var a := rng.randf_range(0,TAU)
+            u=Vector3(cos(a),sin(a),rng.randf_range(-0.74,1.3)).normalized()
+            width=rng.randf_range(0.104,0.271)
+        else:
+            u=(u+line*width*rng.randf_range(0.57,1.3)).normalized()
+            width*=rng.randf_range(0.53,0.95)
+        var lead := -1.0
+        var second := -1.0
+        var f := 0
+        var g := 0
+        for i in _norm.size():
+            var h := u.dot(_norm[i])+_bend[i]
+            if h>lead:
+                second=lead
+                g=f
+                lead=h
+                f=i
+            elif h>second:
+                second=h
+                g=i
+        var across := _norm[f]-_norm[g]
+        var grad := across-u*across.dot(u)
+        if grad.length_squared()<0.0001: continue
+        line=u.cross(grad).normalized()
+        var offset := minf(0.26,(lead-second)/grad.length())
+        u=(u-grad.normalized()*offset).normalized()
+        var lift := maxf(_norm[f].dot(u)+_bend[f],_norm[g].dot(u)+_bend[g])
+        var depth := rng.randf_range(0.28,0.94)*width
+        var n := _norm[f].lerp(_norm[g],rng.randf_range(0.22,0.78))
+        var bend := -2.0*depth/(width*width)
+        _norm.append(n+u*(lift+depth-bend-n.dot(u)))
+        _bend.append(bend)
+
 func _point(dir: Vector3, height: float, face: int, margin: float) -> int:
     var index := _positions.size()
-    _positions.append(center + frame * (axes * dir / height))
+    var radius := 1.0/height
+    if _depth>0.0: radius+=_depth*_wear.get_noise_3dv(dir)
+    _positions.append(center + frame * (axes * dir * radius))
     _dirs.append(dir)
     _normals.append(frame * ((_norm[face]+_bend[face]*dir)/axes).normalized())
     _faces.append(Vector2(_id,face))
-    _detail.append(Vector2(margin,0))
+    _detail.append(Vector2(margin,1.0/height))
     return index
 
 func _sample(dir: Vector3) -> void:
