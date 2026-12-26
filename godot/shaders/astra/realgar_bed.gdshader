@@ -1,0 +1,87 @@
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+
+uniform sampler2D calcite : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D cliff : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D relief : filter_linear_mipmap, repeat_enable;
+uniform vec3 layer;
+uniform vec3 shift;
+uniform vec2 dip;
+uniform vec3 bed_size;
+uniform int rock;
+uniform vec4 centers[16];
+uniform vec4 turns[16];
+uniform vec4 extents[16];
+
+varying vec3 site;
+varying flat vec3 pole;
+varying flat mat3 to_view;
+varying float contact;
+
+void vertex() {
+    mat3 m = mat3(MODELVIEW_MATRIX);
+    to_view = mat3(normalize(m[0]),normalize(m[1]),normalize(m[2]));
+    site = VERTEX;
+    pole = NORMAL;
+    contact = 1.0;
+    for (int i=0; i<16; i++) {
+        vec4 c = centers[i];
+        if (c.w == 0.0) break;
+        vec4 q = turns[i];
+        vec3 delta = site-c.xyz;
+        vec3 pos = delta+2.0*cross(q.xyz,cross(q.xyz,delta)+q.w*delta);
+        vec3 gap = max(abs(pos)-extents[i].xyz,vec3(0));
+        float near = smoothstep(0.0,0.041+0.69*c.w,length(gap));
+        contact = min(contact,near);
+    }
+}
+
+void fragment() {
+    vec3 n = normalize(pole);
+    vec3 blend = n*n;
+    blend *= blend;
+    blend /= max(0.0001,dot(blend,vec3(1)));
+    vec3 p = 0.55*site+shift;
+    vec2 slip = vec2(p.x+0.57*p.z, p.y-0.64*p.z-0.33*p.x);
+    vec3 white = blend.x*texture(calcite,p.zy).rgb+
+            blend.y*texture(calcite,p.xz).rgb+blend.z*texture(calcite,p.xy).rgb;
+    vec3 soil = texture(cliff,slip*1.11).rgb;
+    vec3 grain = texture(cliff,slip*4.3+shift.xy).rgb;
+    vec3 bump = texture(relief,slip*2.7).rgb*2.0-1.0;
+    vec3 offset = vec3(bump.x-0.33*bump.y,bump.y,0.57*bump.x-0.64*bump.y);
+    vec3 rough = normalize(n+0.58*(offset-n*dot(offset,n)));
+    float a = dot(white,vec3(0.3,0.53,0.17));
+    float b = dot(soil,vec3(0.3,0.53,0.17));
+    float c = dot(grain,vec3(0.3,0.53,0.17));
+    float ochre = smoothstep(0.019,0.169,soil.r-soil.b);
+    float h = (site.y-dot(site.xz,dip))/bed_size.y;
+    float fold = dot(layer,site)+shift.z+0.052*sin(7.0*p.x+4.0*p.z)+0.085*(COLOR.b-0.5);
+    float plane = fold+0.074*a+0.064*c+0.135*b;
+    float v = plane*41.0;
+    float strata = 0.5+0.5*sin(v+0.51*sin(1.63*v+shift.x)+1.62*grain.r);
+    float vein = 1.0-smoothstep(0.007,0.039,abs(plane-shift.z+0.22));
+    float gap = 1.0-smoothstep(0.001,0.021,abs(plane-shift.z+0.259));
+    float fresh = smoothstep(0.13,0.93,0.75*COLOR.r+0.39*a-0.45*b+0.42*COLOR.b);
+    vec3 crust = vec3(0.213,0.151,0.09);
+    vec3 core = vec3(0.65,0.62,0.58);
+    vec3 streak = vec3(0.86,0.84,0.76);
+    if (rock==1) {
+        crust = vec3(0.067,0.048,0.043);
+        core = vec3(0.051,0.074,0.105);
+        streak = vec3(0.42,0.426,0.43);
+    } else if (rock==2) {
+        crust = vec3(0.071,0.092,0.082);
+        core = vec3(0.202,0.312,0.271);
+        streak = vec3(0.58,0.65,0.55);
+    }
+    vec3 color = mix(crust,core,fresh);
+    color = mix(color,vec3(0.28,0.103,0.032),0.38*ochre*(1.0-fresh));
+    color = mix(color,streak,vein*(0.29+0.53*strata));
+    color *= (0.28+1.79*a)*(0.47+3.99*b)*(0.61+2.34*c)*(0.87+0.19*strata)*(1.0-0.72*gap);
+    color *= clamp(0.89+0.38*bump.z-0.52*bump.x+0.42*bump.y,0.25,1.52);
+    float shade = (0.12+0.88*contact)*COLOR.g*(0.43+0.57*smoothstep(-1.1,-0.19,h));
+    NORMAL = to_view*rough;
+    ALBEDO = color*shade;
+    SPECULAR = (0.08+0.15*fresh)*shade;
+    ROUGHNESS = 0.96-0.17*fresh;
+}
