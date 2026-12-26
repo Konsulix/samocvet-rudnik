@@ -43,7 +43,7 @@ func _init(rng: RandomNumberGenerator, at: Vector3, basis: Basis, radii: Vector3
         bits = bits*64+code
         snips[i] = float(code)/128.0
     mark = Vector2(size.z,float(bits))
-    face_center = Vector2(rng.randf_range(-0.2,0.22),rng.randf_range(-0.22,0.24))
+    face_center = Vector2(rng.randf_range(-.58,.5),rng.randf_range(-.54,.56))
     var rim := PackedVector2Array([
         Vector2(1,1-snips.x), Vector2(1-snips.x,1),
         Vector2(-1+snips.y,1), Vector2(-1,1-snips.y),
@@ -68,6 +68,17 @@ func normal(p: Vector3, axis: Vector3) -> Vector3:
 func pin(uv: Vector2) -> Array:
     var p := Vector3(uv.x,uv.y,1.0)
     return [point(p),normal(p,Vector3.BACK)]
+
+# Inverse frame for contacts and for seeing neighbouring faces through
+# the refracting shell. All coordinates here are in specimen space.
+func pack_frame(frames: PackedVector4Array, i: int) -> void:
+    var u := axes*Vector3(1./size.x,1./size.y,-DX/size.x-DY/size.y)
+    var v := axes*Vector3(-1./size.x,1./size.y,DX/size.x-DY/size.y)
+    var z := axes.z/size.z
+    frames[i*4] = Vector4(u.x,u.y,u.z,-center.dot(u))
+    frames[i*4+1] = Vector4(v.x,v.y,v.z,-center.dot(v))
+    frames[i*4+2] = Vector4(z.x,z.y,z.z,-center.dot(z))
+    frames[i*4+3] = Vector4(bow,size.x,size.z,tone)
 
 func _add(p: Vector3, world: Vector3, n: Vector3) -> void:
     ink.vertex(world,n,tint,Vector2(size.x,size.y))
@@ -120,7 +131,7 @@ func _cap(rng: RandomNumberGenerator, side: float) -> PackedVector3Array:
     var stairs := 0
     if finest>=4:
         stairs = rng.randi_range(1,4) if side>0.0 else rng.randi_range(0,2)
-    var start := 1.0-rng.randf_range(0.021,0.072)-float(stairs)*rng.randf_range(0.032,0.082)
+    var start := 1.0-rng.randf_range(0.01,0.055)-float(stairs)*rng.randf_range(0.019,0.055)
     if finest<=1: start=1.0
     var row := _row(pivot,start/rings,side)
     for i in row.size():
@@ -139,7 +150,7 @@ func _cap(rng: RandomNumberGenerator, side: float) -> PackedVector3Array:
     var r := start
     for j in stairs:
         var stride := (1.0-r)/float(stairs-j+1)*rng.randf_range(0.69,1.24)
-        z -= rng.randf_range(.017,.062)
+        z -= rng.randf_range(.009,.051)
         var ledge := _row(pivot,r+stride*rng.randf_range(.15,.43),side*z)
         r += stride
         var next := _row(pivot,r,side*(z-0.003))

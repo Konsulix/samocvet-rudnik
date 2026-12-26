@@ -1,0 +1,68 @@
+shader_type spatial;
+render_mode cull_back, specular_schlick_ggx, diffuse_burley;
+
+uniform sampler2D ore : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D chips : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D noise_map : repeat_enable, filter_linear_mipmap;
+uniform sampler2D host : repeat_disable, filter_linear_mipmap;
+uniform vec3 fresh;
+uniform vec3 crust;
+uniform vec3 layers;
+uniform float span;
+uniform float seam;
+
+varying vec3 site;
+varying vec3 slope;
+varying flat mat3 frame;
+
+void vertex() {
+    mat3 m = mat3(MODELVIEW_MATRIX);
+    frame = mat3(normalize(m[0]),normalize(m[1]),normalize(m[2]));
+    site = VERTEX;
+    slope = NORMAL;
+}
+
+vec3 planar(sampler2D tex, vec3 xyz, vec3 w) {
+    return texture(tex,xyz.yz).rgb*w.x+texture(tex,xyz.xz).rgb*w.y+texture(tex,xyz.xy).rgb*w.z;
+}
+
+void fragment() {
+    vec3 n = normalize(slope);
+    vec3 w = n*n;
+    w *= w;
+    w /= dot(w,vec3(1));
+    float bed = dot(site,layers);
+    vec3 space = vec3(site.x+site.z*.16,bed*1.17,site.z-site.x*.18);
+    vec3 grain = planar(ore,space*.79+seam,w);
+    vec3 slabs = planar(chips,space*.48+vec3(.39,seam,.26),w);
+    vec3 detail = planar(noise_map,space*1.23-seam,w)-.5;
+    vec2 weave = vec2(space.x+.67*site.y,space.z-.59*site.y)+grain.r*.036;
+    vec3 sand = texture(ore,weave*3.1).rgb;
+    vec2 flecks = texture(noise_map,2.4*weave).rg-.5;
+    float grit = .51*detail.x+.41*detail.y+.46*flecks.x;
+    float light = dot(grain,vec3(.45,.41,.14));
+    float seam_y = bed+seam+light*.063+slabs.g*.12+grit*.031;
+    float line = abs(sin(seam_y*29.0));
+    float crack = 1.0-smoothstep(.03,.36,line);
+    float ore_v = smoothstep(.47,.81,slabs.r+.49*light+.39*grit);
+    float coat = smoothstep(.06,.91,COLOR.r+.28+.46*grit-.91*slabs.g-.51*light+.19*crack);
+    float salt = (1.0-coat)*smoothstep(.41,.69,sand.g+.22*grit+.29*light);
+    vec3 pigment = mix(fresh,crust,coat);
+    pigment = mix(pigment,vec3(.23,.083,.024),ore_v*(.31+.52*crack));
+    pigment *= max(.17,1.87*light+.74*slabs.g+.31*sand.r-.083+.57*grit);
+    pigment *= (.66+.49*COLOR.g)*(1.-.39*crack);
+    pigment += vec3(.076,.061,.05)*salt;
+
+    vec2 mask = .5+site.xz/span;
+    vec4 foot = textureLod(host,mask,.17);
+    float level = (foot.r/max(foot.a,.025)-.53)/.63;
+    float cover = foot.g*.47+.34*textureLod(host,mask,1.38).g+.19*textureLod(host,mask,2.7).g;
+    float shade = (1.0-.922*cover*smoothstep(-.23,-.025,site.y-level));
+    shade *= .67+.33*smoothstep(-.54,.02,site.y);
+    vec2 noise = .95*detail.xy+.43*flecks;
+    NORMAL = normalize(NORMAL+frame*vec3(noise.x,noise.y,noise.x*.84-noise.y*.53));
+    ALBEDO = pigment*shade;
+    ROUGHNESS = clamp(.76+.18*coat+.09*crack-.075*salt,.66,.97);
+    SPECULAR = .155;
+    AO = clamp(shade*(.53+.47*smoothstep(.06,.32,light)),.084,1.);
+}
