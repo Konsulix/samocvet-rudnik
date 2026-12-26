@@ -196,6 +196,11 @@ func grow(foot: Vector3, axis: Vector3, length: float, radius: float, spin: floa
     else:
         _simple(glass.height,tip,crown,kind)
 
+# Median depth of the two inclusion bands on this shaft. The shader
+# adds a small common shift and warps their edges with the cloud field.
+func oxide_level() -> float:
+    return 0.64+0.244*(pigment.g-0.42)
+
 # Reserve short cylinders along a fibrous core. Their shadow reaches the
 # needles and twin plates that emerge from it on both sides.
 func shade_link(a: Vector3,b: Vector3,r: float) -> void:

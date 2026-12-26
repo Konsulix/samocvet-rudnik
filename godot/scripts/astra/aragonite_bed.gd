@@ -78,8 +78,16 @@ func emerging(site: Vector3,axis: Vector3,reach: float) -> Vector3:
     return d
 
 func shade(root: Vector3,radius: float) -> void:
+    var spot := Vector4(root.x,root.y,root.z,radius)
     if seams.size()<24:
-        seams.append(Vector4(root.x,root.y,root.z,radius))
+        seams.append(spot)
+        return
+    # Comb roots are planted after the fine druse. Keep the broadest
+    # contacts regardless of construction order.
+    var least := 0
+    for i in range(1,seams.size()):
+        if seams[i].w<seams[least].w: least=i
+    if radius>seams[least].w: seams[least]=spot
 
 # Coordinates for the joint planes are normalised about the middle of
 # the rock. Moving the joints changes the silhouette on every find.

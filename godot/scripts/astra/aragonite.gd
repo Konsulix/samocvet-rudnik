@@ -49,6 +49,30 @@ func _mark(id: String,label: String,where: Vector3,n: Vector3) -> void:
     badges[id]=label
     pins[id]=[[where,n.normalized()]]
 
+# Resolve each chosen growth point to an actual exposed face in the
+# initial viewing direction. Narrow tips can end on either side of a seam.
+func _seat_pins() -> TriangleMesh:
+    var surface := TriangleMesh.new()
+    var facets := growth.glass.positions
+    if branches:
+        facets=facets.duplicate()
+        facets.append_array(branches.body.positions)
+    surface.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*Bed.SCALE)*facets)
+    var eye := Vector3(-0.06,0.12,1.0).normalized()
+    for id: String in pins:
+        if id=="ar_eclipse": continue
+        var pin: Array = pins[id][0]
+        var target: Vector3 = pin[0]
+        for j in 25:
+            var offset := Vector2.from_angle(2.4*j)*0.0005*j*j
+            var p := target+Vector3(offset.x,offset.y,0)
+            var hit := surface.intersect_segment((p+eye*5.0)*Bed.SCALE,(p-eye*5.0)*Bed.SCALE)
+            if hit.is_empty(): continue
+            pin[0]=hit.position/Bed.SCALE
+            pin[1]=hit.normal
+            break
+    return surface
+
 func _material() -> ShaderMaterial:
     var mat := ShaderMaterial.new()
     mat.shader=load("res://shaders/astra/aragonite.gdshader")
@@ -99,11 +123,8 @@ func _grow(sd: int) -> Node3D:
         "crest": _crest(sd)
         "eclipse": _eclipse(sd)
     var mat := _material()
+    var surface := _seat_pins()
     if draw.guest:
-        var surface := TriangleMesh.new()
-        var facets := growth.glass.positions.duplicate()
-        if branches: facets.append_array(branches.body.positions)
-        surface.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*Bed.SCALE)*facets)
         var blades := Marcasite.new(sd,bed,surface)
         blades.finish(stone,SILK)
         _mark("ar_marcasite","Marcasite",blades.anchor,blades.normal)
@@ -151,7 +172,7 @@ func _rosette() -> void:
             if layer==0 and score>tallest:
                 tallest=score
                 _mark("ar_star","Starburst",foot+axis*reach*0.95,axis)
-                if rust: _mark("ar_russet","Iron tide",foot+axis*reach*0.71,Vector3.BACK)
+                if rust: _mark("ar_russet","Iron tide",foot+axis*reach*growth.oxide_level(),Vector3.BACK)
             if layer==1 and i==1: _mark(IDS[tone],COLOURS[tone],foot+axis*reach*0.82,axis)
     for recipe in seeds:
         var axis: Vector3 = recipe[1]
@@ -237,9 +258,9 @@ func _towers(sd: int) -> void:
         if k==0:
             _mark("ar_triplet","Cyclic twins",site+axis*reach,axis)
             if dawn: _mark("ar_dawn","Inner dawn",root+axis*0.67*(reach+buried)+Vector3.BACK*radius*0.83,Vector3.BACK)
+            if rust: _mark("ar_russet","Iron tide",root+axis*(reach+buried)*growth.oxide_level(),Vector3.BACK)
         if k==1:
             _mark(IDS[tone],COLOURS[tone],site+axis*reach*0.47+Vector3.BACK*radius,Vector3.BACK)
-        if k==1 and rust: _mark("ar_russet","Iron tide",site+axis*reach*0.61,Vector3.BACK)
         _mantle(root,axis,reach+buried,radius,twist,k)
     var trail := _r(0.27,0.62)
     for i in rng.randi_range(7,14):
@@ -278,7 +299,7 @@ func _fan(sd: int) -> void:
     sprays.fan()
     _mark("ar_fan","Silk fan",sprays.main,sprays.needle)
     _mark(IDS[tone],COLOURS[tone],sprays.heart,sprays.arc)
-    if rust: _mark("ar_russet","Iron tide",sprays.main-sprays.needle*0.47,Vector3.BACK)
+    if rust: _mark("ar_russet","Iron tide",sprays.oxide,Vector3.BACK)
     for i in rng.randi_range(12,21):
         _sugar(_r(-0.69,0.67),_r(0.24,0.63),_r(0.037,0.16),rng.randi_range(3,9))
 
@@ -311,5 +332,6 @@ func _eclipse(sd: int) -> void:
     mat.set_shader_parameter("pearl",PEARL[accent])
     mat.set_shader_parameter("core_tint",HEART[accent])
     orbit.satellite(sd,mat)
-    _mark("ar_eclipse","Eclipse",orbit.point,Vector3.BACK)
+    _mark("ar_eclipse","Eclipse",orbit.point,orbit.facet)
+    orbit.sun_pin=pins["ar_eclipse"][0]
     _mark(IDS[tone],COLOURS[tone],orbit.hue,Vector3.BACK)

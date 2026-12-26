@@ -66,6 +66,7 @@ func _init(sd: int,stone: Bed,crystals: TriangleMesh) -> void:
     surface.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*SCALE)*blades.positions)
     var hit := surface.intersect_segment((root+eye*2.0)*SCALE,(root-eye*0.21)*SCALE)
     anchor=hit.position/SCALE if not hit.is_empty() else root
+    if not hit.is_empty(): normal=hit.normal
 
 func _vertex(p: Vector3,n: Vector3) -> void:
     blades.vertex(origin+frame*p,n,tint,Vector2(p.x/width_v,p.y/length_v))

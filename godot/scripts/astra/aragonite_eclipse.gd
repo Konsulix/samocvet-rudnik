@@ -10,6 +10,8 @@ var direction: Vector3
 var speed: float
 var turn := 0.0
 var point := Vector3.ZERO
+var facet := Vector3.BACK
+var sun_pin := []
 var hue := Vector3.ZERO
 var tilt: Basis
 var size_v: float
@@ -25,6 +27,9 @@ func _process(delta: float) -> void:
     if is_instance_valid(moon):
         turn=fmod(turn+delta*speed,TAU)
         moon.basis=Basis(direction,turn)
+        if not sun_pin.is_empty():
+            sun_pin[0]=moon.basis*point
+            sun_pin[1]=moon.basis*facet
 
 func _orbit(a: float) -> Vector3:
     var radius := 1.02+0.074*sin(3.0*a+phase)+0.043*sin(5.0*a-offset)
@@ -125,4 +130,11 @@ func satellite(sd: int,mat: ShaderMaterial) -> void:
     sun.bind(mat)
     sun.glass.finish(self,"InnerSun",mat,"crystal")
     moon=get_child(-1) as MeshInstance3D
-    point=Vector3.BACK*size_v*0.84
+    var surface := TriangleMesh.new()
+    const SCALE := 64.0
+    surface.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*SCALE)*sun.glass.positions)
+    var eye := Vector3(-0.06,0.12,1.0).normalized()
+    var hit := surface.intersect_segment(eye*SCALE,-eye*SCALE)
+    if not hit.is_empty():
+        point=hit.position/SCALE
+        facet=hit.normal

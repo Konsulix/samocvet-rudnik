@@ -10,6 +10,8 @@ var growth: Prism
 var bed: Bed
 var hand: float
 var main := Vector3.ZERO
+var oxide := Vector3.ZERO
+var last_band := 0.0
 var heart := Vector3.ZERO
 var needle := Vector3.UP
 var arc := Vector3.RIGHT
@@ -28,6 +30,7 @@ func sheaf(p: Vector3,d: Vector3,h: float,r: float,count: int,spread: float,age:
     var frame := Prism.basis(d,twist)
     var broad := h/r<20.0
     growth.grow(p,d,h,r,twist,Prism.LANCE if broad else Prism.HAIR,age,_r(0.43,0.83))
+    last_band=growth.oxide_level()
     for j in count:
         var a := j*2.39+_r(-0.15,0.19)
         var v := frame.x*cos(a)+frame.z*sin(a)
@@ -83,6 +86,7 @@ func fan() -> void:
                 best=reach
                 main=start+axis*reach*0.96
                 needle=axis
+                oxide=start+axis*reach*last_band
             if rank==0 and u< -0.11 and reach*(1.0+axis.z)>pin:
                 pin=reach*(1.0+axis.z)
                 heart=start+axis*reach*0.43
