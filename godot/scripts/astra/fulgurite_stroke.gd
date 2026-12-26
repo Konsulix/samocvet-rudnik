@@ -54,24 +54,53 @@ func pt(x: float, y: float, z: float, r: float, delta := 0.075) -> Vector4:
     return Vector4(flip*(x+rng.randf_range(-delta,delta)), y+rng.randf_range(-delta,delta),
             z+rng.randf_range(-delta,delta),r*rng.randf_range(0.88,1.13))
 
+# Smaller paths break twice as often per unit length. Spurs branch late
+# and choose a different step angle from the larger descending leader.
+func child(knot: Vector4, radius: float) -> Vector4:
+    return Vector4(knot.x,knot.y,knot.z,radius)
+
+func spur(knot: Vector4, reach: Vector3, r: float, fork := false) -> void:
+    var direction := Vector3(reach.x*flip,reach.y,reach.z)
+    var cross_dir := direction.cross(Vector3.BACK).normalized()
+    var sign_bend := -1.0 if rng.randf()<0.5 else 1.0
+    var nodes := PackedVector4Array([child(knot,r)])
+    var count := rng.randi_range(4,6)
+    for i in range(1,count+1):
+        var t := float(i)/count
+        var jump := direction.length()/count*rng.randf_range(0.13,0.56)*sign_bend
+        var n := direction*t+cross_dir*jump+Vector3.BACK*rng.randf_range(-r,r)
+        nodes.append(Vector4(knot.x+n.x,knot.y+n.y,knot.z+n.z,r*pow(1.0-t,1.05)+0.0015))
+        sign_bend *= -1.0
+    path(nodes)
+    if fork:
+        var side := reach.rotated(Vector3.BACK,rng.randf_range(0.54,1.15)*sign_bend)
+        spur(nodes[2],side*rng.randf_range(0.41,0.69),r*0.49)
+
 func root() -> void:
-    var a := pt(-0.36,0.93,0.31,0.32)
-    var b := pt(-0.23,0.52,0.03,0.224)
-    var c := pt(0.095,0.29,0.0,0.20)
-    var d := pt(-0.015,-0.065,-0.032,0.166)
-    var e := pt(0.30,-0.34,0.035,0.11)
-    var f := pt(0.27,-0.65,0.11,0.079)
-    path([a,b,c,d,e,f,pt(0.51,-0.83,0.15,0.042),pt(0.61,-1.13,0.25,0.008)],
-            Vector3(0.14,0.91,1.30),true)
+    var swing := rng.randf_range(-0.15,0.10)
+    var a := pt(-0.28+swing,0.89,0.36,0.366)
+    var b := pt(-0.17+swing,0.50,0.015,0.266)
+    var c := pt(0.23,0.19,-0.05,0.202)
+    var d := pt(0.02,-0.20,0.075,0.165)
+    var e := pt(0.49,-0.44,0.005,0.105)
+    var f := pt(0.45,-0.79,-0.115,0.066)
+    var tip := pt(0.71,-0.98,0.035,0.027)
+    path([a,b,c,d,e,f,tip,pt(0.74,-1.23,0.03,0.002)],
+            Vector3(0.23,0.89,1.03),true)
     badge("fulgurite_root","Root",a)
-    var g := pt(0.57,0.185,-0.06,0.118)
-    var h := pt(0.77,-0.098,-0.145,0.069)
-    path([Vector4(c.x,c.y,c.z,c.w*0.69), g,h,pt(1.09,-0.19,-0.22,0.037),pt(1.22,-0.41,-0.27,0.009)],
-            Vector3(0.18,0.88,0.97))
-    path([Vector4(g.x,g.y,g.z,0.066),pt(0.86,0.40,0.01,0.042),pt(1.09,0.37,0.015,0.009)])
-    var i := pt(-0.49,-0.20,0.13,0.10)
-    path([Vector4(d.x,d.y,d.z,d.w*0.76),i,pt(-0.63,-0.57,0.13,0.06),
-            pt(-0.9,-0.78,0.20,0.027),pt(-0.92,-0.95,0.23,0.007)],Vector3(0.22,0.82,1.12))
-    path([Vector4(i.x,i.y,i.z,0.058),pt(-0.86,-0.18,0.039,0.041),pt(-1.11,-0.29,-0.013,0.009)])
-    path([Vector4(e.x,e.y,e.z,0.064),pt(0.56,-0.36,0.29,0.034),pt(0.75,-0.56,0.41,0.008)])
-    path([Vector4(f.x,f.y,f.z,0.042),pt(-0.02,-0.81,0.005,0.025),pt(-0.11,-1.03,-0.13,0.008)])
+    var g := pt(-0.67,0.16,-0.05,0.147)
+    var h := pt(-0.57,-0.25,0.016,0.094)
+    var i := pt(-0.91,-0.51,0.099,0.054)
+    path([child(b,0.178),g,h,i,pt(-0.95,-0.74,0.073,0.031),pt(-1.11,-0.93,0.065,0.002)],
+            Vector3(0.18,0.82,rng.randf_range(0.51,0.98)))
+    spur(g,Vector3(-0.52,-0.12,-0.2),0.066,rng.randf()<0.52)
+    spur(i,Vector3(0.26,-0.53,0.12),0.039,rng.randf()<0.56)
+    var j := pt(0.72,0.26,0.08,0.101)
+    var k := pt(0.94,-0.06,0.18,0.065)
+    path([child(c,0.123),j,k,pt(1.18,-0.10,0.25,0.027),pt(1.27,-0.29,0.29,0.002)],
+            Vector3(0.18,0.74,rng.randf_range(0.51,1.0)))
+    if rng.randf()<0.64: spur(j,Vector3(0.41,0.32,0.06),0.046,true)
+    if rng.randf()<0.64: spur(k,Vector3(-0.046,-0.41,0.21),0.033)
+    spur(d,Vector3(-0.35,-0.83,0.112),0.083,true)
+    if rng.randf()<0.67: spur(e,Vector3(0.52,-0.38,0.39),0.052,true)
+    spur(f,Vector3(-0.18,-0.41,-0.09),0.032)

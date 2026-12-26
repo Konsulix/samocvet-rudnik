@@ -63,8 +63,8 @@ func resample(knots: PackedVector4Array, step: float) -> PackedVector4Array:
     var line := PackedVector4Array([knots[0]])
     for i in range(1,knots.size()-1):
         var c := knots[i]
-        var left := c.lerp(knots[i-1],0.33)
-        var right := c.lerp(knots[i+1],0.33)
+        var left := c.lerp(knots[i-1],0.23)
+        var right := c.lerp(knots[i+1],0.23)
         var a := line[-1]
         var count := maxi(2,roundi(xyz(a-left).length()/step))
         for j in count: line.append(a.lerp(left,float(j+1)/count))
@@ -90,11 +90,9 @@ func sweep(bolt: Stroke.Bolt) -> void:
     var outer := PackedFloat32Array()
     var inner := PackedFloat32Array()
     var arc := PackedFloat32Array([0.0])
-    var centerline := PackedVector3Array()
     var tangent := PackedVector3Array()
     var light := PackedFloat32Array()
     var gape := PackedFloat32Array()
-    var skew := PackedFloat32Array()
     var start := verts.size()
     for i in range(1,rows): arc.append(arc[-1]+xyz(line[i]-line[i-1]).length())
     var front := Vector3.BACK
@@ -112,19 +110,19 @@ func sweep(bolt: Stroke.Bolt) -> void:
         var t := run/arc[-1]
         var twist := s+run*2.7
         var offset := noise.get_noise_1d(twist)
-        c += rad*0.13*(front*offset+side*noise.get_noise_1d(2.4+twist))
-        centerline.append(c)
+        c += rad*0.084*(front*offset+side*noise.get_noise_1d(2.4+twist))
         tangent.append(axis)
         var opening := 0.0
         if ends.z>0.0:
             var width := minf(t-ends.x,ends.y-t)/minf((ends.y-ends.x)*0.46,0.099)
             opening = ends.z*sqrt(smoothstep(0.0,1.0,width))
-            opening *= 1.0+0.34*noise.get_noise_1d(4.5*run+s)+0.21*noise.get_noise_1d(22.0*run+s)
-        var seam := bolt.azimuth+0.43*offset+0.13*noise.get_noise_1d(twist*6.92)
+            opening *= 1.0+0.28*noise.get_noise_1d(3.2*run+s)+0.097*noise.get_noise_1d(16.0*run+s)
+        var seam := bolt.azimuth+0.68*offset+0.073*noise.get_noise_1d(twist*3.1)
         gape.append(opening)
-        light.append(clampf(0.16+0.72*opening+0.81*exp(-run*4.6/bolt.size),0.13,1.0))
-        var waist := 1.0+0.22*noise.get_noise_1d(4.61*run+s)
-        var flow := 0.049*noise.get_noise_1d(twist*2.34)
+        light.append(clampf(0.014+0.74*opening+0.92*exp(-run*5.8/bolt.size),0.016,1.0))
+        var waist := 1.0+0.134*noise.get_noise_1d(3.91*run+s)
+        var flow := 0.069*noise.get_noise_1d(twist*1.94)
+        var eruption := smoothstep(0.0,0.27,run) if bolt.mouth else 1.0
         for k in cols:
             var u := float(k)/(cols-1)
             var th := seam+opening+u*(TAU-2.0*opening)
@@ -135,23 +133,22 @@ func sweep(bolt: Stroke.Bolt) -> void:
             var ribs := noise.get_noise_3d(x*4.0+s,y*4.0,run*4.9)
             var ruffle := noise.get_noise_3d(x*11.1+s,y*11.1,run*21.0)
             var flint := noise.get_noise_3d(x*19.2+s,y*19.2,run*45.7)
-            var profile := 1.0+0.16*roll+0.09*sin(2.0*th+twist)+0.057*cos(3.0*th-s+0.6*run)
+            var profile := 1.0+0.093*roll+0.079*sin(2.0*th+twist)+0.045*cos(3.0*th-s+0.6*run)
             var fin := pow(maxf(0.0,1.0-absf(ribs)*3.2),2.0)*maxf(0.0,0.39+roll)*0.34
-            var ri := rad*waist*(0.66+flow)*maxf(0.67,profile+0.045*ribs+0.026*ruffle)
-            var ro := rad*waist*(profile+0.19*ribs+0.14*ruffle+0.105*flint+fin)
+            var ri := rad*waist*(0.64+flow+(1.0-eruption)*0.041)*maxf(0.67,profile+0.019*ribs+0.006*ruffle)
+            var ro := rad*waist*(profile+(0.15*ribs+0.091*ruffle+0.063*flint+fin)*(0.47+0.53*eruption))
             ro = maxf(ro,ri+rad*0.155)
             var shift := 0.0
             if bolt.mouth:
-                var notch := noise.get_noise_2d(x*3.6+s,y*3.6)+0.43*noise.get_noise_2d(x*11.9+s,y*11.9)
-                shift = bolt.size*(0.30*x+0.37*notch)*pow(maxf(0.0,1.0-t*2.78),2.0)
+                var notch := noise.get_noise_2d(x*1.37+s,y*1.37)+0.21*noise.get_noise_2d(x*7.9+s,y*7.9)
+                shift = bolt.size*(0.25*x+0.20*notch)*pow(maxf(0.0,1.0-t*2.78),2.0)
             outer.append(ro)
             inner.append(ri)
-            skew.append(shift)
             var pivot := c+axis*shift
-            var dust := clampf(0.92+0.26*roll+0.42*ribs+0.16*ruffle,0.0,1.0)
-            if rad<0.064: dust *= lerpf(0.22,0.95,smoothstep(0.009,0.064,rad))
-            if bolt.mouth: dust *= lerpf(0.2,1.0,smoothstep(0.0,0.092,t))
-            var shade := clampf(0.87+ribs*0.27+ruffle*0.27+flint*0.11,0.3,1.0)
+            var dust := clampf(0.95+0.17*roll+0.35*ribs+0.086*ruffle,0.0,1.0)
+            if rad<0.064: dust *= lerpf(0.64,1.0,smoothstep(0.009,0.064,rad))
+            if bolt.mouth: dust *= lerpf(0.78,1.0,smoothstep(0.0,0.075,t))
+            var shade := clampf(0.81+ribs*0.42+ruffle*0.31+flint*0.16,0.3,1.0)
             vertex(pivot+spoke*ro,Color(dust,shade,0.0,0.5+roll*0.47),pivot,ro,axis,ri)
             if hollow:
                 bore.append(pivot+spoke*ri)
@@ -185,7 +182,7 @@ func sweep(bolt: Stroke.Bolt) -> void:
                 if edge==0 or edge==2: out = -out
                 var lip := outer[m]-inner[m]
                 var flake := noise.get_noise_3d(s+float(k)*0.27,q*2.2,edge)
-                p += out*lip*(0.16+0.43*flake)*sin(PI*q)
+                p += out*lip*(0.083+0.20*flake)*sin(PI*q)
                 var dust := smoothstep(0.63+0.14*flake,1.0,q)*pigment[start+m].r
                 vertex(p,Color(dust,lerpf(light[i],0.92,0.75),1.0,0.5+flake*0.4),ring[m],outer[m],axis,inner[m])
         grid(rim,count,layers,edge==1 or edge==2,across)
