@@ -25,6 +25,7 @@ var yaw: float
 var variant: float
 var strata: Vector3
 var surface := PackedFloat32Array()
+var contact := PackedByteArray()
 var height_map: ImageTexture
 
 func _init(plan: Plan, span: Vector3, basis: Basis) -> void:
@@ -56,11 +57,11 @@ func _init(plan: Plan, span: Vector3, basis: Basis) -> void:
         _break(n,r.randf_range(0.82,1.11),r.randf_range(0.12,0.64))
     surface.resize(RES*RES)
     surface.fill(-10.0)
+    contact.resize(surface.size())
     for axis: Vector3 in [Vector3.RIGHT,Vector3.UP,Vector3.BACK]:
         _wall(axis)
         _wall(-axis)
     _smooth()
-    _bake()
 
 func _break(n: Vector3, d: float, old: float) -> void:
     breaks.append(n.normalized()/d)
@@ -158,17 +159,37 @@ func _raster(a: Vector3, b: Vector3, c: Vector3) -> void:
             var ix := x+y*RES
             surface[ix]=maxf(surface[ix],a.y+f*(b.y-a.y)+g*(c.y-a.y))
 
-func _bake() -> void:
+func bake() -> void:
     var pixels := PackedByteArray()
-    pixels.resize(surface.size())
+    pixels.resize(surface.size()*2)
     for i in surface.size():
-        pixels[i]=clampi(roundi(193.0+surface[i]*79.0),0,255)
-    var img := Image.create_from_data(RES,RES,false,Image.FORMAT_R8,pixels)
+        pixels[2*i]=clampi(roundi(193.0+surface[i]*79.0),0,255)
+        pixels[2*i+1]=contact[i]
+    var img := Image.create_from_data(RES,RES,false,Image.FORMAT_RG8,pixels)
     height_map=ImageTexture.create_from_image(img)
 
 func height(x: float,z: float) -> float:
     var pos := _tex(Vector3(x,0,z)/size).round()
     return size.y*surface[clampi(int(pos.x),0,RES-1)+clampi(int(pos.y),0,RES-1)*RES]
+
+# Snap the small roots to a real point on the rasterised triangle.
+func root_at(x: float,z: float) -> Vector3:
+    var uv := _tex(Vector3(x,0,z)/size).round()
+    var q := ((uv+Vector2(0.5,0.5))/RES-Vector2(0.5,0.5))*2.96
+    return Vector3(q.x*size.x,height(x,z),q.y*size.z)
+
+func shade(p: Vector3, radius: float) -> void:
+    var uv := _tex(p/size)
+    var rad := Vector2(1.0/size.x,1.0/size.z)*(radius*RES/2.96)
+    var first := (uv-2.1*rad).floor().max(Vector2.ZERO)
+    var last := (uv+2.1*rad).ceil().min(Vector2(RES-1,RES-1))
+    for y in range(int(first.y),int(last.y)+1):
+        for x in range(int(first.x),int(last.x)+1):
+            var i := y*RES+x
+            var dist := ((Vector2(x,y)-uv)/rad).length_squared()
+            dist+=pow((surface[i]*size.y-p.y)/(1.31*radius),2.0)
+            var shadow := roundi(194.0*(1.0-smoothstep(0.17,4.0,dist)))
+            contact[i]=maxi(contact[i],shadow)
 
 func attach(material: ShaderMaterial) -> void:
     material.set_shader_parameter("bed_inv",axes.transposed())

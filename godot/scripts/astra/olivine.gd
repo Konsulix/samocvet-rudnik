@@ -18,6 +18,7 @@ static func build(seed_v: int) -> Node3D:
     root.name=TITLE
     var group := Group.new(plan)
     var gems := group.gems
+    if group.bed: group.bed.bake()
     var batch := Batch.new()
     for i in gems.size(): gems[i].emit(batch,i)
     var host := group.bed.material() if group.bed else null

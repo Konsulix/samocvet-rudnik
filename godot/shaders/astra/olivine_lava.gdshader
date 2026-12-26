@@ -69,5 +69,7 @@ void fragment() {
     float wear=clamp(0.39+0.45*COLOR.b+0.55*COLOR.a,0.35,1.21);
     vec3 light=vec3(0.26+0.61*key+0.26*top)+vec3(0.77,0.88,1.0)*(0.30*fill+0.11*n.y);
     vec3 sheen=vec3(0.035,0.038,0.04)*(0.08+0.51*fleck)*(0.29+0.71*key)*fresh;
-    ALBEDO=(albedo*light*wear+sheen)*shadow(site);
+    vec2 bed=textureLod(bed_top,p.xz/(2.96*bed_size.xz)+vec2(0.5),0.0).rg;
+    float joint=1.0-bed.g*smoothstep(-0.19,-0.01,p.y-(255.0*bed.r-193.0)*bed_size.y/79.0);
+    ALBEDO=(albedo*light*wear+sheen)*shadow(site)*joint;
 }

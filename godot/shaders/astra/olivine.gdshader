@@ -169,7 +169,7 @@ void fragment() {
     vec3 tint=exp2(-dye*0.97);
     vec3 through=mix(back_light,back_light*(0.11+0.28*back)+vec3(0.27*back*back),trapped);
     vec3 exit_p=site+rotate_by(spin,rear-p);
-    if (buried) through=foot_colour(exit_p);
+    if (buried) through=foot_colour(exit_p)*vec3(0.76,0.84,0.53)+tint*(0.035+0.082*back);
     else if (trapped<0.998 && size.x>0.107) {
         vec4 context=beyond(exit_p,rotate_by(spin,out_d),id,sigma);
         through=mix(through,context.rgb,context.a*(1.0-trapped));
@@ -201,7 +201,12 @@ void fragment() {
     float foot=1.0;
     if (host>=0) {
         vec3 bp=bed_inv*site;
-        foot=0.28+0.72*smoothstep(-0.027,0.43*size.x,bp.y-upper_surface(bp));
+        foot=0.24+0.76*smoothstep(-0.019,0.31*size.x,bp.y-upper_surface(bp));
+    }
+    if (size.x<0.124) {
+        float ore=smoothstep(0.046,0.124,size.x);
+        glass*=0.35+0.47*ore;
+        body*=vec3(0.51,0.47,0.42)+ore*0.39;
     }
     ALBEDO=((1.0-f)*body+glass)*foot;
 }
