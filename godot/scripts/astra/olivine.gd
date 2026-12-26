@@ -53,6 +53,19 @@ static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
     for i in gems.size(): gems[i].emit(batch,i)
     var host := group.bed.material() if group.bed else null
     var mat := _material(plan,gems,host)
+    if plan.capped:
+        grown.ol_honey=[gems[0].pin(Vector3(-0.13,0.67,0.0))]
+    if not plan.heart.is_empty():
+        var lead := gems[0]
+        var w := Crystal.VIEW
+        var u := Vector3.RIGHT
+        var v := w.cross(u).normalized()
+        var basis := lead.axes.transposed()*Basis(u,v,w.normalized())
+        var offset := Vector3(plan.hand*(0.23-plan.tint*0.32),0.07,0.075)
+        mat.set_shader_parameter("heart_mode",1)
+        mat.set_shader_parameter("heart_frame",basis)
+        mat.set_shader_parameter("core",offset*lead.size)
+        grown[plan.heart]=[lead.pin(offset)]
     if group.bed:
         group.bed.attach(mat)
         group.bed.slab.finish(root,"Mantle",host,"base")
@@ -72,6 +85,9 @@ static func _material(plan: Plan, gems: Array[Crystal], host: ShaderMaterial) ->
     mat.shader=_glass
     mat.set_shader_parameter("pair",plan.form==Plan.Form.FAULT)
     mat.set_shader_parameter("coil",plan.form==Plan.Form.VOLUTE)
+    mat.set_shader_parameter("phase",plan.tint)
+    mat.set_shader_parameter("handed",plan.hand)
+    mat.set_shader_parameter("capped",plan.capped)
     mat.set_shader_parameter("growth",GROWTH)
     mat.set_shader_parameter("dye",Plan.DYE[plan.palette]*(0.88+plan.tint*0.25))
     var size := PackedVector4Array()

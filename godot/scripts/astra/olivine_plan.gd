@@ -10,7 +10,8 @@ const LABEL := {
     "olivine_sun":"Sun gold", "olivine_moss":"Olive grove",
     "olivine_citron":"Citron", "olivine_reed":"Spring leaf",
     "ol_rift":"Mantle rift", "ol_fan":"Crystal fan", "ol_bomb":"Lava bomb",
-    "ol_pallasite":"Pallasite", "ol_stillfall":"Stillfall", "ol_volute":"Endless whorl"
+    "ol_pallasite":"Pallasite", "ol_stillfall":"Stillfall", "ol_volute":"Endless whorl",
+    "ol_lily":"Lily pads", "ol_honey":"Honey cap"
 }
 const DYE := [Vector3(1.76,0.88,5.51),Vector3(2.48,1.62,5.50),
         Vector3(1.25,0.92,6.21),Vector3(2.39,0.99,4.91)]
@@ -26,6 +27,7 @@ var tint: float
 var host: int
 var guest := ""
 var heart := ""
+var capped := false
 
 func stream(salt: int) -> RandomNumberGenerator:
     var r := RandomNumberGenerator.new()
@@ -49,6 +51,12 @@ func _init(seed_v: int) -> void:
     elif u<0.64: form=Form.FAULT
     elif u<0.69: form=Form.VOLUTE
     _badge(FORM_TAG[form])
+    if form in [Form.RIFT,Form.SHEAF,Form.BOMB]:
+        var inside := stream(0xacc267).randf()
+        if inside<0.26: heart="ol_lily"
+        capped=stream(0x31fd4).randf()<0.22
+        _badge(heart)
+        if capped: _badge("ol_honey")
     _badge(PALETTE[palette])
 
 func _badge(key: String) -> void:

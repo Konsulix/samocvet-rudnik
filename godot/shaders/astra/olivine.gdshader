@@ -35,6 +35,8 @@ float plane_at(vec3 p,vec3 ray,vec3 n,float offset) {
     return (offset-dot(n,p))/(delta+(delta<0.0 ? -0.00001 : 0.00001));
 }
 
+#include "res://shaders/astra/olivine_inside.gdshaderinc"
+
 vec3 healed(vec3 body,vec3 p,vec3 ray,float limit,vec3 sigma,vec3 n,float offset,
             float key,float wear,float lod) {
     float t=plane_at(p,ray,n,offset);
@@ -178,6 +180,9 @@ void fragment() {
         mineral=mix(mineral,vec3(2.94,1.18,4.35),0.73*(1.0-smoothstep(0.02,0.44,UV.x)));
         density*=0.86+0.53*key;
     }
+    if (capped && (id==0 || size.x>0.23)) {
+        mineral=honey(mineral,q,(p+ray*wall.w)/size,rear/size,wall.w,length2,haze);
+    }
     vec3 sigma=mineral*max(0.46,density)*vec3(1.0+0.21*abs(eye.x),1.0+0.11*abs(ray.y),1.0-0.12*abs(ray.z));
     sigma*=pow(max(0.12,0.62*scale),0.74);
     float thickness=wall.w+length2;
@@ -202,6 +207,7 @@ void fragment() {
         body=healed(body,p,ray,wall.w,sigma,normalize(vec3(-0.58,0.93,0.28+UV.x*0.41)),
                 (0.51-0.95*UV.x)*size.y,UV.x,wear,lod);
     }
+    if (heart_mode==1 && id==0) body=pads(body,p,ray,wall.w,sigma,size.x*pixel);
     if (chip>0.01) {
         vec2 st=pos*vec2(0.62,1.28)+vec2(0.33-key,UV.x-0.68);
         vec4 pit=textureLod(growth,st*vec2(0.92,1.23),lod);
