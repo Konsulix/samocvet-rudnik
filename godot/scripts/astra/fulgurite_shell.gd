@@ -127,6 +127,30 @@ func store_section(edge: int, n: int, skew: float, gap: float) -> void:
         wall.set_pixel(posmod(i,SAMPLES),strip,Color(ro,ri,grain.r,mask))
     strip += 1
 
+# Melt rounds the flanks of the fins more slowly than the crest cools.
+# Filter along the flow only. Keep the angular profile and the chipped
+# edge of the opening. Use the resulting radii in the optical lookup.
+func settle(start: int, cols: int, rows: int, ridge_col: int, outer: PackedFloat32Array) -> void:
+    var range_v := floori(cols*0.154)
+    var sample := PackedVector3Array()
+    sample.resize(rows)
+    for k in range(ridge_col-range_v,ridge_col+range_v+1):
+        for col: int in [k,cols-1-k]:
+            var falloff := 1.0-smoothstep(0.39,1.0,float(abs(k-ridge_col))/range_v)
+            for i in rows: sample[i] = verts[start+i*cols+col]
+            for i in range(1,rows-1):
+                var amount := falloff*(1.0-smoothstep(0.31,0.61,float(i)/rows))
+                if amount<=0.0: break
+                var p := sample[i]*0.26+(sample[i-1]+sample[i+1])*0.21
+                p += (sample[maxi(i-2,0)]+sample[mini(i+2,rows-1)])*0.117
+                p += (sample[maxi(i-3,0)]+sample[mini(i+3,rows-1)])*0.043
+                var j := i*cols+col
+                var dst := start+j
+                verts[dst] = sample[i].lerp(p,0.953*amount)
+                var origin := Vector3(centers[dst*4],centers[dst*4+1],centers[dst*4+2])
+                outer[j] = verts[dst].distance_to(origin)
+                centers[dst*4+3] = outer[j]
+
 func sweep(bolt: Stroke.Bolt) -> void:
     var line := resample(bolt.knots,clampf(bolt.size*0.076,0.015,0.024))
     var s := float(bolt.seed_v % 2597)*0.073
@@ -302,12 +326,16 @@ func sweep(bolt: Stroke.Bolt) -> void:
                 dust *= 1.0-0.62*wash
             vertex(skin,Color(dust,shade,0.0,0.5+roll*0.47),pivot,ro,axis,ri)
             if optics:
-                section[-1] = Vector2(th,strip+0.5)
+                section[-1] = Vector2(th,strip+i+0.5)
                 extent[-1] = Vector2(i,rows-1-i)
             if hollow:
                 bore.append(melt)
                 ring.append(pivot)
-        if optics: store_section(start+cols*i,cols,seam,opening)
+    if bolt.flange!=0.0: settle(start,cols,rows,ridge_col,outer)
+    if optics:
+        for i in rows:
+            var edge := start+cols*i
+            store_section(edge,cols,section[edge].x-gape[i],gape[i])
     # The filament follows the true centres of these channels,
     # including the altered positions of the welds.
     var route := PackedVector4Array()
