@@ -208,3 +208,98 @@ func finish(parent: Node3D,glass: ShaderMaterial) -> void:
     joints.resize(MAX_CONTACT)
     mat.set_shader_parameter("joints",joints)
     body.finish(parent,"IronFlowers",mat,"crystal")
+
+# The outside of a helictite breaks into lances. Along the inside
+# several generations of ribs turn with the lip, preserving a hollow.
+func crest() -> void:
+    var sprays = preload("res://scripts/astra/aragonite_sprays.gd").new(rng.randi(),growth,host,hand)
+    var frame := host.frame*Basis(Vector3.UP,_r(-0.31,0.28))
+    var start := host.seat(hand*_r(-0.58,-0.28),_r(-0.21,0.07),0.46)
+    var lift := _r(0.82,1.09)
+    var span := _r(0.86,1.21)
+    var tail := _r(0.65,0.96)
+    var width := _r(0.16,0.26)
+    var path := PackedVector3Array()
+    var radii := PackedFloat32Array()
+    var steps := 34
+    var inclination := _r(-0.14,0.13)
+    var depth := _r(-0.19,0.22)
+    var twist := _r(0.38,1.05)
+    var stem := Vector3.ZERO
+    var top := Vector3(0.82,1.67,depth)
+    var lip := Vector3(1.39,0.94,-depth)
+    var curl := Vector3(0.88,0.87,depth*0.52)
+    var elbow := _r(-0.49,-0.06)
+    for k in steps+1:
+        var t := (k/float(steps))*(0.75+0.25*tail)
+        var v: Vector3
+        if t<0.49:
+            v=stem.bezier_interpolate(Vector3(elbow,0.49,depth),
+                    Vector3(-0.03,1.71,-depth),top,t/0.49)
+        elif t<0.78:
+            v=top.bezier_interpolate(Vector3(1.31,1.65,depth),
+                    Vector3(1.58,1.26,-depth*0.77),lip,(t-0.49)/0.29)
+        else:
+            v=lip.bezier_interpolate(Vector3(1.24,0.68,-depth*0.88),
+                    Vector3(0.98,0.64,depth*0.57),curl,(t-0.78)/0.22)
+        var p := Vector3(hand*(v.x*span+v.y*inclination),v.y*lift-0.061,v.z)
+        path.append(start+frame*p)
+        radii.append(width*lerpf(1.0,0.137,t)*(1.0+0.074*sin(t*24)))
+    _skin(path,radii,24,0.0)
+    tip=path[-2]
+    direction=path[-1]-path[-2]
+    heart=path[11]
+    for k in range(1,steps,2): _joint(path[k],radii[k]*1.18)
+    var count := rng.randi_range(7,11)
+    for rank in count:
+        var arm := PackedVector3Array()
+        var sizes := PackedFloat32Array()
+        var phi := TAU*rank/count+_r(-0.16,0.15)
+        var limit := rng.randi_range(17,35)
+        var shift := _r(0.72,1.32)
+        var breadth := _r(0.24,0.49)
+        for k in limit:
+            var t := float(k)/steps
+            var tangent := (path[mini(k+1,steps)]-path[maxi(k-1,0)]).normalized()
+            var radial := frame.z.cross(tangent).normalized()*hand
+            var angle := phi+sin(6*t+rank)*twist*0.59
+            var v := radial*cos(angle)+frame.z*sin(angle)*1.46
+            var p := path[k]+v*radii[k]*shift*minf(1.0,0.32+0.34*k)
+            arm.append(p)
+            sizes.append(radii[k]*breadth)
+        _skin(arm,sizes,8,0.03)
+        var d := (arm[-1]-arm[-2]).normalized()
+        _blossom(arm[-1],d,sizes[-1],0.7)
+    for k in range(1,steps):
+        var t := float(k)/steps
+        var outward := (path[k+1]-path[k-1]).normalized()
+        var flank := frame.z.cross(outward).normalized()*hand
+        var reach := (0.25+0.88*pow(1.0-t,1.49)+0.28*sin(PI*t))*_r(0.72,1.24)
+        if k<5: reach*=0.69
+        if k>23: reach*=0.59
+        var r := radii[k]
+        var splay := 0.41+0.51*sin(PI*t)+_r(-0.21,0.24)
+        for j in (3 if k<23 else 2):
+            var angle := (j-1)*0.66+_r(-0.37,0.35)
+            var across := flank*cos(angle)+frame.z*sin(angle)
+            var dir := (outward+across*splay).normalized()
+            var p := path[k]+across*r*0.58
+            var h := reach*_r(0.59,1.09)
+            var rad := h*_r(0.057,0.123)
+            if j==1 or (k<22 and k%2==0):
+                sprays.sheaf(p,dir,h,rad,rng.randi_range(3,8),_r(0.092,0.23),t*0.47)
+            else:
+                growth.grow(p,dir,h,rad,angle+twist,Prism.LANCE,t*0.24)
+        # Across the front and back of the curling bundle, short hexagonal
+        # terminations show the succession of growth around the arc.
+        for j in 9:
+            var a := j*2.39+_r(-0.25,0.25)
+            var across := flank*cos(a)+frame.z*sin(a)
+            var dir := (outward+across*_r(0.24,0.83)).normalized()
+            var h := r*_r(1.36,3.41)
+            var root := path[k]+r*across*0.73
+            growth.grow(root,dir,h,h*_r(0.084,0.19),a,Prism.SPAR,t*0.6)
+    _blossom(path[-1],direction.normalized(),0.05,0.6,true)
+    var mark := host.seat(hand*_r(0.31,0.58),0.21,0.26)
+    sprays.bouquet(mark,Vector3(-hand*0.51,0.81,0.03),_r(0.34,0.53),23,1.16)
+    sprays.bouquet(host.seat(-hand*0.58,0.19,0.25),Vector3(-hand*0.86,0.59,0.37),_r(0.39,0.76),17,0.98)

@@ -65,7 +65,8 @@ static func roll(sd: int) -> Dictionary:
     var x := lot.randf()
     var choice := "star" if x<0.22 else ("towers" if x<0.43 else "fan")
     if x>=0.64: choice="flower"
-    if choice=="flower": stain=false
+    if x>=0.80: choice="crest"
+    if choice in ["flower","crest"]: stain=false
     return {form=choice,rust=stain}
 
 func _grow(sd: int) -> Node3D:
@@ -83,6 +84,7 @@ func _grow(sd: int) -> Node3D:
         "towers": _towers(sd)
         "fan": _fan(sd)
         "flower": _flower(sd)
+        "crest": _crest(sd)
     var mat := _material()
     if bed:
         bed.bind(mat)
@@ -262,3 +264,12 @@ func _flower(sd: int) -> void:
         var x := _r(-0.71,0.77)
         var z := _r(-0.41,0.51)+0.17*sin(x*5.2)
         _sugar(x*hand,z,_r(0.048,0.24),rng.randi_range(4,12))
+
+func _crest(sd: int) -> void:
+    _foundation(sd,Vector3(_r(1.02,1.22),_r(0.42,0.64),_r(0.65,0.84)))
+    branches=Branches.new(sd,growth,bed,hand)
+    branches.crest()
+    _mark("ar_crest","Breaker",branches.tip,branches.direction)
+    _mark(IDS[tone],COLOURS[tone],branches.heart,Vector3.BACK)
+    for i in rng.randi_range(14,24):
+        _sugar(_r(-0.83,0.83),_r(-0.31,0.64),_r(0.068,0.23),rng.randi_range(4,10))
