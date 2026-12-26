@@ -4,13 +4,16 @@ extends RefCounted
 
 enum Form { RIFT, SHEAF, BOMB, PALLASITE, FAULT, VOLUTE }
 const FORMS := ["rift","sheaf","bomb","pallasite","fault","volute"]
+const FORM_TAG := ["ol_rift","ol_fan","ol_bomb","ol_pallasite","ol_stillfall","ol_volute"]
 const PALETTE := ["olivine_sun","olivine_moss","olivine_citron","olivine_reed"]
 const LABEL := {
     "olivine_sun":"Sun gold", "olivine_moss":"Olive grove",
-    "olivine_citron":"Citron", "olivine_reed":"Spring leaf"
+    "olivine_citron":"Citron", "olivine_reed":"Spring leaf",
+    "ol_rift":"Mantle rift", "ol_fan":"Crystal fan", "ol_bomb":"Lava bomb",
+    "ol_pallasite":"Pallasite", "ol_stillfall":"Stillfall", "ol_volute":"Endless whorl"
 }
 const DYE := [Vector3(1.76,0.88,5.51),Vector3(2.48,1.62,5.50),
-        Vector3(1.25,0.92,6.21),Vector3(2.60,0.83,4.82)]
+        Vector3(1.25,0.92,6.21),Vector3(2.39,0.99,4.91)]
 const GLOW := [Color("887734"),Color("73732c"),Color("96852c"),Color("5b8136")]
 
 var sd: int
@@ -45,3 +48,8 @@ func _init(seed_v: int) -> void:
     elif u<0.57: form=Form.PALLASITE
     elif u<0.64: form=Form.FAULT
     elif u<0.69: form=Form.VOLUTE
+    _badge(FORM_TAG[form])
+    _badge(PALETTE[palette])
+
+func _badge(key: String) -> void:
+    if not key.is_empty(): badges[key]=LABEL[key]

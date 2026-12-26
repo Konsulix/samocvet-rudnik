@@ -17,23 +17,35 @@ static func build(seed_v: int) -> Node3D:
     var plan := Plan.new(seed_v)
     var root := Node3D.new()
     root.name=TITLE
+    var grown := {}
     if plan.form==Plan.Form.PALLASITE:
         var space := Iron.new(plan)
         space.finish(root)
+        grown[Plan.FORM_TAG[plan.form]]=[space.metal_pin]
+        grown[Plan.PALETTE[plan.palette]]=[space.pin]
+        _mass(root,space.iron.volume(),space.glass.volume())
     else:
-        _land(root,plan)
+        _land(root,plan,grown)
     root.set_meta("composition",Plan.FORMS[plan.form])
     root.set_meta("palette",Plan.PALETTE[plan.palette])
     root.set_meta("astra_palette",Plan.LABEL[Plan.PALETTE[plan.palette]])
     root.set_meta("face",true)
     root.set_meta("face_at",0.0)
-    root.set_meta("sway",0.40)
+    root.set_meta("sway",0.31 if plan.form in [Plan.Form.PALLASITE,Plan.Form.VOLUTE] else 0.41)
     root.set_meta("glow",Plan.GLOW[plan.palette].darkened(0.32))
     root.set_meta("astra_genes",plan.badges)
-    root.set_meta("grown",{})
+    root.set_meta("grown",grown)
     return root
 
-static func _land(root: Node3D,plan: Plan) -> void:
+static func _mass(root: Node3D,rock: float,gem: float) -> void:
+    var bounds := AABB()
+    for node in root.get_children():
+        if node is MeshInstance3D:
+            var box: AABB=node.transform*node.get_aabb()
+            bounds=bounds.merge(box) if bounds.has_volume() else box
+    root.set_meta("mass",{rock=rock*1.47,min=gem*1.47,span=bounds.get_longest_axis_size(),units=gem})
+
+static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
     var group := Group.new(plan)
     var gems := group.gems
     if group.bed: group.bed.bake()
@@ -45,6 +57,15 @@ static func _land(root: Node3D,plan: Plan) -> void:
         group.bed.attach(mat)
         group.bed.slab.finish(root,"Mantle",host,"base")
     batch.finish(root,"Peridot",mat,"crystal")
+    _mass(root,group.bed.slab.volume() if group.bed else 0.0,batch.volume())
+    var mark := gems[0].pin(Vector3(-0.15,-0.23,0.0))
+    match plan.form:
+        Plan.Form.SHEAF: mark=gems[1].pin(Vector3.UP*0.32)
+        Plan.Form.BOMB: mark=gems[1].pin()
+        Plan.Form.FAULT: mark=gems[2].pin()
+        Plan.Form.VOLUTE: mark=gems[8].pin()
+    grown[Plan.FORM_TAG[plan.form]]=[mark]
+    grown[Plan.PALETTE[plan.palette]]=[gems[0].pin(Vector3(0.13,0.49,0))]
 
 static func _material(plan: Plan, gems: Array[Crystal], host: ShaderMaterial) -> ShaderMaterial:
     var mat := ShaderMaterial.new()
