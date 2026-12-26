@@ -25,7 +25,10 @@ var rock := -1
 var hue: int
 var break_sites := PackedVector4Array()
 var break_axes := PackedVector3Array()
-var pin_target := Vector4.ZERO
+var band := Vector4.ZERO
+var alloy := Vector3.ZERO
+const BODIES := [Vector3(2.94,0.46,0.81),Vector3(0.309,1.08,3.98),
+        Vector3(1.13,0.72,3.36),Vector3(2.06,0.92,0.49),Vector3(1.34,2.26,0.73)]
 var flip: float
 
 func _init(sd: int) -> void:
@@ -39,25 +42,21 @@ func _init(sd: int) -> void:
     hue = 0 if tone<0.29 else 1 if tone<0.52 else 2 if tone<0.70 else 3 if tone<0.89 else 4
     match hue:
         0:
-            dye = Vector3(3.35,0.54,0.72)
             sand = Vector3(0.55,0.37,0.225)
             glow = Color("527f7c")
         1:
-            dye = Vector3(0.35,1.39,4.14)
             sand = Vector3(0.39,0.368,0.34)
             glow = Color("945931")
         2:
-            dye = Vector3(0.99,0.64,3.8)
             sand = Vector3(0.46,0.29,0.168)
             glow = Color("88994c")
         3:
-            dye = Vector3(1.81,0.82,0.33)
             sand = Vector3(0.47,0.294,0.16)
             glow = Color("406ba7")
         4:
-            dye = Vector3(1.35,2.38,0.82)
             sand = Vector3(0.524,0.428,0.322)
             glow = Color("73518f")
+    dye = BODIES[hue]
     dye *= Vector3(rng.randf_range(0.88,1.16),rng.randf_range(0.87,1.16),rng.randf_range(0.9,1.11))
     sand *= rng.randf_range(0.69,1.16)
     polish = 0.21+0.79*pow(rng.randf(),0.55)
@@ -70,9 +69,29 @@ func _init(sd: int) -> void:
         _: root()
     if form==Form.FORK or form==Form.TRACE:
         rock = rng.randi_range(0,2)
-    var t := bolts[0].knots[0] if pin_target==Vector4.ZERO else pin_target
+    var t := bolts[0].knots[0]
     badge(["sea","amber","olive","frost","dusk"][hue],
             ["Sea glass","Honey","Olive","Frost","Dusk"][hue],t)
+    strata(sd)
+
+func strata(sd: int) -> void:
+    rng.seed = sd ^ 0x37913ab
+    if rng.randf()>=0.26: return
+    var a := bolts[0].knots[0]
+    var path_id := 2 if form==Form.STILL else 1 if form==Form.FORK or form==Form.RETURN else 0
+    var points := bolts[path_id].knots
+    var b := points[roundi((points.size()-1)*0.67)]
+    if form==Form.FORK: b = points[0]
+    if form==Form.RETURN: b = points[2]
+    var gradient := Vector3(b.x-a.x,b.y-a.y,0.12*(b.z-a.z)).normalized()
+    if form==Form.RETURN: gradient = -Vector3.RIGHT*flip
+    if form==Form.FORK: gradient = Vector3(-flip,0.27,0.006).normalized()
+    var layer := a.lerp(b,rng.randf_range(0.42,0.71))
+    var v := gradient.rotated(Vector3.BACK,rng.randf_range(-0.31,0.31))
+    band = Vector4(v.x,v.y,v.z,-v.dot(Vector3(layer.x,layer.y,layer.z)))
+    var other: int = [1,3,0,1,0][hue] if rng.randf()<0.58 else [4,0,1,4,1][hue]
+    alloy = BODIES[other]
+    badge("fulgurite_strata","Two sands",b)
 
 func badge(id: String, label: String, p: Vector4) -> void:
     badges[id] = label

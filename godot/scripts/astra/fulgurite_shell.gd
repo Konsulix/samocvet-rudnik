@@ -8,6 +8,12 @@ var verts := PackedVector3Array()
 var norms := PackedVector3Array()
 var pigment := PackedColorArray()
 var indices := PackedInt32Array()
+var section := PackedVector2Array()
+var extent := PackedVector2Array()
+const SAMPLES := 80
+const STRIPS := 1024
+var wall := Image.create_empty(SAMPLES,STRIPS,false,Image.FORMAT_RGBA8)
+var strip := 0
 var centers := PackedFloat32Array()
 var axes := PackedFloat32Array()
 var noise := FastNoiseLite.new()
@@ -31,6 +37,8 @@ func _init(sd: int, strike: Stroke) -> void:
 
 func vertex(p: Vector3, coat: Color, center: Vector3, ro: float, axis: Vector3, ri: float) -> void:
     verts.append(p)
+    section.append(Vector2(0,-1))
+    extent.append(Vector2.ZERO)
     norms.append(Vector3.ZERO)
     pigment.append(coat)
     centers.append(center.x)
@@ -91,6 +99,22 @@ func resample(knots: PackedVector4Array, step: float) -> PackedVector4Array:
     for j in tail: line.append(last.lerp(tip,float(j+1)/tail))
     return line
 
+# One row for each ring, in the parallel transported frame. The final
+# channel is zero at an opening. Keep edge radii in those vacant cells
+# as well, so bilinear filtering doesn't collapse the wall at a notch.
+func store_section(edge: int, n: int, skew: float, gap: float) -> void:
+    for i in SAMPLES:
+        var angle := fposmod((i+0.5)*TAU/SAMPLES-skew,TAU)
+        var at := clampf((angle-gap)/(TAU-gap*2.0),0.0,1.0)*(n-1)
+        var a := edge+mini(n-2,floori(at))
+        var weight := at-(a-edge)
+        var ro := lerpf(centers[4*a+3],centers[4*a+7],weight)
+        var ri := lerpf(axes[4*a+3],axes[4*a+7],weight)
+        var grain := pigment[a].lerp(pigment[a+1],weight)
+        var mask := 0.0 if angle<gap or angle>TAU-gap else 0.55+grain.g*0.45
+        wall.set_pixel(i,strip,Color(ro,ri,grain.r,mask))
+    strip += 1
+
 func sweep(bolt: Stroke.Bolt) -> void:
     var line := resample(bolt.knots,clampf(bolt.size*0.076,0.015,0.024))
     var s := float(bolt.seed_v % 2597)*0.073
@@ -98,6 +122,7 @@ func sweep(bolt: Stroke.Bolt) -> void:
     var cols := clampi(roundi(bolt.size*218.0),8,71)
     var ends := bolt.cleft
     var hollow := bolt.mouth or ends.z>0.0
+    var optics := hollow and strip+rows<=STRIPS
     var ring := PackedVector3Array()
     var bore := PackedVector3Array()
     var outer := PackedFloat32Array()
@@ -225,9 +250,13 @@ func sweep(bolt: Stroke.Bolt) -> void:
                 var wash := smoothstep(0.19,0.76,roll+0.32*offset+0.18*ruffle)
                 dust *= 1.0-0.62*wash
             vertex(skin,Color(dust,shade,0.0,0.5+roll*0.47),pivot,ro,axis,ri)
+            if optics:
+                section[-1] = Vector2(th,strip+0.5)
+                extent[-1] = Vector2(i,rows-1-i)
             if hollow:
                 bore.append(melt)
                 ring.append(pivot)
+        if optics: store_section(start+cols*i,cols,seam,opening)
     # Keep a local tangent at each stepped leader for its lateral roots.
     for j in range(1,bolt.knots.size()-1):
         var point := xyz(bolt.knots[j])
@@ -248,6 +277,8 @@ func sweep(bolt: Stroke.Bolt) -> void:
         for k in cols:
             var j := i*cols+k
             vertex(bore[j],Color(0,light[i],0,0.5),ring[j],outer[j],axis,inner[j])
+            section[-1] = section[start+j]
+            extent[-1] = extent[start+j]
     grid(inside,cols,rows,true,true)
     # Radial fractures at each end and down both sides of the tear.
     for edge in 4:
@@ -272,6 +303,8 @@ func sweep(bolt: Stroke.Bolt) -> void:
                 p += out*lip*(0.083+0.20*flake)*sin(PI*q)
                 var dust := smoothstep(0.63+0.14*flake,1.0,q)*pigment[start+m].r
                 vertex(p,Color(dust,lerpf(light[i],0.92,0.75),1.0,0.5+flake*0.4),ring[m],outer[m],axis,inner[m])
+                section[-1] = section[start+m]
+                extent[-1] = extent[start+m]
         grid(rim,count,layers,edge==1 or edge==2,across,PackedFloat32Array() if across else gape)
 
 # Angular grains sit partly buried in the quenched crust, especially on
@@ -391,10 +424,13 @@ func burst(strike: Stroke) -> void:
             p += target.w*(axis*rng.randf_range(-0.34,0.32)+Vector3.BACK*rng.randf_range(-1.03,1.74))
             spall(p,axis,target.w*pow(weight,0.76),weight*target.w)
 
-func finish(parent: Node3D, mat: Material) -> void:
+func finish(parent: Node3D, mat: ShaderMaterial) -> void:
+    mat.set_shader_parameter("wall",ImageTexture.create_from_image(wall))
     var data := []
     data.resize(Mesh.ARRAY_MAX)
     data[Mesh.ARRAY_VERTEX] = verts
+    data[Mesh.ARRAY_TEX_UV] = section
+    data[Mesh.ARRAY_TEX_UV2] = extent
     data[Mesh.ARRAY_INDEX] = indices
     data[Mesh.ARRAY_NORMAL] = norms
     data[Mesh.ARRAY_COLOR] = pigment
