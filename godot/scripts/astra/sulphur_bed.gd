@@ -25,6 +25,7 @@ var kind: int
 var rng := RandomNumberGenerator.new()
 var wear := FastNoiseLite.new()
 var steps := FastNoiseLite.new()
+var grain := FastNoiseLite.new()
 var joint: Vector3
 var strata: Vector3
 var yaw: Basis
@@ -47,6 +48,10 @@ func setup(seed_v: int, shape: Vector3, tilt: Vector2, palette: int, hollow: flo
     steps.frequency = rng.randf_range(1.63,2.4)
     steps.fractal_octaves = 2
     steps.noise_type = FastNoiseLite.TYPE_SIMPLEX
+    grain.seed = seed_v ^ 0x455b963
+    grain.frequency = 17.0
+    grain.fractal_octaves = 2
+    grain.noise_type = FastNoiseLite.TYPE_PERLIN
     shift = Vector2(rng.randf(),rng.randf())
     joint = Vector3(rng.randf_range(0.55,1.14),rng.randf_range(-0.65,0.8),rng.randf_range(-0.7,0.86))
     strata = Vector3(rng.randf_range(-0.33,0.36),1,rng.randf_range(-0.28,0.32))
@@ -93,6 +98,7 @@ func _corner(v: Vector3) -> Vector4:
     if corners.has(key): return corners[key]
     var g := wear.get_noise_3dv(v)
     var w := steps.get_noise_3dv(v)
+    var tooth := grain.get_noise_3dv(v)
     var h := v.y-v.x*slope.x-v.z*slope.y
     var slab := smoothstep(-0.29,-0.01,h)
     var t := joint.dot(v)+0.085*w+0.042*g
@@ -101,18 +107,22 @@ func _corner(v: Vector3) -> Vector4:
     var crevice := 1.0-smoothstep(0.002,0.058,absf(t-0.18))
     var ledge := 1.0-smoothstep(0.005,0.048,absf(z+size.y*0.92))
     var cut := smoothstep(0.04,0.37,absf(w))
-    var offset := 0.042*w+0.042*g-0.063*crevice-0.041*ledge-0.021*(1.0-cut)
+    var offset := 0.037*w+0.046*g-0.063*crevice-0.048*ledge-0.021*(1.0-cut)
+    offset += 0.047*tooth*(0.78+0.46*slab+0.27*cut)
     var radial := Vector3(v.x/size.x,h/size.y+1.0,v.z/size.z)
     var n := radial.normalized().lerp(Vector3.UP,slab*0.76)
     var p := v+n*offset
     p += Vector3(0.051,-0.119,0.037)*(split-0.41)
-    p.y += (0.046*w+0.035*g)*(0.55+0.45*slab)
+    p.y += (0.046*w+0.039*g+0.018*tooth)*(0.55+0.45*slab)
+    var slip := joint.dot(Vector3(v.z,v.x,v.y))-0.58*w+0.19*g
+    var under := (1.0-slab)*smoothstep(-0.141,-0.09,slip)
+    p += Vector3(-0.038,0.075,0.027)*under
     if vent>0.0:
         var r := Vector2(v.x/size.x,v.z/size.z).length() + 0.094*w+0.036*g
         var rim := smoothstep(0.19,0.58,r)*(1.0-smoothstep(0.64,1.18,r))
-        var sinking := (1.0-smoothstep(0.17,0.51,r))*lerpf(0.19,0.39,slab)
-        p.y += vent*((0.26-0.14*v.z/size.z)*rim-sinking - 0.092*v.z/size.z)
-    var result := Vector4(p.x,p.y,p.z,clampf(0.71+0.37*g-0.43*crevice-0.38*ledge-0.19*(1.0-cut),0.03,1.0))
+        var sinking := (1.0-smoothstep(0.17,0.51,r))*lerpf(0.085,0.35,slab)
+        p.y += vent*((0.24-0.14*v.z/size.z)*rim*(0.18+0.82*slab)-sinking-0.092*v.z/size.z)
+    var result := Vector4(p.x,p.y,p.z,clampf(0.74+0.37*g+0.34*tooth-0.43*crevice-0.38*ledge-0.19*(1.0-cut),0.03,1.0))
     corners[key] = result
     return result
 
@@ -136,7 +146,7 @@ func _tess(a: Vector3, b: Vector3, c: Vector3, outward: Vector3, rind: float) ->
     var bc := b.distance_squared_to(c)
     var ca := c.distance_squared_to(a)
     var length2 := maxf(maxf(ab,bc),ca)
-    if length2>0.0030:
+    if length2>0.00155:
         if length2==ab:
             var m := (a+b)*0.5
             _tess(a,m,c,outward,rind)
@@ -158,7 +168,8 @@ func _tess(a: Vector3, b: Vector3, c: Vector3, outward: Vector3, rind: float) ->
     var r := Vector3(w.x,w.y,w.z)
     var normal := (q-p).cross(r-p)
     if normal.length_squared()<1e-16: return
-    if (b-a).cross(c-a).dot(outward)<0:
+    var winding := (b-a).cross(c-a).dot(outward)
+    if winding<0:
         normal = -normal
         var temp := q
         q = r
@@ -166,10 +177,16 @@ func _tess(a: Vector3, b: Vector3, c: Vector3, outward: Vector3, rind: float) ->
         var t := v
         v = w
         w = t
-    var n := normal.normalized().lerp(outward,0.62-0.22*rind).normalized()
-    batch.vertex(p,n,Color(u.w,rind,0,1))
-    batch.vertex(r,n,Color(w.w,rind,0,1))
-    batch.vertex(q,n,Color(v.w,rind,0,1))
+    var n := normal.normalized().lerp(outward,0.47-0.23*rind).normalized()
+    var grain_uv := Vector2(outward.x*outward.x,outward.z*outward.z)
+    batch.vertex(p,n,Color(u.w,rind,_rim(a),1),grain_uv)
+    batch.vertex(r,n,Color(w.w,rind,_rim(b if winding<0 else c),1),grain_uv)
+    batch.vertex(q,n,Color(v.w,rind,_rim(c if winding<0 else b),1),grain_uv)
+
+# Measure exposure before warping the vent. The overhanging sides need
+# their own darkness, independent of which texel is above the cliff.
+func _rim(v: Vector3) -> float:
+    return smoothstep(-0.82*size.y,0.0,v.y-slope.dot(Vector2(v.x,v.z)))
 
 func _columns() -> void:
     var peaks := PackedFloat32Array()
@@ -270,6 +287,7 @@ func finish(root: Node3D, contacts: PackedVector4Array) -> void:
     mat.shader = load("res://shaders/astra/sulphur_bed.gdshader")
     bind(mat)
     mat.set_shader_parameter("blocks",load("res://assets/textures/marble_cliff_05/marble_cliff_05_diff_1k.jpg"))
+    mat.set_shader_parameter("chisel",load("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg"))
     mat.set_shader_parameter("centers",contacts)
     mat.set_shader_parameter("count",contacts.size())
     mat.set_shader_parameter("strata",strata)
