@@ -22,4 +22,3 @@ vec3 landscape(vec3 r,vec3 at,float rough) {
     return vec3(light+0.56*horizon*white)+vec3(0.49,0.42,0.29)*warm*warm*white
            +studio(e,0.077+rough*0.14)*0.51;
 }
-

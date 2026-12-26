@@ -25,6 +25,12 @@ var atlas := PackedByteArray()
 var largest := 0.0
 var pin := []
 var metal_pin := []
+var _wall_volume := 0.0
+
+# The metal owns the common wall, so the two glass caps alone would
+# miss its contribution to the signed tetrahedra used for card mass.
+func glass_volume() -> float:
+    return glass.volume()+absf(_wall_volume)
 
 func _init(recipe: Plan) -> void:
     plan=recipe
@@ -227,6 +233,7 @@ func _seal(a: Vector2,b: Vector2,key: float,shade: Color) -> void:
     var b1 := _point(b,-depth*0.946)
     var a2 := _point(a,depth*0.946)
     var b2 := _point(b,depth*0.946)
+    _wall_volume+=a1.dot(b1.cross(b2)+b2.cross(a2))/6.0
     # A shared interface. The outer wall is visible from within the
     # stone through the exit calculation; only its metal side is drawn.
     var inside := Color(key,1,1,shade.g)

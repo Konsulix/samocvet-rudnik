@@ -25,7 +25,7 @@ static func build(seed_v: int) -> Node3D:
         space.finish(root)
         grown[Plan.FORM_TAG[plan.form]]=[space.metal_pin]
         grown[Plan.PALETTE[plan.palette]]=[space.pin]
-        _mass(root,space.iron.volume(),space.glass.volume())
+        _mass(root,space.iron.volume(),space.glass_volume(),7.7)
     else:
         _land(root,plan,grown)
     root.set_meta("composition",Plan.FORMS[plan.form])
@@ -39,13 +39,16 @@ static func build(seed_v: int) -> Node3D:
     root.set_meta("grown",grown)
     return root
 
-static func _mass(root: Node3D,rock: float,gem: float) -> void:
+static func _mass(root: Node3D,rock: float,gem: float,host_density := 2.7) -> void:
     var bounds := AABB()
     for node in root.get_children():
         if node is MeshInstance3D:
             var box: AABB=node.transform*node.get_aabb()
             bounds=bounds.merge(box) if bounds.has_volume() else box
-    root.set_meta("mass",{rock=rock*1.47,min=gem*1.47,span=bounds.get_longest_axis_size(),units=gem})
+    var host := rock*1.47
+    var mineral := gem*1.47
+    root.set_meta("mass",{rock=host,min=mineral,span=bounds.get_longest_axis_size(),
+            units=host*host_density+mineral*3.35})
 
 static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
     var group := Group.new(plan)

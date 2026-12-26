@@ -1,0 +1,107 @@
+## Worker / contract regression test. Run with --headless --path godot -s
+## <absolute path of this script> -- [additional seeds separated by commas].
+## Only the harness inspects the finished surfaces, after the worker joins.
+extends SceneTree
+
+const Generator := preload("res://scripts/astra/olivine.gd")
+const Plan := preload("res://scripts/astra/olivine_plan.gd")
+
+var ids := {}
+var failures := 0
+var worst := 0
+var count := 0
+
+func _init() -> void:
+    run.call_deferred()
+
+func verify(ok: bool, sd: int, reason: String) -> void:
+    if ok: return
+    failures+=1
+    print("FAIL ",sd," ",reason)
+
+func run() -> void:
+    var seeds := range(1,49)
+    seeds.append_array([0,-1,2147483647,4294967297])
+    var picks := {}
+    for arg in OS.get_cmdline_user_args():
+        for label in arg.split(",",false):
+            var sd := int(label)
+            if not seeds.has(sd): seeds.append(sd)
+            picks.merge(Generator.genes(sd))
+    if not picks.is_empty():
+        print("PICKS ",picks.size(),"/",Plan.LABEL.size()," ",picks.keys())
+        verify(picks.size()==Plan.LABEL.size(),0,"incomplete selection")
+    var results := {}
+    for pass_id in 2:
+        for sd in seeds:
+            var worker := Thread.new()
+            if worker.start(Generator.build.bind(sd))!=OK:
+                quit(2)
+                return
+            var stone := worker.wait_to_finish() as Node3D
+            count+=1
+            if not stone:
+                verify(false,sd,"null root")
+                continue
+            var key := examine(sd,stone,pass_id==0)
+            if pass_id==0: results[sd]=key
+            else: verify(results.get(sd)==key,sd,"mesh, parameter or metadata mismatch")
+            stone.free()
+        seeds.reverse()
+    verify(ids.size()==Plan.LABEL.size(),0,"not all badges tested")
+    print("CHECK ",count," builds, ",ids.size()," badges, max ",worst,
+            " triangles, ",failures," failures")
+    quit(1 if failures>0 else 0)
+
+func examine(sd: int,stone: Node3D,detail: bool) -> int:
+    var badges: Dictionary=stone.get_meta("astra_genes")
+    var pins: Dictionary=stone.get_meta("grown")
+    var mass: Dictionary=stone.get_meta("mass")
+    verify(stone.name==Generator.TITLE and not stone.is_inside_tree(),sd,"root")
+    verify(badges==Generator.genes(sd) and badges.size()<=5,sd,"badges")
+    verify(pins.size()==badges.size(),sd,"pin count")
+    ids.merge(badges)
+    var signature := [badges,pins,mass,stone.get_meta("glow")]
+    var bounds := AABB()
+    var total := 0
+    var has_crystal := false
+    for part: MeshInstance3D in stone.get_children():
+        has_crystal=has_crystal or part.has_meta("crystal")
+        var mesh := part.mesh
+        var box := part.transform*part.get_aabb()
+        verify(box.is_finite() and box.has_volume(),sd,"bounds")
+        bounds=bounds.merge(box) if bounds.has_volume() else box
+        verify(mesh and mesh.get_surface_count()==1,sd,"batch")
+        var arrays := mesh.surface_get_arrays(0)
+        var pts: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+        var normals: PackedVector3Array=arrays[Mesh.ARRAY_NORMAL]
+        verify(pts.size()==normals.size() and pts.size()%3==0,sd,"triangles")
+        total+=floori(pts.size()/3.0)
+        if detail:
+            for i in pts.size():
+                if not pts[i].is_finite() or not normals[i].is_normalized():
+                    verify(false,sd,"invalid vertex / normal")
+                    break
+        for array in arrays:
+            if array!=null: signature.append(hash(array))
+        var mat := mesh.surface_get_material(0) as ShaderMaterial
+        verify(mat and mat.shader!=null,sd,"material")
+        signature.append(mat.shader.resource_path)
+        for uniform in mat.shader.get_shader_uniform_list():
+            var arg: Variant=mat.get_shader_parameter(uniform.name)
+            if arg is Texture2D:
+                verify(arg.get_width()<=1024 and arg.get_height()<=1024,sd,"texture size")
+                signature.append([arg.resource_path,arg.get_size()])
+            elif arg!=null: signature.append(hash(arg))
+    for k in badges:
+        verify(pins.has(k) and pins[k].size()==1,sd,"missing pin "+k)
+        var pair: Array=pins[k][0]
+        var p: Vector3=pair[0]
+        var n: Vector3=pair[1]
+        verify(p.is_finite() and bounds.grow(0.003).has_point(p),sd,"point "+k)
+        verify(n.is_normalized(),sd,"normal "+k)
+    verify(has_crystal and total>0 and total<200000,sd,"mesh budget")
+    verify(mass.min>0 and mass.rock>=0 and mass.units>0 and
+            is_equal_approx(mass.span,bounds.get_longest_axis_size()),sd,"mass")
+    worst=maxi(worst,total)
+    return hash(signature)
