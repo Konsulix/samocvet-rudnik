@@ -1,4 +1,4 @@
-# Fire Horizon, the jewel instead of simetite (the owner, 26.12: simetite is a variety of amber, not a mineral of its own). DRAFT, not accepted yet.
+# Fire Horizon, the jewel instead of simetite (the owner, 26.12: simetite is a variety of amber, not a mineral of its own). Text accepted and launched by the owner 27.12.
 #   py art/astra/fire/make_hauyne.py
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
