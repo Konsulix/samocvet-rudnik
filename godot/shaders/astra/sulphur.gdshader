@@ -7,6 +7,8 @@ uniform vec4 trims[48];
 uniform vec4 inclusions[48];
 uniform vec3 scars[144];
 uniform vec4 centers[48];
+uniform vec4 axes[48];
+uniform vec4 neighbours[48];
 uniform int count;
 
 varying vec3 site;
@@ -29,11 +31,13 @@ void vertex() {
     spin = CUSTOM1;
     int owner = int(round(UV.x));
     contact = 1.0;
-    for (int j=0; j<min(16,count); ++j) {
-        if (j==owner) continue;
+    for (int k=0; k<4; ++k) {
+        int j = int(neighbours[owner][k]);
+        if (j<0) break;
         vec4 peer = centers[j];
-        float f = distance(site,peer.xyz)/peer.w;
-        contact = min(contact,0.46+0.54*smoothstep(0.54,1.26,f));
+        vec3 q = abs(rotate_by(axes[j],site-peer.xyz))/peer.w;
+        float shell = max(dot(q,habit[j].xyz),max(hi(q*trims[j].xyz),q.x+q.z*habit[j].w));
+        contact = min(contact,0.32+0.68*smoothstep(0.83,1.36,shell));
     }
 }
 
@@ -67,10 +71,47 @@ vec3 floor_light(vec3 p) {
     return mix(soil,vec3(0.81,0.65,0.023),max(0.0,cover.a))*cover.b;
 }
 
-vec3 outside(vec3 p, vec3 dir, vec3 exit_normal) {
+// A ray leaving a clear face can see through to the underlying stone
+// and to tilted neighbours. Trace their primary dipyramids and flat
+// terminations. Their secondary facets are below this angular resolution.
+vec3 through_cluster(vec3 p, vec3 d, int owner, float stop, vec3 background) {
+    vec3 out_light = background;
+    float best = stop;
+    for (int k=0; k<4; k++) {
+        int j = int(neighbours[owner][k]);
+        if (j<0) break;
+        vec4 c = centers[j];
+        vec3 delta = p-c.xyz;
+        float depth = clamp(-dot(d,delta),0.0,best);
+        vec3 miss = delta+d*depth;
+        if (dot(miss,miss)>3.6*c.w*c.w) continue;
+        vec3 q = rotate_by(axes[j],delta)/c.w;
+        vec3 v = rotate_by(axes[j],d);
+        vec3 h = habit[j].xyz;
+        vec2 interval = fossil(q*h,v*h,1.0,best/c.w);
+        vec3 inv = reciprocal(v);
+        vec3 m = -q*inv;
+        vec3 box = abs(inv)/trims[j].xyz;
+        float a = max(interval.x,hi(m-box));
+        float b = min(interval.y,lo(m+box));
+        if (b<=a) continue;
+        vec3 at = q+a*v;
+        vec3 n = normalize(sign(at)*h);
+        vec3 world_n = rotate_by(vec4(-axes[j].xyz,axes[j].w),n);
+        float light = max(0.0,dot(studio_normal(world_n),vec3(-0.49,0.84,0.23)));
+        float hue = inclusions[j].x;
+        vec3 gold = vec3(1.0,0.81-0.47*hue,0.035);
+        float brightness = (0.14+0.86*light)*(0.72+0.28*smoothstep(-0.04,0.46,p.y+a*c.w));
+        float amount = smoothstep(0.0,0.09,b-a);
+        out_light = mix(background,brightness*gold,amount);
+        best = a*c.w;
+    }
+    return out_light;
+}
+
+vec3 outside(vec3 p, vec3 dir, vec3 exit_normal, int owner) {
     vec3 d = rotate_by(spin,dir);
     float bed_t = rock_depth(p,d,3.2);
-    if (bed_t<4.0) return floor_light(p+bed_t*d);
     vec3 ray = frame*dir;
     vec3 v = normalize(ray + 0.28*studio_normal(p));
     float up = 0.5+0.5*ray.y;
@@ -78,7 +119,10 @@ vec3 outside(vec3 p, vec3 dir, vec3 exit_normal) {
     float wall = smoothstep(0.44,0.97,-v.z);
     vec3 sky = mix(vec3(0.05,0.033,0.022),vec3(0.93,1.03,1.13),up*up);
     sky = mix(sky,vec3(0.095,0.073,0.055),wall);
-    return sky+reflection(v)*(0.24+0.54*light)+vec3(0.12,0.12,0.06)*light;
+    vec3 back = sky+reflection(v)*(0.24+0.54*light)+vec3(0.12,0.12,0.06)*light;
+    if (bed_t<4.0) back = floor_light(p+bed_t*d);
+    if (centers[owner].w>0.145 && bed_t>0.0002) back = through_cluster(p,d,owner,bed_t,back);
+    return back;
 }
 
 // Propagate a ray segment towards the observer. Optical density from
@@ -90,21 +134,21 @@ vec3 infuse(vec3 p, vec3 d, float span, vec4 h, vec4 trait, float lod, float pha
     vec4 cloud = textureLod(fields,(mid.xy+mid.z*vec2(0.46,-0.43))*0.29+shift,lod+0.34);
     vec2 core = fossil((p-vec3(0.02,0.09,0.03))*h.xyz,d*h.xyz,0.57+0.08*trait.z,span);
     float inside = max(0.0,core.y-core.x);
-    float fog = trait.y*(0.37+1.26*cloud.b);
+    float fog = trait.y*(0.23+1.47*cloud.b);
     float syrup = trait.x;
-    float length_mm = (span+0.52*inside)*(0.54+0.68*sqrt(radius))*(0.87+0.34*cloud.b);
-    vec3 density = vec3(0.31,0.35,5.75)+vec3(0.04,0.99,1.13)*syrup;
+    float length_mm = (span+0.62*inside)*(0.54+0.68*sqrt(radius))*(0.81+0.42*cloud.b);
+    vec3 density = vec3(0.34,0.405,5.36)+vec3(0.018,0.91,1.13)*syrup;
     vec3 drop = exp(-density*length_mm);
     float top = smoothstep(-0.86,0.94,(frame*mid).y);
-    vec3 sun = mix(vec3(0.98,0.63,0.005),vec3(1.15,1.21,0.009),top);
+    vec3 sun = mix(vec3(0.86,0.48,0.005),vec3(1.25,1.28,0.014),top);
     sun.g *= 1.0-syrup*0.39;
-    sun *= illumination*(0.51+0.88*cloud.b);
-    float scatter = 1.0-exp(-(0.19+0.93*fog)*span);
+    sun *= illumination*(0.44+1.05*cloud.b);
+    float scatter = 1.0-exp(-(0.12+0.91*fog)*span);
     vec3 body = mix(far_light*drop,sun*sqrt(drop),scatter);
     vec2 dust = feather(p,d,normalize(vec3(0.32,0.38,1.0)),trait.z*0.29-0.21,span,1.0,shift,lod);
     vec2 trail = feather(p,d,normalize(vec3(-0.55,0.92,-0.62)),phase-0.49,span,1.45,shift.yx,lod+0.16);
     vec3 particles = dust.x*exp(-density*dust.y)+trail.x*exp(-density*trail.y);
-    body += vec3(1.17,1.10,0.49)*particles*(0.07+1.46*trait.y)*illumination;
+    body += vec3(1.19,1.08,0.58)*particles*(0.059+1.21*trait.y)*illumination;
     return body;
 }
 
@@ -138,7 +182,7 @@ void fragment() {
     vec3 next = start+end.w*ray;
     vec3 out_dir = refract(ray,-end.xyz,1.825);
     float total_reflection = 1.0-step(0.1,dot(out_dir,out_dir));
-    float light = 0.83+0.32*(frame*normal).y+0.19*(frame*normal).z;
+    float light = 0.77+0.44*(frame*normal).y+0.17*(frame*normal).z;
     vec3 lamp;
     vec3 step_root = rotate_by(spin,ray);
     float floor_t = rock_depth(site,step_root,end.w*UV.y);
@@ -152,19 +196,19 @@ void fragment() {
         bool stuck = dot(last,last)<0.1;
         if (stuck) last = reflect(inner,second.xyz);
         vec3 pos = next+second.w*inner;
-        lamp = outside(centers[id].xyz+rotate_by(spin,pos*UV.y),last,second.xyz);
-        if (stuck) lamp *= vec3(0.43,0.38,0.18);
-        lamp = infuse(next,inner,second.w,h,trait,lod+0.63,COLOR.a,lamp,0.78+0.3*(frame*end.xyz).y,UV.y);
+        lamp = outside(centers[id].xyz+rotate_by(spin,pos*UV.y),last,second.xyz,id);
+        if (stuck) lamp *= vec3(0.43,0.34,0.18);
+        lamp = infuse(next,inner,second.w,h,trait,lod+0.63,COLOR.a,lamp,0.72+0.38*(frame*end.xyz).y,UV.y);
     } else {
-        lamp = outside(centers[id].xyz+rotate_by(spin,next*UV.y),out_dir,end.xyz);
+        lamp = outside(centers[id].xyz+rotate_by(spin,next*UV.y),out_dir,end.xyz,id);
     }
     vec3 body = infuse(start,ray,end.w,h,trait,lod,COLOR.a,lamp,light,UV.y);
     vec3 r = normalize(frame*reflect(-eye,normal)+0.48*studio_normal(site-vec3(0,0.46,0)));
     float fresnel = pow(1.0-clamp(dot(eye,normal),0.0,1.0),5.0);
-    vec3 gloss = reflection(r)*(0.061+0.19*fresnel)*(1.0-0.54*rough);
+    vec3 gloss = reflection(r)*(0.052+0.18*fresnel)*(1.0-0.52*rough);
     gloss += vec3(0.86,0.93,1.0)*(0.088*fresnel+ridge*(0.012+0.098*max(0.0,r.y)));
     gloss += (marks.a+0.5*pits.a)*rough*vec3(0.16,0.13,0.11)*(1.0+0.6*r.y);
     float depth = site.y-column(site.xz).x;
-    float ao = contact*(0.25+0.75*smoothstep(-0.015,0.148,depth));
+    float ao = contact*(0.24+0.76*smoothstep(-0.011,min(0.19,UV.y*0.52),depth));
     ALBEDO = body*ao + gloss*mix(0.35,1.0,ao);
 }

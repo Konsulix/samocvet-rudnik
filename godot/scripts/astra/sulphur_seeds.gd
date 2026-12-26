@@ -32,12 +32,13 @@ func make(growth: Growth, root: Node3D) -> void:
             place += v*gem.radius*_r(0.51,1.15)
         var tilt := Vector3(v.x*_r(0.16,1.31),1,v.y*_r(0.21,1.27))
         var extent := _r(0.066,0.197)
-        var width := _r(0.038,0.091)
+        var width := _r(0.024,0.061)
         _gather(place,tilt,extent,width,rng.randi_range(7,19))
     if growth.form==Growth.Form.UPFALL: _vapour()
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/sulphur_seeds.gdshader")
     mat.set_shader_parameter("tint",growth.honey)
+    mat.set_shader_parameter("fields",load("res://assets/astra/sulphur_fields.png"))
     young.finish(root,"Bloom",mat,"crystal")
 
 func _under(p: Vector3) -> bool:
@@ -63,7 +64,7 @@ func _gather(p: Vector2, axis: Vector3, reach: float, size: float, n: int) -> vo
         var r := size*_r(0.54,1.21)*(1.12-0.64*f)
         var sample := Vector3(xy.x,h,xy.y)
         if _under(sample+dir*r): continue
-        var pos := sample + dir*(0.39*r)
+        var pos := sample + dir*(0.28*r)
         var shade := 0.41+0.58*smoothstep(-0.36,0.087,h-xy.dot(bed.slope))
         _grain(pos,r,dir,shade,tone)
         bed.print_shadow(sample,r,0.91)
@@ -87,7 +88,7 @@ func _grain(p: Vector3, r: float, axis: Vector3, light: float, tone: float) -> v
     var height := _r(1.09,1.81)
     var flat := _r(0.01,0.36)
     young.height = height
-    var c := Color(light,tone,rng.randf(),1)
+    var c := Color(light,tone,rng.randf(),belt)
     var uv := Vector2(r,ratio)
     var edges := [Vector3.RIGHT,Vector3.BACK*ratio,Vector3.LEFT,Vector3.FORWARD*ratio]
     var seam := Vector3.UP*belt

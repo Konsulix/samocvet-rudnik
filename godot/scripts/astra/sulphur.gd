@@ -26,6 +26,21 @@ func _make(seed_v: int) -> Node3D:
     root.set_meta("glow",growth.glow)
     return root
 
+# Keep a short list of crystals subtending a large angle at each
+# neighbour. Indexing the optical data avoids a second drawing pass.
+func _neighbours(gem: Habit) -> Vector4:
+    var metric: Array[float] = []
+    var ids := Vector4(-1,-1,-1,-1)
+    for other in growth.crystals:
+        var denominator := other.at.distance_squared_to(gem.at)+gem.radius*gem.radius*0.18
+        metric.append(0.0 if other==gem else other.radius*other.radius/(0.0001+denominator))
+    for j in 4:
+        var i := metric.find(metric.max())
+        if i<0 or metric[i]<0.001: break
+        ids[j] = i
+        metric[i] = 0.0
+    return ids
+
 func _glass(root: Node3D) -> void:
     var crystals := growth.crystals
     var bed := growth.bed
@@ -37,6 +52,8 @@ func _glass(root: Node3D) -> void:
     var traits := PackedVector4Array()
     var scars := PackedVector3Array()
     var centers := PackedVector4Array()
+    var axes := PackedVector4Array()
+    var neighbours := PackedVector4Array()
     for i in crystals.size():
         var gem := crystals[i]
         gem.emit(brass,i,gem.radius>0.124)
@@ -44,6 +61,9 @@ func _glass(root: Node3D) -> void:
         trims.append(gem.stops)
         traits.append(Vector4(gem.honey,gem.haze,growth.cut_rng.randf(),0.0))
         centers.append(Vector4(gem.at.x,gem.at.y,gem.at.z,gem.radius))
+        var inv := gem.frame.get_rotation_quaternion().inverse()
+        axes.append(Vector4(inv.x,inv.y,inv.z,inv.w))
+        neighbours.append(_neighbours(gem))
         for j in 3:
             var k := gem.plane_count+j
             scars.append(gem.cuts[k] if k<gem.cuts.size() else Vector3.ZERO)
@@ -52,6 +72,8 @@ func _glass(root: Node3D) -> void:
     mat.set_shader_parameter("inclusions",traits)
     mat.set_shader_parameter("scars",scars)
     mat.set_shader_parameter("centers",centers)
+    mat.set_shader_parameter("axes",axes)
+    mat.set_shader_parameter("neighbours",neighbours)
     mat.set_shader_parameter("count",crystals.size())
     bed.bind(mat)
     bed.finish(root,centers)
