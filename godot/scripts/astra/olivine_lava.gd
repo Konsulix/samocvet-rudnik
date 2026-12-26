@@ -28,6 +28,7 @@ var surface := PackedFloat32Array()
 var contact := PackedByteArray()
 var height_map: ImageTexture
 var bomb := false
+var split_dir: Vector2
 
 func _init(plan: Plan, span: Vector3, basis: Basis) -> void:
     size=span
@@ -45,6 +46,7 @@ func _init(plan: Plan, span: Vector3, basis: Basis) -> void:
     yaw=r.randf_range(-0.45,0.45)
     variant=r.randf()
     strata=Vector3(r.randf(),r.randf(),r.randf())
+    split_dir=Vector2.from_angle(0.84+3.99*strata.z)
     _break(Vector3(r.randf_range(-0.16,0.16),1,r.randf_range(-0.16,0.18)),0.89,0.05)
     _break(Vector3(r.randf_range(-0.82,0.71),-1,r.randf_range(-0.59,0.72)),0.96,0.87)
     var count := r.randi_range(7,10)
@@ -107,8 +109,14 @@ func _wall(axis: Vector3) -> void:
                 var bowl := 1.0-smoothstep(0.38,0.94,radial+0.048*band)
                 var rim := smoothstep(0.52,0.87,radial+0.11*large)
                 var front := smoothstep(-0.19,0.39,q.y)
-                p.y+=front*(0.14+rim*(0.19+0.29*large)-bowl*1.04+0.13*band)
-                crust=clampf(0.85*rim+0.41*crust+0.20*band,0.0,1.0)
+                var along := Vector2(q.x,q.z).dot(split_dir)
+                var torn := smoothstep(0.29,0.70,along+0.19*band)
+                var ridge := 0.39+0.38*large-0.18*along
+                p.y+=front*(0.12+rim*ridge-bowl*1.04+0.16*band-1.10*torn)
+                var chip := smoothstep(0.64,1.06,along+0.14*grit)
+                p.x-=split_dir.x*chip*0.16
+                p.z-=split_dir.y*chip*0.16
+                crust=clampf(0.91*rim+0.41*crust+0.20*band-0.61*torn,0.0,1.0)
             points.append(p*size)
             colors.append(Color(clampf(crust+0.25*band,0.0,1.0),0.50+large*0.47,
                     0.50+grit*0.42,clampf(0.49+relief*2.5,0.0,1.0)))

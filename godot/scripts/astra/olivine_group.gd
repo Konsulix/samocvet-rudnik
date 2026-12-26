@@ -110,9 +110,9 @@ func _seeds() -> void:
 # unequal, interlocking kernels into the cavity around the first crystal.
 func _bomb() -> void:
     var roll := r.randf_range(-0.73,0.77)
-    var angle := Basis(Vector3.BACK,roll)*Basis(Vector3.RIGHT,r.randf_range(0.90,1.35))
-    bed=Lava.new(plan,Vector3(r.randf_range(1.11,1.36),r.randf_range(0.47,0.63),
-            r.randf_range(0.96,1.14)),angle)
+    var angle := Basis(Vector3.BACK,roll)*Basis(Vector3.RIGHT,r.randf_range(0.72,1.29))
+    bed=Lava.new(plan,Vector3(r.randf_range(1.14,1.46),r.randf_range(0.49,0.71),
+            r.randf_range(0.91,1.16)),angle)
     var spots := PackedVector3Array()
     var u := r.randf_range(-0.27,0.18)
     var w := r.randf_range(-0.11,0.16)
@@ -122,24 +122,24 @@ func _bomb() -> void:
     var size := Vector3(s,s*r.randf_range(1.23,1.53),s*r.randf_range(0.74,0.99))
     gems.append(Crystal.new(r.randi(),bed.axes*(root+Vector3.UP*s*0.58),dir,size,plan.wear,r.randi_range(0,2)))
     spots.append(Vector3(u,w,s*0.94))
-    var fill := r.randf_range(0.73,0.86)
-    var count := r.randi_range(33,47)
+    var fill := r.randf_range(0.73,0.84)
+    var count := r.randi_range(41,48)
     for k in 540:
         if gems.size()>=count: break
         var a := r.randf()*TAU
-        var b := r.randf_range(0.16,0.29)*maxf(0.23,1.0-0.0019*k)
+        var b := r.randf_range(0.105,0.265)*maxf(0.29,1.0-0.0026*k)
         var distance := sqrt(r.randf())*(fill-0.44*b)
         var p := Vector2(cos(a)*bed.size.x,sin(a)*bed.size.z)*distance
         var fit := true
         for spot in spots:
             var sep := Vector2(spot.x,spot.y).distance_squared_to(p)
-            if sep<0.63*(spot.z+b)*(spot.z+b):
+            if sep<0.81*(spot.z+b)*(spot.z+b):
                 fit=false
                 break
         if not fit: continue
         var base := bed.root_at(p.x,p.y)
         if base.y< -1.42*bed.size.y: continue
-        var pos := bed.axes*(base+Vector3.UP*b*r.randf_range(0.10,0.58))
+        var pos := bed.axes*(base+Vector3.UP*b*r.randf_range(0.07,0.46))
         var frame := _habit(r.randf()*TAU,r.randf_range(-0.26,0.85),r.randf_range(-1.23,1.27))
         var dim := Vector3(b,b*r.randf_range(0.94,1.53),b*r.randf_range(0.71,1.26))
         spots.append(Vector3(p.x,p.y,b))

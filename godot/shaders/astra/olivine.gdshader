@@ -162,11 +162,18 @@ void fragment() {
     float haze=0.67*fog.b+0.33*dust.b;
     float milk=clamp((0.03+wear*0.76)*smoothstep(0.23,0.91,haze+0.13*wear),0.0,1.0);
     float density=0.97+0.23*(key-0.5)+0.63*(haze-0.44)+0.14*(wear-0.41);
-    vec3 sigma=dye*max(0.46,density)*vec3(1.0+0.21*abs(eye.x),1.0+0.11*abs(ray.y),1.0-0.12*abs(ray.z));
+    vec3 mineral=dye;
+    if (id!=0) {
+        float shift=smoothstep(0.31,0.90,UV.x);
+        mineral=mix(dye,vec3(0.87,1.24,5.6),shift*0.83);
+        mineral=mix(mineral,vec3(2.94,1.18,4.35),0.73*(1.0-smoothstep(0.02,0.44,UV.x)));
+        density*=0.86+0.53*key;
+    }
+    vec3 sigma=mineral*max(0.46,density)*vec3(1.0+0.21*abs(eye.x),1.0+0.11*abs(ray.y),1.0-0.12*abs(ray.z));
     sigma*=pow(max(0.12,0.62*scale),0.74);
     float thickness=wall.w+length2;
     vec3 transmission=exp2(-sigma*thickness);
-    vec3 tint=exp2(-dye*0.97);
+    vec3 tint=exp2(-mineral*0.97);
     vec3 through=mix(back_light,back_light*(0.11+0.28*back)+vec3(0.27*back*back),trapped);
     vec3 exit_p=site+rotate_by(spin,rear-p);
     if (buried) through=foot_colour(exit_p)*vec3(0.76,0.84,0.53)+tint*(0.035+0.082*back);
@@ -203,6 +210,7 @@ void fragment() {
         vec3 bp=bed_inv*site;
         foot=0.24+0.76*smoothstep(-0.019,0.31*size.x,bp.y-upper_surface(bp));
     }
+    if (id!=0) glass*=0.55+0.45*smoothstep(0.09,0.37,size.x);
     if (size.x<0.124) {
         float ore=smoothstep(0.046,0.124,size.x);
         glass*=0.35+0.47*ore;

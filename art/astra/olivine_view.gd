@@ -26,6 +26,9 @@ func run() -> void:
         v.still = true
         root.add_child(v)
         await v.show_spec({astra="olivine",seed=sd,sid="olivine",kind="crystal",gi=2,traits=[],integ=100})
+        if not is_instance_valid(v.live):
+            quit(2)
+            return
         v.studio.vp.size = Vector2i(px,px)
         if spec.size()>1: v.live.rotation.y = float(spec[1])
         if spec.size()>2: v.live.rotation.x = float(spec[2])
