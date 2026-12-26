@@ -95,6 +95,11 @@ func _blossom(p: Vector3,d: Vector3,r: float,age: float,terminal := false) -> vo
     var count := rng.randi_range(10,21) if terminal else rng.randi_range(4,8)
     var angle := _r(0.37,1.18)
     var scale_v := _r(0.69,1.21)
+    # A vigorous tip flares into a broad fan of intergrown tablets.
+    # Small forks still end in a brush of fine needles.
+    var flare := smoothstep(0.044,0.11,r) if terminal else 0.0
+    angle=lerpf(angle,0.96+angle*0.43,flare)
+    scale_v=lerpf(scale_v,1.0,flare*0.71)
     for i in count:
         var a := 2.40*i+_r(-0.18,0.16)
         var radial := frame.x*cos(a)+frame.z*sin(a)
@@ -103,7 +108,12 @@ func _blossom(p: Vector3,d: Vector3,r: float,age: float,terminal := false) -> vo
         var size := r*_r(1.58,4.21)*scale_v*(1.40 if terminal else 1.0)
         var style := Prism.HAIR if i%3==0 else (Prism.LANCE if i%2!=1 else Prism.SPAR)
         var width := minf(0.29*size,r*_r(0.29,0.69))
-        growth.grow(base+radial*0.21*r,dir,size,width,a,style,age)
+        if flare>0.0:
+            size*=1.0+flare*(0.17-0.12*span)
+            if i%3==1:
+                width=minf(size*0.31,width*(1.0+flare*0.62))
+                if width>0.058: style=Prism.TWIN
+        growth.grow(base+radial*0.21*r,dir,size,width,a,style,age*(1.0-0.49*flare))
 
 # Integrate the tip direction in a slightly precessing plane. Main arms
 # arch back towards the light. Daughter arms can turn through a half loop.
@@ -135,6 +145,10 @@ func _fork(start: Vector3,axis: Vector3,pivot: Vector3,length: float,radius: flo
     _skin(path,widths,24 if order==0 else 14,start_age)
     var last := (path[-1]-path[-2]).normalized()
     var head := clampf(widths[-1]+_r(0.004,0.021),0.026,0.072)
+    if order==0:
+        head=clampf(head*1.52,0.068,0.112)
+    elif order==1:
+        head=minf(head*1.15,0.077)
     _blossom(path[-1],last,head,0.53,true)
     var seam := Prism.basis(last,offset)
     var base := path[-3]
@@ -183,7 +197,7 @@ func flower() -> void:
     var main := pos-frame.y*0.068
     var tilt := _r(-0.34,0.25)
     var length := _r(1.76,2.27)
-    var r := _r(0.119,0.177)
+    var r := _r(0.133,0.189)
     main_plane=(frame*Vector3(_r(-0.31,0.24),0.0,hand)).normalized()
     var leader := _fork(main,frame*Vector3(tilt,1,-0.13),main_plane,
             length,r,_r(1.47,2.65),_r(-1.06,-0.42),0,0.0)
