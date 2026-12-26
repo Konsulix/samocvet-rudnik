@@ -60,13 +60,14 @@ void fragment() {
     vec4 growth_band=textureLod(growth,1.19*(mid.xy+vec2(0.37,-0.21)*mid.z)+key,lod);
     vec4 fracture=textureLod(growth,1.71*(rear.xy+vec2(-0.58,0.51)*rear.z)-COLOR.g,lod);
     float haze=0.55*growth_band.b+0.45*fracture.b;
-    vec3 k=mix(dye,vec3(0.73,1.44,6.09),smoothstep(0.24,0.73,key));
-    k=mix(k,vec3(3.21,1.19,4.87),0.86*(1.0-smoothstep(0.02,0.25,key)));
-    float scale=(0.61+COLOR.g*0.75+0.52*(haze-0.45))*(1.14-0.35*edge);
+    vec3 k=mix(dye,vec3(1.12,1.57,5.13),smoothstep(0.43,0.93,key));
+    k=mix(k,vec3(2.56,1.39,4.61),0.76*(1.0-smoothstep(0.03,0.26,key)));
+    k=mix(k,vec3(2.09,1.34,4.79),0.18);
+    float scale=(0.71+COLOR.g*0.75+0.81*(haze-0.45))*(1.06-0.14*edge);
     vec3 sigma=k*scale*4.83;
     vec3 tint=exp2(-k*0.99);
     vec3 trans=exp2(-sigma*t);
-    vec3 normal=normalize(vec3(rear.xy-UV,-hand*0.56));
+    vec3 normal=normalize(vec3(rear.xy-UV,-hand*0.88));
     vec3 out_d=refract(ray,-normal,1.67);
     if (dot(out_d,out_d)<0.001) out_d=reflect(ray,normal);
     vec3 daylight=landscape(frame*out_d,frame*rear,wear);
@@ -75,12 +76,27 @@ void fragment() {
         float reflectance=smoothstep(-0.48,0.57,(frame*reflect(ray,n)).y);
         daylight=vec3(0.017,0.016,0.013)+vec3(0.53,0.39,0.21)*reflectance*fracture.g;
     }
-    vec3 body=trans*(daylight+vec3(0.082))+(1.0-trans)*tint*(0.14+0.42*haze)*(0.47+key_light);
-    float feather=(growth_band.a+0.71*fracture.a)*(0.24+0.56*wear);
-    body+=feather*(0.51*tint+vec3(0.13))*smoothstep(0.0,0.09,t);
+    vec3 body=trans*(daylight+vec3(0.031))+(1.0-trans)*tint*(0.055+0.24*haze)*(0.27+key_light);
+    float feather=(growth_band.a+0.71*fracture.a)*(0.19+0.46*wear);
+    body+=feather*(0.58*tint+vec3(0.083))*smoothstep(0.0,0.09,t);
+    // Narrow iron films creep in from a cracked margin. Only the part
+    // crossed before leaving this cell can interrupt the back light.
+    vec3 plane=normalize(vec3(key-0.57,COLOR.g-0.33,0.66));
+    float denom=dot(plane,ray);
+    float distance_in=-dot(p-vec3(UV,0),plane)/(denom+(denom<0.?-0.0001:0.0001));
+    if (distance_in>0.0 && distance_in<t) {
+        vec3 a=p+ray*distance_in;
+        vec2 st=(a.xy+a.z*vec2(0.52,-0.47))*vec2(0.94,1.34)+vec2(key,COLOR.g);
+        vec4 vein=textureLod(growth,st,max(0.,lod-1.0));
+        float narrow=1.0-smoothstep(0.009,0.027+pixel,abs(vein.b-0.61));
+        float flake=smoothstep(0.38,0.86,vein.g+vein.a*0.48);
+        float gap=smoothstep(0.0,0.04,min(distance_in,t-distance_in));
+        vec3 iron=vec3(0.76,0.61,0.38)*exp2(-sigma*distance_in)*pow(vein.r,3.0);
+        body=mix(body,iron,clamp((0.59*narrow+0.63*flake)*gap,0.,0.9));
+    }
     float f=0.061+0.76*pow(1.0-cosine,5.0);
     vec3 mirror=normalize(frame*(reflect(-eye,n)+p*0.68));
-    vec3 gloss=studio(mirror,0.043+wear*0.087+edge*0.05)*f;
+    vec3 gloss=studio(mirror,0.043+wear*0.087+edge*0.05)*f*0.74;
     float seam=region(p.xy).g;
     float joint=1.0-0.67*smoothstep(0.81,1.0,seam);
     ALBEDO=((1.0-f)*body+gloss*(0.76-0.36*edge))*joint;

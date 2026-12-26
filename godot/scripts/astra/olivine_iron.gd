@@ -9,7 +9,7 @@ const GROWTH := preload("res://assets/astra/olivine_growth.png")
 const GRIT := preload("res://assets/textures/rock_04/rock_04_diff_1k.jpg")
 static var _alloy: Shader=load("res://shaders/astra/olivine_iron.gdshader")
 static var _window: Shader=load("res://shaders/astra/olivine_pallasite.gdshader")
-const RES := 384
+const RES := 512
 const SPAN := 3.64
 
 var iron := Batch.new()
@@ -73,12 +73,12 @@ func _outline() -> void:
 func _nuclei() -> void:
     var origin := Vector3(r.randf_range(-0.37,0.41),r.randf_range(-0.28,0.27),r.randf_range(0.29,0.49))
     seeds.append(origin)
-    var count := r.randi_range(32,59)
+    var count := r.randi_range(39,81)
     for k in 1300:
         if seeds.size()>=count: break
         var p := Vector2(r.randf_range(-1.43,1.43),r.randf_range(-1.06,1.06))
         if not Geometry2D.is_point_in_polygon(p,rim): continue
-        var b := r.randf_range(0.12,0.30)*clampf(1.04-0.0025*k,0.38,1.0)
+        var b := r.randf_range(0.12,0.30)*clampf(1.04-0.0025*k,0.29,1.0)
         var free := true
         for other in seeds:
             if p.distance_squared_to(Vector2(other.x,other.y))<0.92*pow(b+other.z,2):
@@ -118,9 +118,9 @@ func _melt(cell: PackedVector2Array, id: int) -> void:
         area+=cell[j-1].cross(cell[j])
     centre/=cell.size()
     var rad := sqrt(absf(area)/(2.0*PI))
-    var inset := r.randf_range(0.042,0.18)+0.009/maxf(rad,0.05)
+    var inset := r.randf_range(0.028,0.144)+0.007/maxf(rad,0.05)
     if r.randf()<0.18 and id>0: inset+=r.randf_range(0.12,0.33)
-    var clear := rad>0.055 and (id==0 or r.randf()>0.074)
+    var clear := rad>0.036 and (id==0 or r.randf()>0.08)
     var boundary := PackedVector2Array()
     var inner := PackedVector2Array()
     var middle := _warp(centre)
@@ -148,11 +148,11 @@ func _melt(cell: PackedVector2Array, id: int) -> void:
             var hole := _warp(q.lerp(centre,clampf(f,0.048,0.74)))
             inner.append(hole if clear else middle)
     var base := r.randf()
-    var thick := r.randf_range(0.022,0.076)
-    if id==0: thick=r.randf_range(0.105,0.174)
-    var crown := minf(thick,rad*0.56)
+    var thick := r.randf_range(0.003,0.053)
+    if id==0: thick=r.randf_range(0.071,0.133)
+    var crown := minf(thick,rad*0.42)
     var tilt := Vector2.from_angle(r.randf()*TAU)*minf(0.16,crown/maxf(rad,0.05)*0.49)
-    var shade := Color(base,r.randf(),plan.wear,0.0)
+    var shade := Color(0.15+base*0.48 if id==0 else base,r.randf(),plan.wear,0.0)
     if clear and rad>largest:
         largest=rad
         pin=[frame*Vector3(middle.x,middle.y,depth+crown),frame.z]
@@ -199,8 +199,8 @@ func _edge(a: Vector2,b: Vector2) -> void:
         var z := lerpf(-depth,depth,t)
         var da := field.get_noise_3dv(_point(a,z)*11.9)
         var db := field.get_noise_3dv(_point(b,z)*11.9)
-        var a2 := _point(a*(1.0+f*(0.068+0.059*da)),z)
-        var b2 := _point(b*(1.0+f*(0.068+0.059*db)),z)
+        var a2 := _point(a*(1.0+f*(0.051+0.073*da)),z)
+        var b2 := _point(b*(1.0+f*(0.051+0.073*db)),z)
         var shade := Color(0.5+0.25*(da+db),1,0,0)
         _metal(a1,b1,b2,n,shade)
         _metal(b2,a2,a1,n,shade)
@@ -208,10 +208,10 @@ func _edge(a: Vector2,b: Vector2) -> void:
         b1=b2
 
 func _pane(m: Vector2,a: Vector2,b: Vector2,h: float,tilt: Vector2,shade: Color,s: float) -> void:
-    var f := 0.52+0.26*shade.g
+    var f := 0.16+0.27*shade.g
     var normal := Vector3.BACK*s
-    var c := b.lerp(m,1.0-f)
-    var d := a.lerp(m,1.0-f)
+    var c := b.lerp(m,f+0.19*field.get_noise_2dv(b*3.1))
+    var d := a.lerp(m,f+0.19*field.get_noise_2dv(a*3.1))
     var upper := s*(depth+h)
     var ca := _point(d,upper+tilt.dot(d-m))
     var cb := _point(c,upper+tilt.dot(c-m))
