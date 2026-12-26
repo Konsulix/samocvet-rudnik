@@ -12,10 +12,18 @@ var centers := PackedFloat32Array()
 var axes := PackedFloat32Array()
 var noise := FastNoiseLite.new()
 var joints := {}
+var laterals := {}
 var rng := RandomNumberGenerator.new()
 var stones := 0
 
-func _init(sd: int) -> void:
+func _init(sd: int, strike: Stroke) -> void:
+    for bolt in strike.bolts:
+        var k := bolt.knots
+        for end: int in [0,-1]:
+            var a := xyz(k[end])
+            if not laterals.has(a): laterals[a]=[]
+            var b := xyz(k[1] if end==0 else k[-2])
+            laterals[a].append([b-a,k[end].w])
     rng.seed = sd ^ 0x170746
     noise.seed = int(sd & 0x7fffffff)
     noise.frequency = 1.0
@@ -65,10 +73,11 @@ func xyz(p: Vector4) -> Vector3:
 # Short quadratic fillets leave the long, straight steps of the discharge.
 func resample(knots: PackedVector4Array, step: float) -> PackedVector4Array:
     var line := PackedVector4Array([knots[0]])
+    var bend := lerpf(0.066,0.17,smoothstep(0.035,0.23,knots[0].w))
     for i in range(1,knots.size()-1):
         var c := knots[i]
-        var left := c.lerp(knots[i-1],0.23)
-        var right := c.lerp(knots[i+1],0.23)
+        var left := c.lerp(knots[i-1],bend)
+        var right := c.lerp(knots[i+1],bend)
         var a := line[-1]
         var count := maxi(2,roundi(xyz(a-left).length()/step))
         for j in count: line.append(a.lerp(left,float(j+1)/count))
@@ -97,11 +106,25 @@ func sweep(bolt: Stroke.Bolt) -> void:
     var tangent := PackedVector3Array()
     var pivots := PackedVector3Array()
     var join: Array = joints.get(xyz(bolt.knots[0]),[])
+    var join_end: Array = joints.get(xyz(bolt.knots[-1]),[])
+    var forks := []
+    for k in range(1,bolt.knots.size()-1):
+        var pos := xyz(bolt.knots[k])
+        for child: Array in laterals.get(pos,[]):
+            forks.append([pos,child[0],child[1]])
+    var facing := PackedVector3Array()
     var light := PackedFloat32Array()
     var gape := PackedFloat32Array()
     var start := verts.size()
     for i in range(1,rows): arc.append(arc[-1]+xyz(line[i]-line[i-1]).length())
     var front := Vector3.BACK
+    var lip_slope := rng.randf_range(0.08,0.46)
+    var cut_angle := rng.randf_range(-1.6,1.6)
+    var plane_angle := rng.randf_range(0.3,1.38)
+    var tilt := rng.randf_range(-0.15,0.14)
+    var rim_ratio := rng.randf_range(0.59,0.735)
+    var break_width := rng.randf_range(0.2,0.6)
+    var break_depth := rng.randf_range(0.05,0.39)
     var main := xyz(line[-1]-line[0]).normalized()
     for i in rows:
         var c := xyz(line[i])
@@ -109,7 +132,7 @@ func sweep(bolt: Stroke.Bolt) -> void:
         var span := clampi(roundi(rad/0.023),3,18)
         var across := xyz(line[mini(i+span,rows-1)]-line[maxi(i-span,0)]).normalized()
         var axis := across.lerp(main,0.17).normalized()
-        front = front.slide(axis).normalized()
+        front = front.lerp(Vector3.BACK,0.078).slide(axis).normalized()
         if front.length_squared()<0.5: front = Vector3.RIGHT.slide(axis).normalized()
         var side := axis.cross(front)
         var run := arc[i]
@@ -117,6 +140,26 @@ func sweep(bolt: Stroke.Bolt) -> void:
         var twist := s+run*2.7
         var offset := noise.get_noise_1d(twist)
         c += rad*0.084*(front*offset+side*noise.get_noise_1d(2.4+twist))
+        # A lateral begins inside the back of the parent wall. Its first
+        # sections flare towards the notch cut in that wall, instead of
+        # blocking the lumen with a closed pipe across the front.
+        var base := 0.0
+        var fused := 0.0
+        var support := join if t<=0.5 else join_end
+        if not support.is_empty():
+            var travel := minf(run,arc[-1]-run)/float(support[2])
+            if travel<1.6:
+                var normal: Vector3 = support[3]
+                var sideways: Vector3 = support[1].cross(normal)
+                var sense := axis if t<=0.5 else -axis
+                var lateral := sideways if sideways.dot(sense)>0.0 else -sideways
+                var width: float = support[4]
+                var back := lateral.lerp(-normal,0.51 if width>0.45 else 0.23).normalized()
+                var heel: Vector3 = support[0]+back*float(support[2])*0.84
+                base = 1.0-smoothstep(0.0,1.60,travel)
+                fused = base*smoothstep(0.13,0.62,width)
+                c = c.lerp(heel,1.0-smoothstep(0.0,1.27,travel))
+                rad *= lerpf(0.067,1.0,smoothstep(0.0,1.03,travel))
         tangent.append(axis)
         pivots.append(c)
         var opening := 0.0
@@ -125,6 +168,19 @@ func sweep(bolt: Stroke.Bolt) -> void:
             opening = ends.z*sqrt(smoothstep(0.0,1.0,width))
             opening *= 1.0+0.28*noise.get_noise_1d(3.2*run+s)+0.097*noise.get_noise_1d(16.0*run+s)
         var seam := bolt.azimuth+0.68*offset+0.073*noise.get_noise_1d(twist*3.1)
+        if hollow:
+            opening = maxf(opening,1.59*fused)
+            if opening>0.31:
+                for fork: Array in forks:
+                    var width: float = fork[2]
+                    var distance := c.distance_to(fork[0])
+                    var arc_cut := 1.0-smoothstep(width*0.35,width*1.3+0.34*rad,distance)
+                    arc_cut *= smoothstep(0.26,0.72,width/rad)
+                    var left := 1.0 if side.dot(fork[1])>0.0 else -1.0
+                    var flare := maxf(0.0,2.18-opening)*0.5*arc_cut
+                    seam += flare*left
+                    opening += flare
+        facing.append(front*cos(seam)+side*sin(seam))
         gape.append(opening)
         light.append(clampf(0.014+0.74*opening+0.92*exp(-run*5.8/bolt.size),0.016,1.0))
         var waist := 1.0+0.134*noise.get_noise_1d(3.91*run+s)
@@ -140,15 +196,19 @@ func sweep(bolt: Stroke.Bolt) -> void:
             var ribs := noise.get_noise_3d(x*4.0+s,y*4.0,run*4.9)
             var ruffle := noise.get_noise_3d(x*11.1+s,y*11.1,run*21.0)
             var flint := noise.get_noise_3d(x*19.2+s,y*19.2,run*45.7)
-            var profile := 1.0+0.093*roll+0.079*sin(2.0*th+twist)+0.045*cos(3.0*th-s+0.6*run)
+            var profile := 1.0+0.093*roll+(0.096+tilt)*sin(2.0*th+twist)+0.063*cos(3.0*th-s+0.6*run)
             var fin := pow(maxf(0.0,1.0-absf(ribs)*3.2),2.0)*maxf(0.0,0.29+roll)*0.21
-            var ri := rad*waist*(0.64+flow+(1.0-eruption)*0.041)*maxf(0.67,profile+0.019*ribs+0.006*ruffle)
+            var ri := rad*waist*lerpf(rim_ratio,0.638+flow,eruption)*maxf(0.67,profile+0.019*ribs+0.006*ruffle)
             var ro := rad*waist*(profile+(0.135*ribs+0.071*ruffle+0.043*flint+fin)*(0.47+0.53*eruption))
             ro = maxf(ro,ri+rad*0.155)
             var shift := 0.0
             if bolt.mouth:
                 var notch := noise.get_noise_2d(x*1.37+s,y*1.37)+0.21*noise.get_noise_2d(x*7.9+s,y*7.9)
-                shift = bolt.size*(0.25*x+0.20*notch)*pow(maxf(0.0,1.0-t*2.78),2.0)
+                var chip := smoothstep(1.0-break_width,1.0,cos(th-cut_angle)+0.11*notch)
+                var falloff := 1.0-smoothstep(0.0,bolt.size*1.52,run)
+                shift = bolt.size*(lip_slope*cos(th+tilt)+0.19*notch+break_depth*chip)*falloff
+            if line[-1].w>0.08 and join_end.is_empty():
+                shift -= line[-1].w*(0.27*cos(th+plane_angle)+0.29*ribs+0.16*ruffle)*(1.0-smoothstep(0.0,line[-1].w*1.4,arc[-1]-run))
             outer.append(ro)
             inner.append(ri)
             var pivot := c+axis*shift
@@ -158,21 +218,12 @@ func sweep(bolt: Stroke.Bolt) -> void:
             var shade := clampf(0.81+ribs*0.42+ruffle*0.31+flint*0.16,0.3,1.0)
             var skin := pivot+spoke*ro
             var melt := pivot+spoke*ri
-            if not join.is_empty() and run<join[2]*2.3:
-                var a: Vector3 = join[0]
-                var b: Vector3 = join[1]
-                var radius: float = join[2]
-                var radial := (skin-a).slide(b)
-                var gap := radial.length()/radius
-                var root := (c-a).slide(b)
-                var nm := root.normalized()
-                if root.length_squared()<0.00001: nm = axis.slide(b).normalized()
-                if gap<0.86:
-                    skin += (0.86*radius-radial.length())*nm
-                var inner_gap := (melt-a).slide(b).length()
-                if inner_gap<0.86*radius:
-                    melt += (0.86*radius-inner_gap)*nm
-                shade *= lerpf(0.19,1.0,smoothstep(0.8,1.46,gap))
+            if base>0.0:
+                shade *= 1.0-0.31*base
+                dust *= 1.0-0.71*fused
+            elif bolt.mouth:
+                var wash := smoothstep(0.19,0.76,roll+0.32*offset+0.18*ruffle)
+                dust *= 1.0-0.62*wash
             vertex(skin,Color(dust,shade,0.0,0.5+roll*0.47),pivot,ro,axis,ri)
             if hollow:
                 bore.append(melt)
@@ -187,7 +238,7 @@ func sweep(bolt: Stroke.Bolt) -> void:
             if delta<distance:
                 distance = delta
                 nearest = i
-        joints[point] = [pivots[nearest],tangent[nearest],line[nearest].w]
+        joints[point] = [pivots[nearest],tangent[nearest],line[nearest].w,facing[nearest],gape[nearest]]
     grid(start,cols,rows,false,true)
     seed_grains(start,cols,rows)
     if not hollow: return

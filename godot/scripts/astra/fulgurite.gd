@@ -13,7 +13,7 @@ static var melt_shader := load("res://shaders/astra/fulgurite.gdshader") as Shad
 
 static func build(seed_v: int) -> Node3D:
     var strike := Stroke.new(seed_v)
-    var shell := Shell.new(seed_v)
+    var shell := Shell.new(seed_v,strike)
     for bolt: Stroke.Bolt in strike.bolts:
         shell.sweep(bolt)
     var root := Node3D.new()
