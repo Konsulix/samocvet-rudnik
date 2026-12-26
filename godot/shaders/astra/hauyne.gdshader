@@ -64,20 +64,26 @@ vec2 slice_layer(float h, float rise, float line, float depth) {
     return rise>=0.0 ? vec2(t,depth) : vec2(0.0,t);
 }
 
-vec3 frost(vec3 color, vec3 point, vec3 ray, float reach, vec3 normal, vec3 absorb, float roll) {
+vec3 frost(vec3 color, vec3 point, vec3 ray, float reach, vec3 normal, vec3 absorb,
+        float roll, vec3 p, vec3 d, int id) {
     float h = dot(point,normal);
     float rate = dot(ray,normal);
     vec2 band = slice_layer(h,rate,0.19,reach);
     vec3 a = point+ray*(band.x+band.y)*0.5;
     vec4 ice = texture(field,vec2(a.x+0.23*a.y,a.z-a.y*0.36)*0.63+roll);
-    float tip = 0.18+0.38*(ice.b-0.44)+0.085*ice.a;
+    float tip = 0.12+0.37*(ice.b-0.44)+0.058*ice.a+0.14*cos(roll);
     band = slice_layer(h,rate,tip,reach);
-    float entry = max(0.048,band.x);
-    float span = max(0.0,band.y-entry-0.054);
-    float cloud = 1.0-exp(-span*(3.4+5.9*ice.b));
-    float milk = 0.22+0.31*ice.b+0.21*ice.a+0.16*h;
-    vec3 fog = vec3(0.93,0.97,1.0)*milk*exp(-absorb*entry);
-    return mix(color,fog,cloud*0.91);
+    // Clip the interval on BOTH sides to an earlier growth front. Even
+    // in the whale-blue cap, a thin rim of clear glass surrounds the milk.
+    float phantom = 0.83+0.13*(ice.b-0.43)+0.047*sin(roll);
+    float last = phantom*boundary(p/phantom,d,id).w;
+    float start = reach-phantom*boundary((p+reach*d)/phantom,-d,id).w;
+    float entry = max(start,band.x);
+    float span = max(0.0,min(last,band.y)-entry);
+    float cloud = 1.0-exp(-span*(1.9+5.6*ice.b));
+    float milk = 0.18+0.32*ice.b+0.17*ice.a+0.09*h;
+    vec3 fog = vec3(0.99,1.07,1.13)*milk*exp(-absorb*entry*0.81);
+    return mix(color,fog,cloud*(0.78+0.15*sin(roll*1.25)));
 }
 
 void fragment() {
@@ -99,7 +105,7 @@ void fragment() {
         + pit*(0.018+age*0.048)*turn(q,p));
     float nv = max(dot(n,v),0.002);
     float glint = 0.041+0.87*pow(1.0-nv,5.0);
-    float haze = 0.013 + 0.087*age*pit + 0.18*wash;
+    float haze = 0.013 + 0.087*age*pit + 0.079*wash;
     vec3 front = light_field(basis*reflect(-v,n),haze);
     vec3 d = turn(inv,refract(-v,n,1.0/INDEX));
     vec4 wall = boundary(p,d,i);
@@ -155,15 +161,16 @@ void fragment() {
     float blue = (1.0+0.93*(cloud.b-0.48)*age)*density*negative[i].w;
     float green = 0.0;
     if (zone==1) {
-        vec2 water = slice_layer(dot(first,-axis),dot(ray,-axis),0.34*(cloud.b-0.52),wall.w);
+        float level = 0.093 + 0.29*(cloud.b-0.49)+0.145*sin(roll*1.42);
+        vec2 water = slice_layer(dot(first,-axis),dot(ray,-axis),level,wall.w);
         green = smoothstep(0.08,0.86,(water.y-water.x)/max(0.001,wall.w));
     }
-    vec3 absorb = mix(vec3(5.1,1.52+hue,0.31-hue*0.21),vec3(4.6,0.29,0.77),green)*blue;
+    vec3 absorb = mix(vec3(5.1,1.52+hue,0.31-hue*0.21),vec3(4.9,0.58,0.64),green)*blue;
     vec3 filter_color = exp(-absorb*path);
     float soft = 0.11+age*0.39;
     vec3 caustic = light_field(basis*turn(q,fold),0.19);
     float rim = (1.0-smoothstep(0.0,0.09,edge))*0.14;
-    vec3 blue_light = mix(vec3(0.018,0.33-hue*0.44,1),vec3(0.034,1.0,0.75),green);
+    vec3 blue_light = mix(vec3(0.018,0.31-hue*0.44,1),vec3(0.012,0.68,0.72),green);
     vec3 captured = blue_light*(0.020+0.19*cloud.b*cloud.b+0.088*caustic.b+rim);
     vec3 body_light = (source*0.91+captured)*filter_color;
     body_light += captured*(1.0-filter_color)*soft*(0.36+0.64*cloud.b);
@@ -176,13 +183,13 @@ void fragment() {
     float f = dot(throat,throat);
     vec4 vapor = texture(field,throat.yz*vec2(0.39,0.63)+throat.x*vec2(0.32,-0.51)-roll);
     float gather = exp(-3.9*f)*(0.12+vapor.b*cloud.b*1.52+0.35*vapor.a);
-    gather *= smoothstep(0.0,0.51,wall.w)*(0.71+0.35*age);
+    gather *= smoothstep(0.0,0.51,wall.w)*(0.47+0.38*age)*(1.0-0.36*green);
     body_light += blue_light*gather*exp(-absorb*inner_t);
     vec3 slant = normalize(vec3(0.67+0.31*cos(roll),0.55*sin(roll),0.58));
     body_light += fractures(p,d,wall.w,slant,0.28*sin(roll),age,roll,absorb);
     body_light += fractures(p,d,wall.w,normalize(vec3(-0.84,0.38,0.29+0.18*cos(roll))),-0.23,age,roll*0.33,absorb);
-    if (zone==2) body_light = frost(body_light,first,ray,wall.w,axis,absorb,roll);
+    if (zone==2) body_light = frost(body_light,first,ray,wall.w,axis,absorb,roll,p,d,i);
     front *= 1.0-wash*0.36;
-    body_light += wash*vec3(0.041,0.109,0.26)*(0.14+etch.b*0.47);
+    body_light += wash*vec3(0.026,0.068,0.16)*(0.14+etch.b*0.47);
     ALBEDO = mix(body_light,front,glint)*(0.17+0.83*shadow);
 }
