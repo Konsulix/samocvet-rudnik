@@ -18,6 +18,8 @@ var radii: ImageTexture
 var frame: Basis
 var extent: Vector3
 var planes := PackedVector3Array()
+var fresh := PackedVector3Array()
+var fracture := PackedFloat32Array()
 var rock_type: int
 var hollow: Vector2
 var breakage: Vector3
@@ -74,6 +76,14 @@ func _break_planes(rng: RandomNumberGenerator) -> void:
         if i%2==1 or rng.randf()<0.41:
             var up := side*0.67 + Vector3.UP*rng.randf_range(0.48,0.91)
             planes.append(up/rng.randf_range(0.78,1.03))
+    # Fracture after weathering. Shaving the ends and the heel exposes
+    # broad, flatter rock under a discontinuous, more porous skin.
+    var across := rng.randf_range(-0.49,0.49)
+    fresh.append(Vector3(across,rng.randf_range(-0.46,0.17),1.0)/rng.randf_range(0.65,0.81))
+    fresh.append(Vector3(-0.71*across,-1.0,0.23)/rng.randf_range(0.64,0.88))
+    fresh.append(Vector3(0.37*across,0.27,-1.0)/rng.randf_range(0.75,0.91))
+    for sign_x: float in [-1.0,1.0]:
+        fresh.append(Vector3(sign_x,rng.randf_range(-0.39,0.08),rng.randf_range(-0.38,0.47))/rng.randf_range(0.69,0.92))
 
 func _chip(dir: Vector3) -> int:
     var nearest := 0.0
@@ -105,10 +115,18 @@ func _chip(dir: Vector3) -> int:
         var dist := absf(p.z+hollow.y*p.x) if hollow.y!=0.0 else Vector2(p.x,p.z).length()
         var trough := 1.0-smoothstep(0.18,0.74,dist+0.091*drift)
         h -= trough*hollow.x*smoothstep(0.36,0.77,p.y)
+    var plane := 0.001
+    for wall in fresh:
+        plane = maxf(plane,p.dot(wall))
+    var depth := (1.0+grit*0.014+drift*0.021-0.017*cracks-0.021*pit)/plane
+    var face := smoothstep(-0.01,0.09,h-depth)
+    h = minf(h,depth)
+    fracture.append(face)
     var shade := clampf(0.96 - gully*0.58 - ledge*0.42 - pit*0.73 - cracks*0.31 + grit*0.16,0.17,1.0)
     var warm := clampf(0.52+drift*0.75+0.14*grit+0.32*cracks,0.0,1.0)
-    var surface := Color(shade,erosion,warm,clampf(0.55*(1.0+p.y),0.0,1.0))
-    return rock.point(frame*(q*h),Vector3.ZERO,Vector2(h/nearest,vein),Vector2.ONE,surface)
+    var surface := Color(lerpf(shade,0.93-0.26*cracks-0.25*pit,face),
+        erosion*(1.0-face*0.82),warm,clampf(0.55*(1.0+p.y),0.0,1.0))
+    return rock.point(frame*(q*h),Vector3.ZERO,Vector2(h/nearest,vein*h),Vector2.ONE,surface)
 
 func _grids() -> void:
     var welded := {}
@@ -204,6 +222,8 @@ func shade(stones: Array[Habit], shadows: PackedVector4Array) -> void:
         pixels[k*4+2] = roundi(255.0*paint.r)
         pixels[k*4+3] = roundi(255.0*paint.b)
     radii = ImageTexture.create_from_image(Image.create_from_data(WIDTH,2*EDGE,false,Image.FORMAT_RGBA8,pixels))
+    for j in fracture.size():
+        rock.coords[j].x = fracture[j]
 
 func bind(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("boulder",radii)
@@ -218,5 +238,5 @@ func finish(parent: Node3D) -> void:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/hauyne_host.gdshader")
     bind(mat)
-    mat.set_shader_parameter("basalt_n",load(LAVA+"nor_gl_1k.jpg"))
+    mat.set_shader_parameter("pores",load("res://assets/astra/hauyne_pores.png"))
     rock.finish(parent,TYPES[rock_type],mat)
