@@ -66,6 +66,17 @@ func seat(x: float,z: float,radius := 0.0) -> Vector3:
         z*=0.86
     return frame*Vector3(0,-0.09,0)
 
+# Reserve a cone above the broken face. The finite segment check catches
+# a second ledge in front of a low ray even on a steeply tilted slab.
+func emerging(site: Vector3,axis: Vector3,reach: float) -> Vector3:
+    var up := frame.y
+    var d := (axis+up*maxf(0.0,0.44-axis.dot(up))).normalized()
+    var start := (site+0.007*up)*SCALE
+    for i in 3:
+        if terrain.intersect_segment(start,start+reach*SCALE*d).is_empty(): break
+        d=(d+up*0.49).normalized()
+    return d
+
 func shade(root: Vector3,radius: float) -> void:
     if seams.size()<24:
         seams.append(Vector4(root.x,root.y,root.z,radius))

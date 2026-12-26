@@ -168,7 +168,7 @@ func _sugar(x: float,z: float,size: float,number: int) -> void:
         var v := bed.frame*Vector3(cos(a),0,sin(a))
         var d := (bias+v*_r(0.18,1.79)).normalized()
         var reach := size*_r(0.51,1.26)
-        growth.grow(start,d,reach,reach*_r(0.068,0.258),a,Prism.SPAR,0.88)
+        growth.grow(start,bed.emerging(mark,d,reach),reach,reach*_r(0.068,0.258),a,Prism.SPAR,0.88)
 
 func _towers(sd: int) -> void:
     _foundation(sd,Vector3(_r(1.02,1.29),_r(0.49,0.83),_r(0.66,0.93)))

@@ -100,8 +100,24 @@ vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec
     float light = clamp(0.37+0.66*n.y-0.57*n.x+0.15*n.z,0.035,1.0);
     float comb = dot(axis,normalize(view+vec3(-0.71,0.37,0.60)));
     float gleam = exp2(-34.0*comb*comb);
-    vec4 far_wall = vec4(-cut_n,1.29);
-    if (radius>0.042) far_wall = boundary(p,ray,h,sizes.z,sizes.w);
+    // Each fine needle is already a scatterer at card scale. Integrate
+    // a short refracted chord and its fibres, with no second interface.
+    if (radius<=0.042) {
+        float age = clamp(p.y/h,0.0,1.0);
+        float chord = min(3.0,1.53*mix(1.0,sizes.z,age)/max(0.29,length(ray.xz)));
+        vec3 dust = cloud_at(p+ray*chord*0.41,seed,lod);
+        float streak = 0.45*dust.b+0.55*relief.b;
+        float band_v = 1.0-smoothstep(0.37,0.91,age+0.17*(dust.r-0.44));
+        float strength = (0.10+band_v)*(0.58+0.61*seed)*(1.0-tint_v.b*0.35);
+        vec3 glass = exp2(-dye*chord*strength*0.46);
+        float back = max(0.0,0.26+0.54*n.y+0.31*n.x);
+        vec3 centre = mix(pearl,core_tint,0.64*band_v);
+        float soft = 0.11+0.48*light+0.28*back+0.15*gleam+0.13*dust.g;
+        float lustre = (0.11+0.31*gleam)*streak*streak+0.05*dust.r;
+        vec3 fine_body = centre*sqrt(glass)*soft+pearl*lustre;
+        return fine_body*(0.11+0.89*smoothstep(0.07,0.83,age))*(0.63+0.48*seed);
+    }
+    vec4 far_wall = boundary(p,ray,h,sizes.z,sizes.w);
     float ground = 100.0;
     vec3 delta = rotate_by(spin,ray)*radius;
     if (bed_dims.y>0.0 && radius>=0.046) ground = crossing(site,delta,far_wall.w);

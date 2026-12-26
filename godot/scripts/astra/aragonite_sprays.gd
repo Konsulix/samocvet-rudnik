@@ -53,7 +53,7 @@ func sheaf(p: Vector3,d: Vector3,h: float,r: float,count: int,spread: float,age:
 func fan() -> void:
     var frame := bed.frame
     var pos := bed.seat(_r(-0.37,-0.05)*hand,_r(-0.18,0.02),0.44)
-    var hinge := pos-frame.y*0.092
+    var hinge := frame.transposed()*pos
     var main_length := _r(1.47,1.96)
     var tilt := _r(0.09,0.43)
     var angle := _r(0.86,1.22)
@@ -66,13 +66,16 @@ func fan() -> void:
     for rank in 2:
         for i in cnt:
             var u := (i+_r(-0.29,0.27))/(cnt-1)*2.0-1.0
-            var a := tilt+angle*u+rank*0.038
+            var a := (tilt+angle*u+rank*0.038)*0.94
             var az := sway+side*u+_r(-0.14,0.11)-rank*_r(0.32,0.67)
             var v := Vector3(hand*sin(a),cos(a),az)
             var axis := frame*v.normalized()
             var reach := main_length*(1.0-0.31*u*u)*_r(0.83,1.17)
             if rank==1: reach*=_r(0.61,0.96)
-            var start := hinge+frame*Vector3(0.10*u*hand,0,rank*-0.083+_r(-0.038,0.044))
+            var at := hinge+Vector3(0.10*u*hand,0,rank*-0.083+_r(-0.038,0.044))
+            var site := bed.seat(at.x/bed.dim.x,at.z/bed.dim.z)
+            var start := site-frame.y*0.084
+            if axis.dot(frame.y)<0.31: axis=bed.emerging(site,axis,reach)
             var r := reach*scale_v*_r(0.71,1.12)
             var count := rng.randi_range(6,14) if rank==0 else rng.randi_range(4,8)
             sheaf(start,axis,reach,r,count,_r(0.071,0.151),rank*0.3)
@@ -97,7 +100,7 @@ func fan() -> void:
 
 func bouquet(site: Vector3,d: Vector3,h: float,count: int,spread: float) -> void:
     var frame := Prism.basis(bed.frame*d,0)
-    var p := site-bed.frame.y*minf(0.079,0.11*h)
+    var p := site-bed.frame.y*minf(0.038,0.064*h)
     for i in count:
         var a := i*2.399+_r(-0.29,0.33)
         var fan_v := sqrt((i+0.5)/count)*spread
@@ -105,4 +108,5 @@ func bouquet(site: Vector3,d: Vector3,h: float,count: int,spread: float) -> void
         var axis := (frame.y*cos(fan_v)+v*sin(fan_v)).normalized()
         var reach := h*_r(0.54,1.17)
         var r := h*_r(0.046,0.092)
-        sheaf(p,axis,reach,r,rng.randi_range(3,7),_r(0.088,0.23),0.47)
+        var dir := bed.emerging(site,axis,reach)
+        sheaf(p,dir,reach,r,rng.randi_range(3,7),_r(0.067,0.17),0.47)
