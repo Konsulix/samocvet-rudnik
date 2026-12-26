@@ -12,6 +12,8 @@ uniform vec4 band;
 uniform vec3 sand;
 uniform float phase;
 uniform float etch;
+uniform int vesicles;
+uniform vec4 pockets[14];
 
 varying vec3 site;
 varying vec3 face;
@@ -46,8 +48,9 @@ vec3 reflection(vec3 r, float m) {
     float c = box_light(r,vec3(-0.24,0.43,-0.87),vec3(0.96,0,-0.265),vec2(0.65,0.096),m);
     float rim = smoothstep(0.5,0.99,-r.z+0.33*r.x);
     float sky = smoothstep(-0.04,0.97,r.y-0.18*r.x);
-    return vec3(0.68,0.81,1.0)*(0.039+sky*0.84+rim*1.03+6.9*b+9.6*c)
-        + vec3(1.0,0.94,0.82)*8.9*a;
+    float horizon = smoothstep(0.02,0.21,r.y)*smoothstep(0.0,0.55,0.66-r.y);
+    return vec3(0.69,0.83,1.0)*(0.024+sky*0.48+rim*0.49+5.9*b+6.3*c)
+        + vec3(1.0,0.945,0.855)*(6.6*a+0.16*horizon);
 }
 
 // Local annulus intersection. The centre, radii and tangent follow the
@@ -108,7 +111,43 @@ float sand_light(vec3 p, vec3 n, float lod) {
     return dot(w,grain);
 }
 
-vec3 glass(vec3 n, vec3 v, float shadow, float cut, float lod) {
+// The glass / gas critical angle makes a dark mirror around a clear
+// centre. Each inclusion is tested only along the refracted segment.
+vec3 bubbles(vec3 d, float reach, vec3 density, vec3 body, float pixel) {
+    float depth = reach;
+    float radius = 0.0;
+    float mask = 0.0;
+    vec3 n = vec3(0.0);
+    for (int i=0;i<14;i++) {
+        if (i>=vesicles) break;
+        vec4 cell = pockets[i];
+        vec3 delta = cell.xyz-site;
+        float z = dot(delta,d);
+        vec3 closest = d*z-delta;
+        float rim = dot(closest,closest);
+        float square = cell.w*cell.w;
+        if (z>0.0 && z<depth && rim<square) {
+            radius = cell.w;
+            float offset = sqrt(max(square-rim,0.0));
+            depth = max(0.0,z-offset);
+            n = (closest-d*offset)/radius;
+            mask = smoothstep(0.0,pixel*radius,square-rim);
+        }
+    }
+    if (radius>0.0) {
+        float c = -dot(d,n);
+        vec3 glint = to_view*reflect(d,n);
+        vec3 tint = exp(-density*clamp(depth/reach,0.0,1.0));
+        float tir = 1.0-smoothstep(0.69,0.76,c);
+        vec3 gleam = tint*(reflection(glint,0.12)*0.43+0.006);
+        float bead = smoothstep(0.88,1.0,dot(to_view*n,vec3(0.46,-0.43,0.77)));
+        vec3 lens = mix(body*0.35+0.013*tint,gleam,tir)+bead*0.78*tint;
+        body = mix(body,lens,mask*smoothstep(0.18,1.26,radius/pixel));
+    }
+    return body;
+}
+
+vec3 glass(vec3 n, vec3 v, float shadow, float cut, float lod, float pixel) {
     vec3 t = normalize(axis.xyz);
     float ro = center.w;
     float ri = axis.w;
@@ -128,7 +167,7 @@ vec3 glass(vec3 n, vec3 v, float shadow, float cut, float lod) {
     vec3 normal = hit.xyz;
     vec3 outgoing = refract(d,-normal,1.46);
     float tir = 1.0-smoothstep(0.712,0.774,dot(d,normal));
-    float scale = 17.4/(0.76+1.35*ro);
+    float scale = 22.3/(0.65+1.59*ro);
     vec3 density = absorption(site,first,scale*hit.w,lod-0.91);
     if (tir>0.0) {
         vec3 bounced = reflect(d,normal);
@@ -157,24 +196,44 @@ vec3 glass(vec3 n, vec3 v, float shadow, float cut, float lod) {
     }
     vec3 mid = mix(site,first,0.57);
     vec4 veil = textureLod(fields,proj(mid)*1.41,lod);
+    // Folded streaks in the melt, sampled at the midpoint of the
+    // refracted segment. Their direction follows the axis of the tube.
+    vec3 radius_v = mid-center.xyz;
+    vec3 a = p-t*dot(p,t);
+    vec3 b = radius_v-t*dot(radius_v,t);
+    float theta = profile.x+atan(dot(cross(a,b),t),dot(a,b));
+    vec2 stria = vec2(0.51*profile.y/47.0+dot(t,mid-site),theta*0.477465);
+    vec4 flow = textureLod(fields,stria+phase+0.034*veil.rb,lod*0.67);
+    density *= 0.78+0.44*flow.a;
     vec3 trans = exp(-density);
     vec3 sky = to_view*outgoing;
-    float beam = smoothstep(-0.49,0.92,dot(sky,vec3(0.77,0.49,-0.41))
-            +dot(to_view*normal,vec3(0.66,-0.52,-0.21)));
-    float grain = sand_light(far_point,normal,lod+0.38);
-    float heat = smoothstep(0.19,0.67,skin.b)*smoothstep(0.08,0.78,skin.a);
-    float pulse = smoothstep(0.28,0.76,veil.r+0.34*(veil.g-0.5));
-    vec3 tint = mix(vec3(0.97,1.0,1.04),sand*2.39,0.31);
-    vec3 behind = (0.25+1.02*grain)*tint*(0.13+0.94*beam*beam)*(0.55+0.69*pulse);
-    vec3 studio = 0.071*reflection(sky,0.081)+vec3(0.012,0.011,0.024)+0.055*halo*halo;
+    float face_sun = dot(to_view*normal,vec3(0.72,-0.58,-0.141));
+    float sun = dot(sky,vec3(0.81,0.47,-0.29));
+    float beam = smoothstep(0.036,1.24,sun+face_sun+0.28*(flow.r-0.5));
+    float grain = sand_light(far_point,normal,lod+0.13);
+    float heat = smoothstep(0.16,0.82,skin.b)*smoothstep(0.09,0.79,skin.a);
+    float pulse = smoothstep(0.17,0.77,veil.r+0.32*(flow.g-0.5));
+    vec3 tint = mix(vec3(0.97,1.0,1.04),sand*2.39,0.29);
+    vec3 behind = (0.32+0.9*grain)*tint*(0.047+1.32*beam*beam)*(0.39+0.98*pulse);
+    float window = smoothstep(0.54,0.96,dot(sky,vec3(-0.74,0.34,-0.58)));
+    vec3 studio = 0.13*reflection(sky,0.109)+vec3(0.013,0.014,0.024)+0.067*halo*halo;
     vec3 source = mix(studio,behind,heat);
-    float film = smoothstep(0.26,0.53,veil.g-veil.b*0.49);
-    vec3 light = trans*source+sqrt(trans)*(0.047+0.17*film*etch+0.096*beam);
-    light += sqrt(sqrt(trans))*vec3(0.037,0.049,0.059)*etch;
-    vec3 reflected = to_view*reflect(-v,n);
-    float fresnel = 0.037+0.91*pow(clamp(1.0-dot(n,v),0.0,1.0),5.0);
-    float blur = 0.039+0.039*cut+0.03*etch;
-    vec3 sheen = reflection(reflected,blur);
+    source += vec3(0.81,0.93,1.0)*window*0.68;
+    float film = smoothstep(0.33,0.63,veil.g-veil.b*0.39);
+    vec3 light = trans*source+sqrt(trans)*(0.028+0.096*film*etch+0.069*beam);
+    light += sqrt(sqrt(trans))*vec3(0.012,0.021,0.025)*etch;
+    if (ro>0.071) light = bubbles(d,hit.w,density,light,pixel);
+    vec3 spec = reflect(-v,n);
+    float fresnel = 0.042+0.83*pow(clamp(1.0-dot(n,v),0.0,1.0),5.0);
+    float blur = 0.042+0.069*cut+0.041*etch;
+    vec3 sheen = reflection(to_view*spec,blur);
+    if (dot(n,p)<0.0 && profile.y>0.0) {
+        vec3 side = spec-t*dot(t,spec);
+        float reach = clamp(-2.0*dot(p,side)/max(0.001,dot(side,side)),0.0,ro*5.0);
+        vec4 opposite = sample_wall(p,spec*reach,t,ro);
+        vec3 pigment = exp(-density*0.64);
+        sheen = mix(sheen,0.21*sheen+0.32*pigment,0.81*opposite.a);
+    }
     return mix(light*shadow,sheen*sqrt(shadow),fresnel);
 }
 
@@ -207,10 +266,11 @@ void fragment() {
     NORMAL = normalize(to_view*(n+(grad-n*dot(n,grad))*(pebble ? 0.49 : 1.0)));
     ROUGHNESS = 0.94;
     SPECULAR = 0.06;
-    float lod = clamp(log2(max(1.0,length(fwidth(site))*615.0)),0.0,4.0);
+    float pixel = max(0.00005,0.67*length(fwidth(site)));
+    float lod = clamp(log2(max(1.0,pixel*912.0)),0.0,4.0);
     if (coat<0.999) {
-        vec3 clean = normalize(n+(grain-0.5)*(0.012+0.087*etch+0.076*COLOR.b)+0.052*(broad-0.5));
-        EMISSION = glass(clean,view,COLOR.g,COLOR.b,lod)*(1.0-coat);
+        vec3 clean = normalize(n+(grain-0.5)*(0.012+0.057*etch+0.041*COLOR.b)+0.052*(broad-0.5));
+        EMISSION = glass(clean,view,COLOR.g,COLOR.b,lod,pixel)*(1.0-coat);
     } else {
         EMISSION = vec3(0.0);
     }

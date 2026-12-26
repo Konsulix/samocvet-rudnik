@@ -14,6 +14,9 @@ const SAMPLES := 80
 const STRIPS := 1024
 var wall := Image.create_empty(SAMPLES,STRIPS,false,Image.FORMAT_RGBA8)
 var strip := 0
+var pores := PackedVector4Array()
+var gas := RandomNumberGenerator.new()
+var oxygen := 0.0
 var centers := PackedFloat32Array()
 var axes := PackedFloat32Array()
 var noise := FastNoiseLite.new()
@@ -30,6 +33,8 @@ func _init(sd: int, strike: Stroke) -> void:
             if not laterals.has(a): laterals[a]=[]
             var b := xyz(k[1] if end==0 else k[-2])
             laterals[a].append([b-a,k[end].w])
+    gas.seed = sd ^ 0xbe98fd
+    oxygen = strike.polish
     rng.seed = sd ^ 0x170746
     noise.seed = int(sd & 0x7fffffff)
     noise.frequency = 1.0
@@ -268,6 +273,23 @@ func sweep(bolt: Stroke.Bolt) -> void:
                 distance = delta
                 nearest = i
         joints[point] = [pivots[nearest],tangent[nearest],line[nearest].w,facing[nearest],gape[nearest]]
+    if hollow and bolt.size>0.15 and pores.size()<14:
+        # Keep a small number of bubbles at measured positions in the
+        # glass. A ray which misses one does not see a painted ring.
+        var groups := mini(4,ceili(oxygen*4.0*arc[-1]/2.0))
+        for j in groups:
+            var u := gas.randf_range(0.13,0.87)
+            var v := gas.randf_range(0.24,0.69)
+            for k in gas.randi_range(2,5):
+                if pores.size()>=14: break
+                var row := clampi(roundi(rows*v)+gas.randi_range(-3,3),0,rows-1)
+                var col := clampi(roundi(cols*u)+gas.randi_range(-3,3),1,cols-2)
+                var i := row*cols+col
+                var width := outer[i]-inner[i]
+                if width<0.018: continue
+                var size := width*gas.randf_range(0.082,0.26)*(1.0 if k==0 else 0.61)
+                var mid := bore[i].lerp(verts[start+i],gas.randf_range(0.32,0.64))
+                pores.append(Vector4(mid.x,mid.y,mid.z,minf(size,0.029)))
     grid(start,cols,rows,false,true)
     seed_grains(start,cols,rows)
     if not hollow: return
@@ -426,6 +448,9 @@ func burst(strike: Stroke) -> void:
 
 func finish(parent: Node3D, mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("wall",ImageTexture.create_from_image(wall))
+    mat.set_shader_parameter("vesicles",pores.size())
+    pores.resize(14)
+    mat.set_shader_parameter("pockets",pores)
     var data := []
     data.resize(Mesh.ARRAY_MAX)
     data[Mesh.ARRAY_VERTEX] = verts

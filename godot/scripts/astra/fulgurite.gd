@@ -41,6 +41,9 @@ static func build(seed_v: int) -> Node3D:
                 var lift := bed.height(p.x,-p.y)
                 shell.verts[i].z += lift
                 shell.centers[4*i+2] += lift
+            for i in shell.pores.size():
+                var p := shell.pores[i]
+                shell.pores[i].z += bed.height(p.x,-p.y)
     shell.finish(root,mat)
     if bed and bed.broad:
         for item: Node3D in root.get_children(): item.basis = bed.frame*item.basis
