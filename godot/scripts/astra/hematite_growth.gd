@@ -170,9 +170,15 @@ func plume() -> void:
     var axis := Vector3(hand*f(-0.31,0.2),f(-0.13,0.23),1).normalized()
     var fan := Cut.facing(axis)
     var height := f(1.29,1.71)
-    var joint := apex+axis*0.16-Vector3.UP*0.041
-    stem.plate(joint,fan.rotated(fan.x,-1.16),0.282,0.271,0.142,
-            Cut.Shape.TABULAR,1,0.0,0.0,0.42)
+    var joint := apex+axis*0.137-Vector3.UP*0.068
+    stem.plate(joint,fan.rotated(fan.x,-1.42),0.25,0.21,0.119,
+            Cut.Shape.TABULAR,1,0.0,0.0,0.32)
+    for i in 8:
+        var q := joint+axis*stem.f(0.083,0.136)+fan.x*(i-3.5)*0.065
+        var a := stem.f(-0.74,0.77)
+        var frame := fan.rotated(fan.x,-0.51).rotated(fan.z,a)
+        stem.plate(q,frame,stem.f(0.083,0.141),stem.f(0.127,0.204),
+                stem.f(0.021,0.046),Cut.Shape.PETAL,1,0.0,0.0,0.51)
     for row in 3:
         var count := rng.randi_range(6,10)-row
         var level := [1.0,0.69,0.43][row] as float

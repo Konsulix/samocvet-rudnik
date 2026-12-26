@@ -158,8 +158,11 @@ func _erode(p: Vector3) -> Vector3:
     var grains := chip.get_noise_3dv(p)
     var ledge := rip.get_noise_3dv(p*Vector3(1.74,4.1,1.45)+_drift)
     var direction := ((p-_base)*Vector3(1,1.4,1)).normalized()
-    var q := p+direction*(0.041*large+0.0058*grains+0.0051*ledge)
-    q += axes.y*(0.008*ledge+0.0025*grains)
+    # Splitting along the grain leaves shallow ledges in the crust.
+    var seam := (p-_base).dot(axes.y)+0.029*large
+    var split := smoothstep(-0.081,-0.048,seam)-smoothstep(-0.043,0.023,seam)
+    var q := p+direction*(0.045*large+0.008*grains+0.0084*ledge-0.017*split)
+    q += axes.y*(0.011*ledge+0.004*grains)
     _point_cache[key] = q
     return q
 
