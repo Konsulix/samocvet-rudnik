@@ -1645,6 +1645,10 @@ func go(id: String) -> void:
 			var cb := Cabinet.new()
 			_swap(cb)
 			cb.go.connect(go)
+		"cabinet3d":
+			var room := Cabinet3D.new()
+			_swap(room)
+			room.go.connect(go)
 		"stones":
 			var m := Museum.new()
 			_swap(m)
