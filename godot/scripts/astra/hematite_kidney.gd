@@ -43,10 +43,10 @@ func f(lo: float, hi: float) -> float:
 
 func grow() -> void:
     var s := cut.roll.hand
-    var cant := f(-0.19,0.31)
-    var base := Basis(Vector3.BACK,cant*s).rotated(Vector3.RIGHT,f(-0.14,0.09))
+    var cant := f(-0.3,0.34)
+    var base := Basis(Vector3.BACK,cant*s).rotated(Vector3.RIGHT,f(0.13,0.51))
     var size := f(0.47,0.61)
-    var facing := (base*Vector3(s*f(-0.32,0.25),-1.0,f(0.06,0.22))).normalized()
+    var facing := (base*Vector3(s*f(-0.38,0.35),-1.0,f(-0.08,0.17))).normalized()
     var iris := 1.0 if cut.roll.peacock else 0.0
     var anchor := Vector3(s*f(-0.31,-0.05),f(0.03,0.17),f(0.14,0.28))
     var centers: Array[Vector3] = [
@@ -56,7 +56,7 @@ func grow() -> void:
         Vector3(s*f(-0.33,0.03),f(0.16,0.34),-0.34),
         Vector3(s*f(0.24,0.51),f(0.1,0.24),-0.29)]
     var sizes := [size,f(0.35,0.49),f(0.27,0.39),f(0.38,0.53),f(0.34,0.48)]
-    var foundation := f(-0.63,-0.44)
+    var foundation := f(-0.56,-0.42)
     for i in centers.size():
         var p := base*centers[i]
         var r: float = sizes[i]
@@ -64,8 +64,9 @@ func grow() -> void:
         var frame := Cut.facing(downhill,base.z).rotated(downhill,f(-0.38,0.23))
         var height := r*f(0.68,1.02)
         var dims := Vector3(r*1.11,r*f(0.82,1.03),height)
-        var reach := (centers[i].y-foundation)*f(0.78,1.16)
-        nodule(p,frame,dims,92 if i==0 else 60,f(0.03,0.24),iris*f(0.67,1.0),0.76,reach)
+        var reach := (centers[i].y-foundation)*f(0.65,1.1)
+        var lip := minf(f(0.03,0.48),reach*0.52/height)
+        nodule(p,frame,dims,92 if i==0 else 60,lip,iris*f(0.76,1.0),0.76,reach)
         if i==0:
             centre = p-downhill*height*0.52+base.z*r*0.67
             normal = (base.z-downhill).normalized()
@@ -73,7 +74,7 @@ func grow() -> void:
         var faces := normals.duplicate()
         var around := slices
         var rows := rings
-        var count := rng.randi_range(5,9)
+        var count := rng.randi_range(5,11)
         var offset := rng.randf()
         for j in count:
             var a := f(-0.31,0.31)+j
@@ -82,10 +83,10 @@ func grow() -> void:
             var site := parent[k+around*row]
             var n := faces[k+around*row]
             var rr := r*f(0.19,0.48)
-            var location := site-n*rr*f(0.31,0.8)
+            var location := site-n*rr*f(0.41,0.87)
             var heading := Cut.facing(n,frame.z).rotated(n,f(0,PI))
-            var bud := Vector3(rr,rr*f(0.79,1.23),rr*f(0.78,1.16))
-            nodule(location,heading,bud,28 if rr>0.14 else 20,1.0,iris*f(0.36,0.89),0.4)
+            var bud := Vector3(rr,rr*f(0.68,1.58),rr*f(0.82,1.15))
+            nodule(location,heading,bud,28 if rr>0.14 else 20,1.0,iris*f(0.46,0.91),0.81)
             if j%3==0:
                 for m in rng.randi_range(2,5):
                     var x := Vector3(f(-1,1),f(-1,1),f(0.05,0.35)).normalized()
@@ -135,10 +136,13 @@ func nodule(p: Vector3, basis: Basis, size: Vector3, sides: int, cut_height: flo
     skin.resize(sample_count)
     normals.resize(sample_count)
     shading.resize(sample_count)
-    var polar := acos(cut_height)
     for i in slices:
         var a := TAU*i/slices
         var crest := f(-0.022,0.022)
+        var polar := 0.0
+        if cut_height < 1.0:
+            var bite := 0.11*cos(a*3.0+texture_offset.x)+0.076*sin(7.0*a)+0.043*sin(11*a)
+            polar = acos(clampf(cut_height+bite,-0.33,0.91))
         for j in rings+1:
             var h := float(j)/rings
             var b := lerpf(polar,PI,h)
@@ -150,7 +154,11 @@ func nodule(p: Vector3, basis: Basis, size: Vector3, sides: int, cut_height: flo
             if j==0 and cut_height<1.0: q.z += crest
             var idx := i+j*slices
             skin[idx] = core+axis*(q*radius)
-            shading[idx] = clampf(density+(front-1.0)*0.82,0.52,1.0)
+            var shade := clampf(density+(front-1.0)*0.82,0.52,1.0)
+            if cut_height>=1.0 and sides<=32:
+                # The exposed cap is rougher at the junction with its parent.
+                shade *= lerpf(0.29,1.0,smoothstep(0.13,0.71,d.z))
+            shading[idx] = shade
     _normal_grid(cut_height>=1.0)
     for j in rings:
         for i in slices:
@@ -192,7 +200,7 @@ func _normal_grid(full: bool) -> void:
 func _skin_vertex(index: int) -> void:
     var p := skin[index]
     var v := axis.transposed()*(p-core)
-    cut.put(p,normals[index],axis.x,Cut.Face.DOME,Vector2(v.x,v.y),0.0,shading[index])
+    cut.put(p,normals[index],axis.x,Cut.Face.DOME,Vector2(v.x,v.y),radius.x,shading[index])
 
 func _section(reach: float) -> void:
     var rim := skin.slice(0,slices)
@@ -210,19 +218,19 @@ func _section(reach: float) -> void:
     # A shallow set of independent planar fractures closes the column.
     var sides := rng.randi_range(5,8)
     var phase := f(0,TAU)
-    var scale := f(0.56,0.96)
+    var scale := f(0.62,1.06)
     var tilt := Vector2(f(-0.31,0.36),f(-0.36,0.31))
     for i in slices:
         var angle := TAU*i/slices
         var v := Vector2.from_angle(angle)
         polar.append(v)
-        ray.append(f(-0.045,0.044))
+        ray.append(f(-0.036,0.039))
         var local := fposmod(angle+phase+PI/sides,TAU/sides)-PI/sides
         var edge := scale*cos(PI/sides)/cos(local)+0.042*sin(3*angle+phase)+f(-0.033,0.031)
         var thickness := reach*(0.92+v.dot(tilt)+0.11*cos(5*angle-phase)+f(-0.046,0.043))
         var width := Vector3(v.x*radius.x,v.y*radius.y,0)*edge
         foot.append(core+axis*(width+Vector3.BACK*thickness))
-        crest.append(f(0.39,0.62)+0.12*absf(v.y))
+        crest.append(f(0.38,0.44)+0.17*sin(angle*2.0+phase)+0.13*absf(v.y))
     for j in range(1,bands+1):
         var r := float(j)/bands
         var u := float(j-1)/bands
@@ -234,10 +242,10 @@ func _section(reach: float) -> void:
                 p = foot[i].lerp(rim[i],height)
                 var side := Vector3(polar[i].x,polar[i].y,0)
                 var band := smoothstep(crest[i]-0.072,crest[i]+0.021,height)
-                p += axis*side*radius.x*(0.026*band+ray[i]+0.021*sin(27*r))*(1.0-height)
+                p += axis*side*radius.x*(0.079*band+ray[i]+0.021*sin(27*r))*(1.0-height)
             if j<bands:
                 var chips := grains.get_noise_3dv(p/radius+texture_offset)
-                p += (p-core).normalized()*radius.x*0.044*chips
+                p += (p-core).normalized()*radius.x*0.081*chips
             outer[i] = p
         for i in slices:
             var k := (i+1)%slices
