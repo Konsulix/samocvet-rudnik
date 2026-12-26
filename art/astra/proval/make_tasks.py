@@ -23,7 +23,7 @@ fern=dict(title='Fossil Fern', a='a', thing='plant and what the stone has made o
   what='a plant of an ancient warm forest kept in stone, every vein and leaflet still to be read.',
   ref='real plant fossils are ferns, ginkgo, dawn redwood, horsetails, in coal film, pyrite, white mica or iron stain on shale, in split nodules, or turned to solid stone.'),
 rhodochrosite=dict(title='Rhodochrosite', a='a', thing='crystals',
-  what='manganese carbonate, raspberry to rose and cherry red, glassy, with light glowing through its whole body.',
+  what='manganese carbonate, raspberry to pink and cherry red, glassy, with light glowing through its whole body.',
   ref='real rhodochrosite makes glowing rhombs on white quartz and dark ore, dogtooth crystals, balls, and banded pink stalactites that are sawn and polished.'),
 )
 build('proval', HERE, S)
