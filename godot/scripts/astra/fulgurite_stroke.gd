@@ -205,39 +205,40 @@ func root() -> void:
     var sweep := rng.randf_range(-0.15,0.12)
     var a := pt(-0.53+sweep,0.97,0.29,0.314)
     var b := pt(-0.24+sweep,0.59,0.015,0.251)
-    var c := pt(0.27,0.40,-0.05,0.181)
-    var d := pt(-0.041,-0.054,0.06,0.159)
-    var e := pt(0.52,-0.31,-0.026,0.123)
-    var f := pt(0.47,-0.76,-0.115,0.068)
-    var tip := pt(0.79,-1.03,0.035,0.035)
-    path([a,b,c,d,e,f,tip,pt(0.88,-1.34,0.03,0.002)],
-            Vector3(rng.randf_range(0.118,0.191),0.925,rng.randf_range(0.84,1.22)),true)
+    var c := pt(0.25,0.405,-0.05,0.213)
+    var d := pt(-0.127,-0.033,0.06,0.171)
+    var e := pt(0.491,-0.274,-0.026,0.143)
+    var f := pt(0.198+sweep,-0.76,-0.115,0.089)
+    var tip := pt(0.539+sweep,-1.05,0.035,0.042)
+    path([a,b,c,d,e,f,tip,pt(0.29+sweep,-1.45,0.03,0.002)],
+            Vector3(rng.randf_range(0.118,0.191),0.925,rng.randf_range(0.91,1.26)),true)
     badge("fulgurite_root","Storm root",d)
-    # A staggered front of descending leaders. Only one secondary
-    # discharge ever competes with the primary for apparent thickness.
+    # The longest stepped leader runs past the rest. The second fan
+    # departs from its shoulder or one full step farther downstream.
     var high := rng.randf()<0.58
-    var g := pt(-0.69,0.22,-0.098,0.131) if high else pt(-0.48,-0.18,-0.009,0.101)
-    var h := pt(-0.54,-0.19,0.052,0.095) if high else pt(-0.76,-0.46,0.16,0.079)
-    var i := pt(-0.86,-0.49,0.17,0.064) if high else pt(-0.67,-0.87,0.102,0.036)
-    var m := pt(-0.82,-0.89,0.16,0.038) if high else pt(-0.89,-1.02,0.114,0.023)
-    path([child(b if high else d,0.165 if high else 0.126),g,h,i,m,pt(-1.082,-1.13,0.064,0.002)],
-            Vector3(0.074,0.83,rng.randf_range(0.6,1.03)))
-    spur(g,Vector3(-0.52,-0.45,-0.2),0.065,rng.randf()<0.81)
-    spur(i,Vector3(0.21,-0.62,0.12),0.035,rng.randf()<0.59)
-    if high: spur(d,Vector3(-0.28,-1.05,0.332),0.085,true)
-    else: spur(b,Vector3(-0.66,-0.24,-0.16),0.064,true)
+    var g := pt(-0.69,0.37,-0.103,0.126) if high else pt(-0.58,-0.168,-0.009,0.095)
+    var h := pt(-0.58,0.056,0.028,0.088) if high else pt(-0.451,-0.54,0.16,0.078)
+    var i := pt(-0.918,-0.087,0.134,0.059) if high else pt(-0.788,-0.732,0.102,0.051)
+    var m := pt(-0.84,-0.39,0.134,0.034) if high else pt(-0.743,-0.98,0.114,0.03)
+    var end := pt(-1.24,-0.58,0.07,0.002) if high else pt(-1.19,-1.15,0.072,0.002)
+    path([child(b if high else d,0.16 if high else 0.121),g,h,i,m,end],
+            Vector3(0.074,0.83,rng.randf_range(0.61,1.05)))
+    spur(g,Vector3(-0.55,-0.27,-0.22),0.057,rng.randf()<0.81)
+    spur(i,Vector3(-0.39,-0.21,0.12),0.032,rng.randf()<0.59)
+    if high: spur(d,Vector3(-0.47,-1.03,0.322),0.079,true)
+    else: spur(b,Vector3(-0.68,-0.39,-0.16),0.066,true)
     if rng.randf()<0.49:
-        var j := pt(0.69,0.32,0.026,0.079)
-        var k := pt(0.84,-0.04,0.17,0.057)
-        path([child(c,0.101),j,k,pt(1.09,-0.21,0.22,0.03),pt(1.16,-0.56,0.33,0.002)],
+        var j := pt(0.66,0.28,0.026,0.081)
+        var k := pt(0.84,-0.041,0.17,0.055)
+        path([child(c,0.103),j,k,pt(1.13,-0.095,0.22,0.03),pt(1.23,-0.411,0.33,0.002)],
                 Vector3(0.124,0.81,rng.randf_range(0.59,0.97)))
-        spur(j,Vector3(0.53,-0.11,0.17),0.044,true)
-        spur(k,Vector3(-0.057,-0.41,0.08),0.032)
+        spur(j,Vector3(0.53,0.02,0.17),0.044,true)
+        spur(k,Vector3(-0.026,-0.33,0.08),0.032)
     else:
-        spur(c,Vector3(0.84,-0.43,0.085),0.086,true)
-    spur(e,Vector3(0.56,-0.63,0.18),0.054,true)
-    spur(f,Vector3(-0.24,-0.56,-0.09),0.034)
-    if rng.randf()<0.66: spur(h,Vector3(0.014,-0.72,-0.32),0.034)
+        spur(c,Vector3(0.75,-0.262,0.085),0.073,true)
+    spur(e,Vector3(0.627,-0.68,0.18),0.08,true)
+    spur(f,Vector3(-0.287,-0.57,-0.09),0.047,true)
+    if rng.randf()<0.66: spur(h,Vector3(-0.032,-0.77,-0.32),0.038)
 
 # An oblique fragment with a missing wall. A second old vent is often
 # cut right across. The shard has a broad silhouette, even in profile.
