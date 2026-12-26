@@ -65,11 +65,11 @@ def spherulites():
     m = field(14, 1.72, 179)
     grain = field(108, 1.03, 481)
     depth, response = np.zeros_like(n), np.zeros_like(m)
-    for i in range(260):
+    for i in range(231):
         x, y = rng.integers(0,N,size=2)
         if m[y,x] < -0.47:
             continue
-        scale = 3.5+52*rng.random()**3.6
+        scale = 3.5+43*rng.random()**3.6
         for j in range(1+int(scale//12)):
             r = scale if j==0 else scale*rng.uniform(0.17,0.77)
             a = rng.uniform(0,np.pi*2)
@@ -78,8 +78,8 @@ def spherulites():
             lim = int(np.ceil(r*1.72))
             v, u = np.mgrid[-lim:lim+1, -lim:lim+1]
             loc = (py+v)%N,(px+u)%N
-            u = u/r+0.091*n[loc]
-            v = v/r+0.15*m[loc]+0.03*grain[loc]
+            u = u/r+0.041*n[loc]
+            v = v/r+0.09*m[loc]+0.02*grain[loc]
             d = np.sqrt(u*u+v*v)
             theta = np.arctan2(v,u)
             arm = np.zeros_like(d)
@@ -89,10 +89,10 @@ def spherulites():
                 ix = np.floor(t).astype(int)
                 ring = rng.standard_normal(k)
                 arm += s*(ring[ix%k]*(1-t+ix)+ring[(ix+1)%k]*(t-ix))
-            shell = 0.89+arm+0.052*grain[loc]
+            shell = 0.91+arm+0.057*grain[loc]
             h = np.sqrt(np.clip(shell*shell-d*d,0,1))
-            value = (0.68+0.28*arm+0.12*n[loc]+0.09*grain[loc]
-                     -0.21*np.exp(-56*d*d)+0.085*np.sin(d*17+a))
+            value = (0.62+0.59*arm+0.11*n[loc]+0.097*grain[loc]
+                     -0.36*np.exp(-46*d*d)+0.077*np.sin(d*12+a))
             response[loc] = np.where(h>depth[loc],value,response[loc])
             depth[loc] = np.maximum(depth[loc],h)
     return depth, response
@@ -112,12 +112,12 @@ def deposits():
         vx += 13*dvx
         vy += 14*dvy
     stain = sample(field(5.1,1.81,122),vx,vy)
-    fiber = sample(field(68,1.0,422),x,8*y+6*slow)
+    fiber = sample(field(14,1.64,163),x,9*y+6*slow)
     bronze = field(25,1.22,249)
     grit = rng.standard_normal((N,N))
     depth, light = spherulites()
     save("obsidian_deposits",depth,light,0.49+0.18*stain+0.063*low+0.034*bronze,
-         0.5+0.101*fiber+0.081*bronze+0.132*grit)
+         0.5+0.107*fiber+0.07*bronze+0.146*grit)
 
 
 if __name__ == "__main__":
