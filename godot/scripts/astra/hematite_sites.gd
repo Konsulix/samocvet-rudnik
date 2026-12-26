@@ -37,6 +37,9 @@ static func locate(cut: Cut, field: Shadow, parts: Array, end: int, focus: Vecto
             var b := batch.positions[i+1]
             var c := batch.positions[i+2]
             var p := (a+b+c)/3.0
+            # Blood mica is the scarlet sector of the orbit, not the
+            # permanent powder and few small scales on the iron kernel.
+            if red and cut.roll.form==Roll.Form.ORBIT and p.length_squared()<0.13: continue
             var n := batch.normals[i]
             var facing := n.dot(EYE-p*0.154)
             if facing<0.03: continue

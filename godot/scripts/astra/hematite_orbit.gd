@@ -104,17 +104,19 @@ func _leaf(p: Vector3, axes: Basis, radial: Vector3, width: float, length: float
 func _heart() -> void:
     var r := core_radius
     var kernel := Kernel.new(sd,cut)
-    kernel.nodule(offset,basis,Vector3(1.0,1.09,0.96)*r,68,1.0,0.0,0.52)
-    var vein := basis.x.rotated(basis.z,s*f(-0.72,-0.26))
-    var up := basis.z.cross(vein)
-    # A discontinuous seam of thin, blood-coloured scales below the iron.
-    for i in 12:
-        var a := f(-1.42,1.52)
-        var radial := basis.z*cos(a)+vein*sin(a)
+    var vein := basis.x.rotated(basis.z,s*f(-0.93,-0.42))
+    var up := basis.z.cross(vein).rotated(vein,f(-0.09,0.11))
+    var toward := vein.cross(up)
+    var cleft := Basis(vein,-toward,up)
+    kernel.nodule(offset,cleft,Vector3(1.09,0.93,0.96)*r,72,1.0,0.0,1.08,0.0,true)
+    # A few broken lamellae escape from just one end of the fissure.
+    for i in rng.randi_range(5,9):
+        var a := f(0.49,1.82)*s
+        var radial := toward*cos(a)+vein*sin(a)
         var x := up.cross(radial)
-        var frame := Basis(x,radial,x.cross(radial)).rotated(x,f(-0.57,0.1))
-        var q := offset+r*(radial*f(0.59,0.87)-up*f(0.17,0.44))
-        var w := r*f(0.18,0.41)
-        cut.plate(q,frame,w,r*f(0.29,0.59),w*f(0.071,0.21),Cut.Shape.TABULAR,1,
-                f(0.65,1.0) if i%3!=0 else 0.0)
-    focus = offset+(basis.z*0.83+basis.y*0.42)*r
+        var frame := Basis(x,radial,x.cross(radial)).rotated(x,f(-0.95,0.16))
+        var q := offset+r*(radial*f(0.64,0.83)-up*f(0.03,0.29))
+        var w := r*f(0.18,0.34)
+        cut.plate(q,frame,w,r*f(0.26,0.5),w*f(0.09,0.29),Cut.Shape.PETAL,1,
+                f(0.43,0.91) if i%3!=0 else 0.0)
+    focus = offset+(toward*0.83+up*0.42)*r

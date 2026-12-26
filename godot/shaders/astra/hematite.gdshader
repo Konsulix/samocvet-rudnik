@@ -99,7 +99,11 @@ vec3 radial_ore(vec2 uv, float radial, float seed, vec4 roughness, vec4 etch,
 void fragment() {
     mat3 mv = mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX);
     mat3 view = mv*inversesqrt(dot(mv[0],mv[0]));
-    vec3 t = normalize(basis_role.xyz-dot(basis_role.xyz,NORMAL)*NORMAL);
+    vec3 t = basis_role.xyz-dot(basis_role.xyz,NORMAL)*NORMAL;
+    if (dot(t,t)<0.00001) {
+        t = cross(NORMAL,abs(NORMAL.y)<0.86?vec3(0,1,0):vec3(1,0,0));
+    }
+    t = normalize(t);
     vec3 b = normalize(cross(NORMAL,t));
     float role = basis_role.w;
     float bevel = 1.0-step(0.5,abs(role-1.0));
@@ -151,7 +155,7 @@ void fragment() {
     float nv = clamp(dot(n,VIEW),0.0,1.0);
     float fresnel = pow(1.0-nv,5.0);
     float lod = clamp(1.12+2.9*rough*worn+0.64*side+0.78*pits-0.33*bevel,0.4,4.7);
-    if (dome) lod = 2.75+rough*1.38+1.14*(1.0-smoothstep(0.06,0.26,radius));
+    if (dome) lod = 2.25+rough*1.34+1.37*(1.0-smoothstep(0.06,0.26,radius));
     if (section) lod = 4.81;
     vec3 sky = light_field(ray+view*site*(dome?0.48:0.58),lod);
     sky = neighbour(sky,local_n,local_ray,view,lod);
@@ -171,7 +175,7 @@ void fragment() {
     graphite = mix(graphite,vec3(0.093,0.031,0.024),red);
     vec3 metal = mix(graphite,vec3(0.84,0.88,0.96),fresnel);
     if (dome) {
-        metal *= vec3(0.32,0.34,0.36)*mix(0.78,1.23,salt);
+        metal *= vec3(0.338,0.357,0.39)*mix(0.78,1.23,salt);
         trace = clamp(0.81+0.97*(fine.b-0.46)+0.45*(stain.a-0.43)+0.54*(growth.b-0.49),0.38,1.37);
     }
     vec3 light = sky*metal*trace;
@@ -186,6 +190,7 @@ void fragment() {
     light *= exposure*ao;
     NORMAL = n;
     ALBEDO = mix(0.049*metal,vec3(0.31,0.034,0.018),powder)*ao;
+    if (powder>0.0) ALBEDO *= clamp(0.4+0.54*cloud+0.84*fine.b,0.34,1.48);
     if (dome) ALBEDO *= 0.16;
     if (section) ALBEDO *= 0.19;
     ROUGHNESS = mix(clamp(0.22+lod*0.055,0.19,0.54),0.94,powder);
