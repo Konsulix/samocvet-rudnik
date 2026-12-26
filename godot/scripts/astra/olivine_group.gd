@@ -18,8 +18,10 @@ func _init(recipe: Plan) -> void:
     match plan.form:
         Plan.Form.SHEAF: _sheaf()
         Plan.Form.BOMB: _bomb()
+        Plan.Form.FAULT: _fault()
+        Plan.Form.VOLUTE: _volute()
         _: _rift()
-    if plan.form!=Plan.Form.BOMB: _seeds()
+    if plan.form in [Plan.Form.RIFT,Plan.Form.SHEAF]: _seeds()
 
 func _habit(tilt: float, lean: float, azimuth: float) -> Basis:
     return Basis(Vector3.BACK,-hand*tilt)*Basis(Vector3.RIGHT,lean)*Basis(Vector3.UP,hand*azimuth)
@@ -146,3 +148,75 @@ func _bomb() -> void:
         gems.append(Crystal.new(r.randi(),pos,frame,dim,
                 lerpf(plan.wear,r.randf_range(0.37,0.88),0.64),r.randi_range(0,2)))
         bed.shade(base,b)
+
+
+# The gap is empty space. Clipping two copies of one crystal on opposite
+# sides of the very same plane keeps the fracture edges a matching pair.
+func _fault() -> void:
+    var habit := _habit(r.randf_range(0.27,0.93),r.randf_range(-0.18,0.16),r.randf_range(-0.39,0.37))
+    var size := Vector3(r.randf_range(0.56,0.82),1.0,r.randf_range(0.39,0.67))
+    var face := Vector3(r.randf_range(-0.42,0.51),1.0,r.randf_range(-0.22,0.23)).normalized()
+    var plane := face*size
+    var u := face.cross(Vector3.BACK).normalized()
+    var v := u.cross(face)
+    var gap := r.randf_range(0.37,0.48)
+    var slip := face*gap+u*r.randf_range(-0.25,0.23)+v*r.randf_range(-0.09,0.09)
+    var cut := r.randf_range(-0.19,0.21)
+    var choice := r.randi_range(0,2)
+    var sd := r.randi()
+    for side: float in [1.0,-1.0]:
+        var frame := habit*Basis(Vector3.UP,side*0.047)
+        var gem := Crystal.new(sd,habit*slip*side*0.50,frame,size,plan.wear,choice,false)
+        gem.cleave(-plane*side,-cut*side)
+        gems.append(gem)
+    # A thin, torn sheet of chips has stopped between the two matching
+    # scars. Its density falls away quickly at the two exposed tips.
+    var skew := r.randf_range(-0.29,0.42)
+    var count := r.randi_range(23,39)
+    for i in count:
+        var k := r.randf_range(-1.32,1.31)
+        var space := r.randf_range(-0.24,0.24)
+        var z := skew*k+0.19*sin(3.0*k+plan.tint*TAU)+space
+        var mid := face*(cut+r.randfn(0.0,0.22)*gap)+u*(k*size.x)+v*z
+        var l := r.randf_range(0.048,0.128)*lerpf(1.0,0.12,float(i)/count)
+        var radii := Vector3(l,l*r.randf_range(0.22,0.74),l*r.randf_range(0.41,1.11))
+        var frame := habit*Basis(u,r.randf_range(-1.52,1.14))*Basis(v,r.randf_range(-0.86,0.54))
+        var gem := Crystal.new(r.randi(),habit*mid,frame,radii,r.randf_range(0.12,0.64),2)
+        gems.append(gem)
+
+# Successive growth terraces turn by a fraction of a turn and shrink
+# exponentially. A seam of smaller daughter crystals follows one flank.
+func _volute() -> void:
+    var pitch := r.randf_range(0.169,0.225)
+    var rot := r.randf_range(-1.18,0.59)
+    var phase := r.randf()*TAU
+    var tilt := Basis(Vector3.RIGHT,r.randf_range(-0.18,0.33))*Basis(Vector3.UP,r.randf_range(-0.28,0.35))
+    var step := r.randf_range(0.35,0.48)
+    var n := mini(33,ceili(11.6/step))
+    var turn := 0.0
+    var buds: Array[Crystal]=[]
+    for i in n:
+        var t := rot+hand*turn
+        var radial := Vector3(cos(t),sin(t),0)
+        var tangent := Vector3(-sin(t),cos(t),0)*hand
+        var radius := 1.04*exp(-pitch*turn)
+        var lead := i==0
+        var z := (0.117*sin(phase+turn*1.37)+0.137*cos(turn*0.76))*radius
+        var pos := radial*radius+Vector3.BACK*z
+        var direction := (tangent-radial*(pitch+r.randf_range(-0.18,0.24))
+                +Vector3.BACK*r.randf_range(-0.24,0.18)).normalized()
+        var x := direction.cross(Vector3.BACK).normalized()
+        var frame := Basis(x,direction,x.cross(direction))*Basis(Vector3.UP,r.randf_range(-0.54,0.57))
+        var width := r.randf_range(0.32,0.42) if not lead else r.randf_range(0.44,0.49)
+        var length := step*r.randf_range(0.79,1.04) if not lead else 0.68
+        var size := Vector3(width,length,r.randf_range(0.29,0.42))*radius
+        var crystal := Crystal.new(r.randi(),tilt*pos,tilt*frame,size,plan.wear,r.randi_range(0,2))
+        gems.append(crystal)
+        if i>0 and i<16 and r.randf()<0.54:
+            var b := size.x*r.randf_range(0.31,0.63)
+            var outer := pos+radius*(radial*0.29+Vector3.BACK*r.randf_range(0.04,0.27))
+            var axes := frame*Basis(Vector3.BACK,hand*r.randf_range(0.41,1.11))
+            buds.append(Crystal.new(r.randi(),tilt*outer,tilt*axes,Vector3(b,b*1.54,b*0.72),plan.wear,0))
+        turn+=step*r.randf_range(0.82,1.08)
+    for bud in buds:
+        if gems.size()<Crystal.MAX_GEMS: gems.append(bud)

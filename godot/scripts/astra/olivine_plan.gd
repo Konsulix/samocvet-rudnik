@@ -43,3 +43,5 @@ func _init(seed_v: int) -> void:
     if u<0.25: form=Form.SHEAF
     elif u<0.44: form=Form.BOMB
     elif u<0.57: form=Form.PALLASITE
+    elif u<0.64: form=Form.FAULT
+    elif u<0.69: form=Form.VOLUTE

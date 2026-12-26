@@ -92,7 +92,7 @@ void fragment() {
         float flake=smoothstep(0.38,0.86,vein.g+vein.a*0.48);
         float gap=smoothstep(0.0,0.04,min(distance_in,t-distance_in));
         vec3 iron=vec3(0.76,0.61,0.38)*exp2(-sigma*distance_in)*pow(vein.r,3.0);
-        body=mix(body,iron,clamp((0.59*narrow+0.63*flake)*gap,0.,0.9));
+        body=mix(body,iron,clamp((0.35*narrow+0.34*flake)*gap,0.,0.58));
     }
     float f=0.061+0.76*pow(1.0-cosine,5.0);
     vec3 mirror=normalize(frame*(reflect(-eye,n)+p*0.68));
