@@ -3,6 +3,7 @@ the valley, and branches heavy with snow outside the opposite glazing.
 The two landscape layers are sampled in different directions in the game.
 """
 from pathlib import Path
+import math
 import shutil
 import numpy as np
 from PIL import Image
@@ -14,8 +15,6 @@ OUT = ASSETS / "cabinet3d"
 OUT.mkdir(exist_ok=True)
 F = np.float32
 rng = np.random.default_rng(59137)
-
-
 
 def nebula():
     # Rectilinear strip in longitude and elevation. The Milky Way passes
