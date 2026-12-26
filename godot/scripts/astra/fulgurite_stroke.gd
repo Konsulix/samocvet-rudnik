@@ -138,20 +138,23 @@ func strata(sd: int) -> void:
     rng.seed = sd ^ 0x37913ab
     if rng.randf()>=0.26: return
     var a := bolts[0].knots[0]
-    var path_id := 2 if form==Form.STILL else 1 if form==Form.FORK or form==Form.RETURN else 0
+    # The first sand includes the lip. Place the boundary between two
+    # substantial limbs in the deformed specimen, not across the tips.
+    var path_id := 2 if form==Form.STILL else 1 if form==Form.FORK else 0
     var points := bolts[path_id].knots
     var b := points[roundi((points.size()-1)*0.67)]
-    if form==Form.FORK: b = points[0]
-    if form==Form.RETURN: b = points[2]
+    match form:
+        Form.FORK: b = points[0]
+        Form.RETURN,Form.FLUTE: b = points[4]
+        Form.STILL: b = points[1]
     var gradient := Vector3(b.x-a.x,b.y-a.y,0.12*(b.z-a.z)).normalized()
-    if form==Form.RETURN: gradient = -Vector3.RIGHT*flip
     if form==Form.FORK: gradient = Vector3(-flip,0.27,0.006).normalized()
-    var layer := a.lerp(b,rng.randf_range(0.42,0.71))
+    var layer := a.lerp(b,rng.randf_range(0.53 if form==Form.FLUTE else 0.42,0.71))
     var v := gradient.rotated(Vector3.BACK,rng.randf_range(-0.31,0.31))
     band = Vector4(v.x,v.y,v.z,-v.dot(Vector3(layer.x,layer.y,layer.z)))
     var other: int = [1,3,0,1,0][hue] if rng.randf()<0.58 else [4,0,1,4,1][hue]
     alloy = BODIES[other]
-    badge("fulgurite_strata","Two sands",points[1] if form==Form.FORK else b)
+    badge("fulgurite_strata","Two sands",points[2] if form==Form.FORK else b)
 
 func badge(id: String, label: String, p: Vector4) -> void:
     badges[id] = label
