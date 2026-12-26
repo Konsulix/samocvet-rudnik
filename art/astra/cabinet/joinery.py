@@ -187,7 +187,6 @@ def roof(k):
     box(f, (-.086,.086), (-.205,-.189), (t-.084,t+.084), IRON,.006)
     for x in (-.054,.054):
         rivet(f,x,-.205,t,.018,COPPER)
-    fittings.chart(f, k, length)
 
 
 def hip(k):

@@ -6,6 +6,7 @@ render_mode unshaded, fog_disabled, shadows_disabled;
 // bevel already has its own swatch and light. See art/astra/cabinet.
 uniform sampler2D surface : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D light_atlas : filter_linear, repeat_disable;
+uniform sampler2D charts : hint_default_black, filter_linear_mipmap, repeat_disable;
 uniform int kind = 0;
 uniform float grain = 1.0;
 uniform float relief = 0.3;
@@ -13,9 +14,20 @@ uniform float gloss = 0.1;
 uniform float sharp = 17.0;
 
 varying vec3 world;
+varying vec3 chart_uv;
 
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	chart_uv = vec3(0.);
+	if (kind == 2) {
+		// Seven charts on the timber slopes. The fifth slope is clear
+		// glass. The hip rafters and the collar mask the outer margins.
+		float bay = floor(COLOR.a*8.+.5);
+		vec2 side = vec2(cos(bay*PI*.25),sin(bay*PI*.25));
+		float slot = bay > 4. ? bay-1. : bay;
+		float u = .5+dot(world.xz,side)/3.3676142;
+		chart_uv = vec3((u+mod(slot,2.))*.5,1.-(world.y-3.3)/1.075,floor(slot*.5));
+	}
 }
 
 float shine(vec3 r, vec3 d, float focus) {
@@ -25,7 +37,7 @@ float shine(vec3 r, vec3 d, float focus) {
 }
 
 void fragment() {
-	vec3 map = texture(surface, kind == 9 ? UV*vec2(.43,1.59) : UV).rgb;
+	vec3 map = texture(surface, kind == 8 ? UV*vec2(.43,1.59) : UV).rgb;
 	vec3 enc = texture(light_atlas, UV2).rgb;
 	vec3 light = enc / max(vec3(0.055), 1.0 - enc);
 	vec3 normal = mat3(INV_VIEW_MATRIX) * NORMAL;
@@ -42,12 +54,12 @@ void fragment() {
 	// Honey-coloured sapwood on the worn shoulders of the timbers.
 	float lip = smoothstep(.405,.50,abs(COLOR.a-.5));
 	vec3 base = COLOR.rgb;
-	if (kind < 3) {
+	if (kind < 2) {
 		float scuff = lip * smoothstep(.225,.749,map.r);
 		base += (kind == 0 ? vec3(.228,.177,.127) : vec3(.084,.057,.032)) * scuff;
 		base += vec3(.068,.095,.075)*max(0.,map.r-.51);
 	}
-	if (kind == 9) {
+	if (kind == 8) {
 		// Two fine woven selvedges and a darker diamond in the velvet.
 		// Use a footprint for the thread at the narrow gathered waist.
 		float edge = min(1.0-UV.x,(1.0-UV.y)*4.8);
@@ -124,11 +136,16 @@ void fragment() {
 			col += vec3(.369,.13,.024) * warmth * (.24+.65*map.r+fracture) * flame;
 		}
 	}
-	if (kind == 7) {
-		// Brass star charts are inlaid in the ceiling, not luminous.
-		col = mix(col, COLOR.rgb * (0.335+light*.474), .71);
+	if (kind == 2) {
+		// The thin engraved lines use the same mip filtering as a texture,
+		// so they cannot flicker in and out between subpixel triangles.
+		vec2 uv = vec2(chart_uv.x,(chart_uv.z+clamp(chart_uv.y,.007,.993))*.25);
+		float foil = texture(charts,uv).r;
+		vec3 gold = vec3(1.,.823,.514)*(.47+light*.52)*(.815+map.r*.35);
+		col += vec3(.034,.058,.068)*max(0.,map.r-.51);
+		col = mix(col,gold,min(1.,foil*1.28));
 	}
-	if (kind == 8) {
+	if (kind == 7) {
 		float pulse = .049*sin(world.x*24.+TIME*4.8+world.y*16.);
 		float ember = smoothstep(.565,.812,map.r+pulse);
 		float cracks = smoothstep(.138,.45,base.r);

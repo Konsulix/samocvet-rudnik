@@ -21,9 +21,8 @@ const FINISH := {
 	"Slate":  ["slate", 4, 1.51, .77, .067, 22.0],
 	"Iron":   ["slate", 5, 1.17, .27, .33, 39.0],
 	"Brass":  ["slate", 6, .77, .12, .74, 62.0],
-	"Etch":   ["slate", 7, .83, .11, .13, 61.0],
-	"Coal":   ["oak", 8, 1.6, .47, .05, 17.0],
-	"Damask": ["lime", 9, .92, .21, .046, 13.0],
+	"Coal":   ["oak", 7, 1.6, .47, .05, 17.0],
+	"Damask": ["lime", 8, .92, .21, .046, 13.0],
 }
 
 const EYE := 1.60
@@ -124,6 +123,7 @@ func _fit_materials() -> void:
 				m.set_shader_parameter("relief", desc[3])
 				m.set_shader_parameter("gloss", desc[4])
 				m.set_shader_parameter("sharp", desc[5])
+				if key == "Blue": m.set_shader_parameter("charts", _tex("charts"))
 			materials[key] = m
 		mesh.material_override = materials[key]
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

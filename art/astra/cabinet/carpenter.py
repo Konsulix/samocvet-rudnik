@@ -135,6 +135,12 @@ def face(points, normal, m, grain, shade, lane, offset, density, cast, uv=None, 
     # Fourth vertex channel is the distance across a face. The shader
     # uses it to catch the worn lips, even at grazing incidence.
     cross = [v if dv > .067 else .5 for u,v in local]
+    if name == "Blue":
+        # A constant bearing per plank, decoded at the vertices to sample
+        # the chart across any number of boards. All knots stay independent.
+        center = sum(points,V((0,0,0)))
+        k = round(4*math.atan2(center.x,center.y)/math.pi) % 8
+        cross = [k/8.] * len(points)
     if name == "Lamp":
         # UV and alpha describe position relative to the flame in units of
         # lantern radii. Zero alpha tags the flat downlights and reflectors.
@@ -273,6 +279,8 @@ def sweep(frame, path, width, y, mat=OAK, **kw):
         after = path[1] if closed and i == len(path)-1 else path[min(len(path)-1, i+1)]
         d = V(after) - V(before)
         d.normalize()
+        if not closed and i in (0,len(path)-1) and abs(d.x) < .06:
+            d = V((0,math.copysign(1.,d.y)))  # square end against a jamb
         cross = V((-d.y, d.x)) * width*.5
         strip = []
         for sign, depth in ((1,y[0]), (-1,y[0]), (-1,y[1]), (1,y[1])):

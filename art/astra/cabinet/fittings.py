@@ -1,12 +1,10 @@
-"""Joinery in the openings; fixed lamps, hardware and the star charts."""
+"""Joinery in the openings; fixed lamps, hardware and their trim."""
 from math import sin, cos, pi, tau
 from carpenter import (V, X, Y, Z, WORLD, Frame, box, panel, beam, rod, sweep, profile, turned,
                        rivet, tint, rng, source, OAK, RUSSET, HEART, BROWN, LIGHT, IRON, BLACK,
                        BRONZE, GOLD, COPPER, GLASS, STONE, PANE)
 
 CLOTH = ("Damask", (.355, .064, .079))
-INK = ("Etch", (.608, .474, .301))
-FOIL = ("Etch", (.990, .842, .573))
 
 
 def star(f, x, y, z, r, mat, points=4, angle=0):
@@ -19,39 +17,6 @@ def star(f, x, y, z, r, mat, points=4, angle=0):
         p = V((x,y,z))
         panel(f, [p-along*r*.05-across*r*.143, p-along*r*.05+across*r*.143,
                   p+along*t], mat, cast=False, density=.45)
-
-
-def chart(f, k, length):
-    """Small brass nails in blue-stained planks. Fine engraved lines join
-    them. One star path per half-field, mirrored on neither side."""
-    paths = [
-        [(0,2), (2,1), (3,3), (6,4), (7,2), (9,3)],
-        [(0,3), (2,5), (5,4), (6,1), (2,2), (2,5)],
-        [(0,1), (3,2), (4,4), (7,5), (8,3), (4,4)],
-        [(1,4), (4,5), (6,3), (5,1), (3,2), (6,3), (9,2)],
-        [(0,1), (2,3), (4,2), (6,4), (8,1)],
-        [(0,3), (2,2), (5,5), (7,3), (8,4)],
-        [(1,4), (3,2), (4,4), (7,2), (9,3)],
-    ]
-    for s in (-1, 1):
-        p = paths[(k+3*s)%len(paths)]
-        def at(a, b):
-            h = .46+a*.135
-            return V((s*(.14+b*(.208-.04*h)), -.003, h))
-        for a,b in zip(p,p[1:]):
-            p0,p1 = at(*a),at(*b)
-            d = (p1-p0).normalized()
-            l = d.cross(Y)*.0025
-            p0 += d*.019
-            p1 -= d*.019
-            panel(f,[p0-l,p1-l,p1+l,p0+l],INK,cast=False,density=.35)
-        for i, point in enumerate(dict.fromkeys(p)):
-            x,y,z = at(*point)
-            star(f,x,y-.001,z,.078 if i==2 else .037,FOIL,8 if i==2 else 4)
-        for j in range(24):
-            z = rng.uniform(.19, length*.85)
-            x = rng.uniform(.126, 1.47-.33*z)*s
-            star(f,x,-.003,z,rng.uniform(.005,.014),tint(FOIL,rng.uniform(.55,.93)),4)
 
 
 def knee(f, jamb, hand, top, reach, drop, depth, small=False):
@@ -81,7 +46,7 @@ def knee(f, jamb, hand, top, reach, drop, depth, small=False):
 
 
 def curtain(f, sign):
-    # A gathered portière fixed to the reveal. Each fold runs through
+    # A gathered portiГЁre fixed to the reveal. Each fold runs through
     # the cinch; its highlights come from the light atlas like the wall.
     def pos(t, u):
         s = sign
