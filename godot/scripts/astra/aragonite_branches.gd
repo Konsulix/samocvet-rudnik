@@ -17,7 +17,6 @@ var heart := Vector3.ZERO
 var direction := Vector3.UP
 var hand: float
 var main_plane: Vector3
-var scale_v: float
 
 func _init(sd: int,spines: Prism,bed: Bed,sense: float) -> void:
     rng.seed = sd ^ 0x7bfc169
@@ -90,19 +89,21 @@ func _skin(path: PackedVector3Array,radii: PackedFloat32Array,sides: int,start_a
         last_n=ns
         last_c=shades
 
-func _blossom(p: Vector3,d: Vector3,r: float,age: float) -> void:
+func _blossom(p: Vector3,d: Vector3,r: float,age: float,terminal := false) -> void:
     var frame := Prism.basis(d,_r(0.0,TAU))
-    var base := p-frame.y*r*0.44
-    var count := rng.randi_range(5,11)
-    var angle := _r(0.48,1.04)
+    var base := p-frame.y*r*0.46
+    var count := rng.randi_range(13,25) if terminal else rng.randi_range(4,9)
+    var angle := _r(0.59,1.31)
+    var scale_v := _r(0.69,1.21)
     for i in count:
         var a := 2.40*i+_r(-0.18,0.16)
         var radial := frame.x*cos(a)+frame.z*sin(a)
         var span := angle*sqrt(float(i)/count)
         var dir := (frame.y*cos(span)+radial*sin(span)).normalized()
-        var size := r*_r(1.15,2.38)
-        var style := Prism.LANCE if i%4==0 else Prism.SPAR
-        growth.grow(base+radial*0.27*r,dir,size,r*_r(0.19,0.49),a,style,age)
+        var size := r*_r(1.38,4.27)*scale_v*(1.71 if terminal else 0.94)
+        var style := Prism.HAIR if i%3==0 else (Prism.LANCE if i%4!=3 else Prism.SPAR)
+        var width := minf(0.27*size,r*_r(0.21,0.64))
+        growth.grow(base+radial*0.21*r,dir,size,width,a,style,age)
 
 # Integrate the tip direction in a slightly precessing plane. Main arms
 # arch back towards the light. Daughter arms can turn through a half loop.
@@ -115,7 +116,7 @@ func _fork(start: Vector3,axis: Vector3,pivot: Vector3,length: float,radius: flo
     var twist := _r(-0.39,0.39)
     var phase := _r(1.68,3.83)
     var wave := _r(-0.36,0.33)
-    var taper := _r(0.21,0.39) if order==0 else _r(0.26,0.52)
+    var taper := _r(0.31,0.51) if order==0 else _r(0.38,0.76)
     var forward := axis.normalized()
     var normal := (pivot-forward*forward.dot(pivot)).normalized()
     for k in steps:
@@ -131,22 +132,25 @@ func _fork(start: Vector3,axis: Vector3,pivot: Vector3,length: float,radius: flo
         if order==0 and k%3==0: _joint(p,width*1.14)
     _skin(path,widths,16 if order==0 else 10,start_age)
     var last := (path[-1]-path[-2]).normalized()
-    _blossom(path[-1],last,widths[-1],0.92)
+    var head := clampf(widths[-1]+_r(0.004,0.021),0.026,0.072)
+    _blossom(path[-1],last,head,0.53,true)
     for k in range(1,steps):
         var t := float(k)/steps
         var along := (path[k+1]-path[k-1]).normalized()
         var across := Prism.basis(along,k*2.39+offset).x
         var edge := path[k]+across*widths[k]*0.64
-        var v := (along*_r(0.39,1.29)+across).normalized()
-        # Small discontinuous veneers of late, flat-ended white laths.
-        for j in rng.randi_range(1,4):
-            var dir := (v+across.cross(along)*_r(-0.47,0.47)).normalized()
-            var r := widths[k]*_r(0.10,0.255)
-            var size := widths[k]*_r(0.54,1.14)
-            growth.grow(edge,dir,size,r,offset+0.11*j,Prism.SPAR,0.78)
-        if order<=1 and rng.randf()<0.13+0.11*t: _blossom(edge,v,widths[k]*0.73,0.79)
+        var v := (along*_r(1.19,3.8)+across).normalized()
+        # Shingled laths grow nearly parallel to a bundle, opening
+        # outwards where a new head can nucleate.
+        for j in rng.randi_range(2,5):
+            var dir := (v+across.cross(along)*_r(-0.38,0.38)).normalized()
+            var r := widths[k]*_r(0.17,0.35)
+            var size := widths[k]*_r(1.12,2.24)
+            var kind := Prism.SPAR if j%3==0 else Prism.HAIR
+            growth.grow(edge,dir,size,r,offset+0.11*j,kind,0.38+0.32*t)
+        if order<=1 and rng.randf()<0.16+0.24*t: _blossom(edge,v,widths[k]*0.64,0.67)
     if order>=2: return path
-    var twigs := rng.randi_range(3,5) if order==0 else rng.randi_range(1,3)
+    var twigs := rng.randi_range(3,5) if order==0 else rng.randi_range(1,2)
     for i in twigs:
         var t := (i+_r(0.42,0.96))/twigs*0.76+0.087
         var k := clampi(roundi(t*steps),1,steps-1)
@@ -157,7 +161,7 @@ func _fork(start: Vector3,axis: Vector3,pivot: Vector3,length: float,radius: flo
         var bend := child.cross(along+host.frame.y*0.42).normalized()
         var size := length*_r(0.36,0.61)*(1.03-0.42*t)
         var r := minf(0.19*size,widths[k]*_r(0.42,0.71))
-        var curl := _r(-1.61,1.74)
+        var curl := _r(-1.53,2.41)
         _fork(path[k],child,bend,size,r,curl,_r(0.14,1.14),order+1,0.44+order*0.23)
     return path
 
@@ -170,7 +174,7 @@ func flower() -> void:
     var r := _r(0.119,0.177)
     main_plane=(frame*Vector3(_r(-0.31,0.24),0.0,hand)).normalized()
     var leader := _fork(main,frame*Vector3(tilt,1,-0.13),main_plane,
-            length,r,_r(1.03,2.07),_r(-0.95,-0.38),0,0.0)
+            length,r,_r(1.47,2.65),_r(-1.06,-0.42),0,0.0)
     tip=leader[-1]
     direction=(leader[-1]-leader[-2]).normalized()
     heart=leader[7]
@@ -179,7 +183,7 @@ func flower() -> void:
         var root := leader[i+2]
         var d := frame*Vector3(w*_r(1.13,1.74),_r(0.46,1.16),_r(-0.42,0.64))
         var plane := frame*Vector3(_r(-0.31,0.31),_r(-0.22,0.18),w)
-        var h := length*_r(0.55,0.82)
+        var h := length*_r(0.59,0.86)
         _fork(root,d,plane,h,r*_r(0.54,0.83),_r(-0.87,1.38),_r(0.43,1.27),0,0.09)
     var p := host.seat(hand*_r(0.25,0.52),_r(0.12,0.29),0.19)
     _fork(p-frame.y*0.04,frame*Vector3(hand*0.61,0.94,0.47),main_plane,
