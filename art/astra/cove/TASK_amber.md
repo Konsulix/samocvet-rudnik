@@ -18,28 +18,18 @@ Most of the cost is re-reading a long context: read files in parts, keep tool ou
 at one combined sheet instead of many single pictures. Never save on the quality of the picture.
 
 ## The species
-A drop of a warm forest thrown out by a cold sea. The player opens it to see **who is inside**.
-Our old generator had a flat pebble with one insect or plant lying in the middle, honey, lemon, cognac and cherry resin, flow lines, dust,
-bubbles, sun spangles.
-- What the owner values: the animals and plants inside are real scans, accepted. The resin was praised once it became clear and lit
-  from behind.
-- What is weak today: every find has one composition, a yellow lozenge with a black silhouette pinned in the centre; the insect is a
-  dark cut-out with no volume; the edge is a pale outline like a sticker.
-- The insect must have volume and light on it through the resin: legs, wings, eyes; caught in the middle of something, not laid out.
-  The piece has its own shape and story: a drop, a flow over bark, a pebble worn by the sea, a crusted lump with a window.
-- He should feel: it blinked a moment ago.
+The resin of an ancient forest: clear to cloudy, lemon to cognac and cherry, warm light through the whole thickness, often with a creature or a
+plant inside. For reference only: drops, flows, sea-worn pebbles, crusted lumps with a window.
 
-## Freedom
-The species is yours: forms, layouts, colours, rock, presentation, and **your own genes — as many as the stone gains from**; variety
-of genes is your strength. Fantasy geology: it need not be real, but it must never look like a toy (no plastic, candy, icons, neon).
-Real deposits only for plausibility, not as a pattern. The goal: the most beautiful and interesting specimen, a reward a player is
-delighted to find. What matters most: **the compositions and the look of the stone itself.** Anything called a "hint" here is only a
-hint: take it, turn it over or leave it.
+## Freedom — the main thing
+Everything about the look is yours: forms, compositions, colours, rock, presentation, light, and **your own genes — as many as the
+stone gains from**. It only has to stay recognisable as amber. Beyond that nothing here is a limit: go beyond wherever the stone gains
+from it. Two things decide: **it is the most beautiful and interesting specimen you can make, one a player is delighted to find — and
+it is never a toy** (no plastic, candy, icons, neon). Fantasy geology: it need not be real. What matters most: the compositions and
+the look of the stone itself.
 
-The mine is **Whalebone Cove**: an old whaling station on a cliff over a cold northern sea. The mine goes down under the sea floor;
-below it the Kraken sleeps. So its stones belong to the sea: tide, depth, pressure, cold light from above, things that lay on the
-bottom for a very long time. Fantasy genes may draw on that, never literally (no tentacle icons, no cartoon anchors): a stone that
-seems to remember the sea.
+The mine is **Whalebone Cove**: an old whaling station over a cold northern sea, its galleries under the sea floor; the Kraken sleeps
+below. If you want the legend, take it, never literally.
 
 ## Own fantasy genes — the owner wants more of these
 Give this species **at least 4–6 own genes, and at least 2–3 of them impossible in nature** — what makes the stone magical rather
@@ -48,21 +38,14 @@ inclusion that cannot exist; a stone that answers time, touch, tilt or the card;
 not plastic, not icons. Fantasy genes are never folded into a common gene, even if they faintly resemble a phenomenon. Mark every
 gene in the report "реальный" or "фэнтези".
 
-## What the owner wants (lessons of sixteen earlier species)
-- **A stone first.** Clear stone is glass: you see through it, bent; colour lives in the body, deeper with path; what is inside is
-  inside, rendered in the ray — never painted on top. Opaque stone reads as its real material (silky, waxy, metallic, bone, bark),
-  never as clay or plasticine. Highlights are reflections of faces, no starbursts. Imperfection by the seed; near-perfect is rare.
-- **What he sent back last time**, so do not repeat it: one bright even colour ("make it darker and deeper, less plastic"); hard
-  white patches of light on faces; an even glowing rim along the edges and faces too smooth (candy); the same small spots all over;
-  grains that look like scattered beads instead of having grown there; flat ribbons "like a drawn DNA pattern"; a frame that looks
-  like a molecule made of sticks; "stars" that are dots on the surface instead of far inside; a gene that is there by the list and
-  cannot be seen on a phone card.
-- **A gene must be noticed at first sight on a phone card**, from the front, and still look like stone.
-- **The rock matters as much as the stone**: contrast with it (2–3 rock colour types by the seed); reads as stone on the card and up
-  close (big break planes, a broken underside, fresh break vs weathered crust, no wet plastic or coal, no pale bun of dough); never
+## What never being a toy means here
+- **A stone first.** Clear stone is glass: you see through it, bent; colour lives in the body, deeper with path; what is inside is inside,
+  rendered in the ray — never painted on top. Opaque stone reads as its real material. Highlights are reflections of faces, no
+  starbursts. Imperfection by the seed; near-perfect is rare.
+- **The rock matters as much as the stone**: contrast with it (2–3 rock types by the seed); reads as stone on the card and up close; never
   fights the stone; nothing repeats identically on every find; the stone grows into it, contact shadows.
-- Small pieces are not toys: uneven, bowed, partly milky, never a row of identical prisms.
-- Work from imagination: do not look for photo references — interest and beauty over realism, never a toy.
+- A gene can be seen on a phone card, from the front.
+- Work from imagination: do not look for photo references.
 
 ## What already exists in this branch — use it, do not rewrite
 The game's integration branch: your sixteen species of Old Adit and Copper Mountain are here. Shared modules under

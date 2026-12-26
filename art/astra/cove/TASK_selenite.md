@@ -18,25 +18,18 @@ Most of the cost is re-reading a long context: read files in parts, keep tool ou
 at one combined sheet instead of many single pictures. Never save on the quality of the picture.
 
 ## The species
-Gypsum of the deep: clear blades and swords with a silky inner light, swallow-tail twins, ram's horns, satin spar that glows along its
-fibres, the desert rose. In the game's data the id is `gypsum`, the player reads "Selenite". It is the second most common find here
-and the cheapest: the player meets it often, so it must charm, not only fill the pool.
-- What is weak today: white planks with a rainbow stuck on them, standing in a yellow bun of rock; the owner says of such things "plastic".
-- What he liked before: the desert rose of thin sandy blades; clear blades as in the Cave of Crystals; long bent forms.
-- It is soft and perfectly cleaved: light runs along the plate and wakes silk inside; edges are thin and clear, bodies slightly milky.
-- He should feel: moonlight that has set hard.
+Crystalline gypsum: clear blades and swords, soft, perfectly cleaved, with a silky pearly light inside; swallow-tail twins, ram's horns, satin
+spar, the desert rose. For reference only. In the game's data the id is `gypsum`, the player reads "Selenite".
 
-## Freedom
-The species is yours: forms, layouts, colours, rock, presentation, and **your own genes — as many as the stone gains from**; variety
-of genes is your strength. Fantasy geology: it need not be real, but it must never look like a toy (no plastic, candy, icons, neon).
-Real deposits only for plausibility, not as a pattern. The goal: the most beautiful and interesting specimen, a reward a player is
-delighted to find. What matters most: **the compositions and the look of the stone itself.** Anything called a "hint" here is only a
-hint: take it, turn it over or leave it.
+## Freedom — the main thing
+Everything about the look is yours: forms, compositions, colours, rock, presentation, light, and **your own genes — as many as the
+stone gains from**. It only has to stay recognisable as selenite. Beyond that nothing here is a limit: go beyond wherever the stone gains
+from it. Two things decide: **it is the most beautiful and interesting specimen you can make, one a player is delighted to find — and
+it is never a toy** (no plastic, candy, icons, neon). Fantasy geology: it need not be real. What matters most: the compositions and
+the look of the stone itself.
 
-The mine is **Whalebone Cove**: an old whaling station on a cliff over a cold northern sea. The mine goes down under the sea floor;
-below it the Kraken sleeps. So its stones belong to the sea: tide, depth, pressure, cold light from above, things that lay on the
-bottom for a very long time. Fantasy genes may draw on that, never literally (no tentacle icons, no cartoon anchors): a stone that
-seems to remember the sea.
+The mine is **Whalebone Cove**: an old whaling station over a cold northern sea, its galleries under the sea floor; the Kraken sleeps
+below. If you want the legend, take it, never literally.
 
 ## Own fantasy genes — the owner wants more of these
 Give this species **at least 4–6 own genes, and at least 2–3 of them impossible in nature** — what makes the stone magical rather
@@ -45,21 +38,14 @@ inclusion that cannot exist; a stone that answers time, touch, tilt or the card;
 not plastic, not icons. Fantasy genes are never folded into a common gene, even if they faintly resemble a phenomenon. Mark every
 gene in the report "реальный" or "фэнтези".
 
-## What the owner wants (lessons of sixteen earlier species)
-- **A stone first.** Clear stone is glass: you see through it, bent; colour lives in the body, deeper with path; what is inside is
-  inside, rendered in the ray — never painted on top. Opaque stone reads as its real material (silky, waxy, metallic, bone, bark),
-  never as clay or plasticine. Highlights are reflections of faces, no starbursts. Imperfection by the seed; near-perfect is rare.
-- **What he sent back last time**, so do not repeat it: one bright even colour ("make it darker and deeper, less plastic"); hard
-  white patches of light on faces; an even glowing rim along the edges and faces too smooth (candy); the same small spots all over;
-  grains that look like scattered beads instead of having grown there; flat ribbons "like a drawn DNA pattern"; a frame that looks
-  like a molecule made of sticks; "stars" that are dots on the surface instead of far inside; a gene that is there by the list and
-  cannot be seen on a phone card.
-- **A gene must be noticed at first sight on a phone card**, from the front, and still look like stone.
-- **The rock matters as much as the stone**: contrast with it (2–3 rock colour types by the seed); reads as stone on the card and up
-  close (big break planes, a broken underside, fresh break vs weathered crust, no wet plastic or coal, no pale bun of dough); never
+## What never being a toy means here
+- **A stone first.** Clear stone is glass: you see through it, bent; colour lives in the body, deeper with path; what is inside is inside,
+  rendered in the ray — never painted on top. Opaque stone reads as its real material. Highlights are reflections of faces, no
+  starbursts. Imperfection by the seed; near-perfect is rare.
+- **The rock matters as much as the stone**: contrast with it (2–3 rock types by the seed); reads as stone on the card and up close; never
   fights the stone; nothing repeats identically on every find; the stone grows into it, contact shadows.
-- Small pieces are not toys: uneven, bowed, partly milky, never a row of identical prisms.
-- Work from imagination: do not look for photo references — interest and beauty over realism, never a toy.
+- A gene can be seen on a phone card, from the front.
+- Work from imagination: do not look for photo references.
 
 ## What already exists in this branch — use it, do not rewrite
 The game's integration branch: your sixteen species of Old Adit and Copper Mountain are here. Shared modules under
@@ -73,7 +59,7 @@ shared modules or other species' files; if settings are not enough, say in the r
   chip "Rainbow film NN%", always still), phantom (only a repeated form of the crystal seen inside it), zoned, twin, scepter, rutile,
   iris veil, dendrite (`inkspots`), enhydro, anomaly (at most 5%, clear stones only), druzy, silver, floater, atypical, living druse
   (`sprout`), coral, bubbles (ours), tufts, planets (clear stones only), living tide (`living_tide`: colour that crawls over a
-  surface). Only where the stone can show it. **For this species:** irid (rare and weak here: the rainbow is what made it look like plastic), phantom (sand hourglass inside a blade is its natural look), zoned, twin (swallow-tail: it must be seen at once), iris veil, dendrite, enhydro, anomaly, planets, druzy, silver, floater, atypical, living druse, coral, bubbles, tufts. No rutile, scepter, fire plume. In an opaque desert rose nothing inner.
+  surface). Only where the stone can show it. **For this species:** irid, phantom, zoned, twin, iris veil, dendrite, enhydro, anomaly, planets, druzy, silver, floater, atypical, living druse, coral, bubbles, tufts. No rutile, scepter, fire plume. No inner genes in an opaque form.
 - The names Malachite mirage, Keeper's loom and Hidden horizon belong to Copper Mountain: not here.
 - A variation of a common phenomenon is **the look of that common gene** (same name), not a new gene.
 - **Own genes** — invented for this stone; keys start with `selenite_`, the player name is short, says what is seen, and is unique in the
@@ -88,10 +74,8 @@ shared modules or other species' files; if settings are not enough, say in the r
 - Legendary effects are not part of this task.
 
 ## What the game counts on
-- The award Glass Half Full counts selenite on **its own rock**, gypsum: about a third of the finds with rock stand on white or grey massive
-  gypsum (it must still contrast: dirty, layered, stained by clay); `astra_rock` = `gypsum` in the root metadata then, the other rocks
+- The award Glass Half Full counts selenite on **its own rock**, gypsum: some of the finds stand on massive gypsum; `astra_rock` = `gypsum` in the root metadata then, the other rocks
   under their own names.
-- The desert rose stays, as a signature form or an ordinary one, by your judgement; it is known to players as "Desert rose".
 
 ## Game hooks (from the start)
 - `static func build(seed_v: int, opts := {}) -> Node3D`; `opts.integ` 0–100 → Pristine (88+) / Fine (70–87) / Chipped (50–69) /

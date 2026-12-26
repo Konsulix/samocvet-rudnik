@@ -18,27 +18,18 @@ Most of the cost is re-reading a long context: read files in parts, keep tool ou
 at one combined sheet instead of many single pictures. Never save on the quality of the picture.
 
 ## The species
-A tree that became a stone without forgetting it was a tree. In the game's data the id is `petrified_wood`.
-Our old generator had a polished slice with rings, a broken log, an opal twig, driftwood with an opal or a glowing crystal in the
-split; jasper colours; quartz, amethyst or citrine in a hollow heart; honey fungus on the bark, bark-beetle galleries, an iron staple.
-- What the owner loved: driftwood with fire or a crystal in the split, the hollow heart with crystals, mushrooms on the dead wood,
-  long twisted grain. Slices like a sausage cut bored him, and "a sausage with warts" was his word for an early log.
-- What is weak today: the log is a smooth cork; the slice is flat with a drawn star; bark, wood and stone are not told apart.
-- Three materials must be felt at once: bark that still breaks like bark, wood fibre, and the polished stone it has turned into.
-- It has lain under the sea: worn, bored, bleached wood belongs here.
-- He should feel: count the rings, and the tree is still going on.
+A tree turned to stone, still a tree to the eye: bark, fibre, growth rings, knots, in jasper, agate, quartz or opal. For reference only: slices,
+logs, twigs, driftwood, hollow hearts with crystals. In the game's data the id is `petrified_wood`.
 
-## Freedom
-The species is yours: forms, layouts, colours, rock, presentation, and **your own genes — as many as the stone gains from**; variety
-of genes is your strength. Fantasy geology: it need not be real, but it must never look like a toy (no plastic, candy, icons, neon).
-Real deposits only for plausibility, not as a pattern. The goal: the most beautiful and interesting specimen, a reward a player is
-delighted to find. What matters most: **the compositions and the look of the stone itself.** Anything called a "hint" here is only a
-hint: take it, turn it over or leave it.
+## Freedom — the main thing
+Everything about the look is yours: forms, compositions, colours, rock, presentation, light, and **your own genes — as many as the
+stone gains from**. It only has to stay recognisable as petrified wood. Beyond that nothing here is a limit: go beyond wherever the stone gains
+from it. Two things decide: **it is the most beautiful and interesting specimen you can make, one a player is delighted to find — and
+it is never a toy** (no plastic, candy, icons, neon). Fantasy geology: it need not be real. What matters most: the compositions and
+the look of the stone itself.
 
-The mine is **Whalebone Cove**: an old whaling station on a cliff over a cold northern sea. The mine goes down under the sea floor;
-below it the Kraken sleeps. So its stones belong to the sea: tide, depth, pressure, cold light from above, things that lay on the
-bottom for a very long time. Fantasy genes may draw on that, never literally (no tentacle icons, no cartoon anchors): a stone that
-seems to remember the sea.
+The mine is **Whalebone Cove**: an old whaling station over a cold northern sea, its galleries under the sea floor; the Kraken sleeps
+below. If you want the legend, take it, never literally.
 
 ## Own fantasy genes — the owner wants more of these
 Give this species **at least 4–6 own genes, and at least 2–3 of them impossible in nature** — what makes the stone magical rather
@@ -47,21 +38,14 @@ inclusion that cannot exist; a stone that answers time, touch, tilt or the card;
 not plastic, not icons. Fantasy genes are never folded into a common gene, even if they faintly resemble a phenomenon. Mark every
 gene in the report "реальный" or "фэнтези".
 
-## What the owner wants (lessons of sixteen earlier species)
-- **A stone first.** Clear stone is glass: you see through it, bent; colour lives in the body, deeper with path; what is inside is
-  inside, rendered in the ray — never painted on top. Opaque stone reads as its real material (silky, waxy, metallic, bone, bark),
-  never as clay or plasticine. Highlights are reflections of faces, no starbursts. Imperfection by the seed; near-perfect is rare.
-- **What he sent back last time**, so do not repeat it: one bright even colour ("make it darker and deeper, less plastic"); hard
-  white patches of light on faces; an even glowing rim along the edges and faces too smooth (candy); the same small spots all over;
-  grains that look like scattered beads instead of having grown there; flat ribbons "like a drawn DNA pattern"; a frame that looks
-  like a molecule made of sticks; "stars" that are dots on the surface instead of far inside; a gene that is there by the list and
-  cannot be seen on a phone card.
-- **A gene must be noticed at first sight on a phone card**, from the front, and still look like stone.
-- **The rock matters as much as the stone**: contrast with it (2–3 rock colour types by the seed); reads as stone on the card and up
-  close (big break planes, a broken underside, fresh break vs weathered crust, no wet plastic or coal, no pale bun of dough); never
+## What never being a toy means here
+- **A stone first.** Clear stone is glass: you see through it, bent; colour lives in the body, deeper with path; what is inside is inside,
+  rendered in the ray — never painted on top. Opaque stone reads as its real material. Highlights are reflections of faces, no
+  starbursts. Imperfection by the seed; near-perfect is rare.
+- **The rock matters as much as the stone**: contrast with it (2–3 rock types by the seed); reads as stone on the card and up close; never
   fights the stone; nothing repeats identically on every find; the stone grows into it, contact shadows.
-- Small pieces are not toys: uneven, bowed, partly milky, never a row of identical prisms.
-- Work from imagination: do not look for photo references — interest and beauty over realism, never a toy.
+- A gene can be seen on a phone card, from the front.
+- Work from imagination: do not look for photo references.
 
 ## What already exists in this branch — use it, do not rewrite
 The game's integration branch: your sixteen species of Old Adit and Copper Mountain are here. Shared modules under
@@ -94,7 +78,7 @@ shared modules or other species' files; if settings are not enough, say in the r
   the trunk, never on the polished face. It is a scan the owner accepted (`SpecFungi`, kind 4): connect it, do not redraw it; gene key
   `shroom_4`, chip "Honey fungus".
 - Real bark, wood and tree-end scans are in `godot/assets/textures/` (`pine_bark`, `jolcham_oak_bark_01`, `bark_willow_02`, `sakura_bark`,
-  `weathered_wood`, `tree_end`, `onyx`): use them, do not draw bark by noise.
+  `weathered_wood`, `tree_end`, `onyx`), if you want them.
 
 ## Game hooks (from the start)
 - `static func build(seed_v: int, opts := {}) -> Node3D`; `opts.integ` 0–100 → Pristine (88+) / Fine (70–87) / Chipped (50–69) /

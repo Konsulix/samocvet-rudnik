@@ -18,28 +18,19 @@ Most of the cost is re-reading a long context: read files in parts, keep tool ou
 at one combined sheet instead of many single pictures. Never save on the quality of the picture.
 
 ## The species
-The jewel of the mine: one find in thirty, the most expensive. Fire that lives in a stone made of water.
-Our old generator had boulder opal (veins and faces in brown ironstone), a loose black opal, a milky jelly opal, an opal egg split in
-halves; the fire is a mosaic of angular patches, each flashing at its own angle.
-- What is weak today: the fire is a flat stained-glass picture on the surface, equally bright everywhere, in neon colours; the jelly
-  opal is a glowing piece of soap.
-- What the owner wants: depth. Fire at different depths inside a dark or honeyed body, asleep until the stone turns, then rolling
-  across; big quiet areas next to it. Rare red. The rock and the opal are one thing: it filled a crack, a hollow, a bone.
-- **He loves opal that replaced something once alive** (an opal claw, shell, tooth, wood, vertebra). That is the richest vein of this
-  species: use it.
-- He should feel: he found treasure, and it is awake.
+Hydrous silica with a play of colour: fire that flashes and rolls as the stone turns, in a dark, clear, honey or milky body. For reference
+only: seams in brown ironstone (boulder opal), black opal, clear opal, nodules, opal that replaced shells, bones, wood. The rarest and
+most precious find of the mine.
 
-## Freedom
-The species is yours: forms, layouts, colours, rock, presentation, and **your own genes — as many as the stone gains from**; variety
-of genes is your strength. Fantasy geology: it need not be real, but it must never look like a toy (no plastic, candy, icons, neon).
-Real deposits only for plausibility, not as a pattern. The goal: the most beautiful and interesting specimen, a reward a player is
-delighted to find. What matters most: **the compositions and the look of the stone itself.** Anything called a "hint" here is only a
-hint: take it, turn it over or leave it.
+## Freedom — the main thing
+Everything about the look is yours: forms, compositions, colours, rock, presentation, light, and **your own genes — as many as the
+stone gains from**. It only has to stay recognisable as precious opal. Beyond that nothing here is a limit: go beyond wherever the stone gains
+from it. Two things decide: **it is the most beautiful and interesting specimen you can make, one a player is delighted to find — and
+it is never a toy** (no plastic, candy, icons, neon). Fantasy geology: it need not be real. What matters most: the compositions and
+the look of the stone itself.
 
-The mine is **Whalebone Cove**: an old whaling station on a cliff over a cold northern sea. The mine goes down under the sea floor;
-below it the Kraken sleeps. So its stones belong to the sea: tide, depth, pressure, cold light from above, things that lay on the
-bottom for a very long time. Fantasy genes may draw on that, never literally (no tentacle icons, no cartoon anchors): a stone that
-seems to remember the sea.
+The mine is **Whalebone Cove**: an old whaling station over a cold northern sea, its galleries under the sea floor; the Kraken sleeps
+below. If you want the legend, take it, never literally.
 
 ## Own fantasy genes — the owner wants more of these
 Give this species **at least 4–6 own genes, and at least 2–3 of them impossible in nature** — what makes the stone magical rather
@@ -48,21 +39,14 @@ inclusion that cannot exist; a stone that answers time, touch, tilt or the card;
 not plastic, not icons. Fantasy genes are never folded into a common gene, even if they faintly resemble a phenomenon. Mark every
 gene in the report "реальный" or "фэнтези".
 
-## What the owner wants (lessons of sixteen earlier species)
-- **A stone first.** Clear stone is glass: you see through it, bent; colour lives in the body, deeper with path; what is inside is
-  inside, rendered in the ray — never painted on top. Opaque stone reads as its real material (silky, waxy, metallic, bone, bark),
-  never as clay or plasticine. Highlights are reflections of faces, no starbursts. Imperfection by the seed; near-perfect is rare.
-- **What he sent back last time**, so do not repeat it: one bright even colour ("make it darker and deeper, less plastic"); hard
-  white patches of light on faces; an even glowing rim along the edges and faces too smooth (candy); the same small spots all over;
-  grains that look like scattered beads instead of having grown there; flat ribbons "like a drawn DNA pattern"; a frame that looks
-  like a molecule made of sticks; "stars" that are dots on the surface instead of far inside; a gene that is there by the list and
-  cannot be seen on a phone card.
-- **A gene must be noticed at first sight on a phone card**, from the front, and still look like stone.
-- **The rock matters as much as the stone**: contrast with it (2–3 rock colour types by the seed); reads as stone on the card and up
-  close (big break planes, a broken underside, fresh break vs weathered crust, no wet plastic or coal, no pale bun of dough); never
+## What never being a toy means here
+- **A stone first.** Clear stone is glass: you see through it, bent; colour lives in the body, deeper with path; what is inside is inside,
+  rendered in the ray — never painted on top. Opaque stone reads as its real material. Highlights are reflections of faces, no
+  starbursts. Imperfection by the seed; near-perfect is rare.
+- **The rock matters as much as the stone**: contrast with it (2–3 rock types by the seed); reads as stone on the card and up close; never
   fights the stone; nothing repeats identically on every find; the stone grows into it, contact shadows.
-- Small pieces are not toys: uneven, bowed, partly milky, never a row of identical prisms.
-- Work from imagination: do not look for photo references — interest and beauty over realism, never a toy.
+- A gene can be seen on a phone card, from the front.
+- Work from imagination: do not look for photo references.
 
 ## What already exists in this branch — use it, do not rewrite
 The game's integration branch: your sixteen species of Old Adit and Copper Mountain are here. Shared modules under
@@ -87,15 +71,12 @@ shared modules or other species' files; if settings are not enough, say in the r
   shade, and the species' most usual colour, stay with no chip, price or callout. The colour key always goes in the root metadata.
 - Limonite and other stains of the rock are never genes.
 - **Companions**: only species the game already has in your hand, each switchable by a flag, all together on no more than a third of
-  the finds. Few or none: it needs no help. Its rock is part of it.
+  the finds. Yours to decide.
 - Legendary effects are not part of this task.
 
 ## What the game counts on
-- The kinds of fire (its pattern and its rarest colours) are natural own genes of this species; a collector would name them.
 - The game asks elsewhere for opal **in the shape of another mineral** (the old pseudomorphs): keep one such form as `pseudo`, chip
   "<mineral>-shaped", about 6%.
-- A tap on the opal egg made it rain and wetted the stone, and the fire woke. The owner liked that: if you keep a dry, milky opal that
-  wakes when wet, read how `SpecView` does it (`_wet`, `_eggs`, `opal_rain`) and stay compatible with it.
 
 ## Game hooks (from the start)
 - `static func build(seed_v: int, opts := {}) -> Node3D`; `opts.integ` 0–100 → Pristine (88+) / Fine (70–87) / Chipped (50–69) /

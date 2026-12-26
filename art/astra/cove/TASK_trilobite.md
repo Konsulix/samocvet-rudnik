@@ -18,26 +18,19 @@ Most of the cost is re-reading a long context: read files in parts, keep tool ou
 at one combined sheet instead of many single pictures. Never save on the quality of the picture.
 
 ## The species
-An animal with stone eyes. The rarest fossil of the mine and the one with a face: the player looks at it, and it looks back.
-Our old generator had six genera, whole on a slab, prepared on a carved plate, rolled into a ball, a split nodule with its imprint,
-mass plates; black, brown calcite, cream, pyrite and opal shells; a healed bite, a moult, legs and antennae in pyrite; eyes with
-lenses that flash one by one as it turns; pearl oysters beside it.
-- What the owner loves here: the eyes, the spines, the rolled one, pearls, opal replacement, legs in pyrite.
-- What is weak today: on the card the animal is a flat brown patch lost among weeds and shells; the pale one is a slab of plaster.
-  The animal must be the hero: read at once, lit well, clearly standing out of the rock.
-- He should feel: it only just stopped moving.
+A sea animal of the Palaeozoic turned to stone: a shield in three lobes, a segmented body, compound eyes with stone lenses, spines. For
+reference only: on a slab, prepared free of the rock, rolled into a ball, in a split nodule, many on one plate, shells replaced by
+calcite, pyrite, opal.
 
-## Freedom
-The species is yours: forms, layouts, colours, rock, presentation, and **your own genes — as many as the stone gains from**; variety
-of genes is your strength. Fantasy geology: it need not be real, but it must never look like a toy (no plastic, candy, icons, neon).
-Real deposits only for plausibility, not as a pattern. The goal: the most beautiful and interesting specimen, a reward a player is
-delighted to find. What matters most: **the compositions and the look of the stone itself.** Anything called a "hint" here is only a
-hint: take it, turn it over or leave it.
+## Freedom — the main thing
+Everything about the look is yours: forms, compositions, colours, rock, presentation, light, and **your own genes — as many as the
+stone gains from**. It only has to stay recognisable as trilobite. Beyond that nothing here is a limit: go beyond wherever the stone gains
+from it. Two things decide: **it is the most beautiful and interesting specimen you can make, one a player is delighted to find — and
+it is never a toy** (no plastic, candy, icons, neon). Fantasy geology: it need not be real. What matters most: the compositions and
+the look of the stone itself.
 
-The mine is **Whalebone Cove**: an old whaling station on a cliff over a cold northern sea. The mine goes down under the sea floor;
-below it the Kraken sleeps. So its stones belong to the sea: tide, depth, pressure, cold light from above, things that lay on the
-bottom for a very long time. Fantasy genes may draw on that, never literally (no tentacle icons, no cartoon anchors): a stone that
-seems to remember the sea.
+The mine is **Whalebone Cove**: an old whaling station over a cold northern sea, its galleries under the sea floor; the Kraken sleeps
+below. If you want the legend, take it, never literally.
 
 ## Own fantasy genes — the owner wants more of these
 Give this species **at least 4–6 own genes, and at least 2–3 of them impossible in nature** — what makes the stone magical rather
@@ -46,21 +39,14 @@ inclusion that cannot exist; a stone that answers time, touch, tilt or the card;
 not plastic, not icons. Fantasy genes are never folded into a common gene, even if they faintly resemble a phenomenon. Mark every
 gene in the report "реальный" or "фэнтези".
 
-## What the owner wants (lessons of sixteen earlier species)
-- **A stone first.** Clear stone is glass: you see through it, bent; colour lives in the body, deeper with path; what is inside is
-  inside, rendered in the ray — never painted on top. Opaque stone reads as its real material (silky, waxy, metallic, bone, bark),
-  never as clay or plasticine. Highlights are reflections of faces, no starbursts. Imperfection by the seed; near-perfect is rare.
-- **What he sent back last time**, so do not repeat it: one bright even colour ("make it darker and deeper, less plastic"); hard
-  white patches of light on faces; an even glowing rim along the edges and faces too smooth (candy); the same small spots all over;
-  grains that look like scattered beads instead of having grown there; flat ribbons "like a drawn DNA pattern"; a frame that looks
-  like a molecule made of sticks; "stars" that are dots on the surface instead of far inside; a gene that is there by the list and
-  cannot be seen on a phone card.
-- **A gene must be noticed at first sight on a phone card**, from the front, and still look like stone.
-- **The rock matters as much as the stone**: contrast with it (2–3 rock colour types by the seed); reads as stone on the card and up
-  close (big break planes, a broken underside, fresh break vs weathered crust, no wet plastic or coal, no pale bun of dough); never
+## What never being a toy means here
+- **A stone first.** Clear stone is glass: you see through it, bent; colour lives in the body, deeper with path; what is inside is inside,
+  rendered in the ray — never painted on top. Opaque stone reads as its real material. Highlights are reflections of faces, no
+  starbursts. Imperfection by the seed; near-perfect is rare.
+- **The rock matters as much as the stone**: contrast with it (2–3 rock types by the seed); reads as stone on the card and up close; never
   fights the stone; nothing repeats identically on every find; the stone grows into it, contact shadows.
-- Small pieces are not toys: uneven, bowed, partly milky, never a row of identical prisms.
-- Work from imagination: do not look for photo references — interest and beauty over realism, never a toy.
+- A gene can be seen on a phone card, from the front.
+- Work from imagination: do not look for photo references.
 
 ## What already exists in this branch — use it, do not rewrite
 The game's integration branch: your sixteen species of Old Adit and Copper Mountain are here. Shared modules under
@@ -96,7 +82,6 @@ shared modules or other species' files; if settings are not enough, say in the r
   oysters with a pearl; `astra_pearls` = the list of those keys in the root metadata. Tahitian and golden are the rare ones.
 - **Do not make a legendary walking trilobite**: the game's own awakened one stays for now.
 - The sea floor on slabs: connect `scripts/astra/sea_floor.gd` made by the ammonite session (see `REPORT_ammonite.md`); do not edit it.
-  Never let weeds or crabs stand in front of the animal.
 
 ## Game hooks (from the start)
 - `static func build(seed_v: int, opts := {}) -> Node3D`; `opts.integ` 0–100 → Pristine (88+) / Fine (70–87) / Chipped (50–69) /
