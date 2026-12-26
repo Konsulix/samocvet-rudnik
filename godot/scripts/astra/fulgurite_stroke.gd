@@ -208,25 +208,27 @@ func root() -> void:
     var c := pt(0.25,0.405,-0.05,0.213)
     var d := pt(-0.127,-0.033,0.06,0.171)
     var e := pt(0.491,-0.274,-0.026,0.143)
-    var f := pt(0.198+sweep,-0.76,-0.115,0.089)
-    var tip := pt(0.539+sweep,-1.05,0.035,0.042)
-    path([a,b,c,d,e,f,tip,pt(0.29+sweep,-1.45,0.03,0.002)],
+    var drift := 0.235*sin(phase)+sweep
+    var f := pt(0.149+drift*0.57,-0.757,-0.115,0.103)
+    var tip := pt(0.554+drift,-1.05,0.035,0.058)
+    path([a,b,c,d,e,f,tip,pt(0.361+drift*1.61,-1.53,0.03,0.002)],
             Vector3(rng.randf_range(0.118,0.191),0.925,rng.randf_range(0.91,1.26)),true)
     badge("fulgurite_root","Storm root",d)
     # The longest stepped leader runs past the rest. The second fan
     # departs from its shoulder or one full step farther downstream.
     var high := rng.randf()<0.58
-    var g := pt(-0.69,0.37,-0.103,0.126) if high else pt(-0.58,-0.168,-0.009,0.095)
-    var h := pt(-0.58,0.056,0.028,0.088) if high else pt(-0.451,-0.54,0.16,0.078)
-    var i := pt(-0.918,-0.087,0.134,0.059) if high else pt(-0.788,-0.732,0.102,0.051)
-    var m := pt(-0.84,-0.39,0.134,0.034) if high else pt(-0.743,-0.98,0.114,0.03)
-    var end := pt(-1.24,-0.58,0.07,0.002) if high else pt(-1.19,-1.15,0.072,0.002)
+    var dip := 0.189*cos(phase*0.71)
+    var g := pt(-0.69,0.37,-0.103,0.126) if high else pt(-0.534,-0.319,-0.009,0.094)
+    var h := pt(-0.58,0.056,0.028,0.088) if high else pt(-0.741,-0.195,0.16,0.075)
+    var i := pt(-0.918,-0.087+dip,0.134,0.059) if high else pt(-1.012,-0.46+dip,0.102,0.046)
+    var m := pt(-0.84,-0.39+dip,0.134,0.034) if high else pt(-0.933,-0.69+dip,0.114,0.028)
+    var end := pt(-1.24,-0.58+dip,0.07,0.002) if high else pt(-1.29,-0.84+dip,0.072,0.002)
     path([child(b if high else d,0.16 if high else 0.121),g,h,i,m,end],
             Vector3(0.074,0.83,rng.randf_range(0.61,1.05)))
-    spur(g,Vector3(-0.55,-0.27,-0.22),0.057,rng.randf()<0.81)
+    spur(g,Vector3(-0.55,-0.27,-0.22) if high else Vector3(-0.077,-0.76,-0.25),0.051,rng.randf()<0.81)
     spur(i,Vector3(-0.39,-0.21,0.12),0.032,rng.randf()<0.59)
     if high: spur(d,Vector3(-0.47,-1.03,0.322),0.079,true)
-    else: spur(b,Vector3(-0.68,-0.39,-0.16),0.066,true)
+    else: spur(b,Vector3(-0.66,-0.35,-0.16),0.051,true)
     if rng.randf()<0.49:
         var j := pt(0.66,0.28,0.026,0.081)
         var k := pt(0.84,-0.041,0.17,0.055)
@@ -236,7 +238,7 @@ func root() -> void:
         spur(k,Vector3(-0.026,-0.33,0.08),0.032)
     else:
         spur(c,Vector3(0.75,-0.262,0.085),0.073,true)
-    spur(e,Vector3(0.627,-0.68,0.18),0.08,true)
+    spur(e,Vector3(0.627,-0.58+dip,0.18),0.071,true)
     spur(f,Vector3(-0.287,-0.57,-0.09),0.047,true)
     if rng.randf()<0.66: spur(h,Vector3(-0.032,-0.77,-0.32),0.038)
 
