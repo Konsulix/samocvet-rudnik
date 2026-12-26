@@ -41,9 +41,11 @@ void fragment() {
     float bank=1.0-smoothstep(0.042,0.23,abs(r.x+0.32*r.y+0.45));
     float sky=smoothstep(-0.56,0.28,r.y-r.x*0.27);
     float silk=1.0-smoothstep(0.025,0.17,abs(r.y-0.37*r.x-0.26));
-    float light=0.041+0.165*sky+0.32*bank+0.14*silk;
-    float mark=0.53+0.34*alloy+0.23*lines+0.47*(detail.g-0.42)+0.21*(crust.g-0.51);
-    vec3 metal=vec3(0.92,0.93,0.98)*light*mark;
+    float light=0.037+0.155*sky+0.37*bank+0.18*silk;
+    float mark=0.48+0.47*alloy+0.31*lines+0.43*(detail.g-0.42)+0.19*(crust.g-0.51);
+    vec3 metal=vec3(0.92,0.95,1.0)*light*mark;
+    float strip=1.0-smoothstep(0.011,0.072,abs(r.x+0.32*r.y+0.36));
+    metal+=vec3(0.72,0.87,1.0)*strip*(0.13+0.15*lines);
     float rust=smoothstep(0.54,0.89,crust.r+crust.r-crust.b+phase*0.07);
     metal=mix(metal,metal*vec3(0.63,0.39,0.17),rust*0.63);
     float key_light=max(0.0,dot(n,vec3(-0.63,0.68,0.37)));

@@ -26,6 +26,7 @@ var largest := 0.0
 var pin := []
 var metal_pin := []
 var _wall_volume := 0.0
+var _metric := Vector2.ONE
 
 # The metal owns the common wall, so the two glass caps alone would
 # miss its contribution to the signed tetrahedra used for card mass.
@@ -77,20 +78,33 @@ func _outline() -> void:
     rim=_clip(rim,corner/Vector2(w,h),r.randf_range(0.58,0.86))
 
 func _nuclei() -> void:
-    var origin := Vector3(r.randf_range(-0.37,0.41),r.randf_range(-0.28,0.27),r.randf_range(0.29,0.49))
-    seeds.append(origin)
+    # A continuous range of grain ratios, from one dominant window to
+    # a chain of almost equal cells stretched along the flow of metal.
+    var scatter := plan.stream(0x951c72)
+    var ratio := scatter.randf()
+    _metric.x=scatter.randf_range(0.58,1.18)
+    var axis := Vector2.from_angle(scatter.randf_range(-0.78,0.78))*plan.hand
+    var a := Vector2(r.randf_range(-0.37,0.41),r.randf_range(-0.28,0.27))
+    var s := r.randf_range(0.27,0.49)*(1.0-0.26*ratio)
+    var t := lerpf(0.095,0.43,ratio)
+    a=a.lerp(-0.43*axis,0.16+0.72*ratio)
+    var b := a+axis*(s+t)*scatter.randf_range(0.89,1.32)
+    if not Geometry2D.is_point_in_polygon(b,rim): b=b.lerp(Vector2.ZERO,0.36)
+    seeds.append(Vector3(a.x,a.y,s))
+    seeds.append(Vector3(b.x,b.y,t))
     var count := r.randi_range(39,81)
     for k in 1300:
         if seeds.size()>=count: break
         var p := Vector2(r.randf_range(-1.43,1.43),r.randf_range(-1.06,1.06))
         if not Geometry2D.is_point_in_polygon(p,rim): continue
-        var b := r.randf_range(0.12,0.30)*clampf(1.04-0.0025*k,0.29,1.0)
+        var radius := r.randf_range(0.12,0.30)*clampf(1.04-0.0025*k,0.29,1.0)
         var free := true
         for other in seeds:
-            if p.distance_squared_to(Vector2(other.x,other.y))<0.92*pow(b+other.z,2):
+            var delta := p-Vector2(other.x,other.y)
+            if delta.dot(delta*_metric)<0.92*pow(radius+other.z,2):
                 free=false
                 break
-        if free: seeds.append(Vector3(p.x,p.y,b))
+        if free: seeds.append(Vector3(p.x,p.y,radius))
 
 func _territory(i: int) -> PackedVector2Array:
     var cell := rim
@@ -100,8 +114,8 @@ func _territory(i: int) -> PackedVector2Array:
         if j==i: continue
         var b := seeds[j]
         var v := Vector2(b.x,b.y)
-        var boundary := (v.length_squared()-u.length_squared()+a.z*a.z-b.z*b.z)*0.5
-        cell=_clip(cell,v-u,boundary)
+        var boundary := (v.dot(v*_metric)-u.dot(u*_metric)+a.z*a.z-b.z*b.z)*0.5
+        cell=_clip(cell,(v-u)*_metric,boundary)
         if cell.is_empty(): break
     return cell
 
@@ -155,7 +169,7 @@ func _melt(cell: PackedVector2Array, id: int) -> void:
             inner.append(hole if clear else middle)
     var base := r.randf()
     var thick := r.randf_range(0.003,0.053)
-    if id==0: thick=r.randf_range(0.071,0.133)
+    if id==0 or rad>0.32: thick=r.randf_range(0.063,0.133)
     var crown := minf(thick,rad*0.42)
     var tilt := Vector2.from_angle(r.randf()*TAU)*minf(0.16,crown/maxf(rad,0.05)*0.49)
     var shade := Color(0.15+base*0.48 if id==0 else base,r.randf(),plan.wear,0.0)
