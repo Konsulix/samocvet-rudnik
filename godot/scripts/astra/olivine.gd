@@ -5,6 +5,7 @@ const TITLE := "Olivine"
 const Plan := preload("res://scripts/astra/olivine_plan.gd")
 const Group := preload("res://scripts/astra/olivine_group.gd")
 const Iron := preload("res://scripts/astra/olivine_iron.gd")
+const Fern := preload("res://scripts/astra/olivine_fern.gd")
 const Crystal := preload("res://scripts/astra/olivine_crystal.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const GROWTH := preload("res://assets/astra/olivine_growth.png")
@@ -60,9 +61,15 @@ static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
         var w := Crystal.VIEW
         var u := Vector3.RIGHT
         var v := w.cross(u).normalized()
-        var basis := lead.axes.transposed()*Basis(u,v,w.normalized())
+        var tilt := plan.stream(0x87aef).randf_range(-0.88,0.85)
+        var basis := lead.axes.transposed()*Basis(u,v,w.normalized())*Basis(Vector3.BACK,tilt)
         var offset := Vector3(plan.hand*(0.23-plan.tint*0.32),0.07,0.075)
-        mat.set_shader_parameter("heart_mode",1)
+        if plan.heart=="ol_fern":
+            offset=Vector3(0,0.089,0.018)
+            mat.set_shader_parameter("heart_mode",2)
+            mat.set_shader_parameter("oxide",Fern.new().texture(plan))
+        else:
+            mat.set_shader_parameter("heart_mode",1)
         mat.set_shader_parameter("heart_frame",basis)
         mat.set_shader_parameter("core",offset*lead.size)
         grown[plan.heart]=[lead.pin(offset)]

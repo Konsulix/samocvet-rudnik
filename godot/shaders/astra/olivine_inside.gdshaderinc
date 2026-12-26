@@ -6,6 +6,7 @@ uniform float phase;
 uniform float handed;
 uniform vec3 core;
 uniform mat3 heart_frame;
+uniform sampler2D oxide : repeat_disable, filter_linear_mipmap;
 
 float gold_fraction(float a,float b,float level) {
     // Divided difference of the integral of a softened step. The result
@@ -53,10 +54,44 @@ vec3 chromite(vec3 body,vec3 origin,vec3 d,float reach,float scale,vec3 sigma,
     if (enter>0.0 && enter<min(reach,leave)) {
         vec3 facet=axes*normalize(sign(p+enter*ray)/cuboid);
         vec3 refl=frame*reflect(d,facet);
-        vec3 ink=vec3(0.019,0.013,0.012)*(0.38+seed+0.71*refl.y);
+        vec3 ink=vec3(0.036,0.026,0.022)*(0.48+seed+0.77*refl.y);
         return (ink+studio(refl,0.136)*0.14)*exp2(-sigma*enter);
     }
     return body;
+}
+
+// Two planes meet along an oblique hinge. Resolve the visible side of
+// the crack and only then sample the deposit in its unfolded coordinates.
+vec3 iron_fern(vec3 body,vec3 p,vec3 ray,float limit,vec3 sigma,float pixel) {
+    vec3 inv=1.0/radius[0].xyz;
+    vec3 o=(p-core)*inv;
+    vec3 d=ray*inv;
+    vec3 hinge=vec3(handed,0.21,0.0);
+    vec3 n=vec3(-0.17*handed,phase*0.34-0.21,1.0);
+    float t=plane_at(o,d,n+hinge*0.29,0.0);
+    float side=1.0;
+    if (dot(o+t*d,hinge)<0.0) {
+        t=plane_at(o,d,n-hinge*0.29,0.0);
+        side=-1.0;
+        if (dot(o+t*d,hinge)>0.0) return body;
+    }
+    if (t<=0.0 || t>=limit) return body;
+    vec3 hit=o+t*d;
+    vec2 uv=vec2(hit.x*handed,hit.y)/vec2(1.85,1.76)+0.5;
+    if (max(abs(uv.x-0.5),abs(uv.y-0.5))>0.50) return body;
+    float lod=clamp(log2(262.*pixel),0.0,5.0);
+    vec2 film=textureLod(oxide,uv,lod).rg;
+    float bloom=textureLod(oxide,uv,lod+2.2).r;
+    vec3 facet=normalize((n+hinge*(side*0.29))*inv);
+    vec3 reflection=frame*reflect(ray,facet);
+    float fleck=smoothstep(0.42,0.92,film.y/max(0.06,film.x));
+    float bronze=smoothstep(0.19,0.92,reflection.y-reflection.x*0.52+fleck*0.44);
+    vec3 bronze_light=vec3(1.01,0.49,0.127)*bronze*(0.06+0.73*fleck);
+    vec3 magnetite=vec3(0.031,0.013,0.005)+bronze_light;
+    float join=smoothstep(0.0,0.07,min(t,limit-t)*inv.x);
+    vec3 rust=exp2(-vec3(0.6,2.4,3.8)*bloom*join);
+    float cover=smoothstep(0.017,0.65,film.r)*join;
+    return mix(body*rust,exp2(-sigma*t)*magnetite,cover);
 }
 
 // A lily pad is an extremely thin, partly healed disk around a grain

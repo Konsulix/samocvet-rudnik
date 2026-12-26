@@ -3,7 +3,7 @@ extends SceneTree
 
 const Plan := preload("res://scripts/astra/olivine_plan.gd")
 
-func _init() -> void:
+static func _static_init() -> void:
     var args := OS.get_cmdline_user_args()
     var f := FileAccess.open(args[0],FileAccess.WRITE)
     f.store_csv_line(["sd","form","palette","host","wear","hand","heart","guest","genes"])
@@ -22,4 +22,6 @@ func _init() -> void:
     print("FORMS ",kinds)
     print("HOST ",hosts)
     print("GENES ",genes)
+
+func _init() -> void:
     quit()
