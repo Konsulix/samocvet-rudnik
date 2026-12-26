@@ -3,6 +3,7 @@
 extends RefCounted
 
 const TITLE := "Aragonite"
+const Marcasite := preload("res://scripts/astra/aragonite_marcasite.gd")
 const Eclipse := preload("res://scripts/astra/aragonite_eclipse.gd")
 const Branches := preload("res://scripts/astra/aragonite_branches.gd")
 const Sprays := preload("res://scripts/astra/aragonite_sprays.gd")
@@ -76,7 +77,8 @@ static func roll(sd: int, layout: RandomNumberGenerator = null) -> Dictionary:
     if x>=0.92: choice="eclipse"
     if choice in ["flower","crest","eclipse"]: stain=false
     var morning := lot.randf()<0.26 and choice=="towers"
-    return {form=choice,rust=stain and not morning,dawn=morning,tone=shade,hand=sense}
+    var guest := lot.randf()<0.27 and choice not in ["star","eclipse"]
+    return {form=choice,rust=stain and not morning,dawn=morning,tone=shade,hand=sense,guest=guest}
 
 func _grow(sd: int) -> Node3D:
     growth=Prism.new(sd)
@@ -97,6 +99,14 @@ func _grow(sd: int) -> Node3D:
         "crest": _crest(sd)
         "eclipse": _eclipse(sd)
     var mat := _material()
+    if draw.guest:
+        var surface := TriangleMesh.new()
+        var facets := growth.glass.positions.duplicate()
+        if branches: facets.append_array(branches.body.positions)
+        surface.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*Bed.SCALE)*facets)
+        var blades := Marcasite.new(sd,bed,surface)
+        blades.finish(stone,SILK)
+        _mark("ar_marcasite","Marcasite",blades.anchor,blades.normal)
     if bed:
         bed.bind(mat)
         bed.finish(stone)
