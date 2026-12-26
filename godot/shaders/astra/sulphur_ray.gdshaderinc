@@ -39,6 +39,63 @@ vec2 fossil(vec3 p, vec3 d, float r, float length_in) {
     return clamp(vec2(max(hi(a.xyz),a.w),min(lo(b.xyz),b.w)),vec2(0.0),vec2(length_in));
 }
 
+float chord_length(vec2 interval) {
+    return max(0.0,interval.y-interval.x);
+}
+
+vec2 stratum(vec2 bounds, vec2 uv, float mid, float width) {
+    float inv = (uv.y<0.0 ? -1.0 : 1.0)/max(abs(uv.y),0.0001);
+    float t = (mid-uv.x)*inv;
+    float v = width*abs(inv);
+    return vec2(max(bounds.x,t-v),min(bounds.y,t+v));
+}
+
+// Two histories of the mother liquor. The red remnant occupies an old
+// dipyramid, the pale vapour two thin beds separated by clear resin.
+// Both are clipped to this segment, even when it ends inside the deposit.
+vec3 deposit(vec3 p, vec3 d, vec3 h, float span, float lod, vec4 trait, vec3 density,
+             vec2 shift, vec3 body, float light) {
+    bool hot = trait.w>0.0;
+    vec3 u = p*h-vec3(0.044*(trait.z-0.5),-0.084,0.013);
+    vec3 v = d*h;
+    float r = hot ? 0.315+0.14*trait.z : 0.66+0.084*trait.z;
+    vec2 outer = fossil(u,v,r,span);
+    float through = chord_length(outer);
+    if (through==0.0) return body;
+    vec3 at = u+outer.x*v;
+    vec3 face = sign(at)*h;
+    float sun = 0.52+0.46*max(0.0,dot(frame*normalize(face),vec3(-0.49,0.83,0.26)));
+    vec2 uv = (at.xy+at.z*vec2(-0.38,0.47))*vec2(0.36,0.41)+shift.yx;
+    vec4 bedded = textureLod(fields,uv,lod);
+    float cloud = smoothstep(0.10,0.96,bedded.b+0.31*bedded.a);
+    float amount;
+    vec3 colour;
+    if (hot) {
+        float inner = chord_length(fossil(u,v,r-0.09,span));
+        float ore = inner*(0.74+0.74*cloud);
+        float shell = through-inner;
+        vec3 dye = exp(-vec3(1.87,8.91,12.0)*ore);
+        colour = mix(vec3(0.78,0.22,0.004),vec3(0.18,0.019,0.003),1.0-exp(-4.2*ore));
+        colour += vec3(0.43,0.094,0.001)*(bedded.a+0.17*cloud);
+        colour *= (sun*0.47+0.52)*(0.62+0.38*light);
+        colour += body*dye*vec3(0.68,0.13,0.01);
+        amount = 1.0-exp(-4.8*ore-2.45*shell);
+    } else {
+        vec3 axis = vec3(0.11-0.18*trait.z,1.0,0.21*shift.x-0.12);
+        vec2 altitude = vec2(dot(axis,u),dot(axis,v));
+        float y = trait.z*0.17-0.108+(cloud-0.5)*0.043;
+        vec2 one = stratum(outer,altitude,y,0.084+0.062*cloud);
+        vec2 two = stratum(outer,altitude,y+0.244,0.036);
+        float milk = chord_length(one)+chord_length(two);
+        if (milk<=0.0) return body;
+        outer.x = min(one.x<one.y ? one.x : span,two.x<two.y ? two.x : span);
+        colour = vec3(0.67,0.69,0.64)*(0.33+0.57*sun)*(0.77+0.43*cloud)*(0.56+0.51*light);
+        amount = 1.0-exp(-5.8*milk*(0.35+0.97*cloud));
+    }
+    vec3 cover = exp(-density*outer.x*(hot ? 1.0 : 0.56));
+    return mix(body,colour*cover,amount*abs(trait.w));
+}
+
 // A soft, finite light cabinet reflected in a facet. The gaps between
 // the panels are as important as the lights in a high-index crystal.
 vec3 reflection(vec3 r) {

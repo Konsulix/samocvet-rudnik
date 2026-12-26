@@ -59,7 +59,7 @@ func _glass(root: Node3D) -> void:
         gem.emit(brass,i,gem.radius>0.124)
         habit.append(gem.main)
         trims.append(gem.stops)
-        traits.append(Vector4(gem.honey,gem.haze,growth.cut_rng.randf(),0.0))
+        traits.append(Vector4(gem.honey,gem.haze,growth.cut_rng.randf(),growth.intensity(gem)))
         centers.append(Vector4(gem.at.x,gem.at.y,gem.at.z,gem.radius))
         var inv := gem.frame.get_rotation_quaternion().inverse()
         axes.append(Vector4(inv.x,inv.y,inv.z,inv.w))

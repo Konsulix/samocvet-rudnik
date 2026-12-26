@@ -138,6 +138,7 @@ vec3 infuse(vec3 p, vec3 d, float span, vec4 h, vec4 trait, float lod, float pha
     float syrup = trait.x;
     float length_mm = (span+0.62*inside)*(0.54+0.68*sqrt(radius))*(0.81+0.42*cloud.b);
     vec3 density = vec3(0.34,0.405,5.36)+vec3(0.018,0.91,1.13)*syrup;
+    if (trait.w<0.0) density.z *= 0.73;
     vec3 drop = exp(-density*length_mm);
     float top = smoothstep(-0.86,0.94,(frame*mid).y);
     vec3 sun = mix(vec3(0.86,0.48,0.005),vec3(1.25,1.28,0.014),top);
@@ -145,6 +146,9 @@ vec3 infuse(vec3 p, vec3 d, float span, vec4 h, vec4 trait, float lod, float pha
     sun *= illumination*(0.44+1.05*cloud.b);
     float scatter = 1.0-exp(-(0.12+0.91*fog)*span);
     vec3 body = mix(far_light*drop,sun*sqrt(drop),scatter);
+    if (trait.w!=0.0) {
+        body = deposit(p,d,h.xyz,span,lod,trait,density,shift,body,illumination);
+    }
     vec2 dust = feather(p,d,normalize(vec3(0.32,0.38,1.0)),trait.z*0.29-0.21,span,1.0,shift,lod);
     vec2 trail = feather(p,d,normalize(vec3(-0.55,0.92,-0.62)),phase-0.49,span,1.45,shift.yx,lod+0.16);
     vec3 particles = dust.x*exp(-density*dust.y)+trail.x*exp(-density*trail.y);

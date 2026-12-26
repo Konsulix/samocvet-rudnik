@@ -5,6 +5,7 @@ extends RefCounted
 const Habit := preload("res://scripts/astra/sulphur_habit.gd")
 const Bed := preload("res://scripts/astra/sulphur_bed.gd")
 enum Form { MONARCH, TWINS, VENT, COMB, COIL, UPFALL }
+enum Interior { CLEAR, EMBER, MILK }
 const ID := ["monarch","twins","vent","comb","coil","upfall"]
 const LABEL := ["Monarch","Split peak","Fumarole","Sawtooth","Suncoil","Upfall"]
 const WEIGHTS := [27,22,20,15,9,7]
@@ -16,6 +17,7 @@ var crystals: Array[Habit] = []
 var hero: Habit
 var form: int
 var palette: int
+var interior: int
 var damage: float
 var mist: float
 var honey: float
@@ -40,6 +42,15 @@ func _init(seed_v: int) -> void:
     plump = rng.randf_range(0.043,0.39)
     aspect = rng.randf_range(1.0,1.52)
     glow = [Color("866530"),Color("364859"),Color("683e48")][palette]
+    var traits := RandomNumberGenerator.new()
+    traits.seed = seed_v ^ 0x61d51bb
+    interior = traits.rand_weighted(PackedFloat32Array([60,21,19]))
+    if interior==Interior.EMBER:
+        honey *= 0.46
+        glow = glow.lerp(Color("70362a"),0.51)
+    if interior==Interior.MILK:
+        honey *= 0.23
+        glow = glow.lerp(Color("365573"),0.56)
 
 func _r(low: float, high: float) -> float:
     return rng.randf_range(low,high)
@@ -57,7 +68,24 @@ func grow() -> void:
         Form.UPFALL:
             _upfall()
             direction = Vector3(0,0.17,1.0)
-    mark(ID[form],LABEL[form],hero.surface(direction))
+    mark(ID[form],LABEL[form],hero.surface(direction+Vector3(flip*0.52,0.64,0)))
+    if interior!=Interior.CLEAR:
+        var target := hero
+        if form==Form.TWINS: target = crystals[1]
+        if form==Form.COIL: target = crystals[3]
+        if form==Form.VENT:
+            for other in crystals:
+                if other==hero: continue
+                if target==hero or other.radius>target.radius: target = other
+        var face := target.surface(Vector3(-0.15*flip,0.17,1.0))
+        if interior==Interior.EMBER: mark("ember","Fire heart",face)
+        if interior==Interior.MILK: mark("milk","Milk bands",face)
+
+func intensity(gem: Habit) -> float:
+    if interior==Interior.CLEAR: return 0.0
+    var strength := (0.25+0.69*smoothstep(0.073,0.31,gem.radius))*(0.62+0.38*gem.phase)
+    if gem==hero or gem.radius>hero.radius*0.68: strength = 1.0
+    return strength if interior==Interior.EMBER else -strength
 
 func mark(key: String, label: String, site: Array) -> void:
     badges["sulphur_"+key] = label
