@@ -15,6 +15,7 @@ const STRIPS := 1024
 var wall := Image.create_empty(SAMPLES,STRIPS,false,Image.FORMAT_RGBA8)
 var strip := 0
 var pores := PackedVector4Array()
+var routes: Array[PackedVector4Array] = []
 var gas := RandomNumberGenerator.new()
 var oxygen := 0.0
 var centers := PackedFloat32Array()
@@ -262,6 +263,20 @@ func sweep(bolt: Stroke.Bolt) -> void:
                 bore.append(melt)
                 ring.append(pivot)
         if optics: store_section(start+cols*i,cols,seam,opening)
+    # The filament follows the true centres of these channels,
+    # including the altered positions of the welds.
+    var route := PackedVector4Array()
+    for knot in bolt.knots:
+        var nearest := 0
+        var distance := INF
+        for i in rows:
+            var delta := xyz(knot).distance_squared_to(pivots[i])
+            if delta<distance:
+                distance = delta
+                nearest = i
+        var p := pivots[nearest]+facing[nearest]*line[nearest].w*0.17*smoothstep(0.13,0.82,gape[nearest])
+        route.append(Vector4(p.x,p.y,p.z,line[nearest].w))
+    routes.append(route)
     # Keep a local tangent at each stepped leader for its lateral roots.
     for j in range(1,bolt.knots.size()-1):
         var point := xyz(bolt.knots[j])

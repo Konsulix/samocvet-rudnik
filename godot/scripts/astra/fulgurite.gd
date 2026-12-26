@@ -6,6 +6,7 @@ const TITLE := "Fulgurite"
 const Stroke := preload("res://scripts/astra/fulgurite_stroke.gd")
 const Shell := preload("res://scripts/astra/fulgurite_shell.gd")
 const Bed := preload("res://scripts/astra/fulgurite_bed.gd")
+const Echo := preload("res://scripts/astra/fulgurite_echo.gd")
 const Sand := preload("res://assets/astra/fulgurite_grit.png")
 const Relief := preload("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg")
 const Fields := preload("res://assets/astra/fulgurite_flow.png")
@@ -45,11 +46,13 @@ static func build(seed_v: int) -> Node3D:
                 var p := shell.pores[i]
                 shell.pores[i].z += bed.height(p.x,-p.y)
     shell.finish(root,mat)
+    if strike.echo:
+        Echo.new(seed_v,strike,shell,bed).finish(root,mat)
     if bed and bed.broad:
         for item: Node3D in root.get_children(): item.basis = bed.frame*item.basis
         for key: String in strike.pins:
             var p: Vector3 = strike.pins[key][0][0]
-            p.z += bed.height(p.x,-p.y)
+            if key!="fulgurite_echo": p.z += bed.height(p.x,-p.y)
             strike.pins[key] = [[bed.frame*p,bed.frame*Vector3.BACK]]
     root.set_meta("astra_genes",strike.badges)
     root.set_meta("grown",strike.pins)

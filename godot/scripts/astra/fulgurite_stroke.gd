@@ -27,6 +27,7 @@ var break_sites := PackedVector4Array()
 var break_axes := PackedVector3Array()
 var band := Vector4.ZERO
 var alloy := Vector3.ZERO
+var echo := false
 const BODIES := [Vector3(2.94,0.46,0.81),Vector3(0.309,1.08,3.98),
         Vector3(1.13,0.72,3.36),Vector3(2.06,0.92,0.49),Vector3(1.34,2.26,0.73)]
 var flip: float
@@ -73,6 +74,10 @@ func _init(sd: int) -> void:
     badge(["sea","amber","olive","frost","dusk"][hue],
             ["Sea glass","Honey","Olive","Frost","Dusk"][hue],t)
     strata(sd)
+    rng.seed = sd ^ 0x2167f78
+    echo = rng.randf()<(0.43 if form==Form.STILL else 0.177)
+    if echo:
+        badge("fulgurite_echo","Afterbolt",bolts[0].knots[1])
 
 func strata(sd: int) -> void:
     rng.seed = sd ^ 0x37913ab

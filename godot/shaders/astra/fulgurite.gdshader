@@ -14,6 +14,9 @@ uniform float phase;
 uniform float etch;
 uniform int vesicles;
 uniform vec4 pockets[14];
+uniform int wire_count;
+uniform vec4 wire[17];
+uniform vec3 metal;
 
 varying vec3 site;
 varying vec3 face;
@@ -147,6 +150,30 @@ vec3 bubbles(vec3 d, float reach, vec3 density, vec3 body, float pixel) {
     return body;
 }
 
+// The visible wire is geometry in the bore. Test its axis separately
+// when looking through an exposed wall or into a curved reflection.
+float wire_hit(vec3 p, vec3 d, float reach, float pixel) {
+    float cover = 0.0;
+    for (int i=1;i<17;i++) {
+        if (i>=wire_count) break;
+        vec4 a = wire[i-1];
+        vec4 b = wire[i];
+        vec3 edge = b.xyz-a.xyz;
+        vec3 delta = a.xyz-p;
+        float slope = dot(edge,d);
+        float extent = max(0.000001,dot(edge,edge)-slope*slope);
+        float u = clamp((dot(delta,d)*slope-dot(delta,edge))/extent,0.0,1.0);
+        vec3 mid = delta+edge*u;
+        float dist = dot(mid,d);
+        if (dist>0.0 && dist<reach) {
+            vec3 diff = mid-d*dist;
+            float radius = mix(a.w,b.w,u);
+            cover = max(cover,1.0-smoothstep(radius*radius,(radius+pixel)*(radius+pixel),dot(diff,diff)));
+        }
+    }
+    return cover;
+}
+
 vec3 glass(vec3 n, vec3 v, float shadow, float cut, float lod, float pixel) {
     vec3 t = normalize(axis.xyz);
     float ro = center.w;
@@ -167,8 +194,10 @@ vec3 glass(vec3 n, vec3 v, float shadow, float cut, float lod, float pixel) {
     vec3 normal = hit.xyz;
     vec3 outgoing = refract(d,-normal,1.46);
     float tir = 1.0-smoothstep(0.712,0.774,dot(d,normal));
-    float scale = 22.3/(0.65+1.59*ro);
+    float scale = 20.3/(0.65+1.63*ro);
     vec3 density = absorption(site,first,scale*hit.w,lod-0.91);
+    float conductor = 0.0;
+    vec3 inlet = density;
     if (tir>0.0) {
         vec3 bounced = reflect(d,normal);
         vec4 again = chord(first-center.xyz-0.003*ro*normal,bounced,t,outside,inside);
@@ -186,6 +215,7 @@ vec3 glass(vec3 n, vec3 v, float shadow, float cut, float lod, float pixel) {
         vec3 side = outgoing-t*dot(t,outgoing);
         float reach = clamp(-2.0*dot(radial,side)/max(0.001,dot(side,side)),0.0,ro*5.0);
         vec3 far_inner = first+reach*outgoing;
+        if (wire_count>0) conductor = wire_hit(first,outgoing,reach,pixel);
         skin = sample_wall(p,far_inner-site,t,ro);
         vec3 far_n = normalize(radial+reach*side);
         vec3 glass_ray = refract(outgoing,-far_n,0.6849);
@@ -214,14 +244,15 @@ vec3 glass(vec3 n, vec3 v, float shadow, float cut, float lod, float pixel) {
     float heat = smoothstep(0.16,0.82,skin.b)*smoothstep(0.09,0.79,skin.a);
     float pulse = smoothstep(0.17,0.77,veil.r+0.32*(flow.g-0.5));
     vec3 tint = mix(vec3(0.97,1.0,1.04),sand*2.39,0.29);
-    vec3 behind = (0.32+0.9*grain)*tint*(0.047+1.32*beam*beam)*(0.39+0.98*pulse);
+    vec3 behind = (0.32+0.9*grain)*tint*(0.077+1.32*beam*beam)*(0.39+0.98*pulse);
     float window = smoothstep(0.54,0.96,dot(sky,vec3(-0.74,0.34,-0.58)));
     vec3 studio = 0.13*reflection(sky,0.109)+vec3(0.013,0.014,0.024)+0.067*halo*halo;
     vec3 source = mix(studio,behind,heat);
     source += vec3(0.81,0.93,1.0)*window*0.68;
     float film = smoothstep(0.33,0.63,veil.g-veil.b*0.39);
-    vec3 light = trans*source+sqrt(trans)*(0.028+0.096*film*etch+0.069*beam);
+    vec3 light = trans*source+sqrt(trans)*(0.037+0.108*film*etch+0.086*beam);
     light += sqrt(sqrt(trans))*vec3(0.012,0.021,0.025)*etch;
+    if (conductor>0.0) light = mix(light,metal*exp(-inlet),conductor);
     if (ro>0.071) light = bubbles(d,hit.w,density,light,pixel);
     vec3 spec = reflect(-v,n);
     float fresnel = 0.042+0.83*pow(clamp(1.0-dot(n,v),0.0,1.0),5.0);
@@ -233,6 +264,10 @@ vec3 glass(vec3 n, vec3 v, float shadow, float cut, float lod, float pixel) {
         vec4 opposite = sample_wall(p,spec*reach,t,ro);
         vec3 pigment = exp(-density*0.64);
         sheen = mix(sheen,0.21*sheen+0.32*pigment,0.81*opposite.a);
+        if (wire_count>0) {
+            float wire_mask = wire_hit(site,spec,reach,pixel);
+            sheen = mix(sheen,1.23*metal,0.77*wire_mask);
+        }
     }
     return mix(light*shadow,sheen*sqrt(shadow),fresnel);
 }
