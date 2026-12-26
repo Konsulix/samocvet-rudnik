@@ -9,6 +9,8 @@ uniform vec3 scars[144];
 uniform vec4 centers[48];
 uniform vec4 axes[48];
 uniform vec4 neighbours[48];
+uniform vec4 path_frame[48];
+uniform float cycle;
 uniform vec4 aperture;
 uniform vec4 terrace_widths;
 uniform vec4 terrace_floors;
@@ -19,6 +21,8 @@ varying vec3 cell;
 varying flat vec4 spin;
 varying flat mat3 frame;
 varying float contact;
+varying flat vec4 path;
+varying flat float front;
 
 #include "res://shaders/astra/common/optics.gdshaderinc"
 #include "res://shaders/astra/sulphur_wall.gdshaderinc"
@@ -33,6 +37,8 @@ void vertex() {
     cell = CUSTOM0.xyz;
     spin = CUSTOM1;
     int owner = int(round(UV.x));
+    path = path_frame[owner];
+    front = 0.502-0.437*cos(0.6283185*TIME+cycle);
     contact = 1.0;
     for (int k=0; k<4; ++k) {
         int j = int(neighbours[owner][k]);
@@ -152,6 +158,20 @@ vec3 infuse(vec3 p, vec3 d, float span, vec4 h, vec4 trait, float lod, float pha
     vec3 body = mix(far_light*drop,sun*sqrt(drop),scatter);
     if (trait.w!=0.0) {
         body = deposit(p,d,h.xyz,span,lod,trait,density,shift,body,illumination);
+    }
+    if (path.w>0.0 && inside>0.0) {
+        // The liquid front moves through an unbroken *solid* whorl.
+        // Integrate only the old core, with absorption through the
+        // overlying glass. The external reflection remains colourless.
+        vec3 sample_at = p+d*(core.x+core.y)*0.5;
+        float distance_along = dot(path.xyz,sample_at)+path.w;
+        float delta = abs(front-distance_along);
+        float heat = 1.0-smoothstep(0.013,0.171,delta);
+        float molten = heat*(1.0-exp(-3.3*inside));
+        vec3 light = vec3(1.23,0.31,0.022)*heat;
+        light *= exp(-density*core.x)*(0.51+0.74*cloud.b);
+        vec3 warmth = body*vec3(1.04,0.34,0.07)+light;
+        body = mix(body,warmth,molten);
     }
     vec2 dust = feather(p,d,normalize(vec3(0.32,0.38,1.0)),trait.z*0.29-0.21,span,1.0,shift,lod);
     vec2 trail = feather(p,d,normalize(vec3(-0.55,0.92,-0.62)),phase-0.49,span,1.45,shift.yx,lod+0.16);

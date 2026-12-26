@@ -31,6 +31,8 @@ var glow: Color
 var badges := {}
 var anchors := {}
 var order_seed: int
+var stream := Vector3.ZERO
+var turn_size := 0
 
 func _init(seed_v: int) -> void:
     order_seed = seed_v
@@ -282,7 +284,9 @@ func _coil() -> void:
     var yaw := _r(-1.06,0.93)
     var step := _r(0.46,0.87)
     var size := _r(0.69,0.81)
-    var lift := size+0.052
+    var skew := 0.095*sin(order_seed*1.72)
+    var lift := size*(1.0-skew)+0.052
+    turn_size = n
     aspect = _r(1.0,1.36)
     plump = _r(0.08,0.2)
     for i in n:
@@ -291,7 +295,9 @@ func _coil() -> void:
         var radius := size*exp(-1.64*t)
         var radial := Vector3(sin(a),-cos(a),0)
         var tangent := Vector3(cos(a),sin(a),0)
-        var at := Vector3(-0.11,lift,-0.12+0.36*t)+radius*radial
+        var stratum := radius*radial*Vector3(1.0+skew,1.0-skew,1)
+        var at := Vector3(-0.11,lift,-0.12+0.36*t)+stratum
+        at.z += radius*(0.14*cos(1.49*a+phase)+skew*radial.y)
         var dir := radial*step-tangent+Vector3.BACK*_r(0.14,0.44)
         var w := 0.404*radius*_r(0.93,1.16)+0.019
         var gem := _add(at,w,dir,yaw+_r(-0.25,0.24),1.05)
@@ -309,21 +315,51 @@ func _coil() -> void:
     _train(Vector2(-0.59,-0.09),Vector2(0.56,0.25),9,0.206,0.53)
     _train(Vector2(-0.29,0.24),Vector2(0.52,-0.25),7,0.115,-0.17)
 
+# Local derivative of distance along the spiral. A ray segment crossing
+# an old core sees its share of the same travelling pocket of hot resin.
+func path_frame(i: int) -> Vector4:
+    if i>=turn_size: return Vector4.ZERO
+    var first := maxi(i-1,0)
+    var last := mini(i+1,turn_size-1)
+    var d := crystals[last].at-crystals[first].at
+    var delta := float(last-first)/float(turn_size-1)
+    var grad := (d*crystals[i].frame)*(crystals[i].radius*delta/d.length_squared())
+    return Vector4(grad.x,grad.y,grad.z,0.001+float(i)/float(turn_size-1))
+
+func plume(t: float, angle: float, spread: float) -> Vector3:
+    var arch := sin(t*PI)
+    var w := (0.079+t*0.48)*spread
+    var x := stream.x*(t-0.42)+stream.y*arch+w*cos(angle)
+    return Vector3(x,0.32+t*stream.z,0.57*w*sin(angle)+0.09*arch)
+
 # A plume that falls upwards. A free doubly terminated crystal crowns
 # a tapering trail of separate fragments over the broken vent.
 func _upfall() -> void:
     _rock(_r(0.71,0.86),_r(0.18,0.26),_r(0.43,0.59),0.084,-0.18,0.35)
     aspect = _r(1.0,1.34)
     plump = _r(0.049,0.21)
-    var r := _r(0.441,0.536)
-    hero = _add(Vector3(0.13,1.32,-0.04),r,Vector3(0.41,1,0.1),_r(-0.96,0.78),1.12)
+    var r := _r(0.439,0.54)
+    var weather := RandomNumberGenerator.new()
+    weather.seed = order_seed ^ 0x417bfba
+    stream = Vector3(weather.randf_range(0.11,0.39),weather.randf_range(-0.231,0.18),weather.randf_range(0.64,0.81))
+    var lift := stream.z+weather.randf_range(0.54,0.62)
+    var lean := Vector3(weather.randf_range(-0.59,0.84),1,weather.randf_range(-0.19,0.21))
+    hero = _add(Vector3(stream.x*0.66,lift,-0.041),r,lean,_r(-0.96,0.78),1.12)
+    var start := weather.randf_range(-0.87,0.94)
     for i in 8:
         var t := (float(i)+_r(0.05,0.58))/8.0
-        var a := _r(-0.32,0.42)+i*2.39
-        var width := 0.08+t*0.49
-        var pos := Vector3(width*cos(a)-0.07,0.29+0.79*t,0.44*width*sin(a))
+        var a := _r(-0.32,0.42)+i*2.39+start
+        var pos := plume(t,a,weather.randf_range(0.79,1.18))
         var axis := Vector3(_r(-0.8,0.82),1,_r(-0.42,0.61))
-        _add(pos,_r(0.047,0.091)*(0.81+t),axis,_r(0,TAU))
+        var fragment := _add(pos,_r(0.044,0.089)*(0.77+t),axis,_r(0,TAU))
+        # Keep a visible break between the tip and the falling shards
+        # in the card projection, even for the longest double pyramid.
+        var view := Vector3(0.0,0.2,1.0).normalized()
+        var check := -view*1.1 + Vector3.UP*fragment.radius*1.31
+        for k in 6:
+            if not hero.blocks(fragment.at+check,view): break
+            var side := 1.0 if fragment.at.x>=hero.at.x else -1.0
+            fragment.at += Vector3(side*0.052,-0.029,0)
     _plant(-0.38,-0.039,0.207,Vector3(-0.72,1,-0.31),_r(0,TAU))
     _train(Vector2(-0.49,0.17),Vector2(0.53,0.08),11,0.154,0.26)
     _train(Vector2(-0.43,-0.21),Vector2(0.47,-0.26),6,0.128,-0.54)

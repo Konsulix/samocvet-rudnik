@@ -80,6 +80,7 @@ func _glass(root: Node3D) -> void:
     var centers := PackedVector4Array()
     var axes := PackedVector4Array()
     var neighbours := PackedVector4Array()
+    var path := PackedVector4Array()
     for i in crystals.size():
         var gem := crystals[i]
         gem.emit(brass,i,gem.radius>0.124)
@@ -90,6 +91,7 @@ func _glass(root: Node3D) -> void:
         var inv := gem.frame.get_rotation_quaternion().inverse()
         axes.append(Vector4(inv.x,inv.y,inv.z,inv.w))
         neighbours.append(_neighbours(gem))
+        path.append(growth.path_frame(i))
         for j in 3:
             var k := gem.plane_count+j
             scars.append(gem.cuts[k] if k<gem.cuts.size() else Vector3.ZERO)
@@ -100,6 +102,8 @@ func _glass(root: Node3D) -> void:
     mat.set_shader_parameter("centers",centers)
     mat.set_shader_parameter("axes",axes)
     mat.set_shader_parameter("neighbours",neighbours)
+    mat.set_shader_parameter("path_frame",path)
+    mat.set_shader_parameter("cycle",growth.hero.phase*TAU)
     mat.set_shader_parameter("aperture",growth.hero.aperture)
     mat.set_shader_parameter("terrace_widths",growth.hero.widths)
     mat.set_shader_parameter("terrace_floors",growth.hero.floors)

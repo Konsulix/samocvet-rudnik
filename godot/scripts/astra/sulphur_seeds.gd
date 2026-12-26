@@ -99,8 +99,9 @@ func _vapour() -> void:
     for i in rng.randi_range(13,23):
         var f := _r(0.0,1.0)
         var a := f*8.46+_r(-0.49,0.49)
-        var x := (cos(a)*(0.17+0.33*f)-0.07)*parent.flip
-        var pos := Vector3(x,0.33+f*0.59,sin(a)*0.24+_r(-0.1,0.1))
+        var pos := parent.plume(f*0.94,a,_r(0.58,1.22))
+        pos.x *= parent.flip
+        pos.z += _r(-0.076,0.106)
         var dir := Vector3(_r(-0.71,0.72),1,_r(-0.41,0.77)).normalized()
         _grain(pos,_r(0.011,0.031),dir,1.0,0.79)
 
