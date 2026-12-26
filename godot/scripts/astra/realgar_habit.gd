@@ -1,0 +1,210 @@
+## A short monoclinic prism. All support planes are in half-widths.
+## The exit ray and the actual mesh use the same clipping planes.
+extends RefCounted
+
+const Batch := preload("res://scripts/astra/batch.gd")
+const SLOTS := 16
+
+var origin: Vector3
+var axes: Basis
+var radius: float
+var high: float
+var depth: float
+var lines := Vector3.ZERO
+var planes: Array[Plane] = []
+var wear := 0.0
+var roll := 0.0
+var heat := 0.0
+var foot := 0.0
+var rim := 0.0
+
+# Aim the broad face roughly towards +Z. Turning about the growth
+# axis then exposes one of the two unequal longitudinal pinacoids.
+static func frame(axis: Vector3, turn: float) -> Basis:
+    var y := axis.normalized()
+    var x := y.cross(Vector3.BACK)
+    if x.length_squared() < 0.001:
+        x = y.cross(Vector3.UP)
+    x = x.normalized().rotated(y, turn)
+    return Basis(x, y, x.cross(y))
+
+func _init(o: Vector3, basis: Basis, r: float, length_v: float, thick: float) -> void:
+    origin = o
+    axes = basis
+    radius = r
+    high = length_v / r
+    depth = thick
+
+func spot(local: Vector3) -> Vector3:
+    return origin + axes * local * radius
+
+func cut(n: Vector3, offset: float) -> void:
+    planes.append(Plane(n.normalized(), offset / n.length()))
+
+# All members of a bundle inherit the same handedness and inclined
+# lattice. Small shifts in the support distances give different habits.
+func grow(rng: RandomNumberGenerator, lattice: Vector3, damage: float, dye: float,
+        head := 1.0, end := 0.0) -> void:
+    roll = rng.randf()
+    heat = clampf(dye + rng.randf_range(-0.15, 0.15), 0.0, 1.0)
+    wear = clampf(damage * rng.randf_range(0.52, 1.49), 0.016, 1.0)
+    rim = rng.randf_range(0.007, 0.017) + 0.019 * wear
+    lines = lattice * Vector3(rng.randf_range(0.85, 1.15), rng.randf_range(0.7, 1.3), 1.0)
+    foot = end
+    var u := Vector3(1, 0, lines.z)
+    var v := Vector3(lines.x, 1, lines.y)
+    var w := Vector3.BACK
+    cut(u, 1.0)
+    cut(-u, 1.0)
+    cut(w, depth)
+    cut(-w, depth)
+    cut(v, high)
+    cut(-v, -foot)
+    for sx: float in [-1.0, 1.0]:
+        for sz: float in [-1.0, 1.0]:
+            var broad := 1.0 if sx * sz * lines.z > 0 else 0.64
+            var shave := rng.randf_range(0.17, 0.53) * broad * minf(depth * 1.46, 1.0)
+            cut(sx * u + sz * w, 1.0 + depth - shave)
+    var slope := rng.randf_range(0.57, 1.18)
+    var shoulder := minf(1.0, (high - foot) * 0.5) * head
+    for side: float in [-1.0, 1.0]:
+        var x := rng.randf_range(0.19, 0.55) * shoulder
+        var z := rng.randf_range(0.19, 0.52) * shoulder * depth
+        var k := slope * rng.randf_range(0.82, 1.35)
+        var l := slope * rng.randf_range(0.61, 1.07)
+        cut(u * side + k * v, 1.0 - x + k * high)
+        cut(w * side + l * v, depth - z + l * high)
+    # Pick a corner of the actual terminated crystal, then cleave
+    # through it. The opposite heel may be exposed on a leaning arm.
+    var hull := Geometry3D.compute_convex_mesh_points(planes)
+    for i in 2:
+        var facet := Vector3(rng.randf_range(-1, 1), rng.randf_range(0.5, 1.1),
+                rng.randf_range(-1, 1)).normalized()
+        if i == 1:
+            facet.y = -facet.y
+        var reach := -INF
+        for p in hull:
+            reach = maxf(reach, p.dot(facet))
+        var chip := minf(0.21 * (high - foot), rng.randf_range(0.04, 0.38) * (0.32 + wear))
+        cut(facet, reach - chip)
+
+# Ray along the inspection direction to get a real pin on the surface.
+func pin(level: float, across := 0.0) -> Array:
+    var ray := axes.transposed() * Vector3(0, 0.18, 1).normalized()
+    var pos := Vector3(across, lerpf(foot, high, level), 0.0)
+    var best := INF
+    var hit := Vector3.UP
+    for plane in planes:
+        var speed := plane.normal.dot(ray)
+        if speed <= 0.00001:
+            continue
+        var distance := -plane.distance_to(pos) / speed
+        if distance < best:
+            best = distance
+            hit = plane.normal
+    return [spot(pos + ray * best), axes * hit]
+
+# Clip by index. Both adjoining faces reuse the same intersection,
+# including at the short edges between two corner truncations.
+static func _clip(pl: Plane, pts: PackedVector3Array, faces: Array[PackedInt32Array]) -> void:
+    var gaps := PackedFloat32Array()
+    for p in pts:
+        var d := pl.distance_to(p)
+        gaps.append(0.0 if absf(d) < 0.000003 else d)
+    var crossing := {}
+    var cap := {}
+    for f in faces.size():
+        var loop := faces[f]
+        var outside := 0
+        for a in loop:
+            if gaps[a] > 0.0:
+                outside += 1
+        if outside == 0:
+            continue
+        var kept := PackedInt32Array()
+        if outside != loop.size():
+            var a := loop[-1]
+            for b in loop:
+                if gaps[a] * gaps[b] < 0.0:
+                    var key := Vector2i(mini(a, b), maxi(a, b))
+                    if not crossing.has(key):
+                        crossing[key] = pts.size()
+                        pts.append(pts[a].lerp(pts[b], gaps[a] / (gaps[a] - gaps[b])))
+                    var id: int = crossing[key]
+                    cap[id] = true
+                    kept.append(id)
+                if gaps[b] <= 0.0:
+                    kept.append(b)
+                    if gaps[b] == 0.0:
+                        cap[b] = true
+                a = b
+        faces[f] = kept if kept.size() >= 3 else PackedInt32Array()
+    if cap.size() < 3:
+        faces.append(PackedInt32Array())
+        return
+    var ids := cap.keys()
+    var center := Vector3.ZERO
+    for i: int in ids:
+        center += pts[i]
+    center /= float(ids.size())
+    var x := (pts[ids[0]] - center).normalized()
+    var y := pl.normal.cross(x)
+    for i: int in ids:
+        var delta := pts[i] - center
+        cap[i] = atan2(delta.dot(y), delta.dot(x))
+    ids.sort_custom(func(i: int, j: int) -> bool: return cap[i] < cap[j])
+    faces.append(PackedInt32Array(ids))
+
+# The six first planes are the three pairs of pinacoids. Every cut
+# after that keeps its face index even if a later chip erases it.
+func emit(batch: Batch, index: int, detailed := true) -> void:
+    var pts := PackedVector3Array()
+    for i in 8:
+        pts.append(planes[i & 1].intersect_3(planes[2 + ((i >> 1) & 1)], planes[4 + (i >> 2)]))
+    var faces: Array[PackedInt32Array] = [
+        PackedInt32Array([0,2,6,4]), PackedInt32Array([1,3,7,5]),
+        PackedInt32Array([0,1,5,4]), PackedInt32Array([2,3,7,6]),
+        PackedInt32Array([0,1,3,2]), PackedInt32Array([4,5,7,6])]
+    var supports: Array[Plane] = planes.duplicate()
+    for i in range(6, planes.size()):
+        _clip(planes[i], pts, faces)
+    if detailed:
+        var edge := {}
+        for f in faces.size():
+            var poly := faces[f]
+            for j in poly.size():
+                var p := poly[j - 1]
+                var q := poly[j]
+                var key := Vector2i(mini(p, q), maxi(p, q))
+                if not edge.has(key):
+                    edge[key] = f
+                    continue
+                var a := planes[f]
+                var b := planes[edge[key]]
+                var n := a.normal + b.normal
+                var amount := 1.0 - a.normal.dot(b.normal)
+                if amount > 0.064:
+                    supports.append(Plane(n.normalized(), (a.d + b.d - rim * amount) / n.length()))
+        for i in range(planes.size(), supports.size()):
+            _clip(supports[i], pts, faces)
+
+    batch.origin = origin
+    batch.frame = axes
+    batch.rotation = axes.get_rotation_quaternion()
+    batch.scale = radius
+    batch.height = high
+    var uv := Vector2(index, radius)
+    for f in faces.size():
+        var ids := faces[f]
+        if ids.size() < 3:
+            continue
+        var n := supports[f].normal
+        var kind := 1.0 if f >= planes.size() else (0.6 if f >= 14 else 0.0)
+        var tone := Color(roll, wear, heat, kind)
+        var normal := axes * n
+        var root := pts[ids[0]]
+        var forward := n.dot((pts[ids[1]] - root).cross(pts[ids[2]] - root)) > 0
+        for t in range(2, ids.size()):
+            batch.local_vertex(root, normal, tone, uv)
+            batch.local_vertex(pts[ids[t if forward else t-1]], normal, tone, uv)
+            batch.local_vertex(pts[ids[t-1 if forward else t]], normal, tone, uv)
