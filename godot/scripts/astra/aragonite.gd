@@ -3,6 +3,7 @@
 extends RefCounted
 
 const TITLE := "Aragonite"
+const Eclipse := preload("res://scripts/astra/aragonite_eclipse.gd")
 const Branches := preload("res://scripts/astra/aragonite_branches.gd")
 const Sprays := preload("res://scripts/astra/aragonite_sprays.gd")
 const Bed := preload("res://scripts/astra/aragonite_bed.gd")
@@ -24,7 +25,7 @@ const HEART := [Vector3(0.98,0.48,0.14),Vector3(0.11,0.78,0.86),Vector3(0.60,0.7
     Vector3(0.56,0.32,0.86),Vector3(1.0,0.37,0.19)]
 const GLOW := [Color("bd7648"),Color("36a2ac"),Color("7196bd"),Color("9773bd"),Color("b4756b")]
 
-var stone := Node3D.new()
+var stone: Node3D
 var rng := RandomNumberGenerator.new()
 var growth: Prism
 var bed: Bed
@@ -66,17 +67,19 @@ static func roll(sd: int) -> Dictionary:
     var choice := "star" if x<0.22 else ("towers" if x<0.43 else "fan")
     if x>=0.64: choice="flower"
     if x>=0.80: choice="crest"
-    if choice in ["flower","crest"]: stain=false
+    if x>=0.92: choice="eclipse"
+    if choice in ["flower","crest","eclipse"]: stain=false
     return {form=choice,rust=stain}
 
 func _grow(sd: int) -> Node3D:
-    stone.name=TITLE
-    stone.set_meta("aragonite_seed",sd)
     rng.seed=sd ^ 0x6732b70
     growth=Prism.new(sd)
     var draw := roll(sd)
     rust=draw.rust
     form=draw.form
+    stone=Eclipse.new() if form=="eclipse" else Node3D.new()
+    stone.name=TITLE
+    stone.set_meta("aragonite_seed",sd)
     tone=rng.randi_range(0,4)
     hand=-1.0 if rng.randf()<0.5 else 1.0
     match form:
@@ -85,6 +88,7 @@ func _grow(sd: int) -> Node3D:
         "fan": _fan(sd)
         "flower": _flower(sd)
         "crest": _crest(sd)
+        "eclipse": _eclipse(sd)
     var mat := _material()
     if bed:
         bed.bind(mat)
@@ -273,3 +277,15 @@ func _crest(sd: int) -> void:
     _mark(IDS[tone],COLOURS[tone],branches.heart,Vector3.BACK)
     for i in rng.randi_range(14,24):
         _sugar(_r(-0.83,0.83),_r(-0.31,0.64),_r(0.068,0.23),rng.randi_range(4,10))
+
+func _eclipse(sd: int) -> void:
+    var orbit := stone as Eclipse
+    orbit.corona(sd,growth,hand)
+    var mat := _material()
+    var accent := SEA if tone in [ROSE,HONEY] else HONEY
+    mat.set_shader_parameter("dye",DYE[accent]*1.17)
+    mat.set_shader_parameter("pearl",PEARL[accent])
+    mat.set_shader_parameter("core_tint",HEART[accent])
+    orbit.satellite(sd,mat)
+    _mark("ar_eclipse","Eclipse",orbit.point,Vector3.BACK)
+    _mark(IDS[tone],COLOURS[tone],orbit.hue,Vector3.BACK)
