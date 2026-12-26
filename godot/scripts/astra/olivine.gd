@@ -6,6 +6,7 @@ const Plan := preload("res://scripts/astra/olivine_plan.gd")
 const Group := preload("res://scripts/astra/olivine_group.gd")
 const Iron := preload("res://scripts/astra/olivine_iron.gd")
 const Fern := preload("res://scripts/astra/olivine_fern.gd")
+const Guest := preload("res://scripts/astra/olivine_guest.gd")
 const Crystal := preload("res://scripts/astra/olivine_crystal.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const GROWTH := preload("res://assets/astra/olivine_growth.png")
@@ -49,6 +50,7 @@ static func _mass(root: Node3D,rock: float,gem: float) -> void:
 static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
     var group := Group.new(plan)
     var gems := group.gems
+    var guest := Guest.new(group) if not plan.guest.is_empty() else null
     if group.bed: group.bed.bake()
     var batch := Batch.new()
     for i in gems.size(): gems[i].emit(batch,i)
@@ -83,7 +85,12 @@ static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
         group.bed.attach(mat)
         group.bed.slab.finish(root,"Mantle",host,"base")
     batch.finish(root,"Peridot",mat,"crystal")
-    _mass(root,group.bed.slab.volume() if group.bed else 0.0,batch.volume())
+    var volume := batch.volume()
+    if guest:
+        guest.finish(root)
+        grown[plan.guest]=[guest.pin]
+        volume+=guest.batch.volume()
+    _mass(root,group.bed.slab.volume() if group.bed else 0.0,volume)
     var mark := gems[0].pin(Vector3(-0.15,-0.23,0.0))
     match plan.form:
         Plan.Form.SHEAF: mark=gems[1].pin(Vector3.UP*0.32)
