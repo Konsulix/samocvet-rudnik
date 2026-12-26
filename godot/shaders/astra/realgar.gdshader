@@ -47,31 +47,57 @@ vec3 reflection(vec3 r, float rough) {
 }
 
 vec3 backlight(vec3 r) {
-    float window = smoothstep(0.36,0.97,dot(r,vec3(-0.32,0.61,-0.72)));
-    float lamp = smoothstep(0.56,0.96,dot(r,vec3(0.81,0.19,-0.55)));
-    float hall = 0.07+0.49*smoothstep(-0.44,0.53,r.y)+1.85*window+1.05*lamp;
-    return hall*vec3(1.0,0.86,0.79);
+    float window = smoothstep(0.54,0.986,dot(r,vec3(-0.32,0.61,-0.72)));
+    float lamp = smoothstep(0.64,0.98,dot(r,vec3(0.81,0.19,-0.55)));
+    float hall = 0.045+0.29*smoothstep(-0.47,0.58,r.y)+1.71*window+1.23*lamp;
+    return hall*vec3(1.0,0.82,0.71);
+}
+
+void clip_roof(inout vec2 span, vec3 origin, vec3 ray, vec3 axis, float top) {
+    float v = dot(ray,axis);
+    float t = (top-dot(origin,axis))/(v<0.0 ? min(v,-0.00001) : max(v,0.00001));
+    if (v>0.0) span.y = min(span.y,t);
+    else span.x = max(span.x,t);
 }
 
 // A former, smaller generation terminated inside the present crystal.
-// The two sloping roof planes meet before the modern outer truncation.
+// The ray crosses its dusted pinacoids and four inclined roof planes.
+// Highlights sit on those buried seams, behind the absorbing red rind.
 vec3 phantom(vec3 p, vec3 d, float reach, float h, float tint, vec3 sigma) {
     vec3 n = vec3(cell.x,1.0,cell.y);
-    vec3 a = n + vec3(0.61,0,0);
-    vec3 b = n - vec3(0.61,0,0);
-    float top = 0.72*h;
-    float ta = (top-dot(p,a))/(dot(d,a)+0.00001);
-    float tb = (top-dot(p,b))/(dot(d,b)+0.00001);
-    vec3 ca = p+d*ta;
-    vec3 cb = p+d*tb;
-    float t = ca.x>=0.0 && ta>0.0 && (ta<tb || cb.x>0.0 || tb<=0.0) ? ta : tb;
-    vec3 pos = p+d*t;
-    vec2 uv = pos.xz*0.48+tint;
-    vec4 flakes = textureLod(fields,uv,1.4);
-    float span = max(abs(pos.x),abs(pos.z)*0.82/cell.w);
-    float ink = (1.0-smoothstep(0.58,0.76,span))*(0.39+0.73*flakes.b+flakes.a);
-    ink *= smoothstep(0.0,0.041,min(t,reach-t));
-    return vec3(2.2,0.59,0.075)*exp(-sigma*clamp(t,0.0,reach)*0.66)*ink;
+    vec3 a = vec3(p.x+cell.z*p.z,dot(p,n),p.z);
+    vec3 v = vec3(d.x+cell.z*d.z,dot(d,n),d.z);
+    float top = h*(0.66+0.11*tint);
+    float scale = clamp(h*0.39,0.24,1.0);
+    vec3 size = vec3(0.69,top*0.455,cell.w*0.68);
+    vec2 span = box_hit(a-vec3(0,0.545*top,0),v,size);
+    clip_roof(span,a,v,vec3(0.77*scale,1,0),top);
+    clip_roof(span,a,v,vec3(-0.77*scale,1,0),top);
+    clip_roof(span,a,v,vec3(0,1,0.65*scale),top);
+    clip_roof(span,a,v,vec3(0,1,-0.65*scale),top);
+    span = vec2(max(0.0,span.x),min(reach,span.y));
+    if (span.y<=span.x) return vec3(0);
+    vec3 hit = a+v*span.x;
+    vec2 uv = vec2(hit.x+hit.z*0.71,hit.y-hit.z*0.39)*0.43+tint;
+    vec4 flakes = textureLod(fields,uv,1.8);
+    float ceiling = top-hit.y-scale*max(abs(hit.x)*0.77,abs(hit.z)*0.65);
+    float wall = min(size.x-abs(hit.x),size.z-abs(hit.z));
+    float cap = 1.0-smoothstep(0.009,0.083,ceiling);
+    float outer = 1.0-smoothstep(0.019,0.093,max(wall,ceiling));
+    float inner = 1.0-smoothstep(0.0,0.033,abs(ceiling-0.134+0.053*flakes.b));
+    float stratum = smoothstep(0.08,0.4,(hit.y/top))*smoothstep(0.0,0.057,span.y-span.x);
+    float grit = 0.43+0.75*flakes.b+0.63*flakes.a;
+    vec3 color = vec3(0.28,0.023,0.007)*(0.12+0.58*flakes.a) +
+            vec3(1.25,0.32,0.032)*(0.48*cap+0.86*outer+0.36*inner);
+    return color*exp(-sigma*span.x*0.72)*stratum*grit;
+}
+
+// Even when a facet approaches total internal reflection, preserve
+// the tangent limit of its outgoing ray and blend reflected energy.
+vec3 exit_ray(vec3 d, vec3 n) {
+    float v = dot(d,n);
+    float vertical = sqrt(max(0.0,1.0-3.3489*(1.0-v*v)));
+    return normalize(1.83*(d-v*n)+vertical*n);
 }
 
 void fragment() {
@@ -83,7 +109,6 @@ void fragment() {
     float wear = COLOR.g;
     float heat = COLOR.b;
     float chip = COLOR.a;
-    vec3 axis_y = normalize(vec3(cell.x,1.0,cell.y));
     float level = (p.y+dot(p.xz,cell.xy)) / h;
     vec3 grain = abs(facet.y)>0.88 ? vec3(0,0,1) : vec3(0,1,0);
     vec3 u = normalize(cross(grain,facet));
@@ -108,11 +133,9 @@ void fragment() {
     vec3 bounced = reflect(ray,rear.xyz);
     vec4 second = escape(hit-0.0002*rear.xyz,bounced,id,h,cell,diagonals);
     vec3 end = hit+bounced*second.w;
-    vec3 leave = refract(ray,-rear.xyz,1.83);
-    vec3 leave2 = refract(bounced,-second.xyz,1.83);
-    vec3 out1 = dot(leave,leave)>0.01 ? leave : ray;
-    vec3 out2 = dot(leave2,leave2)>0.01 ? leave2 : reflect(bounced,second.xyz);
-    vec3 out_dir = rotate_q(spin, tir>0.5 ? out2 : out1);
+    vec3 out1 = rotate_q(spin,exit_ray(ray,rear.xyz));
+    vec3 out2 = rotate_q(spin,exit_ray(bounced,second.xyz));
+    vec3 out_dir = tir>0.5 ? out2 : out1;
     vec3 back = site+rotate_q(spin,(tir>0.5 ? end : hit)-p)*radius;
 
     vec3 mid = p+ray*(0.51*dist);
@@ -120,30 +143,37 @@ void fragment() {
     vec4 cloudy = textureLod(fields,cloud_uv,1.9);
     vec4 mottled = textureLod(fields,cloud_uv*2.83+0.82*mid.z,1.35);
     float fog = mix(cloudy.b,mottled.b,0.32);
-    float hot = clamp(heat+(fog-0.5)*0.38,0.0,1.0);
-    float scale = (0.55+1.21*radius)*(0.80+0.4*wear);
-    vec3 dye = mix(vec3(0.76,5.14,4.76),vec3(0.15,1.48,4.25),hot);
-    vec3 sigma = scale*dye*(0.69+0.72*fog);
+    float old = (mid.y+dot(cell.xy,mid.xz)+0.23*abs(mid.x))/h;
+    float fold = old+0.138*(cloudy.b-0.5)+0.024*(mottled.b-0.5);
+    float band = smoothstep(0.19,0.28,fold)*(1.0-smoothstep(0.64,0.94,fold));
+    float hot = clamp(heat+(fog-0.5)*0.56+0.21*(band-0.49),0.0,1.0);
+    float scale = (0.61+1.08*radius)*(0.85+0.35*wear);
+    vec3 dye = mix(vec3(0.92,5.83,5.26),vec3(0.26,2.38,5.01),hot*hot);
+    vec3 sigma = scale*dye*(0.56+0.76*fog+0.25*(1.0-band));
     float top = textureLod(bed_map,0.5+site.xz/cover,0.0).r;
     float contact = mix(0.29,1.0,smoothstep(-0.025,0.05+radius*0.49,site.y-top));
-    vec3 env = scene_light(id,site,back,out_dir,backlight(to_view*out_dir),contact);
-    vec3 light = env*mix(vec3(1),0.73*exp(-sigma*second.w),tir);
+    vec3 lamp1 = backlight(to_view*out1);
+    vec3 lamp2 = backlight(to_view*out2);
+    vec3 lit_path = mix(lamp1,lamp2,tir);
+    vec3 env = scene_light(id,site,back,out_dir,lit_path,contact);
+    env = mix(env,lit_path,4.0*tir*(1.0-tir));
+    vec3 light = env*mix(vec3(1),0.65*exp(-sigma*second.w),tir);
     vec3 t = exp(-sigma*dist);
     vec3 body = t*light;
     // Reddish return from the absorbing, cloudy body and flecks
     // caught on a slanted cleavage sheet inside this path.
     float lit = smoothstep(-0.81,0.94,dot(to_view*rotate_q(spin,rear.xyz),vec3(-0.33,0.68,-0.65)));
-    vec3 resin = mix(vec3(0.132,0.002,0.006),vec3(0.61,0.048,0.001),hot);
+    vec3 resin = mix(vec3(0.082,0.0007,0.0043),vec3(0.44,0.022,0.0009),hot*hot);
     float density = 1.0-exp(-2.2*dist*scale);
-    float scattering = (0.21+lit*0.76)*(0.57+fog+0.36*cloudy.a)*density;
+    float scattering = (0.24+lit*0.71)*(0.38+fog+0.28*band+0.39*cloudy.a)*density;
     body += resin*scattering*(0.78+0.22*t.r);
     vec3 sheet = vec3(0.39,-0.14,1.0);
     float mid_t = (0.13+0.31*(roll-0.5)-dot(p,sheet))/(dot(ray,sheet)+0.00001);
     vec3 vein = p + ray*clamp(mid_t,0.0,dist);
     vec4 flakes = textureLod(fields,vein.xy*vec2(0.45,0.31)+roll*3.0,1.2);
     float split = smoothstep(0.0,0.12,min(mid_t,dist-mid_t));
-    float veil = split*flakes.a*(0.18+0.82*wear);
-    body += veil*exp(-sigma*clamp(mid_t,0.0,dist))*vec3(0.89,0.38,0.12);
+    float veil = split*flakes.a*(0.14+0.77*wear);
+    body += veil*exp(-sigma*clamp(mid_t,0.0,dist))*vec3(0.71,0.32,0.096);
     if (mark==2 && id<major) body += phantom(p,ray,dist,h,roll,sigma);
     float dust = 0.0;
     if (mark==1 && id<major) {
@@ -152,11 +182,11 @@ void fragment() {
     }
     float fresnel = pow(1.0-nv,3.5);
     vec3 refl = reflection(reflect(-VIEW,nview),scuff);
-    vec3 spec = refl*(0.22+1.41*fresnel+chip*0.44)*(1.0-0.92*dust);
+    vec3 spec = refl*(0.183+1.14*fresnel+chip*0.55)*(1.0-0.92*dust);
     float shade = contact*(0.71+0.29*smoothstep(-0.17,0.29,bed_y(site)));
     NORMAL = nview;
     ALBEDO = mix(resin*(0.073+0.09*wear),vec3(0.95,0.35,0.017)*(0.62+growth.r),dust)*shade;
     EMISSION = (body*(1.0-0.63*fresnel)*(1.0-dust)+spec)*shade;
     ROUGHNESS = 0.155+0.22*scuff+0.46*dust;
-    SPECULAR = (0.32-0.19*dust)*shade;
+    SPECULAR = (0.257-0.17*dust)*shade;
 }
