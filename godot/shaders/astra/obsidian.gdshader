@@ -13,7 +13,7 @@ varying float occlusion;
 void vertex() {
     int id=int(UV.x+0.5);
     vec4 q=spins[id];
-    local=rotate_q(vec4(-q.xyz,q.w),VERTEX-cores[id].xyz)/spans[id].xyz;
+    local=unwind(curls[id],to_frame(q,VERTEX-cores[id].xyz)/spans[id].xyz);
     occlusion=close_to_bed(VERTEX,-1)*close_to_glass(VERTEX,id);
     mat3 m=mat3(MODELVIEW_MATRIX);
     frame=mat3(normalize(m*rotate_q(q,vec3(1,0,0))),
@@ -111,10 +111,16 @@ void fragment() {
     vec3 refl=reflect(-VIEW,normal);
     vec3 refr=refract(-VIEW,normal,1.0/1.49);
     vec3 d=(refr*frame)/size.xyz;
+    vec4 curl=curls[id];
+    d.x-=2.0*curl.w*p.y*d.y;
+    d.z-=dot(2.0*curl.xy*p.xy+curl.z*p.yx,d.xy);
     float scale=1.0/length(d);
     d*=scale;
     vec4 hit=traverse(id,p,d);
     float path=hit.w*scale;
+    vec2 back=p.xy+hit.w*d.xy;
+    hit.xy-=(2.0*curl.xy*back+curl.z*back.yx)*hit.z;
+    hit.y-=2.0*curl.w*back.y*hit.x;
     vec3 wall=normalize(frame*(hit.xyz/size.xyz));
     vec3 out_ray=refract(refr,-wall,1.49);
     float internal=1.0-step(0.5,dot(out_ray,out_ray));

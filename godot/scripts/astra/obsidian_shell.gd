@@ -11,6 +11,9 @@ var _bend := PackedFloat32Array()
 var center: Vector3
 var frame: Basis
 var axes: Vector3
+# z += a*x² + b*y² + c*x*y, x += d*y² in a flake's own frame.
+# Inverse transpose normals preserve the sharp lip between curved scars.
+var curl := Vector4.ZERO
 var _id: int
 var _positions := PackedVector3Array()
 var _normals := PackedVector3Array()
@@ -77,9 +80,16 @@ func _point(dir: Vector3, height: float, face: int, margin: float) -> int:
     var index := _positions.size()
     var radius := 1.0/height
     if _depth>0.0: radius+=_depth*_wear.get_noise_3dv(dir)
-    _positions.append(center + frame * (axes * dir * radius))
+    var p := dir*radius
+    var n := _norm[face]+_bend[face]*dir
+    if curl!=Vector4.ZERO:
+        n.x-=(2.0*curl.x*p.x+curl.z*p.y)*n.z
+        n.y-=(2.0*curl.y*p.y+curl.z*p.x)*n.z+2.0*curl.w*p.y*n.x
+        p.z+=curl.x*p.x*p.x+curl.y*p.y*p.y+curl.z*p.x*p.y
+        p.x+=curl.w*p.y*p.y
+    _positions.append(center + frame * (axes * p))
     _dirs.append(dir)
-    _normals.append(frame * ((_norm[face]+_bend[face]*dir)/axes).normalized())
+    _normals.append(frame * (n/axes).normalized())
     _faces.append(Vector2(_id,face))
     _detail.append(Vector2(margin,1.0/height))
     return index
@@ -191,6 +201,22 @@ func shell(id: int, at: Vector3, pose: Basis, size: Vector3, steps: int) -> void
     _patch(Vector3.DOWN,Vector3.RIGHT,steps)
     _norm.clear()
     _bend.clear()
+
+# Choose a real, front-facing vertex near the requested projection.
+# Overlapping chips are sorted by depth along the tilted card camera.
+func pin(target: Vector3) -> Array:
+    var best := -INF
+    var selected := 0
+    for i in range(0,_positions.size(),2):
+        var n := _normals[i]
+        if n.z+0.12*n.y<0.24: continue
+        var p := _positions[i]-target
+        var y := p.y-0.12*p.z
+        var score := 0.12*(p.z+0.12*p.y)-p.x*p.x-y*y
+        if score>best:
+            best=score
+            selected=i
+    return [_positions[selected],_normals[selected]]
 
 func finish(root: Node3D, label: String, mat: Material, tag: String) -> void:
     var data := []

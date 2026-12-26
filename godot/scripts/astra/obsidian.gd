@@ -12,8 +12,17 @@ var _glass := Shell.new()
 var _centers := PackedVector4Array()
 var _sizes := PackedVector4Array()
 var _turns := PackedVector4Array()
+var _curls := PackedVector4Array()
 var _patina: float
 var _bed := Tuff.new()
+
+static func genes(seed_v: int) -> Dictionary:
+    var labels := {}
+    match Layout.choose(seed_v):
+        Layout.Form.FAN: labels["obsidian_fan"]="Lava fan"
+        Layout.Form.TEARS: labels["obsidian_tears"]="Apache tears"
+        Layout.Form.ROSE: labels["obsidian_rose"]="Night rose"
+    return labels
 
 static func build(seed_v: int) -> Node3D:
     return new()._make(seed_v)
@@ -28,9 +37,11 @@ func _flake(at: Vector3, pose: Basis, size: Vector3, steps: int, shape: int) -> 
     _turns.append(Vector4(q.x,q.y,q.z,q.w))
     var density := _f(0.86,1.3)*clampf(pow(0.36/size.z,0.65),0.84,2.7)
     if shape==Layout.Shape.NODULE: density*=-1.24
+    elif shape==Layout.Shape.PETAL: density*=2.02
     _sizes.append(Vector4(size.x,size.y,size.z,density))
     var wear := 0.016+0.031*_patina
     var scars := roundi(steps*(0.62+0.87*_patina))
+    _glass.curl=Vector4.ZERO
     if shape==Layout.Shape.NODULE:
         # A rounded residual skin with a few new scars where perlite spalled.
         _glass.cut(Vector3.BACK,1.0,1.0)
@@ -42,13 +53,33 @@ func _flake(at: Vector3, pose: Basis, size: Vector3, steps: int, shape: int) -> 
             _glass.cut(axis,reach,_f(-1.2,0.41))
         wear=0.073
         scars=roundi(0.2*steps)
+    elif shape==Layout.Shape.PETAL:
+        _petal()
+        _glass.curl=Vector4(_f(1.23,1.96),_f(-0.32,-0.11),_f(-0.29,0.25),_f(-0.18,0.21))
+        scars=roundi(steps*0.38)
+        wear*=0.69
     else:
         _break(shape)
-        if shape==Layout.Shape.PETAL:
-            scars=roundi(steps*0.37)
+        if shape==Layout.Shape.KNIFE:
+            _glass.curl=Vector4(_f(-0.44,0.66),_f(-0.43,0.37),_f(-0.29,0.26),_f(-0.33,0.31))
+    _curls.append(_glass.curl)
     _glass.chip(_rng,scars,wear)
     _glass.shell(id,at,pose,size,steps)
     assert(_glass.cuts.size()==N_CUTS*(id+1))
+
+func _petal() -> void:
+    _glass.cut(Vector3(_f(-0.11,0.13),0.17,1),_f(0.52,0.74),_f(-0.71,-0.14))
+    _glass.cut(Vector3(0,0.08,-1),0.67,0.21)
+    _glass.cut(Vector3(_f(-0.21,0.14),1,0),_f(0.86,1.06),_f(0.24,0.59))
+    _glass.cut(Vector3(0,-1,0),1.0,0.1)
+    for s in [-1,1]:
+        _glass.cut(Vector3(s,-0.76,0),_f(0.63,0.79),0.27)
+        _glass.cut(Vector3(s,0.18,_f(-0.25,0.25)),_f(0.87,1.09),0.26)
+        _glass.cut(Vector3(s*0.69,0.77,_f(-0.23,0.42)),_f(0.9,1.05),0.37)
+    for i in N_CUTS-10:
+        var a := _f(-0.48,PI+0.58)
+        var dip := _f(0.37,1.5)*(-1 if i%3==2 else 1)
+        _glass.cut(Vector3(cos(a),sin(a),dip),_f(0.78,1.06),_f(-2.01,-0.41))
 
 func _break(shape: int) -> void:
     var tilt := Vector3(_f(-0.18,0.18),_f(-0.22,0.18),1)
@@ -86,6 +117,7 @@ func _contacts(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("cores",_centers)
     mat.set_shader_parameter("spans",_sizes)
     mat.set_shader_parameter("spins",_turns)
+    mat.set_shader_parameter("curls",_curls)
     if not _bed.mesh.cuts.is_empty(): _bed.contact(mat)
 
 func _material() -> ShaderMaterial:
@@ -116,8 +148,18 @@ func _make(seed_v: int) -> Node3D:
         _bed.mesh.finish(root,"Matrix",rock,"base")
     _glass.finish(root,"Glass",_material(),"crystal")
     root.set_meta("composition",Layout.FORMS[layout.form])
-    root.set_meta("astra_genes",{})
-    root.set_meta("grown",{})
+    var labels := genes(seed_v)
+    var marks := {}
+    for gene in labels:
+        var target: Vector3=layout.glass[0].at
+        match gene:
+            "obsidian_fan": target+=layout.glass[0].pose.y*0.49
+            "obsidian_tears": target=layout.glass[1].at
+            "obsidian_rose": target=layout.glass[8].at
+        marks[gene]=[_glass.pin(target)]
+    root.set_meta("astra_genes",labels)
+    root.set_meta("grown",marks)
+    if not layout.bed.is_empty(): root.set_meta("matrix",_bed.kind)
     root.set_meta("face",true)
     root.set_meta("face_at",0.0)
     root.set_meta("sway",0.4)

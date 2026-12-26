@@ -4,6 +4,7 @@ uniform int neighbors;
 uniform vec4 cores[12];
 uniform vec4 spans[12];
 uniform vec4 spins[12];
+uniform vec4 curls[12];
 uniform vec3 bed_origin;
 uniform vec3 bed_axes;
 uniform vec4 bed_spin;
@@ -23,13 +24,23 @@ vec3 to_frame(vec4 q,vec3 p) {
     return rotate_q(vec4(-q.xyz,q.w),p);
 }
 
+float bow(vec4 curl,vec2 p) {
+    return dot(curl.xyz,vec3(p*p,p.x*p.y));
+}
+
+vec3 unwind(vec4 curl,vec3 p) {
+    p.x-=curl.w*p.y*p.y;
+    p.z-=bow(curl,p.xy);
+    return p;
+}
+
 float close_to_glass(vec3 site, int owner) {
     float cover=1.0;
     for (int i=0;i<12;i++) {
         if (i>=neighbors) break;
         if (i==owner) continue;
         vec3 delta=to_frame(spins[i],site-cores[i].xyz)/spans[i].xyz;
-        float d=length(delta);
+        float d=length(unwind(curls[i],delta));
         cover*=0.21+0.79*smoothstep(0.84,owner<0 ? 1.48 : 1.30,d);
     }
     return max(0.055,cover);

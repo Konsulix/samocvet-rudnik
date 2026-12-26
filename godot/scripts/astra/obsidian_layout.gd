@@ -47,7 +47,7 @@ func _init(seed_v: int) -> void:
             _pose=Basis.from_euler(Vector3(_f(0.07,0.28),swing,flip*_f(0.18,0.55)))
             _flow(flip)
         Form.ROSE:
-            _pose=Basis.from_euler(Vector3(_f(0.82,1.14),swing,_f(-0.65,0.65)))
+            _pose=Basis.from_euler(Vector3(_f(1.14,1.35),swing*0.57,_f(-1.3,1.3)),EULER_ORDER_ZYX)
             _rose(flip)
 
 func _add(at: Vector3, pose: Basis, size: Vector3, steps: int, shape := Shape.BLOCK) -> void:
@@ -111,15 +111,18 @@ func _flow(s: float) -> void:
 # A single wound strip of knapped flakes. The outer lips fall away
 # from the centre, exposing the next turn of the spiral underneath.
 func _rose(s: float) -> void:
-    _host(_f(0.68,0.84),_f(0.25,0.44),_f(0.6,0.73))
-    var count := _rng.randi_range(9,11)
+    _host(_f(0.59,0.79),_f(0.23,0.36),_f(0.51,0.73))
+    var spread := _f(-0.07,0.11)
     var a := _f(0,TAU)
-    for i in count:
-        var t := float(i)/(count-1)
-        a+=s*_f(1.08,1.51)
-        var spin := Basis(Vector3.UP,a)
-        var rake := _f(0.11,0.33)+t*0.94
-        var pose := spin*Basis(Vector3.RIGHT,rake)*Basis(Vector3.UP,PI+s*_f(0.29,0.78))
-        var size := Vector3(0.234+0.31*t,_f(0.49,0.62),_f(0.12,0.191))
-        var center := spin*Vector3(s*0.081,0.39-0.19*t,0.07+0.56*t)
-        _add(center,pose,size,21 if i<4 else 25,Shape.PETAL)
+    for tier in 3:
+        var t := tier*0.5
+        var petals := tier+3
+        a+=s*_f(0.54,0.95)
+        for i in petals:
+            var phi := a+s*TAU*(i+_f(-0.07,0.07))/petals
+            var spin := Basis(Vector3.UP,phi)
+            var rake := _f(0.11,0.19)+t*0.59+spread
+            var pose := spin*Basis(Vector3.RIGHT,rake)*Basis(Vector3.UP,PI+s*_f(0.21,0.38))
+            var size := Vector3(_f(0.21,0.264)+0.4*t,_f(0.368,0.42)+0.134*t,_f(0.066,0.086)+t*0.026)
+            var center := spin*Vector3(s*0.088,0.445-0.164*t,0.103+0.432*t)
+            _add(center,pose,size,17+tier*3,Shape.PETAL)
