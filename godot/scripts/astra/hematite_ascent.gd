@@ -119,12 +119,12 @@ func _stream() -> void:
         var mid := i>=16 and i<65
         var t := f(0.0,1.0)
         if big: t = (i+f(0.19,0.84))/16
-        var swatch := phase+PI*(i%2)+f(-0.44,0.45)
-        var orbit := f(0.091,0.27) if i<139 else f(0.137,0.414)
+        var swatch := phase+PI*(i%2)+f(-0.36,0.36)
+        var orbit := f(0.115,0.249) if i<139 else f(0.144,0.402)
         var p := _path(t,swatch,orbit)
         var axis := Vector3(f(-1,1),f(-0.56,0.57),f(-1,1)).normalized()
         var frame := Cut.facing(axis).rotated(axis,f(-0.69,0.73))
-        var r := f(0.038,0.076) if big else (f(0.012,0.038) if mid else f(0.004,0.017))
+        var r := f(0.043,0.079) if big else (f(0.017,0.046) if mid else f(0.006,0.024))
         var red := f(0.53,1.0) if i%2==0 else f(0.0,0.19)
         var first := batch.positions.size()
         motes.plate(p,frame,r*f(0.34,0.8),r,r*f(0.068,0.36),Cut.Shape.SCALE,0)

@@ -18,6 +18,8 @@ var frame := Basis.IDENTITY
 var centre := Vector3.ZERO
 var finish := Color.WHITE
 var bend := Vector3.ZERO
+var slope_u := Vector3.ZERO
+var slope_v := Vector3.ZERO
 var mica := 0.0
 var oxide := 0.0
 var iris := 0.0
@@ -33,9 +35,10 @@ func f(lo: float, hi: float) -> float:
 
 static func facing(normal: Vector3, vertical := Vector3.UP) -> Basis:
     var n := normal.normalized()
-    var x := vertical.cross(n).normalized()
-    if x.length_squared() < 0.99:
-        x = Vector3.RIGHT
+    var across := vertical.cross(n)
+    if across.length_squared() < 0.000001:
+        across = (Vector3.BACK if absf(n.z)<0.88 else Vector3.UP).cross(n)
+    var x := across.normalized()
     return Basis(x, n.cross(x), n)
 
 func _outline(shape: Shape, detail: int) -> PackedVector2Array:
@@ -119,13 +122,23 @@ func tri(a: Vector3, b: Vector3, c: Vector3, out: Vector3, role: int,
         v.y = (b-centre).dot(frame.z)
         w.y = (c-centre).dot(frame.z)
     var ao := finish.a
-    put(a, n, t, role, u, ra, ao)
+    var na := n
+    var nb := n
+    var nc := n
+    # A bent basal table reflects continuously up to the cleavage step.
+    # Its exact derivative also works on the off-centre terrace triangles.
+    if role==Face.TABLE:
+        var sense := 1.0 if frame.z.dot(out)>0.0 else -1.0
+        na = (frame.z-slope_u*u.x-slope_v*u.y).normalized()*sense
+        nb = (frame.z-slope_u*v.x-slope_v*v.y).normalized()*sense
+        nc = (frame.z-slope_u*w.x-slope_v*w.y).normalized()*sense
+    put(a, na, t, role, u, ra, ao)
     if flip:
-        put(b, n, t, role, v, rb, ao)
-        put(c, n, t, role, w, rc, ao)
+        put(b, nb, t, role, v, rb, ao)
+        put(c, nc, t, role, w, rc, ao)
     else:
-        put(c, n, t, role, w, rc, ao)
-        put(b, n, t, role, v, rb, ao)
+        put(c, nc, t, role, w, rc, ao)
+        put(b, nb, t, role, v, rb, ao)
 
 func _point(q: Vector2, h: float) -> Vector3:
     var z := bend.x*q.x*q.x + bend.y*q.y*q.y + bend.z*q.x*q.y
@@ -215,6 +228,9 @@ func plate(p: Vector3, axes: Basis, width: float, length: float, depth: float,
             f(-0.053,0.053)*width)*(0.29+0.71*roll.surface)
     if kind == Shape.PETAL:
         bend += Vector3(f(0.08,0.18)*width,f(-0.093,0.047)*length,f(-0.12,0.12)*width)
+    var cross_term := bend.z/(width*length)
+    slope_u = frame.x*(2.0*bend.x/(width*width))+frame.y*cross_term
+    slope_v = frame.y*(2.0*bend.y/(length*length))+frame.x*cross_term
     var poly := _outline(kind,detail)
     var waist1 := PackedVector3Array()
     var waist2 := PackedVector3Array()
