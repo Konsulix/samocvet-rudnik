@@ -1,0 +1,44 @@
+## Inspect a batch in the game's own studio, in one small window.
+## Arguments: destination, pixels, seed[:yaw_degrees[:pitch_degrees[:zoom]]],...
+extends SceneTree
+
+func _init() -> void:
+    run.call_deferred()
+
+func run() -> void:
+    var args := OS.get_cmdline_user_args()
+    var gen := load("res://scripts/astra/aragonite.gd") as GDScript
+    if not gen or not gen.can_instantiate():
+        quit(2)
+        return
+    var studio = load("res://scripts/specimen/spec_studio.gd").make(int(args[1]),Viewport.MSAA_4X,false)
+    root.add_child(studio.vp)
+    DirAccess.make_dir_recursive_absolute(args[0])
+    var first := true
+    for key in args[2].split(",",false):
+        var fields := key.split(":")
+        var start := Time.get_ticks_usec()
+        var stone: Node3D = gen.build(int(fields[0]))
+        var ms := (Time.get_ticks_usec()-start)*0.001
+        if not is_instance_valid(stone):
+            quit(2)
+            return
+        stone.set_meta("astra_frame",true)
+        var pivot: Node3D = studio.seat(stone)
+        studio.stage.add_child(pivot)
+        studio.set_glow(pivot.get_meta("glow"))
+        var yaw := deg_to_rad(float(fields[1])) if fields.size()>1 else 0.06
+        var pitch := deg_to_rad(float(fields[2])) if fields.size()>2 else 0.12
+        pivot.rotation = Vector3(pitch,yaw,0)
+        studio.cam.fov = 28.0/(float(fields[3]) if fields.size()>3 else 1.0)
+        for i in (8 if first else 4): await RenderingServer.frame_post_draw
+        var path := args[0].path_join(key.replace(":","_")+".png")
+        var err: int = studio.vp.get_texture().get_image().save_png(path)
+        print("VIEW ",key," ",stone.get_meta("composition","")," ",stone.get_meta("rock_mineral","free"),
+            " ",stone.get_meta("astra_genes",{})," ",snappedf(ms,0.1)," ms ",error_string(err))
+        if err:
+            quit(2)
+            return
+        first = false
+        pivot.free()
+    quit()
