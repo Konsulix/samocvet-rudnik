@@ -43,7 +43,10 @@ static func build(seed_v: int) -> Node3D:
     mat.set_shader_parameter("hulls", _hulls(plan.bodies))
     for i in plan.bodies.size():
         var prism := plan.bodies[i]
-        prism.emit(glass, i, i < plan.major or prism.radius > 0.099)
+        var divisions := 0
+        if i < plan.major and i < 21 and prism.radius >= 0.126:
+            divisions = 2 if prism.radius > 0.225 else 1
+        prism.emit(glass, i, i < plan.major or prism.radius > 0.099, divisions)
     glass.finish(root, "Realgar", mat, "crystal")
     if guest:
         var mineral := ShaderMaterial.new()

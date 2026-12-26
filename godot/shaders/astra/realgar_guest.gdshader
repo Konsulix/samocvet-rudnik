@@ -30,29 +30,29 @@ void fragment() {
     vec4 grain = texture(fields,uv);
     float h = clamp(p.y/habit.w,0.0,1.0);
     float floor_y = textureLod(bed_map,0.5+site.xz/cover,0.0).r;
-    float shade = (0.32+0.68*smoothstep(-0.02,0.117,site.y-floor_y))*(0.39+0.61*smoothstep(0.06,0.58,h));
+    float shade = (0.21+0.79*smoothstep(-0.014,0.16,site.y-floor_y))*(0.33+0.67*smoothstep(0.14,0.81,h));
     vec3 n = normalize(pole+(grain.rgb-0.5)*vec3(0.18,0.083,0.071));
     vec3 normal = normalize(crystal_view*n);
     vec3 r = reflect(-VIEW,normal);
     float luster = smoothstep(0.72,0.981,dot(r,vec3(-0.39,0.73,0.56)));
-    float fade = mix(COLOR.b,grain.b,0.34);
+    float fade = clamp(0.34*COLOR.b+0.51*grain.b+0.52*h-0.21,0.0,1.0);
     vec3 pigment;
     vec3 body;
     if (gold) {
-        float steps = p.x*13.4+p.y*0.68+0.71*grain.b;
-        float glint = 0.5+0.5*cos(steps);
-        pigment = mix(vec3(0.32,0.068,0.003),vec3(0.97,0.50,0.022),fade);
-        body = vec3(0.46,0.168,0.006)*(0.13+0.42*h+0.36*glint*fade);
-        body += vec3(0.48,0.31,0.063)*luster*(0.59+0.41*glint);
-        pigment *= (0.59+0.34*glint+0.43*grain.r);
+        float steps = p.x*31.4+p.y*0.78+1.93*grain.b+COLOR.r*8.6;
+        float glint = smoothstep(0.0,0.96,cos(steps)*0.43+grain.g*0.67);
+        pigment = mix(vec3(0.092,0.016,0.001),vec3(0.57,0.215,0.004),fade*fade);
+        body = vec3(0.21,0.073,0.002)*(0.11+0.41*h+0.23*glint*fade);
+        body += vec3(0.32,0.214,0.056)*luster*(0.43+0.57*glint);
+        pigment *= (0.38+0.37*glint+0.52*grain.r+0.33*grain.a);
     } else {
-        pigment = mix(vec3(0.29,0.275,0.29),vec3(0.60,0.58,0.514),fade);
-        body = vec3(0.33,0.34,0.38)*(0.16+0.31*h+0.29*grain.b+0.53*luster);
-        pigment *= 0.82+0.41*grain.b;
+        pigment = mix(vec3(0.087,0.093,0.111),vec3(0.317,0.29,0.26),fade);
+        body = vec3(0.16,0.174,0.19)*(0.11+0.19*h+0.56*grain.b+0.39*luster);
+        pigment *= 0.49+0.78*grain.b+0.25*grain.a;
     }
     NORMAL = normal;
     ALBEDO = shade*pigment;
     EMISSION = shade*body;
     ROUGHNESS = 0.28+0.21*COLOR.g+0.081*grain.a;
-    SPECULAR = (gold ? 0.33 : 0.25)*shade;
+    SPECULAR = (gold ? 0.28 : 0.17)*shade;
 }

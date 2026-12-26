@@ -55,23 +55,23 @@ void fragment() {
     float a = dot(white,vec3(0.3,0.53,0.17));
     float b = dot(soil,vec3(0.3,0.53,0.17));
     float c = dot(grain,vec3(0.3,0.53,0.17));
-    float ochre = smoothstep(0.019,0.169,soil.r-soil.b);
+    float ochre = smoothstep(0.051,0.254,soil.r-soil.b);
     float h = (site.y-dot(site.xz,dip))/bed_size.y;
     float fold = dot(layer,site)+shift.z+0.052*sin(7.0*p.x+4.0*p.z)+0.085*(COLOR.b-0.5);
     float plane = fold+0.074*a+0.064*c+0.135*b;
     float v = plane*41.0;
     float strata = 0.5+0.5*sin(v+0.51*sin(1.63*v+shift.x)+1.62*grain.r);
     float center = plane-shift.z+0.103+0.386*shift.y;
-    float broken = smoothstep(0.11,0.62,0.68*COLOR.b+shift.x*0.46+0.35*a);
+    float broken = smoothstep(0.19,0.76,0.68*COLOR.b+shift.x*0.4+0.24*a);
     float vein = (1.0-smoothstep(0.002,0.024+0.029*shift.x,abs(center)))*broken;
     float gap = (1.0-smoothstep(0.001,0.017,abs(center+0.025+0.023*shift.x)))*broken;
-    float fresh = smoothstep(0.13,0.93,0.75*COLOR.r+0.39*a-0.45*b+0.42*COLOR.b);
+    float fresh = smoothstep(0.22,0.87,0.82*COLOR.r+0.41*a-0.39*b+0.29*COLOR.b);
     vec3 crust = vec3(0.176,0.121,0.075);
     vec3 core = vec3(0.398,0.371,0.336);
     vec3 streak = vec3(0.61,0.59,0.52);
     if (rock==1) {
-        crust = vec3(0.067,0.048,0.043);
-        core = vec3(0.051,0.074,0.105);
+        crust = vec3(0.048,0.048,0.051);
+        core = vec3(0.062,0.085,0.12);
         streak = vec3(0.42,0.426,0.43);
     } else if (rock==2) {
         crust = vec3(0.071,0.092,0.082);
@@ -79,7 +79,7 @@ void fragment() {
         streak = vec3(0.58,0.65,0.55);
     }
     vec3 color = mix(crust,core,fresh);
-    color = mix(color,vec3(0.28,0.103,0.032),0.38*ochre*(1.0-fresh));
+    color = mix(color,vec3(0.28,0.103,0.032),0.26*ochre*(1.0-fresh));
     color = mix(color,streak,vein*(0.29+0.53*strata));
     color *= (0.31+1.72*a)*(0.49+3.18*b)*(0.65+2.04*c)*(0.87+0.19*strata)*(1.0-0.72*gap);
     color *= clamp(0.89+0.38*bump.z-0.52*bump.x+0.42*bump.y,0.25,1.52);

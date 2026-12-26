@@ -15,16 +15,37 @@ varying flat mat3 to_view;
 varying flat vec4 cell;
 varying flat vec4 diagonals;
 
+float corner(vec3 p) {
+    p = abs(p);
+    return max(min(p.x,p.y),min(p.z,max(p.x,p.y)));
+}
+
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
     to_view = mat3(normalize(m[0]),normalize(m[1]),normalize(m[2]));
-    site = VERTEX;
     local_point = CUSTOM0;
     spin = CUSTOM1;
     facet = to_axes(spin,NORMAL);
     int id = int(UV.x+0.5);
     cell = texelFetch(hulls,ivec2(0,id),0);
     diagonals = texelFetch(hulls,ivec2(1,id),0);
+    // Thin, uneven regrowth curls the silhouette a little at the
+    // pinacoid junctions. Keep the ideal lattice for optical depth.
+    if (id<major && UV.y>0.125) {
+        vec3 p = CUSTOM0.xyz;
+        float y = (p.y+dot(p.xz,cell.xy))/CUSTOM0.w;
+        vec3 q = vec3(p.x+p.z*cell.z,2.0*y-1.0,p.z/cell.w);
+        float edge = smoothstep(0.39,0.93,corner(q));
+        vec2 st = vec2(p.x+0.79*p.z,p.y-0.37*p.x+0.56*p.z)*0.42+COLOR.r;
+        vec4 cut = textureLod(fields,st,3.8);
+        float appetite = 0.15+0.85*COLOR.g;
+        float groove = -0.084*edge*smoothstep(0.13,0.61,cut.a);
+        float shift = (cut.b-0.5)*(0.035+0.084*edge)+groove;
+        float bow = (y-0.5)*(COLOR.r-0.46)*0.181+0.037*sin(4.2*y+COLOR.r*4.9);
+        vec3 offset = vec3(p.x*(shift+bow),shift*q.y,p.z*(shift+0.61*bow));
+        VERTEX += rotate_q(spin,offset)*UV.y*appetite;
+    }
+    site = VERTEX;
 }
 
 // A soft strip has edges, so a specular response can cross an entire
@@ -119,7 +140,10 @@ void fragment() {
     float aspect = smoothstep(0.21,0.82,growth.b);
     float scuff = wear*(0.28+0.72*aspect)+chip*0.19;
     vec2 bow = (vec2(p.x+p.z,p.y-h*0.5))*0.008*wear;
-    vec2 slope = slopes*(0.014+0.125*scuff)+bow;
+    vec3 loc = vec3(p.x+p.z*cell.z,2.0*level-1.0,p.z/cell.w);
+    float edge = smoothstep(0.69,0.99,corner(loc));
+    float worn = smoothstep(0.42,0.94,growth.a+0.24*(growth.b-0.5));
+    vec2 slope = slopes*(0.013+0.117*scuff+wear*edge*(0.041+0.37*worn))+bow;
     vec3 n = normalize(facet+u*slope.x+v*slope.y);
     vec3 nview = to_view*rotate_q(spin,n);
     float nv = clamp(dot(nview,VIEW),0.0,1.0);
@@ -174,6 +198,10 @@ void fragment() {
     float split = smoothstep(0.0,0.12,min(mid_t,dist-mid_t));
     float veil = split*flakes.a*(0.14+0.77*wear);
     body += veil*exp(-sigma*clamp(mid_t,0.0,dist))*vec3(0.71,0.32,0.096);
+    vec2 cut_uv = vec2(hit.x-0.63*hit.z,hit.y+0.48*hit.z)*vec2(0.37,0.24)+roll;
+    vec4 far_side = textureLod(fields,cut_uv,1.27);
+    float crack = smoothstep(0.21,0.92,far_side.a+0.22*far_side.b);
+    body = body*(1.0-0.34*crack*wear) + (0.18+0.82*wear)*crack*t*vec3(0.36,0.24,0.12);
     if (mark==2 && id<major) body += phantom(p,ray,dist,h,roll,sigma);
     float dust = 0.0;
     vec3 sulfur = vec3(0);

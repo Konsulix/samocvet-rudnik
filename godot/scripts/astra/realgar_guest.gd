@@ -13,7 +13,6 @@ var plan: Group
 var profile: Relief
 var golden := false
 var pin := []
-var patches := PackedVector4Array()
 
 func r(a: float, b: float) -> float:
     return rng.randf_range(a,b)
@@ -25,7 +24,7 @@ func _init(group: Group, bed: Relief) -> void:
     golden = group.guest == 1
     var hand := -1.0 if rng.randf()<0.5 else 1.0
     var here := _ledge(hand, Vector3.ZERO)
-    var scale := r(0.82,1.14)
+    var scale := r(0.79,1.07)
     _patch(here, scale)
     if rng.randf() < 0.63:
         var there := _ledge(-signf(here.x),here)
@@ -85,23 +84,24 @@ func _patch(p: Vector3, scale: float) -> void:
     var hand := signf(p.x)
     var lean := r(0.1, 0.44)*hand
     var depth := r(0.12,0.43)
-    patches.append(Vector4(p.x,p.y,p.z,scale))
     var count := rng.randi_range(13,21) if golden else rng.randi_range(8,15)
     for i in count:
         var f := i/float(count)
         var x := 0.0 if i==0 else r(-1,1)*sqrt(f)
         var z := 0.0 if i==0 else r(-1,1)*sqrt(f)
-        var base := p+Vector3(x*0.244,0,z*0.154)*scale
+        var base := p+Vector3(x*0.213,0,z*0.122)*scale
         var surface := profile.sample_y(base)
         if surface <= Relief.EMPTY or absf(surface-p.y)>0.136:
             continue
         base.y = surface
         var angle := lean+x*0.92+r(-0.2,0.18)
-        var pitch := depth+z*0.47+r(-0.2,0.19)
+        var pitch := depth+z*0.47+r(-0.16,0.18)
+        if plan.shape == Group.Form.ROSE:
+            pitch += 0.29
         var y := Vector3(sin(angle)*cos(pitch), cos(angle)*cos(pitch), sin(pitch))
         var size := scale*(1.0 if i==0 else r(0.72,1.08)*(1.0-0.62*f))
         var long := size*(0.283 if golden else 0.34)
-        var width := size*(r(0.045,0.086) if golden else r(0.065,0.118))
+        var width := size*(r(0.043,0.093) if golden else r(0.056,0.108))
         var turn := r(-0.74,0.68) if golden else r(-1.3,1.3)
         var basis := Habit.frame(y, turn)
         var stem := width*0.61+0.032

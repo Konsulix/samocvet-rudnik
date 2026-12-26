@@ -157,7 +157,7 @@ static func _clip(pl: Plane, pts: PackedVector3Array, faces: Array[PackedInt32Ar
 
 # The six first planes are the three pairs of pinacoids. Every cut
 # after that keeps its face index even if a later chip erases it.
-func emit(batch: Batch, index: int, detailed := true) -> void:
+func emit(batch: Batch, index: int, detailed := true, divisions := 0) -> void:
     var pts := PackedVector3Array()
     for i in 8:
         pts.append(planes[i & 1].intersect_3(planes[2 + ((i >> 1) & 1)], planes[4 + (i >> 2)]))
@@ -205,6 +205,22 @@ func emit(batch: Batch, index: int, detailed := true) -> void:
         var root := pts[ids[0]]
         var forward := n.dot((pts[ids[1]] - root).cross(pts[ids[2]] - root)) > 0
         for t in range(2, ids.size()):
-            batch.local_vertex(root, normal, tone, uv)
-            batch.local_vertex(pts[ids[t if forward else t-1]], normal, tone, uv)
-            batch.local_vertex(pts[ids[t-1 if forward else t]], normal, tone, uv)
+            _facet(batch, root, pts[ids[t if forward else t-1]], pts[ids[t-1 if forward else t]],
+                    normal, tone, uv, divisions)
+
+# Subdivide shared edges by exactly the same midpoints. The small
+# growth deviations in the vertex shader then agree on both faces.
+func _facet(batch: Batch, a: Vector3, b: Vector3, c: Vector3, n: Vector3,
+        tone: Color, uv: Vector2, divisions: int) -> void:
+    if divisions > 0:
+        var ab := (a+b)*0.5
+        var bc := (b+c)*0.5
+        var ac := (a+c)*0.5
+        _facet(batch, a, ab, ac, n, tone, uv, divisions-1)
+        _facet(batch, ab, b, bc, n, tone, uv, divisions-1)
+        _facet(batch, ac, bc, c, n, tone, uv, divisions-1)
+        _facet(batch, ab, bc, ac, n, tone, uv, divisions-1)
+        return
+    batch.local_vertex(a,n,tone,uv)
+    batch.local_vertex(b,n,tone,uv)
+    batch.local_vertex(c,n,tone,uv)
