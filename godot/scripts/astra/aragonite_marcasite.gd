@@ -86,19 +86,28 @@ func _blade(p: Vector3,axis: Vector3,right: Vector3,h: float,r: float) -> void:
     length_v=h
     origin=p
     tint=Color(_r(0.0,1.0),_r(0.29,0.93),_r(0.31,0.94),1)
-    var t := r*_r(0.14,0.35)
+    var t := r*_r(0.26,0.52)
     var peak := Vector3(_r(-0.33,0.27)*r,h,0)
-    var line := _r(0.56,0.84)
+    var line := _r(0.53,0.76)
     var heel := Vector3(0,0,0)
     for s in [-1,1]:
-        var foot := Vector3(s*r*0.46,0.14*h,0)
+        var foot := Vector3(s*r*0.56,0.21*h,0)
         var edge := Vector3(s*r,h*(line+_r(-0.081,0.13)),0)
         for k in [-1,1]:
-            var spine := Vector3(0,h*0.61,k*t)
+            var spine := Vector3(0,h*0.59,k*t)
             var n := Vector3(0,0,k)
+            var shoulder := Vector3(s*r*0.76,edge.y*0.89,k*t*0.52)
+            var break_v := peak.lerp(edge,0.53).lerp(spine,0.18)
+            break_v.z=k*t*0.19
+            var crown := Vector3(0,0.83*h,k*t*0.76)
             _facet(heel,foot,spine,n)
-            _facet(foot,spine,edge,n)
-            _facet(spine,edge,peak,n)
+            _facet(foot,spine,shoulder,n)
+            _facet(foot,shoulder,edge,n)
+            _facet(spine,shoulder,crown,n)
+            _facet(shoulder,edge,break_v,n)
+            _facet(shoulder,break_v,crown,n)
+            _facet(crown,break_v,peak,n)
+            _facet(break_v,edge,peak,n)
 
 func _comb(p: Vector3,up: Vector3,r: float,spin: float) -> void:
     var axes := Prism.basis(up,spin)
@@ -109,7 +118,7 @@ func _comb(p: Vector3,up: Vector3,r: float,spin: float) -> void:
         var ray := (up*cos(a)+axes.x*sin(a)+axes.z*_r(-0.63,0.68)).normalized()
         var h := r*_r(0.82,1.29)
         var across := axes.z.rotated(ray,_r(-0.57,0.48))
-        var width := h*_r(0.22,0.47)
+        var width := h*_r(0.19,0.38)
         _blade(foot,ray,across,h,width)
         for j in rng.randi_range(1,3):
             var axis := (ray+across*_r(-0.46,0.4)).normalized()

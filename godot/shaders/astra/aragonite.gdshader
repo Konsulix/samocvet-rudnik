@@ -243,5 +243,10 @@ void fragment() {
     float scratches = smoothstep(0.32,0.61,grain.a);
     float bright = (0.16+0.84*contact)*(0.58+0.42*shadow.y)*(0.89+0.32*scratches-0.16*rough);
     vec3 gloss = reflection*(bright*fresnel);
+    if (bed_dims.y>0.0 && COLOR.b>0.857 && UV2.y<0.24 && UV.x<0.065) {
+        float young = 0.41+0.38*smoothstep(0.011,0.055,UV.x)+0.14*COLOR.g;
+        body *= young*mix(vec3(1),patina*2.7,0.26);
+        gloss *= young*0.61;
+    }
     ALBEDO = body*(1.0-0.73*fresnel)+gloss/(1.0+hi(gloss)*0.23);
 }
