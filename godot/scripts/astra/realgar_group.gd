@@ -1,0 +1,251 @@
+## Composition is decided before any mesh or material is created.
+extends RefCounted
+
+const Habit := preload("res://scripts/astra/realgar_habit.gd")
+
+enum Form { THRONE, TWINS, COMB, ROSE, ECLIPSE, TIME }
+const FORM := ["throne", "scissors", "comb", "rosette", "eclipse", "still"]
+const FORM_NAME := ["Throne", "Scissor twin", "Comb", "Rosette", "Eclipse", "Stopped time"]
+const TONE := ["poppy", "carmine", "persimmon"]
+const TONE_NAME := ["Poppy red", "Carmine", "Persimmon"]
+const LIGHT := [Color("c13b21"), Color("a92744"), Color("db5b19")]
+const GUEST := ["", "orpiment", "calcite"]
+const GUEST_NAME := ["", "Orpiment", "Calcite"]
+const MARK := ["", "sunburn", "phantom"]
+const MARK_NAME := ["", "Sun dust", "Fire phantom"]
+
+var sd: int
+var rng := RandomNumberGenerator.new()
+var facets := RandomNumberGenerator.new()
+var shape: int
+var palette: int
+var matrix: int
+var guest: int
+var mark: int
+var wear: float
+var heat: float
+var hand: float
+var lattice: Vector3
+var spread: Vector3
+var dip: Vector2
+var bodies: Array[Habit] = []
+var hero := 0
+var major := 0
+var focus := 0.7
+var badges := {}
+var pins := {}
+
+func r(a: float, b: float) -> float:
+    return rng.randf_range(a, b)
+
+func _init(seed_v: int) -> void:
+    sd = seed_v
+    rng.seed = hash([sd, "Realgar"])
+    facets.seed = hash([sd, "As4S4"])
+    var t := rng.randf()
+    shape = 0 if t < 0.24 else (1 if t < 0.44 else (2 if t < 0.63 else (
+            3 if t < 0.82 else (4 if t < 0.92 else 5))))
+    t = rng.randf()
+    palette = 0 if t < 0.45 else (1 if t < 0.68 else 2)
+    t = rng.randf()
+    matrix = 0 if t < 0.44 else (1 if t < 0.76 else 2)
+    t = rng.randf()
+    guest = 1 if t < 0.30 else (2 if t < 0.54 else 0)
+    t = rng.randf()
+    mark = 1 if t < 0.20 else (2 if t < 0.42 else 0)
+    hand = -1.0 if rng.randf() < 0.5 else 1.0
+    wear = 0.04 + 0.93 * pow(rng.randf(), 0.76)
+    heat = [0.48, 0.14, 0.87][palette] + r(-0.09, 0.08)
+    lattice = Vector3(hand*r(0.13, 0.47), r(-0.08, 0.35), hand*r(0.08, 0.25))
+    dip = Vector2(r(-0.24, 0.24), r(-0.28, 0.06))
+    match shape:
+        Form.THRONE: _throne()
+        Form.TWINS: _scissors()
+        Form.COMB: _comb()
+        Form.ROSE: _rosette()
+        Form.ECLIPSE: _eclipse()
+        Form.TIME: _stopped()
+    major = bodies.size()
+    _sprouts()
+    var lead := bodies[hero]
+    badge(FORM[shape], FORM_NAME[shape], lead.pin(focus))
+    badge(TONE[palette], TONE_NAME[palette], lead.pin(0.43, -0.24 * hand))
+
+func badge(key: String, label: String, pin: Array) -> void:
+    var gene := "realgar_" + key
+    badges[gene] = label
+    pins[gene] = [pin]
+
+func seat(x: float, z: float) -> Vector3:
+    return Vector3(x, dip.dot(Vector2(x, z)), z)
+
+func _place(pos: Vector3, basis: Basis, size: float, tall: float, thick: float,
+        head := 1.0) -> Habit:
+    var prism := Habit.new(pos, basis, size, tall, thick)
+    prism.grow(facets, lattice, wear, heat, head)
+    bodies.append(prism)
+    return prism
+
+func _foot(x: float, z: float, lean: float, pitch: float, turn: float,
+        size: float, tall: float, thick: float, head := 1.0) -> Habit:
+    var axis := Vector3(sin(lean)*cos(pitch), cos(lean)*cos(pitch), sin(pitch))
+    var pos := seat(x, z) - axis * (size * 0.47) - Vector3.UP * 0.096
+    return _place(pos, Habit.frame(axis, turn), size, tall + size*0.47 + 0.096, thick, head)
+
+func _throne() -> void:
+    spread = Vector3(r(0.86, 1.02), r(0.52, 0.76), r(0.59, 0.75))
+    var tilt := hand * r(0.13, 0.41)
+    var turn := -hand * r(0.17, 0.63)
+    var size := r(0.37, 0.51)
+    var tall := r(1.43, 1.79)
+    var lead := _foot(-0.1*hand, -0.03, tilt, r(-0.17, 0.05), turn,
+            size, tall, r(0.69, 0.95), r(0.74, 1.3))
+    # Stagger the parasitic shoulders. One has already reached
+    # the head, the others end much lower on the side of the prism.
+    for i in rng.randi_range(2, 4):
+        var angle := hand * (1.84 + i * 2.45 + r(-0.28, 0.28))
+        var offset := lead.axes * Vector3(cos(angle), 0, sin(angle)*lead.depth)
+        var side := r(0.3, 0.58)
+        var h := tall * (r(0.58, 0.84) if i == 0 else r(0.22, 0.52))
+        _place(lead.origin + size*offset*r(0.79, 1.03), lead.axes.rotated(
+                lead.axes.z, r(-0.15, 0.12)), size*side, h+size*0.58, r(0.58, 0.95))
+    _foot(-0.42*hand, 0.11, -hand*r(0.48, 0.86), 0.12, -turn,
+            size*r(0.32, 0.55), tall*r(0.26, 0.51), 0.82)
+
+func _scissors() -> void:
+    spread = Vector3(r(0.86, 1.18), r(0.55, 0.82), r(0.66, 0.84))
+    var tilt := r(0.44, 0.82)
+    var tall := r(1.65, 2.02)
+    var a := r(0.241, 0.345)
+    var b := r(0.18, 0.32)
+    _foot(-hand*0.32, -0.16, hand*tilt, r(-0.04, 0.16), -hand*r(0.3, 0.72),
+            a, tall, r(0.54, 0.89))
+    _foot(hand*0.32, 0.14, -hand*(r(1.37, 1.84)-tilt), r(-0.03, 0.17), hand*r(0.14, 0.54),
+            b, tall*r(0.76, 0.95), r(0.47, 0.78))
+    _foot(-hand*0.53, -0.23, hand*(tilt-0.18), -0.1, -hand*0.54, a*0.55, tall*r(0.48, 0.81), 0.85)
+    _foot(hand*0.39, 0.12, hand*r(0.86, 1.2), r(0.1, 0.31), -hand*0.24, b*0.62, tall*r(0.28, 0.46), 0.81)
+    if rng.randf() < 0.62:
+        _foot(0.0, -0.28, -hand*r(0.04, 0.27), -0.28, 0.26, a*0.66, tall*0.52, 0.62)
+    focus = 0.81
+
+func _comb() -> void:
+    spread = Vector3(r(1.18, 1.42), r(0.61, 0.89), r(0.54, 0.73))
+    dip.x = -hand*r(0.15, 0.35)
+    var tilt := hand*r(0.39, 0.92)
+    var turn := hand*r(-0.83, -0.24)
+    var count := rng.randi_range(5, 8)
+    var tip := rng.randi_range(1, count - 2)
+    var tall := r(1.26, 1.65)
+    hero = tip
+    var spacing := 1.54 * spread.x / (count - 1.0)
+    for i in count:
+        var u := float(i)/(count-1.0)
+        var x := hand*spread.x*lerpf(-0.81, 0.73, u)
+        var z := 0.12*sin(5.2*u) + r(-0.09, 0.04)
+        var scale := 1.0 if i == tip else r(0.52, 0.96) - absf(i-tip)*0.041
+        var size := spacing * r(0.48, 0.76)
+        _foot(x, z, tilt+hand*(u-0.5)*0.32, r(-0.23, 0.02), turn+r(-0.17, 0.23),
+                size, maxf(0.38, tall*scale), r(0.61, 0.96))
+        if i >= 1 and rng.randf() < 0.59:
+            _foot(x, z+size*0.74, tilt+hand*r(-0.18, 0.22), r(0.12, 0.4), turn,
+                    size*0.57, tall*scale*0.62, 0.81)
+            if i < tip:
+                hero += 1
+    focus = 0.82
+
+func _rosette() -> void:
+    spread = Vector3(r(0.81, 1.01), r(0.45, 0.64), r(0.62, 0.82))
+    var count := rng.randi_range(7, 11)
+    var offset := r(-0.2, 0.16)
+    var angle := r(-0.19, 0.18)
+    var turn := r(0.21, 0.69) * hand
+    # Broad, foreshortened blades turn almost edge-on at the front.
+    var len := r(1.08, 1.39)
+    _foot(offset, -0.1, angle, -0.26, turn, r(0.27, 0.36), len, 0.65)
+    for i in count:
+        var a := TAU*i/count + angle
+        var d := r(0.17, 0.36)
+        var spread_angle := r(0.68, 1.17)
+        var axis := Vector3(sin(spread_angle)*cos(a), cos(spread_angle), sin(spread_angle)*sin(a))
+        var x := Vector3(sin(a), 0, -cos(a))
+        var base := Basis(x, axis, x.cross(axis)).rotated(axis, r(-0.21, 0.27))
+        var point := seat(offset*0.4+d*cos(a), d*sin(a)) - axis*0.28 - Vector3.UP*0.04
+        _place(point, base, r(0.226, 0.365), len*r(0.57, 0.99)+0.26, r(0.32, 0.59), 1.21)
+    for i in 4:
+        var a := i*1.52+angle
+        _foot(0.17*cos(a), 0.11+0.14*sin(a), 0.41*cos(a), 0.39+0.31*sin(a),
+                a*1.1, r(0.14, 0.24), len*r(0.49, 0.81), 0.64)
+
+func _eclipse() -> void:
+    spread = Vector3(r(0.76, 1.02), r(0.39, 0.57), r(0.46, 0.66))
+    var count := rng.randi_range(12, 16)
+    var rx := r(0.687, 0.84)
+    var ry := r(0.78, 0.91)
+    var swing := r(0.14, 0.3)*hand
+    var anchor := Vector3(0, ry-0.058, 0)
+    var step := TAU / count
+    var bulge := r(1.47, 2.27)
+    var best := 0.0
+    for i in count:
+        var a := (i+r(-0.13, 0.13))*step
+        var radial := Vector3(hand*sin(a), -cos(a), 0)
+        var axis := Vector3(hand*rx*cos(a), ry*sin(a), swing*cos(2*a)).normalized()
+        var center := anchor+Vector3(rx*radial.x, ry*radial.y, swing*0.52*sin(2*a))
+        var weight := pow(0.5+0.5*cos(a-bulge), 3.0)
+        var size := r(0.123, 0.204)+0.094*weight
+        var len := step*ry*r(1.51, 2.18)+size*0.4
+        if size > best:
+            best = size
+            hero = bodies.size()
+        _place(center-axis*len*0.5, Habit.frame(axis, -0.36*hand+r(-0.23, 0.22)),
+                size, len, r(0.74, 1.08))
+        if i > 0 and i < count-1 and rng.randf() < 0.34+0.58*weight:
+            var lance := (axis + radial*r(0.34, 1.35) + Vector3.BACK*r(-0.2, 0.33)).normalized()
+            _place(center+radial*size*0.42-axis*0.16, Habit.frame(lance, r(-0.6, 0.52)),
+                    size*r(0.44, 0.72), len*r(0.55, 0.93), 0.87)
+    focus = 0.54
+
+func _stopped() -> void:
+    spread = Vector3(r(0.73, 1.02), r(0.48, 0.62), r(0.55, 0.74))
+    var lean := hand*r(0.21, 0.59)
+    var y := Vector3(sin(lean), cos(lean), r(-0.19, -0.046)).normalized()
+    var frame := Habit.frame(y, -hand*r(0.33, 0.65))
+    var pos := seat(-0.38*hand, 0) - y*0.26
+    var size := r(0.38, 0.52)
+    var count := rng.randi_range(4, 5)
+    var gap := r(0.088, 0.146)
+    var twist := hand*r(0.042, 0.16)
+    var thick := r(0.61, 0.86)
+    var shear := r(0.06, 0.13)
+    for i in count:
+        var t := i/(count-1.0)
+        var height := r(0.127, 0.26)
+        if i == 0:
+            height = r(0.68, 0.82)
+        elif i == count - 1:
+            height = r(0.49, 0.72)
+        var section := _place(pos+frame.x*(shear*sin(t*4.4)), frame.rotated(y, twist*i),
+                size*(1.0-0.13*t), height, thick, 1.0 if i == count-1 else 0.28)
+        section.heat = clampf(heat+0.41*sin(PI*t), 0.0, 1.0)
+        pos += y * (height+gap)
+    hero = count-1
+    for i in 3:
+        var x := hand*(-0.41+0.29*i)
+        _foot(x, 0.2, lean-hand*r(-0.31, 0.42), r(0.37, 0.71), -lean,
+                size*r(0.21, 0.42), r(0.26, 0.48), 0.76)
+    focus = 0.45
+
+func _sprouts() -> void:
+    # Small, discontinuous fans at the foot of the druse.
+    var groups := rng.randi_range(2, 4)
+    for i in groups:
+        var a := PI * (i + r(0.03, 0.92)) / groups
+        var x := spread.x * cos(a) * r(0.58, 0.84)
+        var z := spread.z * sin(a) * r(0.51, 0.78)
+        var tilt := cos(a)*0.59+r(-0.47, 0.23)
+        var turn := r(-1.3, 1.22)
+        var height := r(0.14, 0.398)
+        for j in rng.randi_range(3, 7):
+            var h := height * (1.0 if j == 0 else r(0.31, 0.87))
+            _foot(x+r(-0.13, 0.13), z+r(-0.08, 0.08), tilt+r(-0.37, 0.33), r(-0.05, 0.68),
+                    turn+r(-0.41, 0.42), h*r(0.18, 0.36), h, r(0.46, 0.89))
