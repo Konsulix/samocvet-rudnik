@@ -15,7 +15,7 @@ commit after each step.
 ## What to build
 `godot/scripts/astra/olivine.gd` with `const TITLE := "Olivine"` — an olivine generator with several interesting
 genes of your own. Forms, compositions, colours, genes, rock, presentation are yours. It only has to stay recognisable
-as olivine: olive to yellow-green glassy crystals and grains, the gem peridot, brought up by lava from deep in the earth. For reference only, real olivine fills lava bombs with green grain, grows as short flattened prisms in the pockets of basalt, and sits like stained glass in iron meteorites. This is not a limit: go beyond wherever the stone gains from it. The goal: the
+as olivine: olive to yellow-green glass-clear crystals, the gem peridot, born deep in the earth. For reference only, real olivine fills lava bombs with green grain, grows as single crystals in basalt, and sits like stained glass in iron meteorites. This is not a limit: go beyond wherever the stone gains from it. The goal: the
 most beautiful and interesting specimen, a reward a player is delighted to find. What matters most: **the compositions and the
 look of the crystals.**
 

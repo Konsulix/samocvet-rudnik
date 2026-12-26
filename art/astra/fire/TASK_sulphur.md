@@ -15,7 +15,7 @@ commit after each step.
 ## What to build
 `godot/scripts/astra/sulphur.gd` with `const TITLE := "Sulphur"` — a sulphur generator with several interesting
 genes of your own. Forms, compositions, colours, genes, rock, presentation are yours. It only has to stay recognisable
-as sulphur: lemon-yellow blocky crystals, steep double pyramids with cut-off tips, glassy to resinous, light glowing in the body. For reference only, real sulphur runs from pale lemon to honey and amber, clear to milky, grows as single crystals, druses, hoppers and vent crusts, on limestone, with aragonite, celestine, gypsum. This is not a limit: go beyond wherever the stone gains from it. The goal: the
+as sulphur: lemon-yellow crystals, glassy to resinous, with light glowing in the body. For reference only, real sulphur runs from pale lemon to honey and amber, clear to milky, and grows as double pyramids, blocky crystals, hoppers, druses, vent crusts, often on limestone or with aragonite, celestine, gypsum. This is not a limit: go beyond wherever the stone gains from it. The goal: the
 most beautiful and interesting specimen, a reward a player is delighted to find. What matters most: **the compositions and the
 look of the crystals.**
 

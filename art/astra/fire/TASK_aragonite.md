@@ -15,7 +15,7 @@ commit after each step.
 ## What to build
 `godot/scripts/astra/aragonite.gd` with `const TITLE := "Aragonite"` — an aragonite generator with several interesting
 genes of your own. Forms, compositions, colours, genes, rock, presentation are yours. It only has to stay recognisable
-as aragonite: three crystals grown into one six-sided column with a flat top and seams down its sides, pearly to glassy. For reference only, real aragonite is white, honey, violet, brown or blue-green, and grows as columns, radiating stars, needle sprays and branching "iron flowers". This is not a limit: go beyond wherever the stone gains from it. The goal: the
+as aragonite: a pale carbonate, pearly to glassy, that loves to grow in columns, needles and branches. For reference only, real aragonite is white, honey, violet, brown or blue-green; it makes six-sided triplets, radiating stars, needle sprays, coral-like "iron flowers". This is not a limit: go beyond wherever the stone gains from it. The goal: the
 most beautiful and interesting specimen, a reward a player is delighted to find. What matters most: **the compositions and the
 look of the crystals.**
 

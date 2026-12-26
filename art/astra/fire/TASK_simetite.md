@@ -15,7 +15,7 @@ commit after each step.
 ## What to build
 `godot/scripts/astra/simetite.gd` with `const TITLE := "Simetite"` — a simetite generator with several interesting
 genes of your own. Forms, compositions, colours, genes, rock, presentation are yours. It only has to stay recognisable
-as simetite: the amber of Sicily — deep wine-red to ruby and smoky resin, warm light through its whole thickness, a blue glow on the surface in sunlight. For reference only, real simetite is red, orange, brown-black, sometimes greenish or blue, in river-worn lumps with a dark cracked crust, now and then with an insect inside. This is not a limit: go beyond wherever the stone gains from it. The goal: the
+as simetite: the red amber of Sicily, warm light through its whole thickness, a blue glow on the surface in sunlight. For reference only, real simetite is wine-red, orange, brown-black, sometimes greenish or blue, in river-worn lumps with a dark cracked crust, now and then with an insect inside. This is not a limit: go beyond wherever the stone gains from it. The goal: the
 most beautiful and interesting specimen, a reward a player is delighted to find. What matters most: **the compositions and the
 look of the resin and what it holds.**
 

@@ -15,7 +15,7 @@ commit after each step.
 ## What to build
 `godot/scripts/astra/fulgurite.gd` with `const TITLE := "Fulgurite"` — a fulgurite generator with several interesting
 genes of your own. Forms, compositions, colours, genes, rock, presentation are yours. It only has to stay recognisable
-as fulgurite: a lightning strike frozen in sand — a branching hollow tube, a rough sandy crust outside, melted glass inside. For reference only, real fulgurites are white, grey, tan, black or green, a finger thick and up to metres long, and are found whole, in pieces, or as glaze on struck rock. This is not a limit: go beyond wherever the stone gains from it. The goal: the
+as fulgurite: the path of a lightning strike frozen into glass, sand outside, melted glass inside. For reference only, real fulgurites are white, grey, tan, black or green, branching hollow tubes, whole or in pieces, or a glaze on struck rock. This is not a limit: go beyond wherever the stone gains from it. The goal: the
 most beautiful and interesting specimen, a reward a player is delighted to find. What matters most: **the compositions and the
 look of the glass and the path of the lightning.**
 

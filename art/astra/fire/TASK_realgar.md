@@ -15,7 +15,7 @@ commit after each step.
 ## What to build
 `godot/scripts/astra/realgar.gd` with `const TITLE := "Realgar"` — a realgar generator with several interesting
 genes of your own. Forms, compositions, colours, genes, rock, presentation are yours. It only has to stay recognisable
-as realgar: deep red to orange-red short striated prisms, resinous, light glowing red through them. For reference only, real realgar grows as druses and single prisms on white calcite or dark rock, with yellow orpiment, and slowly turns to orange-yellow powder in the light. This is not a limit: go beyond wherever the stone gains from it. The goal: the
+as realgar: deep red to orange-red crystals, resinous, with red light glowing through them. For reference only, real realgar grows as short prisms and druses on white calcite or dark rock, with yellow orpiment, and slowly turns to orange-yellow powder in the light. This is not a limit: go beyond wherever the stone gains from it. The goal: the
 most beautiful and interesting specimen, a reward a player is delighted to find. What matters most: **the compositions and the
 look of the crystals.**
 

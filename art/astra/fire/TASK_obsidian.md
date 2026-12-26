@@ -15,7 +15,7 @@ commit after each step.
 ## What to build
 `godot/scripts/astra/obsidian.gd` with `const TITLE := "Obsidian"` — an obsidian generator with several interesting
 genes of your own. Forms, compositions, colours, genes, rock, presentation are yours. It only has to stay recognisable
-as obsidian: natural black glass — smooth shell-like fractures, razor edges, see-through where it is thin. For reference only, real obsidian is black, mahogany, snowflake, silver- or gold-sheened, rainbow-banded, and weathers out of grey perlite as Apache tears. This is not a limit: go beyond wherever the stone gains from it. The goal: the
+as obsidian: natural volcanic glass, dark, with smooth shell-like fractures, see-through where it is thin. For reference only, real obsidian is black, mahogany, snowflake, silver- or gold-sheened, rainbow-banded, and weathers out of grey perlite as Apache tears. This is not a limit: go beyond wherever the stone gains from it. The goal: the
 most beautiful and interesting specimen, a reward a player is delighted to find. What matters most: **the compositions and the
 look of the volcanic glass.**
 

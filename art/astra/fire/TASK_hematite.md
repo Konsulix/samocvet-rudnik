@@ -15,7 +15,7 @@ commit after each step.
 ## What to build
 `godot/scripts/astra/hematite.gd` with `const TITLE := "Hematite"` — a hematite generator with several interesting
 genes of your own. Forms, compositions, colours, genes, rock, presentation are yours. It only has to stay recognisable
-as hematite: heavy iron ore — steel-grey to black mirror metal, blood-red where it is thin or powdered. For reference only, real hematite makes iron roses, stacks of bright plates, kidney ore with a radiating inside, rainbow-tarnished blades, and red stars within quartz. This is not a limit: go beyond wherever the stone gains from it. The goal: the
+as hematite: heavy iron ore, steel-grey to black mirror metal, blood-red where it is thin or powdered. For reference only, real hematite makes iron roses, bright plates, kidney ore, rainbow-tarnished blades, and red stars within quartz. This is not a limit: go beyond wherever the stone gains from it. The goal: the
 most beautiful and interesting specimen, a reward a player is delighted to find. What matters most: **the compositions and the
 look of the crystals and metal.**
 

@@ -3,11 +3,11 @@
 #   py art/astra/fire/make_tasks.py
 import os, importlib.util
 HERE = os.path.dirname(os.path.abspath(__file__))
-src = open(os.path.join(HERE, '..', 'cove', 'make_tasks.py'), encoding='utf8').read().split('\n# what: the material, colour and light only; every shape stands in ref, as an example (the owner, 26.12: her freedom first)
-S = dict(')[0]
+src = open(os.path.join(HERE, '..', 'cove', 'make_tasks.py'), encoding='utf8').read().split('\nS = dict(')[0]
 ns = {'__file__': __file__}; exec(src, ns)
 COMMON = ns['COMMON'].replace('astra-cove-', 'astra-fire-').replace('astra/cove/', 'astra/fire/')
 FANTASY = '\nAmong your own genes make **2–3 that are impossible in nature**: impossible in meaning, real in material and light.\n'
+# what: the material, colour and light only; every shape stands in ref, as an example (the owner, 26.12: her freedom first)
 S = dict(
 sulphur=dict(title='Sulphur', a='a', thing='crystals',
   what='lemon-yellow crystals, glassy to resinous, with light glowing in the body.',
