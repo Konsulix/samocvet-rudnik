@@ -1,0 +1,125 @@
+## Every layout is assembled at the fracture plane y=0, then turned as a
+## whole. Composition and the later knapping have independent seed streams.
+extends RefCounted
+
+enum Form { FLAKE, CLEFT, FAN, TEARS, FLOW, ROSE }
+enum Shape { BLOCK, KNIFE, NODULE, PETAL }
+const FORMS := ["flake","cleft","fan","tears","flow","rose"]
+
+var form: int
+var glass: Array[Dictionary] = []
+var bed := {}
+var _rng := RandomNumberGenerator.new()
+var _pose := Basis.IDENTITY
+
+static func choose(seed_v: int) -> int:
+    var stream := RandomNumberGenerator.new()
+    stream.seed=seed_v ^ 0x8BFE129
+    var u := stream.randf()
+    if u<0.22: return Form.FLAKE
+    if u<0.41: return Form.CLEFT
+    if u<0.58: return Form.FAN
+    if u<0.73: return Form.TEARS
+    if u<0.92: return Form.FLOW
+    return Form.ROSE
+
+func _f(low: float, high: float) -> float:
+    return _rng.randf_range(low,high)
+
+func _init(seed_v: int) -> void:
+    form=choose(seed_v)
+    _rng.seed=seed_v ^ 0x3B78933
+    var flip := 1.0 if _rng.randf()<0.5 else -1.0
+    var slope := _f(-0.15,0.15)
+    var swing := _f(-0.22,0.22)
+    _pose=Basis.from_euler(Vector3(_f(0.01,0.19),swing,slope))
+    match form:
+        Form.FLAKE:
+            _pose=Basis.IDENTITY
+            var face := Basis.from_euler(Vector3(_f(-0.16,0.11),_f(-0.46,0.45),_f(-0.74,0.7)))
+            _add(Vector3.ZERO,face,Vector3(_f(0.62,0.99),1.0,_f(0.36,0.61)),52)
+        Form.CLEFT: _cleft(flip)
+        Form.FAN: _fan(flip)
+        Form.TEARS:
+            _pose=Basis.from_euler(Vector3(_f(0.44,0.93),swing,_f(-0.52,0.52)))
+            _tears(flip)
+        Form.FLOW:
+            _pose=Basis.from_euler(Vector3(_f(0.07,0.28),swing,flip*_f(0.18,0.55)))
+            _flow(flip)
+        Form.ROSE:
+            _pose=Basis.from_euler(Vector3(_f(0.82,1.14),swing,_f(-0.65,0.65)))
+            _rose(flip)
+
+func _add(at: Vector3, pose: Basis, size: Vector3, steps: int, shape := Shape.BLOCK) -> void:
+    glass.append({at=_pose*at,pose=_pose*pose,size=size,steps=steps,shape=shape})
+
+func _host(width: float, thickness: float, depth: float, offset := 0.0) -> void:
+    bed={at=_pose*Vector3(offset,-thickness*0.81,0), pose=_pose,
+        size=Vector3(width,thickness,depth)}
+
+func _blade(foot: Vector3, rise: float, width: float, thick: float, turn: Vector3, steps: int) -> void:
+    var pose := Basis.from_euler(turn,EULER_ORDER_ZXY)
+    _add(foot+pose.y*rise*0.71,pose,Vector3(width,rise,thick),steps,Shape.KNIFE)
+
+func _cleft(s: float) -> void:
+    _host(_f(0.80,1.03),_f(0.27,0.44),_f(0.56,0.74))
+    var lean := _f(0.04,0.47)
+    _blade(Vector3(s*0.06,-0.01,-0.12),_f(0.92,1.12),_f(0.42,0.58),_f(0.27,0.4),
+        Vector3(_f(-0.21,0.06),_f(-0.31,0.4),-s*lean),40)
+    _blade(Vector3(-s*0.23,0,0.12),_f(0.5,0.8),_f(0.245,0.361),_f(0.15,0.25),
+        Vector3(_f(0.0,0.32),-s*_f(0.1,0.64),s*_f(0.42,0.84)),29)
+    if _rng.randf()<0.61:
+        _blade(Vector3(s*0.3,-0.05,0.24),_f(0.14,0.32),_f(0.12,0.22),_f(0.089,0.15),
+            Vector3(0.3,s*0.31,-s*_f(0.33,1.01)),16)
+
+func _fan(s: float) -> void:
+    _host(_f(0.77,0.93),_f(0.25,0.38),_f(0.5,0.71),-s*0.07)
+    var count := _rng.randi_range(4,6)
+    var start := _f(-0.71,-0.31)
+    var sweep := _f(1.41,1.91)
+    for i in count:
+        var t := float(i)/(count-1)
+        var a := start+t*sweep+_f(-0.085,0.085)
+        var rise := _f(0.89,1.04)*(1.0-0.83*(t-0.42)*(t-0.42))
+        var foot := Vector3(s*(-0.37+0.42*t),_f(-0.06,0.03),-0.24+0.51*t)
+        var turn := Vector3(-0.18+0.45*t,s*_f(0.24,0.69),-s*a)
+        _blade(foot,rise,_f(0.205,0.35),_f(0.096,0.178),turn,26 if i>0 else 22)
+
+func _tears(s: float) -> void:
+    _host(_f(0.95,1.13),_f(0.36,0.54),_f(0.67,0.91))
+    var big := _f(0.43,0.58)
+    var pose := Basis.from_euler(Vector3(-_f(0.44,0.86),_f(-0.4,0.31),_f(-0.78,0.75)))
+    _add(Vector3(-s*0.24,big*0.31,-0.12),pose,
+        Vector3(big,big*_f(0.92,1.33),big*_f(0.77,0.91)),38,Shape.NODULE)
+    var n := _rng.randi_range(3,6)
+    var a := _f(-0.6,0.11)
+    for i in n:
+        var r := _f(0.22,0.32) if i==0 else _f(0.081,0.21)
+        var center := Vector3(s*(-0.12+0.73*cos(a)),r*_f(0.17,0.58),0.51*sin(a))
+        var turn := Vector3(_f(-1.3,1.3),_f(-1.4,1.4),a)
+        _add(center,Basis.from_euler(turn),r*Vector3(1,_f(1,1.39),_f(0.78,0.97)),23 if i==0 else 15,Shape.NODULE)
+        a+=_f(0.47,0.99)
+
+func _flow(s: float) -> void:
+    _host(_f(0.86,1.06),_f(0.39,0.57),_f(0.51,0.67),-s*0.13)
+    var a := s*_f(-0.1,0.15)
+    _add(Vector3(s*0.054,0.31,-0.03),Basis.from_euler(Vector3(_f(-0.35,-0.07),_f(-0.1,0.18),a)),
+        Vector3(_f(1.03,1.21),_f(0.48,0.68),_f(0.44,0.61)),43)
+    _add(Vector3(s*0.36,0.068,0.27),Basis.from_euler(Vector3(_f(-0.24,0.28),-s*0.16,-s*1.14)),
+        Vector3(_f(0.16,0.28),_f(0.51,0.82),_f(0.12,0.25)),24,Shape.KNIFE)
+
+# A single wound strip of knapped flakes. The outer lips fall away
+# from the centre, exposing the next turn of the spiral underneath.
+func _rose(s: float) -> void:
+    _host(_f(0.68,0.84),_f(0.25,0.44),_f(0.6,0.73))
+    var count := _rng.randi_range(9,11)
+    var a := _f(0,TAU)
+    for i in count:
+        var t := float(i)/(count-1)
+        a+=s*_f(1.08,1.51)
+        var spin := Basis(Vector3.UP,a)
+        var rake := _f(0.11,0.33)+t*0.94
+        var pose := spin*Basis(Vector3.RIGHT,rake)*Basis(Vector3.UP,PI+s*_f(0.29,0.78))
+        var size := Vector3(0.234+0.31*t,_f(0.49,0.62),_f(0.12,0.191))
+        var center := spin*Vector3(s*0.081,0.39-0.19*t,0.07+0.56*t)
+        _add(center,pose,size,21 if i<4 else 25,Shape.PETAL)

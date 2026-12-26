@@ -3,22 +3,18 @@ render_mode unshaded, cull_back;
 
 const int CUTS = 21;
 uniform vec4 cuts[252];
-uniform vec4 cores[12];
-uniform vec4 spans[12];
-uniform vec4 spins[12];
+#include "res://shaders/astra/obsidian_contact.gdshaderinc"
 uniform sampler2D melt : filter_linear_mipmap,repeat_enable;
 uniform float patina;
 varying vec3 local;
 varying flat mat3 frame;
-
-vec3 rotate_q(vec4 q,vec3 p) {
-    return p+2.0*cross(q.xyz,cross(q.xyz,p)+q.w*p);
-}
+varying float occlusion;
 
 void vertex() {
     int id=int(UV.x+0.5);
     vec4 q=spins[id];
     local=rotate_q(vec4(-q.xyz,q.w),VERTEX-cores[id].xyz)/spans[id].xyz;
+    occlusion=close_to_bed(VERTEX)*close_to_glass(VERTEX,id);
     mat3 m=mat3(MODELVIEW_MATRIX);
     frame=mat3(normalize(m*rotate_q(q,vec3(1,0,0))),
                normalize(m*rotate_q(q,vec3(0,1,0))),
@@ -94,7 +90,8 @@ void fragment() {
     float edge=1.0-smoothstep(0.0,0.122,UV2.x);
     float tooth=clamp(0.93*edge+tiny+0.65*(skin.g-0.5),0.0,1.0);
     float seed=cores[id].w+float(facet)*16.763;
-    vec3 axis=mix(normalize(cut.xyz),normalize((NORMAL*frame)*size.xyz),tiny);
+    float rind=step(-0.01,-size.w)*(1.0-step(0.5,float(facet)));
+    vec3 axis=mix(normalize(cut.xyz+vec3(0,0,0.0001)),normalize((NORMAL*frame)*size.xyz),max(tiny,rind));
     vec3 anchor=axis+0.63*vec3(sin(seed),cos(1.24*seed),0.57*cos(5.5*seed));
     vec3 delta=(p-anchor)*size.xyz;
     vec3 normal=normalize(NORMAL);
@@ -108,7 +105,7 @@ void fragment() {
             *(0.5+slow.b)*(0.38+0.62*clarity);
     vec3 polish=0.036*(slow.rbg-0.5)+0.014*(skin.grb-0.5);
     vec3 abrasion=(0.011+0.101*tooth)*worn*(skin.bag-0.5+0.58*(grain.bag-0.5));
-    normal=normalize(normal+ripple*ripples+frame*(polish+abrasion));
+    normal=normalize(normal+ripple*ripples*(1.0-0.89*rind)+frame*(polish+abrasion)*(1.0+1.23*rind));
     float incidence=clamp(dot(normal,VIEW),0.0,1.0);
     float fresnel=0.041+0.89*pow(1.0-incidence,5.0);
     vec3 refl=reflect(-VIEW,normal);
@@ -124,7 +121,7 @@ void fragment() {
     vec3 travel=mix(out_ray,reflect(refr,wall),internal);
     vec2 middle=(p+0.5*hit.w*d).xy;
     float haze=texture(melt,middle*0.33+off).r;
-    vec3 density=vec3(6.9,9.3,12.7)*size.w*(0.7+0.53*haze);
+    vec3 density=vec3(6.9,9.3,12.7)*abs(size.w)*(0.7+0.53*haze);
     vec3 through=(vec3(0.12,0.105,0.088)+studio(travel,0.23)*0.47)*(1.0-0.72*internal);
     vec3 trans=exp(-path*density);
     vec3 body=mix(vec3(0.00088,0.00068,0.00092),through,trans);
@@ -137,5 +134,6 @@ void fragment() {
     spec+=vec3(0.85,0.92,1.0)*(0.14+0.86*scuff)*(
             bevel*(0.017+0.20*max(0.0,normal.y+0.26)) +
             worn*(0.042*chip+tooth*(0.008+0.12*chip)));
-    ALBEDO=spec+(1.0-fresnel)*body;
+    spec=spec/(1.0+0.58*spec);
+    ALBEDO=spec*(0.07+0.93*occlusion)+(1.0-fresnel)*body*occlusion;
 }
