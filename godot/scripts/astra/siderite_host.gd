@@ -7,8 +7,8 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const WALL := preload("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg")
 const CHIPS := preload("res://assets/textures/rock_boulder_cracked/rock_boulder_cracked_diff_1k.jpg")
 const NORMALS := preload("res://assets/textures/rock_04/rock_04_nor_gl_1k.jpg")
-const FRESH := [Vector3(.142,.179,.221),Vector3(.44,.406,.338),Vector3(.13,.221,.203)]
-const RIND := [Vector3(.063,.053,.048),Vector3(.201,.112,.057),Vector3(.064,.062,.047)]
+const FRESH := [Vector3(.115,.143,.172),Vector3(.384,.356,.288),Vector3(.091,.165,.144)]
+const RIND := [Vector3(.044,.045,.045),Vector3(.143,.086,.051),Vector3(.052,.055,.041)]
 const ROCKS := ["shale","marl","chlorite"]
 const SCALE := 20.0
 const RES := 112
@@ -28,6 +28,7 @@ var step_size: float
 var profile: ImageTexture
 var cache := {}
 var stone_tint: Color
+var wall_normal: Vector3
 var fresh: Vector3
 var crust: Vector3
 
@@ -35,12 +36,12 @@ func _init(sd: int, size: Vector3, tilt: Vector2) -> void:
     rng.seed = sd ^ 0x32840a99
     slope = tilt
     radii = size
-    step_size = size.x*.054
+    step_size = size.x*.045
     span = 2.95*maxf(radii.x,radii.z)
     relief.seed = rng.randi_range(-10000000,10000000)
     relief.noise_type = FastNoiseLite.TYPE_SIMPLEX
     relief.fractal_octaves = 3
-    relief.fractal_gain = .49
+    relief.fractal_gain = .396
     relief.frequency = _f(2.15,3.15)/size.x
     var style := rng.randf()
     family = 0 if style<.43 else (1 if style<.74 else 2)
@@ -112,6 +113,8 @@ func _quarry() -> void:
         var age := _f(.58,1.) if i==0 else _f(.0,.79)
         if limits[i].normal.y<-.32: age*=.42
         stone_tint = Color(age,_f(.29,.83),.5,1.0)
+        wall_normal = limits[i].normal
+        wall_normal = (wall_normal-Vector3(slope.x,0.,slope.y)*wall_normal.y).normalized()
         for j in order.size():
             _slice(mid,ring[int(order[j-1].y)],ring[int(order[j].y)])
 
@@ -125,15 +128,15 @@ func _chip(p: Vector3) -> Vector3:
     var level := -p.y/radii.y
     var cut := xz.dot(split)+.087*g+shift-.37*level
     var seam := p.dot(beds)/radii.x+.037*g+.019*grit
-    var crack := 1.0-smoothstep(.011,.084,absf(cut))
-    var shelf := smoothstep(-.044,.053,cut)-.5
-    var layer := 1.0-smoothstep(.033,.41,absf(sin(29.*seam+shift*12.)))
-    var raw := .074*g+.034*grit+.015*teeth
-    var step := .065*shelf-.055*crack
-    var side := rim*(raw*1.35+step-.039*layer+.023*teeth)
+    var crack := 1.0-smoothstep(.011,.113,absf(cut))
+    var shelf := smoothstep(-.031,.066,cut)-.5
+    var layer := 1.0-smoothstep(.096,.74,absf(sin(15.*seam+shift*7.)))
+    var raw := .056*g+.016*grit+.006*teeth
+    var step := .084*shelf-.051*crack
+    var side := rim*(raw+step-.018*layer+.005*teeth)
     var offset := Vector3(p.x*side,0.,p.z*side)
-    offset.y = Vector2(p.x,p.z).dot(slope)+radii.x*(raw+step-.046*layer*rim)
-    offset.y += .068*level*(g+.43*grit+split.dot(xz))
+    offset.y = Vector2(p.x,p.z).dot(slope)+radii.x*(raw+step-.009*layer*rim)
+    offset.y += .048*level*(g+.24*grit+split.dot(xz))
     var result := p+offset
     cache[p] = result
     return result
@@ -162,7 +165,7 @@ func _slice(a: Vector3, b: Vector3, c: Vector3) -> void:
     var z := _chip(c)
     var n := (z-x).cross(y-x)
     if n.length_squared()<1e-18: return
-    n = n.normalized()
+    n = n.normalized().lerp(wall_normal,.42).normalized()
     blocks.vertex(x,n,stone_tint)
     blocks.vertex(y,n,stone_tint)
     blocks.vertex(z,n,stone_tint)

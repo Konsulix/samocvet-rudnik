@@ -23,6 +23,7 @@ var oxide: float
 var richness: float
 var hand: float
 var rock: Host
+var large: int
 
 static func build(seed_v: int) -> Node3D:
     return new()._make(seed_v)
@@ -56,6 +57,46 @@ func _saddles() -> void:
     _grow(Vector3(.32*hand,.29,-.235),_tilt(9,-41*hand,-19*hand),
             Vector3(.384,.527,.174),-.104,.146,5)
 
+# Small intergrowths inherit a parent orientation and then diverge by
+# a few degrees. The bases start inside the old cleavage.
+func _offsets(parent: Habit, side: float) -> void:
+    var how_many := rng.randi_range(2,5)
+    var run := _f(-.44,.15)
+    var scale_v := _f(.23,.375)
+    var lean := _f(-22.,29.)
+    for j in how_many:
+        var q := Vector3(_f(.764,.94),run-.122*j,_f(.33,.86))
+        if side<.0: q=Vector3(q.y,q.x,q.z)
+        var child := parent.axes*_tilt(_f(-12.,9.),lean+_f(-7.,6.),_f(-11.,12.))
+        var length_v := parent.size.y*scale_v*_f(.84,1.18)
+        var size := Vector3(length_v*_f(.69,1.07),length_v,length_v*_f(.18,.38))
+        _grow(parent.point(q),child,size,-.22*length_v,.06-.047*j,3)
+        scale_v *= .845
+
+# Patchy late growth on the exposed ledges. Shallow chips, small
+# satellites and granular seams each have a different size range.
+func _apron() -> void:
+    var wells := rng.randi_range(6,10)
+    var phi := _f(-PI,PI)
+    for i in wells:
+        var direction := Vector2.from_angle(phi+(i+_f(-.29,.29))*TAU/wells)
+        var anchor := direction*Vector2(rock.radii.x,rock.radii.z)*_f(.46,.79)
+        var h := _f(.084,.216)
+        var roll := _f(-31.,32.)-direction.x*26.
+        var hue := _f(-.09,.22)
+        var size := rng.randi_range(9,24)
+        var large_count := rng.randi_range(1,4)
+        for j in size:
+            var xz := anchor+Vector2.from_angle(_f(-PI,PI))*_f(.0,h*1.52)
+            var hit := rock.sample_at(xz.x,xz.y)
+            if hit.is_empty() or hit.normal.y<.34: continue
+            var r := h*_f(.44,1.1) if j<large_count else h*_f(.074,.41)
+            var dim := Vector3(r*_f(.68,1.12),r,r*_f(.21,.56))
+            var foot: Vector3 = hit.position+hit.normal*_f(.061,.32)*r
+            var frame := _tilt(_f(-6,63),_f(-70.,70.),roll+_f(-24.,23.))
+            var grade := 3 if r>.128 else (2 if r>.074 else 1)
+            _grow(foot,frame,dim,_f(-.23,.33)*r,hue+_f(-.065,.11),grade)
+
 func _make(seed_v: int) -> Node3D:
     rng.seed = seed_v ^ 0x7f31ab57
     cutter.seed = seed_v ^ 0x16916d45
@@ -69,6 +110,10 @@ func _make(seed_v: int) -> Node3D:
     _saddles()
     rock = Host.new(seed_v,Vector3(_f(.94,1.11),_f(.37,.55),_f(.63,.78)),
             Vector2(_f(-.12,.11),_f(-.22,-.07)))
+    large = crystals.size()
+    _offsets(crystals[0],hand)
+    _offsets(crystals[1],-hand)
+    _apron()
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/siderite.gdshader")
     mat.set_shader_parameter("steps",STEPS)
@@ -78,7 +123,7 @@ func _make(seed_v: int) -> Node3D:
     mat.set_shader_parameter("red",oxide)
     var frames := PackedVector4Array()
     frames.resize(32)
-    var amount := mini(8,crystals.size())
+    var amount := mini(8,large)
     for i in amount: crystals[i].pack_frame(frames,i)
     mat.set_shader_parameter("frames",frames)
     mat.set_shader_parameter("count",amount)

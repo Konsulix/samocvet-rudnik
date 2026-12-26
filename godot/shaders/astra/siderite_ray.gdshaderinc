@@ -8,12 +8,12 @@ vec3 rates(vec3 direction) {
 
 vec3 at_length(vec3 p, vec3 r, float d) {
     vec3 q = p+r*d;
-    q.z += habit.w*(p.x*p.y-q.x*q.y);
+    q.z += habit.w*(bend(p.xy)-bend(q.xy));
     return q;
 }
 
 vec3 gradient(vec3 point, vec3 edge) {
-    vec2 h = edge.xy - edge.z * habit.w * point.yx;
+    vec2 h = edge.xy - edge.z * habit.w * (.85*point.yx+.46*point.xy);
     vec2 f = vec2(h.x-h.y, h.x+h.y) / habit.xy;
     vec3 g = vec3(f, edge.z/habit.z-dot(f,vec2(.31,-.29)));
     return axes*normalize(g);
@@ -35,8 +35,8 @@ float cap(float a, float b, float h) {
 // The top few hundredths of an individual growth step are left to the
 // surface normal. There is no ray marching or viewport copy.
 vec4 exit_point(vec3 p, vec3 r) {
-    float a = -habit.w*r.x*r.y;
-    float b = r.z-habit.w*dot(p.xy, r.yx);
+    float a = -habit.w*(.85*r.x*r.y+.23*dot(r.xy,r.xy));
+    float b = r.z-habit.w*dot(p.xy,.85*r.yx+.46*r.xy);
     float top = cap(a,b,max(.00001,1.0-p.z));
     float bottom = cap(-a,-b,max(.00001,1.0+p.z));
     float reach_v = min(top,bottom);
@@ -65,7 +65,7 @@ vec3 coating(vec3 p, float seed) {
 // refracted chord. Looking across an edge changes the apparent depth.
 vec2 silt_fault(vec3 p, vec3 r, float travel, float seed, float lod) {
     vec2 tangent = vec2(.41,-.26);
-    float z = p.z + habit.w*p.x*p.y;
+    float z = p.z + habit.w*bend(p.xy);
     float rate = r.z-dot(tangent,r.xy);
     float left = .65*(seed-.5)+dot(tangent,p.xy)-z;
     float d = left*sign(rate)/max(abs(rate),.00001);
@@ -119,7 +119,7 @@ vec4 beyond(vec3 p, vec3 d, int owner) {
         float high = min(best,min(far_v.x,far_v.y));
         if (low>=high) continue;
         vec2 uv = q.xy+r.xy*clamp(near.z,low,high);
-        float rise = m.x*uv.x*uv.y*inv.z;
+        float rise = m.x*bend(uv)*inv.z;
         low = max(low,near.z+rise);
         high = min(high,far_v.z+rise);
         if (low>=high) continue;

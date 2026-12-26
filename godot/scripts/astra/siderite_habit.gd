@@ -55,12 +55,12 @@ func _init(rng: RandomNumberGenerator, at: Vector3, basis: Basis, radii: Vector3
             outline.append(rim[i].lerp(rim[(i+1)%8],float(j)/count))
 
 func point(p: Vector3) -> Vector3:
-    var z := (p.z+bow*p.x*p.y)*size.z
+    var z := (p.z+bow*(.85*p.x*p.y+.23*(p.x*p.x+p.y*p.y-1.)))*size.z
     return center+axes*Vector3(0.5*size.x*(p.x-p.y)+DX*z,
         0.5*size.y*(p.x+p.y)+DY*z,z)
 
 func normal(p: Vector3, axis: Vector3) -> Vector3:
-    var g := Vector2(axis.x,axis.y)-axis.z*bow*Vector2(p.y,p.x)
+    var g := Vector2(axis.x,axis.y)-axis.z*bow*(.85*Vector2(p.y,p.x)+.46*Vector2(p.x,p.y))
     var a := (g.x-g.y)/size.x
     var b := (g.x+g.y)/size.y
     return (axes*Vector3(a,b,axis.z/size.z-DX*a-DY*b)).normalized()

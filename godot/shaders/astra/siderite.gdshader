@@ -26,6 +26,10 @@ vec3 rotate_axis(vec4 q,vec3 p) {
     return p+2.0*cross(q.xyz,cross(q.xyz,p)+q.w*p);
 }
 
+float bend(vec2 p) {
+    return .85*p.x*p.y+.23*(dot(p,p)-1.);
+}
+
 vec3 lattice(vec3 p,int i) {
     vec4 h = vec4(p,1.);
     return vec3(dot(frames[4*i],h),dot(frames[4*i+1],h),dot(frames[4*i+2],h));
@@ -38,7 +42,7 @@ float ambient(vec3 p, int owner) {
         if (i==owner) continue;
         vec3 q = lattice(p,i);
         vec4 m = frames[4*i+3];
-        q.z -= m.x*q.x*q.y;
+        q.z -= m.x*bend(q.xy);
         vec3 gap = (abs(q)-1.)*vec3(.69*m.y,.69*m.y,m.z);
         reach = min(reach,max(gap.z,max(gap.x,gap.y)));
     }
@@ -112,7 +116,7 @@ vec3 carbonate(vec3 v, vec3 n, float iron, float etch, float seed, float lod, in
     vec2 fault = silt_fault(p,r,far.w,seed,lod);
     float mist = .56*dust.r+.29*threads.r+.15*underside.g;
     float depth = far.w+.79*turn;
-    float radix = 1.0/(.326+.65*max(habit.x,habit.y));
+    float radix = 1.0/(.048+.98*max(habit.x,habit.y));
     float density = richness*radix*(.65+.65*mist+.47*etch*(dust.g-.24));
     float path = depth*density;
     float kernel = central_layer(p,r,.68+.13*seed,far.w);
@@ -145,7 +149,7 @@ vec3 carbonate(vec3 v, vec3 n, float iron, float etch, float seed, float lod, in
     vec2 breadth = (1.-p.xy*sign(sun.xy))/max(abs(sun.xy),vec2(.0001));
     float limb = max(.0,min(breadth.x,breadth.y));
     vec3 honey = exp(-k*(.025+limb*1.98)*density);
-    body += vec3(.86,.417,.108)*honey*(.33+.54*dust.r)*inside;
+    body += vec3(.75,.386,.092)*honey*(.28+.47*dust.r)*inside;
     vec3 silt_color = vec3(.49,.206,.047)*exp(-fault.y*density*k);
     body = mix(body,silt_color*(.15+1.64*threads.r),.87*fault.x);
     return body;
@@ -178,10 +182,14 @@ void fragment() {
     float f = .048+.653*pow(1.0-nv,4.7);
     vec3 pearl = mix(vec3(1.),vec3(1.26,.893,.571),.25+.64*etch);
     float face = clamp(.41+.49*surface.y-.34*surface.x,0.,1.);
-    vec3 color = body*(1.0-f)+lights*pearl*f;
+    float prism = smoothstep(.57,.917,g.z);
+    float ribs = .5+.5*sin(.74*seed+cell.z*124.+rough.g*.83);
+    float split_face = mix(.53+grit.r*.29+.08*ribs,1.,prism);
+    vec3 color = body*(1.0-f)*split_face+lights*pearl*f*mix(.72,1.,prism);
     color += vec3(.068,.041,.018)*etch*frost*(.09+face*face);
     vec4 foot = textureLod(host,.5+site.xz/span,.6);
     float level = (foot.r/max(foot.a,.01)-.53)/.63;
     float shade = mix(1.,.276+.724*smoothstep(-.04,.23,site.y-level),foot.a);
-    ALBEDO = max(color,vec3(0.))*contact*shade;
+    float scale_v = .56+.44*smoothstep(.04,.31,habit.y);
+    ALBEDO = max(color,vec3(0.))*contact*shade*scale_v;
 }
