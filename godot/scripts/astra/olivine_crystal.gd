@@ -79,7 +79,7 @@ func to_unit(p: Vector3) -> Vector3:
 func pin(at := Vector3.ZERO) -> Array:
     var sight := axes.transposed()*VIEW/size
     var t := solid.entry(at+sight*4.0,-sight)
-    if not is_finite(t): return [world(at),VIEW]
+    if not is_finite(t): return [world(at),VIEW.normalized()]
     var sample := at+sight*(4.0-t)
     var face := VIEW
     var nearest := INF

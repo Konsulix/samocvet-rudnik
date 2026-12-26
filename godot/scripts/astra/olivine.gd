@@ -98,13 +98,24 @@ static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
         volume+=guest.batch.volume()
     _mass(root,group.bed.slab.volume() if group.bed else 0.0,volume)
     var mark := gems[0].pin(Vector3(-0.15,-0.23,0.0))
+    # Keep the colour pin in the green body, apart from the amber tip.
+    var swatch := gems[0].pin(Vector3(0.51,0.05,0) if plan.capped else Vector3(0.13,0.49,0))
     match plan.form:
-        Plan.Form.SHEAF: mark=gems[1].pin(Vector3.UP*0.32)
+        Plan.Form.SHEAF:
+            mark=gems[1].pin(Vector3.UP*0.32)
+            if plan.capped: swatch=gems[2].pin(Vector3.UP*0.04)
         Plan.Form.BOMB: mark=gems[1].pin()
-        Plan.Form.FAULT: mark=gems[2].pin()
+        Plan.Form.FAULT:
+            # Prefer a large splinter suspended near the middle of the gap.
+            var best := -INF
+            for i in range(2,gems.size()):
+                var weight := gems[i].size.x-0.09*gems[i].centre.length()
+                if weight>best:
+                    best=weight
+                    mark=gems[i].pin()
         Plan.Form.VOLUTE: mark=gems[8].pin()
     grown[Plan.FORM_TAG[plan.form]]=[mark]
-    grown[Plan.PALETTE[plan.palette]]=[gems[0].pin(Vector3(0.13,0.49,0))]
+    grown[Plan.PALETTE[plan.palette]]=[swatch]
 
 static func _material(plan: Plan, gems: Array[Crystal], host: ShaderMaterial) -> ShaderMaterial:
     var mat := ShaderMaterial.new()
