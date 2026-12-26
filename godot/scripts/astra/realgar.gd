@@ -6,11 +6,13 @@ const Group := preload("res://scripts/astra/realgar_group.gd")
 const Habit := preload("res://scripts/astra/realgar_habit.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const Bed := preload("res://scripts/astra/realgar_bed.gd")
+const Guest := preload("res://scripts/astra/realgar_guest.gd")
 const FIELDS := preload("res://assets/astra/realgar_fields.png")
 const SEATS := 16
 
 static var resin: Shader = load("res://shaders/astra/realgar.gdshader")
 static var stone: Shader = load("res://shaders/astra/realgar_bed.gdshader")
+static var companion: Shader = load("res://shaders/astra/realgar_guest.gdshader")
 
 static func build(seed_v: int) -> Node3D:
     var plan := Group.new(seed_v)
@@ -20,14 +22,20 @@ static func build(seed_v: int) -> Node3D:
     var mat := ShaderMaterial.new()
     mat.shader = resin
     var wall := Bed.new(plan)
+    var guest: Guest
+    if plan.guest:
+        guest = Guest.new(plan,wall.profile)
+    var depth := wall.profile.texture()
     var seats := _seats(plan)
     var host := ShaderMaterial.new()
     host.shader = stone
     _set_common(host, plan, seats)
     wall.bind(host)
+    host.set_shader_parameter("bed_map", depth)
+    host.set_shader_parameter("cover", wall.profile.extent)
     wall.batch.finish(root, "Matrix", host, "base")
     _set_common(mat, plan, seats)
-    mat.set_shader_parameter("bed_map", wall.profile.texture())
+    mat.set_shader_parameter("bed_map", depth)
     mat.set_shader_parameter("cover", wall.profile.extent)
     mat.set_shader_parameter("mark", plan.mark)
     mat.set_shader_parameter("major", plan.major)
@@ -37,6 +45,14 @@ static func build(seed_v: int) -> Node3D:
         var prism := plan.bodies[i]
         prism.emit(glass, i, i < plan.major or prism.radius > 0.099)
     glass.finish(root, "Realgar", mat, "crystal")
+    if guest:
+        var mineral := ShaderMaterial.new()
+        mineral.shader = companion
+        mineral.set_shader_parameter("bed_map", depth)
+        mineral.set_shader_parameter("cover", wall.profile.extent)
+        mineral.set_shader_parameter("gold", guest.golden)
+        mineral.set_shader_parameter("fields", FIELDS)
+        guest.batch.finish(root, Group.GUEST_NAME[plan.guest], mineral, "realgar_"+Group.GUEST[plan.guest])
     glass.set_mass(root, wall.batch, 1.47, 3.56)
     if plan.mark:
         var lead := plan.bodies[plan.hero]

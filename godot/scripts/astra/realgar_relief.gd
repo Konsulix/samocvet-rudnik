@@ -9,11 +9,16 @@ const COVER := 3.2
 var extent: Vector2
 var step: Vector2
 var data := PackedFloat32Array()
+var contact := PackedFloat32Array()
+var warmth := PackedFloat32Array()
 
 func _init(size: Vector3) -> void:
     extent = Vector2(size.x, size.z) * COVER
     step = Vector2.ONE*N/extent
     data.resize(2*N*N)
+    contact.resize(N*N)
+    contact.fill(1.0)
+    warmth.resize(N*N)
     for i in N*N:
         data[2*i] = EMPTY
         data[2*i+1] = -EMPTY
@@ -59,7 +64,29 @@ func raster(points: PackedVector3Array, start := 0) -> void:
                     data[slot] = maxf(y,data[slot])
                     data[slot+1] = minf(y,data[slot+1])
 
+func ground_shadow(p: Vector3, radius: float, amber: float) -> void:
+    var reach := (0.023+1.94*radius)
+    var q := Vector2(p.x,p.z)*step+Vector2.ONE*(0.5*(N-1))
+    var lo := (q-reach*step).floor().max(Vector2.ZERO)
+    var hi := (q+reach*step).ceil().min(Vector2.ONE*(N-1))
+    for iz in range(int(lo.y),int(hi.y)+1):
+        for ix in range(int(lo.x),int(hi.x)+1):
+            var slot := iz*N+ix
+            var gap := ((Vector2(ix,iz)-q)/step).length()
+            var y := (data[2*slot]-p.y)*0.63
+            var distance := sqrt(gap*gap+y*y)
+            var shade := 0.14+0.86*smoothstep(0.46*radius,reach,distance)
+            contact[slot] = minf(contact[slot],shade)
+            warmth[slot] = maxf(warmth[slot],amber*(1.0-shade))
+
 func texture() -> ImageTexture:
-    var image := Image.create_from_data(N,N,false,Image.FORMAT_RGF,data.to_byte_array())
-    image.convert(Image.FORMAT_RGH)
+    var packed := PackedFloat32Array()
+    packed.resize(N*N*4)
+    for i in N*N:
+        packed[i*4] = data[i*2]
+        packed[i*4+1] = data[i*2+1]
+        packed[i*4+2] = contact[i]
+        packed[i*4+3] = warmth[i]
+    var image := Image.create_from_data(N,N,false,Image.FORMAT_RGBAF,packed.to_byte_array())
+    image.convert(Image.FORMAT_RGBAH)
     return ImageTexture.create_from_image(image)

@@ -87,6 +87,7 @@ func _attach() -> void:
                     break
                 contact *= 0.91
             body.origin += contact-neck+Vector3.UP*minf(0.081,0.11-body.radius*0.52)
+            profile.ground_shadow(contact, body.radius, 1.0)
         # A real heel ends in the matrix, even on a very oblique
         # plate. Do not let a buried end reappear on the underside.
         var bury := 0.36*plan.spread.y

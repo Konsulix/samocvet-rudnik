@@ -249,7 +249,7 @@ func _terraces() -> void:
     cut.seed = hash([sd,"steps"])
     for i in major:
         var host := bodies[i]
-        if host.radius < 0.136 or host.high < 1.94:
+        if host.radius < 0.136 or host.high < 2.19:
             continue
         if shape == Form.TIME and i != 0:
             continue
@@ -258,24 +258,24 @@ func _terraces() -> void:
         var patches := 2 if host.radius>0.26 and pattern.randf()<0.83 else 1
         var where := -1.0 if pattern.randf()<0.5 else 1.0
         for side in patches:
-            var broad := side == 0 and pattern.randf() < 0.64
+            var broad := side == 0 and pattern.randf() < 0.41 and shape != Form.ECLIPSE
             var spin := 0.0 if broad else PI*0.5*where
             var frame := host.axes.rotated(host.axes.y, spin)
             var inward := host.depth if broad else 1.0
             var width := 1.0 if broad else host.depth
-            var bias := pattern.randf_range(0.12,0.64)*width*where
-            var start := pattern.randf_range(0.04,0.37)
-            var top := pattern.randf_range(0.49,0.93)
+            var bias := pattern.randf_range(0.46,0.7)*width*where
+            var start := pattern.randf_range(0.011,0.17)
+            var top := pattern.randf_range(0.48,0.86)
             if shape == Form.TIME:
                 top = 0.56
-            var turn := pattern.randf_range(-0.078,0.082)
-            var step := pattern.randf_range(0.13,0.34)*width
+            var turn := pattern.randf_range(-0.038,0.048)
+            var step := pattern.randf_range(0.13,0.27)*minf(1.0,width+0.21)
             var count := pattern.randi_range(2, 5)
             for j in count:
                 var weight := j/float(count)
                 var w := step * (1.0-0.44*weight)
-                var along := lerpf(bias,-bias*0.31,weight)
-                var edge := inward*(0.953+0.046*weight)
+                var along := lerpf(bias,bias*0.31,weight)
+                var edge := inward*(0.882+0.076*weight)
                 var x := along if broad else where*edge
                 var z := edge if broad else -where*along
                 x -= z*host.lines.z
