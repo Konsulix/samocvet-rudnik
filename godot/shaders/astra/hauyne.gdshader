@@ -80,7 +80,9 @@ void fragment() {
     float wash = smoothstep(0.18,0.41,positive[i].w);
     float age = min(1.0,1.0-COLOR.b+wash*0.17);
     vec4 etch = texture(field,UV*0.76);
-    vec2 scratches = (etch.rg-0.5)*(0.058+0.24*age);
+    vec4 curls = texture(field,UV*0.28+roll*0.23);
+    vec2 scratches = (etch.rg-0.5)*(0.031+0.12*age);
+    scratches += (curls.gr-0.5)*smoothstep(0.08,0.82,etch.b)*(0.033+0.12*age);
     if (zone==3 && i==0) scratches *= 0.32;
     vec3 tangent = normalize(cross(n,abs(n.y)<0.89 ? vec3(0,1,0) : vec3(1,0,0)));
     float trim = 1.0-smoothstep(0.0,0.066,UV2.y);

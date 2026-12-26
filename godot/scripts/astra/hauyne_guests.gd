@@ -79,9 +79,9 @@ func _patch(index: int, factor: float, primary: bool) -> void:
     var cross_axis := tangent.cross(n).normalized()
     var tilt := _vary(-0.74,0.74)
     var spin := _vary(0.0,TAU)
-    var width := _vary(0.11,0.157)*factor
-    var height := _vary(0.24,0.35)*factor
-    var count := rng.randi_range(3,6) if mica else rng.randi_range(6,11)
+    var width := _vary(0.105,0.145)*factor
+    var height := _vary(0.22,0.31)*factor
+    var count := rng.randi_range(5,9) if mica else rng.randi_range(7,12)
     if not primary: count = maxi(2,roundi(count*0.5))
     for j in count:
         var head := j==0
@@ -99,14 +99,16 @@ func _patch(index: int, factor: float, primary: bool) -> void:
                     room = false
                     break
             if not room: continue
-        var axis := (n+tip*spread*0.54+tangent*tilt*0.32).normalized()
+        var axis := (n+tip*spread*0.68+tangent*tilt*0.42).normalized()
+        if head and mica:
+            axis = (axis+FRONT*maxf(0.25-axis.dot(FRONT),0.0)).normalized()
         var x := axis.cross(FRONT).normalized()
         var frame := Basis(x,axis,x.cross(axis)).rotated(axis,tilt+_vary(-0.54,0.54))
         if mica:
-            _book(base,frame,width*weight,weight*height*_vary(0.36,0.65),head and primary)
+            _book(base,frame,width*weight,weight*height*_vary(0.23,0.41),head and primary)
         else:
             _blade(base,frame,width*_vary(0.73,1.09)*weight,height*weight,head and primary)
-        if head or (weight>0.67 and primary):
+        if head or (weight>0.59 and primary):
             var middle := base+axis*(width*0.25*weight)
             var shade := width*weight*(0.95 if mica else 0.65)
             shadows.append(Vector4(middle.x,middle.y,middle.z,shade))
@@ -116,10 +118,12 @@ func _blade(p: Vector3, frame: Basis, width: float, height: float, main: bool) -
     var slant := _vary(-0.34,0.32)
     shape.cut(Vector3(slant,1.0,0.17),0.84)
     shape.cut(Vector3(-0.19,1.0,-0.29),_vary(0.75,1.02))
+    shape.cut(Vector3(_vary(-0.59,0.61),1.0,0.41),_vary(0.84,1.13))
+    shape.cut(Vector3(0.79,0.66,-0.48),_vary(0.97,1.38))
     for side: float in [-1.0,1.0]:
         shape.cut(Vector3(0.91*side,0.08,-0.61),_vary(1.05,1.37))
         shape.cut(Vector3(0.76*side,0.03,0.97),_vary(1.27,1.58))
-    var size := Vector3(width*0.5,0.62*height,width*_vary(0.23,0.39))
+    var size := Vector3(width*0.56,0.62*height,width*_vary(0.18,0.32))
     var base := p+frame.y*height*0.38
     var key := rng.randf()
     var max_score := -INF
@@ -142,35 +146,52 @@ func _blade(p: Vector3, frame: Basis, width: float, height: float, main: bool) -
                 max_score = score
 
 func _book(p: Vector3, frame: Basis, radius: float, height: float, main: bool) -> void:
-    var plates := rng.randi_range(7,14)
-    var center := p-frame.y*height*0.24
+    var plates := rng.randi_range(8,15) if radius>0.07 else rng.randi_range(4,8)
+    var center := p-frame.y*height*0.31
     var axis := frame.y
-    var slope := frame.x*_vary(-0.15,0.15)+frame.z*_vary(-0.23,0.23)
+    var slope := frame.x*_vary(-0.48,0.46)+frame.z*_vary(-0.39,0.39)
+    var corners := PackedVector2Array()
+    for i in 6:
+        corners.append(Vector2.from_angle(-i*PI/3+_vary(-0.19,0.19))*_vary(0.77,1.19))
+    # One ripped edge carries through adjacent laminae. Notches and the
+    # shifting edges are part of the silhouette, not painted lines.
     var shape := PackedVector2Array()
     for i in 6:
-        shape.append(Vector2.from_angle(-i*PI/3+_vary(-0.14,0.14))*_vary(0.83,1.11))
-    var breadth := _vary(0.68,0.98)
+        var corner := corners[i]
+        var next := corners[(i+1)%6]
+        shape.append(corner)
+        if i==0 or (rng.randf()<0.42 and radius>0.06):
+            var split := _vary(0.21,0.62)
+            shape.append(corner.lerp(next,split))
+            shape.append(corner.lerp(next,split+0.12)*_vary(0.67,0.91))
+            shape.append(corner.lerp(next,split+0.23))
+    var sides := shape.size()
+    var breadth := _vary(0.54,0.86)
     var key := rng.randf()
+    var phase := _vary(-0.12,0.12)
     for j in plates:
         var layer := (j+0.5)/plates
         var shift := (axis+slope)*height*layer
-        var u := frame.rotated(axis,_vary(-0.065,0.065))
+        var u := frame.rotated(axis,_vary(-0.054,0.054)+phase*layer)
         var anchor := center+shift
-        var r := radius*(1.08-0.21*layer)*_vary(0.92,1.03)
-        var half := axis*height*_vary(0.49,0.67)/plates
+        var r := radius*(1.15-0.29*layer)*_vary(0.89,1.06)
+        var half := axis*height*_vary(0.514,0.69)/plates
         var paint := Color(key,_vary(0.22,0.96),1.0,1.0)
+        var uv := Vector2(key,layer)
+        var hub := batch.point(anchor+half,axis,uv,Vector2(layer,1.0),paint)
+        batch.point(anchor-half,-axis,uv,Vector2(layer,0.0),paint)
         var top := batch.positions.size()
         for v in shape:
-            var edge := (u.x*v.x+u.z*v.y*breadth)*r*_vary(0.94,1.01)
-            batch.point(anchor+edge+half,axis,v*0.28+Vector2(key,layer),Vector2(layer,1.0),paint)
-            batch.point(anchor+edge-half,-axis,v*0.28,Vector2(layer,0.0),paint)
-        for k in range(2,6):
-            batch.tri(top,top+2*k-2,top+2*k)
-            batch.tri(top+1,top+2*k+1,top+2*k-1)
+            var edge := (u.x*v.x+u.z*v.y*breadth)*r*_vary(0.93,1.027)
+            var flake := axis*layer*v.x*v.x*r*0.048
+            batch.point(anchor+edge+half+flake,axis,v*0.35+uv,Vector2(layer,1.0),paint)
+            batch.point(anchor+edge-half+flake,-axis,v*0.35+uv,Vector2(layer,0.0),paint)
         paint.b = 0.0
-        for k in 6:
+        for k in sides:
             var a := top+2*k
-            var b := top+2*((k+1)%6)
+            var b := top+2*((k+1)%sides)
+            batch.tri(hub,a,b)
+            batch.tri(hub+1,b+1,a+1)
             var outward := (batch.positions[b]-batch.positions[a]).cross(axis).normalized()
             var start := batch.positions.size()
             for id: int in [a,a+1,b+1,b]:
