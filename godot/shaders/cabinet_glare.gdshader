@@ -5,6 +5,7 @@ render_mode unshaded, fog_disabled, blend_add, depth_draw_never, cull_disabled, 
 uniform float strength = 1.0;
 uniform float forward = 0.1;
 uniform bool hot = false;
+uniform bool strip = false;
 varying float phase;
 
 void vertex() {
@@ -16,6 +17,7 @@ void vertex() {
 
 void fragment() {
 	vec2 p = (UV-.5)*2.;
+	if (strip) p.x = max(0.,abs(p.x)-.577)*2.28;
 	float q = dot(p,p);
 	float core = 1./(1.+q*48.);
 	float halo = 1./(1.+q*8.);

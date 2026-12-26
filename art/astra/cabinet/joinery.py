@@ -10,9 +10,9 @@ import bpy
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from carpenter import (Frame, V, X, Y, Z, WORLD, box, solid, beam, panel, bridge, rod, turned,
-                       rivet, tint, socket, export, rng, OAK, RUSSET, IRON, BRONZE, NIGHT,
-                       HEART, BROWN, GOLD, COPPER, FLOOR, LIME, MORTAR, PANE)
+from carpenter import (Frame, V, X, Y, Z, WORLD, box, solid, beam, panel, bridge,
+                       rivet, tint, socket, export, section, rng, OAK, RUSSET, IRON, BRONZE,
+                       NIGHT, HEART, BROWN, COPPER, FLOOR, LIME, MORTAR, PANE)
 import fittings
 import hearth
 
@@ -75,8 +75,11 @@ def floor():
             for y in ([joints[j-1]+.044] if j else []) + ([joints[j]-.044] if j < len(joints) else []):
                 for u in (a+.044, b-.044):
                     u += rng.uniform(-.004, .004)
-                    turned(WORLD, (u,y,level-.002), (u,y,level+.0014),
-                           [(0,.008), (.72,.007), (1,.0055)], BRONZE, 6, cast=False, density=.2)
+                    # The end of a flush flooring nail is about five pixels.
+                    # An inlaid square needs no barrel or buried underside.
+                    panel(WORLD, [(u+dx,y+dy,level+.0014) for dx,dy in
+                                  ((-.007,-.004),(.004,-.007),(.007,.004),(-.004,.007))],
+                          BRONZE, X, cast=False, density=.2)
         x += width
 
 
@@ -138,14 +141,7 @@ def wall_finish(k):
     box(f, (a,b), (-.094,.055), (H-.032,H+.028), HEART, .006)
     box(f, (a,b), (-.114,-.065), (H+.021,H+.044), RUSSET, .004)
     for s in (-1, 1):
-        # Mortised knees below the plate, with two pins and a raised bead.
-        p, q = (s*(W-.11),-.059,H-.536), (s*(W-.571),-.059,H+.026)
-        beam(f, p, q, .139,.099, OAK,.011, side=Y)
-        p = V((s*(W-.11),-.123,H-.536))
-        q = V((s*(W-.571),-.123,H+.026))
-        for t in (.19,.811):
-            v = p.lerp(q, t)
-            rivet(f, v.x, v.y-.006, v.z, .016, BRONZE, 6)
+        fittings.knee(f,s*(W-.158),-s,H-.032,.484,.559,(-.103,-.012))
 
 
 def roof_frame(k):
@@ -205,6 +201,7 @@ def hip(k):
         if mat == IRON:
             for x in (-.079,.079):
                 rivet(f, x,dy,z,.019,BRONZE,6)
+    section(None)
     d = V((0, RING-R, RISE))
     rafter = Frame(f((0,0,EAVES)), f.x, f.axis(d.normalized().cross(X)), f.axis(d.normalized()))
     box(rafter, (-.102,.102), (-.222,.033), (0,d.length), OAK, .012)
@@ -282,17 +279,28 @@ def build():
     fittings_for_later()
     floor()
     for k in range(1, 9):
+        rng.seed(17377+k)
+        section(k)
         if k != 5:
             wall_finish(k)
         hip(k)
+        rng.seed(35851+k)
         roof(k)
+    section(5)
+    rng.seed(2884)
     garden()
+    section("high")
     fittings.crown(EAVES+RISE)
+    section(3)
+    rng.seed(1684)
     hearth.build(wall(3))
     # Two reading lights over the yet-unbuilt cabinets, kept above their footprints.
+    section(6)
     fittings.picture_light(wall(6), 2.285, "jewels")
+    section(1)
     fittings.picture_light(wall(1), 2.784, "stones")
     for i,k in enumerate((6,7)):
+        section(k)
         fittings.sconce(radial(22.5+45*(k-1), R-.120), 0., 1.99, "west", i)
     export(HERE.parents[2]/"godot/assets/cabinet3d", Path(sys.argv[sys.argv.index("--")+1]))
 

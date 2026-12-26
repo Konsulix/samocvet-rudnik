@@ -25,7 +25,7 @@ float shine(vec3 r, vec3 d, float focus) {
 }
 
 void fragment() {
-	vec3 map = texture(surface, UV).rgb;
+	vec3 map = texture(surface, kind == 9 ? UV*vec2(.43,1.59) : UV).rgb;
 	vec3 enc = texture(light_atlas, UV2).rgb;
 	vec3 light = enc / max(vec3(0.055), 1.0 - enc);
 	vec3 normal = mat3(INV_VIEW_MATRIX) * NORMAL;
@@ -46,6 +46,19 @@ void fragment() {
 		float scuff = lip * smoothstep(.225,.749,map.r);
 		base += (kind == 0 ? vec3(.228,.177,.127) : vec3(.084,.057,.032)) * scuff;
 		base += vec3(.068,.095,.075)*max(0.,map.r-.51);
+	}
+	if (kind == 9) {
+		// Two fine woven selvedges and a darker diamond in the velvet.
+		// Use a footprint for the thread at the narrow gathered waist.
+		float edge = min(1.0-UV.x,(1.0-UV.y)*4.8);
+		float aa = max(.001,fwidth(edge));
+		float braid = min(abs(edge-.035),abs(edge-.088));
+		float weft = (1.-smoothstep(.0,.009+aa,braid))*.012/(.012+aa);
+		vec2 knot = abs(fract(UV*vec2(4.,15.))-.5);
+		float damask = 1.-smoothstep(.0,.085,abs(knot.x+knot.y-.41));
+		base *= 1.+.21*damask;
+		base += vec3(.766,.48,.165)*weft;
+		base += vec3(.164,.028,.046)*(1.-abs(dot(view,n)));
 	}
 	float dip = dot(n-normal, cabinet_dir(lamp + fire * (2.0/(0.6+df))));
 	vec3 col = base * max(0.18,shade) * light * max(0.27,1.0+dip*1.97) * flicker;
@@ -75,12 +88,15 @@ void fragment() {
 		// A strip of cool reflection on the side opposite the fire.
 		float rim = 1.0 - clamp(dot(view,n),0.0,1.0);
 		vec3 gold = kind == 6 ? vec3(1.,.681,.302) : vec3(.78,.662,.516);
-		float band = 1./(1.+23.*abs(r.y+.257*r.x-.37));
+		float band = 1./(1.+19.*abs(r.y+.257*r.x-.37));
 		float cool = 1./(1.+18.*abs(r.y-.13*r.z+.14));
-		col *= .69+.26*max(0.,r.y);
-		col += ((.043+rim*rim*.19)*(.45+max(0.0,r.z))+.22*cool*cool)*vec3(.62,.77,1.);
-		col += gloss*gold*(1.15*band*band+.26*smoothstep(.82,.99,r.y));
-		col += gold*lip*.21*map.r;
+		float silk = 1./(1.+13.*abs(r.y-.316*r.z-.07));
+		// Narrow, moving reflections soften into the tarnish around the pins.
+		col *= .62+.34*max(0.,r.y);
+		col += ((.043+rim*rim*.16)*(.45+max(0.0,r.z))+.23*cool*cool)*vec3(.62,.77,1.);
+		col += gloss*gold*(1.24*band*band+.4*smoothstep(.76,.985,r.y)+.33*silk*silk);
+		col += (gold*.017+base*.15)*(.29+map.r) + gold*lip*.24*map.r;
+		col += gold*(kind == 6 ? .39 : .26)*smoothstep(.24,.91,n.y)*worn;
 	}
 	if (kind == 4) {
 		// Irregular, abraded mineral grains, especially at the firebox.

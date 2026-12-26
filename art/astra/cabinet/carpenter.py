@@ -62,6 +62,14 @@ meshes = defaultdict(list)
 charts = []
 triangles = []
 sources = []
+sector = ""
+
+
+def section(label):
+    """Keep the big runs of framing and hardware cullable by wall.
+    Tiny finishes can share one batch for the whole room."""
+    global sector
+    sector = "_" + str(label) if label else ""
 
 
 def socket(name, point, face_in=False):
@@ -120,6 +128,17 @@ def face(points, normal, m, grain, shade, lane, offset, density, cast, uv=None, 
     # Fourth vertex channel is the distance across a face. The shader
     # uses it to catch the worn lips, even at grazing incidence.
     cross = [v if dv > .067 else .5 for u,v in local]
+    if name == "Lamp":
+        # UV and alpha describe position relative to the flame in units of
+        # lantern radii. Zero alpha tags the flat downlights and reflectors.
+        cross = [0.] * len(points)
+        if len(m) == 4:
+            centre, radius = m[2:]
+            r = [(p-centre)/radius for p in points]
+            uv = [(p.x,-p.y) for p in r]
+            cross = [.5+.3*p.z for p in r]
+    if not zone and name in ("Oak", "Iron", "Brass"):
+        zone = sector
     meshes[name+zone].append((idx, [tuple(p) for p in points], uv, local, color, cross))
 
 
@@ -233,16 +252,40 @@ def rivet(frame, x, y, z, r=.014, mat=BRONZE, count=8):
 
 
 def sweep(frame, path, width, y, mat=OAK, **kw):
-    """Unbroken rectangular moulding along a line in the elevation."""
-    v = []
+    """Unbroken rectangular moulding. Unroll the grain along the curve:
+    running it vertically on each short segment leaves dark cross-cuts."""
+    closed = (V(path[0])-V(path[-1])).length < .00001
+    strips = []
+    along = [rng.random()]
+    wooden = mat[0] in WOOD
+    lane = rng.randrange(8,16)
+    m = tint(mat, rng.uniform(.92,1.08))
     for i, p in enumerate(path):
-        d = V(path[min(i+1, len(path)-1)]) - V(path[max(0, i-1)])
+        before = path[-2] if closed and i == 0 else path[max(0, i-1)]
+        after = path[1] if closed and i == len(path)-1 else path[min(len(path)-1, i+1)]
+        d = V(after) - V(before)
         d.normalize()
         cross = V((-d.y, d.x)) * width*.5
+        strip = []
         for sign, depth in ((1,y[0]), (-1,y[0]), (-1,y[1]), (1,y[1])):
             q = V(p)+sign*cross
-            v.append((q.x, depth, q.y))
-    solid(frame, v, bridge(4, len(path)-1), mat, Z, **kw)
+            strip.append(V((q.x, depth, q.y)))
+        strips.append(strip)
+        if i:
+            along.append(along[-1]+(V(p)-V(path[i-1])).length/(2.83 if wooden else .66))
+    for i, (a,b) in enumerate(zip(strips,strips[1:])):
+        u, uu = along[i:i+2]
+        for j in range(4):
+            k = (j+1)%4
+            span = (a[k]-a[j]).length
+            centre = (lane+.5)/16
+            dv = min(.43,span/.36)/16 if wooden else span/.66
+            v, vv = centre-dv, centre+dv
+            panel(frame, [a[j],a[k],b[k],b[j]], m, (b[j]-a[j]).normalized(),
+                  uv=[(u,v),(u,vv),(uu,vv),(uu,v)], **kw)
+    if not closed:
+        panel(frame, strips[0][::-1], m, **kw)
+        panel(frame, strips[-1], m, **kw)
 
 
 def pack():

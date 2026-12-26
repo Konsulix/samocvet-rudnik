@@ -8,10 +8,24 @@ void vertex() {
 }
 
 void fragment() {
-	float y = world.y > 3.0 ? (world.y-3.451)*4.8 : (world.y-2.035)*7.5;
-	float wick = wick_pulse(TIME,world.x+world.z);
-	float center = clamp(1.0-y*y,.22,1.0);
-	if (world.z < 1.0 && world.y < 3.0) center = .9;
-	vec3 flame = mix(vec3(1.,.51,.125),vec3(1.,.986,.735),center);
-	ALBEDO = cabinet_linear(flame * (wick+.02));
+	float phase = world.x+world.z;
+	float wick = wick_pulse(TIME,phase);
+	vec3 flame = world.y > 3. ? vec3(1.,.684,.27) : vec3(1.,.912,.572);
+	if (COLOR.a > .05) {
+		// Looking through the amber mantle towards the oil flame. Project
+		// the view line onto its axis so the wick stays inside on a turn.
+		vec3 view = mat3(INV_VIEW_MATRIX) * VIEW;
+		float z = dot(UV,view.xz) / max(.08,dot(view.xz,view.xz));
+		float y = (COLOR.a-.5)/.3 - z*view.y;
+		float x = dot(UV,vec2(view.z,-view.x));
+		float dance = .045*sin(phase + 7.3*TIME + y*2.)+.028*sin(13.1*TIME);
+		x += dance * (y+.41);
+		float heat = 1./(1.+6.2*x*x+.92*(y+.17)*(y+.17));
+		float core = 1.-smoothstep(.0,.137,x*x+.135*(y+.29)*(y+.29));
+		float mantle = smoothstep(.1,.94,abs(dot(VIEW,NORMAL)));
+		flame = mix(vec3(.579,.212,.025),vec3(1.,.555,.074),mantle*.61+heat*.39);
+		flame += vec3(.589,.616,.452)*heat*wick + vec3(.084,.18,.453)*core;
+		flame *= .84+.16*mantle;
+	}
+	ALBEDO = cabinet_linear(flame * (wick+.035));
 }

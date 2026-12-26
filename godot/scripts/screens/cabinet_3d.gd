@@ -144,28 +144,36 @@ func _lights() -> void:
 	for node: Node in house.get_children():
 		var key := String(node.name)
 		if not key.contains("_lamp"): continue
-		var width := .56
+		var extent := Vector2(.56,.56)
 		var intensity := .42
 		var offset := .062
+		var strip := false
 		match key.get_slice("_", 0):
 			"hearth":
-				width = 1.76
+				extent = Vector2.ONE * 1.76
 				intensity = 1.2
 				offset = .29
 			"garden", "west":
-				width = 1.15
-				intensity = 1.04
+				extent = Vector2.ONE * 1.15
+				intensity = .84
 				offset = .155
 			"crown":
-				width = 1.72
-				intensity = 1.04
+				extent = Vector2.ONE * 1.72
+				intensity = .89
 				offset = .237
+			"stones", "jewels":
+				# The bake uses three emitters across one reflector.
+				if not key.ends_with("_1"): continue
+				extent = Vector2(1.40 if key.begins_with("stones") else .92, .57)
+				intensity = .32
+				strip = true
 		var m := ShaderMaterial.new()
 		m.shader = HALO
 		m.set_shader_parameter("strength", intensity)
 		m.set_shader_parameter("forward", offset)
 		m.set_shader_parameter("hot", key == "hearth_lamp")
-		_sheet(node as Node3D, Vector2.ONE * width, m).extra_cull_margin = width * .5
+		m.set_shader_parameter("strip", strip)
+		_sheet(node as Node3D, extent, m).extra_cull_margin = extent.x*.5
 	var fire := house.get_node("firebox") as Node3D
 	for i in 3:
 		var m := ShaderMaterial.new()

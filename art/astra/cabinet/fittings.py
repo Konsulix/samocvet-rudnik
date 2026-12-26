@@ -54,6 +54,32 @@ def chart(f, k, length):
             star(f,x,-.003,z,rng.uniform(.005,.014),tint(FOIL,rng.uniform(.55,.93)),4)
 
 
+def knee(f, jamb, hand, top, reach, drop, depth, small=False):
+    """Shoulders cut against the post and the underside of the head.
+    A shallow stopped groove follows the chamfer between the two pins."""
+    def at(u, v):
+        return jamb+hand*u*reach, top-v*drop
+    front = depth[0]
+    grain = V((hand*reach,0,drop)).normalized()
+    shape = [(-.023,.565),(-.023,1.02),(.080,.978),(.122,.888),
+             (.888,.122),(.978,.080),(1.02,-.023),(.565,-.023),
+             (.515,.015),(.470,.108),(.108,.470),(.015,.515)]
+    profile(f,[at(u,v) for u,v in shape],depth,OAK,.004 if small else .009,grain)
+    if not small:
+        bead = [(.127,.624),(.610,.141),(.701,.11),(.672,.202),(.189,.685),(.098,.716)]
+        profile(f,[at(u,v) for u,v in bead],(front-.003,front+.002),HEART,.001,grain,cast=False)
+    for v in ([.79] if small else [.677,.955]):
+        half = .035 if small else .012
+        line = [(.105,v-.105-half),(v-.105-half,.105),(v-.105+half,.105),(.105,v-.105+half)]
+        if hand > 0:
+            line.reverse()
+        panel(f,[(x,front-.004,z) for x,z in (at(u,w) for u,w in line)],
+              COPPER if small else LIGHT,grain,cast=False,density=.36)
+    for u,v in ((.086,.714),(.714,.086)):
+        x,z = at(u,v)
+        rivet(f,x,front-.002,z,.010 if small else .022,BRONZE if small else COPPER,6)
+
+
 def curtain(f, sign):
     # A gathered portière fixed to the reveal. Each fold runs through
     # the cinch; its highlights come from the light atlas like the wall.
@@ -80,13 +106,15 @@ def curtain(f, sign):
         for t, t1 in zip(t_levels,t_levels[1:]):
             u,v = j/n,(j+1)/n
             shape = [pos(t,u),pos(t,v),pos(t1,v),pos(t1,u)]
+            uv = [(u,t),(v,t),(v,t1),(u,t1)]
             if sign < 0:
                 shape.reverse()
-            col = tint(CLOTH,.87+.11*sin(j*1.41))
+                uv.reverse()
+            col = tint(CLOTH,.89+.105*sin(j*1.41))
             if j == n-1:
-                col = tint(CLOTH,1.58)
-            panel(f, shape[:3], col, Z, density=.87)
-            panel(f, [shape[0],shape[2],shape[3]], col, Z, density=.87)
+                col = tint(CLOTH,1.37)
+            panel(f, shape[:3], col, Z, uv=uv[:3], density=.87)
+            panel(f, [shape[0],shape[2],shape[3]], col, Z, uv=[uv[0],uv[2],uv[3]], density=.87)
     for t in (.534,.546,.558,.570):
         p = [V((sign*(1.55-.216*i/9), -.154-.061*sin(pi*i/9), 2.992-2.507*t-.064*sin(pi*i/12))) for i in range(10)]
         for a,b in zip(p,p[1:]):
@@ -136,40 +164,51 @@ def door(f):
     box(f,(-.528,.528),(.042,.126),(-.003,2.112),BROWN,.003)
     for i in range(6):
         x = -.513+i*.171
-        box(f,(x+.001,x+.170),(.005,.046),(.025,2.086),RUSSET,.006,density=1.44)
+        box(f,(x+.002,x+.169),(.005,.046),(.025,2.086),tint(OAK,.89),.007,density=1.44)
     for s in (-1,1):
         x = s*.598
         box(f,(x-.078,x+.078),(-.078,.167),(.0,2.293),OAK,.011)
         box(f,(x-.045,x+.045),(-.087,-.066),(.0,2.127),HEART,.004)
         box(f,(x-.09,x+.09),(-.104,.103),(0,.163),HEART,.009)
-        for z in (.108,2.212):
-            rivet(f, x,-.104,z,.019,IRON,6)
+        for z,depth in ((.108,-.104),(2.193,-.094)):
+            rivet(f, x,depth,z,.024,BRONZE,6)
+        box(f,(x-.081,x+.081),(-.084,-.057),(.162,.185),RUSSET,.003)
+        box(f,(x-.081,x+.081),(-.084,-.057),(2.078,2.096),RUSSET,.003)
     box(f,(-.681,.681),(-.094,.147),(2.098,2.278),OAK,.011)
     box(f,(-.749,.749),(-.126,.091),(2.269,2.327),HEART,.008)
     box(f,(-.725,.725),(-.114,.061),(2.247,2.270),RUSSET,.003)
     box(f,(-.528,.528),(-.129,.12),(.0,.033),LIGHT,.005)
     for z in (.361,1.767):
         # The strap narrows to a leaf-shaped tip.
-        shape = [(-.566,.05),(-.43,.05),(-.408,.036),(.026,.029),(.052,.056),(.155,.0)]
+        shape = [(-.524,.083),(-.461,.083),(-.442,.052),(.087,.043),(.111,.073),(.207,.0)]
         p = shape+[(x,-h) for x,h in reversed(shape[:-1])]
-        profile(f,[(x,z+h) for x,h in p],(-.024,.007),IRON,.004,X)
-        rod(f,(-.51,-.04,z-.091),(-.51,-.04,z+.091),.031,BLACK,10)
+        profile(f,[(x,z+h) for x,h in p],(-.028,.007),IRON,.006,X)
+        # An upset ridge along the strap. Catch light even at a grazing angle.
+        for s in (-1,1):
+            beam(f,(-.436,-.028,z+s*.038),(.096,-.028,z+s*.032),
+                 .007,.007,tint(IRON,1.52),.002,side=Y,cast=False)
+        rod(f,(-.51,-.04,z-.091),(-.51,-.04,z+.091),.034,BLACK,10)
         for dz in (-.075,.069,.0):
-            rod(f,(-.51,-.04,z+dz),(-.51,-.04,z+dz+.012),.035,BRONZE)
-        for x in (-.438,-.242,-.058,.061):
-            rivet(f,x,-.024,z,.017,BRONZE,6)
+            rod(f,(-.51,-.04,z+dz),(-.51,-.04,z+dz+.012),.037,BRONZE)
+        for x in (-.401,-.208,-.019,.129):
+            rod(f,(x,-.027,z),(x,-.034,z),.026,BLACK,count=8,cast=False)
+            rivet(f,x,-.034,z,.021,tint(BRONZE,1.62),8)
     # A riveted escutcheon with a real ring and a thumb latch.
     p = [(0,.179),(.047,.149),(.042,.115),(.071,.088),(.069,-.111),(.035,-.138),(.0,-.164)]
     p += [(-x,z) for x,z in reversed(p[1:-1])]
     profile(f,[(x+.386,z+1.02) for x,z in p],(-.024,.01),IRON,.004)
     for z in (.908,1.146):
-        rivet(f,.386,-.025,z,.013,COPPER)
+        rivet(f,.386,-.025,z,.016,COPPER)
     turned(f,(.386,-.024,1.056),(.386,-.120,1.056),
            [(0,.054),(.15,.052),(.26,.021),(.62,.021),(.83,.038),(1,.029)],GOLD,12)
     path = [(.386+.065*cos(tau*i/20),.995+.068*sin(tau*i/20)) for i in range(21)]
-    sweep(f,path,.019,(-.125,-.104),BRONZE)
-    box(f,(.36,.584),(-.067,-.026),(.962,.992),BLACK,.005)
-    rod(f,(.46,-.08,.975),(.46,-.066,.975),.027,COPPER)
+    sweep(f,path,.021,(-.125,-.104),tint(BRONZE,1.57))
+    # Thumb bar over the keeper, cast end on the inside of the leaf.
+    box(f,(.196,.584),(-.071,-.042),(1.061,1.094),IRON,.005)
+    box(f,(.533,.582),(-.089,-.052),(1.03,1.129),BRONZE,.006)
+    for x in (.202,.451):
+        turned(f,(x,-.057,1.078),(x,-.098,1.078),
+               [(0,.019),(.31,.031),(.79,.029),(1,.016)],BRONZE)
     star(f,0,-.096,2.188,.067,GOLD,8)
 
 
@@ -191,26 +230,28 @@ def niches(f):
             box(f,(x-h-.011,x+h+.011),(-.151,.214),(z-.029,z+.029),HEART,.006)
             rivet(f,x,-.152,z,.012,COPPER)
     for i,x in enumerate((-.65,0.,.65)):
-        w = .255 if i == 1 else .27
-        for sign in (-1,1):
-            beam(f, (x+sign*w,-.042,1.914),(x+sign*.08,-.042,2.098),
-                 .126,.064, HEART,.004,side=Y)
-            beam(f, (x+sign*w,-.11,1.914),(x+sign*.08,-.11,2.098),
-                 .014,.012, COPPER,.002,side=Y,cast=False)
+        lo,hi = ((-.90,-.36),(-.26,.26),(.36,.90))[i]
+        for side,hand in ((lo,1),(hi,-1)):
+            knee(f,side,hand,2.10,.215,.233,(-.116,-.036),True)
         # Layered stone blocks, flat tops at the agreed anchor height.
         box(f,(x-.174,x+.174),(.011,.248),(1.43,1.458),STONE,.006)
         box(f,(x-.142,x+.142),(.033,.222),(1.458,1.488),tint(STONE,.63),.004)
-        box(f,(x-.16,x+.16),(.020,.24),(1.488,1.50),COPPER,.003)
+        box(f,(x-.16,x+.16),(.020,.24),(1.488,1.50),GOLD,.003)
+        box(f,(x-.129,x+.129),(.020,.040),(1.466,1.478),COPPER,.003)
         star(f,x,-.174,2.174,.053,GOLD,8)
         turned(f,(x,.033,2.098),(x,.033,2.029),
                [(0,.026),(.37,.042),(.84,.070),(1,.077)],COPPER,12,cast=False)
         turned(f,(x,.033,2.031),(x,.033,2.010),
                [(0,.061),(.65,.044),(1,.024)],GLASS,12,cast=False)
-        source("niche_lamp_"+str(i),f((x,.035,2.003)),(.243,.144,.041),.048,.09,1)
+        source("niche_lamp_"+str(i),f((x,.035,2.003)),(.53,.295,.088),.048,.09,1)
     for x in (-.95,.95):
-        beam(f,(x,-.018,1.048),(x,-.168,1.335),.091,.082,OAK,.007)
-        box(f,(x-.071,x+.071),(-.056,.002),(1.047,1.34),HEART)
-        rivet(f,x,-.054,1.08,.014,BRONZE)
+        # A stepped console in side elevation. Leave the bench clear.
+        side = Frame(f((x,0,0)),f.y,-f.x,Z)
+        profile(side,[(-.180,1.34),(-.170,1.288),(-.144,1.278),(-.126,1.213),
+                      (-.081,1.153),(-.077,1.087),(-.053,1.056),(.0,1.056),(.0,1.34)],
+                (-.054,.054),OAK,.007)
+        box(f,(x-.075,x+.075),(-.151,-.028),(1.254,1.305),HEART,.008)
+        rivet(f,x,-.077,1.102,.015,COPPER)
 
 
 def lantern(f, h, center=False):
@@ -223,10 +264,14 @@ def lantern(f, h, center=False):
 
     def turn(start,end,shape,m,count=n):
         turned(f,(0,0,start),(0,0,end),[(a,b*r) for a,b in shape],m,count,.5, cast=False)
-    turn(base,cap,[(0,.81),(1,.92)],GLASS)
+    turn(base,cap,[(0,.81),(1,.92)],GLASS+(f((0,0,h)),r))
     turn(cap,cap+1.14*r,[(0,1.16),(.075,1.16),(.16,.97),(.55,.50),(.64,.46),
                        (.72,.51),(.77,.51),(.84,.32),(1,.24)],IRON)
     turn(base-r*.55,base,[(0,.29),(.34,.48),(.70,.94),(.81,.98),(1,.98)],BRONZE)
+    if center:
+        # Pierced underside of the suspended lantern, seen on upward tilts.
+        turn(base-r*.445,base-r*.281,[(0,.51),(1,.81)],GLASS)
+        turn(base-r*.478,base-r*.43,[(0,.49),(1,.55)],GOLD)
     turn(cap+.025*r,cap+.103*r,[(0,1.17),(1,1.17)],GOLD)
     turn(base-.124*r,base-.034*r,[(0,1.01),(1,1.01)],GOLD)
     turn(cap+.68*r,cap+.82*r,[(0,.523),(1,.523)],COPPER)
@@ -237,6 +282,8 @@ def lantern(f, h, center=False):
             return (rho*r*sin(a),rho*r*cos(a),z)
         rod(f,at(j,base,.86),at(j,cap,.97),.079*r,BRONZE,6,cast=False)
         rod(f,at(j,cap,1.13),at(j,cap+.62*r,.48),.035*r,COPPER,5,cast=False)
+        if center:
+            rod(f,at(j,base-r*.49,.444),at(j,base-r*.096,1.004),.044*r,IRON,6,cast=False)
         for a in (-1,1):
             rod(f,at(j,base,.89),at(j+a,cap,1.01),.019*r,IRON,5,cast=False)
     path = [(r*.30*cos(tau*i/16),cap+1.36*r+r*.35*sin(tau*i/16)) for i in range(17)]
@@ -264,12 +311,18 @@ def picture_light(f, h, name):
             (0,-.297,h+.069), (0,-.297,h)]
     for a,b in zip(path,path[1:]):
         rod(f,a,b,.018,COPPER,8,cast=False)
-    rod(f,(-w,-.297,h),(w,-.297,h),.052,GOLD,12,cast=False)
-    box(f,(-w+.018,w-.018),(-.321,-.26),(h-.056,h-.036),GLASS,.007,cast=False)
+    rod(f,(-w,-.297,h),(w,-.297,h),.049,GOLD,16,cast=False)
+    for z,d,r,m in ((-.035,-.338,.009,BRONZE),(.029,-.337,.006,COPPER),
+                    (-.019,-.346,.004,GOLD)):
+        rod(f,(-w,d,h+z),(w,d,h+z),r,m,6,cast=False)
+    box(f,(-w+.018,w-.018),(-.332,-.26),(h-.057,h-.037),GLASS,.007,cast=False)
     for s in (-1,1):
         x = w*s
         turned(f,(x,-.297,h),(x+s*.041,-.297,h),[(0,.054),(.3,.060),(.6,.059),(1,.029)],
                BRONZE,12,cast=False)
+        for d in (.024,.053):
+            a = x-s*d
+            rod(f,(a,-.297,h),(a+s*.010,-.297,h),.053,COPPER,12,cast=False)
     for i in range(3):
         p = f(((i-1)*w*.67,-.292,h-.068))
         source(name+"_lamp_"+str(i),p,(.37,.185,.054),.097,.21,1)
