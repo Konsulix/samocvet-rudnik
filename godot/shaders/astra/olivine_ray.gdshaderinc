@@ -2,6 +2,10 @@
 // faces. Project four slab pairs together and recover the exit normal only
 // once, at the winning family. p and d here are in specimen-length units.
 uniform vec4 fracture[128];
+uniform vec3 scar_axis;
+uniform vec3 folds;
+uniform vec4 incline;
+uniform vec4 rise;
 
 float first4(vec4 t) {
     return min(min(t.x,t.y),min(t.z,t.w));
@@ -9,6 +13,24 @@ float first4(vec4 t) {
 
 vec4 slabs(vec4 gap, vec4 p, vec4 d) {
     return (gap-p*sign(d))/max(abs(d),vec4(0.000001));
+}
+
+// Resolve the four bands together. Ignore any plane outside the two
+// folds that bound its patch, and take the first forward exit.
+vec4 cross_scar(vec3 p,vec3 d,vec4 cut,float side) {
+    float u=dot(scar_axis,p);
+    float v=dot(scar_axis,d);
+    vec4 tilt=side*incline;
+    vec4 speed=dot(cut.xyz,d)+tilt*v;
+    vec4 dist=cut.w-dot(cut.xyz,p)-side*rise-tilt*u;
+    vec4 t=dist/max(speed,vec4(1e-6));
+    vec4 x=u+v*t;
+    vec4 pass=step(vec4(1e-6),speed)*step(vec4(-0.0001),t);
+    pass*=step(vec4(-8.,folds)-0.00001,x)*step(x,vec4(folds,8.)+0.00001);
+    t=mix(vec4(32.0),t,pass);
+    float near_t=first4(t);
+    float pitch=near_t==t.x ? tilt.x : (near_t==t.y ? tilt.y : (near_t==t.z ? tilt.z : tilt.w));
+    return vec4(cut.xyz+pitch*scar_axis,near_t);
 }
 
 vec4 depart(vec3 start, vec3 ray, int id) {
@@ -39,6 +61,11 @@ vec4 depart(vec3 start, vec3 ray, int id) {
     n*=sign(q);
     for (int i=0; i<2; i++) {
         vec4 cut=fracture[id*2+i];
+        if (pair && id<2 && i==0) {
+            vec4 patch_hit=cross_scar(p,d,cut,id==0 ? 1.0 : -1.0);
+            if (patch_hit.w<t) { t=patch_hit.w; n=patch_hit.xyz; }
+            continue;
+        }
         float v=dot(cut.xyz,d);
         if (v>0.000001) {
             float m=(cut.w-dot(cut.xyz,p))/v;

@@ -56,9 +56,12 @@ static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
     var guest := Guest.new(group) if not plan.guest.is_empty() else null
     if group.bed: group.bed.bake()
     var batch := Batch.new()
-    for i in gems.size(): gems[i].emit(batch,i)
+    for i in gems.size():
+        if group.scar and i<2: group.scar.emit(gems[i],i,batch)
+        else: gems[i].emit(batch,i)
     var host := group.bed.material() if group.bed else null
     var mat := _material(plan,gems,host)
+    if group.scar: group.scar.attach(mat)
     if plan.capped:
         grown.ol_honey=[gems[0].pin(Vector3(-0.13,0.67,0.0))]
     if not plan.heart.is_empty():

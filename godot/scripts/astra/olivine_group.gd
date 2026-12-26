@@ -4,10 +4,12 @@ extends RefCounted
 const Plan := preload("res://scripts/astra/olivine_plan.gd")
 const Crystal := preload("res://scripts/astra/olivine_crystal.gd")
 const Lava := preload("res://scripts/astra/olivine_lava.gd")
+const Scar := preload("res://scripts/astra/olivine_scar.gd")
 
 var plan: Plan
 var gems: Array[Crystal]=[]
 var bed: Lava
+var scar: Scar
 var r: RandomNumberGenerator
 var hand: float
 
@@ -157,8 +159,7 @@ func _bomb() -> void:
         bed.shade(base,b*crowd)
 
 
-# The gap is empty space. Clipping two copies of one crystal on opposite
-# sides of the very same plane keeps the fracture edges a matching pair.
+# Both copies share a reference plane and a folded fracture profile.
 func _fault() -> void:
     var habit := _habit(r.randf_range(0.27,0.93),r.randf_range(-0.18,0.16),r.randf_range(-0.39,0.37))
     var size := Vector3(r.randf_range(0.56,0.82),1.0,r.randf_range(0.39,0.67))
@@ -168,6 +169,7 @@ func _fault() -> void:
     var plane := face*size
     var u := face.cross(Vector3.BACK).normalized()
     var v := u.cross(face)
+    scar=Scar.new(plan.stream(0xe0315),u,size)
     var gap := r.randf_range(0.37,0.48)
     var slip := face*gap+u*r.randf_range(-0.25,0.23)+v*r.randf_range(-0.09,0.09)
     var cut := r.randf_range(-0.19,0.21)
@@ -189,11 +191,15 @@ func _fault() -> void:
         var k := r.randf_range(-1.32,1.31)
         var space := r.randf_range(-0.24,0.24)
         var z := skew*k+0.19*sin(3.0*k+plan.tint*TAU)+space
-        var mid := face*(cut+r.randfn(0.0,0.18)*gap+0.078*sin(k*4.8+skew))+u*(k*size.x)+v*z
+        var mid := face*(cut+scar.height(k*size.x)+r.randfn(0.0,0.16)*gap+0.054*sin(k*4.8+skew))+u*(k*size.x)+v*z
         var l := r.randf_range(0.041,0.109)*lerpf(1.0,0.084,float(i)/count)
         var radii := Vector3(l,l*r.randf_range(0.22,0.74),l*r.randf_range(0.41,1.11))
         var frame := habit*Basis(u,r.randf_range(-1.52,1.14))*Basis(v,r.randf_range(-0.86,0.54))
-        var gem := Crystal.new(r.randi(),habit*mid,frame,radii,r.randf_range(0.12,0.64),2)
+        var gem := Crystal.new(r.randi(),habit*mid,frame,radii,r.randf_range(0.12,0.64),2,i%5==0)
+        if i%5!=0:
+            var n := Vector3(breaks.randf_range(-1,1),1.0,breaks.randf_range(-1,1)).normalized()
+            gem.cleave(n,breaks.randf_range(0.06,0.58))
+            gem.cleave(Vector3(1,-0.63,n.z),breaks.randf_range(0.25,0.87))
         gems.append(gem)
 
 # Successive growth terraces turn by a fraction of a turn and shrink
