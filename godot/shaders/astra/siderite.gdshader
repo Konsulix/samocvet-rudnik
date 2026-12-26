@@ -204,9 +204,9 @@ vec3 folded_body(vec3 v, vec3 n, float iron, float etch, float seed) {
     result += vec3(.196,.133,.066)*salt.b*etch;
     if (deposit==2) {
         float cut = .572+.04*seed;
-        float band = 1.-smoothstep(.053,.081,abs(border-cut));
-        float second_v = 1.-smoothstep(.013,.029,abs(border-cut-.155));
-        result = mix(result,vec3(.66,.457,.22)*(.36+.59*salt.r),.84*(band+second_v));
+        float band = 1.-smoothstep(.027,.064,abs(border-cut));
+        float second_v = 1.-smoothstep(.007,.023,abs(border-cut-.132));
+        result = mix(result,vec3(.67,.5,.31)*(.19+.62*salt.r),(.437+.31*dust.r)*(band+second_v));
     }
     return result;
 }
@@ -252,7 +252,7 @@ void fragment() {
     float split_face = mix(.53+grit.r*.29+.08*ribs,1.,prism);
     vec3 gloss = lights*pearl*f*mix(.72,1.,prism);
     if (deposit==1 && (habit.y>.131 || folded)) {
-        gloss = tarnish(gloss,rough,refl,nv,seed,etch);
+        gloss = tarnish(gloss,rough,refl,nv,seed,etch,body);
     }
     vec3 color = body*(1.0-f)*split_face+gloss;
     color += vec3(.068,.041,.018)*etch*frost*(.09+face*face);
