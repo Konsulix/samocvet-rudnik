@@ -27,11 +27,13 @@ var strata: Vector3
 var surface := PackedFloat32Array()
 var contact := PackedByteArray()
 var height_map: ImageTexture
+var bomb := false
 
 func _init(plan: Plan, span: Vector3, basis: Basis) -> void:
     size=span
     axes=basis
     skin=plan.host
+    bomb=plan.form==Plan.Form.BOMB
     var r := plan.stream(0xefcce8)
     noise.seed=r.randi()
     noise.noise_type=FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -83,7 +85,7 @@ func _wall(axis: Vector3) -> void:
                 if t>limit:
                     limit=t
                     crust=weather[k]
-            var q := dir/limit
+            var q := dir/(lerpf(limit,1.0,0.38) if bomb else limit)
             var band := noise.get_noise_3dv(q*2.7)
             var grit := noise.get_noise_3dv(q*10.8)
             var large := noise.get_noise_3dv(q*1.1+strata*7.0)
@@ -98,6 +100,15 @@ func _wall(axis: Vector3) -> void:
             p.x+=0.23*p.y*yaw+0.021*band
             p.z+=0.06*p.y+0.023*large
             p.y+=0.014*grit+0.031*band-0.90
+            if bomb:
+                # The back remains convex. Pull the broken face inwards,
+                # leaving the old skin as a ragged, discontinuous lip.
+                var radial := Vector2(q.x+0.063*large,q.z-0.074*band).length()
+                var bowl := 1.0-smoothstep(0.38,0.94,radial+0.048*band)
+                var rim := smoothstep(0.52,0.87,radial+0.11*large)
+                var front := smoothstep(-0.19,0.39,q.y)
+                p.y+=front*(0.14+rim*(0.19+0.29*large)-bowl*1.04+0.13*band)
+                crust=clampf(0.85*rim+0.41*crust+0.20*band,0.0,1.0)
             points.append(p*size)
             colors.append(Color(clampf(crust+0.25*band,0.0,1.0),0.50+large*0.47,
                     0.50+grit*0.42,clampf(0.49+relief*2.5,0.0,1.0)))

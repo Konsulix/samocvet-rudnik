@@ -17,8 +17,9 @@ func _init(recipe: Plan) -> void:
     r=plan.stream(0xdeca73)
     match plan.form:
         Plan.Form.SHEAF: _sheaf()
+        Plan.Form.BOMB: _bomb()
         _: _rift()
-    _seeds()
+    if plan.form!=Plan.Form.BOMB: _seeds()
 
 func _habit(tilt: float, lean: float, azimuth: float) -> Basis:
     return Basis(Vector3.BACK,-hand*tilt)*Basis(Vector3.RIGHT,lean)*Basis(Vector3.UP,hand*azimuth)
@@ -100,7 +101,48 @@ func _seeds() -> void:
             if covered(bed.axes*p,b*0.31): continue
             var basis := _habit(small.randf_range(-1.48,1.48),small.randf_range(0.14,1.78),small.randf()*TAU)
             var size := Vector3(b,b*small.randf_range(0.79,1.82),b*small.randf_range(0.54,1.05))
-            var pos := bed.axes*(p+Vector3.UP*b*small.randf_range(-0.13,0.37))
+            var pos := bed.axes*(p+Vector3.UP*b*small.randf_range(-0.32,0.20))
             gems.append(Crystal.new(small.randi(),pos,basis,size,
                     small.randf_range(0.41,0.87),small.randi_range(0,2)))
             bed.shade(p,b)
+
+# A torn volcanic nodule. A succession of diminishing throws packs
+# unequal, interlocking kernels into the cavity around the first crystal.
+func _bomb() -> void:
+    var roll := r.randf_range(-0.73,0.77)
+    var angle := Basis(Vector3.BACK,roll)*Basis(Vector3.RIGHT,r.randf_range(0.90,1.35))
+    bed=Lava.new(plan,Vector3(r.randf_range(1.11,1.36),r.randf_range(0.47,0.63),
+            r.randf_range(0.96,1.14)),angle)
+    var spots := PackedVector3Array()
+    var u := r.randf_range(-0.27,0.18)
+    var w := r.randf_range(-0.11,0.16)
+    var root := bed.root_at(u,w)
+    var s := r.randf_range(0.34,0.48)
+    var dir := _habit(r.randf_range(-1.27,1.41),r.randf_range(-0.26,0.16),r.randf_range(-0.57,0.46))
+    var size := Vector3(s,s*r.randf_range(1.23,1.53),s*r.randf_range(0.74,0.99))
+    gems.append(Crystal.new(r.randi(),bed.axes*(root+Vector3.UP*s*0.58),dir,size,plan.wear,r.randi_range(0,2)))
+    spots.append(Vector3(u,w,s*0.94))
+    var fill := r.randf_range(0.73,0.86)
+    var count := r.randi_range(33,47)
+    for k in 540:
+        if gems.size()>=count: break
+        var a := r.randf()*TAU
+        var b := r.randf_range(0.16,0.29)*maxf(0.23,1.0-0.0019*k)
+        var distance := sqrt(r.randf())*(fill-0.44*b)
+        var p := Vector2(cos(a)*bed.size.x,sin(a)*bed.size.z)*distance
+        var fit := true
+        for spot in spots:
+            var sep := Vector2(spot.x,spot.y).distance_squared_to(p)
+            if sep<0.63*(spot.z+b)*(spot.z+b):
+                fit=false
+                break
+        if not fit: continue
+        var base := bed.root_at(p.x,p.y)
+        if base.y< -1.42*bed.size.y: continue
+        var pos := bed.axes*(base+Vector3.UP*b*r.randf_range(0.10,0.58))
+        var frame := _habit(r.randf()*TAU,r.randf_range(-0.26,0.85),r.randf_range(-1.23,1.27))
+        var dim := Vector3(b,b*r.randf_range(0.94,1.53),b*r.randf_range(0.71,1.26))
+        spots.append(Vector3(p.x,p.y,b))
+        gems.append(Crystal.new(r.randi(),pos,frame,dim,
+                lerpf(plan.wear,r.randf_range(0.37,0.88),0.64),r.randi_range(0,2)))
+        bed.shade(base,b)
