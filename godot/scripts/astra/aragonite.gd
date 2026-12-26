@@ -3,6 +3,7 @@
 extends RefCounted
 
 const TITLE := "Aragonite"
+const Branches := preload("res://scripts/astra/aragonite_branches.gd")
 const Sprays := preload("res://scripts/astra/aragonite_sprays.gd")
 const Bed := preload("res://scripts/astra/aragonite_bed.gd")
 const Prism := preload("res://scripts/astra/aragonite_prisms.gd")
@@ -27,6 +28,7 @@ var stone := Node3D.new()
 var rng := RandomNumberGenerator.new()
 var growth: Prism
 var bed: Bed
+var branches: Branches
 var form: String
 var tone: int
 var badges := {}
@@ -62,6 +64,8 @@ static func roll(sd: int) -> Dictionary:
     var stain := lot.randf()<0.24
     var x := lot.randf()
     var choice := "star" if x<0.22 else ("towers" if x<0.43 else "fan")
+    if x>=0.64: choice="flower"
+    if choice=="flower": stain=false
     return {form=choice,rust=stain}
 
 func _grow(sd: int) -> Node3D:
@@ -78,10 +82,12 @@ func _grow(sd: int) -> Node3D:
         "star": _rosette()
         "towers": _towers(sd)
         "fan": _fan(sd)
+        "flower": _flower(sd)
     var mat := _material()
     if bed:
         bed.bind(mat)
         bed.finish(stone)
+    if branches: branches.finish(stone,mat)
     growth.finish(stone,mat)
     stone.set_meta("astra_genes",badges)
     stone.set_meta("grown",pins)
@@ -245,3 +251,14 @@ func _fan(sd: int) -> void:
     if rust: _mark("ar_russet","Iron tide",sprays.main-sprays.needle*0.47,Vector3.BACK)
     for i in rng.randi_range(12,21):
         _sugar(_r(-0.69,0.67),_r(0.24,0.63),_r(0.037,0.16),rng.randi_range(3,9))
+
+func _flower(sd: int) -> void:
+    _foundation(sd,Vector3(_r(0.85,1.16),_r(0.54,0.78),_r(0.61,0.85)))
+    branches=Branches.new(sd,growth,bed,hand)
+    branches.flower()
+    _mark("ar_flower","Iron flower",branches.tip,branches.direction)
+    _mark(IDS[tone],COLOURS[tone],branches.heart,Vector3.BACK)
+    for i in rng.randi_range(17,29):
+        var x := _r(-0.71,0.77)
+        var z := _r(-0.41,0.51)+0.17*sin(x*5.2)
+        _sugar(x*hand,z,_r(0.048,0.24),rng.randi_range(4,12))
