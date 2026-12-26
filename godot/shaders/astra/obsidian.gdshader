@@ -6,6 +6,7 @@ uniform vec4 cuts[252];
 #include "res://shaders/astra/obsidian_contact.gdshaderinc"
 uniform sampler2D melt : filter_linear_mipmap,repeat_enable;
 #include "res://shaders/astra/obsidian_inclusions.gdshaderinc"
+#include "res://shaders/astra/obsidian_moon.gdshaderinc"
 uniform float patina;
 varying vec3 local;
 varying flat mat3 frame;
@@ -185,7 +186,12 @@ void fragment() {
         through=beyond(through,start,rotate_q(spins[id],travel*frame),id);
     }
     vec3 body=mix(vec3(0.00088,0.00068,0.00092),through,trans);
-    if (variety>0) body=included(body,p,d,hit.w,density*scale,size.xyz,cores[id].w,-refr*frame);
+    if (variety==5 && id==0) {
+        vec3 start=rotate_q(spins[id],p*size.xyz);
+        body+=moonwake(start,rotate_q(spins[id],refr*frame),path,size.xyz,density,cores[id].w);
+    } else if (variety>0) {
+        body=included(body,p,d,hit.w,density*scale,size.xyz,cores[id].w,-refr*frame);
+    }
     float blur=0.012+worn*(0.017+0.058*tooth);
     vec3 spec=studio(normalize(refl+0.32*(frame*(p*size.xyz))),blur)*fresnel;
     float bevel=1.0-smoothstep(0.0,0.009+0.48*fwidth(UV2.x),UV2.x);

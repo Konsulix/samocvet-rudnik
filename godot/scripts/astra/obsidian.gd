@@ -7,10 +7,10 @@ const Layout := preload("res://scripts/astra/obsidian_layout.gd")
 const Tuff := preload("res://scripts/astra/obsidian_tuff.gd")
 const N_CUTS := 21
 
-enum Body { PITCH, MAHOGANY, SNOW, GOLD, RAINBOW }
-const VARIETIES := ["","obsidian_mahogany","obsidian_snow","obsidian_sheen","obsidian_rainbow"]
-const NAMES := ["","Mahogany","Snowflake","Gold sheen","Rainbow"]
-const GLOW := [Color("405064"),Color("68483e"),Color("475d74"),Color("675236"),Color("374c62")]
+enum Body { PITCH, MAHOGANY, SNOW, GOLD, RAINBOW, MOON }
+const VARIETIES := ["","obsidian_mahogany","obsidian_snow","obsidian_sheen","obsidian_rainbow","obsidian_moon"]
+const NAMES := ["","Mahogany","Snowflake","Gold sheen","Rainbow","Moonwake"]
+const GLOW := [Color("405064"),Color("68483e"),Color("475d74"),Color("675236"),Color("374c62"),Color("365276")]
 
 var _rng := RandomNumberGenerator.new()
 var _glass := Shell.new()
@@ -26,6 +26,7 @@ static func variety(seed_v: int) -> int:
     var rng := RandomNumberGenerator.new()
     rng.seed=seed_v ^ 0x7CAC56A
     var u := rng.randf()
+    if u<0.125 and Layout.choose(seed_v) in [Layout.Form.FLAKE,Layout.Form.FLOW]: return Body.MOON
     if u<0.235: return Body.PITCH
     if u<0.385: return Body.MAHOGANY
     if u<0.525: return Body.SNOW
@@ -147,7 +148,7 @@ func _material() -> ShaderMaterial:
     mat.set_shader_parameter("melt",load("res://assets/astra/obsidian_melt.png"))
     mat.set_shader_parameter("patina",_patina)
     mat.set_shader_parameter("variety",_body)
-    if _body!=Body.PITCH:
+    if _body in [Body.MAHOGANY,Body.SNOW,Body.GOLD,Body.RAINBOW]:
         mat.set_shader_parameter("deposits",load("res://assets/astra/obsidian_deposits.png"))
     return mat
 
@@ -179,6 +180,7 @@ func _make(seed_v: int) -> Node3D:
             "obsidian_fan": target+=layout.glass[0].pose.y*0.49
             "obsidian_tears": target=layout.glass[1].at
             "obsidian_rose": target=layout.glass[8].at
+            "obsidian_moon": target+=Vector3.UP*0.19
             _:
                 if layout.form==Layout.Form.FAN: target=layout.glass[-2].at
                 elif layout.form==Layout.Form.ROSE: target=layout.glass[6].at
