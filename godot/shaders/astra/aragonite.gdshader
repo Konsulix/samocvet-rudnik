@@ -9,15 +9,15 @@ uniform vec3 core_tint;
 uniform float phase;
 uniform float wear;
 uniform int n_cores;
-uniform vec4 cores[12];
-uniform vec4 poles[12];
+uniform vec4 cores[20];
+uniform vec4 poles[20];
 
 varying flat vec4 spin;
 varying flat mat3 frame;
 varying vec3 site;
 varying vec3 cut_n;
 varying vec4 cell;
-varying float contact;
+
 
 #include "res://shaders/astra/common/optics.gdshaderinc"
 #include "res://shaders/astra/aragonite_ray.gdshaderinc"
@@ -31,17 +31,6 @@ void vertex() {
     frame = mat3(normalize(m*rotate_by(spin,vec3(1,0,0))),
                  normalize(m*rotate_by(spin,vec3(0,1,0))),
                  normalize(m*rotate_by(spin,vec3(0,0,1))));
-    contact = 1.0;
-    for (int j=0; j<min(n_cores,12); j++) {
-        if (j==int(round(UV.y))) continue;
-        vec4 c = cores[j];
-        vec4 b = poles[j];
-        vec3 delta = VERTEX-c.xyz;
-        float len = clamp(dot(delta,b.xyz),0.38*c.w,b.w-0.18*c.w);
-        float gap = length(delta-len*b.xyz)/c.w;
-        float shadow = smoothstep(0.73,2.1,gap);
-        contact = min(contact,0.27+0.73*shadow);
-    }
 }
 
 // Long banks give polished faces mobile reflections. They are sampled
@@ -68,7 +57,7 @@ vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec
     float fine = 1.0-smoothstep(0.029,0.14,radius);
     float lod = clamp(log2(max(pixel,0.002)*201.0),0.22,5.6);
     vec3 axis = frame[1];
-    float light = clamp(0.51+0.42*n.y-0.37*n.x+0.13*n.z,0.08,1.0);
+    float light = clamp(0.37+0.66*n.y-0.57*n.x+0.15*n.z,0.035,1.0);
     float comb = dot(axis,normalize(view+vec3(-0.71,0.37,0.60)));
     float gleam = exp2(-34.0*comb*comb);
     vec4 far_wall = vec4(-cut_n,1.29);
@@ -92,10 +81,10 @@ vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec
     if (trapped) outside = reflect(out_ray,exit_n);
     vec3 wall = frame*far_wall.xyz;
     float b = clamp(0.5+0.42*wall.y-0.34*wall.x+0.22*(frame*reflected).y,0.0,1.0);
-    float backlight = 0.036+0.54*b*b;
+    float backlight = 0.012+0.51*b*b*b;
     vec3 distant = frame*outside;
     vec3 env = studio(distant);
-    vec3 incoming_light = pearl*(backlight+0.12*smoothstep(-0.46,0.81,distant.y));
+    vec3 incoming_light = pearl*(backlight+0.093*smoothstep(-0.46,0.81,distant.y));
     incoming_light += env*(trapped ? 0.10 : 0.17);
     if (radius>=0.094 && !trapped) {
         vec3 exit_site = site+rotate_by(spin,exit_p-p)*radius;
@@ -119,22 +108,23 @@ vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec
     float haze = tint_v.r;
     float root = 1.0-smoothstep(0.08,0.52,level);
     float strata = level+0.12*(veil.r-0.5)+0.035*(silk_v-0.5)+0.10*(seed-0.5);
-    float band = 1.0-smoothstep(0.46,0.83,strata);
-    float tint = (0.18+0.78*band+0.44*root+0.32*cloudy)*(1.12-0.36*tint_v.b);
+    float band = 1.0-smoothstep(0.43,0.91,strata);
+    band = clamp(band+0.27*(seed-0.46)+0.23*(veil.g-0.42),0.0,1.0);
+    float tint = (0.12+0.98*band+0.36*root+0.28*cloudy)*(1.12-0.36*tint_v.b);
     float thickness = path*(0.39+0.5*min(radius,0.39))*(1.15-0.34*seed);
     vec3 filter_v = exp2(-dye*tint*thickness);
-    float milk = clamp(0.066+0.42*haze+0.49*cloudy+0.35*fine+0.13*silk_v,0.0,0.93);
+    float milk = clamp(0.036+0.32*haze+0.54*cloudy+0.51*fine+0.081*silk_v,0.0,0.93);
     float scatter = 1.0-exp2(-milk*path*1.28);
     vec3 mineral = mix(pearl,core_tint,0.75*band+0.19*root);
     float fibres = smoothstep(0.18,0.81,0.72*silk_v+0.28*relief.b);
-    float luminous = 0.22+0.39*light+0.28*b+0.11*gleam+0.18*cloudy;
+    float luminous = 0.098+0.62*light+0.25*b+0.12*gleam+0.18*cloudy;
     vec3 body = mix(filter_v*incoming_light,sqrt(filter_v)*mineral*luminous,scatter);
-    body += mineral*(0.14+0.41*gleam)*fibres*(0.19+0.49*milk);
+    body += mineral*(0.10+0.35*gleam)*fibres*(0.19+0.49*milk);
     body += pearl*chips.a*chips.g*(0.08+0.56*b+0.14*gleam);
     float inside = 1.0-smoothstep(0.013,0.083+pixel,abs(h-back.y));
     body += filter_v*pearl*inside*0.098;
     body *= mix(0.30,1.0,smoothstep(0.00,0.77,level));
-    body *= mix(0.34,1.0,contact);
+
     return body;
 }
 
@@ -155,12 +145,18 @@ void fragment() {
     vec3 v = normalize(VIEW);
     vec3 d = refract(-v*frame,local,1.0/IOR);
     vec3 body = interior(p,d,v,n,pixel,grain,COLOR,vec4(UV,UV2));
-    vec3 mirror = normalize(reflect(-v,n)-vec3(0.10*VERTEX.xy,0.0));
+    vec3 key = normalize(vec3(-0.68,0.76,0.54));
+    vec3 sun = rotate_by(spin,key*frame);
+    vec2 shadow = shelter(site,sun,rotate_by(spin,normal),int(round(UV.y)));
+    float contact = 0.21+0.79*shadow.x;
+    float warm = clamp(dot(n,key)*0.63+0.54,0.03,1.0)*shadow.y;
+    body *= mix(vec3(0.36,0.41,0.55),vec3(1.34,1.25,1.14),warm)*contact;
+    vec3 mirror = normalize(reflect(-v,n)-vec3(0.16*VERTEX.xy,0.0));
     vec3 reflection = studio(mirror);
     float facing = clamp(dot(n,v),0.0,1.0);
-    float fresnel = 0.062+0.48*pow(1.0-facing,4.7);
+    float fresnel = 0.076+0.43*pow(1.0-facing,4.7);
     float scratches = smoothstep(0.32,0.61,grain.a);
-    float bright = (0.65+0.35*contact)*(0.84+0.29*scratches-0.22*rough);
+    float bright = (0.16+0.84*contact)*(0.58+0.42*shadow.y)*(0.89+0.32*scratches-0.16*rough);
     vec3 gloss = reflection*(bright*fresnel);
     ALBEDO = body*(1.0-0.73*fresnel)+gloss;
 }

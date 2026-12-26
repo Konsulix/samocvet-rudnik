@@ -38,12 +38,43 @@ vec4 boundary(vec3 p, vec3 d, float height, float tip, float crown) {
     return vec4(normalize(h.xyz),max(h.w,0.001));
 }
 
+
+// Penumbra of finite pillars, in specimen space. A wall lying off the
+// refracted path can still occlude the key light. Ignore the host itself.
+vec2 shelter(vec3 pos, vec3 sun, vec3 normal, int self) {
+    float gap = 1.0;
+    float key = 1.0;
+    for (int j=0; j<min(n_cores,20); j++) {
+        if (j==self) continue;
+        vec4 c = cores[j];
+        vec4 stem = poles[j];
+        vec3 delta = pos-c.xyz;
+        float z = dot(delta,stem.xyz);
+        float start = 0.51*c.w;
+        float end = stem.w-0.42*c.w;
+        vec3 near_v = delta-stem.xyz*clamp(z,start,end);
+        float r = max(0.0001,length(near_v));
+        float angle = clamp(0.88-0.55*dot(normal,near_v)/r,0.38,1.0);
+        gap = min(gap,1.0-angle*(1.0-smoothstep(0.82,1.89,r/c.w)));
+        float along = dot(sun,stem.xyz);
+        float cast = (z-along*dot(delta,sun))/max(0.0001,1.0-along*along);
+        vec3 q = stem.xyz*clamp(cast,start,end)-delta;
+        float depth = dot(q,sun)/c.w;
+        float dist = length(q/c.w-sun*depth);
+        float size = max(0.0,depth)*0.45;
+        float mask = 1.0-smoothstep(0.64-0.46*size,1.18+size,dist);
+        mask *= smoothstep(-0.2,0.78,depth)/(1.0+0.016*depth*depth);
+        key = min(key,1.0-mask);
+    }
+    return vec2(gap,key);
+}
+
 // Other large prisms along the emergent ray. Meet their finite outer
 // cylinders, including the end plates. No separate transparent draws.
 vec4 beyond(vec3 eye, vec3 ray, int self) {
     float nearest = 6.0;
     vec4 result = vec4(0.0);
-    for (int j=0; j<min(n_cores,12); j++) {
+    for (int j=0; j<min(n_cores,9); j++) {
         if (j==self) continue;
         vec4 base = cores[j];
         vec4 stem = poles[j];

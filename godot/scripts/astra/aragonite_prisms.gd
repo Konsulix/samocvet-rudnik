@@ -3,7 +3,7 @@
 extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
-const MAX_CAST := 12
+const MAX_CAST := 20
 const AP := 0.866025403784
 const TWIN := 0
 const SPAR := 1
