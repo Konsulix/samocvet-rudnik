@@ -7,6 +7,7 @@ uniform sampler2D rough_map : filter_linear_mipmap, repeat_enable;
 uniform vec3 dye;
 uniform vec3 sand;
 uniform float phase;
+uniform float etch;
 
 varying vec3 site;
 varying vec3 face;
@@ -79,20 +80,21 @@ vec3 glass(vec3 n, vec3 v, vec3 flaw, float shadow, float cut) {
     }
     vec3 mid = site+0.59*d*exit1.w;
     vec3 veil = texture(fields,proj(mid)*1.61).rgb;
-    float dist = path*(15.0+21.0*veil.r)/(0.36+3.45*ro);
+    float dist = path*(16.0+22.0*veil.r)/(0.33+3.4*ro);
     dist = mix(dist,0.43*dist+0.38,cut);
-    vec3 trans = exp(-dye*dist*(0.58+0.85*flaw.g));
+    vec3 trans = exp(-dye*dist*(0.52+1.02*flaw.g));
     vec3 sky = to_view*outgoing;
     float sun = 0.5+0.5*dot(sky,vec3(0.77,0.49,-0.41));
     float bed = texture(sand_map,proj(far_point)*1.53).b;
-    float beam = pow(smoothstep(0.37,0.97,sun),2.0);
+    float slope = dot(to_view*exit1.xyz,vec3(0.77,-0.52,-0.38));
+    float beam = pow(smoothstep(0.36,0.97,sun-0.18+0.41*slope),2.0);
     float film = smoothstep(0.22,0.47,veil.g-veil.b*0.57);
     vec3 back = (0.22+1.09*bed)*mix(vec3(0.047,0.039,0.034),vec3(1.31,1.28,1.27),beam);
-    back += reflection(sky,0.09)*0.065;
-    vec3 light = trans*back+sqrt(trans)*(0.056+0.24*film+0.13*beam);
+    back += reflection(sky,0.075)*0.052;
+    vec3 light = trans*back+sqrt(trans)*(0.044+0.16*film*etch+0.13*beam);
     vec3 reflected = to_view*reflect(-v,n);
     float fresnel = 0.041+0.91*pow(clamp(1.0-dot(n,v),0.0,1.0),5.0);
-    float blur = 0.036+0.046*cut;
+    float blur = 0.027+0.043*cut+0.035*etch;
     vec3 sheen = reflection(reflected,blur);
     return mix(light*shadow,sheen*sqrt(shadow),fresnel);
 }
@@ -117,17 +119,17 @@ void fragment() {
     bool pebble = COLOR.b>0.38 && COLOR.b<0.44;
     float coat = pebble ? 1.0 : smoothstep(0.56,0.82,COLOR.r + (broad.g-0.5)*0.45
             + (grain.b-0.5)*0.45 + (g.y-0.5)*0.29);
-    float warmth = clamp(0.28+0.86*(broad.b-0.35)+0.41*(grain.g-0.5)+0.55*(COLOR.a-0.42),0.0,1.0);
-    vec3 crust = mix(sand*vec3(0.12,0.083,0.067),sand*1.19,warmth);
-    crust *= clamp(0.86+1.93*(g.x-0.49)+0.96*(grain.b-0.5),0.097,1.98);
-    crust = mix(crust,vec3(0.79,0.74,0.65),0.54*smoothstep(0.74,0.96,g.y));
-    ALBEDO = crust*coat*COLOR.g*COLOR.g;
-    vec3 grad = vec3(relief.x,-relief.y,0.6*relief.x)*1.43+slope*1.84;
+    float warmth = clamp(0.38+0.65*(broad.b-0.35)+0.27*(grain.g-0.5)+0.39*(COLOR.a-0.42),0.0,1.0);
+    vec3 crust = mix(sand*vec3(0.19,0.135,0.102),sand*1.08,warmth);
+    crust *= clamp(0.91+1.47*(g.x-0.49)+0.77*(grain.b-0.5),0.18,1.75);
+    crust = mix(crust,sand*1.47,0.42*smoothstep(0.74,0.96,g.y));
+    ALBEDO = crust*coat*COLOR.g*mix(0.36,1.0,COLOR.g);
+    vec3 grad = vec3(relief.x,-relief.y,0.6*relief.x)*1.17+slope*1.34;
     NORMAL = normalize(to_view*(n+(grad-n*dot(n,grad))*(pebble ? 0.49 : 1.0)));
     ROUGHNESS = 0.94;
     SPECULAR = 0.06;
     if (coat<0.999) {
-        vec3 clean = normalize(n+(grain-0.5)*(0.042+0.11*COLOR.b)+0.052*(broad-0.5));
+        vec3 clean = normalize(n+(grain-0.5)*(0.012+0.087*etch+0.076*COLOR.b)+0.052*(broad-0.5));
         EMISSION = glass(clean,view,broad,COLOR.g,COLOR.b)*(1.0-coat);
     } else {
         EMISSION = vec3(0.0);

@@ -25,6 +25,7 @@ static func build(seed_v: int) -> Node3D:
     mat.set_shader_parameter("dye",strike.dye)
     mat.set_shader_parameter("sand",strike.sand)
     mat.set_shader_parameter("phase",strike.phase)
+    mat.set_shader_parameter("etch",strike.polish)
     shell.finish(root,mat)
     root.set_meta("astra_genes",strike.badges)
     root.set_meta("grown",strike.pins)
