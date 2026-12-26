@@ -34,9 +34,9 @@ func _rise(x: float, z: float, size: Vector3, angles: Vector3, shape: int,
     gems.append(Crystal.new(r.randi(),centre,axes,size,plan.wear*wear,shape))
 
 func _rift() -> void:
-    var slant := r.randf_range(-0.15,0.22)*hand
-    var bed_axes := Basis(Vector3.BACK,slant)*Basis(Vector3.RIGHT,r.randf_range(0.10,0.32))
-    bed=Lava.new(plan,Vector3(r.randf_range(0.94,1.21),r.randf_range(0.37,0.59),0.79),bed_axes)
+    var slant := r.randf_range(-0.31,0.34)*hand
+    var bed_axes := Basis(Vector3.BACK,slant)*Basis(Vector3.RIGHT,r.randf_range(0.12,0.37))
+    bed=Lava.new(plan,Vector3(r.randf_range(0.86,1.19),r.randf_range(0.45,0.70),0.79),bed_axes)
     var half_height := r.randf_range(0.83,1.03)
     var width := r.randf_range(0.51,0.71)
     var angles := Vector3(r.randf_range(0.18,0.61),r.randf_range(-0.13,0.22),r.randf_range(-0.46,0.43))
@@ -49,8 +49,8 @@ func _rift() -> void:
         _rise(x,r.randf_range(0.11,0.38),Vector3(s,s*1.41,s*0.89),a,2,0.22,1.29)
 
 func _sheaf() -> void:
-    var slant := r.randf_range(-0.19,0.14)*hand
-    bed=Lava.new(plan,Vector3(1.33,r.randf_range(0.34,0.51),0.73),
+    var slant := r.randf_range(-0.31,0.19)*hand
+    bed=Lava.new(plan,Vector3(1.33,r.randf_range(0.42,0.60),0.73),
             Basis(Vector3.BACK,slant)*Basis(Vector3.RIGHT,r.randf_range(0.10,0.27)))
     var bend := r.randf_range(-0.17,0.27)
     var major := Vector3(r.randf_range(0.35,0.51),r.randf_range(0.92,1.16),r.randf_range(0.31,0.39))

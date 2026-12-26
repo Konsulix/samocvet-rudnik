@@ -49,17 +49,17 @@ void fragment() {
     vec3 w=local_n*local_n;
     w=w*w;
     w/=dot(w,vec3(1));
-    vec3 grain=triplanar(grit_map,p*0.61+bed_seed,w);
-    vec3 line=triplanar(cleft_map,p*0.45+bed_seed.yzx,w);
-    vec3 close=triplanar(grit_map,p*1.65+bed_seed.zxy,w);
+    vec3 grain=triplanar(grit_map,p*0.36+bed_seed,w);
+    vec3 line=triplanar(cleft_map,p*0.49+bed_seed.yzx,w);
+    vec3 close=triplanar(grit_map,p*0.99+bed_seed.zxy,w);
     float crust=COLOR.r;
     float fresh=1.0-smoothstep(0.21,0.93,crust+0.34*(0.47-COLOR.g)+0.38*(grain.b-0.43));
-    float crack=smoothstep(0.11,0.49,line.g);
+    float crack=smoothstep(0.19,0.61,line.g);
     float iron=smoothstep(0.06,0.27,grain.r-grain.b+0.27*(COLOR.g-0.5));
     float fleck=smoothstep(0.6,0.86,close.g+grain.g*0.12);
-    float texture_value=clamp(0.13+0.68*grain.g+0.53*close.g+0.26*line.g,0.18,1.53);
+    float texture_value=clamp(-0.42+1.23*grain.g+0.91*close.g+0.54*line.g,0.18,1.46);
     vec3 albedo=minerals(fresh,iron,texture_value*texture_value);
-    albedo*=0.26+0.74*crack;
+    albedo*=0.23+0.77*crack;
     vec3 n=normalize(NORMAL);
     vec3 grain_view=eye_space*transpose(bed_inv)*vec3(grain.g-0.48,close.g-0.51,line.g-0.56);
     n=normalize(n+grain_view*(0.37+crust*0.30));
@@ -67,7 +67,7 @@ void fragment() {
     float fill=max(0.0,dot(n,vec3(0.90,0.33,0.28)));
     float top=max(0.0,dot(n,vec3(0.26,0.68,-0.68)));
     float wear=clamp(0.39+0.45*COLOR.b+0.55*COLOR.a,0.35,1.21);
-    vec3 light=vec3(0.18+0.61*key+0.26*top)+vec3(0.77,0.88,1.0)*(0.31*fill+0.16*n.y);
+    vec3 light=vec3(0.26+0.61*key+0.26*top)+vec3(0.77,0.88,1.0)*(0.30*fill+0.11*n.y);
     vec3 sheen=vec3(0.035,0.038,0.04)*(0.08+0.51*fleck)*(0.29+0.71*key)*fresh;
     ALBEDO=(albedo*light*wear+sheen)*shadow(site);
 }

@@ -9,7 +9,7 @@ const GRIT := preload("res://assets/textures/rock_04/rock_04_diff_1k.jpg")
 const FAULTS := preload("res://assets/textures/rock_boulder_cracked/rock_boulder_cracked_diff_1k.jpg")
 static var _basalt: Shader = load("res://shaders/astra/olivine_lava.gdshader")
 const RES := 128
-const GRID := 36
+const GRID := 43
 
 var slab := Batch.new()
 var size: Vector3
@@ -36,22 +36,22 @@ func _init(plan: Plan, span: Vector3, basis: Basis) -> void:
     noise.noise_type=FastNoiseLite.TYPE_SIMPLEX_SMOOTH
     noise.frequency=1.0
     noise.fractal_octaves=3
-    lift=r.randf_range(0.055,0.135)
+    lift=r.randf_range(0.067,0.139)
     scar=Vector3(plan.hand*r.randf_range(0.43,1.0),r.randf_range(-0.54,0.67),r.randf_range(-0.63,0.65))
     step_axis=Vector3(r.randf_range(-0.65,0.65),1,r.randf_range(-0.85,0.85))
     yaw=r.randf_range(-0.45,0.45)
     variant=r.randf()
     strata=Vector3(r.randf(),r.randf(),r.randf())
     _break(Vector3(r.randf_range(-0.16,0.16),1,r.randf_range(-0.16,0.18)),0.89,0.05)
-    _break(Vector3(r.randf_range(-0.48,0.51),-1,r.randf_range(-0.37,0.52)),0.93,0.87)
+    _break(Vector3(r.randf_range(-0.82,0.71),-1,r.randf_range(-0.59,0.72)),0.96,0.87)
     var count := r.randi_range(7,10)
     for i in count:
         var a := TAU*(i+r.randf_range(-0.28,0.28))/count+yaw
-        var n := Vector3(cos(a),r.randf_range(-0.29,0.23),sin(a))
+        var n := Vector3(cos(a),r.randf_range(-0.48,0.34),sin(a))
         var d := r.randf_range(0.78,1.04)
-        _break(n,d,0.19 if r.randf()<0.34 else r.randf_range(0.63,1.0))
+        _break(n,d,0.08 if r.randf()<0.47 else r.randf_range(0.63,1.0))
         n.y=r.randf_range(-1.72,-0.43)
-        _break(n,r.randf_range(0.72,0.98),r.randf_range(0.37,0.97))
+        _break(n,r.randf_range(0.66,1.10),r.randf_range(0.03,1.0))
         n.y=r.randf_range(0.56,1.82)
         _break(n,r.randf_range(0.82,1.11),r.randf_range(0.12,0.64))
     surface.resize(RES*RES)
@@ -59,6 +59,7 @@ func _init(plan: Plan, span: Vector3, basis: Basis) -> void:
     for axis: Vector3 in [Vector3.RIGHT,Vector3.UP,Vector3.BACK]:
         _wall(axis)
         _wall(-axis)
+    _smooth()
     _bake()
 
 func _break(n: Vector3, d: float, old: float) -> void:
@@ -87,15 +88,15 @@ func _wall(axis: Vector3) -> void:
             var large := noise.get_noise_3dv(q*1.1+strata*7.0)
             var line_a := q.dot(scar)+0.13*band
             var line_b := q.dot(step_axis)*1.71+0.12*band+variant
-            var split := smoothstep(-0.08,0.018,line_a+0.32)-smoothstep(0.20,0.33,line_a)
-            var step_lip := smoothstep(0.82,0.99,fposmod(line_b,1.0))
-            var seam := (0.50-fposmod(line_b,1.0)+step_lip)*0.066
-            var rough := 0.58+0.52*crust
-            var relief := 0.105*large+band*0.068+grit*0.066*rough+seam+lift*(split-0.58)
+            var split := smoothstep(-0.065,0.018,line_a+0.32)-smoothstep(0.20,0.29,line_a)
+            var gash := absf(fposmod(line_b+large*0.22,1.19)-0.58)
+            var seam := smoothstep(0.112,0.019,gash)*0.056
+            var rough := 0.39+0.65*crust
+            var relief := 0.081*large+band*0.044+grit*0.029*rough-seam+lift*(split-0.48)
             var p := q*(1.0+relief)
-            p.x+=0.12*p.y*yaw+0.06*band
-            p.z+=0.09*p.y+0.041*large
-            p.y+=0.028*grit+0.062*band-0.90
+            p.x+=0.23*p.y*yaw+0.021*band
+            p.z+=0.06*p.y+0.023*large
+            p.y+=0.014*grit+0.031*band-0.90
             points.append(p*size)
             colors.append(Color(clampf(crust+0.25*band,0.0,1.0),0.50+large*0.47,
                     0.50+grit*0.42,clampf(0.49+relief*2.5,0.0,1.0)))
@@ -122,6 +123,18 @@ func _tri(points: PackedVector3Array, colors: PackedColorArray, i: int, j: int, 
     slab.vertex(axes*a,n,colors[i])
     slab.vertex(axes*c,n,colors[k])
     slab.vertex(axes*b,n,colors[j])
+
+# One accumulator across all six charts keeps the eroded edges continuous.
+func _smooth() -> void:
+    var mean := {}
+    var pts := slab.positions
+    for i in pts.size():
+        var p := pts[i]
+        mean[p]=mean.get(p,Vector3.ZERO)+slab.normals[i]
+    for i in pts.size():
+        var m: Vector3=mean[pts[i]].normalized()
+        var n := slab.normals[i]
+        slab.normals[i]=n.lerp(m,0.70*smoothstep(0.16,0.85,m.dot(n))).normalized()
 
 static func _tex(p: Vector3) -> Vector2:
     return (Vector2(p.x,p.z)/2.96+Vector2(0.5,0.5))*RES-Vector2(0.5,0.5)

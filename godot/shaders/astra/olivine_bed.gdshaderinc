@@ -28,17 +28,17 @@ float bed_limit(vec3 origin,vec3 ray,float limit) {
 }
 
 vec3 minerals(float fresh,float warm,float brightness) {
-    vec3 heart=vec3(0.095,0.113,0.141);
-    vec3 skin=vec3(0.076,0.058,0.047);
+    vec3 heart=vec3(0.122,0.146,0.172);
+    vec3 skin=vec3(0.123,0.095,0.071);
     if (host==1) {
-        heart=vec3(0.31,0.287,0.245);
-        skin=vec3(0.127,0.076,0.053);
+        heart=vec3(0.47,0.437,0.373);
+        skin=vec3(0.217,0.15,0.111);
     } else if (host==2) {
-        heart=vec3(0.168,0.088,0.059);
-        skin=vec3(0.057,0.031,0.028);
+        heart=vec3(0.247,0.14,0.103);
+        skin=vec3(0.092,0.051,0.047);
     }
     vec3 base=mix(skin,heart,fresh);
-    return mix(base,vec3(0.25,0.116,0.041),warm*0.48)*brightness;
+    return mix(base,vec3(0.25,0.116,0.041),warm*0.31)*brightness;
 }
 
 vec3 foot_colour(vec3 point) {
