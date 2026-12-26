@@ -6,6 +6,7 @@ uniform float depth;
 uniform float span;
 uniform vec3 dye;
 varying vec3 site;
+varying float joint_distance;
 varying flat float window_id;
 varying flat mat3 frame;
 varying flat vec4 spin;
@@ -15,6 +16,7 @@ varying flat vec4 spin;
 void vertex() {
     mat3 m=mat3(MODELVIEW_MATRIX);
     site=CUSTOM0.xyz;
+    joint_distance=step(0.00001,abs(abs(site.z)-depth*0.946));
     window_id=CUSTOM0.w;
     spin=CUSTOM1;
     frame=mat3(normalize(m*rotate_by(spin,vec3(1,0,0))),
@@ -22,15 +24,23 @@ void vertex() {
                normalize(m*rotate_by(spin,vec3(0,0,1))));
 }
 
-vec2 region(vec2 q) {
-    return textureLod(cells,q/span+vec2(0.5),0.0).rg*vec2(255.0,1);
+vec4 region(vec2 q,float side) {
+    vec2 uv=q/span+vec2(0.5);
+    if (max(abs(uv.x-0.5),abs(uv.y-0.5))>=0.5) return vec4(0);
+    uv.y=(uv.y+step(side,0.0))*0.5;
+    return textureLod(cells,uv,0.0)*vec4(255.,0.4,1.,1.);
+}
+
+vec3 back_normal(vec4 cell,float side) {
+    vec2 v=cell.ba*2.0-1.0;
+    float r=dot(v,v);
+    return vec3(2.*v,side*(1.0-r))/(1.0+r);
 }
 
 void fragment() {
     vec3 p=site;
     vec3 eye=normalize(transpose(frame)*VIEW);
     vec3 n=normalize(transpose(frame)*NORMAL);
-    vec3 q=p;
     float hand=sign(n.z);
     float key=COLOR.r;
     float wear=COLOR.b;
@@ -40,15 +50,29 @@ void fragment() {
     n=normalize(n+vec3(skin.rg-0.50,0.0)*(0.024+0.086*wear+0.101*edge)+vec3(p.xy-UV,0)*0.20);
     float cosine=clamp(dot(n,eye),0.0,1.0);
     vec3 ray=refract(-eye,n,0.5988);
-    float t=min(2.0,(depth+abs(p.z))/max(0.008,-hand*ray.z));
-    vec2 hit=region(q.xy+ray.xy*t);
+    float start=min(2.0,(depth*0.946+abs(p.z))/max(0.008,-hand*ray.z));
+    float t=start;
+    vec4 hit=region(p.xy+ray.xy*t,-hand);
+    // Refine from the inner rim to the actual rear crown. There is only
+    // one atlas read for each candidate, even at a folded margin.
+    for (int i=0;i<2;i++) {
+        if (abs(hit.r-window_id)>0.42) break;
+        vec3 n2=back_normal(hit,-hand);
+        vec2 uv=(p.xy+t*ray.xy)/span+0.5;
+        vec2 sample_xy=((floor(uv*512.)+0.5)/512.-0.5)*span;
+        vec3 point=vec3(sample_xy,-hand*hit.g);
+        float speed=dot(ray,n2);
+        if (speed<0.042) break;
+        t=clamp(dot(point-p,n2)/speed,start,2.0);
+        hit=region(p.xy+ray.xy*t,-hand);
+    }
     bool metal=abs(hit.r-window_id)>0.42;
     if (metal) {
         float a=0.0;
         float b=t;
         for (int i=0;i<5;i++) {
             float mid=(a+b)*0.5;
-            if (abs(region(p.xy+ray.xy*mid).r-window_id)>0.42) b=mid;
+            if (abs(region(p.xy+ray.xy*mid,-hand).r-window_id)>0.42) b=mid;
             else a=mid;
         }
         t=0.5*(a+b);
@@ -67,7 +91,7 @@ void fragment() {
     vec3 sigma=k*scale*4.83;
     vec3 tint=exp2(-k*0.99);
     vec3 trans=exp2(-sigma*t);
-    vec3 normal=normalize(vec3(rear.xy-UV,-hand*0.88));
+    vec3 normal=normalize(back_normal(hit,-hand)+vec3(rear.xy-UV,0)*0.38);
     vec3 out_d=refract(ray,-normal,1.67);
     if (dot(out_d,out_d)<0.001) out_d=reflect(ray,normal);
     vec3 daylight=landscape(frame*out_d,frame*rear,wear);
@@ -97,7 +121,6 @@ void fragment() {
     float f=0.061+0.76*pow(1.0-cosine,5.0);
     vec3 mirror=normalize(frame*(reflect(-eye,n)+p*0.68));
     vec3 gloss=studio(mirror,0.043+wear*0.087+edge*0.05)*f*0.74;
-    float seam=region(p.xy).g;
-    float joint=1.0-0.67*smoothstep(0.81,1.0,seam);
+    float joint=0.33+0.67*smoothstep(0.,0.57,joint_distance);
     ALBEDO=((1.0-f)*body+gloss*(0.76-0.36*edge))*joint;
 }

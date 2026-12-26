@@ -43,7 +43,7 @@ func _init(recipe: Plan) -> void:
     field.noise_type=FastNoiseLite.TYPE_SIMPLEX_SMOOTH
     field.fractal_octaves=3
     depth=r.randf_range(0.097,0.167)
-    atlas.resize(RES*RES*2)
+    atlas.resize(RES*RES*2*4)
     glass.frame=frame
     glass.rotation=frame.get_rotation_quaternion()
     _outline()
@@ -174,7 +174,6 @@ func _melt(cell: PackedVector2Array, id: int) -> void:
         _pane(middle,d,c,crown,tilt,shade,1.0)
         _pane(middle,d,c,crown*0.57,-tilt*0.51,shade,-1.0)
         _seal(d,c,base,shade)
-        _raster(middle,d,c,id+1)
 
 func _point(p: Vector2, z: float) -> Vector3:
     return Vector3(p.x,p.y,z)
@@ -222,10 +221,10 @@ func _pane(m: Vector2,a: Vector2,b: Vector2,h: float,tilt: Vector2,shade: Color,
     var ca := _point(d,upper+tilt.dot(d-m))
     var cb := _point(c,upper+tilt.dot(c-m))
     var lower := depth*0.946*s
-    glass.local_tri(_point(m,upper),ca,cb,normal,shade,m)
+    _facet(_point(m,upper),ca,cb,normal,shade,m)
     shade.a=0.56
-    glass.local_tri(_point(a,lower),_point(b,lower),cb,normal,shade,m)
-    glass.local_tri(cb,ca,_point(a,lower),normal,shade,m)
+    _facet(_point(a,lower),_point(b,lower),cb,normal,shade,m)
+    _facet(cb,ca,_point(a,lower),normal,shade,m)
 
 func _seal(a: Vector2,b: Vector2,key: float,shade: Color) -> void:
     var n := Vector3(b.y-a.y,a.x-b.x,0)
@@ -240,13 +239,23 @@ func _seal(a: Vector2,b: Vector2,key: float,shade: Color) -> void:
     _metal(a1,b1,b2,-n,inside)
     _metal(b2,a2,a1,-n,inside)
 
-# Cell id and distance to the join, in the coordinates of the cut.
-func _raster(centre: Vector2, a: Vector2, b: Vector2, id: int) -> void:
-    var m := (centre/SPAN+Vector2(0.5,0.5))*RES-Vector2(0.5,0.5)
-    var u := (a-centre)*RES/SPAN
-    var v := (b-centre)*RES/SPAN
+# While emitting each cap, record both sides in a single RGBA8 texture.
+# R = cell number, G = elevation, BA = projected outward unit normal.
+# A ray can identify the far facet and intersect its plane from either side.
+func _facet(a: Vector3,b: Vector3,c: Vector3,outward: Vector3,shade: Color,centre: Vector2) -> void:
+    glass.local_tri(a,b,c,outward,shade,centre)
+    var m := (Vector2(a.x,a.y)/SPAN+Vector2(0.5,0.5))*RES-Vector2(0.5,0.5)
+    var u := Vector2(b.x-a.x,b.y-a.y)*RES/SPAN
+    var v := Vector2(c.x-a.x,c.y-a.y)*RES/SPAN
     var det := u.cross(v)
     if absf(det)<0.00001: return
+    var first_row := 0 if outward.z>0 else RES
+    var n := (b-a).cross(c-a).normalized()
+    if n.dot(outward)<0: n= -n
+    var projection := Vector2(n.x,n.y)/(1.0+absf(n.z))
+    var ex := roundi(127.5+127.5*projection.x)
+    var ey := roundi(127.5+127.5*projection.y)
+    var id := int(glass.height)
     var first := (m+u.min(v).min(Vector2.ZERO)).ceil().max(Vector2.ZERO)
     var last := (m+u.max(v).max(Vector2.ZERO)).floor().min(Vector2(RES-1,RES-1))
     for j in range(int(first.y),int(last.y)+1):
@@ -255,9 +264,11 @@ func _raster(centre: Vector2, a: Vector2, b: Vector2, id: int) -> void:
             var f := w.cross(v)/det
             var g := u.cross(w)/det
             if f<0.0 or g<0.0 or f+g>1.0: continue
-            var index := 2*(j*RES+i)
+            var index := 4*((j+first_row)*RES+i)
             atlas[index]=id
-            atlas[index+1]=clampi(roundi(255.0*(f+g)),0,255)
+            atlas[index+1]=clampi(roundi(637.5*absf(a.z+(b.z-a.z)*f+(c.z-a.z)*g)),0,255)
+            atlas[index+2]=ex
+            atlas[index+3]=ey
 
 func finish(root: Node3D) -> void:
     var metal := ShaderMaterial.new()
@@ -266,7 +277,7 @@ func finish(root: Node3D) -> void:
     metal.set_shader_parameter("iron_inv",frame.transposed())
     metal.set_shader_parameter("phase",plan.tint)
     iron.finish(root,"StarIron",metal,"base")
-    var img := Image.create_from_data(RES,RES,false,Image.FORMAT_RG8,atlas)
+    var img := Image.create_from_data(RES,RES*2,false,Image.FORMAT_RGBA8,atlas)
     var gem := ShaderMaterial.new()
     gem.shader=_window
     gem.set_shader_parameter("growth",GROWTH)
