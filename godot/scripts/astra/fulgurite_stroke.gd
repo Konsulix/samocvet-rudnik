@@ -201,7 +201,7 @@ func vents() -> void:
 
 func on_face(x: float, y: float, radius: float, jitter := 0.045) -> Vector4:
     var p := pt(x,y,0.0,radius,jitter)
-    p.z = p.w*0.66
+    p.z = p.w*0.79
     return p
 
 func streamer(a: Vector4, dx: float, dy: float, r: float, fork := false) -> void:
@@ -213,7 +213,7 @@ func streamer(a: Vector4, dx: float, dy: float, r: float, fork := false) -> void
         var t := float(i)/count
         var v := span*t+cross_dir*rng.randf_range(-0.13,0.13)
         var width := r*(1.0-t)+0.002
-        nodes.append(Vector4(a.x+v.x*flip,a.y+v.y,width*0.63,width))
+        nodes.append(Vector4(a.x+v.x*flip,a.y+v.y,width*0.73,width))
     path(nodes,Vector3(0.095,0.92,1.31) if r>0.042 else Vector3.ZERO)
     if fork:
         var v := span.rotated(rng.randf_range(0.61,1.27))*0.54

@@ -53,29 +53,29 @@ void fragment() {
     float crack = 1.0-smoothstep(0.002,0.026+0.5*fwidth(seam),abs(seam));
     float mineral = smoothstep(0.37,0.95,grain*2.7+0.32*large.b+0.31*pores.r);
     float oxidation = smoothstep(0.09,0.32,large.r-0.35*large.b+pores.a*0.32);
-    vec3 core = vec3(0.19,0.225,0.241);
-    vec3 crust = vec3(0.091,0.108,0.127);
+    vec3 core = vec3(0.133,0.166,0.176);
+    vec3 crust = vec3(0.062,0.078,0.089);
     vec3 rust = vec3(0.228,0.126,0.062);
     if (lithology==1) {
-        core = vec3(0.344,0.199,0.122);
-        crust = vec3(0.235,0.081,0.039);
+        core = vec3(0.274,0.153,0.077);
+        crust = vec3(0.163,0.061,0.028);
         rust = vec3(0.39,0.18,0.066);
     } else if (lithology==2) {
-        core = vec3(0.41,0.33,0.243);
-        crust = vec3(0.28,0.234,0.178);
-        rust = vec3(0.374,0.21,0.105);
+        core = vec3(0.318,0.257,0.187);
+        crust = vec3(0.181,0.152,0.107);
+        rust = vec3(0.276,0.16,0.081);
     }
     vec3 color = mix(core,crust,rind*(0.78+large.r*0.46));
     color = mix(color,rust,oxidation*0.52);
-    color = mix(color,vec3(0.56,0.5,0.414),mineral*0.39);
+    color = mix(color,vec3(0.37,0.327,0.266),mineral*0.24);
     float fresh = smoothstep(0.048,0.079,abs(joint))-smoothstep(0.08,0.13,abs(joint));
-    color *= (0.32+grain*2.89+pores.g*0.43+large.b*0.43)*(0.58+COLOR.r*0.47-COLOR.b*0.14);
+    color *= clamp(0.37+grain*2.47+pores.g*0.37+large.b*0.43,0.36,1.52)*(0.32+COLOR.r*0.61-COLOR.b*0.09);
     color *= 1.0-0.41*crack-0.46*fissure+0.24*fresh;
     float fired = clamp(mark.g+0.39*large.g+0.31*pores.g,0.0,1.0);
     color = mix(color,color*vec3(0.58,0.31,0.22),fired);
-    ALBEDO = color*(1.0-0.87*mark.r);
+    ALBEDO = color*(0.62-0.41*mark.r);
     grad += 0.21*pores.rgb;
-    NORMAL = normalize(to_view*(n+(grad-n*dot(n,grad))*(0.92+0.37*rind)));
+    NORMAL = normalize(to_view*(n+(grad-n*dot(n,grad))*(0.73+0.18*rind)));
     ROUGHNESS = 0.95;
     SPECULAR = 0.08;
 }

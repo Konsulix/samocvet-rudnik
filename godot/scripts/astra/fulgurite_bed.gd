@@ -25,6 +25,7 @@ var split: Vector3
 var dents: Array[Vector3] = []
 var contact := PackedFloat32Array()
 var soot := PackedFloat32Array()
+var groove := PackedFloat32Array()
 var frame := Basis.IDENTITY
 
 func _init(sd: int, strike: Stroke) -> void:
@@ -43,6 +44,7 @@ func _init(sd: int, strike: Stroke) -> void:
     form_planes()
     contact.resize(SIZE)
     soot.resize(SIZE)
+    groove.resize(SIZE)
     for bolt in strike.bolts:
         for i in range(1,bolt.knots.size()):
             scorch(bolt.knots[i-1],bolt.knots[i])
@@ -88,7 +90,7 @@ func height(x: float, z: float) -> float:
     var p := Vector2(x,z)
     var rise := noise.get_noise_2dv(p*3.2)
     var s := fault.x*x+fault.y*z+fault.z+0.071*rise
-    return tilt.dot(p)+0.069*rise+0.022*noise.get_noise_2dv(p*11.06)+0.048*smoothstep(-0.086,0.063,s)
+    return tilt.dot(p)+0.047*rise+0.013*noise.get_noise_2dv(p*9.06)+0.035*smoothstep(-0.09,0.092,s)
 
 func shape(p: Vector3) -> Vector3:
     var h := p.y
@@ -101,15 +103,19 @@ func shape(p: Vector3) -> Vector3:
         var distance := absf(shift.x)+absf(shift.y*0.57)+absf(shift.z*0.94)
         bite = maxf(bite,0.208-0.64*distance)
     var crack := absf(p.x*split.x+p.z*split.y+0.5*p.y+split.z+0.052*a)
-    var erode := 0.073*a+0.045*b-bite-maxf(0.0,0.071-crack)
+    var erode := 0.038*a+0.017*b-bite*0.79-maxf(0.0,0.047-crack)
     p.x *= scale.x*(1.0+erode)
     p.z *= scale.z*(1.0+erode)
-    p.y += height(p.x,p.z)+under*(a*0.108+b*0.073+0.5*bite)
+    p.y += height(p.x,p.z)+under*(a*0.075+b*0.036+0.47*bite)
+    if broad and h>-0.28:
+        var col := clampi(floori((p.x/SPAN+0.5)*MAP),0,MAP-1)
+        var row := clampi(floori((p.z/SPAN+0.5)*MAP),0,MAP-1)
+        p.y -= groove[row*MAP+col]*smoothstep(-0.28,-0.01,h)
     return p
 
 func facet(a: Vector3, b: Vector3, c: Vector3, normal: Vector3, shade: float) -> void:
     var verts := PackedVector3Array()
-    var cuts := 12 if normal.y>0.97 else 9
+    var cuts := 13
     for row in cuts+1:
         var end := verts.size()
         for col in cuts-row+1:
@@ -124,13 +130,13 @@ func facet(a: Vector3, b: Vector3, c: Vector3, normal: Vector3, shade: float) ->
 func emit(a: Vector3, b: Vector3, c: Vector3, original: Vector3, light: float) -> void:
     var normal := (b-a).cross(c-a)
     if normal.length_squared()<1e-14: return
-    var rev := original.dot(normal)>0.0
-    if not rev: normal = -normal
-    normal = normal.normalized().lerp(original,0.28).normalized()
+    # Keep the winding of the unwarped polygon. Reversing individual
+    # triangles when a ledge folds underneath leaves pinholes on its rim.
+    normal = (-normal.normalized()).lerp(original,0.47).normalized()
     var coat := Color(light,maxf(original.y,0.0),maxf(-original.y,0.0),1.0)
     piece.vertex(a,normal,coat)
-    piece.vertex(c if rev else b,normal,coat)
-    piece.vertex(b if rev else c,normal,coat)
+    piece.vertex(b,normal,coat)
+    piece.vertex(c,normal,coat)
 
 func face(i: int) -> void:
     var n := walls[i].normal
@@ -152,8 +158,8 @@ func face(i: int) -> void:
 # An orthographic contact print of the hot paths on the local slab.
 # Red stores the contact shadow. Green is a wider reduction halo.
 func scorch(a: Vector4, b: Vector4) -> void:
-    var ra := maxf(a.w,0.023)
-    var rb := maxf(b.w,0.023)
+    var ra := maxf(a.w,0.008)
+    var rb := maxf(b.w,0.008)
     var p := Vector2(a.x,-a.y if broad else a.z)
     var q := Vector2(b.x,-b.y if broad else b.z)
     var ha := a.z if broad else a.y
@@ -173,8 +179,9 @@ func scorch(a: Vector4, b: Vector4) -> void:
             var gap := (delta-d*t).length()-r*0.73
             var high := maxf(0.0,h-r)
             var index := y*MAP+x
-            var occlusion := 1.0-smoothstep(-0.018,r*0.71+0.08,gap+high*0.44)
-            var stain := 1.0-smoothstep(0.0,r*1.17+0.11,gap+high*0.71)
+            var occlusion := 1.0-smoothstep(-0.018,r*0.51+0.038,gap+high*0.59)
+            var stain := 1.0-smoothstep(-0.011,r*1.19+0.063,gap+high*0.71)
+            groove[index] = maxf(groove[index],(0.24*r+0.012)*stain*stain)
             contact[index] = maxf(contact[index],occlusion)
             soot[index] = maxf(soot[index],stain)
 
