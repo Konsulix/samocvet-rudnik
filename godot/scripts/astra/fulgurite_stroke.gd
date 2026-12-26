@@ -68,6 +68,7 @@ func _init(sd: int) -> void:
         Form.RETURN: return_stroke()
         Form.STILL: stillfall()
         _: root()
+    deform(sd)
     if form==Form.FORK or form==Form.TRACE:
         rock = rng.randi_range(0,2)
     var t := bolts[0].knots[0]
@@ -78,6 +79,60 @@ func _init(sd: int) -> void:
     echo = rng.randf()<(0.43 if form==Form.STILL else 0.177)
     if echo:
         badge("fulgurite_echo","Afterbolt",bolts[0].knots[1])
+
+# Apply the same strain to all controls, including shared joints.
+# Keep the stone's up direction obvious on a bed. On the fallen pieces
+# the whole discharge can be sheared, tipped or stretched by the seed.
+func warp(p: Vector3, lean: float, spin: float, length_v: float, wave: Vector2) -> Vector3:
+    var height := p.y*length_v
+    var u := Vector2(p.x+height*lean,height)
+    if form==Form.TRACE:
+        u = Vector2(u.x/1.23,u.y).rotated(spin)
+        u.x *= 1.23
+        return Vector3(u.x,u.y,p.z)
+    if form==Form.FORK:
+        p.z += 0.13*sin(3.0*p.x+wave.x)*smoothstep(0.0,0.5,p.y)
+    else:
+        u = u.rotated(spin)
+        p.z += wave.y*sin(2.6*p.x+1.37*p.y+wave.x)
+    return Vector3(u.x,u.y,p.z)
+
+func deform(sd: int) -> void:
+    var g := RandomNumberGenerator.new()
+    g.seed = sd ^ 0x1564991
+    var spin := g.randf_range(-0.33,0.41)*flip
+    var lean := g.randf_range(-0.21,0.14)*flip
+    var length_v := g.randf_range(0.86,1.21)
+    var wave := Vector2(g.randf()*TAU,g.randf_range(0.028,0.152))
+    if form==Form.TRACE:
+        length_v = g.randf_range(0.84,1.0)
+        lean *= 0.22
+        spin = g.randf_range(-0.66,1.21)*flip
+    if form==Form.FORK:
+        length_v = g.randf_range(0.91,1.14)
+        lean *= 0.73
+    if form==Form.FLUTE: spin -= 0.24*flip
+    if form==Form.STILL:
+        length_v = g.randf_range(0.93,1.21)
+        spin *= 1.37
+    var strength := g.randf_range(0.88,1.12)
+    var expansion := g.randf_range(-0.14,0.12)
+    for bolt in bolts:
+        bolt.size = 0.0
+        for i in bolt.knots.size():
+            var point := bolt.knots[i]
+            var p := warp(Vector3(point.x,point.y,point.z),lean,spin,length_v,wave)
+            var gain := strength+expansion*cos(2.91*p.x-1.67*p.y+wave.x)
+            var r := point.w*clampf(gain,0.79,1.15)
+            bolt.knots[i] = Vector4(p.x,p.y,p.z,r)
+            bolt.size = maxf(bolt.size,r)
+    for key: String in pins:
+        pins[key][0][0] = warp(pins[key][0][0],lean,spin,length_v,wave)
+    for i in break_sites.size():
+        var a := bolts[i].knots[-1]
+        var b := bolts[i+1].knots[0]
+        break_sites[i] = a.lerp(b,0.5)
+        break_axes[i] = Vector3(b.x-a.x,b.y-a.y,b.z-a.z).normalized()
 
 func strata(sd: int) -> void:
     rng.seed = sd ^ 0x37913ab
@@ -292,30 +347,31 @@ func trace() -> void:
 # The leader divides at B, travels two discontinuous paths through
 # cold sand and fuses back into the same outgoing channel at F.
 func return_stroke() -> void:
-    var span := rng.randf_range(0.74,1.13)
-    var a := pt(-0.49,1.04,0.28,0.273)
-    var b := pt(-0.085,0.64,0.0,0.212)
-    var c := pt(0.69*span,0.54,-0.07,0.153)
-    var d := pt(0.54*span,0.076,-0.179,0.159)
-    var e := pt(0.83*span,-0.22,-0.084,0.129)
-    var f := pt(0.093,-0.49,0.058,0.18)
-    var g := pt(0.34,-0.88,0.20,0.112)
-    var h := pt(0.17,-1.24,0.29,0.053)
-    path([a,b,c,d,e,f,g,h,pt(0.28,-1.44,0.27,0.002)],
-            Vector3(0.14,0.88,1.13),true)
-    var left := pt(-0.64*span,0.27,-0.016,0.135)
-    var elbow := pt(-0.49*span,-0.12,0.144,0.113)
-    var heel := pt(-0.61*span,-0.42,0.216,0.117)
-    path([child(b,0.18),left,elbow,heel,child(f,0.149)],Vector3(0.093,0.935,1.21))
+    var span := rng.randf_range(0.81,1.15)
+    var a := pt(-0.69,0.95,0.32,0.296)
+    var b := pt(-0.36,0.61,0.045,0.199)
+    var c := pt(0.39*span,0.51,-0.088,0.176)
+    var d := pt(0.19*span,0.144,-0.187,0.148)
+    var e := pt(0.762*span,-0.113,-0.184,0.158)
+    var f := pt(0.339,-0.51,0.041,0.152)
+    var g := pt(0.71,-0.86,0.21,0.098)
+    var h := pt(0.61,-1.16,0.26,0.057)
+    path([a,b,c,d,e,f,g,h,pt(0.90,-1.41,0.24,0.002)],Vector3(0.124,0.91,1.071),true)
+    var left := pt(-0.805*span,0.14,0.012,0.137)
+    var elbow := pt(-0.457*span,-0.081,0.154,0.116)
+    var heel := pt(-0.554*span,-0.532,0.18,0.106)
+    var toe := pt(-0.046,-0.447,0.165,0.112)
+    path([child(b,0.163),left,elbow,heel,toe,child(f,0.124)],Vector3(0.079,0.946,1.05))
     badge("fulgurite_return","Return",f)
-    if rng.randf()<0.57: spur(left,Vector3(-0.46,0.204,0.26),0.063,rng.randf()<0.42)
-    spur(elbow,Vector3(-0.62,-0.35,-0.11),0.065,rng.randf()<0.66)
-    spur(heel,Vector3(-0.21,-0.72,0.17),0.076,true)
-    if rng.randf()<0.73: spur(c,Vector3(0.59,0.21,0.17),0.068)
-    var bar := pt(1.046,0.089,-0.036,0.064)
-    path([child(d,0.093),bar,pt(1.12,-0.27,0.039,0.038),pt(1.25,-0.45,0.16,0.002)],
-            Vector3(0.21,0.85,0.84))
-    spur(g,Vector3(0.56,-0.34,-0.03),0.048,true)
+    if rng.randf()<0.57: spur(left,Vector3(-0.526,0.104,0.19),0.065,rng.randf()<0.42)
+    if rng.randf()<0.57: spur(elbow,Vector3(-0.71,-0.23,-0.11),0.06,rng.randf()<0.66)
+    spur(heel,Vector3(-0.327,-0.58,0.149),0.078,true)
+    if rng.randf()<0.59: spur(toe,Vector3(-0.235,-0.684,-0.135),0.046,true)
+    var bar := pt(0.92,0.485,-0.012,0.079)
+    path([child(c,0.107),bar,pt(1.06,0.24,0.119,0.038),pt(1.3,0.15,0.157,0.002)],
+            Vector3(0.13,0.817,0.91))
+    if rng.randf()<0.69: spur(e,Vector3(0.48,-0.563,0.105),0.066,true)
+    spur(g,Vector3(0.54,-0.21,-0.019),0.048,true)
 
 # Quenched halfway through a shock. The fragments retain their positions
 # and share a common oblique fracture direction across the gaps.
@@ -333,9 +389,8 @@ func stillfall() -> void:
     path([d,e,f],Vector3(-0.26,1.3,1.21),true)
     path([g,h,j,pt(0.87,-1.16,-0.04,0.037),pt(1.04,-1.42,-0.06,0.003)],Vector3(-0.22,0.94,1.16),true)
     badge("fulgurite_still","Stillfall",d)
-    break_sites = PackedVector4Array([c.lerp(d,0.48),f.lerp(g,0.57)])
-    break_axes = PackedVector3Array([Vector3(d.x-c.x,d.y-c.y,d.z-c.z).normalized(),
-            Vector3(g.x-f.x,g.y-f.y,g.z-f.z).normalized()])
+    break_sites.resize(2)
+    break_axes.resize(2)
     var k := pt(-0.97,0.34,0.11,0.12)
     path([child(b,0.17),k,pt(-0.90,-0.083,0.14,0.082),pt(-1.21,-0.36,0.19,0.009)],
             Vector3(0.26,0.87,0.91))
