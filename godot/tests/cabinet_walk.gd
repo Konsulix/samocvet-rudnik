@@ -25,6 +25,8 @@ func _at(yaw: float, pitch := Cabinet3D.PITCH) -> void:
 	room._pose()
 
 func _proofs() -> void:
+	# Don't capture the loading work or a transient achievement toast.
+	if not Spec.warm_done: await Spec.warmed
 	for i in 12: await RenderingServer.frame_post_draw
 	var out: String = args.get("out", "user://cab3d")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out))
@@ -67,6 +69,7 @@ func _measure_turn() -> void:
 	var after := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)
 	print("TEXTURES before %.2f MiB, now %.2f MiB, delta %.2f MiB" % [before/1048576.,after/1048576.,(after-before)/1048576.])
 	var count := int(args.get("n","480"))
+	var pipelines := _pipeline_counts()
 	var gpu: Array[float] = []
 	var times: Array[float] = []
 	var calls := Vector2i(99999,0)
@@ -99,11 +102,52 @@ func _measure_turn() -> void:
 	RenderingServer.viewport_set_measure_render_time(rid,false)
 	print("TOTAL calls ",calls,", primitives ",tris,", VISIBLE 3D calls ",calls_3d,", primitives ",tris_3d)
 	print("TURN frames ", count, ", over 20ms ",slow)
+	print("TURN pipelines before ",pipelines," after ",_pipeline_counts())
 	_stats("GPU",gpu)
 	_stats("WALL",times)
 	go("museum")
 	for i in 65: await RenderingServer.frame_post_draw
 	print("TEXTURES on return %.2f MiB" % (Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)/1048576.0))
+	if args.has("repeat"):
+		await _round_trips(int(args.repeat))
+
+
+func _pipeline_counts() -> Dictionary:
+	var counts := {}
+	var prefix := "RENDERING_INFO_PIPELINE_COMPILATIONS_"
+	for name_: String in ClassDB.class_get_enum_constants("RenderingServer","RenderingInfo"):
+		if name_.begins_with(prefix):
+			var key := ClassDB.class_get_integer_constant("RenderingServer",name_)
+			counts[name_.trim_prefix(prefix)] = RenderingServer.get_rendering_info(key)
+	return counts
+
+
+func _round_trips(count: int) -> void:
+	for i in count:
+		assert(screen is Cabinet)
+		go("cabinet3d")
+		room = screen as Cabinet3D
+		var instance: WeakRef = weakref(room)
+		var geo: WeakRef = weakref(room.house)
+		for j in 35: await RenderingServer.frame_post_draw
+		var size := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)
+		_at(PI*.5)
+		for j in 4: await RenderingServer.frame_post_draw
+		go("museum")
+		for j in 35: await RenderingServer.frame_post_draw
+		assert(not instance.get_ref() and not geo.get_ref())
+		for asset: String in ["lodge.glb","light.png","oak.png","charts.png","valley.png","pines.png"]:
+			assert(not ResourceLoader.has_cached(Cabinet3D.DIR+asset), "Still cached: " + asset)
+		var left := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)
+		print("TEST return %d: %.2f -> %.2f MiB, released house and maps" % [
+			i+1,size/1048576.,left/1048576.])
+	if args.has("profile"):
+		for asset: String in ["lodge.glb","light.png","oak.png","charts.png","valley.png",
+				"pines.png","slate.png","lime.png","sidereal.png","draught.png"]:
+			var start := Time.get_ticks_usec()
+			var resource := load(Cabinet3D.DIR+asset)
+			print("TEST ",asset,": %.2f ms" % ((Time.get_ticks_usec()-start)*.001))
+			assert(resource != null)
 
 func _stats(label: String, data: Array[float]) -> void:
 	var total := 0.
