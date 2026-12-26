@@ -17,6 +17,8 @@ var roll := 0.0
 var heat := 0.0
 var foot := 0.0
 var rim := 0.0
+# Offset and full length, in half-widths, before a temporal fracture.
+var intact := Vector2.ZERO
 
 # Aim the broad face roughly towards +Z. Turning about the growth
 # axis then exposes one of the two unequal longitudinal pinacoids.

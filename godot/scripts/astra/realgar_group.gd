@@ -33,6 +33,7 @@ var hero := 0
 var major := 0
 var rooted := 0
 var sections := 0
+var phantom_section := 0
 var shards := PackedInt32Array()
 var focus := 0.7
 var badges := {}
@@ -234,7 +235,7 @@ func _eclipse() -> void:
         if i > 0 and i < count-1 and rng.randf() < 0.34+0.58*weight:
             var lance := (axis + radial*r(0.41, 1.39) + Vector3.BACK*r(-0.45, 0.55)).normalized()
             _place(center+radial*size*0.42-axis*0.16, Habit.frame(lance, r(-0.6, 0.52)),
-                    size*r(0.42, 0.73), len*r(0.51, 0.97), 0.87)
+                    size*r(0.42, 0.73), minf(len*r(0.51, 0.97),size*3.59), 0.87)
     # A spray of eclipsing prominences follows the heavy side of
     # the loop into depth. Leave the opposite rim narrow and bare.
     var knuckle := bodies[hero]
@@ -290,6 +291,16 @@ func _stopped() -> void:
         section.heat = clampf(heat+0.41*sin(PI*t), 0.0, 1.0)
         pos = previous+y*gap-frame.x*(shear*sin(t*4.4))
     hero = count-1
+    var full := 0.0
+    for i in count:
+        full += bodies[i].radius*bodies[i].high
+    var offset := 0.0
+    for i in count:
+        var part := bodies[i]
+        part.intact = Vector2(offset,full)/part.radius
+        if offset < full*0.682:
+            phantom_section = i
+        offset += part.high*part.radius
     for i in 3:
         var x := hand*(-0.41+0.29*i)
         _foot(x, 0.2, lean-hand*r(-0.31, 0.42), r(0.37, 0.71), -lean,

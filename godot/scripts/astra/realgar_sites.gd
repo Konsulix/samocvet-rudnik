@@ -34,7 +34,12 @@ func locate(group: Group, guest: Guest) -> void:
     plan.badge(Group.FORM[shape],Group.FORM_NAME[shape],form_point)
     var special := []
     if plan.mark:
-        special = _choose(best,ACCENT,0.93 if plan.mark==1 else 0.58)
+        if plan.mark==2 and plan.sections:
+            var part := bodies[plan.phantom_section]
+            var level := (0.682*part.intact.y-part.intact.x)/part.high
+            special = _choose(plan.phantom_section,ACCENT,clampf(level,0.23,0.84))
+        else:
+            special = _choose(best,ACCENT,0.93 if plan.mark==1 else 0.58)
     plan.badge(Group.TONE[plan.palette],Group.TONE_NAME[plan.palette],_choose(best,COLOR,0.42))
     if guest:
         plan.badge(Group.GUEST[plan.guest],Group.GUEST_NAME[plan.guest],_choose(realgar,VISITOR,0.76))

@@ -220,18 +220,35 @@ void fragment() {
     vec4 far_side = textureLod(fields,cut_uv,1.27);
     float crack = smoothstep(0.21,0.92,far_side.a+0.22*far_side.b);
     body = body*(1.0-0.34*crack*wear) + (0.18+0.82*wear)*crack*t*vec3(0.36,0.24,0.12);
-    if (mark==2 && id<major && radius>0.086) body += phantom(p,ray,dist,h,roll,sigma);
+    vec3 ancient = p;
+    float intact = h;
+    float generation = roll;
+    if (id<sections) {
+        vec2 segment = texelFetch(hulls,ivec2(10,id),0).xy;
+        ancient.y += segment.x;
+        intact = segment.y;
+        level = (level*h+segment.x)/intact;
+        generation = 0.47;
+    }
+    if (mark==2 && id<major && radius>0.086)
+        body += phantom(ancient,ray,dist,intact,generation,sigma);
     float dust = 0.0;
     vec3 sulfur = vec3(0);
-    if (mark==1 && id<major) {
-        vec2 uv = vec2(p.x-0.63*p.z,p.y+0.42*p.z)*0.46+roll;
-        vec4 salt = texture(fields,uv);
-        vec4 scale_grain = texture(fields,uv*3.58);
-        float deposit = level+0.63*(salt.b-0.5)+0.25*(scale_grain.b-0.51)
-                +0.21*(growth.a-0.27)+0.17*(roll-0.48);
-        dust = smoothstep(0.801,1.042,deposit)*(0.48+0.43*scale_grain.r+0.092*salt.a);
-        sulfur = mix(vec3(0.54,0.053,0.004),vec3(0.84,0.37,0.018),
-                smoothstep(0.76,1.28,deposit))*(0.38+0.796*growth.r);
+    if (mark==1 && id<major && radius>0.067) {
+        // The soft orange rind crosses edges in object space. Its
+        // powder has separate grit along each face's two growth axes.
+        vec3 q = ancient*0.416+vec3(roll,roll*2.39,roll*3.71);
+        float scars = texture(fields,q.xy).b+texture(fields,q.zy).b+
+                texture(fields,q.xz*1.52).b;
+        vec4 salt = texture(fields,face*1.94);
+        vec4 grit = texture(fields,face*5.31);
+        float deposit = level+0.36*(scars-1.42)+0.28*(salt.b-0.48)
+                +0.19*(grit.a-0.14)+0.12*(roll-0.48);
+        dust = smoothstep(0.816,1.061,deposit)*(0.52+0.31*grit.r+0.16*salt.a);
+        sulfur = mix(vec3(0.42,0.047,0.004),vec3(0.77,0.297,0.012),
+                smoothstep(0.78,1.27,deposit))*(0.28+0.62*growth.r+0.39*grit.b);
+        vec3 crust = normalize(n+0.85*(u*(grit.r-0.5)+v*(grit.g-0.5)));
+        nview = normalize(mix(nview,to_view*rotate_q(spin,crust),dust));
     }
     float fresnel = pow(1.0-nv,3.5);
     vec3 refl = reflection(reflect(-VIEW,nview),scuff);

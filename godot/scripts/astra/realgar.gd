@@ -95,7 +95,7 @@ static func _set_common(mat: ShaderMaterial, plan: Group, seats: Array[PackedVec
 # First six planes are reconstructed analytically. Four corner
 # distances, four terminations and two chips complete the hull.
 static func _hulls(bodies: Array[Habit]) -> ImageTexture:
-    var atlas := Image.create(10, bodies.size(), false, Image.FORMAT_RGBAF)
+    var atlas := Image.create(11, bodies.size(), false, Image.FORMAT_RGBAF)
     for i in bodies.size():
         var body := bodies[i]
         var t := body.lines
@@ -107,6 +107,7 @@ static func _hulls(bodies: Array[Habit]) -> ImageTexture:
         atlas.set_pixel(1, i, diagonal)
         var foot := body.planes[5]
         atlas.set_pixel(9, i, Color(foot.normal.x,foot.normal.y,foot.normal.z,foot.d))
+        atlas.set_pixel(10, i, Color(body.intact.x,body.intact.y,0.0,0.0))
         for j in range(body.planes.size()-10):
             var plane := body.planes[10+j]
             var n := plane.normal

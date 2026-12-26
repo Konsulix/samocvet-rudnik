@@ -4,12 +4,17 @@ extends SceneTree
 const Group := preload("res://scripts/astra/realgar_group.gd")
 
 func _init() -> void:
+    _run.call_deferred()
+
+func _run() -> void:
+    # The game's optional life library needs the autoloads in place.
+    var life := load("res://scripts/astra/our_life.gd") as GDScript
     var args := OS.get_cmdline_user_args()
     var total := int(args[0]) if args.size() else 48
     var file: FileAccess
     if args.size() > 1:
         file = FileAccess.open(args[1], FileAccess.WRITE)
-        file.store_line("seed,form,tone,matrix,guest,mark,wear,hand,major,all")
+        file.store_line("seed,form,tone,matrix,guest,mark,wear,hand,major,all,flies")
     var failures := 0
     var peak := 0
     var stats := {}
@@ -18,6 +23,7 @@ func _init() -> void:
         var row := "%d,%s,%s,%d,%s,%s,%.3f,%d,%d,%d" % [sd, Group.FORM[plan.shape],
                 Group.TONE[plan.palette], plan.matrix, Group.GUEST[plan.guest],
                 Group.MARK[plan.mark], plan.wear, plan.hand, plan.major, plan.bodies.size()]
+        row += ","+str(int("flies" in life.call("roll",sd)))
         if file:
             file.store_line(row)
         else:
