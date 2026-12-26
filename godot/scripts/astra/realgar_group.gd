@@ -31,6 +31,7 @@ var dip: Vector2
 var bodies: Array[Habit] = []
 var hero := 0
 var major := 0
+var rooted := 0
 var focus := 0.7
 var badges := {}
 var pins := {}
@@ -66,6 +67,8 @@ func _init(seed_v: int) -> void:
         Form.ECLIPSE: _eclipse()
         Form.TIME: _stopped()
     major = bodies.size()
+    _terraces()
+    rooted = bodies.size()
     _sprouts()
     var lead := bodies[hero]
     badge(FORM[shape], FORM_NAME[shape], lead.pin(focus))
@@ -234,6 +237,55 @@ func _stopped() -> void:
         _foot(x, 0.2, lean-hand*r(-0.31, 0.42), r(0.37, 0.71), -lean,
                 size*r(0.21, 0.42), r(0.26, 0.48), 0.76)
     focus = 0.45
+
+# Thin parallel overgrowths share the parent's lattice. They advance
+# along the prism rather than fanning out from the matrix. Each new
+# lamella hides part of the one before it but leaves its step exposed.
+func _terraces() -> void:
+    var pattern := RandomNumberGenerator.new()
+    pattern.seed = hash([sd,"lamellae"])
+    var density := pattern.randf_range(0.33, 0.79)
+    var cut := RandomNumberGenerator.new()
+    cut.seed = hash([sd,"steps"])
+    for i in major:
+        var host := bodies[i]
+        if host.radius < 0.136 or host.high < 1.94:
+            continue
+        if shape == Form.TIME and i != 0:
+            continue
+        if i != hero and pattern.randf() > density:
+            continue
+        var patches := 2 if host.radius>0.26 and pattern.randf()<0.83 else 1
+        var where := -1.0 if pattern.randf()<0.5 else 1.0
+        for side in patches:
+            var broad := side == 0 and pattern.randf() < 0.64
+            var spin := 0.0 if broad else PI*0.5*where
+            var frame := host.axes.rotated(host.axes.y, spin)
+            var inward := host.depth if broad else 1.0
+            var width := 1.0 if broad else host.depth
+            var bias := pattern.randf_range(0.12,0.64)*width*where
+            var start := pattern.randf_range(0.04,0.37)
+            var top := pattern.randf_range(0.49,0.93)
+            if shape == Form.TIME:
+                top = 0.56
+            var turn := pattern.randf_range(-0.078,0.082)
+            var step := pattern.randf_range(0.13,0.34)*width
+            var count := pattern.randi_range(2, 5)
+            for j in count:
+                var weight := j/float(count)
+                var w := step * (1.0-0.44*weight)
+                var along := lerpf(bias,-bias*0.31,weight)
+                var edge := inward*(0.953+0.046*weight)
+                var x := along if broad else where*edge
+                var z := edge if broad else -where*along
+                x -= z*host.lines.z
+                var center := Vector3(x,start*host.high,z)
+                var len := (top-start)*host.high*(1.0-0.49*weight)
+                var tile := Habit.new(host.spot(center),frame.rotated(frame.z,turn),
+                        host.radius*w, host.radius*maxf(2.1*w,len), pattern.randf_range(0.38,0.89))
+                tile.grow(cut,host.lines,wear,host.heat,pattern.randf_range(0.48,1.18))
+                bodies.append(tile)
+            where = -where
 
 func _sprouts() -> void:
     # Small, discontinuous fans at the foot of the druse.

@@ -77,7 +77,7 @@ func _attach() -> void:
     var down := Vector3(plan.dip.x,-1,plan.dip.y)
     for i in plan.bodies.size():
         var body := plan.bodies[i]
-        if i >= plan.major:
+        if i >= plan.rooted:
             var neck := body.origin + body.axes.y*body.radius*0.47+Vector3.UP*0.096
             var contact := neck
             for attempt in 6:

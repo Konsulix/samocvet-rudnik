@@ -176,16 +176,23 @@ void fragment() {
     body += veil*exp(-sigma*clamp(mid_t,0.0,dist))*vec3(0.71,0.32,0.096);
     if (mark==2 && id<major) body += phantom(p,ray,dist,h,roll,sigma);
     float dust = 0.0;
+    vec3 sulfur = vec3(0);
     if (mark==1 && id<major) {
-        float deposit = level + 0.38*(growth.b-0.5)+0.24*(growth.a-0.18);
-        dust = smoothstep(0.68,0.90,deposit)*(0.68+0.32*growth.r);
+        vec2 uv = vec2(p.x-0.63*p.z,p.y+0.42*p.z)*0.46+roll;
+        vec4 salt = texture(fields,uv);
+        vec4 scale_grain = texture(fields,uv*3.58);
+        float deposit = level+0.63*(salt.b-0.5)+0.25*(scale_grain.b-0.51)
+                +0.21*(growth.a-0.27)+0.17*(roll-0.48);
+        dust = smoothstep(0.801,1.042,deposit)*(0.48+0.43*scale_grain.r+0.092*salt.a);
+        sulfur = mix(vec3(0.54,0.053,0.004),vec3(0.84,0.37,0.018),
+                smoothstep(0.76,1.28,deposit))*(0.38+0.796*growth.r);
     }
     float fresnel = pow(1.0-nv,3.5);
     vec3 refl = reflection(reflect(-VIEW,nview),scuff);
     vec3 spec = refl*(0.183+1.14*fresnel+chip*0.55)*(1.0-0.92*dust);
     float shade = contact*(0.71+0.29*smoothstep(-0.17,0.29,bed_y(site)));
     NORMAL = nview;
-    ALBEDO = mix(resin*(0.073+0.09*wear),vec3(0.95,0.35,0.017)*(0.62+growth.r),dust)*shade;
+    ALBEDO = mix(resin*(0.073+0.09*wear),sulfur,dust)*shade;
     EMISSION = (body*(1.0-0.63*fresnel)*(1.0-dust)+spec)*shade;
     ROUGHNESS = 0.155+0.22*scuff+0.46*dust;
     SPECULAR = (0.257-0.17*dust)*shade;

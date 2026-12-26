@@ -63,13 +63,13 @@ func grow(rng: RandomNumberGenerator, lattice: Vector3, damage: float, dye: floa
     for sx: float in [-1.0, 1.0]:
         for sz: float in [-1.0, 1.0]:
             var broad := 1.0 if sx * sz * lines.z > 0 else 0.64
-            var shave := rng.randf_range(0.17, 0.53) * broad * minf(depth * 1.46, 1.0)
+            var shave := rng.randf_range(0.19, 0.72) * broad * minf(depth * 1.35, 1.0)
             cut(sx * u + sz * w, 1.0 + depth - shave)
-    var slope := rng.randf_range(0.57, 1.18)
+    var slope := rng.randf_range(0.48, 1.11)
     var shoulder := minf(1.0, (high - foot) * 0.5) * head
     for side: float in [-1.0, 1.0]:
-        var x := rng.randf_range(0.19, 0.55) * shoulder
-        var z := rng.randf_range(0.19, 0.52) * shoulder * depth
+        var x := rng.randf_range(0.22, 0.80) * shoulder
+        var z := rng.randf_range(0.16, 0.7) * shoulder * depth
         var k := slope * rng.randf_range(0.82, 1.35)
         var l := slope * rng.randf_range(0.61, 1.07)
         cut(u * side + k * v, 1.0 - x + k * high)
@@ -85,7 +85,7 @@ func grow(rng: RandomNumberGenerator, lattice: Vector3, damage: float, dye: floa
         var reach := -INF
         for p in hull:
             reach = maxf(reach, p.dot(facet))
-        var chip := minf(0.21 * (high - foot), rng.randf_range(0.04, 0.38) * (0.32 + wear))
+        var chip := minf(0.21 * (high - foot), rng.randf_range(0.06, 0.51) * (0.44 + wear))
         cut(facet, reach - chip)
 
 # Ray along the inspection direction to get a real pin on the surface.
