@@ -3,6 +3,7 @@
 extends RefCounted
 
 const TITLE := "Aragonite"
+const Bed := preload("res://scripts/astra/aragonite_bed.gd")
 const Prism := preload("res://scripts/astra/aragonite_prisms.gd")
 const SILK := preload("res://assets/astra/aragonite_silk.png")
 const CLOUD := preload("res://assets/astra/aragonite_cloud.png")
@@ -24,6 +25,8 @@ const GLOW := [Color("bd7648"),Color("36a2ac"),Color("7196bd"),Color("9773bd"),C
 var stone := Node3D.new()
 var rng := RandomNumberGenerator.new()
 var growth: Prism
+var bed: Bed
+var form: String
 var tone: int
 var badges := {}
 var pins := {}
@@ -52,24 +55,38 @@ func _material() -> ShaderMaterial:
     mat.set_shader_parameter("core_tint",HEART[tone])
     return mat
 
+static func roll(sd: int) -> Dictionary:
+    var lot := RandomNumberGenerator.new()
+    lot.seed = sd ^ 0x370c5f8
+    var stain := lot.randf()<0.24
+    var x := lot.randf()
+    var choice := "star" if x<0.22 else "towers"
+    return {form=choice,rust=stain}
+
 func _grow(sd: int) -> Node3D:
     stone.name=TITLE
     stone.set_meta("aragonite_seed",sd)
     rng.seed=sd ^ 0x6732b70
     growth=Prism.new(sd)
-    var lot := RandomNumberGenerator.new()
-    lot.seed = sd ^ 0x370c5f8
-    rust = lot.randf()<0.24
+    var draw := roll(sd)
+    rust=draw.rust
+    form=draw.form
     tone=rng.randi_range(0,4)
     hand=-1.0 if rng.randf()<0.5 else 1.0
-    _rosette()
-    growth.finish(stone,_material())
+    match form:
+        "star": _rosette()
+        "towers": _towers(sd)
+    var mat := _material()
+    if bed:
+        bed.bind(mat)
+        bed.finish(stone)
+    growth.finish(stone,mat)
     stone.set_meta("astra_genes",badges)
     stone.set_meta("grown",pins)
     stone.set_meta("glow",GLOW[tone])
     stone.set_meta("face",true)
     stone.set_meta("sway",0.58)
-    stone.set_meta("composition","rosette")
+    stone.set_meta("composition",form)
     return stone
 
 # A nucleus split into a ring of long penetration twins and two offset
@@ -133,3 +150,81 @@ func _rosette() -> void:
                 var reach: float = (recipe[2]-from)*portion*_r(0.71,1.18)
                 var w := minf(0.29*reach,r*width*_r(0.45,1.23))
                 growth.grow(foot,dir,reach,w,spin_v+_r(-0.08,0.07),Prism.SPAR,0.83)
+
+func _foundation(sd: int,dim: Vector3) -> void:
+    var frame := Basis(Vector3.BACK,_r(-0.25,0.22))*Basis(Vector3.RIGHT,_r(0.06,0.26))
+    bed=Bed.new(sd,frame,dim)
+
+# Tiny later generations follow cracks between the major growth centres.
+func _sugar(x: float,z: float,size: float,number: int) -> void:
+    var mark := bed.seat(x,z,size*0.83)
+    var up := bed.frame.y
+    var start := mark-up*size*0.14
+    var bias := Vector3(_r(-0.53,0.51),1,_r(-0.43,0.46)).normalized()
+    for i in number:
+        var a := i*2.399+_r(-0.41,0.41)
+        var v := Vector3(cos(a),0,sin(a))
+        var d := (bias+v*_r(0.18,1.79)).normalized()
+        var reach := size*_r(0.51,1.26)
+        growth.grow(start,d,reach,reach*_r(0.084,0.30),a,Prism.SPAR,0.88)
+
+func _towers(sd: int) -> void:
+    _foundation(sd,Vector3(_r(1.02,1.29),_r(0.49,0.83),_r(0.66,0.93)))
+    var h := _r(1.53,2.13)
+    var width := _r(0.31,0.456)
+    var lean := _r(0.06,0.34)
+    var pose := _r(-0.48,0.42)
+    var pillars := []
+    # Each entry describes a place on the sloping rock and a line of growth.
+    pillars.append([_r(-0.27,-0.01),_r(-0.21,0.04),-lean,_r(-0.19,0.11),h,width,pose])
+    pillars.append([_r(0.32,0.51),_r(-0.34,0.08),_r(0.16,0.61),_r(-0.12,0.19),
+            h*_r(0.55,0.89),width*_r(0.52,0.86),_r(-1.3,1.3)])
+    pillars.append([_r(-0.65,-0.41),_r(-0.21,0.28),_r(-0.94,-0.45),_r(0.11,0.48),
+            h*_r(0.26,0.62),width*_r(0.46,0.72),_r(-1.1,1.1)])
+    for i in rng.randi_range(2,5):
+        var a := 2.37*i+_r(0.47,1.14)
+        var f := _r(0.26,0.59)
+        var forward := sin(a)
+        var size := _r(0.23,0.52)*(1.0-0.31*forward)
+        pillars.append([f*cos(a),f*forward,_r(0.41,1.04)*cos(a),_r(0.21,0.92)*forward,
+                h*size,width*_r(0.26,0.58),_r(-1.24,2.04)])
+    for k in pillars.size():
+        var row: Array = pillars[k]
+        var axis := (bed.frame*Vector3(row[2]*hand,1,row[3])).normalized()
+        var radius: float = row[5]
+        var reach: float = row[4]
+        var site := bed.seat(row[0]*hand,row[1],radius*1.52)
+        var buried := 0.63*radius+0.026
+        var root := site-axis*buried
+        var twist: float = row[6]
+        growth.grow(root,axis,reach+buried,radius,twist,Prism.TWIN if k<=3 else Prism.SPAR)
+        if k==0:
+            _mark("ar_triplet","Cyclic twins",site+axis*reach,axis)
+            _mark(IDS[tone],COLOURS[tone],site+axis*reach*0.54+Vector3.BACK*radius,Vector3.BACK)
+        if k==1 and rust: _mark("ar_russet","Iron tide",site+axis*reach*0.61,Vector3.BACK)
+        _mantle(root,axis,reach+buried,radius,twist,k)
+    var trail := _r(0.27,0.62)
+    for i in rng.randi_range(7,14):
+        var x := _r(-0.84,0.77)
+        var z := trail+0.17*sin(x*5.2)+_r(-0.18,0.19)
+        _sugar(x*hand,z,_r(0.073,0.241),rng.randi_range(6,19))
+
+func _mantle(root: Vector3,axis: Vector3,h: float,r: float,twist: float,rank: int) -> void:
+    var frame := Prism.basis(axis,twist)
+    var first := _r(0.0,TAU)
+    var count := rng.randi_range(7,15) if rank<=2 else rng.randi_range(3,8)
+    for i in count:
+        var a := first+i*2.38+_r(-0.14,0.16)
+        var out := frame.x*cos(a)+frame.z*sin(a)
+        var dir := (axis+out*_r(0.046,0.35)).normalized()
+        var foot := root+out*_r(0.62,0.89)*r+axis*_r(0.02,0.19)*h
+        var reach := h*_r(0.31,0.78)
+        if out.z>0.42 and rank==0: reach*=0.57
+        var radius := minf(0.28*reach,r*_r(0.146,0.42))
+        growth.grow(foot,dir,reach,radius,twist+_r(-0.22,0.17),Prism.SPAR,0.42)
+        for j in rng.randi_range(1,4):
+            var skirt := out.rotated(axis,_r(-0.32,0.32))
+            var stem := foot+skirt*radius*0.73
+            var point := (dir+skirt*_r(0.05,0.18)).normalized()
+            var size := reach*_r(0.36,0.87)
+            growth.grow(stem,point,size,radius*_r(0.28,0.57),twist,Prism.SPAR,0.64)

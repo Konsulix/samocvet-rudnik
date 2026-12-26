@@ -3,6 +3,12 @@ render_mode unshaded, cull_back;
 
 uniform sampler2D striae : repeat_enable, filter_linear_mipmap;
 uniform sampler2D cloud : repeat_enable, filter_linear_mipmap;
+uniform sampler2D map_y : repeat_disable, filter_linear;
+uniform sampler2D chips_map : source_color, repeat_enable, filter_linear_mipmap;
+uniform mat3 bed_axes;
+uniform vec3 bed_dims = vec3(0);
+uniform vec3 patina;
+uniform float bed_offset;
 uniform vec3 dye;
 uniform vec3 pearl;
 uniform vec3 core_tint;
@@ -96,6 +102,11 @@ vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec
     float gleam = exp2(-34.0*comb*comb);
     vec4 far_wall = vec4(-cut_n,1.29);
     if (radius>0.042) far_wall = boundary(p,ray,h,sizes.z,sizes.w);
+    float ground = 100.0;
+    vec3 delta = rotate_by(spin,ray)*radius;
+    if (bed_dims.y>0.0 && radius>=0.046) ground = crossing(site,delta,far_wall.w);
+    bool buried = ground<far_wall.w;
+    far_wall.w = min(far_wall.w,ground);
     vec3 back = p+ray*far_wall.w;
     vec3 reflected = reflect(ray,far_wall.xyz);
     float turn = 1.0-smoothstep(0.731,0.829,dot(ray,far_wall.xyz));
@@ -103,8 +114,13 @@ vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec
     vec3 out_ray = ray;
     vec3 exit_n = far_wall.xyz;
     vec3 exit_p = back;
-    if (turn>0.0 && radius>=0.094) {
+    if (!buried && turn>0.0 && radius>=0.094) {
         vec4 second = boundary(back-0.004*far_wall.xyz,reflected,h,sizes.z,sizes.w);
+        if (bed_dims.y>0.0) {
+            float at = crossing(site+delta*far_wall.w,rotate_by(spin,reflected)*radius,second.w);
+            buried = at<second.w;
+            second.w = min(second.w,at);
+        }
         path += second.w*turn;
         out_ray = normalize(mix(ray,reflected,turn));
         exit_n = normalize(mix(exit_n,second.xyz,turn)+out_ray*0.0001);
@@ -120,7 +136,9 @@ vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec
     vec3 env = studio(distant);
     vec3 incoming_light = pearl*(backlight+0.093*smoothstep(-0.46,0.81,distant.y));
     incoming_light += env*(trapped ? 0.10 : 0.17);
-    if (radius>=0.094 && !trapped) {
+    if (buried) {
+        incoming_light = behind_foot(site+rotate_by(spin,exit_p-p)*radius);
+    } else if (radius>=0.094 && !trapped) {
         vec3 exit_site = site+rotate_by(spin,exit_p-p)*radius;
         vec4 subject = beyond(exit_site,rotate_by(spin,outside),int(round(sizes.y)));
         incoming_light = mix(incoming_light,subject.rgb,subject.a*0.93);

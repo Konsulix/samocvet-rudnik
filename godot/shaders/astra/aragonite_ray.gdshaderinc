@@ -69,11 +69,36 @@ vec2 shelter(vec3 pos, vec3 sun, vec3 normal, int self) {
     return vec2(gap,key);
 }
 
+float crossing(vec3 eye, vec3 ray, float reach) {
+    vec3 p = bed_axes*eye/bed_dims;
+    vec3 d = bed_axes*ray/bed_dims;
+    if (d.y>=-0.0001 || p.y+reach*d.y>0.41 || p.y< -1.43) return 100.0;
+    float t = clamp(-p.y/d.y,0.0,reach);
+    float v = textureLod(map_y,0.5+(p.xz+t*d.xz)/3.2,0.0).r;
+    t = clamp(((v-0.71)/0.38-p.y)/d.y,0.0,reach);
+    v = textureLod(map_y,0.5+(p.xz+t*d.xz)/3.2,0.0).r;
+    if (v<=0.01) return 100.0;
+    return max(0.001,((v-0.71)/0.38-p.y)/d.y);
+}
+
+vec3 behind_foot(vec3 pos) {
+    vec3 q = bed_axes*pos;
+    vec3 layer = textureLod(chips_map,q.xz*0.63+bed_offset,1.82).rgb;
+    return patina*(0.092+2.01*layer.r);
+}
+
 // Other large prisms along the emergent ray. Meet their finite outer
 // cylinders, including the end plates. No separate transparent draws.
 vec4 beyond(vec3 eye, vec3 ray, int self) {
     float nearest = 6.0;
     vec4 result = vec4(0.0);
+    if (bed_dims.y>0.0) {
+        float t = crossing(eye,ray,nearest);
+        if (t<nearest) {
+            nearest = t;
+            result = vec4(behind_foot(eye+ray*t),1.0);
+        }
+    }
     for (int j=0; j<min(n_cores,9); j++) {
         if (j==self) continue;
         vec4 base = cores[j];

@@ -175,3 +175,26 @@ func finish(parent: Node3D) -> void:
     mat.set_shader_parameter("roots",roots)
     mesh.finish(parent,"Limestone",mat,"base")
     parent.set_meta("rock_mineral",NAMES[colour])
+
+# The worker keeps a tiny height map of this exact crust for rays that
+# reach the floor. A zero value means there is no rock under the sample.
+func bind(glass: ShaderMaterial) -> void:
+    const SIZE := 56
+    var raw := PackedByteArray()
+    raw.resize(SIZE*SIZE)
+    var inv := frame.transposed()
+    for j in SIZE:
+        var z := ((j+0.5)/SIZE-0.5)*3.2
+        for i in SIZE:
+            var x := ((i+0.5)/SIZE-0.5)*3.2
+            var point := sample(x,z)
+            if point.is_finite():
+                var h := (inv*point).y/dim.y
+                raw[j*SIZE+i] = clampi(roundi((0.71+0.38*h)*255),1,255)
+    var image := Image.create_from_data(SIZE,SIZE,false,Image.FORMAT_R8,raw)
+    glass.set_shader_parameter("map_y",ImageTexture.create_from_image(image))
+    glass.set_shader_parameter("bed_axes",inv)
+    glass.set_shader_parameter("bed_dims",dim)
+    glass.set_shader_parameter("chips_map",SLAB)
+    glass.set_shader_parameter("patina",crust)
+    glass.set_shader_parameter("bed_offset",offset)
