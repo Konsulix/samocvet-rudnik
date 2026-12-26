@@ -9,6 +9,7 @@ uniform vec3 fresh : source_color;
 uniform vec3 rind : source_color;
 uniform vec3 ochre : source_color;
 uniform vec3 strata;
+uniform vec4 fault;
 uniform float phase;
 uniform float level;
 #include "res://shaders/astra/hematite_shadow.gdshaderinc"
@@ -55,16 +56,24 @@ void fragment() {
     float fleck = smoothstep(0.67,0.84,grit.g);
     float contact = contacts(site,n,transpose(view)*normalize(vec3(-0.49,0.78,0.58)));
     float top = smoothstep(level-0.24,level+0.075,site.y+0.14*(grit.r-0.5));
+    // Rust collects in a cross-cutting fault. A small slip has left
+    // the opposite wall lighter, where the weathered skin sheared off.
+    float part = dot(fault,vec4(site,1.0))+0.061*(fold.g-0.55)+0.024*(grit.g-0.53);
+    float spread = max(0.0025,0.64*fwidth(part));
+    float fault_line = 1.0-smoothstep(0.001-spread,0.005+spread,abs(part));
+    float stain = 1.0-smoothstep(0.001,0.049,abs(part));
+    float slip = smoothstep(0.003,0.015,part)*(1.0-smoothstep(0.015,0.056,part));
     // Keep the average darkening once the seams are smaller than a pixel.
     float seam = pow(0.5+0.5*cos(17.3*bed+phase*31.0),6.0);
     seam = mix(seam,0.2256,smoothstep(0.055,0.18,fwidth(bed)));
     seam *= smoothstep(0.51,0.79,fold.r)*smoothstep(0.39,0.61,grit.g);
     float iron = clamp(0.16*old*oxide+0.51*crack+top*(0.18+0.33*oxide)+0.36*cleavage,0.0,1.0);
-    vec3 pigment = mix(fresh,rind,0.96*old);
-    pigment = mix(pigment,ochre,iron);
+    vec3 pigment = mix(fresh,rind,0.96*old*(1.0-0.38*slip));
+    pigment = mix(pigment,ochre,min(1.0,iron+0.45*stain));
     pigment = mix(pigment,fresh*1.04,clamp(0.24*fleck+0.36*veins,0.0,0.69));
     float value = 0.88+1.39*(coarse.g-0.54)+1.54*(grit.g-0.54)+0.51*(fold.g-0.54);
     value *= (1.0-0.69*crack)*(0.77+0.34*COLOR.g)*(1.0-0.29*seam);
+    value *= 1.0-0.57*fault_line+0.12*slip;
     vec3 grain = bump(pos,w)+0.52*bump(2.94*pos+0.29*strata*h+0.34,w);
     grain -= n*dot(grain,n);
     NORMAL = normalize(NORMAL+view*grain*(2.25+0.78*old));

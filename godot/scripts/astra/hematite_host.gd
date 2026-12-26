@@ -30,6 +30,7 @@ var _length := Vector3.ONE
 var _origin := Vector3.ZERO
 var _frame := Basis.IDENTITY
 var _base := Vector3.ZERO
+var _fault := Plane()
 var _face := Color.WHITE
 var _drift := Vector3.ONE
 var _edges: Array[Vector3] = []
@@ -64,14 +65,17 @@ func _init(sd: int, roll: Roll, top: float) -> void:
     var x := normal.cross(Vector3.BACK).normalized().rotated(normal,f(-0.27,0.28))
     axes = Basis(x,normal,x.cross(normal))
     _base = centre
-    _block(centre,axes,Vector3(width,thickness,depth),0.041)
+    var across := axes.x.rotated(axes.y,1.26*plan.phase-0.64)
+    across = across.rotated(axes.z,0.71*plan.shade-0.42)
+    _fault = Plane(across,centre+axes.x*(0.13+0.29*plan.shade)*lead*width)
+    _block(centre,axes,Vector3(width,thickness,depth),0.036)
     # At the foot one fracture runs on into an exposed tongue. A second,
     # thinner slab is sometimes still wedged between the two pieces.
     var side := lead if rng.randf()<0.57 else -lead
     var lip := centre+axes*Vector3(width*side*f(0.24,0.56),-thickness*f(0.08,0.53),depth*f(0.38,0.74))
     var frame := axes.rotated(axes.z,side*f(-0.43,0.34)).rotated(axes.x,f(-0.58,0.09))
     var size := Vector3(width*f(0.34,0.64),thickness*f(0.47,0.81),depth*f(0.4,0.76))
-    _block(lip,frame,size,0.042)
+    _block(lip,frame,size,0.036)
     if rng.randf() < 0.73:
         var heel := centre+axes*Vector3(width*f(0.28,0.56)*-side,-thickness*f(0.35,0.7),depth*f(-0.55,0.18))
         var back := axes.rotated(axes.x,f(-0.39,0.26)).rotated(axes.z,side*f(0.09,0.46))
@@ -89,6 +93,8 @@ func material(field: RefCounted) -> ShaderMaterial:
     mat.set_shader_parameter("rind",TONES[plan.host][1])
     mat.set_shader_parameter("ochre",TONES[plan.host][2])
     mat.set_shader_parameter("strata",axes.y)
+    var n := _fault.normal
+    mat.set_shader_parameter("fault",Vector4(n.x,n.y,n.z,-_fault.d))
     mat.set_shader_parameter("phase",plan.phase)
     mat.set_shader_parameter("level",level)
     field.bind(mat)
@@ -161,8 +167,10 @@ func _erode(p: Vector3) -> Vector3:
     # Splitting along the grain leaves shallow ledges in the crust.
     var seam := (p-_base).dot(axes.y)+0.029*large
     var split := smoothstep(-0.081,-0.048,seam)-smoothstep(-0.043,0.023,seam)
-    var q := p+direction*(0.045*large+0.008*grains+0.0084*ledge-0.017*split)
-    q += axes.y*(0.011*ledge+0.004*grains)
+    var step := _fault.distance_to(p)+0.031*large+0.014*ledge
+    var notch := 1.0-smoothstep(0.0,0.061,absf(step))
+    var q := p+direction*(0.047*large+0.011*grains+0.009*ledge-0.021*split-0.039*notch)
+    q += axes.y*(0.013*ledge+0.004*grains+0.019*(smoothstep(-0.02,0.026,step)-0.5))
     _point_cache[key] = q
     return q
 

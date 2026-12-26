@@ -139,11 +139,17 @@ def relief():
             relief[ij] += sign * shape*gain*rng.uniform(0.32, 1.22)
             if sign < 0:
                 pits[ij] += shape*gain
-    # Fine, interrupted subparallel striae.
+    # Fine striae. Neighbouring growth domains favour different axes,
+    # so the crossing sets never make a continuous grating on a mirror.
+    domains = np.stack([octave(8) + 0.48*octave(23) for _ in range(3)])
+    cutoff = domains.max(axis=0)
     for i in range(3):
         q = y if i == 0 else (7*x + (4 if i == 1 else -4)*y)
         period = N / (rng.integers(91, 188) if i == 0 else rng.integers(15, 26))
-        relief += 0.048*np.sin(q*(2*np.pi/period) + 0.65*water) * smooth(oxide + 0.47)
+        coverage = smooth(0.94 + (domains[i]-cutoff)*1.47) * smooth(0.57+oxide-0.32*water)
+        phase = q*(2*np.pi/period) + 0.26*water + 2.4*octave(9) + 0.72*octave(35)
+        relief += coverage*(0.047*np.sin(phase) + 0.012*np.sin(2*phase+0.9*water))
+        relief += coverage*0.061*octave(29+3*i, 288)*smooth(0.8-oxide)
     grad_x = np.roll(relief, 1, 1) - np.roll(relief, -1, 1)
     grad_y = np.roll(relief, 1, 0) - np.roll(relief, -1, 0)
     write("steps", np.stack([
