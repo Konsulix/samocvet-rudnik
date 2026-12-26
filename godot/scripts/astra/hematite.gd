@@ -10,6 +10,7 @@ const Host := preload("res://scripts/astra/hematite_host.gd")
 const Foot := preload("res://scripts/astra/hematite_foot.gd")
 const Kidney := preload("res://scripts/astra/hematite_kidney.gd")
 const Orbit := preload("res://scripts/astra/hematite_orbit.gd")
+const Ascent := preload("res://scripts/astra/hematite_ascent.gd")
 const LIGHT := preload("res://assets/astra/hematite_light.png")
 const STEPS := preload("res://assets/astra/hematite_steps.png")
 static var metal := load("res://shaders/astra/hematite.gdshader") as Shader
@@ -21,6 +22,7 @@ static func build(seed_v: int) -> Node3D:
     var plan := Roll.new(seed_v)
     var cut := Cut.new(seed_v,plan)
     var group := Growth.new(seed_v,cut)
+    var ascent: Ascent
     match plan.form:
         Roll.Form.TABLES: group.tables()
         Roll.Form.PLUME: group.plume()
@@ -34,7 +36,13 @@ static func build(seed_v: int) -> Node3D:
             orbit.grow()
             group.main_position = orbit.focus
             group.main_normal = orbit.basis.z
-        _: group.rose()
+        Roll.Form.ASCENT:
+            ascent = Ascent.new(seed_v,cut)
+            ascent.grow()
+            group.main_position = ascent.focus
+            group.main_normal = ascent.face
+            group.bed_height = ascent.level
+        Roll.Form.ROSE: group.rose()
     var root := Node3D.new()
     root.name = TITLE
     var bed: Host
@@ -56,6 +64,7 @@ static func build(seed_v: int) -> Node3D:
         bed.rock.finish(root,"Breccia",bed.material(field),"base")
         root.set_meta("matrix",Roll.ROCKS[plan.host])
     cut.body.finish(root,"Specularite",mat,"crystal")
+    if ascent: ascent.finish(root)
     var points := {}
     for key in plan.badges:
         points[key] = [[group.main_position,group.main_normal]]
