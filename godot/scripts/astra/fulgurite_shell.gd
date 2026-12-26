@@ -222,6 +222,14 @@ func sweep(bolt: Stroke.Bolt) -> void:
                 fused = base*smoothstep(0.13,0.62,width)
                 c = c.lerp(heel,1.0-smoothstep(0.0,1.27,travel))
                 rad *= lerpf(0.067,1.0,smoothstep(0.0,1.03,travel))
+                # A shallow fork can otherwise double back through the
+                # exposed inside as it interpolates out of the junction.
+                var offset_v: Vector3 = (c-support[0]).slide(support[1])
+                var span_v := offset_v.length()
+                var keep := 0.79*float(support[2])+0.27*rad
+                if span_v<keep:
+                    var guide := back if span_v<0.0001 else offset_v/span_v
+                    c += guide*(keep-span_v)*(1.0-smoothstep(0.87,1.6,travel))
         tangent.append(axis)
         pivots.append(c)
         var opening := 0.0

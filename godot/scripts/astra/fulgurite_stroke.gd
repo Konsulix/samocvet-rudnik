@@ -297,7 +297,7 @@ func vents() -> void:
     spur(j,Vector3(-0.38,0.18,-0.12),0.08)
     # A thin, partially buried fork in front of the vents.
     path([child(e,0.107),pt(0.20,0.068,0.34,0.096,0.023),
-            pt(0.59,0.074,0.39,0.06,0.026),pt(0.68,-0.112,0.51,0.003,0.026)],
+            pt(0.59,0.074,0.39,0.06,0.026),pt(0.517,-0.127,0.317,0.003,0.026)],
             Vector3(0.11,0.79,1.17))
 
 func on_face(x: float, y: float, radius: float, jitter := 0.045) -> Vector4:
