@@ -39,6 +39,7 @@ static func build(seed_v: int) -> Node3D:
     mat.set_shader_parameter("bed_map", depth)
     mat.set_shader_parameter("cover", wall.profile.extent)
     mat.set_shader_parameter("mark", plan.mark)
+    mat.set_shader_parameter("sections",plan.sections)
     mat.set_shader_parameter("major", plan.major)
     mat.set_shader_parameter("fields", FIELDS)
     mat.set_shader_parameter("hulls", _hulls(plan.bodies))
@@ -46,7 +47,7 @@ static func build(seed_v: int) -> Node3D:
         var prism := plan.bodies[i]
         var divisions := 0
         if i < plan.major and i < 21 and prism.radius >= 0.126:
-            divisions = 2 if prism.radius > 0.225 else 1
+            divisions = 3 if i < plan.sections else (2 if prism.radius > 0.225 else 1)
         prism.emit(glass, i, i < plan.major or prism.radius > 0.099, divisions)
     glass.finish(root, "Realgar", mat, "crystal")
     if guest:
@@ -94,7 +95,7 @@ static func _set_common(mat: ShaderMaterial, plan: Group, seats: Array[PackedVec
 # First six planes are reconstructed analytically. Four corner
 # distances, four terminations and two chips complete the hull.
 static func _hulls(bodies: Array[Habit]) -> ImageTexture:
-    var atlas := Image.create(9, bodies.size(), false, Image.FORMAT_RGBAF)
+    var atlas := Image.create(10, bodies.size(), false, Image.FORMAT_RGBAF)
     for i in bodies.size():
         var body := bodies[i]
         var t := body.lines
@@ -104,6 +105,8 @@ static func _hulls(bodies: Array[Habit]) -> ImageTexture:
             var plane := body.planes[6+j]
             diagonal[j] = plane.d / absf(plane.normal.x)
         atlas.set_pixel(1, i, diagonal)
+        var foot := body.planes[5]
+        atlas.set_pixel(9, i, Color(foot.normal.x,foot.normal.y,foot.normal.z,foot.d))
         for j in range(body.planes.size()-10):
             var plane := body.planes[10+j]
             var n := plane.normal

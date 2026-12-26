@@ -32,6 +32,8 @@ var bodies: Array[Habit] = []
 var hero := 0
 var major := 0
 var rooted := 0
+var sections := 0
+var shards := PackedInt32Array()
 var focus := 0.7
 var badges := {}
 var pins := {}
@@ -209,9 +211,9 @@ func _rosette() -> void:
 func _eclipse() -> void:
     spread = Vector3(r(0.76, 1.02), r(0.39, 0.57), r(0.46, 0.66))
     var count := rng.randi_range(12, 16)
-    var rx := r(0.687, 0.84)
-    var ry := r(0.78, 0.91)
-    var swing := r(0.14, 0.3)*hand
+    var rx := r(0.646, 0.891)
+    var ry := r(0.736, 0.919)
+    var swing := r(0.26, 0.51)*hand
     var anchor := Vector3(0, ry-0.058, 0)
     var step := TAU / count
     var bulge := r(1.47, 2.27)
@@ -220,19 +222,30 @@ func _eclipse() -> void:
         var a := (i+r(-0.13, 0.13))*step
         var radial := Vector3(hand*sin(a), -cos(a), 0)
         var axis := Vector3(hand*rx*cos(a), ry*sin(a), swing*cos(2*a)).normalized()
-        var center := anchor+Vector3(rx*radial.x, ry*radial.y, swing*0.52*sin(2*a))
+        var center := anchor+Vector3(rx*radial.x, ry*radial.y, swing*0.5*sin(2*a))
         var weight := pow(0.5+0.5*cos(a-bulge), 3.0)
-        var size := r(0.123, 0.204)+0.094*weight
-        var len := step*ry*r(1.51, 2.18)+size*0.4
+        var size := r(0.111, 0.204)+0.123*weight
+        var len := step*ry*r(1.52, 2.19)+size*0.53
         if size > best:
             best = size
             hero = bodies.size()
         _place(center-axis*len*0.5, Habit.frame(axis, -0.36*hand+r(-0.23, 0.22)),
-                size, len, r(0.74, 1.08))
+                size, len, r(0.82, 1.29))
         if i > 0 and i < count-1 and rng.randf() < 0.34+0.58*weight:
-            var lance := (axis + radial*r(0.34, 1.35) + Vector3.BACK*r(-0.2, 0.33)).normalized()
+            var lance := (axis + radial*r(0.41, 1.39) + Vector3.BACK*r(-0.45, 0.55)).normalized()
             _place(center+radial*size*0.42-axis*0.16, Habit.frame(lance, r(-0.6, 0.52)),
-                    size*r(0.44, 0.72), len*r(0.55, 0.93), 0.87)
+                    size*r(0.42, 0.73), len*r(0.51, 0.97), 0.87)
+    # A spray of eclipsing prominences follows the heavy side of
+    # the loop into depth. Leave the opposite rim narrow and bare.
+    var knuckle := bodies[hero]
+    var outer := (knuckle.spot(Vector3.UP*knuckle.high*0.5)-anchor).normalized()
+    for j in rng.randi_range(3, 6):
+        var u := r(0.04,0.84)
+        var z := Vector3.BACK*r(-0.98, 0.92)
+        var ray := (knuckle.axes.y*(0.62+u)+outer*r(0.13,0.91)+z).normalized()
+        var root := knuckle.spot(Vector3.UP*knuckle.high*u)+knuckle.radius*(0.53*outer+z*0.69)
+        var size := knuckle.radius*r(0.22,0.52)
+        _place(root,Habit.frame(ray,r(-0.76,0.54)),size,size*r(2.8,5.08),r(0.54,0.89))
     focus = 0.54
 
 func _stopped() -> void:
@@ -243,10 +256,16 @@ func _stopped() -> void:
     var pos := seat(-0.38*hand, 0) - y*0.26
     var size := r(0.38, 0.52)
     var count := rng.randi_range(4, 5)
-    var gap := r(0.088, 0.146)
+    sections = count
+    var gap := r(0.116, 0.183)
     var twist := hand*r(0.042, 0.16)
     var thick := r(0.61, 0.86)
     var shear := r(0.06, 0.13)
+    var fault := RandomNumberGenerator.new()
+    fault.seed = hash([sd,"slip"])
+    var normal := y
+    var previous := Vector3.ZERO
+    var cuts := PackedVector3Array()
     for i in count:
         var t := i/(count-1.0)
         var height := r(0.127, 0.26)
@@ -254,15 +273,42 @@ func _stopped() -> void:
             height = r(0.68, 0.82)
         elif i == count - 1:
             height = r(0.49, 0.72)
-        var section := _place(pos+frame.x*(shear*sin(t*4.4)), frame.rotated(y, twist*i),
-                size*(1.0-0.13*t), height, thick, 1.0 if i == count-1 else 0.28)
+        var origin := pos+frame.x*(shear*sin(t*4.4))
+        var direction := frame.rotated(y, twist*i)
+        if i > 0:
+            var width := gap*fault.randf_range(0.71,1.26)
+            origin += y*((width-normal.dot(origin-previous))/normal.dot(y))
+            cuts.append(origin.lerp(previous,0.5))
+        var section := Habit.new(origin,direction,size*(1.0-0.13*t),height,thick)
+        var slant := lattice+Vector3(fault.randf_range(-0.104,0.104),fault.randf_range(-0.061,0.061),0.0)
+        section.grow(facets,slant,wear,heat,1.0 if i==count-1 else 0.29)
+        if i>0:
+            section.planes[5] = Plane(section.axes.transposed()*(-normal),0.0)
+        normal = section.axes*section.planes[4].normal
+        previous = origin+y*height
+        bodies.append(section)
         section.heat = clampf(heat+0.41*sin(PI*t), 0.0, 1.0)
-        pos += y * (height+gap)
+        pos = previous+y*gap-frame.x*(shear*sin(t*4.4))
     hero = count-1
     for i in 3:
         var x := hand*(-0.41+0.29*i)
         _foot(x, 0.2, lean-hand*r(-0.31, 0.42), r(0.37, 0.71), -lean,
                 size*r(0.21, 0.42), r(0.26, 0.48), 0.76)
+    # Chips freed from the rough lip are caught in the same instant.
+    # The palm-sized fragments above still define the silhouette.
+    for i in cuts.size():
+        var parent := bodies[i]
+        var sign_x := -1.0 if fault.randf()<0.5 else 1.0
+        for j in fault.randi_range(1,4):
+            var x := sign_x*fault.randf_range(0.76,1.11)
+            var z := thick*fault.randf_range(0.53,1.21)
+            var chip := cuts[i]+parent.axes*Vector3(x,-x*parent.lines.x-z*parent.lines.y,z)*parent.radius
+            var axis := (parent.axes.x*sign_x+parent.axes.y*fault.randf_range(-0.72,0.72)
+                    +parent.axes.z*fault.randf_range(-0.58,0.85)).normalized()
+            var rad := size*fault.randf_range(0.029,0.078)
+            shards.append(bodies.size())
+            _place(chip,Habit.frame(axis,fault.randf_range(-1.3,1.3)),rad,
+                    rad*fault.randf_range(1.57,2.77),fault.randf_range(0.44,1.06))
     focus = 0.45
 
 # Thin parallel overgrowths share the parent's lattice. They advance

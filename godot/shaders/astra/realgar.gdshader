@@ -4,6 +4,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D fields : filter_linear_mipmap, repeat_enable;
 uniform int mark;
 uniform int major;
+uniform int sections;
 
 #include "res://shaders/astra/realgar_ray.gdshaderinc"
 
@@ -14,6 +15,7 @@ varying flat vec3 facet;
 varying flat mat3 to_view;
 varying flat vec4 cell;
 varying flat vec4 diagonals;
+varying float split_surface;
 
 float corner(vec3 p) {
     p = abs(p);
@@ -29,6 +31,7 @@ void vertex() {
     int id = int(UV.x+0.5);
     cell = texelFetch(hulls,ivec2(0,id),0);
     diagonals = texelFetch(hulls,ivec2(1,id),0);
+    split_surface = 0.0;
     // Thin, uneven regrowth curls the silhouette a little at the
     // pinacoid junctions. Keep the ideal lattice for optical depth.
     if (id<major && UV.y>0.125) {
@@ -43,6 +46,20 @@ void vertex() {
         float shift = (cut.b-0.5)*(0.035+0.084*edge)+groove;
         float bow = (y-0.5)*(COLOR.r-0.46)*0.181+0.037*sin(4.2*y+COLOR.r*4.9);
         vec3 offset = vec3(p.x*(shift+bow),shift*q.y,p.z*(shift+0.61*bow));
+        if (id<sections) {
+            // Same irregular break on both halves of a fissure. The
+            // inside and outside ends of the parent keep their finish.
+            vec3 bottom = texelFetch(hulls,ivec2(9,id),0).xyz;
+            float high = (id==sections-1) ? 8.0 : abs((1.0-y)*CUSTOM0.w);
+            float low = (id==0) ? 8.0 : abs(dot(bottom,p));
+            float seam = float(id)+(high<low ? 1.0 : 0.0);
+            vec2 uv = p.xz*0.44+vec2(0.31,0.74)*seam;
+            vec4 rift = textureLod(fields,uv,3.54);
+            split_surface = 1.0-smoothstep(0.006,0.206,min(high,low));
+            offset.y += split_surface*((rift.b-0.49)*0.20+(rift.r-0.5)*0.087+
+                    0.064*(smoothstep(-0.04,0.043,p.x+p.z*0.58+0.11*rift.g)-0.5));
+            appetite = max(appetite,0.78);
+        }
         VERTEX += rotate_q(spin,offset)*UV.y*appetite;
     }
     site = VERTEX;
@@ -138,12 +155,13 @@ void fragment() {
     vec4 growth = texture(fields,face);
     vec2 slopes = 2.0*growth.rg-1.0;
     float aspect = smoothstep(0.21,0.82,growth.b);
-    float scuff = wear*(0.28+0.72*aspect)+chip*0.19;
+    float broken = split_surface*smoothstep(0.54,0.97,abs(facet.y));
+    float scuff = min(1.0,wear*(0.28+0.72*aspect)+chip*0.19+0.54*broken);
     vec2 bow = (vec2(p.x+p.z,p.y-h*0.5))*0.008*wear;
     vec3 loc = vec3(p.x+p.z*cell.z,2.0*level-1.0,p.z/cell.w);
     float edge = smoothstep(0.69,0.99,corner(loc));
     float worn = smoothstep(0.42,0.94,growth.a+0.24*(growth.b-0.5));
-    vec2 slope = slopes*(0.013+0.117*scuff+wear*edge*(0.041+0.37*worn))+bow;
+    vec2 slope = slopes*(0.013+0.117*scuff+wear*edge*(0.041+0.37*worn)+0.29*broken)+bow;
     vec3 n = normalize(facet+u*slope.x+v*slope.y);
     vec3 nview = to_view*rotate_q(spin,n);
     float nv = clamp(dot(nview,VIEW),0.0,1.0);
@@ -202,7 +220,7 @@ void fragment() {
     vec4 far_side = textureLod(fields,cut_uv,1.27);
     float crack = smoothstep(0.21,0.92,far_side.a+0.22*far_side.b);
     body = body*(1.0-0.34*crack*wear) + (0.18+0.82*wear)*crack*t*vec3(0.36,0.24,0.12);
-    if (mark==2 && id<major) body += phantom(p,ray,dist,h,roll,sigma);
+    if (mark==2 && id<major && radius>0.086) body += phantom(p,ray,dist,h,roll,sigma);
     float dust = 0.0;
     vec3 sulfur = vec3(0);
     if (mark==1 && id<major) {

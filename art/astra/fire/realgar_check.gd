@@ -79,6 +79,8 @@ func _inspect(plan: Group, bed: Bed) -> void:
             if _touch(pl,sets[i-1]):
                 print("JOIN ",plan.sd," ",i)
                 fused += 1
+        if i in plan.shards:
+            connected[i] = true
         boxes.append(box)
     # Reject by slabs before the exact convex test.
     var pending := true

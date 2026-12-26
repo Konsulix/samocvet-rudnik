@@ -31,7 +31,16 @@ vec4 escape(vec3 p, vec3 d, int id, float h, vec4 cell, vec4 diag) {
     vec3 w = vec3(0,0,1);
     vec4 hit = vec4(0,1,0,1000);
     pair_hit(hit,p,d,u,1.0,1.0);
-    pair_hit(hit,p,d,v,0.0,h);
+    if (id>0 && id<sections) {
+        vec4 foot = texelFetch(hulls,ivec2(9,id),0);
+        float speed = dot(v,d);
+        if (speed>0.00001 && h-dot(v,p)<speed*hit.w) hit = vec4(v,(h-dot(v,p))/speed);
+        speed = dot(foot.xyz,d);
+        if (speed>0.00001 && -dot(foot.xyz,p)<speed*hit.w)
+            hit = vec4(foot.xyz,-dot(foot.xyz,p)/speed);
+    } else {
+        pair_hit(hit,p,d,v,0.0,h);
+    }
     pair_hit(hit,p,d,w,cell.w,cell.w);
     pair_hit(hit,p,d,u+w,diag.x,diag.w);
     pair_hit(hit,p,d,u-w,diag.y,diag.z);
