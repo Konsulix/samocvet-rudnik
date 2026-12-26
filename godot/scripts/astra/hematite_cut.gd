@@ -24,6 +24,7 @@ var iris := 0.0
 var anchor := Vector3.ZERO
 var anchors := {}
 var sites: Array = []
+var breaks := {}
 
 func _init(sd: int, plan: Roll) -> void:
     roll = plan
@@ -41,6 +42,7 @@ static func facing(normal: Vector3, vertical := Vector3.UP) -> Basis:
     return Basis(x, n.cross(x), n)
 
 func _outline(shape: Shape, detail: int) -> PackedVector2Array:
+    breaks.clear()
     var flat := f(0.31, 0.63)
     var tilt := f(-0.15, 0.15)
     var points := PackedVector2Array()
@@ -82,7 +84,9 @@ func _outline(shape: Shape, detail: int) -> PackedVector2Array:
             var lo := f(0.03,0.12)
             var bite := f(0.014,0.083)*roll.surface
             poly.append(a.lerp(b,mid-lo))
+            breaks[poly.size()] = bite
             poly.append(a.lerp(b,mid-0.26*lo)*(1.0-bite))
+            breaks[poly.size()] = bite*0.77
             poly.append(a.lerp(b,mid+0.67*lo)*(1.0-bite*0.77))
             poly.append(a.lerp(b,mid+lo))
     return poly
@@ -173,9 +177,11 @@ func _terrace(front: PackedVector3Array, poly: PackedVector2Array, rim: float,
     var ring := front
     var growth := Vector2(etch.randf_range(-0.57,0.57),etch.randf_range(-0.59,0.59))
     var height := 1.0
-    var rise := minf(0.061,0.011*span.x/gauge)
+    var rise := minf(0.054,0.006*span.x/gauge)
     for k in steps:
-        var scale := 1.0-etch.randf_range(0.039,0.179)
+        var scale := 1.0-etch.randf_range(0.028,0.139)
+        if k == 0 and not breaks.is_empty(): scale = minf(scale,0.864)
+        growth = growth.lerp(Vector2(etch.randf_range(-0.74,0.74),etch.randf_range(-0.72,0.72)),0.36)
         var q := PackedVector3Array()
         var edge := PackedVector3Array()
         var delta := rise*etch.randf_range(0.43,1.27)
@@ -183,6 +189,8 @@ func _terrace(front: PackedVector3Array, poly: PackedVector2Array, rim: float,
         for i in poly.size():
             var a := frame.transposed()*(ring[i]-centre)
             var uv := Vector2(a.x/span.x,a.y/span.y)
+            # The older terrace predates the chip in the rim.
+            if k == 0 and i in breaks: uv /= 1.0-float(breaks[i])
             var b := growth.lerp(uv,scale)+poly[i]*etch.randf_range(-0.005,0.005)
             q.append(_point(b,height))
             edge.append(_point(b*(1.0-incline),height+delta))
@@ -235,7 +243,7 @@ func plate(p: Vector3, axes: Basis, width: float, length: float, depth: float,
         tri(heel,back[j],back[i],-frame.z,Face.TABLE,0.0,rim,rim)
     var terraces := 0
     if detail >= 2 and width > 0.145:
-        terraces = etch.randi_range(1,3) if kind != Shape.TABULAR else etch.randi_range(2,5)
+        terraces = etch.randi_range(0,2) if kind != Shape.TABULAR else etch.randi_range(1,3)
     _terrace(front,poly,rim,terraces)
     _join(front,waist1,frame.z,Face.BEVEL,rim,1.0)
     var leaves := 0

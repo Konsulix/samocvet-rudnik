@@ -1,0 +1,206 @@
+## A torn block of country rock. All cut planes refer to the unweathered
+## block. Splitting a long shared edge always yields the same displaced points.
+extends RefCounted
+
+const Batch := preload("res://scripts/astra/batch.gd")
+const Roll := preload("res://scripts/astra/hematite_plan.gd")
+const Cut := preload("res://scripts/astra/hematite_cut.gd")
+const DIFF := preload("res://assets/textures/rock_boulder_cracked/rock_boulder_cracked_diff_1k.jpg")
+const BUMP := preload("res://assets/textures/rock_boulder_cracked/rock_boulder_cracked_nor_gl_1k.jpg")
+const TONES := [
+    [Color("ddc7a6"),Color("aa6941"),Color("752e1c")],
+    [Color("b1c7b1"),Color("557569"),Color("673c2e")],
+    [Color("d9a090"),Color("994636"),Color("612224")]]
+static var program := load("res://shaders/astra/hematite_host.gdshader") as Shader
+
+var rock := Batch.new()
+var rng := RandomNumberGenerator.new()
+var rip := FastNoiseLite.new()
+var chip := FastNoiseLite.new()
+var plan: Roll
+var level: float
+var width: float
+var depth: float
+var centre: Vector3
+var axes: Basis
+var stain := Vector3.ZERO
+var _point_cache := {}
+var _step := 0.045
+var _length := Vector3.ONE
+var _origin := Vector3.ZERO
+var _frame := Basis.IDENTITY
+var _base := Vector3.ZERO
+var _face := Color.WHITE
+var _drift := Vector3.ONE
+var _edges: Array[Vector3] = []
+var _normals: Array[Vector3] = []
+
+func f(lo: float, hi: float) -> float:
+    return rng.randf_range(lo,hi)
+
+func _init(sd: int, roll: Roll, top: float) -> void:
+    plan = roll
+    level = top
+    rng.seed = sd ^ 0x15631b6a
+    rip.seed = rng.randi()
+    rip.frequency = f(3.2,5.6)
+    rip.noise_type = FastNoiseLite.TYPE_SIMPLEX
+    rip.fractal_type = FastNoiseLite.FRACTAL_FBM
+    rip.fractal_octaves = 4
+    chip.seed = rng.randi()
+    chip.frequency = 17.0
+    chip.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+    chip.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+    chip.fractal_octaves = 3
+    _drift = Vector3(f(-5,5),f(-5,5),f(-5,5))
+    var lead := roll.hand
+    width = f(0.82,1.05)
+    if plan.form == Roll.Form.PLUME: width *= 0.84
+    if plan.form == Roll.Form.ASCENT: width *= 0.79
+    depth = f(0.52,0.68)
+    var thickness := f(0.21,0.36)
+    centre = Vector3(f(-0.13,0.13),level-thickness*0.68,f(-0.09,0.063))
+    var normal := Vector3(f(-0.28,0.21),1.0,f(0.01,0.34)).normalized()
+    var x := normal.cross(Vector3.BACK).normalized().rotated(normal,f(-0.27,0.28))
+    axes = Basis(x,normal,x.cross(normal))
+    _base = centre
+    _block(centre,axes,Vector3(width,thickness,depth),0.041)
+    # At the foot one fracture runs on into an exposed tongue. A second,
+    # thinner slab is sometimes still wedged between the two pieces.
+    var side := lead if rng.randf()<0.57 else -lead
+    var lip := centre+axes*Vector3(width*side*f(0.24,0.56),-thickness*f(0.08,0.53),depth*f(0.38,0.74))
+    var frame := axes.rotated(axes.z,side*f(-0.43,0.34)).rotated(axes.x,f(-0.58,0.09))
+    var size := Vector3(width*f(0.34,0.64),thickness*f(0.47,0.81),depth*f(0.4,0.76))
+    _block(lip,frame,size,0.042)
+    if rng.randf() < 0.73:
+        var heel := centre+axes*Vector3(width*f(0.28,0.56)*-side,-thickness*f(0.35,0.7),depth*f(-0.55,0.18))
+        var back := axes.rotated(axes.x,f(-0.39,0.26)).rotated(axes.z,side*f(0.09,0.46))
+        _block(heel,back,Vector3(width*f(0.31,0.53),thickness*0.69,depth*f(0.4,0.76)),0.045)
+    _point_cache.clear()
+    var crust: Color = TONES[plan.host][1].srgb_to_linear()
+    stain = Vector3(crust.r,crust.g,crust.b)*0.69
+
+func material(field: RefCounted) -> ShaderMaterial:
+    var mat := ShaderMaterial.new()
+    mat.shader = program
+    mat.set_shader_parameter("boulder",DIFF)
+    mat.set_shader_parameter("fractures",BUMP)
+    mat.set_shader_parameter("fresh",TONES[plan.host][0])
+    mat.set_shader_parameter("rind",TONES[plan.host][1])
+    mat.set_shader_parameter("ochre",TONES[plan.host][2])
+    mat.set_shader_parameter("strata",axes.y)
+    mat.set_shader_parameter("phase",plan.phase)
+    mat.set_shader_parameter("level",level)
+    field.bind(mat)
+    return mat
+
+# A plane of the block clipped against all the others.
+func _facet(planes: Array[Plane], index: int) -> PackedVector3Array:
+    var here := planes[index]
+    var c := here.normal*here.d
+    var x := here.normal.cross(Vector3.BACK if absf(here.normal.z)<0.89 else Vector3.UP).normalized()*4.1
+    var y := here.normal.cross(x)
+    var polygon := PackedVector3Array([c-x-y,c+x-y,c+x+y,c-x+y])
+    for j in planes.size():
+        if j==index: continue
+        if polygon.size()<3: break
+        var clip := planes[j]
+        var region := PackedVector3Array()
+        var a := polygon[-1]
+        var da := clip.distance_to(a)
+        for b in polygon:
+            var db := clip.distance_to(b)
+            if (db>0.0)!=(da>0.0):
+                region.append(a.lerp(b,da/(da-db)))
+            if db<=0.0: region.append(b)
+            a = b
+            da = db
+        polygon = region
+    return polygon
+
+func _block(pos: Vector3, basis: Basis, size: Vector3, spacing: float) -> void:
+    _step = spacing*spacing
+    _origin = pos
+    _length = size
+    _frame = basis
+    var planes: Array[Plane] = []
+    for layer in 3:
+        var count := rng.randi_range(7,10) if layer==0 else rng.randi_range(5,7)
+        var start := f(-PI,PI)
+        for i in count:
+            var a := start+TAU*(i+f(-0.24,0.23))/count
+            var slope := f(-0.32,0.3)
+            if layer==1: slope = f(0.56,1.52)
+            if layer==2: slope = f(-1.75,-0.5)
+            var dir := Vector3(sin(a),slope,cos(a)).normalized()
+            var reach := f(0.82,1.19) if layer>0 else f(0.81,1.08)
+            planes.append(Plane(dir,reach))
+    planes.append(Plane(Vector3(f(-0.27,0.27),1.0,f(-0.34,0.24)).normalized(),f(0.67,0.94)))
+    planes.append(Plane(Vector3(f(-0.51,0.38),-1.0,f(-0.73,0.58)).normalized(),f(0.64,1.05)))
+    for i in planes.size():
+        var poly := _facet(planes,i)
+        if poly.size()<3: continue
+        var avg := Vector3.ZERO
+        var n := (_frame*(planes[i].normal/_length)).normalized()
+        for j in poly.size():
+            poly[j] = _origin+_frame*(poly[j]*_length)
+            avg += poly[j]
+        avg /= poly.size()
+        var old := clampf(0.51+0.46*n.y+f(-0.42,0.42),0.02,1.0)
+        _face = Color(old,f(0.08,0.96),clampf(0.25+n.y*0.7,0.0,1.0),1.0)
+        for j in poly.size():
+            _split(avg,poly[j],poly[(j+1)%poly.size()],n)
+
+func _erode(p: Vector3) -> Vector3:
+    var key := p.snapped(Vector3.ONE*0.00004)
+    if _point_cache.has(key): return _point_cache[key]
+    var large := rip.get_noise_3dv(p*Vector3(1.0,1.54,1.0))
+    var grains := chip.get_noise_3dv(p)
+    var ledge := rip.get_noise_3dv(p*Vector3(1.74,4.1,1.45)+_drift)
+    var direction := ((p-_base)*Vector3(1,1.4,1)).normalized()
+    var q := p+direction*(0.059*large+0.023*grains+0.019*ledge)
+    q += axes.y*(0.034*ledge+0.008*grains)
+    _point_cache[key] = q
+    return q
+
+func _split(a: Vector3, b: Vector3, c: Vector3, n: Vector3) -> void:
+    var ab := a.distance_squared_to(b)
+    var bc := b.distance_squared_to(c)
+    var ca := c.distance_squared_to(a)
+    if maxf(ab,maxf(bc,ca)) > _step:
+        if ab>=bc and ab>=ca:
+            var p := (a+b)*0.5
+            _split(a,p,c,n)
+            _split(p,b,c,n)
+        elif bc>=ca:
+            var p := (b+c)*0.5
+            _split(b,p,a,n)
+            _split(p,c,a,n)
+        else:
+            var p := (c+a)*0.5
+            _split(c,p,b,n)
+            _split(p,a,b,n)
+        return
+    var u := _erode(a)
+    var v := _erode(b)
+    var w := _erode(c)
+    var flat := (v-u).cross(w-u)
+    if flat.length_squared()<1e-17: return
+    var normal := n.lerp(flat.normalized(),0.55).normalized()
+    var tone := Color(_face.r,_face.g,_face.b,clampf(0.57+0.43*flat.normalized().dot(n),0.3,1.0))
+    rock.vertex(u,normal,tone)
+    rock.vertex(w,normal,tone)
+    rock.vertex(v,normal,tone)
+    if normal.y > -0.07 and normal.z > -0.24 and u.y>level-0.21:
+        _edges.append((u+v+w)/3.0)
+        _normals.append(normal)
+
+func seat(aim: Vector3) -> Array:
+    var best := INF
+    var found := [centre,axes.y]
+    for i in _edges.size():
+        var value := _edges[i].distance_squared_to(aim)-0.02*_normals[i].y
+        if value<best:
+            best = value
+            found = [_edges[i],_normals[i]]
+    return found

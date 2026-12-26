@@ -6,6 +6,7 @@ const Roll := preload("res://scripts/astra/hematite_plan.gd")
 const Cut := preload("res://scripts/astra/hematite_cut.gd")
 const Growth := preload("res://scripts/astra/hematite_growth.gd")
 const Shadow := preload("res://scripts/astra/hematite_shadow.gd")
+const Host := preload("res://scripts/astra/hematite_host.gd")
 const LIGHT := preload("res://assets/astra/hematite_light.png")
 const STEPS := preload("res://assets/astra/hematite_steps.png")
 static var metal := load("res://shaders/astra/hematite.gdshader") as Shader
@@ -23,7 +24,12 @@ static func build(seed_v: int) -> Node3D:
         _: group.rose()
     var root := Node3D.new()
     root.name = TITLE
-    var field := Shadow.new([cut.body])
+    var bed: Host
+    var parts := [cut.body]
+    if plan.host >= 0:
+        bed = Host.new(seed_v,plan,group.bed_height)
+        parts.append(bed.rock)
+    var field := Shadow.new(parts)
     var mat := ShaderMaterial.new()
     mat.shader = metal
     mat.set_shader_parameter("tent",LIGHT)
@@ -31,6 +37,10 @@ static func build(seed_v: int) -> Node3D:
     mat.set_shader_parameter("phase",plan.phase)
     mat.set_shader_parameter("steel",plan.shade)
     field.bind(mat)
+    if bed:
+        mat.set_shader_parameter("ground",bed.stain)
+        bed.rock.finish(root,"Breccia",bed.material(field),"base")
+        root.set_meta("matrix",Roll.ROCKS[plan.host])
     cut.body.finish(root,"Specularite",mat,"crystal")
     var points := {}
     for key in plan.badges:

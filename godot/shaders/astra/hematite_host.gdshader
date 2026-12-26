@@ -1,0 +1,70 @@
+shader_type spatial;
+render_mode cull_back, specular_disabled, diffuse_burley;
+
+// Poly Haven rock_boulder_cracked (CC0), sampled as surface relief. The
+// block carries its own three local pigments and sediment orientation.
+uniform sampler2D boulder : filter_linear_mipmap, repeat_enable;
+uniform sampler2D fractures : filter_linear_mipmap, repeat_enable;
+uniform vec3 fresh : source_color;
+uniform vec3 rind : source_color;
+uniform vec3 ochre : source_color;
+uniform vec3 strata;
+uniform float phase;
+uniform float level;
+#include "res://shaders/astra/hematite_shadow.gdshaderinc"
+
+varying vec3 site;
+varying vec3 plane;
+
+void vertex() {
+    site = VERTEX;
+    plane = NORMAL;
+}
+
+vec3 stone(vec3 p, vec3 w) {
+    return w.x*texture(boulder,p.zy).rgb+w.y*texture(boulder,p.xz).rgb+w.z*texture(boulder,p.xy).rgb;
+}
+
+vec3 bump(vec3 p, vec3 w) {
+    vec2 a = texture(fractures,p.zy).rg-0.5;
+    vec2 b = texture(fractures,p.xz).rg-0.5;
+    vec2 c = texture(fractures,p.xy).rg-0.5;
+    return vec3(0.,a.y,a.x)*w.x+vec3(b.x,0.,b.y)*w.y+vec3(c,0.)*w.z;
+}
+
+void fragment() {
+    mat3 mv = mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX);
+    mat3 view = mv*inversesqrt(dot(mv[0],mv[0]));
+    vec3 n = normalize(plane);
+    vec3 w = n*n;
+    w = w*w;
+    w /= max(dot(w,vec3(1.0)),0.001);
+    float h = dot(strata,site);
+    vec3 shift = vec3(phase,0.5*phase,1.8*phase);
+    vec3 pos = site*(0.62+0.29*phase)+shift;
+    vec3 coarse = stone(pos,w);
+    vec3 grit = stone(2.94*pos+0.29*strata*h+0.34,w);
+    vec3 fold = stone(pos*0.52+strata*(h*1.72)+0.712,w);
+    float mineral = 0.62*coarse.g+0.38*grit.b;
+    float crack = 1.0-smoothstep(0.21,0.49,coarse.g);
+    float old = smoothstep(0.26,0.9,COLOR.r+0.97*(fold.g-0.55)+0.61*(mineral-0.51)+0.48*crack);
+    float oxide = smoothstep(0.21,0.37,coarse.r-coarse.b+0.21*crack+0.15*(grit.r-grit.b-0.27));
+    float bed = h*13.0+1.21*fold.g+0.23*coarse.g+0.06*grit.r+phase*28.0;
+    float cleavage = smoothstep(0.91,1.0,sin(bed*2.7+1.12*sin(2.23*bed)));
+    float veins = smoothstep(0.6,0.88,fold.g*0.78+0.3*grit.g+0.11*cleavage);
+    float fleck = smoothstep(0.67,0.84,grit.g);
+    float contact = contacts(site,n,transpose(view)*normalize(vec3(-0.49,0.78,0.58)));
+    float top = smoothstep(level-0.24,level+0.075,site.y+0.14*(grit.r-0.5));
+    float iron = clamp(0.32*old*oxide+0.42*crack+top*(0.24+0.41*oxide)+0.28*cleavage,0.0,1.0);
+    vec3 pigment = mix(fresh,rind,0.96*old);
+    pigment = mix(pigment,ochre,iron);
+    pigment = mix(pigment,fresh*1.04,clamp(0.24*fleck+0.36*veins,0.0,0.69));
+    float value = 0.91+1.09*(coarse.g-0.54)+0.94*(grit.g-0.54)+0.48*(fold.g-0.54);
+    value *= (1.0-0.55*crack)*(0.81+0.32*COLOR.g)*COLOR.a;
+    vec3 grain = bump(pos,w)+0.52*bump(2.94*pos+0.29*strata*h+0.34,w);
+    grain -= n*dot(grain,n);
+    NORMAL = normalize(NORMAL+view*grain*(1.37+0.59*old));
+    ALBEDO = pigment*clamp(0.64*value,0.065,0.95)*mix(0.045,1.0,contact);
+    METALLIC = 0.0;
+    ROUGHNESS = 0.96;
+}

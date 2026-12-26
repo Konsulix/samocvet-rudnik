@@ -85,10 +85,10 @@ void fragment() {
     vec2 slope = (growth.rg-0.5)+0.47*(fine.rg-0.5)+0.19*(stain.rg-0.5);
     float shell = (1.0-smoothstep(0.0,0.9,1.0-radius));
     float flutes = sin(UV.y*691.0+stain.a*6.0)*(1.0-smoothstep(0.001,0.005,fwidth(UV.y)));
-    float line = radius*(126.0+65.0*layer)+1.2*growth.a+0.38*fine.a;
+    float line = radius*(153.0+74.0*layer)+2.4*sin(radius*27.0+salt*13.0)+1.7*growth.a+0.67*fine.a;
     float ridges = smoothstep(0.26,0.78,radius)*smoothstep(0.08,0.48,salt);
     ridges *= (1.0-smoothstep(1.0,4.0,fwidth(line)))*(1.0-bevel)*(1.0-side);
-    float step_edge = sin(line)*ridges;
+    float step_edge = sin(line)*ridges*smoothstep(0.26,0.71,cloud)*0.46;
     vec2 bow = (0.023+0.062*worn)*xy*vec2(1.0,0.4);
     vec2 flow = slope*(0.025+0.066*rough*worn+0.052*shell);
     flow += 0.024*step_edge*normalize(UV+vec2(0.00007));
