@@ -56,6 +56,18 @@ vec3 reflection(vec3 r, float m) {
         + vec3(1.0,0.945,0.855)*(6.6*a+0.16*horizon);
 }
 
+// Edge-on rays can pass exactly through the axis at a broken tip.
+vec3 radial_unit(vec3 r) {
+    return r*inversesqrt(max(dot(r,r),1.0e-14));
+}
+
+float ring_turn(vec3 a, vec3 b, vec3 t) {
+    float x = dot(a,b);
+    float y = dot(cross(a,b),t);
+    if (abs(x)<1.0e-12) return sign(y)*1.57079633;
+    return atan(y,x);
+}
+
 // Local annulus intersection. The centre, radii and tangent follow the
 // changing section of the fulgurite, even across a tilted, splintered rim.
 vec4 chord(vec3 p, vec3 d, vec3 t, float ro, float ri) {
@@ -69,7 +81,7 @@ vec4 chord(vec3 p, vec3 d, vec3 t, float ro, float ri) {
     float bore = (-b-sqrt(max(0.0,disc)))/a;
     bool inside = disc>0.0 && bore>0.0001;
     float h = clamp(inside ? bore : far_wall,ro*0.026,ro*2.85);
-    return vec4(normalize(pp+h*dp)*(inside ? -1.0 : 1.0),h);
+    return vec4(radial_unit(pp+h*dp)*(inside ? -1.0 : 1.0),h);
 }
 
 // Rotate all the way around the local ring and move along its axis.
@@ -78,7 +90,7 @@ vec4 sample_wall(vec3 p, vec3 path, vec3 t, float normal_radius) {
     if (profile.y<0.0) return vec4(normal_radius,0.64*normal_radius,0.42,1.0);
     vec3 a = p-t*dot(p,t);
     vec3 b = p+path-t*dot(p+path,t);
-    float turn = atan(dot(cross(a,b),t),dot(a,b));
+    float turn = ring_turn(a,b,t);
     float steps = dot(path,t)*47.0;
     float height = clamp(steps,-profile.z,profile.w);
     vec2 uv = vec2((profile.x+turn)/6.2831853,(profile.y+height)/1024.0);
@@ -217,7 +229,7 @@ vec3 glass(vec3 n, vec3 v, float shadow, float cut, float lod, float pixel) {
         vec3 far_inner = first+reach*outgoing;
         conductor_span = reach;
         skin = sample_wall(p,far_inner-site,t,ro);
-        vec3 far_n = normalize(radial+reach*side);
+        vec3 far_n = radial_unit(radial+reach*side);
         vec3 glass_ray = refract(outgoing,-far_n,0.6849);
         float thick = max(0.0,skin.r-skin.g)/max(0.54,dot(far_n,glass_ray));
         far_point = far_inner+thick*glass_ray;
@@ -231,7 +243,7 @@ vec3 glass(vec3 n, vec3 v, float shadow, float cut, float lod, float pixel) {
     vec3 radius_v = mid-center.xyz;
     vec3 a = p-t*dot(p,t);
     vec3 b = radius_v-t*dot(radius_v,t);
-    float theta = profile.x+atan(dot(cross(a,b),t),dot(a,b));
+    float theta = profile.x+ring_turn(a,b,t);
     vec2 stria = vec2(0.51*profile.y/47.0+dot(t,mid-site),theta*0.477465);
     vec4 flow = textureLod(fields,stria+phase+0.034*veil.rb,lod*0.67);
     density *= 0.78+0.44*flow.a;
@@ -240,8 +252,9 @@ vec3 glass(vec3 n, vec3 v, float shadow, float cut, float lod, float pixel) {
     float face_sun = dot(to_view*normal,vec3(0.72,-0.58,-0.141));
     float sun = dot(sky,vec3(0.81,0.47,-0.29));
     float beam = smoothstep(0.036,1.24,sun+face_sun+0.28*(flow.r-0.5));
-    float grain = sand_light(far_point,normal,lod+0.13);
     float heat = smoothstep(0.16,0.82,skin.b)*smoothstep(0.09,0.79,skin.a);
+    float grain = 0.5;
+    if (heat>0.0) grain = sand_light(far_point,normal,lod+0.13);
     float pulse = smoothstep(0.17,0.77,veil.r+0.32*(flow.g-0.5));
     vec3 tint = mix(vec3(0.97,1.0,1.04),sand*2.39,0.29);
     vec3 behind = (0.32+0.9*grain)*tint*(0.077+1.32*beam*beam)*(0.39+0.98*pulse);

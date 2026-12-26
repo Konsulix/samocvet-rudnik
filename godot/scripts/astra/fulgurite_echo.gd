@@ -6,11 +6,11 @@ const Stroke := preload("res://scripts/astra/fulgurite_stroke.gd")
 const Shell := preload("res://scripts/astra/fulgurite_shell.gd")
 const Bed := preload("res://scripts/astra/fulgurite_bed.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
+const Fields := preload("res://assets/astra/fulgurite_flow.png")
 static var alloy_shader := load("res://shaders/astra/fulgurite_echo.gdshader") as Shader
 var rng := RandomNumberGenerator.new()
 var metal := Batch.new()
 var rock: Bed
-var pin := Vector3.ZERO
 var tint := Vector3.ZERO
 var path := PackedVector4Array()
 
@@ -30,7 +30,6 @@ func _init(sd: int, strike: Stroke, shell: Shell, bed: Bed) -> void:
         body.append_array(shell.routes[1])
         body.append_array(shell.routes[2])
     path = discharge(body,1.0,true)
-    pin = xyz(path[maxi(2,roundi(path.size()*0.43))])
     var start := 3 if broken else 1
     for j in range(start,shell.routes.size()):
         var bolt := strike.bolts[j]
@@ -46,9 +45,25 @@ func _init(sd: int, strike: Stroke, shell: Shell, bed: Bed) -> void:
             metal.positions[i].z += rock.height(p.x,-p.y)
         for i in path.size():
             path[i].z += rock.height(path[i].x,-path[i].y)
-        pin.z += rock.height(pin.x,-pin.y)
     var view := Vector3(0,0.19,1.0).normalized()
     if rock and rock.broad: view = rock.frame.transposed()*view
+    # The filament often passes through the very fork labelled by the
+    # composition. Move along the exposed strand until both pins read.
+    var pin := Vector3.ZERO
+    var best := -INF
+    for i in range(2,path.size()-2):
+        var t := float(i)/(path.size()-1)
+        if t<0.24 or t>0.72: continue
+        var here := xyz(path[i])
+        var clearance := 0.39
+        for key: String in strike.pins:
+            if key=="fulgurite_echo": continue
+            var delta: Vector3 = here-strike.pins[key][0][0]
+            clearance = minf(clearance,delta.slide(view).length())
+        var score := clearance-0.42*absf(t-0.43)+path[i].w
+        if score>best:
+            best = score
+            pin = here
     strike.pins["fulgurite_echo"] = Shell.anchor(metal.positions,metal.normals,pin,view,0,metal.positions.size())
 
 func discharge(knots: PackedVector4Array, scale: float, crown: bool) -> PackedVector4Array:
@@ -170,6 +185,7 @@ func finish(root: Node3D, glass: ShaderMaterial) -> void:
     var mat := ShaderMaterial.new()
     mat.shader = alloy_shader
     mat.set_shader_parameter("tint",tint)
+    mat.set_shader_parameter("fields",Fields)
     metal.finish(root,"Afterbolt",mat,"fulgurite_echo")
     var points := PackedVector4Array()
     var count := mini(17,path.size())
