@@ -1,11 +1,13 @@
 ## Capture intact 390x844 reward cards in a single short game session.
 ## --path godot --resolution 390x844 -s <absolute>/hematite_cards.gd --
 ## save=astra_hematite_gallery quiet area=0 reveal=7 astra=hematite
-## dest=<directory> cards=7,18:12,labels99,labels34:-9:6 prefix=card
+## dest=<directory> cards=7,18:12,labels99,labels34:-9:6 prefix=card [sheet=<path>]
+## Entries are seed[:yaw[:pitch]] in degrees. "labels" opens the callouts.
 extends SceneTree
 
 var dest := ""
 var prefix := "card"
+var sheet := ""
 var queue := PackedStringArray()
 var stone: Node3D
 var lock := false
@@ -17,6 +19,7 @@ func _init() -> void:
         if arg.begins_with("dest="): dest = arg.trim_prefix("dest=")
         if arg.begins_with("cards="): queue = arg.trim_prefix("cards=").split(",",false)
         if arg.begins_with("prefix="): prefix = arg.trim_prefix("prefix=")
+        if arg.begins_with("sheet="): sheet = arg.trim_prefix("sheet=")
     if not args.has("save=astra_hematite_gallery") or dest=="" or queue.is_empty():
         push_error("Use the gallery save and supply dest and cards.")
         quit(1)
@@ -58,6 +61,8 @@ func _run() -> void:
     var replay := load(get_script().resource_path.get_base_dir().path_join("hematite_reveal.gd")) as GDScript
     var mineral := load("res://scripts/astra/hematite.gd") as GDScript
     await create_timer(2.2).timeout
+    var strip: Image
+    var column := 0
     for tag in queue:
         lock = false
         replay.call("close")
@@ -85,10 +90,21 @@ func _run() -> void:
             quit(3)
             return
         var image := root.get_texture().get_image()
+        if not sheet.is_empty():
+            if not strip:
+                strip = Image.create_empty(queue.size()*390,844,false,image.get_format())
+            strip.blit_rect(image,Rect2i(Vector2i.ZERO,image.get_size()),Vector2i(column*390,0))
+            column += 1
         var path := dest.path_join(prefix+"_"+fields[0]+".png")
         var err := image.save_png(path)
         print("HEMATITE CARD ",tag," ",image.get_size()," ",actual," ",error_string(err))
         if err!=OK:
             quit(4)
+            return
+    if strip:
+        var saved := strip.save_png(sheet)
+        print("HEMATITE SHEET ",strip.get_size()," ",error_string(saved))
+        if saved!=OK:
+            quit(5)
             return
     quit()
