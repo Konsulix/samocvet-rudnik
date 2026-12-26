@@ -37,6 +37,16 @@ func run() -> void:
         if not is_instance_valid(stone):
             quit(2)
             return
+        # Reproduce selected instants in a private shader copy for studies.
+        if fields.size()>4:
+            for part in stone.get_children():
+                var mat := part.get_active_material(0) as ShaderMaterial
+                if mat.shader.resource_path.ends_with("/aragonite.gdshader"):
+                    var test := Shader.new()
+                    var code := mat.shader.code.replace("TIME","moment")
+                    test.code=code.insert(code.find("uniform "),"uniform float moment;\n")
+                    mat.shader=test
+                    mat.set_shader_parameter("moment",float(fields[4]))
         stone.set_meta("astra_frame",true)
         var pivot: Node3D = studio.seat(stone)
         studio.stage.add_child(pivot)

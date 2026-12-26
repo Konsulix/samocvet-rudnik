@@ -38,13 +38,13 @@ vec3 sunrise(vec3 body, vec3 p, vec3 ray, float reach, float h, float lod,
     vec3 rain = textureLod(cloud,weather+vec2(phase+seconds*0.008,phase),lod).rgb;
     float band = abs(height-0.084*(rain.r-0.5));
     float haze = exp2(-4.89*band)*(0.55+0.97*rain.g);
-    vec3 orange = vec3(1.0,0.302,0.084);
-    vec3 gold = vec3(1.0,0.66,0.23);
-    vec3 twilight = mix(vec3(0.059,0.037,0.132),vec3(0.042,0.184,0.25),
+    vec3 orange = vec3(1.0,0.221,0.046);
+    vec3 gold = vec3(1.0,0.555,0.169);
+    vec3 twilight = mix(vec3(0.034,0.019,0.102),vec3(0.026,0.092,0.206),
                         smoothstep(-0.49,0.74,vertical));
-    vec3 sky = twilight*(0.39+0.91*rain.r)+orange*0.68*haze;
-    sky += (gold+orange)*0.23*exp2(-2.01*distance_v)*cloudiness;
-    vec3 result = mix(body,sky,veil*0.84);
+    vec3 sky = twilight*(0.39+0.91*rain.r)+orange*0.51*haze;
+    sky += (gold+orange)*0.17*exp2(-2.77*distance_v)*cloudiness;
+    vec3 result = mix(body,sky,veil*0.93);
 
     float water = -first/((speed<0.0 ? -1.0 : 1.0)*max(0.0001,abs(speed)));
     bool lake = water>0.0 && water<reach;
@@ -60,15 +60,15 @@ vec3 sunrise(vec3 body, vec3 p, vec3 ray, float reach, float h, float lod,
         float glitter = exp2(-9.01*width)*(0.34+1.62*ripple.g);
         float shore = 1.0-smoothstep(0.54,0.91,length(uv));
         float foil = smoothstep(0.0,0.13,sun)*0.84;
-        vec3 wet = twilight*(0.61+ripple.b)+orange*0.27+gold*(glitter+foil);
+        vec3 wet = twilight*(0.74+ripple.b)+orange*0.096+gold*(glitter*0.67+foil*1.12);
         result = mix(result,wet,shore*exp2(-0.21*water));
     }
     float till = lake && first>0.0 ? water : reach;
     float arc = sun_path(p,ray,till,centre,radius);
     float thin = smoothstep(0.0,0.19,arc);
-    vec3 sun = mix(orange,vec3(1.47,1.13,0.69),smoothstep(-0.27,0.16,height-level));
+    vec3 sun = mix(orange,vec3(1.56,1.08,0.54),smoothstep(-0.20,0.17,height-level));
     float shaft = exp2(-5.71*max(0.0,distance_v-radius))*smoothstep(0.0,0.52,reach);
-    result += gold*0.36*shaft*(0.66+0.54*rain.r);
+    result += gold*0.29*shaft*(0.66+0.54*rain.r);
     vec3 trans = exp2(-vec3(0.077,0.28,0.41)*depth);
     result = mix(result,sun*1.56*trans,thin*(0.81+0.16*rain.b));
     return result;

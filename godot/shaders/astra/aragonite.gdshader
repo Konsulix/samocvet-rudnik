@@ -203,7 +203,9 @@ vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec
     if (dawn && abs(sizes.y)<0.1) {
         vec4 inv = vec4(-spin.xyz,spin.w);
         vec3 up = rotate_by(inv,normalize(vec3(0,1,0.28)));
-        body = sunrise(body,p,ray,far_wall.w,h,lod,TIME,up,rotate_by(inv,vec3(0,0,1)),veil);
+        vec3 morning = sunrise(body,p,ray,far_wall.w,h,lod,TIME,up,rotate_by(inv,vec3(0,0,1)),veil);
+        float window = 0.13+0.87*smoothstep(0.39,0.96,dot(n,view));
+        body = mix(body,morning,window);
     }
     body *= mix(0.30,1.0,smoothstep(0.00,0.77,level));
 
