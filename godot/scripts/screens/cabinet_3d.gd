@@ -74,7 +74,7 @@ func _ready() -> void:
 	_camera.make_current()
 	_pose()
 	_bars()
-	RenderingServer.frame_post_draw.connect(_opened, CONNECT_ONE_SHOT)
+	RenderingServer.frame_post_draw.connect(_measure)
 
 
 func _bars() -> void:
@@ -229,13 +229,16 @@ func _gui_input(e: InputEvent) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
 		_pointer = IDLE
 		_speed = Vector2.ZERO
+	if what == NOTIFICATION_APPLICATION_RESUMED and _previous_us > 0:
+		if _frames > 0: _report(_previous_us)
+		_previous_us = Time.get_ticks_usec()
+		_report_us = _previous_us
 
 
 func _process(dt: float) -> void:
-	if _previous_us > 0: _measure()
 	dt = minf(dt,.05)
 	if _pointer == IDLE and not _speed.is_zero_approx():
 		# Integral of the exponential. Same throw on 60 and 120 Hz phones.
@@ -254,21 +257,24 @@ func _process(dt: float) -> void:
 	_pose()
 
 
-func _opened() -> void:
-	var now := Time.get_ticks_usec()
+func _memory() -> String:
 	var tex := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)
-	Diag.end("Cabinet3D open")
-	Diag.note("Cabinet3D first draw %.1f ms, textures %.1f MiB (change %+.1f), VRAM %.1f MiB" % [
-		(now-_open_us)*.001, tex/1048576.0, (tex-_tex_at_open)/1048576.0,
-		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)/1048576.0])
-	_previous_us = now
-	_report_us = now
+	var vram := Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)
+	if tex == 0.0: return "texture counters pending"
+	var delta := " (change %+.1f)" % ((tex-_tex_at_open)/1048576.0) if _tex_at_open > 0.0 else ""
+	return "textures %.1f MiB%s, VRAM %.1f MiB" % [tex/1048576.0, delta, vram/1048576.0]
 
 
 func _measure() -> void:
-	# Wall time rather than clamped game delta, including present and missed
-	# refreshes. Diag also records individual long frames and OS memory.
+	# Time between completed draws, including present and missed refreshes.
+	# The first frame belongs to the opening, not to the subsequent samples.
 	var now := Time.get_ticks_usec()
+	if _previous_us == 0:
+		Diag.end("Cabinet3D open")
+		Diag.note("Cabinet3D first draw %.1f ms, %s" % [(now-_open_us)*.001, _memory()])
+		_previous_us = now
+		_report_us = now
+		return
 	var us := now - _previous_us
 	_previous_us = now
 	_frames += 1
@@ -279,9 +285,9 @@ func _measure() -> void:
 
 
 func _report(now: int) -> void:
-	Diag.note("Cabinet3D %.1f fps, slow >20ms %d/%d, >33ms %d, worst %.1f ms, textures %.1f MiB" % [
+	Diag.note("Cabinet3D %.1f fps, slow >20ms %d/%d, >33ms %d, worst %.1f ms, %s" % [
 		1.0e6*_frames/maxi(1,now-_report_us), _over_20, _frames, _over_33, _worst_us*.001,
-		Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)/1048576.0])
+		_memory()])
 	_report_us = now
 	_frames = 0
 	_over_20 = 0
@@ -290,6 +296,8 @@ func _report(now: int) -> void:
 
 
 func _exit_tree() -> void:
+	if RenderingServer.frame_post_draw.is_connected(_measure):
+		RenderingServer.frame_post_draw.disconnect(_measure)
 	if _frames > 0:
 		_report(_previous_us)
 	elif _previous_us == 0:
