@@ -112,16 +112,19 @@ func resample(knots: PackedVector4Array, step: float) -> PackedVector4Array:
 # channel is zero at an opening. Keep edge radii in those vacant cells
 # as well, so bilinear filtering doesn't collapse the wall at a notch.
 func store_section(edge: int, n: int, skew: float, gap: float) -> void:
-    for i in SAMPLES:
-        var angle := fposmod((i+0.5)*TAU/SAMPLES-skew,TAU)
-        var at := clampf((angle-gap)/(TAU-gap*2.0),0.0,1.0)*(n-1)
-        var a := edge+mini(n-2,floori(at))
-        var weight := at-(a-edge)
+    # The columns follow the ridges and are not uniformly spaced.
+    # March round the ring once, starting immediately after the seam.
+    var first := ceili(skew*SAMPLES/TAU-0.5)
+    var a := edge
+    for i in range(first,first+SAMPLES):
+        var angle := (i+0.5)*TAU/SAMPLES
+        while a<edge+n-2 and section[a+1].x<angle: a += 1
+        var weight := clampf(inverse_lerp(section[a].x,section[a+1].x,angle),0.0,1.0)
         var ro := lerpf(centers[4*a+3],centers[4*a+7],weight)
         var ri := lerpf(axes[4*a+3],axes[4*a+7],weight)
         var grain := pigment[a].lerp(pigment[a+1],weight)
-        var mask := 0.0 if angle<gap or angle>TAU-gap else 0.55+grain.g*0.45
-        wall.set_pixel(i,strip,Color(ro,ri,grain.r,mask))
+        var mask := 0.0 if angle<skew+gap or angle>skew+TAU-gap else 0.55+grain.g*0.45
+        wall.set_pixel(posmod(i,SAMPLES),strip,Color(ro,ri,grain.r,mask))
     strip += 1
 
 func sweep(bolt: Stroke.Bolt) -> void:
@@ -129,6 +132,7 @@ func sweep(bolt: Stroke.Bolt) -> void:
     var s := float(bolt.seed_v % 2597)*0.073
     var rows := line.size()
     var cols := clampi(roundi(bolt.size*218.0),8,71)
+    var ridge_col := roundi((cols-1)*0.215)
     var ends := bolt.cleft
     var hollow := bolt.mouth or ends.z>0.0
     var optics := hollow and strip+rows<=STRIPS
@@ -222,13 +226,29 @@ func sweep(bolt: Stroke.Bolt) -> void:
         var eruption := smoothstep(0.0,0.27,run) if bolt.mouth else 1.0
         # Sand forced sideways along a bedding plane leaves a long, thin
         # flange. Let it die away before the tighter bends of the leader.
-        var fin_angle := 1.78+0.15*sin(3.1*run+s)+0.08*offset
+        var arc_start := seam+opening
+        var arc_end := seam+TAU-opening
+        var width_th := arc_end-arc_start
         var fin_span := absf(bolt.flange)*(1.0-smoothstep(0.21,0.59,t))
-        var major := fin_span*(0.59+0.37*smoothstep(0.0,0.32,run)+0.25*noise.get_noise_1d(s+run*3.1))
-        var minor := fin_span*(0.24+0.11*sin(s+run*5.1))
+        var major := 0.0
+        var minor := 0.0
+        var r1 := 0.0
+        var r2 := 0.0
+        if bolt.flange!=0.0:
+            var az := 1.78+0.16*sin(3.1*run+s)
+            r1 = clampf(az,arc_start+width_th*0.066,arc_start+width_th*0.42)
+            r2 = clampf(TAU-az,arc_end-width_th*0.42,arc_end-width_th*0.066)
+            var fade := smoothstep(0.44,0.65,t)
+            r1 = lerpf(r1,arc_start+width_th*ridge_col/(cols-1),fade)
+            r2 = lerpf(r2,arc_end-width_th*ridge_col/(cols-1),fade)
+            major = fin_span*(0.58+0.38*smoothstep(0.0,0.28,run)+0.19*noise.get_noise_1d(s+run*2.1))
+            minor = fin_span*(0.24+0.11*sin(s+run*5.1))
         for k in cols:
-            var u := float(k)/(cols-1)
-            var th := seam+opening+u*(TAU-2.0*opening)
+            var th := arc_start+width_th*k/(cols-1)
+            if bolt.flange!=0.0:
+                if k<=ridge_col: th = lerpf(arc_start,r1,float(k)/ridge_col)
+                elif k>=cols-1-ridge_col: th = lerpf(arc_end,r2,float(cols-1-k)/ridge_col)
+                else: th = lerpf(r1,r2,float(k-ridge_col)/(cols-1-2*ridge_col))
             var x := cos(th)
             var y := sin(th)
             var spoke := front*x+side*y
@@ -242,10 +262,11 @@ func sweep(bolt: Stroke.Bolt) -> void:
             var ro := rad*waist*(profile+(0.135*ribs+0.071*ruffle+0.043*flint+fin)*(0.47+0.53*eruption))
             var wing := 0.0
             if fin_span>0.0:
-                var height := major if y*bolt.flange>0.0 else minor
-                var angle := absf(absf(wrapf(th,-PI,PI))-fin_angle)
-                var ridge := 1.0-smoothstep(0.0,0.52+0.09*roll,angle)
-                wing = height*ridge*ridge*(1.04+0.08*ribs+0.037*ruffle)
+                var first_side := absf(th-r1)<absf(th-r2)
+                var height := major if first_side==(bolt.flange>0.0) else minor
+                var angle := absf(th-(r1 if first_side else r2))
+                var ridge := 1.0-smoothstep(0.0,0.58+0.08*roll,angle)
+                wing = height*ridge*ridge*(1.04+0.041*ribs+0.032*ruffle)
                 ro += rad*wing
                 ri += rad*wing*0.11
             ro = maxf(ro,ri+rad*0.155)
