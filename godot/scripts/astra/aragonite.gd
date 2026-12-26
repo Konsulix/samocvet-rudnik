@@ -68,7 +68,12 @@ func _seat_pins() -> TriangleMesh:
             var p := target+Vector3(offset.x,offset.y,0)
             var hit := surface.intersect_segment((p+eye*5.0)*Bed.SCALE,(p-eye*5.0)*Bed.SCALE)
             if hit.is_empty(): continue
-            pin[0]=hit.position/Bed.SCALE
+            # A growth axis often lands on the very vertex shared by all
+            # three terraces. Nudge the contact inside the chosen triangle.
+            var i: int = hit.face_index*3
+            var middle := (facets[i]+facets[i+1]+facets[i+2])/3.0
+            var meet: Vector3 = hit.position/Bed.SCALE
+            pin[0]=meet.lerp(middle,0.017)
             pin[1]=hit.normal
             break
     return surface

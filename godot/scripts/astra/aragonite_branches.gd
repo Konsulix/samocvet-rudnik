@@ -218,7 +218,8 @@ func flower() -> void:
 func finish(parent: Node3D,glass: ShaderMaterial) -> void:
     var mat := ShaderMaterial.new()
     mat.shader=load("res://shaders/astra/aragonite_pearl.gdshader")
-    for key in ["striae","cloud","pearl","core_tint","phase","wear"]:
+    mat.set_shader_parameter("wear",growth.damage)
+    for key in ["striae","cloud","pearl","core_tint","phase"]:
         mat.set_shader_parameter(key,glass.get_shader_parameter(key))
     var joints := shade.duplicate()
     joints.resize(MAX_CONTACT)

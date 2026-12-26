@@ -23,7 +23,9 @@ var habit: Vector2
 
 func _init(sd: int) -> void:
     rng.seed = sd ^ 0x4ca49c67
-    damage = pow(rng.randf(),0.55)
+    # Match the mesh and shader precision. Worker and main-thread pow()
+    # can differ in the last bit of the double on some CPUs.
+    damage = PackedFloat32Array([pow(rng.randf(),0.55)])[0]
     milk = rng.randf_range(0.04,0.64)
     for i in 6:
         points.append(Vector2.from_angle(PI*(i-0.5)/3.0))
