@@ -18,6 +18,8 @@ var vent: float
 var width: float
 var profile: Image
 var columns: ImageTexture
+var shelf := PackedFloat32Array()
+var contact_map := PackedFloat32Array()
 var shift: Vector2
 var kind: int
 var rng := RandomNumberGenerator.new()
@@ -106,9 +108,10 @@ func _corner(v: Vector3) -> Vector4:
     p += Vector3(0.051,-0.119,0.037)*(split-0.41)
     p.y += (0.046*w+0.035*g)*(0.55+0.45*slab)
     if vent>0.0:
-        var r := Vector2(v.x/size.x,v.z/size.z).length() + 0.054*w
-        var rim := smoothstep(0.26,0.66,r)*(1.0-smoothstep(0.69,1.19,r))
-        p.y += vent*(0.39*rim-0.24*(1.0-smoothstep(0.12,0.57,r)) - 0.27*v.z/size.z)
+        var r := Vector2(v.x/size.x,v.z/size.z).length() + 0.094*w+0.036*g
+        var rim := smoothstep(0.19,0.58,r)*(1.0-smoothstep(0.64,1.18,r))
+        var sinking := (1.0-smoothstep(0.17,0.51,r))*lerpf(0.19,0.39,slab)
+        p.y += vent*((0.26-0.14*v.z/size.z)*rim-sinking - 0.092*v.z/size.z)
     var result := Vector4(p.x,p.y,p.z,clampf(0.71+0.37*g-0.43*crevice-0.38*ledge-0.19*(1.0-cut),0.03,1.0))
     corners[key] = result
     return result
@@ -201,17 +204,57 @@ func _columns() -> void:
                 var k := x+z*MAP
                 peaks[k] = maxf(peaks[k],h)
                 foot[k] = minf(foot[k],h)
-    profile = Image.create_empty(MAP,MAP,false,Image.FORMAT_RGH)
+    shelf = peaks
+    contact_map.resize(MAP*MAP)
+    profile = Image.create_empty(MAP,MAP,false,Image.FORMAT_RGBAH)
+    var dirs := PackedInt32Array([1,-1,MAP,-MAP,MAP+1,-MAP-1,MAP-1,-MAP+1])
+    var scale_inv := width/MAP
     for j in MAP:
         for i in MAP:
             var k := i+j*MAP
-            profile.set_pixel(i,j,Color(peaks[k],foot[k],0.0,1.0))
+            var y := peaks[k]
+            var shelter := 0.0
+            if y> -2.0 and i>=11 and j>=11 and i<MAP-11 and j<MAP-11:
+                # Local horizon in eight directions. A broad depression
+                # and a fresh millimetre-scale split should both catch shade.
+                for step in dirs:
+                    var dy := maxf((peaks[k+2*step]-y)/2.0,(peaks[k+5*step]-y)/5.0)
+                    dy = maxf(dy,(peaks[k+11*step]-y)/11.0)
+                    shelter += smoothstep(0.12,1.84,dy/scale_inv)
+            var ambient := pow(maxf(0.17,1.0-shelter*0.114),1.44)
+            profile.set_pixel(i,j,Color(y,foot[k],ambient,0.0))
+
+func finish_map() -> void:
+    for k in contact_map.size():
+        if contact_map[k]==0.0: continue
+        var j := floori(float(k)/MAP)
+        var col := profile.get_pixel(k%MAP,j)
+        col.a = contact_map[k]
+        profile.set_pixel(k%MAP,j,col)
     columns = ImageTexture.create_from_image(profile)
+
+# Footprint of the young crystals. This is the same map the refracted
+# rays see, so the colour of the contact changes beneath clear edges.
+func print_shadow(pos: Vector3, r: float, density: float) -> void:
+    var scale := MAP/width
+    var x := pos.x*scale+MAP*0.5-0.5
+    var z := pos.z*scale+MAP*0.5-0.5
+    var s := r*scale*1.35+0.78
+    for j in range(maxi(0,ceili(z-s)),mini(MAP,floori(z+s)+1)):
+        for i in range(maxi(0,ceili(x-s)),mini(MAP,floori(x+s)+1)):
+            var k := j*MAP+i
+            var dx := i-x
+            var dz := j-z
+            var dy := (shelf[k]-pos.y)*scale
+            var w := 1.0-(dx*dx+dz*dz+0.45*dy*dy)/(s*s)
+            if w<=0.0: continue
+            var v := density*w*w
+            if absf(v)>absf(contact_map[k]): contact_map[k] = v
 
 func height(pos: Vector2) -> float:
     var uv := (pos/width+Vector2.ONE*0.5)*MAP
     if uv.x<0 or uv.y<0 or uv.x>=MAP or uv.y>=MAP: return -3.0
-    return profile.get_pixel(int(uv.x),int(uv.y)).r
+    return shelf[int(uv.x)+int(uv.y)*MAP]
 
 func bind(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("map_width",width)
@@ -230,6 +273,8 @@ func finish(root: Node3D, contacts: PackedVector4Array) -> void:
     mat.set_shader_parameter("centers",contacts)
     mat.set_shader_parameter("count",contacts.size())
     mat.set_shader_parameter("strata",strata)
+    mat.set_shader_parameter("bowl",vent)
+    mat.set_shader_parameter("radii",Vector2(size.x,size.z))
     var crust: Color = BANK[kind][1].srgb_to_linear()
     var rind: Color = BANK[kind][2].srgb_to_linear()
     mat.set_shader_parameter("crust",Vector3(crust.r,crust.g,crust.b))

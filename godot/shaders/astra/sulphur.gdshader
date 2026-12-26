@@ -62,7 +62,9 @@ float rock_depth(vec3 p, vec3 d, float limit) {
 vec3 floor_light(vec3 p) {
     vec3 grain = textureLod(rock,p.xz*0.51-offset_uv,1.47).rgb;
     float level = max(0.03,grain.g*1.97-0.36);
-    return fresh*level*vec3(0.88,0.75,0.54)+vec3(0.029,0.017,0.001);
+    vec4 cover = textureLod(bed,p.xz/map_width+0.5,0.0);
+    vec3 soil = fresh*level*vec3(0.88,0.75,0.54)+vec3(0.023,0.012,0.001);
+    return mix(soil,vec3(0.81,0.65,0.023),max(0.0,cover.a))*cover.b;
 }
 
 vec3 outside(vec3 p, vec3 dir, vec3 exit_normal) {

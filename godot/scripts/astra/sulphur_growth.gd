@@ -133,22 +133,23 @@ func _twins() -> void:
     _train(Vector2(-0.56,-0.34),Vector2(0.72,-0.33),rng.randi_range(6,10),0.17,0.43)
 
 func _vent() -> void:
-    _rock(_r(0.96,1.12),_r(0.27,0.39),_r(0.74,0.93),_r(-0.19,0.13),_r(-0.41,-0.26),_r(0.83,1.12))
+    _rock(_r(0.98,1.12),_r(0.21,0.31),_r(0.69,0.81),_r(-0.21,0.14),_r(-0.33,-0.18),_r(0.77,1.04))
     plump = _r(0.21,0.44)
     aspect = _r(0.88,1.16)
-    var n := rng.randi_range(15,21)
-    var shift := _r(-0.41,0.06)
+    var n := rng.randi_range(13,20)
+    var shift := _r(-0.66,-0.25)
     for i in n:
-        var a := TAU*(i+_r(-0.12,0.12))/n+shift
+        var a := TAU*(i+_r(-0.29,0.29))/n+shift
         var q := Vector2(sin(a),-cos(a))
-        var r := (1.0-0.28*q.y)*_r(0.138,0.261)
-        if i==0: r = _r(0.34,0.42)
-        var d := Vector3(q.x*_r(0.22,0.86),1,q.y*_r(0.15,0.57)+0.29)
-        var gem := _plant(0.72*q.x,0.56*q.y,r,d,_r(0,TAU),_r(0.79,1.17),_r(0.28,0.55))
+        var r := (1.0-0.34*q.y)*_r(0.112,0.255)
+        if i==0: r = _r(0.375,0.491)
+        if q.x>0.38 and q.y>0.15: r *= 0.47
+        var d := Vector3(q.x*_r(0.26,0.97),1,q.y*_r(0.15,0.72)+0.24)
+        var gem := _plant(_r(0.57,0.82)*q.x,_r(0.36,0.58)*q.y,r,d,_r(0,TAU),_r(0.81,1.24),_r(0.45,0.81))
         if i==0: hero = gem
     for i in 19:
         var a := TAU*i/19.0
-        _plant(sin(a)*0.45,-cos(a)*0.38,_r(0.055,0.125),Vector3(-sin(a),1.2,cos(a)),_r(0,TAU),1.11,0.39)
+        _plant(sin(a)*_r(0.28,0.52),-cos(a)*_r(0.26,0.38),_r(0.051,0.133),Vector3(-sin(a),1.2,cos(a)),_r(0,TAU),1.11,0.46)
 
 func _comb() -> void:
     _rock(_r(0.81,0.99),_r(0.32,0.46),_r(0.51,0.68),_r(0.55,0.79),_r(-0.39,-0.26))
