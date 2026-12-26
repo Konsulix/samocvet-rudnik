@@ -1,4 +1,4 @@
-# Proval (mine 5), iteration 1: only the fields; the text itself and its check are in art/astra/species_tasks.py. DRAFT: the owner has not accepted it yet.
+# Proval (mine 5), iteration 1: only the fields; the text itself and its check are in art/astra/species_tasks.py. Texts accepted by the owner 26.12, all seven; NOT to be launched until the owner says so.
 #   py art/astra/proval/make_tasks.py
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE))
