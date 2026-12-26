@@ -1,0 +1,215 @@
+## The layout is chosen independently from surface damage. Variants of
+## one growth have their own bedding, axes and hierarchy of sizes.
+extends RefCounted
+
+const Habit := preload("res://scripts/astra/sulphur_habit.gd")
+const Bed := preload("res://scripts/astra/sulphur_bed.gd")
+enum Form { MONARCH, TWINS, VENT, COMB, COIL, UPFALL }
+const ID := ["monarch","twins","vent","comb","coil","upfall"]
+const LABEL := ["Monarch","Split peak","Fumarole","Sawtooth","Suncoil","Upfall"]
+const WEIGHTS := [27,22,20,15,9,7]
+
+var rng := RandomNumberGenerator.new()
+var cut_rng := RandomNumberGenerator.new()
+var bed := Bed.new()
+var crystals: Array[Habit] = []
+var hero: Habit
+var form: int
+var palette: int
+var damage: float
+var mist: float
+var honey: float
+var plump: float
+var aspect: float
+var flip: float
+var glow: Color
+var badges := {}
+var anchors := {}
+var order_seed: int
+
+func _init(seed_v: int) -> void:
+    order_seed = seed_v
+    rng.seed = seed_v ^ 0x764de891
+    cut_rng.seed = seed_v ^ 0x3871cab
+    form = rng.rand_weighted(PackedFloat32Array(WEIGHTS))
+    palette = rng.randi_range(0,2)
+    flip = -1.0 if rng.randf()<0.5 else 1.0
+    damage = pow(rng.randf(),0.53)*0.84
+    mist = rng.randf_range(0.042,0.44)
+    honey = pow(rng.randf(),1.72)*0.42
+    plump = rng.randf_range(0.043,0.39)
+    aspect = rng.randf_range(1.0,1.52)
+    glow = [Color("866530"),Color("364859"),Color("683e48")][palette]
+
+func _r(low: float, high: float) -> float:
+    return rng.randf_range(low,high)
+
+func grow() -> void:
+    var direction := Vector3(0,0.88,1.0)
+    match form:
+        Form.MONARCH: _monarch()
+        Form.TWINS: _twins()
+        Form.VENT: _vent()
+        Form.COMB: _comb()
+        Form.COIL:
+            _coil()
+            direction = Vector3(0,0.4,1.0)
+        Form.UPFALL:
+            _upfall()
+            direction = Vector3(0,0.17,1.0)
+    mark(ID[form],LABEL[form],hero.surface(direction))
+
+func mark(key: String, label: String, site: Array) -> void:
+    badges["sulphur_"+key] = label
+    anchors["sulphur_"+key] = [site]
+
+func _rock(x: float, half_height: float, z: float, tilt: float, pitch: float, vent := 0.0) -> void:
+    bed.setup(order_seed,Vector3(x,half_height,z),Vector2(tilt*flip,pitch),palette,vent)
+
+func _add(at: Vector3, r: float, axis: Vector3, yaw: float, elongation := 1.0) -> Habit:
+    var dir := Vector3(axis.x*flip,axis.y,axis.z).normalized()
+    var frame := Basis(Quaternion(Vector3.UP,dir))*Basis(Vector3.UP,yaw*flip)
+    var gem := Habit.new(Vector3(at.x*flip,at.y,at.z),frame,r)
+    var rise := aspect*elongation*cut_rng.randf_range(0.92,1.09)
+    var thick := cut_rng.randf_range(0.61,0.89)
+    var waist := plump*cut_rng.randf_range(0.72,1.19)
+    var end := (rise+waist)*cut_rng.randf_range(0.79,0.99)
+    gem.shape(rise,waist,thick,end,cut_rng.randf_range(0.78,1.02),thick*cut_rng.randf_range(0.63,0.99),
+            cut_rng.randf_range(1.02,1.21))
+    gem.haze = clampf(mist*cut_rng.randf_range(0.72,1.53),0.025,1)
+    gem.honey = clampf(honey*cut_rng.randf_range(0.68,1.34),0,1)
+    gem.finish(cut_rng,damage)
+    crystals.append(gem)
+    return gem
+
+func _plant(x: float, z: float, r: float, axis: Vector3, yaw: float,
+        elongation := 1.0, embed := 0.49) -> Habit:
+    var gem := _add(Vector3(x,0,z),r,axis,yaw,elongation)
+    var contact := gem.first_touch(bed)
+    for k in 6:
+        if contact> -2.0: break
+        gem.at *= 0.84
+        contact = gem.first_touch(bed)
+    var floor_y := bed.height(Vector2(gem.at.x,gem.at.z))
+    gem.at.y = maxf(floor_y-0.18*r,contact-embed*r)
+    return gem
+
+# A disordered run of younger crystals. The band leaves strips of bare
+# host on either side, and takes its tilt from the local outcrop.
+func _train(start: Vector2, end: Vector2, n: int, r: float, lean: float) -> void:
+    var tangent := (end-start).normalized()
+    var side := tangent.orthogonal()
+    for i in n:
+        var u := (float(i)+_r(0.09,0.91))/float(n)
+        var xy := start.lerp(end,u)+side*_r(-0.109,0.109)
+        var s := r*_r(0.4,1.1)*(0.65+0.35*sin(PI*u))
+        var d := Vector3(lean+_r(-0.65,0.65),1,_r(-0.31,0.82))
+        _plant(xy.x,xy.y,s,d,_r(0,TAU),_r(0.79,1.21),_r(0.36,0.77))
+
+func _monarch() -> void:
+    _rock(_r(0.9,1.09),_r(0.24,0.36),_r(0.59,0.77),_r(-0.26,0.12),_r(-0.28,-0.05))
+    var lean := _r(0.12,0.59)
+    var yaw := _r(-1.26,1.12)
+    var r := _r(0.61,0.73)
+    hero = _plant(_r(-0.26,-0.02),_r(-0.16,0.039),r,Vector3(-lean,1,_r(-0.25,0.16)),yaw,1.12,0.56)
+    _plant(0.43,_r(-0.19,0.08),r*_r(0.46,0.69),Vector3(_r(0.26,1.02),1,0.051),yaw-0.68,1.03)
+    if rng.randf()<0.63:
+        _plant(-0.59,0.13,_r(0.19,0.34),Vector3(-0.81,1,0.49),yaw+1.23)
+    _train(Vector2(-0.65,0.19),Vector2(0.77,0.36),rng.randi_range(6,11),_r(0.16,0.25),0.08)
+    _train(Vector2(-0.59,-0.27),Vector2(0.64,-0.39),rng.randi_range(4,8),0.207,-0.27)
+
+func _twins() -> void:
+    _rock(_r(0.9,1.03),_r(0.22,0.34),_r(0.54,0.68),_r(-0.16,0.079),_r(-0.31,-0.14))
+    plump *= 0.63
+    aspect = _r(1.39,1.71)
+    var yaw := _r(-0.91,0.53)
+    var angle := _r(0.45,0.98)
+    var r := _r(0.48,0.61)
+    hero = _plant(-0.31,-0.085,r,Vector3(-angle,1,-0.13),yaw,1.07,0.41)
+    _plant(0.26,0.09,r*_r(0.72,0.94),Vector3(_r(0.57,1.15),1,0.09),-yaw-0.1,1.0,0.34)
+    if rng.randf()<0.54:
+        _plant(-0.51,0.18,0.25,Vector3(-angle*1.6,1,0.52),yaw+0.14,1.1)
+    _train(Vector2(-0.71,0.39),Vector2(0.64,0.16),rng.randi_range(7,11),0.232,-0.29)
+    _train(Vector2(-0.56,-0.34),Vector2(0.72,-0.33),rng.randi_range(6,10),0.17,0.43)
+
+func _vent() -> void:
+    _rock(_r(0.96,1.12),_r(0.27,0.39),_r(0.74,0.93),_r(-0.19,0.13),_r(-0.41,-0.26),_r(0.83,1.12))
+    plump = _r(0.21,0.44)
+    aspect = _r(0.88,1.16)
+    var n := rng.randi_range(15,21)
+    var shift := _r(-0.41,0.06)
+    for i in n:
+        var a := TAU*(i+_r(-0.12,0.12))/n+shift
+        var q := Vector2(sin(a),-cos(a))
+        var r := (1.0-0.28*q.y)*_r(0.138,0.261)
+        if i==0: r = _r(0.34,0.42)
+        var d := Vector3(q.x*_r(0.22,0.86),1,q.y*_r(0.15,0.57)+0.29)
+        var gem := _plant(0.72*q.x,0.56*q.y,r,d,_r(0,TAU),_r(0.79,1.17),_r(0.28,0.55))
+        if i==0: hero = gem
+    for i in 19:
+        var a := TAU*i/19.0
+        _plant(sin(a)*0.45,-cos(a)*0.38,_r(0.055,0.125),Vector3(-sin(a),1.2,cos(a)),_r(0,TAU),1.11,0.39)
+
+func _comb() -> void:
+    _rock(_r(0.81,0.99),_r(0.32,0.46),_r(0.51,0.68),_r(0.55,0.79),_r(-0.39,-0.26))
+    plump = _r(0.14,0.31)
+    aspect = _r(1.38,1.76)
+    var run := rng.randi_range(6,9)
+    var yaw := _r(-1.05,0.81)
+    var axis := _r(-1.75,-1.15)
+    for i in run:
+        var fraction := float(i)/float(run-1)
+        var x := 0.54-1.11*fraction
+        var z := lerpf(-0.2,0.22,fraction)+_r(-0.051,0.074)
+        var r := lerpf(0.419,0.14,fraction)*_r(0.81,1.07)
+        var tooth := _plant(x,z,r,Vector3(axis+_r(-0.38,0.27),1,_r(0.11,0.39)),
+                yaw+_r(-0.23,0.22),1.29,0.27)
+        if i==0: hero = tooth
+    _train(Vector2(-0.74,0.31),Vector2(0.67,0.18),rng.randi_range(9,15),0.195,axis*0.68)
+    _train(Vector2(-0.58,-0.21),Vector2(0.39,-0.4),7,0.15,axis*0.42)
+
+# A single seam that turns back through itself. Each new dipyramid
+# overlaps the previous one, becomes smaller, and advances in depth.
+func _coil() -> void:
+    _rock(_r(0.72,0.86),_r(0.2,0.286),_r(0.44,0.61),_r(-0.17,0.12),-0.13)
+    var turns := _r(1.31,1.63)
+    var n := rng.randi_range(20,25)
+    var phase := _r(-0.38,0.23)
+    var yaw := _r(-1.06,0.93)
+    var step := _r(0.46,0.87)
+    var size := _r(0.69,0.81)
+    var lift := size+0.052
+    aspect = _r(1.0,1.36)
+    plump = _r(0.08,0.2)
+    for i in n:
+        var t := float(i)/float(n-1)
+        var a := phase+t*TAU*turns
+        var radius := size*exp(-1.64*t)
+        var radial := Vector3(sin(a),-cos(a),0)
+        var tangent := Vector3(cos(a),sin(a),0)
+        var at := Vector3(-0.11,lift,-0.12+0.36*t)+radius*radial
+        var dir := radial*step-tangent+Vector3.BACK*_r(0.14,0.44)
+        var w := 0.404*radius*_r(0.93,1.16)+0.019
+        var gem := _add(at,w,dir,yaw+_r(-0.25,0.24),1.05)
+        if i==roundi(n*0.35): hero = gem
+    _train(Vector2(-0.59,-0.09),Vector2(0.56,0.25),9,0.206,0.53)
+    _train(Vector2(-0.29,0.24),Vector2(0.52,-0.25),7,0.115,-0.17)
+
+# A plume that falls upwards. A free doubly terminated crystal crowns
+# a tapering trail of separate fragments over the broken vent.
+func _upfall() -> void:
+    _rock(_r(0.71,0.86),_r(0.18,0.26),_r(0.43,0.59),0.084,-0.18,0.35)
+    aspect = _r(1.0,1.34)
+    plump = _r(0.049,0.21)
+    var r := _r(0.441,0.536)
+    hero = _add(Vector3(0.13,1.32,-0.04),r,Vector3(0.41,1,0.1),_r(-0.96,0.78),1.12)
+    for i in 8:
+        var t := (float(i)+_r(0.05,0.58))/8.0
+        var a := _r(-0.32,0.42)+i*2.39
+        var width := 0.08+t*0.49
+        var pos := Vector3(width*cos(a)-0.07,0.29+0.79*t,0.44*width*sin(a))
+        var axis := Vector3(_r(-0.8,0.82),1,_r(-0.42,0.61))
+        _add(pos,_r(0.047,0.091)*(0.81+t),axis,_r(0,TAU))
+    _plant(-0.38,-0.039,0.207,Vector3(-0.72,1,-0.31),_r(0,TAU))
+    _train(Vector2(-0.49,0.17),Vector2(0.53,0.08),11,0.154,0.26)
+    _train(Vector2(-0.43,-0.21),Vector2(0.47,-0.26),6,0.128,-0.54)

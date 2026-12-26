@@ -50,7 +50,7 @@ void fragment() {
     float dust = smoothstep(0.21,0.88,COLOR.g*0.58+0.35*grit.b+0.11*strat+0.28*(0.58-COLOR.r));
     float speck = smoothstep(0.19,0.38,1.63*(grit.r-grit.b)+0.23*strat+chip.r*0.27-0.14);
     float fracture = clamp((vein.g-0.41)*2.29,0.06,1.45);
-    float amber = speck*(0.06+0.55*dust);
+    float amber = speck*(0.04+0.43*dust)*smoothstep(0.11,0.65,grit.r+offset_uv.x*0.48-0.29);
     vec3 clay = mix(mix(fresh,crust,dust),rust,amber);
     float layers = 1.0+0.082*strat+0.26*(1.0-smoothstep(0.0,0.021,abs(h+0.19)));
     float value = max(0.2,(grit.g+chip.g*0.36)*2.49-0.29);
@@ -58,7 +58,7 @@ void fragment() {
     value *= mix(0.58,1.07,smoothstep(-0.68,-0.01,top))*(0.32+0.97*COLOR.r);
     vec3 tint = clay*value*layers;
     tint *= ao;
-    tint += vec3(0.13,0.085,0.003)*(1.0-ao)*ao*max(n.y,0.0);
+    tint += vec3(0.058,0.042,0.002)*(1.0-ao)*ao*max(n.y,0.0);
     ALBEDO = tint;
     ROUGHNESS = 0.96;
     SPECULAR = 0.0;

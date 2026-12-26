@@ -6,9 +6,9 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const Habit := preload("res://scripts/astra/sulphur_habit.gd")
 const MAP := 128
 const BANK := [
-    [Color("616776"),Color("37353a"),Color("97785e")],
-    [Color("b8ad96"),Color("685949"),Color("876449")],
-    [Color("815448"),Color("422e2d"),Color("a87a55")]
+    [Color("4b545b"),Color("24282e"),Color("6c6555")],
+    [Color("a29a8c"),Color("574939"),Color("907654")],
+    [Color("674739"),Color("392722"),Color("875039")]
 ]
 
 var batch := Batch.new()
@@ -99,7 +99,7 @@ func _corner(v: Vector3) -> Vector4:
     var crevice := 1.0-smoothstep(0.002,0.058,absf(t-0.18))
     var ledge := 1.0-smoothstep(0.005,0.048,absf(z+size.y*0.92))
     var cut := smoothstep(0.04,0.37,absf(w))
-    var offset := 0.046*w+0.057*g-0.062*crevice-0.049*ledge-0.024*(1.0-cut)
+    var offset := 0.042*w+0.042*g-0.063*crevice-0.041*ledge-0.021*(1.0-cut)
     var radial := Vector3(v.x/size.x,h/size.y+1.0,v.z/size.z)
     var n := radial.normalized().lerp(Vector3.UP,slab*0.76)
     var p := v+n*offset
@@ -163,7 +163,7 @@ func _tess(a: Vector3, b: Vector3, c: Vector3, outward: Vector3, rind: float) ->
         var t := v
         v = w
         w = t
-    var n := normal.normalized().lerp(outward,0.47).normalized()
+    var n := normal.normalized().lerp(outward,0.62-0.22*rind).normalized()
     batch.vertex(p,n,Color(u.w,rind,0,1))
     batch.vertex(r,n,Color(w.w,rind,0,1))
     batch.vertex(q,n,Color(v.w,rind,0,1))

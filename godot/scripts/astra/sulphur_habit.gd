@@ -99,6 +99,36 @@ func finish(rng: RandomNumberGenerator, damage: float) -> void:
 func point(p: Vector3) -> Vector3:
     return at + frame * (p*radius)
 
+func surface(towards: Vector3) -> Array:
+    var u := towards * frame
+    var closest := -1.0
+    var normal := Vector3.ZERO
+    for q in cuts:
+        var k := q.dot(u)
+        if k>closest:
+            normal = q
+            closest = k
+    return [point(u/closest),frame*normal.normalized()]
+
+# How far above the current centre can a horizontal slice of the rock
+# touch the lower envelope? Include the poles and the centroid of each
+# face. Seating continues past that first contact by part of one radius.
+func first_touch(bed: RefCounted) -> float:
+    var seat := -5.0
+    for i in faces.size():
+        var poly := faces[i]
+        if poly.size()<3 or (frame*cuts[i]).y>0.0: continue
+        var mid := Vector3.ZERO
+        for p in poly:
+            var delta := frame*(p*radius)
+            mid += delta
+            var y: float = bed.height(Vector2(at.x+delta.x,at.z+delta.z))
+            if y> -2.0: seat = maxf(seat,y-delta.y)
+        mid /= float(poly.size())
+        var h: float = bed.height(Vector2(at.x+mid.x,at.z+mid.z))
+        if h> -2.0: seat = maxf(seat,h-mid.y)
+    return seat
+
 func highest() -> Vector3:
     var best := at
     for poly in faces:
