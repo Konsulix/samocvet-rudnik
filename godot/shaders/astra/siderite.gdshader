@@ -14,6 +14,8 @@ uniform float span;
 uniform vec4 frames[32];
 uniform int count;
 uniform mat3 to_bed;
+uniform int deposit = 0;
+uniform int focal = 0;
 
 varying flat mat3 axes;
 varying flat vec4 habit;
@@ -65,6 +67,7 @@ void vertex() {
 }
 
 #include "res://shaders/astra/siderite_ray.gdshaderinc"
+#include "res://shaders/astra/siderite_zones.gdshaderinc"
 
 float panel(float distance_v, float radius, float blur) {
     return 1.0-smoothstep(radius,radius+blur,abs(distance_v));
@@ -120,6 +123,8 @@ vec3 carbonate(vec3 v, vec3 n, float iron, float etch, float seed, float lod, in
     float depth = far.w+.79*turn;
     float radix = 1.0/(.111+.911*max(habit.x,habit.y));
     float density = richness*radix*(.65+.65*mist+.47*etch*(dust.g-.24));
+    bool plume = deposit==3 && owner==focal;
+    if (plume) density *= .774;
     float path = depth*density;
     float kernel = central_layer(p,r,.68+.13*seed,far.w);
     path += kernel*density*(.28+1.14*iron);
@@ -154,6 +159,11 @@ vec3 carbonate(vec3 v, vec3 n, float iron, float etch, float seed, float lod, in
     body += vec3(.75,.386,.092)*honey*(.28+.47*dust.r)*inside;
     vec3 silt_color = vec3(.49,.206,.047)*exp(-fault.y*density*k);
     body = mix(body,silt_color*(.15+1.64*threads.r),.87*fault.x);
+    if (deposit==2 && habit.y>.145) {
+        body = banded(body,p,r,far.w,seed,density,mist,light);
+    } else if (plume) {
+        body = iron_fan(body,p,r,far.w,seed,lod,density,k,reflect(-v,n));
+    }
     return body;
 }
 
@@ -192,6 +202,12 @@ vec3 folded_body(vec3 v, vec3 n, float iron, float etch, float seed) {
     vec3 result = back_light*amber + fog*(1.-exp(-3.7*depth));
     result += vec3(.64,.319,.082)*exp(-k*(.109+3.68*(1.-abs(cell.x))))*light;
     result += vec3(.196,.133,.066)*salt.b*etch;
+    if (deposit==2) {
+        float cut = .572+.04*seed;
+        float band = 1.-smoothstep(.053,.081,abs(border-cut));
+        float second_v = 1.-smoothstep(.013,.029,abs(border-cut-.155));
+        result = mix(result,vec3(.66,.457,.22)*(.36+.59*salt.r),.84*(band+second_v));
+    }
     return result;
 }
 
@@ -213,6 +229,7 @@ void fragment() {
     float lod = clamp(log2(.44*1024.*max(length(dFdx(cell.xy)),length(dFdy(cell.xy)))),0.,4.7);
     float frost = smoothstep(.173,.49,.69*rough.b+.31*grit.b+.12*wear);
     float iron = COLOR.r;
+    if (deposit==3 && int(round(COLOR.a*255.))-1==focal) iron *= .293;
     float etch = clamp(wear*(.45+.91*frost)+.13*rough.b,.04,1.);
     vec2 slope = (rough.rg-.5)+.39*(grit.gr-.5);
     vec3 perturb = axes*vec3(slope.x-slope.y,slope.x+slope.y,.34*slope.x);
@@ -233,7 +250,11 @@ void fragment() {
     float prism = smoothstep(.57,.917,g.z);
     float ribs = .5+.5*sin(.74*seed+cell.z*124.+rough.g*.83);
     float split_face = mix(.53+grit.r*.29+.08*ribs,1.,prism);
-    vec3 color = body*(1.0-f)*split_face+lights*pearl*f*mix(.72,1.,prism);
+    vec3 gloss = lights*pearl*f*mix(.72,1.,prism);
+    if (deposit==1 && (habit.y>.131 || folded)) {
+        gloss = tarnish(gloss,rough,refl,nv,seed,etch);
+    }
+    vec3 color = body*(1.0-f)*split_face+gloss;
     color += vec3(.068,.041,.018)*etch*frost*(.09+face*face);
     vec3 local = to_bed*site;
     vec4 foot = textureLod(host,.5+local.xz/span,.6);

@@ -30,6 +30,7 @@ var palette: String
 var anchor: Vector3
 var inclination: Vector2
 var outcrop: Vector3
+var fold_pin := []
 
 # Independent stream. The shape and colour do not change if another
 # fracture or a few more tiny crystals are needed in a later pass.
@@ -48,7 +49,12 @@ static func recipe(seed_v: int) -> Dictionary:
     if shade>=.85: hue = "coffee"
     elif shade>=.64: hue = "bronze"
     elif shade>=.26: hue = "chestnut"
-    return {shape=form, color=hue, roll=kind}
+    var deposit_roll := pick.randf()
+    var mineral := 0
+    if deposit_roll<.18: mineral=1
+    elif deposit_roll<.35: mineral=2
+    elif deposit_roll<.61 and form in ["saddles","septaria"]: mineral=3
+    return {shape=form, color=hue, deposit=mineral}
 
 static func build(seed_v: int) -> Node3D:
     return new()._make(seed_v)
@@ -199,6 +205,7 @@ func _folds() -> void:
     else:
         growth.weave(_tilt(_f(-11.,22.),hand*_f(8.,28.),hand*_f(-19.,22.)))
         _badge("siderite_loom","Stone loom",growth.pin)
+    fold_pin = growth.pin
     # Separate islands of old saddles root the return and the crossing
     # blades. Keep the centre of the loop entirely open.
     for sign_v: float in [-1.,1.]:
@@ -261,6 +268,28 @@ func _apron() -> void:
             var grade := 3 if r>.128 else (2 if r>.074 else 1)
             _grow(foot,frame,dim,_f(-.23,.33)*r,hue+_f(-.065,.11),grade)
 
+func _decorate(mat: ShaderMaterial, deposit: int) -> void:
+    if deposit==0: return
+    var index := 0
+    if composition=="comb" or composition=="rose":
+        var best := -INF
+        for i in large:
+            var group := crystals[i]
+            var q: Vector3 = group.pin(Vector2.ZERO)[0]
+            var value := .673*group.size.y+q.z+.39*q.y+.215*group.axes.z.z-.29*absf(q.x)
+            if value>best:
+                index = i
+                best = value
+    mat.set_shader_parameter("deposit",deposit)
+    mat.set_shader_parameter("focal",index)
+    var uv := Vector2(.53,.32) if deposit==2 else Vector2(.24,-.154)
+    var pin := crystals[index].pin(uv)
+    if not fold_pin.is_empty(): pin=fold_pin
+    match deposit:
+        1: _badge("siderite_oxide","Peacock film",pin)
+        2: _badge("siderite_lace","Ivory bands",pin)
+        3: _badge("goethite","Goethite fan",pin)
+
 func _make(seed_v: int) -> Node3D:
     rng.seed = seed_v ^ 0x7f31ab57
     cutter.seed = seed_v ^ 0x16916d45
@@ -305,6 +334,7 @@ func _make(seed_v: int) -> Node3D:
     mat.set_shader_parameter("phase",phase)
     mat.set_shader_parameter("richness",richness)
     mat.set_shader_parameter("red",oxide)
+    _decorate(mat,choice.deposit)
     var frames := PackedVector4Array()
     frames.resize(32)
     var amount := mini(8,large)
