@@ -33,9 +33,9 @@ func _joint(p: Vector3,r: float) -> void:
 func _corner(a: Vector3,b: Vector3,c: Vector3,na: Vector3,nb: Vector3,nc: Vector3,
         ca: Color,cb: Color,cc: Color,u: Vector2,v: Vector2,w: Vector2) -> void:
     var n := (b-a).cross(c-a).normalized()
-    body.vertex(a,(na+n*0.49).normalized(),ca,u)
-    body.vertex(c,(nc+n*0.49).normalized(),cc,w)
-    body.vertex(b,(nb+n*0.49).normalized(),cb,v)
+    body.vertex(a,(na+n*0.99).normalized(),ca,u)
+    body.vertex(c,(nc+n*0.99).normalized(),cc,w)
+    body.vertex(b,(nb+n*0.99).normalized(),cb,v)
 
 func _skin(path: PackedVector3Array,radii: PackedFloat32Array,sides: int,start_age: float) -> void:
     var last := PackedVector3Array()
@@ -44,11 +44,11 @@ func _skin(path: PackedVector3Array,radii: PackedFloat32Array,sides: int,start_a
     var right := Prism.basis(path[1]-path[0],_r(0,TAU)).x
     var line := _r(0.0,1.0)
     var phase := _r(0,TAU)
-    var twist := _r(-1.35,1.35)
-    var relief := _r(0.047,0.118)
+    var twist := _r(-0.74,0.83)
+    var relief := _r(0.056,0.169)
     var flutes := PackedFloat32Array()
     for j in sides:
-        flutes.append(_r(0.95,1.13) if j%2==0 else _r(0.77,0.96))
+        flutes.append(_r(0.99,1.21) if j%2==0 else _r(0.68,0.91))
     for k in path.size():
         var row := PackedVector3Array()
         var ns := PackedVector3Array()
@@ -92,17 +92,17 @@ func _skin(path: PackedVector3Array,radii: PackedFloat32Array,sides: int,start_a
 func _blossom(p: Vector3,d: Vector3,r: float,age: float,terminal := false) -> void:
     var frame := Prism.basis(d,_r(0.0,TAU))
     var base := p-frame.y*r*0.46
-    var count := rng.randi_range(13,25) if terminal else rng.randi_range(4,9)
-    var angle := _r(0.59,1.31)
+    var count := rng.randi_range(10,21) if terminal else rng.randi_range(4,8)
+    var angle := _r(0.37,1.18)
     var scale_v := _r(0.69,1.21)
     for i in count:
         var a := 2.40*i+_r(-0.18,0.16)
         var radial := frame.x*cos(a)+frame.z*sin(a)
         var span := angle*sqrt(float(i)/count)
         var dir := (frame.y*cos(span)+radial*sin(span)).normalized()
-        var size := r*_r(1.38,4.27)*scale_v*(1.71 if terminal else 0.94)
-        var style := Prism.HAIR if i%3==0 else (Prism.LANCE if i%4!=3 else Prism.SPAR)
-        var width := minf(0.27*size,r*_r(0.21,0.64))
+        var size := r*_r(1.58,4.21)*scale_v*(1.40 if terminal else 1.0)
+        var style := Prism.HAIR if i%3==0 else (Prism.LANCE if i%2!=1 else Prism.SPAR)
+        var width := minf(0.29*size,r*_r(0.29,0.69))
         growth.grow(base+radial*0.21*r,dir,size,width,a,style,age)
 
 # Integrate the tip direction in a slightly precessing plane. Main arms
@@ -130,23 +130,33 @@ func _fork(start: Vector3,axis: Vector3,pivot: Vector3,length: float,radius: flo
         path.append(p)
         widths.append(width)
         if order==0 and k%3==0: _joint(p,width*1.14)
-    _skin(path,widths,16 if order==0 else 10,start_age)
+    _skin(path,widths,24 if order==0 else 14,start_age)
     var last := (path[-1]-path[-2]).normalized()
     var head := clampf(widths[-1]+_r(0.004,0.021),0.026,0.072)
     _blossom(path[-1],last,head,0.53,true)
+    var seam := Prism.basis(last,offset)
+    var base := path[-3]
+    for i in (15 if order<=1 else 6):
+        var a := i*2.39
+        var across := seam.x*cos(a)+seam.z*sin(a)
+        var foot := base+across*widths[-3]*0.55
+        var target := path[-1]+across*head*_r(0.64,1.36)+last*head*_r(0.43,2.21)
+        var v := target-foot
+        var r := minf(0.22*v.length(),head*_r(0.16,0.38))
+        growth.grow(foot,v.normalized(),v.length(),r,a,Prism.SPAR,0.64)
     for k in range(1,steps):
         var t := float(k)/steps
         var along := (path[k+1]-path[k-1]).normalized()
         var across := Prism.basis(along,k*2.39+offset).x
-        var edge := path[k]+across*widths[k]*0.64
+        var edge := path[k]+across*widths[k]*0.61
         var v := (along*_r(1.19,3.8)+across).normalized()
         # Shingled laths grow nearly parallel to a bundle, opening
         # outwards where a new head can nucleate.
-        for j in rng.randi_range(2,5):
+        for j in rng.randi_range(2,4):
             var dir := (v+across.cross(along)*_r(-0.38,0.38)).normalized()
             var r := widths[k]*_r(0.17,0.35)
-            var size := widths[k]*_r(1.12,2.24)
-            var kind := Prism.SPAR if j%3==0 else Prism.HAIR
+            var size := widths[k]*_r(1.25,2.74)
+            var kind := Prism.SPAR if j%2==0 else Prism.HAIR
             growth.grow(edge,dir,size,r,offset+0.11*j,kind,0.38+0.32*t)
         if order<=1 and rng.randf()<0.16+0.24*t: _blossom(edge,v,widths[k]*0.64,0.67)
     if order>=2: return path
@@ -160,7 +170,7 @@ func _fork(start: Vector3,axis: Vector3,pivot: Vector3,length: float,radius: flo
         var child := (along*_r(0.14,0.91)+side+host.frame.y*0.33).normalized()
         var bend := child.cross(along+host.frame.y*0.42).normalized()
         var size := length*_r(0.36,0.61)*(1.03-0.42*t)
-        var r := minf(0.19*size,widths[k]*_r(0.42,0.71))
+        var r := minf(0.19*size,widths[k]*_r(0.47,0.79))
         var curl := _r(-1.53,2.41)
         _fork(path[k],child,bend,size,r,curl,_r(0.14,1.14),order+1,0.44+order*0.23)
     return path
