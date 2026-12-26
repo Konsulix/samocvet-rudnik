@@ -6,6 +6,7 @@ const Habit := preload("res://scripts/astra/hauyne_habit.gd")
 const Batch := preload("res://scripts/astra/hauyne_mesh.gd")
 const Plan := preload("res://scripts/astra/hauyne_plan.gd")
 const Group := preload("res://scripts/astra/hauyne_group.gd")
+const Rain := preload("res://scripts/astra/hauyne_rain.gd")
 const LIMIT := 32
 
 static func build(seed_v: int) -> Node3D:
@@ -29,6 +30,11 @@ static func build(seed_v: int) -> Node3D:
     batch.finish(root,"Haüyne",glass)
     var genes := {}
     var pins := {}
+    if plan.form==Plan.Form.RAIN:
+        var rain := Rain.new(seed_v,group)
+        rain.finish(root,group)
+        genes.hauyne_rain = "Upward rain"
+        pins.hauyne_rain = [rain.pin]
     if plan.heart==Plan.Heart.FIRE:
         glass.set_shader_parameter("plume",load("res://assets/astra/hauyne_flame.res"))
         genes.hauyne_fire = "Cold fire"

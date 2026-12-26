@@ -64,6 +64,10 @@ func world(p: Vector3) -> Vector3:
 func normal(n: Vector3) -> Vector3:
     return frame*(n/aspect).normalized()
 
+func socket(direction: Vector3) -> Vector3:
+    var distance := growth.reach((direction*frame)/aspect)
+    return center+direction*(distance*size*(1.0-wear)*0.95)
+
 func support(n: Vector3) -> float:
     var axis := (n*frame)*aspect
     return size*(growth.support(axis)*(1.0-wear)+wear*axis.length())
