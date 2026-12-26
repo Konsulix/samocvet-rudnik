@@ -36,6 +36,7 @@ var badges := {}
 var pins := {}
 var hand := 1.0
 var rust := false
+var dawn := false
 
 static func build(seed_v: int) -> Node3D:
     return new()._grow(seed_v)
@@ -54,12 +55,17 @@ func _material() -> ShaderMaterial:
     mat.set_shader_parameter("cloud",CLOUD)
     mat.set_shader_parameter("phase",rng.randf())
     mat.set_shader_parameter("rust",rust)
+    mat.set_shader_parameter("dawn",dawn)
     mat.set_shader_parameter("dye",DYE[tone]*_r(0.87,1.29))
     mat.set_shader_parameter("pearl",PEARL[tone])
     mat.set_shader_parameter("core_tint",HEART[tone])
     return mat
 
-static func roll(sd: int) -> Dictionary:
+static func roll(sd: int, layout: RandomNumberGenerator = null) -> Dictionary:
+    if layout==null: layout=RandomNumberGenerator.new()
+    layout.seed=sd ^ 0x6732b70
+    var shade := layout.randi_range(0,4)
+    var sense := -1.0 if layout.randf()<0.5 else 1.0
     var lot := RandomNumberGenerator.new()
     lot.seed = sd ^ 0x370c5f8
     var stain := lot.randf()<0.24
@@ -69,19 +75,20 @@ static func roll(sd: int) -> Dictionary:
     if x>=0.80: choice="crest"
     if x>=0.92: choice="eclipse"
     if choice in ["flower","crest","eclipse"]: stain=false
-    return {form=choice,rust=stain}
+    var morning := lot.randf()<0.26 and choice=="towers"
+    return {form=choice,rust=stain and not morning,dawn=morning,tone=shade,hand=sense}
 
 func _grow(sd: int) -> Node3D:
-    rng.seed=sd ^ 0x6732b70
     growth=Prism.new(sd)
-    var draw := roll(sd)
+    var draw := roll(sd,rng)
     rust=draw.rust
+    dawn=draw.dawn
     form=draw.form
     stone=Eclipse.new() if form=="eclipse" else Node3D.new()
     stone.name=TITLE
     stone.set_meta("aragonite_seed",sd)
-    tone=rng.randi_range(0,4)
-    hand=-1.0 if rng.randf()<0.5 else 1.0
+    tone=draw.tone
+    hand=draw.hand
     match form:
         "star": _rosette()
         "towers": _towers(sd)
@@ -188,6 +195,10 @@ func _towers(sd: int) -> void:
     var width := _r(0.31,0.456)
     var lean := _r(0.06,0.34)
     var pose := _r(-0.48,0.42)
+    if dawn:
+        width=0.44+(width-0.31)*0.53
+        pose=-PI/6+pose*0.13
+        lean*=0.51
     var pillars := []
     # Each entry describes a place on the sloping rock and a line of growth.
     pillars.append([_r(-0.27,-0.01),_r(-0.21,0.04),-lean,_r(-0.19,0.11),h,width,pose])
@@ -207,6 +218,7 @@ func _towers(sd: int) -> void:
         var axis := (bed.frame*Vector3(row[2]*hand,1,row[3])).normalized()
         var radius: float = row[5]
         var reach: float = row[4]
+        if dawn and k==0: axis=Vector3(axis.x,1.0,clampf(axis.z,-0.09,0.06)).normalized()
         var site := bed.seat(row[0]*hand,row[1],radius*1.52)
         var buried := 0.63*radius+0.026
         var root := site-axis*buried
@@ -214,7 +226,9 @@ func _towers(sd: int) -> void:
         growth.grow(root,axis,reach+buried,radius,twist,Prism.TWIN if k<=3 else Prism.SPAR)
         if k==0:
             _mark("ar_triplet","Cyclic twins",site+axis*reach,axis)
-            _mark(IDS[tone],COLOURS[tone],site+axis*reach*0.54+Vector3.BACK*radius,Vector3.BACK)
+            if dawn: _mark("ar_dawn","Inner dawn",root+axis*0.67*(reach+buried)+Vector3.BACK*radius*0.83,Vector3.BACK)
+        if k==1:
+            _mark(IDS[tone],COLOURS[tone],site+axis*reach*0.47+Vector3.BACK*radius,Vector3.BACK)
         if k==1 and rust: _mark("ar_russet","Iron tide",site+axis*reach*0.61,Vector3.BACK)
         _mantle(root,axis,reach+buried,radius,twist,k)
     var trail := _r(0.27,0.62)
