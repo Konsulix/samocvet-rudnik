@@ -77,7 +77,7 @@ func _octahedra(p: Vector3) -> void:
                 for c: float in [-1.0,1.0]:
                     solid.slice(Vector3(a,b,c),cut)
         _emit(solid,center,basis,Vector3.ONE,rad,cut,Vector2.ZERO,i==0)
-        bed.shade(root,rad*0.89)
+        bed.shade(root,rad*1.14)
 
 func _blades(p: Vector3) -> void:
     var bed := group.bed
@@ -89,6 +89,13 @@ func _blades(p: Vector3) -> void:
         var d := 0.0 if i==0 else r.randfn(0.0,0.081)
         var root := bed.root_at(p.x+d,p.z+(r.randfn(0.0,0.057) if i else 0.0))
         if i>0 and absf(root.y-p.y)>0.21: continue
+        # A slip in the top of the matrix can split off one stray pin.
+        # Step back towards the parent until both share the same ledge.
+        for j in 3:
+            if root.distance_squared_to(p)<0.027 and absf(root.y-p.y)<0.12: break
+            var nearer := p.lerp(root,0.64)
+            root=bed.root_at(nearer.x,nearer.z)
+        if absf(root.y-p.y)>0.14: root=p
         var h := height*(1.0 if i==0 else r.randf_range(0.38,1.02))
         var ratio := r.randf_range(0.135,0.29)
         var size := Vector3(h*ratio,h,h*ratio*r.randf_range(0.31,0.73))
@@ -107,7 +114,7 @@ func _blades(p: Vector3) -> void:
             solid.slice(Vector3(0.27*a,1.0,0.14),r.randf_range(0.91,1.24))
         solid.slice(Vector3(-0.21,1,-0.09),1.02)
         _emit(solid,center,basis,size,1.0,0.0,Vector2(size.x,h),i==0)
-        bed.shade(root,size.x*1.52)
+        bed.shade(root,size.x*1.86)
 
 func _emit(solid: Solid, center: Vector3, basis: Basis, size: Vector3, scale: float,
         cut: float, uv: Vector2, leading: bool) -> void:
