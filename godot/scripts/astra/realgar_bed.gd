@@ -41,6 +41,9 @@ func _init(group: Group) -> void:
     var s := plan.spread
     _lump(Vector3.DOWN * 0.49 * s.y, Vector3(s.x, s.y*0.5, s.z),
             Basis(Vector3.UP, r(-0.21, 0.21)), Vector3i(68, 34, 51), true)
+    profile = Relief.new(s)
+    profile.raster(batch.positions)
+    var before := batch.positions.size()
     # Inclined flakes at the edges of the break have one common
     # cleavage direction and unequal setbacks into the parent.
     var reef := r(0.14, 2.9)
@@ -51,12 +54,22 @@ func _init(group: Group) -> void:
         var size := Vector3(span, span*r(0.39, 0.93), span*r(0.44, 0.89))
         var p := Vector3(cos(theta)*s.x*r(0.57, 0.81), -s.y*r(0.21, 0.68),
                 sin(theta)*s.z*r(0.63, 0.83))
+        # Every large flake starts inside the parent. The profile is
+        # already in specimen space, the lump builder adds dip later.
+        for attempt in 8:
+            var upper := profile.sample_y(p)
+            var lower := profile.sample_y(p,true)
+            if upper-lower > 0.094:
+                var drop := plan.dip.dot(Vector2(p.x,p.z))
+                p.y = clampf(p.y+drop,lower+0.039,upper-0.039)-drop
+                break
+            p.x *= 0.89
+            p.z *= 0.89
         var frame := Basis(Vector3.UP, PI*0.5-theta+r(-0.37, 0.42))
         frame = frame.rotated(frame.x, r(-0.64, 0.42)).rotated(frame.z, r(-0.33, 0.48))
         _lump(p, size, frame, Vector3i(14, 7, 9), false)
-    profile = Relief.new(s)
-    profile.raster(batch.positions)
-    var before := batch.positions.size()
+    profile.raster(batch.positions, before)
+    before = batch.positions.size()
     # Loose cleavages concentrate along short stretches of one seam.
     for i in rng.randi_range(2, 4):
         var theta := r(-0.49, 3.76)
@@ -67,8 +80,8 @@ func _init(group: Group) -> void:
             var pos := p + Vector3(r(-0.21, 0.21), r(-0.055, 0.0), r(-0.18, 0.18))
             var frame := Basis(Vector3.UP, r(0, TAU)).rotated(Vector3.RIGHT, r(-0.7, 0.68))
             var top := profile.sample_y(pos)
-            if top > -0.37:
-                pos.y = top-0.18*size.y
+            if top > -0.37 and top-profile.sample_y(pos,true) > 0.06:
+                pos.y = top-plan.dip.dot(Vector2(pos.x,pos.z))-minf(size.y*0.35,0.043)
                 _lump(pos, size, frame, Vector3i(4, 4, 4), false)
     profile.raster(batch.positions, before)
     _attach()
