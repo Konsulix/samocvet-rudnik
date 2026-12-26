@@ -231,8 +231,21 @@ void fragment() {
         foot=0.24+0.76*smoothstep(-0.019,0.31*size.x,bp.y-upper_surface(bp));
     }
     if (!pair) foot*=junction(id);
-    if (id!=0) glass*=0.55+0.45*smoothstep(0.09,0.37,size.x);
-    if (size.x<0.124) {
+    if (pair && id>=2) {
+        // Free shards see two bright walls across the fracture. Return
+        // olive light through their bodies where the exit faces a wall.
+        vec3 across=normalize(anchors[0].xyz-anchors[1].xyz);
+        float exposure=abs(dot(across,rotate_by(spin,out_d)));
+        float facing=abs(dot(across,rotate_by(spin,n)));
+        vec3 fill=mix(tint,vec3(0.78,0.83,0.36),0.38);
+        body=body*0.92+fill*transmission*(0.018+0.17*exposure*exposure+0.046*facing);
+        glass*=0.84;
+    } else if (pair) {
+        glass*=1.0-0.24*chip;
+    } else if (id!=0) {
+        glass*=0.55+0.45*smoothstep(0.09,0.37,size.x);
+    }
+    if (!pair && size.x<0.124) {
         float ore=smoothstep(0.046,0.124,size.x);
         glass*=0.35+0.47*ore;
         body*=vec3(0.51,0.47,0.42)+ore*0.39;

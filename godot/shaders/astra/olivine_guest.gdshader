@@ -53,14 +53,18 @@ void fragment() {
         color=body*(0.11+0.65*bright*bright)+vec3(0.094,0.013,0.023)*(0.14+key);
         color+=bank_light(normalize(mirror+frame*grain*0.18))*(0.018+0.096*pow(1.0-facing,5.0));
     } else {
-        float lines=sin(uv.x*74.0+1.44*skin.g)*(1.0-smoothstep(0.016,0.049,fwidth(uv.x)));
+        // Broken fibres run along the prism and stop at its end faces.
+        // Sampling at two scales keeps the bronze streaks irregular.
+        vec4 fibres=texture(growth,vec2(uv.x*1.47+skin.g*0.021,uv.y*0.33)+COLOR.gb);
+        float streaks=(0.61*(fibres.b-0.45)+0.29*(fibres.r-0.50)+0.17*(skin.b-0.46));
+        float side=1.0-smoothstep(0.22,0.76,abs(n.y));
         vec3 base=mix(vec3(0.25,0.146,0.063),vec3(0.69,0.58,0.42),COLOR.r);
         float silk=pow(max(0.,1.0-abs(dot(mirror,frame[1]))),4.0);
-        float tone=0.16+0.44*key+0.19*COLOR.b+0.29*skin.b+0.073*lines;
+        float tone=0.16+0.44*key+0.19*COLOR.b+0.29*skin.b+0.32*streaks*side;
         float tip=smoothstep(-0.51,0.81,grain.y/UV.y);
         float stain=smoothstep(0.63,0.91,skin.b+0.15*(1.0-tip));
         color=base*tone*(0.48+0.52*tip)*mix(vec3(1),vec3(0.73,0.56,0.38),stain);
-        color+=vec3(1,0.88,0.68)*(silk*(0.08+skin.r*0.11)+skin.a*0.046)+bank_light(mirror)*0.013;
+        color+=vec3(1,0.88,0.68)*(silk*(0.08+skin.r*0.11+0.10*streaks*side)+skin.a*0.046)+bank_light(mirror)*0.013;
     }
     vec3 p=bed_inv*site;
     float height=(textureLod(bed_top,p.xz/(2.96*bed_size.xz)+vec2(0.5),0.0).r*255.0-193.0)*bed_size.y/79.0;
