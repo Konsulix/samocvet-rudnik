@@ -58,5 +58,68 @@ def glass():
          0.5+0.044*grain+0.041*dust+0.58*pits)
 
 
+def spherulites():
+    # Distance into bundles of radial cristobalite needles, and their
+    # diffuse response. Keep connected fans instead of regular stars.
+    n = field(23, 1.33, 310)
+    m = field(14, 1.72, 179)
+    grain = field(108, 1.03, 481)
+    depth, response = np.zeros_like(n), np.zeros_like(m)
+    for i in range(260):
+        x, y = rng.integers(0,N,size=2)
+        if m[y,x] < -0.47:
+            continue
+        scale = 3.5+52*rng.random()**3.6
+        for j in range(1+int(scale//12)):
+            r = scale if j==0 else scale*rng.uniform(0.17,0.77)
+            a = rng.uniform(0,np.pi*2)
+            px = x if j==0 else x+int(np.cos(a)*scale)
+            py = y if j==0 else y+int(np.sin(a)*scale)
+            lim = int(np.ceil(r*1.72))
+            v, u = np.mgrid[-lim:lim+1, -lim:lim+1]
+            loc = (py+v)%N,(px+u)%N
+            u = u/r+0.091*n[loc]
+            v = v/r+0.15*m[loc]+0.03*grain[loc]
+            d = np.sqrt(u*u+v*v)
+            theta = np.arctan2(v,u)
+            arm = np.zeros_like(d)
+            for k, s in [(6,0.129),(17,0.117),(54,0.081),(128,0.053)]:
+                # Periodic angular noise, linearly interpolated.
+                t = (theta/np.pi*0.5 % 1)*k
+                ix = np.floor(t).astype(int)
+                ring = rng.standard_normal(k)
+                arm += s*(ring[ix%k]*(1-t+ix)+ring[(ix+1)%k]*(t-ix))
+            shell = 0.89+arm+0.052*grain[loc]
+            h = np.sqrt(np.clip(shell*shell-d*d,0,1))
+            value = (0.68+0.28*arm+0.12*n[loc]+0.09*grain[loc]
+                     -0.21*np.exp(-56*d*d)+0.085*np.sin(d*17+a))
+            response[loc] = np.where(h>depth[loc],value,response[loc])
+            depth[loc] = np.maximum(depth[loc],h)
+    return depth, response
+
+
+def deposits():
+    global rng
+    rng = np.random.default_rng(8149)
+    y, x = np.indices((N,N))
+    low, slow = field(2.4,2.01,27), field(3.2,2.4,45)
+    vx = x + 51*slow
+    vy = y + 34*low + 12*field(12,1.98,53)
+    # Integrate a few short advection steps to fold the iron-rich melt.
+    for _ in range(5):
+        dvx = sample(low,vx,vy)
+        dvy = sample(slow,vx,vy)
+        vx += 13*dvx
+        vy += 14*dvy
+    stain = sample(field(5.1,1.81,122),vx,vy)
+    fiber = sample(field(68,1.0,422),x,8*y+6*slow)
+    bronze = field(25,1.22,249)
+    grit = rng.standard_normal((N,N))
+    depth, light = spherulites()
+    save("obsidian_deposits",depth,light,0.49+0.18*stain+0.063*low+0.034*bronze,
+         0.5+0.101*fiber+0.081*bronze+0.132*grit)
+
+
 if __name__ == "__main__":
     glass()
+    deposits()

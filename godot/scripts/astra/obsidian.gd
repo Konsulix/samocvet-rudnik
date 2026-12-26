@@ -7,6 +7,11 @@ const Layout := preload("res://scripts/astra/obsidian_layout.gd")
 const Tuff := preload("res://scripts/astra/obsidian_tuff.gd")
 const N_CUTS := 21
 
+enum Body { PITCH, MAHOGANY, SNOW, GOLD, RAINBOW }
+const VARIETIES := ["","obsidian_mahogany","obsidian_snow","obsidian_sheen","obsidian_rainbow"]
+const NAMES := ["","Mahogany","Snowflake","Gold sheen","Rainbow"]
+const GLOW := [Color("405064"),Color("68483e"),Color("475d74"),Color("675236"),Color("374c62")]
+
 var _rng := RandomNumberGenerator.new()
 var _glass := Shell.new()
 var _centers := PackedVector4Array()
@@ -15,6 +20,18 @@ var _turns := PackedVector4Array()
 var _curls := PackedVector4Array()
 var _patina: float
 var _bed := Tuff.new()
+var _body: int = Body.PITCH
+
+static func variety(seed_v: int) -> int:
+    var rng := RandomNumberGenerator.new()
+    rng.seed=seed_v ^ 0x7CAC56A
+    var u := rng.randf()
+    if u<0.235: return Body.PITCH
+    if u<0.385: return Body.MAHOGANY
+    if u<0.525: return Body.SNOW
+    if u<0.665: return Body.GOLD
+    if u<0.79: return Body.RAINBOW
+    return Body.PITCH
 
 static func genes(seed_v: int) -> Dictionary:
     var labels := {}
@@ -22,6 +39,8 @@ static func genes(seed_v: int) -> Dictionary:
         Layout.Form.FAN: labels["obsidian_fan"]="Lava fan"
         Layout.Form.TEARS: labels["obsidian_tears"]="Apache tears"
         Layout.Form.ROSE: labels["obsidian_rose"]="Night rose"
+    var kind := variety(seed_v)
+    if kind!=Body.PITCH: labels[VARIETIES[kind]]=NAMES[kind]
     return labels
 
 static func build(seed_v: int) -> Node3D:
@@ -127,6 +146,9 @@ func _material() -> ShaderMaterial:
     _contacts(mat)
     mat.set_shader_parameter("melt",load("res://assets/astra/obsidian_melt.png"))
     mat.set_shader_parameter("patina",_patina)
+    mat.set_shader_parameter("variety",_body)
+    if _body!=Body.PITCH:
+        mat.set_shader_parameter("deposits",load("res://assets/astra/obsidian_deposits.png"))
     return mat
 
 func _make(seed_v: int) -> Node3D:
@@ -134,6 +156,7 @@ func _make(seed_v: int) -> Node3D:
     var root := Node3D.new()
     root.name=TITLE
     var layout := Layout.new(seed_v)
+    _body=variety(seed_v)
     if not layout.bed.is_empty():
         _bed.build(seed_v,layout.bed)
     _patina=pow(_rng.randf(),0.55)
@@ -156,6 +179,10 @@ func _make(seed_v: int) -> Node3D:
             "obsidian_fan": target+=layout.glass[0].pose.y*0.49
             "obsidian_tears": target=layout.glass[1].at
             "obsidian_rose": target=layout.glass[8].at
+            _:
+                if layout.form==Layout.Form.FAN: target=layout.glass[-2].at
+                elif layout.form==Layout.Form.ROSE: target=layout.glass[6].at
+                else: target+=layout.glass[0].pose.y*layout.glass[0].size.y*0.15
         marks[gene]=[_glass.pin(target)]
     root.set_meta("astra_genes",labels)
     root.set_meta("grown",marks)
@@ -163,5 +190,5 @@ func _make(seed_v: int) -> Node3D:
     root.set_meta("face",true)
     root.set_meta("face_at",0.0)
     root.set_meta("sway",0.4)
-    root.set_meta("glow",Color("405064"))
+    root.set_meta("glow",GLOW[_body])
     return root
