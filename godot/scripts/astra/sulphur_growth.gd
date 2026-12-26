@@ -6,6 +6,7 @@ const Habit := preload("res://scripts/astra/sulphur_habit.gd")
 const Bed := preload("res://scripts/astra/sulphur_bed.gd")
 enum Form { MONARCH, TWINS, VENT, COMB, COIL, UPFALL }
 enum Interior { CLEAR, EMBER, MILK }
+enum Guest { NONE, CELESTINE, ARAGONITE }
 const ID := ["monarch","twins","vent","comb","coil","upfall"]
 const LABEL := ["Monarch","Split peak","Fumarole","Sawtooth","Suncoil","Upfall"]
 const WEIGHTS := [27,22,20,15,9,7]
@@ -18,6 +19,7 @@ var hero: Habit
 var form: int
 var palette: int
 var interior: int
+var guest: int
 var damage: float
 var mist: float
 var honey: float
@@ -45,6 +47,7 @@ func _init(seed_v: int) -> void:
     var traits := RandomNumberGenerator.new()
     traits.seed = seed_v ^ 0x61d51bb
     interior = traits.rand_weighted(PackedFloat32Array([60,21,19]))
+    guest = traits.rand_weighted(PackedFloat32Array([56,24,20]))
     if interior==Interior.EMBER:
         honey *= 0.46
         glow = glow.lerp(Color("70362a"),0.51)

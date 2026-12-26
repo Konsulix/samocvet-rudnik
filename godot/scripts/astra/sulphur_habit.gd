@@ -110,6 +110,25 @@ func surface(towards: Vector3) -> Array:
             closest = k
     return [point(u/closest),frame*normal.normalized()]
 
+# Used only during placement. Intersect the convex interval in world
+# units, including any fractures which removed part of a broad face.
+func blocks(origin: Vector3, direction: Vector3) -> bool:
+    var delta := origin-at
+    var along := maxf(-delta.dot(direction),0.0)
+    if (delta+direction*along).length_squared()>radius*radius*(pole*pole+1.23): return false
+    var p := delta*frame
+    var d := direction*frame
+    var entry := 0.0
+    var exit := 8.0
+    for q in cuts:
+        var denom := d.dot(q)
+        var dist := radius-p.dot(q)
+        if denom>0.00001: exit = minf(exit,dist/denom)
+        elif denom< -0.00001: entry = maxf(entry,dist/denom)
+        elif dist<0: return false
+        if exit<entry: return false
+    return true
+
 # How far above the current centre can a horizontal slice of the rock
 # touch the lower envelope? Include the poles and the centroid of each
 # face. Seating continues past that first contact by part of one radius.

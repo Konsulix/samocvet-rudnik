@@ -6,6 +6,7 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const Habit := preload("res://scripts/astra/sulphur_habit.gd")
 const Growth := preload("res://scripts/astra/sulphur_growth.gd")
 const Seeds := preload("res://scripts/astra/sulphur_seeds.gd")
+const Guest := preload("res://scripts/astra/sulphur_guest.gd")
 
 var brass := Batch.new()
 var growth: Growth
@@ -19,7 +20,10 @@ func _make(seed_v: int) -> Node3D:
     growth = Growth.new(seed_v)
     growth.grow()
     Seeds.new().make(growth,root)
+    var guest := Guest.new()
+    guest.grow(growth)
     growth.bed.finish_map()
+    guest.finish(root)
     _glass(root)
     root.set_meta("astra_genes",growth.badges)
     root.set_meta("grown",growth.anchors)

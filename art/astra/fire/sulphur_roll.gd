@@ -11,6 +11,6 @@ func _init() -> void:
         var g := Growth.new(i)
         var key: String = Growth.ID[g.form]
         tally[key].append(i)
-        print("ROLL ",i,",",key,",",g.palette,",",g.interior,",",g.damage,",",g.honey,",",g.mist)
+        print("ROLL ",i,",",key,",",g.palette,",",g.interior,",",g.guest,",",g.damage,",",g.honey,",",g.mist)
     for key in tally: print("INDEX ",key," ",tally[key])
     quit()

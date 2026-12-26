@@ -68,6 +68,7 @@ vec3 floor_light(vec3 p) {
     float level = max(0.03,grain.g*1.97-0.36);
     vec4 cover = textureLod(bed,p.xz/map_width+0.5,0.0);
     vec3 soil = fresh*level*vec3(0.88,0.75,0.54)+vec3(0.023,0.012,0.001);
+    soil = mix(soil,vec3(0.16,0.245,0.31),max(0.0,-cover.a));
     return mix(soil,vec3(0.81,0.65,0.023),max(0.0,cover.a))*cover.b;
 }
 
