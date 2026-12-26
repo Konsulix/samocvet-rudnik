@@ -1,0 +1,197 @@
+"""Light atlas for lodge.glb. Run with the venv in requirements.txt.
+The ray queries are only a production tool. On the phone: one bilinear
+sample, no real-time lights, shadow maps or per-frame CPU light updates.
+
+Use 'draft' to check joinery, no flag for the final bake. 'grade' just
+recomposes cached channels with new lamp colours / relative intensities.
+"""
+import sys
+import time
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+
+import numpy as np
+from PIL import Image
+from embreex import rtcore_scene, mesh_construction
+
+ASSETS = Path(__file__).resolve().parents[3] / "godot/assets/cabinet3d"
+SIZE = 2048
+F = np.float32
+TAU = np.pi*2
+
+
+def texels(a):
+    charts = a["charts"]
+    x, y, w, h, swap = a["layout"].T
+    # In shelf order for coherent ray packets. The guard against an
+    # island's edge is in world units, independent of atlas resolution.
+    order = np.argsort(y*SIZE+x)
+    counts = (w*h)[order]
+    idx = np.repeat(order, counts)
+    offset = np.arange(len(idx))-np.repeat(np.cumsum(counts)-counts, counts)
+    i, j = offset%w[idx], offset//w[idx]
+    texel = (y[idx]+j)*SIZE+x[idx]+i
+    def coord(i, n):
+        k = n[idx]
+        return np.where(k>1, i/np.maximum(k-1, 1), .5).astype(F)
+    s, t = coord(i, w), coord(j, h)
+    u, v = np.where(swap[idx], t, s), np.where(swap[idx], s, t)
+    def inset(st, axis):
+        margin = np.minimum(.35,.0028/charts[idx,axis])
+        return st*(1-2*margin)+margin
+    p = charts[idx,:3]+charts[idx,3:6]*inset(u,12)[:,None]+charts[idx,6:9]*inset(v,13)[:,None]
+    n = np.ascontiguousarray(charts[idx,9:12])
+    return texel, p+.0018*n, n
+
+
+def dot(a,b):
+    return np.einsum("ij,ij->i", a,b)
+
+
+def samples(n):
+    k = np.arange(n, dtype=F)+.5
+    azimuth = k*2.39996323
+    height = 1.-2.*k/n
+    r = np.sqrt(np.maximum(0, 1.-height**2))
+    return np.stack((r*np.cos(azimuth), r*np.sin(azimuth), height), 1)
+
+
+def trace(scene, lamps, p, n, seed, draft):
+    result = np.zeros((len(p),9),F)
+    rng = np.random.default_rng(seed)
+    # Cosine-weighted ambient occlusion, shorter and longer reach.
+    # Rotate the low discrepancy pattern at every sample to avoid stripes.
+    count = 10 if draft else 72
+    spin = rng.random(len(p),dtype=F)*TAU
+    cs, sn = np.cos(spin),np.sin(spin)
+    weight = np.zeros(len(p),F)
+    for x,y,z in samples(count):
+        d = np.column_stack((x*cs-y*sn, x*sn+y*cs, np.full(len(p),z,F)))
+        cos = dot(n,d)
+        d[cos<0] *= -1
+        limit = np.full(len(p),1.1,F)
+        dist = scene.run(p,d,query="DISTANCE",dists=limit)
+        weight += np.abs(cos)
+        result[:,0] += np.abs(cos)*dist/(.113+dist)*1.103
+
+    result[:,0] /= np.maximum(.001,weight)
+    # Analytic falloff, area samples on each emitter. Sources clustered
+    # in the same fixture share a channel so grading doesn't require rays.
+    for light in lamps:
+        source, r, soft, cone = light[:3], *light[6:]
+        if source[2] > 3:
+            channel, reach = 1, 10.
+        elif source[2] < 1:
+            channel, reach = 2, 8.
+        elif cone:
+            channel, reach = (3,1.55) if source[2] < 2.1 else (4,3.55)
+        else:
+            channel, reach = 5, 5.
+        d = source-p
+        l2 = dot(d,d)
+        cos = dot(d,n)
+        on = (l2 < reach*reach) & (cos > -r*.28)
+        inv = 1/np.sqrt(np.maximum(1e-6,l2[on]))
+        intensity = np.clip((cos[on]+.28*r)*inv,0,1)*np.square(1-l2[on]/(reach*reach))
+        intensity /= l2[on]+soft*soft
+        if cone:
+            intensity *= np.clip(d[on,2]*inv*1.35+.10,0.,1.)**1.6
+        if not len(intensity):
+            continue
+        count = (3 if draft else 15) if channel in (3,4) else (5 if draft else 28)
+        vis = np.zeros(len(intensity), F)
+        o = p[on]
+        delta = d[on]
+        for offset in samples(count)*r:
+            vis += scene.run(o,delta+offset,dists=np.full(len(o),.997,F),query="OCCLUDED") == -1
+        result[on,channel] += intensity*vis/count
+    # A distant moon through the actual mullions, slight penumbra from
+    # its angular size. Lower and cooler than the lights inside the house.
+    sky = np.array([-.090,-1.,.770],F)
+    sky /= np.linalg.norm(sky)
+    c = n@sky
+    on = (c>0) & (np.abs(p[:,0]+p[:,2]*sky[0]/sky[2]) < 2.6)
+    o = p[on]
+    count = 9 if draft else 52
+    for v in samples(count)*.0093:
+        d = np.empty_like(o)
+        d[:] = sky + v
+        result[on,6] += (scene.run(o,d,query="OCCLUDED")==-1)*c[on]/count
+    # Large soft sky portals. These are deliberately weaker than the moon.
+    for channel, pos, radius in [(7,(3.36,3.36,1.92),1.43),(8,(0,-5.43,2.44),1.91)]:
+        d = np.array(pos,F)-p
+        l2 = dot(d,d)
+        on = (l2<30) & (dot(d,n)>-.4)
+        o, delta, normal = p[on],d[on],n[on]
+        count = 5 if draft else 31
+        shade = np.zeros(len(o),F)
+        for v in samples(count)*radius:
+            vec = delta+v
+            vis = scene.run(o,vec,dists=np.full(len(o),.999,F),query="OCCLUDED")==-1
+            shade += np.maximum(0,dot(normal,vec))/np.sqrt(dot(vec,vec)+.01)*vis
+        result[on,channel] = shade/count*np.maximum(0,1-l2[on]/30)/(1+.18*l2[on])
+    return result
+
+
+def bake(directory, draft):
+    t0 = time.perf_counter()
+    a = np.load(directory / "surfaces.npz")
+    scene = rtcore_scene.EmbreeScene()
+    mesh = mesh_construction.TriangleMesh(scene,a["triangles"])
+    scene.run(np.zeros((1,3),F), np.ones((1,3),F))  # commit the shared scene
+    ix,p,n = texels(a)
+    lamps = a["lights"]
+    print(len(p), "samples", "draft" if draft else "full", flush=True)
+    data = np.zeros((len(p),9),np.float16)
+    stride = 49152
+    def batch(i):
+        s = slice(i,i+stride)
+        data[s] = trace(scene, lamps, p[s], n[s], i+5173, draft)
+
+    # Limit parallel work: other production tasks share this machine.
+    with ThreadPoolExecutor(4) as pool:
+        for i,_ in enumerate(pool.map(batch,range(0,len(p),stride))):
+            if i%10 == 0:
+                print(round(100*i*stride/len(p)), "%", round(time.perf_counter()-t0,1), "s", flush=True)
+    np.savez(directory / "channels.npz", data=data, texel=ix.astype(np.int32), p=p.astype(np.float16),
+             lamps=lamps)
+    print("Baked in %.1f s" % (time.perf_counter()-t0), flush=True)
+
+
+def grade(directory):
+    a = np.load(directory / "channels.npz")
+    p, lamps = a["p"].astype(F),a["lamps"]
+    ao, lamp, fire, niche, picture, garden, moon, window, bay = a["data"].astype(F).T
+    def color(mask, values):
+        return mask[:,None] * np.asarray(values,F)
+    # Approximate the second bounce from the fireplace and the night air.
+    dist2 = lambda x,y,z: (p[:,0]-x)**2+(p[:,1]-y)**2+(p[:,2]-z)**2
+    bounce = 1/(.64+dist2(3.26,0,.62))
+    ambient = (.075,.060,.079)
+    c = color(ao*ao,ambient)
+    c += color(ao*bounce,(.77,.192,.043))
+    c += color(ao/(2.+dist2(0,-4.32,1.24)),(.09,.24,.70))
+    c += color(ao/(1.+dist2(2.83,2.83,1.52)),(.06,.13,.43))
+    shade = .24+.76*np.clip(ao,0,1)
+    c += color(shade*lamp, lamps[lamps[:,2]>3][0,3:6])
+    c += color(shade*fire, lamps[lamps[:,2]<1][0,3:6])
+    conical = lamps[lamps[:,8]>0]
+    c += color(shade*niche, conical[conical[:,2]<2.1][0,3:6])
+    c += color(shade*picture, conical[conical[:,2]>2.1][0,3:6])
+    c += color(shade*garden, lamps[(lamps[:,8]==0) & (lamps[:,2]>1) & (lamps[:,2]<3)][0,3:6])
+    c += color(shade*moon,(.59,2.79,11.3))
+    c += color(shade*window,(.15,.42,1.3))
+    c += color(shade*bay,(.091,.284,.92))
+    # Compand irradiance into 8 bits per channel. This is data, not sRGB.
+    light = np.sqrt(np.clip(c,0.,100.))
+    pixels = np.zeros((SIZE*SIZE,3),np.uint8)
+    pixels[a["texel"]] = np.uint8(np.clip(255.*light/(1.+light)+.5,0,255))
+    Image.fromarray(pixels.reshape(SIZE,SIZE,3)).save(ASSETS / "light.png")
+    print("Light atlas saved.")
+
+
+if __name__ == "__main__":
+    root = Path(sys.argv[1])
+    if "grade" not in sys.argv:
+        bake(root, "draft" in sys.argv)
+    grade(root)
