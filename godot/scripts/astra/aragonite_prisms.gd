@@ -181,10 +181,11 @@ func grow(foot: Vector3, axis: Vector3, length: float, radius: float, spin: floa
         tip = _r(0.77,1.09) if kind<=SPAR else _r(0.36,0.83)
     var crown := minf(0.34*glass.height,_r(0.056,0.206) if kind<=SPAR else _r(1.6,4.4))
     var id := -1
-    if kind<=SPAR and radius>=0.094 and centres.size()<MAX_CAST:
+    var solid := kind<=SPAR and radius>=0.094
+    if (solid or (kind==LANCE and radius>=0.066)) and centres.size()<MAX_CAST:
         id = centres.size()
         var along := glass.frame.y
-        centres.append(Vector4(foot.x,foot.y,foot.z,radius))
+        centres.append(Vector4(foot.x,foot.y,foot.z,radius if solid else radius*0.74))
         poles.append(Vector4(along.x,along.y,along.z,length))
     texture_id = Vector2(radius,id)
     habit = Vector2(tip,crown)

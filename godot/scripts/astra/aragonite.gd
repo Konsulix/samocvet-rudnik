@@ -3,6 +3,7 @@
 extends RefCounted
 
 const TITLE := "Aragonite"
+const Sprays := preload("res://scripts/astra/aragonite_sprays.gd")
 const Bed := preload("res://scripts/astra/aragonite_bed.gd")
 const Prism := preload("res://scripts/astra/aragonite_prisms.gd")
 const SILK := preload("res://assets/astra/aragonite_silk.png")
@@ -60,7 +61,7 @@ static func roll(sd: int) -> Dictionary:
     lot.seed = sd ^ 0x370c5f8
     var stain := lot.randf()<0.24
     var x := lot.randf()
-    var choice := "star" if x<0.22 else "towers"
+    var choice := "star" if x<0.22 else ("towers" if x<0.43 else "fan")
     return {form=choice,rust=stain}
 
 func _grow(sd: int) -> Node3D:
@@ -76,6 +77,7 @@ func _grow(sd: int) -> Node3D:
     match form:
         "star": _rosette()
         "towers": _towers(sd)
+        "fan": _fan(sd)
     var mat := _material()
     if bed:
         bed.bind(mat)
@@ -233,3 +235,13 @@ func _mantle(root: Vector3,axis: Vector3,h: float,r: float,twist: float,rank: in
             var point := (dir+skirt*_r(0.05,0.18)).normalized()
             var size := reach*_r(0.36,0.87)
             growth.grow(stem,point,size,radius*_r(0.28,0.57),twist,Prism.SPAR,0.64)
+
+func _fan(sd: int) -> void:
+    _foundation(sd,Vector3(_r(0.93,1.22),_r(0.53,0.85),_r(0.62,0.87)))
+    var sprays := Sprays.new(sd,growth,bed,hand)
+    sprays.fan()
+    _mark("ar_fan","Silk fan",sprays.main,sprays.needle)
+    _mark(IDS[tone],COLOURS[tone],sprays.heart,sprays.arc)
+    if rust: _mark("ar_russet","Iron tide",sprays.main-sprays.needle*0.47,Vector3.BACK)
+    for i in rng.randi_range(12,21):
+        _sugar(_r(-0.69,0.67),_r(0.24,0.63),_r(0.037,0.16),rng.randi_range(3,9))
