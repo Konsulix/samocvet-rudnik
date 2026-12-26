@@ -1,0 +1,125 @@
+## A {110} growth form, modified by {100}, {111} and a late, oblique break.
+## The visible shell is the parallel body at distance 'wear' from the hull.
+## The same shifted planes travel to the shader for refraction.
+extends RefCounted
+
+const Hull := preload("res://scripts/astra/alex_poly.gd")
+const Batch := preload("res://scripts/astra/hauyne_mesh.gd")
+const DIAG := [Vector3(1,1,0),Vector3(0,1,1),Vector3(1,0,1)]
+const OTHER := [Vector3(1,-1,0),Vector3(0,1,-1),Vector3(-1,0,1)]
+const CORNERS := [Vector3(1,1,1),Vector3(-1,1,1),Vector3(1,-1,1),Vector3(1,1,-1)]
+const SQRT2 := 1.41421356
+const SQRT3 := 1.7320508
+
+var center: Vector3
+var frame: Basis
+var size: float
+var aspect: Vector3
+var wear: float
+var plus: Vector3
+var minus: Vector3
+var oct: float
+var cleavage: Vector4
+var growth := Hull.new()
+var quality: float
+var key: float
+var strength: float
+var index: int
+var high: bool
+
+func _init(id: int, rng: RandomNumberGenerator, location: Vector3, axes: Basis,
+        radius: float, stretch: Vector3, polish: float, washed: float, habit: float) -> void:
+    index = id
+    high = radius>0.25
+    center = location
+    frame = axes
+    size = radius
+    aspect = stretch
+    wear = washed
+    key = rng.randf_range(0.0,12.0)
+    quality = polish
+    strength = rng.randf_range(0.83,1.15)
+    var scatter := 0.045 + 0.079*(1.0-quality)
+    for k in 3:
+        plus[k] = habit + rng.randf_range(-scatter,scatter)
+        minus[k] = habit + rng.randf_range(-scatter,scatter)
+        for side: float in [-1.0,1.0]:
+            growth.cut(DIAG[k]*side,plus[k])
+            growth.cut(OTHER[k]*side,minus[k])
+    oct = habit*rng.randf_range(1.34,1.65)
+    for corner: Vector3 in CORNERS:
+        growth.cut(corner,oct)
+        growth.cut(-corner,oct)
+    var n := Vector3(rng.randfn(),rng.randfn(),rng.randfn()).normalized()
+    var plane := growth.support(n)-rng.randf_range(0.04,0.25)*(1.12-quality)
+    growth.cut(n,plane)
+    cleavage = Vector4(n.x,n.y,n.z,plane*(1.0-wear)+wear)
+    plus = plus*(1.0-wear)+Vector3.ONE*SQRT2*wear
+    minus = minus*(1.0-wear)+Vector3.ONE*SQRT2*wear
+    oct = oct*(1.0-wear)+SQRT3*wear
+
+func world(p: Vector3) -> Vector3:
+    return center + frame*(aspect*p)*size
+
+func normal(n: Vector3) -> Vector3:
+    return frame*(n/aspect).normalized()
+
+func support(n: Vector3) -> float:
+    var axis := (n*frame)*aspect
+    return size*(growth.support(axis)*(1.0-wear)+wear*axis.length())
+
+func _vertex(batch: Batch, p: Vector3, n: Vector3, u: Vector3, v: Vector3,
+        face: float, distance: float, rim: float) -> int:
+    var st := Vector2(u.dot(p),v.dot(p)) + Vector2(face,key)
+    var data := Vector2(index,distance)
+    return batch.point(world(p+n*wear),normal(n),st,data,Color(face,rim,quality,1.0))
+
+func emit(batch: Batch) -> void:
+    # Each edge is traversed twice, so the second visit can join the two
+    # translated faces with a curved strip and close both spherical corners.
+    var sums := {}
+    var edges := {}
+    for j in growth.faces.size():
+        var poly := growth.faces[j]
+        if poly.is_empty():
+            continue
+        var n := growth.planes[j].normal
+        for p in poly:
+            sums[p] = sums.get(p,Vector3.ZERO)+n
+    var steps := (5 if wear>0.12 else 3) if high else 2
+    for j in growth.faces.size():
+        var poly := growth.faces[j]
+        if poly.is_empty():
+            continue
+        var n := growth.planes[j].normal
+        var pivot := Hull.mean(poly)*(1.0-wear)
+        var face := fposmod(float(j)*0.618+key,1.0)
+        var u := (poly[1]-poly[0]).normalized()
+        var v := n.cross(u)
+        var last := poly[-1]
+        for point in poly:
+            var a := last*(1.0-wear)
+            var b := point*(1.0-wear)
+            var span := (pivot-a).cross((b-a).normalized()).length()
+            var i := _vertex(batch,pivot,n,u,v,face,span,0.0)
+            _vertex(batch,a,n,u,v,face,0.0,0.0)
+            _vertex(batch,b,n,u,v,face,0.0,0.0)
+            batch.tri(i,i+1,i+2)
+            if edges.has([point,last]):
+                var other: Vector3 = edges[[point,last]]
+                var cap_a: Vector3 = sums[last].normalized()
+                var cap_b: Vector3 = sums[point].normalized()
+                var ia := _vertex(batch,a,cap_a,u,v,face,0.0,1.0)
+                var ib := _vertex(batch,b,cap_b,u,v,face,0.0,1.0)
+                for k in steps+1:
+                    # Preserve the exact plane normal at either end of the strip.
+                    var mid := n if k==0 else (other if k==steps else n.lerp(other,float(k)/steps).normalized())
+                    var step_a := _vertex(batch,a,mid,u,v,face,0.0,1.0)
+                    var step_b := _vertex(batch,b,mid,u,v,face,0.0,1.0)
+                    if k>0:
+                        batch.quad(step_a-2,step_a,step_b,step_b-2)
+                        batch.tri(ia,step_a,step_a-2)
+                        batch.tri(ib,step_b-2,step_b)
+            else:
+                edges[[last,point]] = n
+            last = point
