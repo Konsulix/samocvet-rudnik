@@ -176,21 +176,21 @@ vec3 folded_body(vec3 v, vec3 n, float iron, float etch, float seed) {
     vec3 old = (cell+q)*.5;
     vec3 salt = textureLod(silt,old.xy*vec2(.491,.64)+.11*old.z+seed,1.22).rgb;
     vec3 dust = textureLod(silt,q.xy*vec2(.76,.24)+q.z*.032-seed,.96).rgb;
-    float path = (reach+.69*second)/(.09+.79*habit.x);
+    float path = (reach+.69*second)/(.063+.693*habit.x);
     float border = abs(old.x+.029*(salt.r-.5));
-    float depth = path*(.66+.6*salt.r+.22*dust.r)*(1.36-.61*smoothstep(.57,.74,border));
-    vec3 k = mix(vec3(.82,1.9,4.27),vec3(3.21,5.63,9.37),iron);
+    float depth = path*(.66+.67*salt.r+.39*dust.r)*(1.62-.71*smoothstep(.57,.74,border));
+    vec3 k = mix(vec3(1.11,2.18,5.16),vec3(3.94,6.09,11.38),iron);
     k.g += red*.67;
     vec3 amber = exp(-k*depth*richness);
     vec3 sky = axes*mix(d,bounce,total);
     float radiance = clamp(.64+.46*sky.y-.43*sky.x+.31*salt.r,.17,1.6);
     vec3 back_light = vec3(.83,.667,.536)*(.31+.86*radiance*radiance);
     back_light += .071*studio(axes*bounce,.38);
-    vec3 core = mix(vec3(.413,.174,.031),vec3(.076,.021,.006),iron);
+    vec3 core = mix(vec3(.285,.109,.024),vec3(.046,.012,.004),iron);
     float light = clamp(.5+.47*n.y-.31*n.x,.05,1.);
     vec3 fog = core*(.196+.64*light*light)*(.22+.89*dust.r+.46*salt.g);
     vec3 result = back_light*amber + fog*(1.-exp(-3.7*depth));
-    result += vec3(.76,.318,.057)*exp(-k*(.09+3.68*(1.-abs(cell.x))))*light;
+    result += vec3(.64,.319,.082)*exp(-k*(.109+3.68*(1.-abs(cell.x))))*light;
     result += vec3(.196,.133,.066)*salt.b*etch;
     return result;
 }

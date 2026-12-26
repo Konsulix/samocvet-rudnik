@@ -194,10 +194,10 @@ func _nodule(seed_v: int) -> void:
 func _folds() -> void:
     var growth := Fold.new(bodies,rng,iron,rough,hand)
     if composition=="mobius":
-        growth.mobius(_tilt(_f(-6.,21.),hand*_f(9.,29.),hand*_f(-19.,19.)))
+        growth.mobius(_tilt(_f(12.,37.),hand*_f(20.,46.),hand*_f(-26.,26.)))
         _badge("mobius","Möbius",growth.pin)
     else:
-        growth.weave(_tilt(_f(-6.,13.),hand*_f(-9.,15.),hand*_f(-14.,19.)))
+        growth.weave(_tilt(_f(-11.,22.),hand*_f(8.,28.),hand*_f(-19.,22.)))
         _badge("siderite_loom","Stone loom",growth.pin)
     # Separate islands of old saddles root the return and the crossing
     # blades. Keep the centre of the loop entirely open.
@@ -213,6 +213,11 @@ func _folds() -> void:
             _grow(at,spin,Vector3(h*_f(.52,.92),h,h*_f(.231,.418)),h*_f(.11,.23),
                     _f(-.046,.164),4 if i<2 else 3)
             leader *= .826
+    for flank in growth.flanks:
+        var h := _f(.084,.219) if composition=="mobius" else _f(.062,.156)
+        var at := flank.origin
+        var spin := flank.basis*_tilt(_f(-8.,8.),_f(-16.,23.),_f(-12.,9.))
+        _grow(at,spin,Vector3(.58*h,h,.286*h),h*_f(.087,.227),_f(-.167,.135),3)
     outcrop = Vector3(_f(.838,.996),_f(.274,.402),_f(.48,.639))
     inclination = Vector2(_f(-.152,.156),_f(-.214,-.068))
 
