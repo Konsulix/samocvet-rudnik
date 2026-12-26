@@ -27,7 +27,14 @@ vec3 light_field(vec3 direction, float lod) {
     float band = 0.0014*exp2(lod);
     uv.y = clamp(uv.y,band,1.0-band);
     vec3 lamp = textureLod(tent,uv,lod).rgb;
-    return lamp*lamp*8.0;
+    // The top strip is flagged: a white plane must retain a black return
+    // when it swings through the overhead light.
+    float blur = band*0.92;
+    float top = 0.91*r.y+0.29*r.x-0.18*r.z;
+    float blade = smoothstep(0.39-blur,0.44+blur,top)*(1.0-smoothstep(0.57-blur,0.79+blur,top));
+    float lift = smoothstep(0.64-blur,0.85+blur,r.y);
+    vec3 silk = mix(vec3(0.94,0.965,1.0),vec3(0.39,0.45,0.54),lift);
+    return lamp*lamp*8.0*(1.0-0.91*blade)*silk;
 }
 
 // Gradually exchange the environment for light returned by another face.
@@ -146,11 +153,11 @@ void fragment() {
     float lod = clamp(1.12+2.9*rough*worn+0.64*side+0.78*pits-0.33*bevel,0.4,4.7);
     if (dome) lod = 2.75+rough*1.38+1.14*(1.0-smoothstep(0.06,0.26,radius));
     if (section) lod = 4.81;
-    vec3 sky = light_field(ray+view*site*(dome?0.48:0.33),lod);
+    vec3 sky = light_field(ray+view*site*(dome?0.48:0.58),lod);
     sky = neighbour(sky,local_n,local_ray,view,lod);
-    vec3 graphite = mix(vec3(0.091,0.101,0.124),vec3(0.316,0.332,0.363),
+    vec3 graphite = mix(vec3(0.077,0.083,0.104),vec3(0.272,0.293,0.337),
         clamp(steel*0.54+salt*0.32+0.23*(1.0-cloud)+0.095*bevel,0.0,1.0));
-    graphite *= mix(vec3(0.86,0.955,1.13),vec3(1.07,0.998,0.907),layer*0.87);
+    graphite *= mix(vec3(0.872,0.962,1.098),vec3(1.09,1.01,0.955),layer*0.92);
     float oxide = smoothstep(0.57,0.815,cloud+0.096*shell+0.036*worn);
     graphite = mix(graphite,vec3(0.224,0.121,0.073),oxide*0.54);
     if (habit.w>0.0) {
@@ -168,7 +175,7 @@ void fragment() {
         trace = clamp(0.81+0.97*(fine.b-0.46)+0.45*(stain.a-0.43)+0.54*(growth.b-0.49),0.38,1.37);
     }
     vec3 light = sky*metal*trace;
-    light /= 1.0+0.37*light;
+    light /= 1.0+mix(0.73,0.29,max(fresnel,bevel))*light;
     // Thin hematite transmits the red end of the spectrum. Thickness
     // grows with distance from the broken edge and at grazing incidence.
     float path = (1.0-0.55*radius+0.29*(stain.a-0.5))/max(0.36,0.73+0.27*nv);
@@ -179,7 +186,7 @@ void fragment() {
     light *= exposure*ao;
     NORMAL = n;
     ALBEDO = mix(0.049*metal,vec3(0.31,0.034,0.018),powder)*ao;
-    if (dome) ALBEDO *= 0.14;
+    if (dome) ALBEDO *= 0.16;
     if (section) ALBEDO *= 0.19;
     ROUGHNESS = mix(clamp(0.22+lod*0.055,0.19,0.54),0.94,powder);
     METALLIC = 1.0-powder;

@@ -117,7 +117,9 @@ func tables() -> void:
 
 func tablet(p: Vector3, axes: Basis, w: float, h: float, d: float,
         count: int, red: float, tarnish: float) -> void:
+    var first := cut.body.positions.size()
     cut.plate(p,axes,w,h,d,Cut.Shape.TABULAR,2,red,tarnish)
+    if count==4: _mirror_edge(first,p,axes,w,h,d,tarnish)
     var offset := axes.x*w*f(-0.27,0.27)+axes.y*h*f(-0.18,0.17)
     for i in count:
         var t := (i+1.0)/count
@@ -125,6 +127,41 @@ func tablet(p: Vector3, axes: Basis, w: float, h: float, d: float,
         var rot := axes.rotated(axes.z,f(-0.133,0.133)).rotated(axes.x,f(-0.053,0.064))
         var q := p+offset*(0.6+t)+axes.z*d*(t-0.91)
         cut.plate(q,rot,w*s,h*s,d*f(0.14,0.47),Cut.Shape.TABULAR,1,red,tarnish,0.82)
+
+# Small tabular twins track the damaged side of one large basal face.
+# Locate the real surface here: the steep terminal bevel and the shallow
+# growth steps are at different distances from the centre of the tablet.
+func _mirror_edge(first: int, p: Vector3, axes: Basis, w: float, h: float,
+        d: float, tarnish: float) -> void:
+    var v := cut.body.positions
+    var end := v.size()
+    var turn := stem.f(-0.49,0.53)
+    var side := -hand*stem.f(0.62,0.82)
+    var offset := stem.f(-0.51,0.31)
+    var size := stem.f(0.18,0.37)
+    var group := stem.rng.randi_range(7,15)
+    for i in group:
+        var k := i/float(group)
+        var t := 0.0 if i==0 else stem.f(-0.57,0.58)
+        var x := side+t*turn+stem.f(-0.103,0.11)
+        var y := offset+t
+        var origin := p+axes.x*w*x+axes.y*h*y
+        var surface := -INF
+        for j in range(first,end,3):
+            var hit: Variant = Geometry3D.segment_intersects_triangle(origin+axes.z*d*2.7,
+                    origin-axes.z*d*2.7,v[j],v[j+1],v[j+2])
+            if hit!=null: surface = maxf(surface,(hit-origin).dot(axes.z))
+        if surface<0: continue
+        var r := size*w*(1.0 if i==0 else stem.f(0.17,0.78)*(1.0-k*0.49))
+        var angle := stem.f(-0.21,0.26)+turn*0.74
+        var frame := axes.rotated(axes.z,angle).rotated(axes.y,hand*stem.f(0.071,0.43))
+        var q := origin+axes.z*surface
+        var z := r*stem.f(0.074,0.209)
+        stem.plate(q,frame,r,r*stem.f(0.93,1.54),z,Cut.Shape.TABULAR,1,0.0,
+                tarnish*stem.f(0.48,1.0),stem.f(0.76,1))
+        if i==0:
+            stem.plate(q+frame.z*z*1.17,frame.rotated(frame.x,0.053),r*0.83,r*0.91,
+                    z*0.54,Cut.Shape.TABULAR,1,0.0,tarnish,0.86)
 
 func plume() -> void:
     var breadth := f(0.77,1.24)
