@@ -77,7 +77,7 @@ static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
         mat.set_shader_parameter("heart_frame",basis)
         mat.set_shader_parameter("core",offset*lead.size)
         if plan.heart=="ol_dawn":
-            offset+=basis*Vector3(plan.hand*(plan.tint-0.5)*0.46,0.128,-0.16)*lead.size.x/lead.size
+            offset+=basis*Vector3(plan.hand*(plan.tint-0.5)*0.46,0.081+plan.tint*0.102,-0.256)*lead.size.x/lead.size
         grown[plan.heart]=[lead.pin(offset)]
     if group.bed:
         group.bed.attach(mat)

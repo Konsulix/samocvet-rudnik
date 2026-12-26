@@ -171,6 +171,7 @@ void fragment() {
     float milk=clamp((0.03+wear*0.76)*smoothstep(0.23,0.91,haze+0.13*wear),0.0,1.0);
     float density=0.97+0.23*(key-0.5)+0.63*(haze-0.44)+0.14*(wear-0.41);
     vec3 mineral=dye;
+    if (heart_mode==3 && id==0) mineral=mix(mineral,vec3(2.31,1.11,4.92),0.37);
     if (coil) {
         mineral=mix(dye,vec3(1.39,1.14,4.87),smoothstep(0.0,16.0,float(id))*0.79);
         mineral*=vec3(0.92+0.18*key,0.96+0.17*UV.x,1.0);
