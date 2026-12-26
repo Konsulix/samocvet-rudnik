@@ -9,7 +9,6 @@ var cut: Cut
 var bed: Host
 var rng := RandomNumberGenerator.new()
 var centre := Vector3.ZERO
-var normal := Vector3.ZERO
 
 func f(lo: float, hi: float) -> float:
     return rng.randf_range(lo,hi)
@@ -90,7 +89,6 @@ func grow() -> void:
     var place := _ledge()
     var p: Vector3 = place[0]
     var n: Vector3 = place[1]
-    normal = n
     var axis := n.lerp(Vector3(0,0.33,1.0).normalized(),0.53).normalized()
     var x := axis.cross(bed.axes.y).normalized()
     if x.length_squared() < 0.5: x = Vector3.RIGHT

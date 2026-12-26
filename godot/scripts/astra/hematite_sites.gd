@@ -56,9 +56,9 @@ static func locate(cut: Cut, field: Shadow, parts: Array, end: int, focus: Vecto
             var uv := Vector2(p.x,p.y-0.27*p.z)
             for other in taken:
                 score -= 1.62*(1.0-smoothstep(0.13,0.54,uv.distance_to(other)))
-            if score+5.0<=best-1.08: continue
+            if score+5.0<=best-1.68: continue
             score += 5.0*field.visible(p)
-            if score>best-1.08:
+            if score>best-1.68:
                 # Keep the best face in each neighbourhood. This also gives
                 # a distinct second choice if a thin overhang hides the first.
                 var cell := Vector2i((uv*9.0).floor())
@@ -83,7 +83,9 @@ static func locate(cut: Cut, field: Shadow, parts: Array, end: int, focus: Vecto
                 normal = n
         if best>-INF:
             shortlist.sort_custom(func(a: Array,b: Array) -> bool: return a[0]>b[0])
-            for j in mini(3,shortlist.size()):
+            # At a plate junction the brightest three candidates can all
+            # lie under the same lip. Stop at the first exposed one.
+            for j in shortlist.size():
                 var hit := _front(parts,shortlist[j][1],shortlist[j][2],name)
                 if not hit.is_empty():
                     position = hit[0]
@@ -105,7 +107,9 @@ static func _front(parts: Array, target: Vector3, normal: Vector3, name: String)
         var v := batch.positions
         var norm := batch.normals
         for i in range(0,v.size(),3):
-            if norm[i].dot(ray)<=0.01: continue
+            # Cull using triangle winding, as the rendered faces do.
+            # The interpolated optical normal can lean away at the rim.
+            if (v[i+2]-v[i]).cross(v[i+1]-v[i]).dot(ray)<=0.0: continue
             var p: Variant = Geometry3D.ray_intersects_triangle(from,ray,v[i],v[i+1],v[i+2])
             if p==null or p.dot(ray)<=depth: continue
             depth = p.dot(ray)

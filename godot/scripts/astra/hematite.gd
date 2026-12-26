@@ -32,17 +32,14 @@ static func build(seed_v: int) -> Node3D:
             var ore := Kidney.new(seed_v,cut)
             ore.grow()
             group.main_position = ore.centre
-            group.main_normal = ore.normal
         Roll.Form.ORBIT:
             var orbit := Orbit.new(seed_v,cut)
             orbit.grow()
             group.main_position = orbit.focus
-            group.main_normal = orbit.basis.z
         Roll.Form.ASCENT:
             ascent = Ascent.new(seed_v,cut)
             ascent.grow()
             group.main_position = ascent.focus
-            group.main_normal = ascent.face
             group.bed_height = ascent.level
         Roll.Form.ROSE: group.rose()
     var root := Node3D.new()

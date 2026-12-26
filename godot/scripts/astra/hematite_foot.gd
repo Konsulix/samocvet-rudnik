@@ -3,7 +3,6 @@
 extends RefCounted
 
 const Cut := preload("res://scripts/astra/hematite_cut.gd")
-const Roll := preload("res://scripts/astra/hematite_plan.gd")
 const Host := preload("res://scripts/astra/hematite_host.gd")
 
 var cut: Cut

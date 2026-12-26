@@ -107,4 +107,9 @@ func _run() -> void:
         if saved!=OK:
             quit(5)
             return
+    lock = false
+    RenderingServer.frame_pre_draw.disconnect(_hold)
+    node_added.disconnect(_observe)
+    replay.call("close")
+    await create_timer(0.7).timeout
     quit()

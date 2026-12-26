@@ -12,7 +12,6 @@ var plan: Roll
 var rng := RandomNumberGenerator.new()
 var hand: float
 var main_position := Vector3.ZERO
-var main_normal := Vector3.BACK
 var bed_height := -0.39
 
 func _init(sd: int, shape: Cut) -> void:
@@ -41,7 +40,6 @@ func rose() -> void:
         var bud := centre+radius*(Vector3(0.0,-0.65,0.48)-lateral*f(0.08,0.59))
         _rosette(bud,Vector3(-hand*0.52,0.3,1).normalized(),radius*f(0.26,0.4),false)
     main_position = centre+n*radius*0.39
-    main_normal = n
     bed_height = -0.37
 
 func _rosette(centre: Vector3, n: Vector3, r: float, lead: bool) -> void:
@@ -101,7 +99,6 @@ func tables() -> void:
     var w := h*f(0.67,1.02)
     var d := w*f(0.17,0.42)
     tablet(p,frame,w,h,d,4,0.0,iris())
-    main_normal = normal
     main_position = p+normal*d+frame.y*0.25
     var secondary := Vector3(hand*f(0.33,0.59),f(-0.21,-0.073),f(0.071,0.33))
     var axis := Vector3(hand*f(0.07,0.93),f(0.17,0.84),1).normalized()
@@ -216,7 +213,6 @@ func plume() -> void:
             cut.plate(p,frame,w,h,d,Cut.Shape.LANCE,2,red,tone)
             if i == count>>1 and row==0:
                 main_position = p+up*h*0.7+frame.z*d
-                main_normal = frame.z
             for j in rng.randi_range(1,3):
                 var shift := f(-0.55,0.55)
                 var twin := frame.rotated(frame.z,shift*0.19).rotated(up,f(-0.19,0.23))

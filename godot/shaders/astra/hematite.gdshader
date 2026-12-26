@@ -187,8 +187,12 @@ void fragment() {
     // grows with distance from the broken edge and at grazing incidence.
     float path = (1.0-0.55*radius+0.29*(stain.a-0.5))/max(0.36,0.73+0.27*nv);
     vec3 passed = exp(-vec3(2.65,10.6,14.4)*path);
-    light += passed*red*red*(0.071+0.91*cloud+0.19*bevel)*(0.48+0.52*nv);
-    light += vec3(0.004,0.0045,0.0054);
+    light += passed*red*red*(0.074+0.99*cloud+0.21*bevel)*(0.48+0.52*nv);
+    // A soft return from the upper left brings out the overlapping
+    // leaves in a dark whorl while keeping the undersides black.
+    float fill = smoothstep(-0.3,0.82,dot(n,vec3(-0.48,0.73,0.49)));
+    vec3 silk = mix(vec3(0.006,0.0075,0.011),vec3(0.015,0.002,0.0007),red);
+    light += vec3(0.004,0.0045,0.0054)+silk*fill*(dome?0.17:1.0);
     if (section) light = radial_ore(UV,radius,layer,growth,fine,n,sky,VIEW);
     light *= exposure*ao;
     NORMAL = n;

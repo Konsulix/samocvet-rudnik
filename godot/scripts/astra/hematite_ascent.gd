@@ -3,7 +3,6 @@
 extends RefCounted
 
 const Cut := preload("res://scripts/astra/hematite_cut.gd")
-const Roll := preload("res://scripts/astra/hematite_plan.gd")
 const TENT := preload("res://assets/astra/hematite_light.png")
 static var program := load("res://shaders/astra/hematite_stream.gdshader") as Shader
 
@@ -13,7 +12,6 @@ var motes: Cut
 var source := Vector3.ZERO
 var tip := Vector3.ZERO
 var focus := Vector3.ZERO
-var face := Vector3.UP
 var hand := 1.0
 var sway := 0.1
 var phase := 0.0
@@ -90,7 +88,6 @@ func _crown() -> void:
             cut.plate(p,frame,w,h,d,Cut.Shape.LANCE,2,red,tint)
             if row==1 and i==2:
                 focus = p+frame.z*d+up*h*0.45
-                face = frame.z
             for j in rng.randi_range(1,2):
                 var q := p-frame.z*d*f(0.59,1.63)-up*h*f(0.13,0.36)+x*w*f(-0.61,0.53)
                 var twin := frame.rotated(x,f(-0.21,0.16)).rotated(frame.z,f(-0.15,0.16))

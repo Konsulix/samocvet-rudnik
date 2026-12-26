@@ -24,7 +24,6 @@ var slices := 0
 var rings := 0
 var sample_count := 0
 var centre := Vector3.ZERO
-var normal := Vector3.BACK
 
 func _init(sd: int, shape: Cut) -> void:
     cut = shape
@@ -69,7 +68,6 @@ func grow() -> void:
         nodule(p,frame,dims,92 if i==0 else 60,lip,iris*f(0.76,1.0),0.76,reach)
         if i==0:
             centre = p-downhill*height*0.52+base.z*r*0.67
-            normal = (base.z-downhill).normalized()
         var parent := skin.duplicate()
         var faces := normals.duplicate()
         var around := slices

@@ -4,7 +4,6 @@ extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
 const Roll := preload("res://scripts/astra/hematite_plan.gd")
-const Cut := preload("res://scripts/astra/hematite_cut.gd")
 const DIFF := preload("res://assets/textures/rock_boulder_cracked/rock_boulder_cracked_diff_1k.jpg")
 const BUMP := preload("res://assets/textures/rock_boulder_cracked/rock_boulder_cracked_nor_gl_1k.jpg")
 const TONES := [
