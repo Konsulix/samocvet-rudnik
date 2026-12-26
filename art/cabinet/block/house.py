@@ -6,8 +6,8 @@ from math import *
 from mathutils import Vector, Matrix
 A=sys.argv[sys.argv.index('--')+1:]; OUT=A[0]; FURN='furn' in A
 PICS=next((a[5:].split(',') for a in A if a.startswith('pics=')),['phone','wide','out'])
-R=3.4; AP=R*cos(pi/8); SIDE=2*R*sin(pi/8); H=2.75; DOME=2.05; RING=0.38; T=0.16   # corner radius, wall distance, wall width, wall and dome heights
-GW=2.2; GD=2.15; GS=1.42; GSTEP=0.14       # the garden: width, depth, where its vault springs, the step up
+R=4.4; AP=R*cos(pi/8); SIDE=2*R*sin(pi/8); H=3.1; DOME=2.5; RING=0.45; T=0.16   # corner radius, wall distance, wall width, wall and dome heights
+GW=2.6; GD=2.5; GS=1.55; GSTEP=0.14       # the garden: width, depth, where its vault springs, the step up
 bpy.ops.wm.read_factory_settings(use_empty=True)
 S=bpy.context.scene; C=S.collection
 def mat(n,c,rough=.7,alpha=1,emit=0):
@@ -47,12 +47,12 @@ def bar(n,k,p,q,w,m):   # a stick between two points of wall k
     return mesh(n,v,[(0,1,2,3),(4,5,6,7)]+[(i,(i+1)%4,(i+1)%4+4,i+4) for i in range(4)],m)
 # walls
 W=SIDE/2+.06
-holes={2:arch(1.95,.75,1.65,rise=.7),4:arch(1.0,0,1.65),5:arch(GW,GSTEP,GS)}
+holes={2:arch(2.6,.7,1.85,rise=.95),4:arch(1.0,0,1.65),5:arch(GW,GSTEP,GS)}
 for k in range(1,9):
     low=box('dado%d'%k,k,(-W,W),(-.035,T),(0,.85),WOOD if k not in(3,) else STONE); up=box('wall%d'%k,k,(-W,W),(0,T),(.85,H),PLAST)
     if k in holes:
         c=prism('cut',k,holes[k],-.5,.6,WOOD); cut(low,c); cut(up,c); drop(c)
-        o=holes[k]; o2=arch((o[1][0])*2+.2,o[0][1]-(.0 if k!=2 else .1),{2:1.65,4:1.65,5:GS}[k],rise={2:.8}.get(k,o[1][0]+.1))
+        o=holes[k]; o2=arch((o[1][0])*2+.2,o[0][1]-(.0 if k!=2 else .1),{2:1.85,4:1.65,5:GS}[k],rise={2:1.05}.get(k,o[1][0]+.1))
         fr=prism('frame%d'%k,k,o2,-.07,T+.03,WOOD); c=prism('cut',k,o if k==2 else [(x,z-1 if z<=GSTEP else z) for x,z in o],-.5,.6,WOOD); cut(fr,c); drop(c)
     if k==8:
         c=prism('cut',k,arch(1.25,1.45,1.8,rise=.3),-.2,.30,WOOD); cut(up,c); drop(c)
@@ -91,8 +91,8 @@ for i in range(-24,25):
     l=min(AP,(R*sqrt(2)*.0+AP*sqrt(2)-abs(x))) if abs(x)<AP else 0
     if l>0: box('gap',0,(x-.006,x+.006),(-l,l),(0,.002),BAR)
 # the window bars
-for x in(-.49,0,.49): bar('m',2,(x,.06,.75),(x,.06,1.65+.7*sqrt(max(0,1-(x/.975)**2))),.05,WOOD)
-for z in(1.2,1.65): bar('m',2,(-.97,.06,z),(.97,.06,z),.045,WOOD)
+for x in(-.65,0,.65): bar('m',2,(x,.06,.7),(x,.06,1.85+.95*sqrt(max(0,1-(x/1.3)**2))),.05,WOOD)
+for z in(1.27,1.85): bar('m',2,(-1.3,.06,z),(1.3,.06,z),.045,WOOD)
 # the door, ajar towards the garden
 F=frame(4); d=prism('door',4,arch(.98,.02,1.65),.02,.08,WOOD)
 # the fire
@@ -100,7 +100,7 @@ c=prism('cut',3,arch(1.05,.22,.75,rise=.42),-1,.02,WOOD); b=box('hearth',3,(-.95
 box('mantel',3,(-1.05,1.05),(-.66,0),(1.35,1.47),STONE); box('step',3,(-1.0,1.0),(-.85,-.5),(0,.12),STONE); box('back',3,(-.6,.6),(-.03,.0),(.1,1.3),BAR)
 F=frame(3); v=[F@Vector(p) for p in((-.75,-.5,1.47),(.75,-.5,1.47),(.75,.0,1.47),(-.75,.0,1.47),(-.42,-.34,3.4),(.42,-.34,3.4),(.42,-.1,3.4),(-.42,-.1,3.4))]
 mesh('hood',v,[(0,1,2,3),(4,5,6,7)]+[(i,(i+1)%4,(i+1)%4+4,i+4) for i in range(4)],STONE)
-box('stack',3,(-.45,.45),(T,T+.55),(-.3,5.1),STONE)
+box('stack',3,(-.45,.45),(T,T+.55),(-.3,6.0),STONE)
 for x in(-.2,0,.2): bar('flame',3,(x,-.25,.2),(x*.6,-.25,.62-abs(x)*.6),.13,FIRE)
 # the winter garden: a low house of glass against wall 5, its vault under the eaves
 g=T; e=g+GD; r=GW/2
@@ -121,7 +121,7 @@ c0=(.22,e-.6,1.22)
 for q in(0,120,240): bar('leg',5,c0,(.22+.28*sin(radians(q)),e-.6+.28*cos(radians(q)),GSTEP),.03,BRASS)
 bar('tube',5,(.1,e-.92,1.06),(.36,e-.25,1.5),.1,BRASS)
 # the lantern under the ring, two on the posts by the garden
-bar('chain',0,(0,0,H+DOME),(0,0,3.35),.02,BAR); bar('lantern',0,(0,0,3.05),(0,0,3.35),.2,LAMP)
+bar('chain',0,(0,0,H+DOME),(0,0,3.65),.02,BAR); bar('lantern',0,(0,0,3.35),(0,0,3.65),.2,LAMP)
 for s in(-1,1): bar('lamp',5,(s*(SIDE/2-.02),-.2,1.95),(s*(SIDE/2-.02),-.2,2.13),.12,LAMP)
 if FURN:
     box('f',1,(-1.0,1.0),(-.5,-.04),(0,.85),GREY); 
@@ -144,8 +144,8 @@ def light(t,n,p,e,c,size=.1,rot=None):
     else: l.angle=.02
     if rot: o.rotation_mode='QUATERNION'; o.rotation_quaternion=Vector(rot).to_track_quat('-Z','Y')
     return o
-light('POINT','fire',frame(3)@Vector((0,-.75,.55)),70,(1,.42,.12),.15); light('POINT','lantern',(0,0,2.9),75,(1,.62,.3),.12)
-for s in(-1,1): light('POINT','l',frame(5)@Vector((s*(SIDE/2-.05),-.38,2.0)),14,(1,.58,.25),.06)
+light('POINT','fire',frame(3)@Vector((0,-.75,.55)),110,(1,.42,.12),.15); light('POINT','lantern',(0,0,3.2),130,(1,.62,.3),.12)
+for s in(-1,1): light('POINT','l',frame(5)@Vector((s*(SIDE/2-.05),-.38,2.0)),20,(1,.58,.25),.06)
 moon=Vector((.10,1,-.80)); light('SUN','moon',(0,-10,10),2.6,(.55,.7,1),rot=moon)
 w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.022,.045,.13,1); w.node_tree.nodes['Background'].inputs[1].default_value=.75
 S.render.engine='BLENDER_EEVEE'; S.eevee.taa_render_samples=24; S.view_settings.view_transform='AgX'; S.view_settings.exposure=.6
@@ -155,9 +155,9 @@ def shot(name,p,look,vfov,w,h):
     cam.sensor_fit='VERTICAL'; cam.angle=radians(vfov); S.render.resolution_x=w; S.render.resolution_y=h; S.render.filepath=os.path.join(OUT,name+'.png'); bpy.ops.render.render(write_still=True)
 D=lambda deg:Vector((sin(radians(deg)),cos(radians(deg)),0)); Z=Vector((0,0,1))
 if 'phone' in PICS:
-    for k in range(1,9): d=D(45*(k-1)); shot('phone_%d'%k,d*-1.25+Z*1.6,d*3+Z*1.78,75,390,844)
+    for k in range(1,9): d=D(45*(k-1)); shot('phone_%d'%k,d*-1.75+Z*1.6,d*3+Z*1.85,75,390,844)
 if 'wide' in PICS:
-    shot('front',D(22.5)*-2.35+Z*1.6,D(22.5)*2+Z*1.75,70,1600,900); shot('back',D(202.5)*-2.35+Z*1.6,D(202.5)*2+Z*1.75,70,1600,900)
+    shot('front',D(22.5)*-3.1+Z*1.6,D(22.5)*2+Z*1.75,70,1600,900); shot('back',D(202.5)*-3.1+Z*1.6,D(202.5)*2+Z*1.75,70,1600,900)
 if 'out' in PICS:
-    light('SUN','day',(0,0,9),2.2,(1,.95,.9),rot=(-.3,.5,-.8)); shot('outside',D(150)*10.5+Z*5.2,Z*2.0+D(180)*.8,38,1200,900)
+    light('SUN','day',(0,0,9),2.2,(1,.95,.9),rot=(-.3,.5,-.8)); shot('outside',D(150)*13.5+Z*6.2,Z*2.0+D(180)*.8,38,1200,900)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,'house.blend'))
