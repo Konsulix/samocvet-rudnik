@@ -20,11 +20,11 @@ func _init(sd: int, group: Group) -> void:
     var lead := group.stones[0]
     var sister := group.stones[1]
     var top := rng.randf_range(0.93,1.18)
-    var wind := rng.randf_range(0.08,0.34)
+    var wind := rng.randf_range(0.02,0.21)
     _stem(lead,Vector3(-0.31,1,0.11),top,rng.randf_range(0.151,0.212),
-        Vector4(wind,0.043,-0.67,-0.17))
+        Vector4(wind,0.043,-0.37,-0.17))
     _stem(lead,Vector3(-0.83,0.69,0.17),top*rng.randf_range(0.41,0.73),rng.randf_range(0.111,0.151),
-        Vector4(-0.35+0.38*wind,-0.04,-0.56,0.41))
+        Vector4(-0.35+0.38*wind,-0.04,-0.24,0.25))
     _stem(lead,Vector3(0.51,0.83,0.41),top*rng.randf_range(0.32,0.61),rng.randf_range(0.105,0.184),
         Vector4(0.25+wind,0.16,0.31,0.12))
     if rng.randf()<0.57:
@@ -42,7 +42,7 @@ func _stem(body: Habit, anchor: Vector3, height: float, width: float, curve: Vec
     var bend := Vector2(hand*curve.z,curve.w)*rng.randf_range(0.75,1.27)
     roots.append(Vector4(root.x,root.y,root.z,height))
     bends.append(Vector4(lean.x,lean.y,bend.x,bend.y))
-    var shape := rng.randf_range(0.32,0.99)
+    var shape := rng.randf_range(0.72,1.0) if j==0 else rng.randf_range(0.19,0.98)
     var thread := rng.randf_range(0.005,0.013)
     var phase := rng.randf_range(0.0,12.0)
     profiles.append(Vector4(shape,thread,phase,width))
@@ -54,10 +54,10 @@ func _stem(body: Habit, anchor: Vector3, height: float, width: float, curve: Vec
         var t := 0.5-0.5*cos(PI*ring/rows)
         var bulb := lerpf(12.2*pow(t,4),23.09*pow(t,8),shape)
         var gradient := lerpf(12.2*pow(t,3)*(4.0-5.0*t),23.09*pow(t,7)*(8.0-9.0*t),shape)
-        var r2 := (bulb+thread)*(1.0-t)+0.91*pow(1.0-t,15)
-        var dr2 := gradient-13.65*pow(1.0-t,14)-thread
-        var center := lean*t + bend*(t*(1.0-t))
-        var dv := lean+bend*(1.0-2.0*t)
+        var r2 := (bulb+thread)*(1.0-t)+6.0*t*pow(1.0-t,15)
+        var dr2 := gradient+6.0*(1.0-16.0*t)*pow(1.0-t,14)-thread
+        var center := lean*t*(2.0-t)+bend*(1.65*t*(1.0-t)*(1.0-t))
+        var dv := (2.0*lean+1.65*bend*(1.0-3.0*t))*(1.0-t)
         var row := drops.positions.size()
         for k in count:
             var a := TAU*k/count
