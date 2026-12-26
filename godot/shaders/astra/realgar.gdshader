@@ -188,9 +188,9 @@ void fragment() {
     float old = (mid.y+dot(cell.xy,mid.xz)+0.23*abs(mid.x))/h;
     float fold = old+0.138*(cloudy.b-0.5)+0.024*(mottled.b-0.5);
     float band = smoothstep(0.19,0.28,fold)*(1.0-smoothstep(0.64,0.94,fold));
-    float hot = clamp(heat+(fog-0.5)*0.56+0.21*(band-0.49),0.0,1.0);
+    float hot = clamp(heat+(fog-0.5)*0.59+0.19*(band-0.49),0.0,1.0);
     float scale = (0.61+1.08*radius)*(0.85+0.35*wear);
-    vec3 dye = mix(vec3(0.92,5.83,5.26),vec3(0.26,2.38,5.01),hot*hot);
+    vec3 dye = mix(vec3(0.91,5.83,4.59),vec3(0.29,2.53,5.12),hot*hot);
     vec3 sigma = scale*dye*(0.56+0.76*fog+0.25*(1.0-band));
     float top = textureLod(bed_map,0.5+site.xz/cover,0.0).r;
     float contact = mix(0.29,1.0,smoothstep(-0.025,0.05+radius*0.49,site.y-top));
@@ -200,12 +200,23 @@ void fragment() {
     vec3 env = scene_light(id,site,back,out_dir,lit_path,contact);
     env = mix(env,lit_path,4.0*tir*(1.0-tir));
     vec3 light = env*mix(vec3(1),0.65*exp(-sigma*second.w),tir);
+    // At a buried heel the first chord can end on matrix before
+    // reaching glass again. Terminate absorption at that surface.
+    vec3 into_bed = rotate_q(spin,ray);
+    if (bed_y(site+into_bed*dist*radius)<0.19 && bed_y(into_bed)<-0.08) {
+        float rock_t = ground(site,into_bed)/radius;
+        if (rock_t<dist) {
+            float shadow = smoothstep(0.0,0.12,dist-rock_t);
+            light = mix(light,wall_color(site+into_bed*rock_t)*0.43,shadow);
+            dist = max(rock_t,0.002);
+        }
+    }
     vec3 t = exp(-sigma*dist);
     vec3 body = t*light;
     // Reddish return from the absorbing, cloudy body and flecks
     // caught on a slanted cleavage sheet inside this path.
     float lit = smoothstep(-0.81,0.94,dot(to_view*rotate_q(spin,rear.xyz),vec3(-0.33,0.68,-0.65)));
-    vec3 resin = mix(vec3(0.082,0.0007,0.0043),vec3(0.44,0.022,0.0009),hot*hot);
+    vec3 resin = mix(vec3(0.074,0.0007,0.0058),vec3(0.427,0.019,0.0009),hot*hot);
     float density = 1.0-exp(-2.2*dist*scale);
     float scattering = (0.24+lit*0.71)*(0.38+fog+0.28*band+0.39*cloudy.a)*density;
     body += resin*scattering*(0.78+0.22*t.r);
@@ -216,6 +227,19 @@ void fragment() {
     float split = smoothstep(0.0,0.12,min(mid_t,dist-mid_t));
     float veil = split*flakes.a*(0.14+0.77*wear);
     body += veil*exp(-sigma*clamp(mid_t,0.0,dist))*vec3(0.71,0.32,0.096);
+    // A partly healed cleavage crosses the first sheet at an angle.
+    // Sample only the intersection of its finite lens with this ray.
+    vec3 cleave = normalize(vec3(0.48-roll,0.82,0.63-0.31*roll));
+    float seam_y = (0.17+0.66*roll)*h;
+    float s = (seam_y*cleave.y-dot(p,cleave))/(dot(ray,cleave)+0.00001);
+    vec3 seam = p+ray*clamp(s,0.0,dist);
+    vec2 cleave_uv = vec2(seam.x+0.19*seam.y,seam.z-0.62*seam.y);
+    vec4 feathers = textureLod(fields,cleave_uv*vec2(0.37,0.64)+roll,1.5);
+    float fringe = 0.39*feathers.b+0.89*feathers.a+0.52*feathers.g;
+    float mica = smoothstep(0.48,1.04,fringe)*smoothstep(0.0,0.064,min(s,dist-s));
+    float reflectance = smoothstep(0.09,0.85,dot(to_view*rotate_q(spin,reflect(ray,cleave)),vec3(-0.49,0.61,0.62)));
+    mica *= wear*(0.11+0.59*reflectance)*(1.0-smoothstep(0.46,0.99,length(seam.xz)));
+    body = body*(1.0-0.36*mica)+mica*vec3(0.73,0.38,0.13)*exp(-sigma*clamp(s,0.0,dist));
     vec2 cut_uv = vec2(hit.x-0.63*hit.z,hit.y+0.48*hit.z)*vec2(0.37,0.24)+roll;
     vec4 far_side = textureLod(fields,cut_uv,1.27);
     float crack = smoothstep(0.21,0.92,far_side.a+0.22*far_side.b);

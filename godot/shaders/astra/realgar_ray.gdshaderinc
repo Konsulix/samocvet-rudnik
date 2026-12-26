@@ -6,6 +6,7 @@ uniform vec2 cover;
 uniform vec4 centers[16];
 uniform vec4 turns[16];
 uniform vec4 extents[16];
+uniform vec4 bends[16];
 uniform vec3 bed_size;
 uniform vec2 dip;
 uniform int rock;
@@ -67,6 +68,19 @@ float bed_y(vec3 p) {
     return p.y - dot(dip,p.xz);
 }
 
+vec3 inclined(vec3 p, vec3 tilt) {
+    return p+vec3(p.z*tilt.z,dot(p.xz,tilt.xy),0.0);
+}
+
+vec3 wall_color(vec3 loc) {
+    vec3 salt = rock == 0 ? vec3(0.48,0.411,0.34) :
+                (rock == 1 ? vec3(0.061,0.072,0.096) : vec3(0.116,0.151,0.136));
+    vec4 profile = textureLod(bed_map,0.5+loc.xz/cover,0.0);
+    vec4 grain = textureLod(fields,loc.xz*0.88+loc.y*0.53,1.7);
+    float luster = 0.11+1.47*grain.b*grain.b+0.42*grain.a;
+    return salt*luster*(0.24+0.76*profile.b)+vec3(0.09,0.008,0.002)*profile.a;
+}
+
 float ground(vec3 p, vec3 d) {
     float fall = -bed_y(d);
     vec2 range = textureLod(bed_map,0.5+p.xz/cover,0.0).rg;
@@ -89,35 +103,45 @@ vec3 scene_light(int id, vec3 entry, vec3 p, vec3 d, vec3 sky, inout float conta
     float nearest = ground(p,d);
     int body = -1;
     float width = 0.0;
+    vec3 crystal = vec3(0);
     for (int j=0; j<12; j++) {
         vec4 c = centers[j];
         if (c.w == 0.0) break;
         if (j == id) continue;
         vec4 q = turns[j];
         vec3 size = extents[j].xyz;
-        vec3 delta = abs(rotate_q(q,entry-c.xyz))-size;
+        vec3 tilt = bends[j].xyz;
+        vec3 delta = abs(inclined(rotate_q(q,entry-c.xyz),tilt))-size;
         float gap = length(max(delta,vec3(0)));
         contact = min(contact,0.32+0.68*smoothstep(0.0,0.035+0.49*c.w,gap));
-        vec3 local = rotate_q(q,p-c.xyz);
-        vec2 span = box_hit(local,rotate_q(q,d),size);
+        vec3 local = inclined(rotate_q(q,p-c.xyz),tilt);
+        vec3 dir = inclined(rotate_q(q,d),tilt);
+        vec2 span = box_hit(local,dir,size);
         float first = max(0.0,span.x);
         if (first < nearest && span.y > first) {
             nearest = first;
             body = j;
             width = span.y-first;
+            crystal = local+first*dir;
         }
     }
     if (body >= 0) {
         float hot = extents[body].w;
-        vec3 behind = vec3(0.36,0.013+0.04*hot,0.004) * (0.17+0.94*exp(-width*4.2));
-        return mix(sky,behind,smoothstep(0.0,0.036,width));
+        vec3 size = extents[body].xyz;
+        vec3 uvw = crystal/max(size.x,0.018);
+        vec2 uv = vec2(uvw.x+0.77*uvw.z,uvw.y-0.42*uvw.z)*0.46+bends[body].w;
+        vec4 seeds = textureLod(fields,uv,2.4);
+        vec3 face = abs(crystal)/size;
+        float ridge = max(min(face.x,face.y),min(face.z,max(face.x,face.y)));
+        float glint = smoothstep(0.86,1.0,ridge)*(0.29+0.56*seeds.b);
+        float depth = width*(0.69+0.68*seeds.b);
+        vec3 through = exp(-depth*mix(vec3(3.21,17.4,19.5),vec3(1.47,9.1,14.4),hot));
+        vec3 red = vec3(0.096+0.16*hot,0.001+0.012*hot,0.003);
+        vec3 behind = sky*through+(1.0-through)*red*(0.4+0.79*seeds.b+0.4*seeds.a);
+        return behind+vec3(0.21,0.093,0.072)*glint*smoothstep(0.0,0.019,width);
     }
     if (nearest < 10.0) {
-        vec3 salt = rock == 0 ? vec3(0.54,0.47,0.39) :
-                    (rock == 1 ? vec3(0.052,0.061,0.081) : vec3(0.126,0.15,0.136));
-        vec3 loc = p+nearest*d;
-        float density = textureLod(fields,loc.xz*0.69+loc.y*0.31,1.6).b;
-        return salt*(0.17+1.31*density*density);
+        return wall_color(p+nearest*d);
     }
     return sky;
 }

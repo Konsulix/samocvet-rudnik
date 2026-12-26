@@ -14,11 +14,13 @@ uniform int rock;
 uniform vec4 centers[16];
 uniform vec4 turns[16];
 uniform vec4 extents[16];
+uniform vec4 bends[16];
 
 varying vec3 site;
 varying vec3 pole;
 varying flat mat3 to_view;
 varying float contact;
+varying float shelter;
 
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
@@ -26,15 +28,25 @@ void vertex() {
     site = VERTEX;
     pole = NORMAL;
     contact = 1.0;
+    shelter = 1.0;
+    vec3 incoming = transpose(to_view)*vec3(-0.451,0.706,0.545);
     for (int i=0; i<16; i++) {
         vec4 c = centers[i];
         if (c.w == 0.0) break;
         vec4 q = turns[i];
         vec3 delta = site-c.xyz;
         vec3 pos = delta+2.0*cross(q.xyz,cross(q.xyz,delta)+q.w*delta);
+        pos.xy += vec2(pos.z*bends[i].z,dot(pos.xz,bends[i].xy));
         vec3 gap = max(abs(pos)-extents[i].xyz,vec3(0));
         float near = smoothstep(0.0,0.041+0.69*c.w,length(gap));
         contact = min(contact,near);
+        // The large crystals also shelter the matrix from the broad
+        // key. Soften the shadow as the overhang rises off the rock.
+        float rise = clamp(-dot(incoming,delta),0.0,1.15);
+        vec3 light = incoming+2.0*cross(q.xyz,cross(q.xyz,incoming)+q.w*incoming);
+        vec3 dist = max(abs(pos+rise*light)-extents[i].xyz*0.9,vec3(0));
+        float opening = smoothstep(0.0,0.14+0.38*rise,length(dist));
+        shelter = min(shelter,mix(0.56+0.13*rise,1.0,opening));
     }
 }
 
@@ -83,11 +95,11 @@ void fragment() {
     color = mix(color,streak,vein*(0.29+0.53*strata));
     color *= (0.31+1.72*a)*(0.49+3.18*b)*(0.65+2.04*c)*(0.87+0.19*strata)*(1.0-0.72*gap);
     color *= clamp(0.89+0.38*bump.z-0.52*bump.x+0.42*bump.y,0.25,1.52);
-    float shade = (0.12+0.88*contact)*COLOR.g*(0.43+0.57*smoothstep(-1.1,-0.19,h));
+    float shade = (0.18+0.82*contact)*COLOR.g*(0.43+0.57*smoothstep(-1.1,-0.19,h))*shelter;
     vec4 seat = textureLod(bed_map,0.5+site.xz/cover,0.0);
     float top = smoothstep(-0.103,-0.02,site.y-seat.x);
     shade *= mix(1.0,seat.b,top);
-    EMISSION = vec3(0.061,0.004,0.0007)*(seat.a*top+0.44*(1.0-contact));
+    EMISSION = vec3(0.057,0.004,0.0007)*(seat.a*top+0.39*(1.0-contact)+0.48*(1.0-shelter));
     NORMAL = to_view*rough;
     ALBEDO = color*shade;
     SPECULAR = (0.08+0.15*fresh)*shade;

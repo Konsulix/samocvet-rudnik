@@ -69,11 +69,13 @@ static func _seats(plan: Group) -> Array[PackedVector4Array]:
     var centers := PackedVector4Array()
     var turns := PackedVector4Array()
     var extents := PackedVector4Array()
+    var bends := PackedVector4Array()
     for i in SEATS:
         if i >= plan.bodies.size():
             centers.append(Vector4.ZERO)
             turns.append(Vector4.ZERO)
             extents.append(Vector4.ZERO)
+            bends.append(Vector4.ZERO)
             continue
         var prism := plan.bodies[i]
         var c := prism.spot(Vector3.UP * 0.5 * prism.high)
@@ -82,12 +84,15 @@ static func _seats(plan: Group) -> Array[PackedVector4Array]:
         centers.append(Vector4(c.x, c.y, c.z, r))
         turns.append(Vector4(q.x, q.y, q.z, q.w))
         extents.append(Vector4(r*0.94, r*prism.high*0.47, r*prism.depth*0.94, prism.heat))
-    return [centers, turns, extents]
+        var tilt := prism.lines
+        bends.append(Vector4(tilt.x,tilt.y,tilt.z,prism.roll))
+    return [centers, turns, extents, bends]
 
 static func _set_common(mat: ShaderMaterial, plan: Group, seats: Array[PackedVector4Array]) -> void:
     mat.set_shader_parameter("centers", seats[0])
     mat.set_shader_parameter("turns", seats[1])
     mat.set_shader_parameter("extents", seats[2])
+    mat.set_shader_parameter("bends", seats[3])
     mat.set_shader_parameter("bed_size", plan.spread)
     mat.set_shader_parameter("dip", plan.dip)
     mat.set_shader_parameter("rock", plan.matrix)

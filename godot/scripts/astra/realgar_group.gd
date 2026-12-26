@@ -59,7 +59,7 @@ func _init(seed_v: int) -> void:
     mark = 1 if t < 0.20 else (2 if t < 0.42 else 0)
     hand = -1.0 if rng.randf() < 0.5 else 1.0
     wear = 0.04 + 0.93 * pow(rng.randf(), 0.76)
-    heat = [0.48, 0.14, 0.87][palette] + r(-0.09, 0.08)
+    heat = [0.57, 0.116, 0.872][palette] + r(-0.086, 0.076)
     lattice = Vector3(hand*r(0.13, 0.47), r(-0.08, 0.35), hand*r(0.08, 0.25))
     dip = Vector2(r(-0.24, 0.24), r(-0.28, 0.06))
     match shape:
