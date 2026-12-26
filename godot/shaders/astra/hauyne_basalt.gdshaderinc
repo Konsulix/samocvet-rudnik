@@ -37,5 +37,6 @@ vec3 stone_color(vec3 grit, vec3 slab, float rind, float weather, float height) 
     float line = abs(height+0.093+crack*0.046+0.013*(iron+ash));
     float hair = (1.0-smoothstep(0.001,0.013,line))*smoothstep(0.1,0.47,ash+0.35*crack);
     base += vec3(0.15,0.116,0.091)*hair;
-    return base*mix(1.0,grit_value,0.55+patina*0.43)*slab_value;
+    float gain = matrix_id==1 ? 0.72 : 0.51;
+    return base*gain*mix(1.0,grit_value,0.55+patina*0.43)*slab_value;
 }

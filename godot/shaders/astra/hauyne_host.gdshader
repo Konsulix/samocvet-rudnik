@@ -30,7 +30,7 @@ void fragment() {
     geom *= sign(dot(geom,NORMAL));
     vec3 shade_n = normalize(normal_to_view*(n+slope*(0.78+0.36*COLOR.g)));
     NORMAL = normalize(mix(shade_n,geom,0.27));
-    float occlusion = COLOR.r*(0.64+0.36*COLOR.a)*(0.29+0.71*UV2.x)*(0.57+0.43*UV2.y);
+    float occlusion = COLOR.r*(0.58+0.42*COLOR.a)*(0.13+0.87*UV2.x)*(0.46+0.54*UV2.y);
     vec3 bounce = vec3(0.004,0.044,0.105)*(1.0-UV2.x);
     ALBEDO = (color+bounce)*occlusion;
     ROUGHNESS = 0.91;

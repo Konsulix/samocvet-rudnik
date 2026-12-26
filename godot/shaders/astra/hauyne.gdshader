@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode unshaded, cull_back;
 #include "hauyne_ray.gdshaderinc"
+#include "hauyne_basalt.gdshaderinc"
+#include "hauyne_contact.gdshaderinc"
 
 varying vec3 place;
 varying vec3 outer;
@@ -26,14 +28,14 @@ float pane(vec3 d, vec3 axis, vec2 extent, float blur) {
 // Narrow studio strips break into coloured shards at the internal faces.
 vec3 light_field(vec3 d, float blur) {
     float altitude = clamp(0.52+d.y*0.69,0.0,1.0);
-    vec3 env = mix(vec3(0.023,0.022,0.037),vec3(0.51,0.63,0.88),altitude*altitude);
-    env += vec3(0.20,0.25,0.41)*exp(-abs(d.y-0.09)*6.0);
-    float key = pane(d,normalize(vec3(-0.74,0.72,0.44)),vec2(0.48,0.19),blur);
-    float strip = pane(d,normalize(vec3(0.97,0.11,0.32)),vec2(0.074,0.58),blur);
-    float skylight = pane(d,normalize(vec3(0.03,1,-0.35)),vec2(0.61,0.072),blur);
-    float fill = pane(d,normalize(vec3(-0.58,0.26,-0.81)),vec2(0.25,0.58),blur+0.062);
-    env += vec3(1.0,0.97,0.89)*(9.8*key+5.9*skylight);
-    env += vec3(0.72,0.89,1.0)*(7.8*strip+4.4*fill);
+    vec3 env = mix(vec3(0.006,0.009,0.016),vec3(0.37,0.44,0.58),altitude*altitude);
+    env += vec3(0.09,0.12,0.24)*exp(-abs(d.y-0.09)*7.0);
+    float key = pane(d,normalize(vec3(-0.74,0.72,0.44)),vec2(0.35,0.118),blur);
+    float strip = pane(d,normalize(vec3(0.97,0.11,0.32)),vec2(0.058,0.48),blur);
+    float skylight = pane(d,normalize(vec3(0.03,1,-0.35)),vec2(0.47,0.051),blur);
+    float fill = pane(d,normalize(vec3(-0.58,0.26,-0.81)),vec2(0.19,0.43),blur+0.068);
+    env += vec3(1.0,0.97,0.89)*(6.6*key+4.3*skylight);
+    env += vec3(0.72,0.89,1.0)*(5.7*strip+2.9*fill);
     return env;
 }
 
@@ -74,12 +76,20 @@ void fragment() {
     float edge = ridge(rear,i);
     float seam = 1.0-smoothstep(0.002,0.018+positive[i].w*0.14,edge);
     float path = wall.w;
+    vec3 a = to_bed*place/stone_size;
+    vec3 segment = (to_bed*turn(q,d))*(wall.w*origin[i].w)/stone_size;
+    float clearance = max(section(a).x,0.0001);
+    float reach;
+    vec4 bed = touch(a,segment,clearance,reach);
+    float shadow = smoothstep(0.0,0.56*origin[i].w,clearance);
     float cos_a = dot(d,wall.xyz);
     float critical = 1.0-smoothstep(CRITICAL-0.004,CRITICAL+0.004,cos_a);
     vec3 fold = reflect(d,wall.xyz);
     vec3 through = refract(d,-wall.xyz,INDEX);
+    if (cos_a<CRITICAL) through = normalize(d-cos_a*wall.xyz);
     vec3 outside = basis*turn(q,through);
     vec3 source = light_field(outside,0.085);
+    float far_t;
     if (critical>0.0) {
         vec4 again = boundary(rear,fold,i);
         float cos_b = dot(fold,again.xyz);
@@ -89,23 +99,36 @@ void fragment() {
             route = reflect(fold,again.xyz);
             spill = 0.39;
         }
-        vec3 echo = light_field(basis*turn(q,route),0.135)*spill;
+        vec3 echo = light_field(basis*turn(q,route),0.115)*spill;
+        if (bed.a<1.0) {
+            vec3 next = to_bed*turn(q,fold)*origin[i].w*again.w/stone_size;
+            vec4 lava = touch(a+segment,next,max(0.0001,section(a+segment).x),far_t);
+            echo = mix(echo,lava.rgb,lava.a);
+            again.w *= mix(1.0,far_t,lava.a);
+        }
         source = mix(source,echo,critical);
         path += again.w*critical;
+    } else if (bed.a<1.0) {
+        vec3 escaped = to_bed*turn(q,through)*2.8/stone_size;
+        vec4 lava = touch(a+segment,escaped,max(0.0001,section(a+segment).x),far_t);
+        source = mix(source,lava.rgb,lava.a);
     }
+    path = mix(path,reach*wall.w,bed.a);
+    source = mix(source,bed.rgb,bed.a);
+    wall.w *= mix(1.0,reach,bed.a);
     vec3 mid = p + d*(0.47*wall.w);
     vec4 cloud = texture(field,mid.xy*0.46+mid.z*vec2(0.17,0.26)+float(i)*0.614);
     float blue = (1.0+0.64*(cloud.b-0.48)*age)*density*negative[i].w;
-    vec3 absorb = vec3(4.5,1.87,0.21)*blue;
+    vec3 absorb = vec3(5.2,1.86,0.38)*blue;
     vec3 filter_color = exp(-absorb*path);
-    float soft = 0.17+age*0.49;
+    float soft = 0.11+age*0.39;
     vec3 caustic = light_field(basis*turn(q,fold),0.19);
     float rim = (1.0-smoothstep(0.0,0.09,edge))*0.14;
-    vec3 captured = vec3(0.056,0.39,1.0)*(0.11+0.29*cloud.b+0.062*caustic.b+rim);
+    vec3 captured = vec3(0.017,0.31,1.0)*(0.019+0.19*cloud.b*cloud.b+0.068*caustic.b+rim);
     vec3 body_light = (source*0.91+captured)*filter_color;
     body_light += captured*(1.0-filter_color)*soft*(0.36+0.64*cloud.b);
-    body_light += vec3(0.14,0.44,0.95)*seam*exp(-absorb*wall.w)*0.43;
+    body_light += vec3(0.14,0.44,0.95)*seam*exp(-absorb*wall.w)*0.35*(1.0-bed.a);
     body_light += fractures(p,d,wall.w,normalize(vec3(0.38,0.73,0.66)),0.24,age,0.5,absorb);
     body_light += fractures(p,d,wall.w,normalize(vec3(-0.91,0.38,0.29)),-0.19,age,0.13,absorb);
-    ALBEDO = mix(body_light,front,glint);
+    ALBEDO = mix(body_light,front,glint)*(0.17+0.83*shadow);
 }

@@ -88,15 +88,17 @@ func _chip(dir: Vector3) -> int:
     var vein := bedding.dot(q) + 0.088*drift + 0.017*grit
     var split := absf(q.x+q.z*breakage.x-0.42*vein+0.114*drift+breakage.z)
     var step_b := absf(vein + breakage.y*q.z + 0.12 + 0.025*grit)
-    var gully := (1.0-smoothstep(0.008,0.118,split))*(0.6+0.37*drift)
+    var gully := (1.0-smoothstep(0.008,0.162,split))*(0.6+0.37*drift)
     var ledge := (1.0-smoothstep(0.0,0.067,step_b))*(0.49-0.32*drift)
     var erosion := clampf(0.46+drift+grit*0.24+0.18*p.y+(0.19 if which%3==0 else -0.15),0.0,1.0)
     var porosity := (1.0+holes.get_noise_3dv(q+Vector3.ONE*grit*0.018))
     var pit := (1.0-smoothstep(0.084,0.32,porosity))*(0.28+0.70*erosion)
     var fault := 1.0+block.get_noise_3dv(q+Vector3.ONE*(drift*0.039+grit*0.011))
     var cracks := 1.0-smoothstep(0.009,0.115,fault)
-    var h := 1.0 + drift*0.092 + grit*(0.067+erosion*0.086)
-    h -= gully*0.226 + ledge*0.143 + pit*0.133 + cracks*(0.035+0.065*erosion)
+    # Keep narrow fractures shallower on the long ends of the block.
+    var grain_size := 1.0/maxf(0.54,q.length())
+    var h := 1.0 + drift*0.069 + grit*(0.013+erosion*0.024)*grain_size
+    h -= gully*0.16 + ledge*0.072 + (pit*0.038 + cracks*(0.012+0.018*erosion))*grain_size
     var shade := clampf(0.96 - gully*0.58 - ledge*0.42 - pit*0.73 - cracks*0.31 + grit*0.16,0.17,1.0)
     var warm := clampf(0.52+drift*0.75+0.14*grit+0.32*cracks,0.0,1.0)
     var surface := Color(shade,erosion,warm,clampf(0.55*(1.0+p.y),0.0,1.0))
@@ -175,12 +177,13 @@ func shade(stones: Array[Habit]) -> void:
             var r := sizes[i]
             var d2 := d.length_squared()
             if d2>9.0*r*r: continue
-            contact = minf(contact,smoothstep(0.79,1.42,sqrt(d2)/r))
+            contact = minf(contact,smoothstep(0.90,1.49,sqrt(d2)/r))
             var along := d.dot(LAMP)
             if along>0.0:
                 var across := sqrt(maxf(0.0,d2-along*along))
                 var spread := 0.42+0.27*along/r
-                cast = minf(cast,smoothstep(1.0-spread,1.0+spread,across/r))
+                var weight := smoothstep(0.0,0.41,along/r)*(1.0-smoothstep(2.0,3.0,along/r))
+                cast = minf(cast,lerpf(1.0,smoothstep(1.0-spread,1.0+spread,across/r),weight))
         rock.traits[j] = Vector2(contact,cast)
     var pixels := PackedByteArray()
     pixels.resize(ranges.size()*4)
