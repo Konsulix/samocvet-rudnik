@@ -60,7 +60,7 @@ shared modules or other species' files; if settings are not enough, say in the r
   chip "Rainbow film NN%", always still), phantom (only a repeated form of the crystal seen inside it), zoned, twin, scepter, rutile,
   iris veil, dendrite (`inkspots`), enhydro, anomaly (at most 5%, clear stones only), druzy, silver, floater, atypical, living druse
   (`sprout`), coral, bubbles (ours), tufts, planets (clear stones only), living tide (`living_tide`: colour that crawls over a
-  surface). Only where the stone can show it. **For this species:** zoned (bands of potch), dendrite (moss in clear opal), enhydro and iris veil in clear bodies, druzy, silver, floater (a loose stone), atypical, living druse, coral, bubbles, planets only in a clear body. No irid (its fire is its own), no anomaly, twin, scepter, rutile, phantom.
+  surface). Only where the stone can show it.
 - The names Malachite mirage, Keeper's loom and Hidden horizon belong to Copper Mountain: not here.
 - A variation of a common phenomenon is **the look of that common gene** (same name), not a new gene.
 - **Own genes** — invented for this stone; keys start with `opal_`, the player name is short, says what is seen, and is unique in the
@@ -71,18 +71,20 @@ shared modules or other species' files; if settings are not enough, say in the r
   shade, and the species' most usual colour, stay with no chip, price or callout. The colour key always goes in the root metadata.
 - Limonite and other stains of the rock are never genes.
 - **Companions**: only species the game already has in your hand, each switchable by a flag, all together on no more than a third of
-  the finds. Yours to decide.
+  the finds. Which ones is yours to decide.
 - Legendary effects are not part of this task.
 
-## What the game counts on
-- The game asks elsewhere for opal **in the shape of another mineral** (the old pseudomorphs): keep one such form as `pseudo`, chip
-  "<mineral>-shaped", about 6%.
+## Nothing from the old version is owed
+The game had this species before, with its own forms, genes, scans and awards tied to them. **None of it has to be kept**: draw
+everything anew, as you want it. The awards will be rewritten afterwards from what you make. If something of the old version is of
+use to you (its scans in `godot/assets/`, a piece of code), take it; if not, leave it. In the report add a list "что можно
+коллекционировать": the forms, creatures, colours or kinds a player could collect in this species, with their keys in the root metadata.
 
 ## Game hooks (from the start)
 - `static func build(seed_v: int, opts := {}) -> Node3D`; `opts.integ` 0–100 → Pristine (88+) / Fine (70–87) / Chipped (50–69) /
   Damaged (<50) — damage by the stone's own nature.
-- Life: our real growth code on your rock through the bridge (`life_spots`, `life_area`, `companion_slot` like the others) — roots on rock,
-  crowns may hang over the rim, our sizes, nothing inside a crystal; butterflies land mostly on rock and plants (0 collisions). Loose stones carry none.
+- Life where it suits the find, by your judgement: our growth code through the bridge (`life_spots`, `life_area`, `companion_slot` like the
+  others: roots on rock, nothing inside a crystal, 0 butterfly collisions), or an environment of your own; a find may carry none.
 - Rock share by seed 20/35/45 (`common/rock_share.gd`, `static func rock_share(seed_v)` + root meta `rock_share`) where the find has
   rock; weight from the true volume (`mass`), rock meshes meta `base`.
 - Genes in root meta `astra_genes` (key → chip), points in `grown`; a fast `static func genes(seed_v) -> Dictionary` that returns the
@@ -98,7 +100,7 @@ Two other Astra sessions run beside you on this PC (other species, other worktre
 
 ## Done when (then stop)
 - `art/astra/final_opal.png`: 6 seeds, different and all good; `art/astra/genes_opal.png`: game cards for **every** gene, signature
-  form and companion (2 seeds each, where it is visible), 4 seeds mixing 4–5 genes, one stone in the four conditions, 2 with life on.
+  form and companion (2 seeds each, where it is visible), 4 seeds mixing 4–5 genes, one stone in the four conditions, 2 with life if it has any.
 - The Russian report lists every gene / form / companion: name, key, "реальный/фэнтези", share over seeds 1–2000 (via `genes()`), seeds
   that show it, where it is visible; what is weak, honestly; the share of the week used.
 - `genes(seed)` equals the built stone on 200 seeds; `astra_time.gd` on seeds 1–48 without errors; life-layer cost.

@@ -64,7 +64,7 @@ shared modules or other species' files; if settings are not enough, say in the r
   chip "Rainbow film NN%", always still), phantom (only a repeated form of the crystal seen inside it), zoned, twin, scepter, rutile,
   iris veil, dendrite (`inkspots`), enhydro, anomaly (at most 5%, clear stones only), druzy, silver, floater, atypical, living druse
   (`sprout`), coral, bubbles (ours), tufts, planets (clear stones only), living tide (`living_tide`: colour that crawls over a
-  surface). Only where the stone can show it. **For this species:** {common}
+  surface). Only where the stone can show it.
 - The names Malachite mirage, Keeper's loom and Hidden horizon belong to Copper Mountain: not here.
 - A variation of a common phenomenon is **the look of that common gene** (same name), not a new gene.
 - **Own genes** — invented for this stone; keys start with `{key}_`, the player name is short, says what is seen, and is unique in the
@@ -75,16 +75,20 @@ shared modules or other species' files; if settings are not enough, say in the r
   shade, and the species' most usual colour, stay with no chip, price or callout. The colour key always goes in the root metadata.
 - Limonite and other stains of the rock are never genes.
 - **Companions**: only species the game already has in your hand, each switchable by a flag, all together on no more than a third of
-  the finds. {companions}
+  the finds. Which ones is yours to decide.
 - Legendary effects are not part of this task.
 
-## What the game counts on
-{game}
+## Nothing from the old version is owed
+The game had this species before, with its own forms, genes, scans and awards tied to them. **None of it has to be kept**: draw
+everything anew, as you want it. The awards will be rewritten afterwards from what you make. If something of the old version is of
+use to you (its scans in `godot/assets/`, a piece of code), take it; if not, leave it. In the report add a list "что можно
+коллекционировать": the forms, creatures, colours or kinds a player could collect in this species, with their keys in the root metadata.
 
 ## Game hooks (from the start)
 - `static func build(seed_v: int, opts := {{}}) -> Node3D`; `opts.integ` 0–100 → Pristine (88+) / Fine (70–87) / Chipped (50–69) /
   Damaged (<50) — damage by the stone's own nature.
-- Life: {life}
+- Life where it suits the find, by your judgement: our growth code through the bridge (`life_spots`, `life_area`, `companion_slot` like the
+  others: roots on rock, nothing inside a crystal, 0 butterfly collisions), or an environment of your own; a find may carry none.
 - Rock share by seed 20/35/45 (`common/rock_share.gd`, `static func rock_share(seed_v)` + root meta `rock_share`) where the find has
   rock; weight from the true volume (`mass`), rock meshes meta `base`.
 - Genes in root meta `astra_genes` (key → chip), points in `grown`; a fast `static func genes(seed_v) -> Dictionary` that returns the
@@ -100,100 +104,44 @@ Two other Astra sessions run beside you on this PC (other species, other worktre
 
 ## Done when (then stop)
 - `art/astra/final_{key}.png`: 6 seeds, different and all good; `art/astra/genes_{key}.png`: game cards for **every** gene, signature
-  form and companion (2 seeds each, where it is visible), 4 seeds mixing 4–5 genes, one stone in the four conditions, 2 with life on.
+  form and companion (2 seeds each, where it is visible), 4 seeds mixing 4–5 genes, one stone in the four conditions, 2 with life if it has any.
 - The Russian report lists every gene / form / companion: name, key, "реальный/фэнтези", share over seeds 1–2000 (via `genes()`), seeds
   that show it, where it is visible; what is weak, honestly; the share of the week used.
 - `genes(seed)` equals the built stone on 200 seeds; `astra_time.gd` on seeds 1–48 without errors; life-layer cost.
 - Commit (never push, never switch branches, never touch other worktrees). Then stop.
 '''
 
-LAND = '''our real growth code on your rock through the bridge (`life_spots`, `life_area`, `companion_slot` like the others) — roots on rock,
-  crowns may hang over the rim, our sizes, nothing inside a crystal; butterflies land mostly on rock and plants (0 collisions).'''
-
 S = {}
 S['ammonite'] = dict(name='Ammonite', script='ammonite', title='Ammonite', like='malachite', base='`astra-main` (the game\'s integration branch)',
 species='''The shell of a sea animal turned to stone: a spiral of whorls with ribs, fern-like suture lines, chambers inside; sometimes ammolite, the
 shell's mother-of-pearl turned to fire. For reference only: whole and loose, on a slab of old sea floor, sawn and polished, uncoiled forms,
-shells replaced by pyrite, calcite, agate, opal. It is the most common find of the mine: variety counts.''',
-common='irid (ammolite is not it: ammolite is this species\' own fire), zoned on a cut face, druzy (inside chambers), silver, atypical, floater (a loose shell), living druse, coral, bubbles, tufts, living tide if you find a good place. No phantom, enhydro, iris veil, dendrite, anomaly, planets, twin, scepter, rutile.',
-companions='Welcome: pyrite, calcite, quartz.',
-game='''- An award counts the **colour of ammolite**: red, green, blue, violet. Keep ammolite as a gene with
-  its area on the chip ("Green ammolite 73%") and put `astra_fire` = `red|green|blue|violet` in the root metadata when there is any.
-  Blue and violet are rare, a high area is rare.
-- **You make the sea floor bridge for the whole mine.** On a slab, instead of land plants, the game grows a living sea floor from scans
-  the owner has accepted (weeds, corals, stars, shells, crabs that walk, fish and giants that swim past:
-  `scripts/specimen/spec_reef.gd`, seven awards count them). Do not redraw them. Write `scripts/astra/sea_floor.gd`: it takes your slab,
-  the places that are taken and the seed, calls `SpecReef.genes/grow` and returns what grew under the same keys (`sea:<model>`).
-  Nothing in it may be about ammonites: the trilobite session connects it after you. List how to connect it in the report. Sun
-  through water and bubbles (`spec_sea.gd`) belong to it too. Do this part early and commit it on its own.''',
-life='only on finds with a slab, and only through your `sea_floor.gd` (no land plants, moss, mushrooms or butterflies on a sea floor); loose and sawn shells carry none.')
+shells replaced by pyrite, calcite, agate, opal. It is the most common find of the mine: variety counts.''')
 
-S['trilobite'] = dict(name='Trilobite', script='trilobite', title='Trilobite', like='ammonite', base='`astra-cove-ammonite` (so that the sea floor bridge is already here)',
+S['trilobite'] = dict(name='Trilobite', script='trilobite', title='Trilobite', like='garnet', base='`astra-main` (the game\'s integration branch)',
 species='''A sea animal of the Palaeozoic turned to stone: a shield in three lobes, a segmented body, compound eyes with stone lenses, spines. For
 reference only: on a slab, prepared free of the rock, rolled into a ball, in a split nodule, many on one plate, shells replaced by
-calcite, pyrite, opal.''',
-common='irid, silver, druzy (in the nodule), atypical, living druse, coral, bubbles, tufts, zoned only if it can be seen. No inner genes of clear crystals, no twin, scepter, rutile, anomaly, planets.',
-companions='Welcome: pyrite, calcite. The pearl oyster is not a companion but part of this species (see below).',
-game='''- The award Crystal Eyes counts the **six genera**: elrathia, phacops, asaphus, dicranurus, walliserops, isotelus. All six stay, each told
-  from the others at a glance, with fair shares (none under 8%); `astra_genus` = that key in the root metadata always. A genus is not a
-  chip by itself, its striking part may be (stalked eyes, trident, ram's horns).
-- The award String of Pearls counts the **pearls**: akoya, south_sea, golden, tahitian. On about a fifth of the slabs lie one to three
-  oysters with a pearl; `astra_pearls` = the list of those keys in the root metadata. Tahitian and golden are the rare ones.
-- **Do not make a legendary walking trilobite**: the game's own awakened one stays for now.
-- The sea floor on slabs: connect `scripts/astra/sea_floor.gd` made by the ammonite session (see `REPORT_ammonite.md`); do not edit it.''',
-life='only on finds with a slab, through `sea_floor.gd`; a rolled or loose one carries none.')
+calcite, pyrite, opal.''')
 
 S['celestine'] = dict(name='Celestine', script='celestine', title='Celestine', like='aquamarine', base='`astra-main` (the game\'s integration branch)',
 species='''Strontium sulphate, named for the sky: blocky tabular and prismatic crystals with wedge-shaped ends, pale to deep sky blue, a little milky,
-glassy. For reference only: druses, geodes of Madagascar, fans, blades on limestone and sulphur.''',
-common='all of the clear stones except rutile, scepter and fire plume: irid, phantom, zoned, iris veil, dendrite, enhydro, anomaly, planets, druzy, silver, twin only if it can be seen, floater, atypical, living druse, coral, bubbles, tufts.',
-companions='Welcome: calcite, pyrite. Sulphur would be the classic one, but it is not in your hand yet: leave `companion_slot` for it. Celestine is itself a companion of others: expose `static func companion_piece(seed_v: int, size: float) -> Node3D` — a small spray of blue blades; gold already draws a celestine of its own, the look should agree.',
-game='''- Nothing in the game depends on its forms or genes.''',
-life=LAND)
+glassy. For reference only: druses, geodes of Madagascar, fans, blades on limestone and sulphur.''')
 
 S['selenite'] = dict(name='Selenite', script='selenite', title='Selenite', like='calcite', base='`astra-main` (the game\'s integration branch)',
 species='''Crystalline gypsum: clear blades and swords, soft, perfectly cleaved, with a silky pearly light inside; swallow-tail twins, ram's horns, satin
-spar, the desert rose. For reference only. In the game's data the id is `gypsum`, the player reads "Selenite".''',
-common='irid, phantom, zoned, twin, iris veil, dendrite, enhydro, anomaly, planets, druzy, silver, floater, atypical, living druse, coral, bubbles, tufts. No rutile, scepter, fire plume. No inner genes in an opaque form.',
-companions='Welcome: celestine only when it exists in this branch (it does not yet), calcite, quartz.',
-game='''- The award Glass Half Full counts selenite on **its own rock**, gypsum: some of the finds stand on massive gypsum; `astra_rock` = `gypsum` in the root metadata then, the other rocks
-  under their own names.''',
-life=LAND)
+spar, the desert rose. For reference only. In the game's data the id is `gypsum`, the player reads "Selenite".''')
 
 S['opal'] = dict(name='Precious Opal', script='opal', title='Precious Opal', like='chrysocolla', base='`astra-main` (the game\'s integration branch)',
 species='''Hydrous silica with a play of colour: fire that flashes and rolls as the stone turns, in a dark, clear, honey or milky body. For reference
 only: seams in brown ironstone (boulder opal), black opal, clear opal, nodules, opal that replaced shells, bones, wood. The rarest and
-most precious find of the mine.''',
-common='zoned (bands of potch), dendrite (moss in clear opal), enhydro and iris veil in clear bodies, druzy, silver, floater (a loose stone), atypical, living druse, coral, bubbles, planets only in a clear body. No irid (its fire is its own), no anomaly, twin, scepter, rutile, phantom.',
-companions='Yours to decide.',
-game='''- The game asks elsewhere for opal **in the shape of another mineral** (the old pseudomorphs): keep one such form as `pseudo`, chip
-  "<mineral>-shaped", about 6%.''',
-life=LAND + ''' Loose stones carry none.''')
+most precious find of the mine.''')
 
 S['wood'] = dict(name='Petrified Wood', script='wood', title='Petrified Wood', like='malachite', base='`astra-main` (the game\'s integration branch)',
 species='''A tree turned to stone, still a tree to the eye: bark, fibre, growth rings, knots, in jasper, agate, quartz or opal. For reference only: slices,
-logs, twigs, driftwood, hollow hearts with crystals. In the game's data the id is `petrified_wood`.''',
-common='zoned (rings on a cut face), druzy (in hollows), silver, atypical, floater (a loose piece), living druse (in the heart), coral, bubbles, tufts, dendrite on a pale cut face, irid. Nothing else inner; no twin, scepter, rutile, phantom, anomaly, planets.',
-companions='Welcome: quartz, amethyst, calcite, pyrite as fillings of the heart and cracks.',
-game='''- The award Fairy Ring needs **honey fungus**, and it grows only on this species: about two finds in five carry it, on bark or the side of
-  the trunk, never on the polished face. It is a scan the owner accepted (`SpecFungi`, kind 4): connect it, do not redraw it; gene key
-  `shroom_4`, chip "Honey fungus".
-- Real bark, wood and tree-end scans are in `godot/assets/textures/` (`pine_bark`, `jolcham_oak_bark_01`, `bark_willow_02`, `sakura_bark`,
-  `weathered_wood`, `tree_end`, `onyx`), if you want them.''',
-life=LAND + ''' On this species plants grow on the bark side too; a polished face stays clean.''')
+logs, twigs, driftwood, hollow hearts with crystals. In the game's data the id is `petrified_wood`.''')
 
 S['amber'] = dict(name='Amber', script='amber', title='Amber', like='garnet', base='`astra-main` (the game\'s integration branch)',
 species='''The resin of an ancient forest: clear to cloudy, lemon to cognac and cherry, warm light through the whole thickness, often with a creature or a
-plant inside. For reference only: drops, flows, sea-worn pebbles, crusted lumps with a window.''',
-common='enhydro (a water drop with a moving bubble: natural here), iris veil (the sun spangles are its look), bubbles in the resin as its own thing, druzy, silver, atypical, floater (a loose piece), coral and tufts on the crust, planets, anomaly (at most 5%). No phantom, zoned only as layers of flow, no twin, scepter, rutile, dendrite.',
-companions='Pyrite in cracks. No crystals inside the resin.',
-game='''- **37 scans are inside, and three awards count each of them**: 22 insects and other creatures, 6 butterflies and moths, 9 plants. All stay
-  possible, with fair shares: `scripts/specimen/spec_flower.gd` (`INSECTS`, `BUGS`, `GROUPS`, `SPRIGS`), models in
-  `assets/specimen/insects/`. Do not redraw or replace the scans; pose, light, scale and place them your way (the wings of several can
-  open). Root metadata: `astra_bug` = the model key, `astra_sprig` = the plant key, whichever there is; both may be in one piece,
-  rarely. About three finds in four hold something alive or green.
-- The species also has a rare cousin in another mine, simetite (cherry red, blue glow): keep the resin's colour a setting.''',
-life='only on pieces with bark or rock on them, through the bridge as the others do; a clean pebble carries none.')
+plant inside. For reference only: drops, flows, sea-worn pebbles, crusted lumps with a window.''')
 
 for k, v in S.items():
     t = COMMON.format(key=k, cap=CAP, title_low=v['title'].lower(), **v)

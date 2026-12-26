@@ -1,6 +1,6 @@
 # Trilobite — Whalebone Cove
 
-A task on branch `astra-cove-trilobite`, made from `astra-cove-ammonite` (so that the sea floor bridge is already here). You work as a second developer on the game's own code: write inside
+A task on branch `astra-cove-trilobite`, made from `astra-main` (the game's integration branch). You work as a second developer on the game's own code: write inside
 `godot/scripts/astra/`, `godot/shaders/astra/`, `godot/assets/astra/`, `art/astra/` (a test key elsewhere only if you truly need
 it, and say so); read the rest of the game freely. The contract and mobile limits of `art/astra/TASK.md` hold; its "do not read"
 rule no longer does. New builder: `godot/scripts/astra/trilobite.gd`, `const TITLE := "Trilobite"`. A Russian report
@@ -51,7 +51,7 @@ gene in the report "реальный" or "фэнтези".
 ## What already exists in this branch — use it, do not rewrite
 The game's integration branch: your sixteen species of Old Adit and Copper Mountain are here. Shared modules under
 `godot/scripts/astra/common/` and `godot/shaders/astra/common/`, and the life bridge (`scripts/astra/life_*.gd`, `our_life.gd`).
-See how a neighbour uses them (`REPORT_ammonite.md` first) and the table `docs/astra-gene-matrix.md`. A common gene that has a shared
+See how a neighbour uses them (`REPORT_garnet.md` first) and the table `docs/astra-gene-matrix.md`. A common gene that has a shared
 module **is** that module: the species only sets it up (colour, density, place). Do not write a private version, do **not** edit
 shared modules or other species' files; if settings are not enough, say in the report what is missing.
 
@@ -60,7 +60,7 @@ shared modules or other species' files; if settings are not enough, say in the r
   chip "Rainbow film NN%", always still), phantom (only a repeated form of the crystal seen inside it), zoned, twin, scepter, rutile,
   iris veil, dendrite (`inkspots`), enhydro, anomaly (at most 5%, clear stones only), druzy, silver, floater, atypical, living druse
   (`sprout`), coral, bubbles (ours), tufts, planets (clear stones only), living tide (`living_tide`: colour that crawls over a
-  surface). Only where the stone can show it. **For this species:** irid, silver, druzy (in the nodule), atypical, living druse, coral, bubbles, tufts, zoned only if it can be seen. No inner genes of clear crystals, no twin, scepter, rutile, anomaly, planets.
+  surface). Only where the stone can show it.
 - The names Malachite mirage, Keeper's loom and Hidden horizon belong to Copper Mountain: not here.
 - A variation of a common phenomenon is **the look of that common gene** (same name), not a new gene.
 - **Own genes** — invented for this stone; keys start with `trilobite_`, the player name is short, says what is seen, and is unique in the
@@ -71,22 +71,20 @@ shared modules or other species' files; if settings are not enough, say in the r
   shade, and the species' most usual colour, stay with no chip, price or callout. The colour key always goes in the root metadata.
 - Limonite and other stains of the rock are never genes.
 - **Companions**: only species the game already has in your hand, each switchable by a flag, all together on no more than a third of
-  the finds. Welcome: pyrite, calcite. The pearl oyster is not a companion but part of this species (see below).
+  the finds. Which ones is yours to decide.
 - Legendary effects are not part of this task.
 
-## What the game counts on
-- The award Crystal Eyes counts the **six genera**: elrathia, phacops, asaphus, dicranurus, walliserops, isotelus. All six stay, each told
-  from the others at a glance, with fair shares (none under 8%); `astra_genus` = that key in the root metadata always. A genus is not a
-  chip by itself, its striking part may be (stalked eyes, trident, ram's horns).
-- The award String of Pearls counts the **pearls**: akoya, south_sea, golden, tahitian. On about a fifth of the slabs lie one to three
-  oysters with a pearl; `astra_pearls` = the list of those keys in the root metadata. Tahitian and golden are the rare ones.
-- **Do not make a legendary walking trilobite**: the game's own awakened one stays for now.
-- The sea floor on slabs: connect `scripts/astra/sea_floor.gd` made by the ammonite session (see `REPORT_ammonite.md`); do not edit it.
+## Nothing from the old version is owed
+The game had this species before, with its own forms, genes, scans and awards tied to them. **None of it has to be kept**: draw
+everything anew, as you want it. The awards will be rewritten afterwards from what you make. If something of the old version is of
+use to you (its scans in `godot/assets/`, a piece of code), take it; if not, leave it. In the report add a list "что можно
+коллекционировать": the forms, creatures, colours or kinds a player could collect in this species, with their keys in the root metadata.
 
 ## Game hooks (from the start)
 - `static func build(seed_v: int, opts := {}) -> Node3D`; `opts.integ` 0–100 → Pristine (88+) / Fine (70–87) / Chipped (50–69) /
   Damaged (<50) — damage by the stone's own nature.
-- Life: only on finds with a slab, through `sea_floor.gd`; a rolled or loose one carries none.
+- Life where it suits the find, by your judgement: our growth code through the bridge (`life_spots`, `life_area`, `companion_slot` like the
+  others: roots on rock, nothing inside a crystal, 0 butterfly collisions), or an environment of your own; a find may carry none.
 - Rock share by seed 20/35/45 (`common/rock_share.gd`, `static func rock_share(seed_v)` + root meta `rock_share`) where the find has
   rock; weight from the true volume (`mass`), rock meshes meta `base`.
 - Genes in root meta `astra_genes` (key → chip), points in `grown`; a fast `static func genes(seed_v) -> Dictionary` that returns the
@@ -102,7 +100,7 @@ Two other Astra sessions run beside you on this PC (other species, other worktre
 
 ## Done when (then stop)
 - `art/astra/final_trilobite.png`: 6 seeds, different and all good; `art/astra/genes_trilobite.png`: game cards for **every** gene, signature
-  form and companion (2 seeds each, where it is visible), 4 seeds mixing 4–5 genes, one stone in the four conditions, 2 with life on.
+  form and companion (2 seeds each, where it is visible), 4 seeds mixing 4–5 genes, one stone in the four conditions, 2 with life if it has any.
 - The Russian report lists every gene / form / companion: name, key, "реальный/фэнтези", share over seeds 1–2000 (via `genes()`), seeds
   that show it, where it is visible; what is weak, honestly; the share of the week used.
 - `genes(seed)` equals the built stone on 200 seeds; `astra_time.gd` on seeds 1–48 without errors; life-layer cost.
