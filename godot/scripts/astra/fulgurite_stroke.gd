@@ -359,31 +359,33 @@ func trace() -> void:
 # The leader divides at B, travels two discontinuous paths through
 # cold sand and fuses back into the same outgoing channel at F.
 func return_stroke() -> void:
-    var span := rng.randf_range(0.81,1.15)
-    var a := pt(-0.69,0.95,0.32,0.296)
-    var b := pt(-0.36,0.61,0.045,0.199)
-    var c := pt(0.39*span,0.51,-0.088,0.176)
-    var d := pt(0.19*span,0.144,-0.187,0.148)
-    var e := pt(0.762*span,-0.113,-0.184,0.158)
-    var f := pt(0.339,-0.51,0.041,0.152)
-    var g := pt(0.71,-0.86,0.21,0.098)
-    var h := pt(0.61,-1.16,0.26,0.057)
-    path([a,b,c,d,e,f,g,h,pt(0.90,-1.41,0.24,0.002)],Vector3(0.124,0.91,1.071),true)
-    var left := pt(-0.805*span,0.14,0.012,0.137)
-    var elbow := pt(-0.457*span,-0.081,0.154,0.116)
-    var heel := pt(-0.554*span,-0.532,0.18,0.106)
-    var toe := pt(-0.046,-0.447,0.165,0.112)
+    var span := rng.randf_range(0.82,1.18)
+    var bend := sin(phase)*0.158
+    var a := pt(-0.55,1.076,0.32,0.307)
+    var b := pt(-0.158,0.66,0.045,0.216)
+    var c := pt(0.593*span,0.481+bend,-0.088,0.188)
+    var d := pt(0.218*span,0.11+bend*0.68,-0.24,0.162)
+    var e := pt(0.674*span,-0.091+bend*0.5,-0.197,0.158)
+    var f := pt(0.044+bend,-0.59,0.074,0.155)
+    var g := pt(0.66,-0.721,0.21,0.12)
+    var h := pt(0.49,-1.087,0.26,0.069)
+    path([a,b,c,d,e,f,g,h,pt(0.98,-1.31,0.19,0.002)],Vector3(0.125,0.91,1.116),true)
+    var left := pt(-0.839*span,0.102-bend,0.06,0.147)
+    var elbow := pt(-0.427*span,-0.012-bend*0.61,0.218,0.123)
+    var heel := pt(-0.774*span,-0.47-bend,0.258,0.116)
+    var toe := pt(-0.269,-0.331,0.248,0.112)
     path([child(b,0.163),left,elbow,heel,toe,child(f,0.124)],Vector3(0.079,0.946,1.05))
     badge("fulgurite_return","Return",f)
     if rng.randf()<0.57: spur(left,Vector3(-0.526,0.104,0.19),0.065,rng.randf()<0.42)
     if rng.randf()<0.57: spur(elbow,Vector3(-0.71,-0.23,-0.11),0.06,rng.randf()<0.66)
     spur(heel,Vector3(-0.327,-0.58,0.149),0.078,true)
     if rng.randf()<0.59: spur(toe,Vector3(-0.235,-0.684,-0.135),0.046,true)
-    var bar := pt(0.92,0.485,-0.012,0.079)
-    path([child(c,0.107),bar,pt(1.06,0.24,0.119,0.038),pt(1.3,0.15,0.157,0.002)],
+    var bar := pt(0.898,0.632+bend*0.61,-0.021,0.079)
+    path([child(c,0.107),bar,pt(1.08,0.33,0.119,0.038),pt(1.37,0.28,0.157,0.002)],
             Vector3(0.13,0.817,0.91))
     if rng.randf()<0.69: spur(e,Vector3(0.48,-0.563,0.105),0.066,true)
-    spur(g,Vector3(0.54,-0.21,-0.019),0.048,true)
+    spur(g,Vector3(0.51,-0.18,-0.019),0.056,true)
+    if rng.randf()<0.72: spur(h,Vector3(-0.45,-0.42,0.14),0.039)
 
 # Quenched halfway through a shock. The fragments retain their positions
 # and share a common oblique fracture direction across the gaps.
