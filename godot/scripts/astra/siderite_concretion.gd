@@ -45,16 +45,23 @@ func _outer(uv: Vector2, h: float) -> Vector3:
     var p := Vector3(q.x,h+uv.dot(slant),q.y)
     var v := field.get_noise_3dv(p)
     var s := field.get_noise_3dv(p*3.63)
-    return p+p.normalized()*(.071*v+.027*s+.008*field.get_noise_3dv(p*10.))
+    var joint := q.dot(Vector2.from_angle(phi))
+    p.y = maxf(p.y,-size.y*.827+joint*.42+.032*v)
+    p.y = maxf(p.y,-size.y*.876-joint*.313)
+    return p+p.normalized()*(.042*v+.018*s+.006*field.get_noise_3dv(p*10.))
 
-func _bridge(a: PackedVector3Array, b: PackedVector3Array, tone: Color, reverse := false) -> void:
+# Keep the winding of the parametric domain, including the lip where
+# the outward normal turns through ninety degrees within one strip.
+func _face(a: Vector3, b: Vector3, c: Vector3, tone: Color) -> void:
+    var normal := (c-a).cross(b-a).normalized()
+    result.vertex(a,normal,tone)
+    result.vertex(b,normal,tone)
+    result.vertex(c,normal,tone)
+
+func _bridge(a: PackedVector3Array, b: PackedVector3Array, tone: Color) -> void:
     for i in a.size():
-        var outward := Vector3.UP
-        if reverse:
-            outward = (a[i]+b[i-1])*.5
-            outward.y *= 1.31
-        result.triangle(a[i-1],b[i-1],b[i],outward,tone)
-        result.triangle(a[i-1],b[i],a[i],outward,tone)
+        _face(a[i-1],b[i-1],b[i],tone)
+        _face(a[i-1],b[i],a[i],tone)
 
 func _circle(radius: float, y: float, outer := false) -> PackedVector3Array:
     var ring := PackedVector3Array()
@@ -70,7 +77,7 @@ func _shell() -> void:
     var seam := Color(.16,.71,1.)
     var previous := _circle(.046,0.)
     for i in N:
-        result.triangle(foot,previous[i-1],previous[i],Vector3.UP,seam)
+        _face(foot,previous[i-1],previous[i],seam)
     for j in range(2,20):
         var ring := _circle(.046*j,0.)
         _bridge(previous,ring,seam)
@@ -81,16 +88,16 @@ func _shell() -> void:
         _bridge(previous,ring,Color(.42,.7,level.z))
         previous = ring
     var lip := _circle(.998,.087,true)
-    _bridge(previous,lip,Color(.66,.57,.34),true)
+    _bridge(previous,lip,Color(.66,.57,.34))
     previous = lip
     for j in 28:
         var arc := float(j)*PI/56.
         var ring := _circle(cos(arc),-size.y*sin(arc),true)
-        _bridge(previous,ring,Color(.98,.56,.11),true)
+        _bridge(previous,ring,Color(.98,.56,.11))
         previous = ring
     foot = _outer(Vector2.ZERO,-size.y)
     for i in N:
-        result.triangle(foot,previous[i-1],previous[i],Vector3.DOWN,Color(.98,.56,.11))
+        _face(foot,previous[i],previous[i-1],Color(.98,.56,.11))
 
 func _clip(poly: PackedVector2Array, n: Vector2, distance: float) -> PackedVector2Array:
     var out := PackedVector2Array()
@@ -155,10 +162,10 @@ func _island(poly: PackedVector2Array) -> void:
             next.append(_point(q,h))
         if j==0:
             for i in next.size():
-                result.triangle(surface,next[i-1],next[i],Vector3.UP,stone)
+                _face(surface,next[i-1],next[i],stone)
         else:
             _bridge(previous,next,stone if j<5 else Color(.76,.44,.72))
         previous = next
     var base := _point(mid,-.079)
     for i in previous.size():
-        result.triangle(base,previous[i-1],previous[i],Vector3.DOWN,stone)
+        _face(base,previous[i],previous[i-1],stone)

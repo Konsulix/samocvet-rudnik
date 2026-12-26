@@ -9,11 +9,13 @@ const STRIPS := 52
 class Station:
     var center: Vector3
     var basis: Basis
+    var rotation: Quaternion
     var width: float
     var thickness: float
     var along: float
     var tone: float
     var ambient: float
+    var reverse: float
     var skew: float
     var points := PackedVector3Array()
 
@@ -63,6 +65,7 @@ func _section(st: Station, tangent: Vector3, across: Vector3) -> void:
     var u := (across-v*across.dot(v)).normalized()
     var w := u.cross(v)
     st.basis = Basis(u,v,w)
+    st.rotation = st.basis.get_rotation_quaternion()
     for xy in cross:
         var z := xy.y*st.thickness
         st.points.append(st.center+u*(xy.x*st.width+z*.237)+v*xy.x*st.skew+w*z)
@@ -75,41 +78,35 @@ func _section(st: Station, tangent: Vector3, across: Vector3) -> void:
         pin = [st.points[index],outward]
         focus = st.center
 
-func _add(st: Station, i: int, n: Vector3) -> void:
-    var p := cross[i]
+func _write(st: Station, vertex: Vector3, p: Vector2, n: Vector3) -> void:
     tint.r = st.tone
-    ink.vertex(st.points[i],n,tint,Vector2(st.width,1.))
+    ink.vertex(vertex,n,tint,Vector2(st.width,1.))
     ink.film.append(Vector2(st.thickness,st.ambient))
     ink.optical.append(p.x)
     ink.optical.append(st.along)
     ink.optical.append(p.y)
-    ink.optical.append(0.)
-    ink.rotations.append(ink.rotation.x)
-    ink.rotations.append(ink.rotation.y)
-    ink.rotations.append(ink.rotation.z)
-    ink.rotations.append(ink.rotation.w)
+    ink.optical.append(st.reverse)
+    ink.rotations.append(st.rotation.x)
+    ink.rotations.append(st.rotation.y)
+    ink.rotations.append(st.rotation.z)
+    ink.rotations.append(st.rotation.w)
+
+func _add(st: Station, i: int, n: Vector3) -> void:
+    _write(st,st.points[i],cross[i],n)
 
 func _cap(st: Station, side: float) -> void:
-    ink.rotation = st.basis.get_rotation_quaternion()
-    var axis := st.basis.y*side
-    for i in range(1,cross.size()-1):
-        var pa := st.points[i]-st.points[0]
-        var pb := st.points[i+1]-st.points[0]
-        if pa.cross(pb).dot(axis)>.0:
-            _add(st,0,axis)
-            _add(st,i+1,axis)
-            _add(st,i,axis)
-        else:
-            _add(st,0,axis)
-            _add(st,i,axis)
-            _add(st,i+1,axis)
+    var slope := st.skew/st.width
+    var axis := st.basis*Vector3(-slope,1.,.237*slope).normalized()*side
+    for i in cross.size():
+        _write(st,st.center,Vector2.ZERO,axis)
+        _add(st,i if side>0. else i-1,axis)
+        _add(st,i-1 if side>0. else i,axis)
 
 func _sweep(sections: Array[Station], joined: bool) -> void:
     tint = Color(.5,rough,shift,250./255.)
     for j in range(1,sections.size()):
         var c := sections[j-1]
         var d := sections[j]
-        ink.rotation = c.basis.get_rotation_quaternion()
         for i in cross.size():
             var edge_a := c.points[i]-c.points[i-1]
             var edge_b := d.points[i]-d.points[i-1]
@@ -125,12 +122,30 @@ func _sweep(sections: Array[Station], joined: bool) -> void:
                 var e := sections[j+1]
                 var tangent := e.points[i]+e.points[i-1]-c.points[i]-c.points[i-1]
                 nb = normal.lerp(edge_b.cross(tangent).normalized(),.669).normalized()
-            _add(c,i-1,na)
-            _add(d,i-1,nb)
-            _add(d,i,nb)
-            _add(c,i-1,na)
-            _add(d,i,nb)
-            _add(c,i,na)
+            # At the inside of a tight turn choose the diagonal that
+            # leaves both triangles facing the outside of the strip.
+            var along := d.points[i-1]-c.points[i-1]
+            var next := d.points[i]-c.points[i]
+            var left := edge_b.cross(along)
+            var right := edge_a.cross(next)
+            if left.dot(na+nb*2.)<=0. or right.dot(na*2.+nb)<=0.:
+                left = edge_a.cross(along)
+                right = edge_b.cross(next)
+                var nl := left.normalized()
+                var nr := right.normalized()
+                _add(c,i-1,nl)
+                _add(d,i-1,nl)
+                _add(c,i,nl)
+                _add(c,i,nr)
+                _add(d,i-1,nr)
+                _add(d,i,nr)
+            else:
+                _add(c,i-1,na)
+                _add(d,i-1,nb)
+                _add(d,i,nb)
+                _add(c,i-1,na)
+                _add(d,i,nb)
+                _add(c,i,na)
     if not joined:
         _cap(sections[0],-1.)
         _cap(sections[-1],1.)
@@ -138,7 +153,7 @@ func _sweep(sections: Array[Station], joined: bool) -> void:
 func _trail(t: float) -> Vector3:
     var q := t-PI*.5
     var uneven := 1.+.058*cos(3.*q+phase)+.031*sin(5.*q-phase)
-    var z := .178*sin(2.*q+phase)+.086*cos(q+phase)+.033*sin(5.*q)
+    var z := .151*sin(2.*q+phase)+.079*cos(q+phase)+.021*sin(5.*q)
     return root+frame*Vector3(reach.x*cos(q)*uneven,reach.y*sin(q)*uneven,z)
 
 func _loop_axis(t: float) -> Vector3:
@@ -164,6 +179,7 @@ func mobius(orientation: Basis) -> void:
         st.thickness = depth*(1.+.172*cos(3.*t-phase)+.094*sin(t*7.))
         st.along = 4.*t/TAU
         st.ambient = .67+.33*smoothstep(-.38,.276,st.center.z)
+        st.reverse = .67+.33*smoothstep(-.38,.276,-st.center.z)
         st.skew = -.06*cos(.5*t)*hand
         st.tone = clampf(iron+offset*sin(2.*t+phase),.034,.94)
         _section(st,_trail(t+.003)-_trail(t-.003),_loop_axis(t))
@@ -227,8 +243,11 @@ func weave(orientation: Basis) -> void:
                 st.along = s
                 st.tone = clampf(shade+sin(s*4.8+i)*.12,.071,.925)
                 var lift := cos(PI*(s/spacing+i+group))
-                st.ambient = .184+.816*smoothstep(-1.,.27,lift)
-                if absf(s)>spacing+.146: st.ambient = 1.
+                st.ambient = .20+.80*smoothstep(-1.,.21,lift)
+                st.reverse = .20+.80*smoothstep(-1.,.21,-lift)
+                var tip := smoothstep(spacing+.074,spacing+.149,absf(s))
+                st.ambient = lerpf(st.ambient,1.,tip)
+                st.reverse = lerpf(st.reverse,1.,tip)
                 var tangent := _thread(s+.003,i,group)-_thread(s-.003,i,group)
                 _section(st,tangent,across)
                 stations.append(st)

@@ -24,7 +24,7 @@ func _init(sd: int, kind: int, stone: Host, bodies: Batch) -> void:
     metal = kind==2
     wall = stone
     bed = wall.frame
-    main_length = _f(.217,.356) if metal else _f(.384,.613)
+    main_length = _f(.241,.368) if metal else _f(.329,.526)
     if wall.section: main_length *= .765
     _site(bodies)
     if metal: _cockscomb()
@@ -83,7 +83,9 @@ func _axes(up: Vector3, turn: float) -> Basis:
 
 func _join(prev: PackedVector3Array, ring: PackedVector3Array, tint: Color, phase: float) -> void:
     for i in ring.size():
-        var outward := ring[i-1]+ring[i]
+        # A clipped tip can be entirely to one side of its stem.
+        # The wide shoulder still gives the correct outward direction.
+        var outward := prev[i-1]+prev[i]
         outward.y = .0
         mesh.local_tri(prev[i-1],prev[i],ring[i],outward,tint,Vector2(phase,float(i)))
         mesh.local_tri(prev[i-1],ring[i],ring[i-1],outward,tint,Vector2(phase,float(i)))
@@ -143,7 +145,7 @@ func _spray() -> void:
 func _cockscomb() -> void:
     var turn := _f(-.28,.431)
     var ridge := direction.rotated(Vector3.BACK,side*_f(-.18,.34))
-    _point(base,_axes(ridge,turn),main_length,_f(.309,.479),true)
+    _point(base,_axes(ridge,turn),main_length,_f(.281,.392),true)
     for j in 4:
         var phi := float(j)*1.517+turn
         var at := _seat(phi,_f(.049,.179))
@@ -155,7 +157,7 @@ func _cockscomb() -> void:
             var y := ridge.rotated(Vector3.BACK,azimuth+u*.749)
             y = y.rotated(Vector3.RIGHT,_f(-.26,.32))
             var h := length_v*_f(.68,1.04)*(1.-.29*absf(u))
-            _point(at,_axes(y,turn+_f(-.28,.28)),h,_f(.257,.415),false)
+            _point(at,_axes(y,turn+_f(-.28,.28)),h,_f(.203,.342),false)
     for i in rng.randi_range(18,33):
         var phi := _f(-PI,PI)
         var y := ridge.rotated(Vector3.BACK,_f(-1.22,1.22))

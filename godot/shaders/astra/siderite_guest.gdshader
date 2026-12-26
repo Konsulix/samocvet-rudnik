@@ -4,12 +4,10 @@ uniform sampler2D silt : repeat_enable, filter_linear_mipmap;
 uniform bool metal;
 varying vec3 cell;
 varying flat float radius;
-varying vec3 site;
 
 void vertex() {
     cell = CUSTOM0.xyz;
     radius = CUSTOM0.w;
-    site = VERTEX;
 }
 
 void fragment() {
@@ -29,20 +27,20 @@ void fragment() {
         float sky = clamp(.52+.49*r.y-.37*r.x,0.,1.);
         float key = smoothstep(.61,.74,r.y-.32*r.x)*smoothstep(-.26,.42,r.z);
         float bar = 1.-smoothstep(.037,.129,abs(.74*r.x+.32*r.y-.48));
-        vec3 brass = mix(vec3(.386,.237,.081),vec3(.764,.666,.378),COLOR.r);
-        vec3 light = brass*(.043+.21*sky*sky+.53*key)+vec3(.42,.43,.338)*bar;
-        float etched = .75+.201*split+.082*ribs;
+        vec3 brass = mix(vec3(.412,.257,.081),vec3(.763,.571,.251),COLOR.r);
+        vec3 light = brass*(.029+.158*sky*sky+.44*key)+vec3(.426,.398,.296)*bar;
+        float etched = .64+.251*split+.071*ribs;
         ALBEDO = brass*shade*etched;
         EMISSION = light*shade*etched;
         ROUGHNESS = .214+.15*cloud.r+.083*split;
         METALLIC = .772;
         SPECULAR = .39;
     } else {
-        vec3 milk = mix(vec3(.294,.371,.416),vec3(.691,.741,.76),COLOR.r);
-        milk = mix(vec3(.218,.154,.118),milk,smoothstep(.016,.517,cell.y+cloud.r*.22));
-        milk *= .71+.36*cloud.r+.129*cloud.g-.21*cloud.b+.049*ribs;
+        vec3 milk = mix(vec3(.141,.174,.198),vec3(.392,.423,.454),COLOR.r);
+        milk = mix(vec3(.178,.117,.069),milk,smoothstep(.096,.675,cell.y+cloud.r*.22));
+        milk *= .51+.47*cloud.r+.137*cloud.g-.26*cloud.b+.069*ribs;
         ALBEDO = milk*shade;
-        EMISSION = milk*shade*(.081+.126*face);
+        EMISSION = milk*shade*(.067+.098*face);
         ROUGHNESS = clamp(.317+.156*cloud.r+.137*COLOR.g+.075*ribs-.13*UV.x,.213,.618);
         METALLIC = .0;
         SPECULAR = .35;

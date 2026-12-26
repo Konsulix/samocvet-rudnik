@@ -124,6 +124,31 @@ func _support(sd: int, pieces: Array[Piece]) -> void:
             isolated+=1
             print("GAP ",sd," ",a.label," ",a.box.get_center()/SCALE," ",a.box.size/SCALE)
 
+# Every boundary of a solid must have its oppositely oriented mate.
+func _topology(sd: int, label: String, data: Array) -> void:
+    var edges := {}
+    var labels := {}
+    var verts: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+    var normals: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
+    var stale := 0
+    for i in range(0,verts.size(),3):
+        var face := (verts[i+2]-verts[i]).cross(verts[i+1]-verts[i])
+        if face.dot(normals[i]+normals[i+1]+normals[i+2])<=0.: stale+=1
+        for j in 3:
+            var p := verts[i+j]
+            var q := verts[i+(j+1)%3]
+            if not labels.has(p): labels[p]=labels.size()
+            if not labels.has(q): labels[q]=labels.size()
+            var x: int = labels[p]
+            var y: int = labels[q]
+            var key := (mini(x,y)<<32)|maxi(x,y)
+            var value: int = edges.get(key,0)+(1 if x<y else -1)
+            if value==0: edges.erase(key)
+            else: edges[key]=value
+    if not edges.is_empty() or stale>0:
+        print("WIND ",sd," ",label," unmatched=",edges.size()," normals=",stale)
+        errors+=1
+
 func _inspect(sd: int) -> void:
     var thread := Thread.new()
     var status := thread.start(_build.bind(sd))
@@ -145,6 +170,7 @@ func _inspect(sd: int) -> void:
         var data := another.mesh.surface_get_arrays(0)
         _test(hash(arr)==hash(data),sd,"geometry "+str(child.name))
         var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+        if OS.get_cmdline_user_args().has("topology"): _topology(sd,child.name,arr)
         sum += verts.size()
         var valid := true
         for p in verts:

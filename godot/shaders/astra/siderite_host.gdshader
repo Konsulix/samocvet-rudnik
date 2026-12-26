@@ -68,8 +68,10 @@ void fragment() {
     SPECULAR = .155;
     AO = clamp(shade*(.53+.47*smoothstep(.06,.32,light)),.084,1.);
     if (COLOR.b<.41) {
-        vec3 patina = mix(vec3(.067,.029,.012),crust,.25+.58*slabs.g);
-        ALBEDO = patina*(.18+light*1.78+.76*sand.r+grit)*(.65+.4*ore_v);
+        float worn = smoothstep(.271,.662,.56*grain.r+.51*slabs.g+.26*grit+.18*line);
+        vec3 patina = mix(vec3(.071,.032,.016),crust,.19+.56*slabs.g);
+        patina = mix(patina,mix(fresh,vec3(.176,.112,.054),.32),.58*worn);
+        ALBEDO = patina*(.238+light*1.58+.76*sand.r+grit)*(.65+.4*ore_v)*(1.-.33*crack);
         ROUGHNESS = .91;
     }
     if (COLOR.b>.66) {

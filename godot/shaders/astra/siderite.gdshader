@@ -17,8 +17,8 @@ uniform mat3 to_bed;
 uniform int deposit = 0;
 uniform int focal = 0;
 
-varying flat mat3 axes;
-varying flat vec4 habit;
+varying mat3 axes;
+varying vec4 habit;
 varying flat vec4 snips;
 varying vec3 site;
 varying vec3 cell;
@@ -60,7 +60,12 @@ void vertex() {
     site = VERTEX;
     spin = CUSTOM1;
     int number = int(round(COLOR.a*255.));
-    contact = ambient(site,number-1)*(number==250 ? UV2.y : 1.);
+    contact = ambient(site,number-1);
+    if (number==250) {
+        float side = normalize(m[2]).z;
+        float shadow = mix(CUSTOM0.w,UV2.y,smoothstep(-.43,.43,side));
+        contact *= mix(.86,shadow,smoothstep(.04,.81,abs(side)));
+    }
     cell = CUSTOM0.xyz;
     habit = vec4(UV,UV2.x,CUSTOM0.w);
     snips = mod(floor(UV2.y/vec4(262144.,4096.,64.,1.)),64.)/128.;
