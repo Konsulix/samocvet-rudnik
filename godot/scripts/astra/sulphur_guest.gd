@@ -22,7 +22,8 @@ func grow(growth: Growth) -> void:
     if growth.guest==Growth.Guest.NONE: return
     blue = growth.guest==Growth.Guest.CELESTINE
     rng.seed = growth.order_seed ^ 0x913bac6
-    scale = clampf(growth.bed.size.x,0.79,1.0)*_r(0.9,1.18)
+    scale = clampf(growth.bed.size.x,0.79,1.0)*_r(0.9,1.13)
+    if growth.form==Growth.Form.VENT and blue: scale *= 0.79
     spot = _pick()
     var slope := growth.bed.slope
     var bearing := signf(spot.x)
@@ -81,6 +82,11 @@ func _pick() -> Vector3:
         score += 1.07*float(_open(top-Vector3(0.12,0,0),0.17))
         score += 1.08*float(_open(anchor+Vector3.UP*0.041,0.0))
         score -= maxf(0.0,absf(xy.x)-0.58)*2.1
+        var front := host.bed.height(xy+Vector2(0,0.146))
+        if front>here+0.07: score -= 2.7
+        if host.form==Growth.Form.COMB:
+            score += 0.48*xy.x*host.flip
+            score -= maxf(0.0,absf(xy.x)-0.41)*3.2
         score -= absf(here-xy.dot(host.bed.slope))*0.83
         if score>best:
             selected = anchor
@@ -160,7 +166,7 @@ func _tuft(p: Vector3, axis: Vector3, extent: float, n: int) -> Vector3:
         var off := aim*(radial*sin(inclination))
         var d := (off+axis*cos(inclination)).normalized()
         var length := extent*_r(0.48,1.09)*(1.08-0.13*inclination)
-        var r := extent*_r(0.019,0.055)
+        var r := extent*_r(0.014,0.042)
         var origin := p + off*(extent*0.081)
         if i==0:
             length = extent
@@ -179,7 +185,7 @@ func _needle(p: Vector3, axis: Vector3, r: float, length: float, yaw: float) -> 
     var c := Color(rng.randf(),rng.randf(),rng.randf(),1.0)
     var uv := Vector2(0,r)
     var a := Vector3.RIGHT
-    var taper := _r(0.31,0.85)
+    var taper := _r(0.24,0.74)
     for j in 6:
         var b := Vector3.RIGHT.rotated(Vector3.UP,TAU*(j+1)/6.0)
         var out := a+b

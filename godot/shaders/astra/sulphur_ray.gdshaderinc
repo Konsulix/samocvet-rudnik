@@ -31,7 +31,7 @@ vec4 boundary(vec3 p, vec3 d, vec4 h, vec4 s, mat3 chips) {
 // Subtract a stack of four open, tapered diamond prisms. A ray can
 // enter a riser, cross a step, or leave through the floor of a recess.
 // The normal always points from crystal into air, even in a hollow.
-vec4 recess(vec3 p, vec3 d, float iz, vec4 pit, vec4 hit) {
+vec4 recess(vec3 p, vec3 d, float iz, vec4 pit, vec4 widths, vec4 levels, vec2 drift_uv, vec4 hit) {
     vec3 scale = vec3(1.0/pit.z,1.0/pit.w,iz);
     vec3 q = (p-vec3(pit.xy,0.0))*scale;
     vec3 v = d*scale;
@@ -41,12 +41,12 @@ vec4 recess(vec3 p, vec3 d, float iz, vec4 pit, vec4 hit) {
     vec4 slope = v.x*x+v.y*y-v.z*0.22;
     vec4 inv = mix(vec4(-1),vec4(1),step(vec4(0.0),slope))/max(abs(slope),vec4(0.00001));
     vec4 outwards = step(vec4(0.0),slope);
-    vec4 widths = vec4(1.0,0.741,0.475,0.294);
-    vec4 levels = vec4(0.74,0.39,0.15,-0.12);
+    vec4 dr = x*drift_uv.x+y*drift_uv.y;
     float z_inv = (v.z<0.0 ? -1.0 : 1.0)/max(abs(v.z),0.00001);
     for (int k=0; k<4; k++) {
         float start = k==0 ? 1.0 : levels[k-1];
-        vec4 t = (widths[k]-0.22*start-proj)*inv;
+        vec4 center = dr*(1.0-widths[k]-0.22*(1.0-start));
+        vec4 t = (widths[k]-0.22*start+center-proj)*inv;
         vec4 a = mix(t,vec4(-100.0),outwards);
         vec4 b = mix(vec4(100.0),t,outwards);
         float floor_t = (levels[k]-q.z)*z_inv;
@@ -117,14 +117,15 @@ vec3 deposit(vec3 p, vec3 d, vec3 h, float span, float lod, vec4 trait, vec3 den
     } else {
         vec3 axis = vec3(0.11-0.18*trait.z,1.0,0.21*shift.x-0.12);
         vec2 altitude = vec2(dot(axis,u),dot(axis,v));
-        float y = trait.z*0.17-0.108+(cloud-0.5)*0.043;
-        vec2 one = stratum(outer,altitude,y,0.084+0.062*cloud);
+        float y = trait.z*0.17-0.108+(cloud-0.5)*0.031;
+        vec2 one = stratum(outer,altitude,y,0.083+0.033*cloud);
         vec2 two = stratum(outer,altitude,y+0.244,0.036);
-        float milk = chord_length(one)+chord_length(two);
+        float milk = chord_length(one)+0.87*chord_length(two);
+        float halo = chord_length(stratum(outer,altitude,y,0.159));
         if (milk<=0.0) return body;
         outer.x = min(one.x<one.y ? one.x : span,two.x<two.y ? two.x : span);
         colour = vec3(0.67,0.69,0.64)*(0.33+0.57*sun)*(0.77+0.43*cloud)*(0.56+0.51*light);
-        amount = 1.0-exp(-5.8*milk*(0.35+0.97*cloud));
+        amount = 0.86*(1.0-exp(-3.85*(milk+0.18*halo)*(0.31+1.18*cloud)));
     }
     vec3 cover = exp(-density*outer.x*(hot ? 1.0 : 0.56));
     return mix(body,colour*cover,amount*abs(trait.w));

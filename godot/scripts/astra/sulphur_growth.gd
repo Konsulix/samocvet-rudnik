@@ -49,7 +49,7 @@ func _init(seed_v: int) -> void:
     traits.seed = seed_v ^ 0x61d51bb
     interior = traits.rand_weighted(PackedFloat32Array([60,21,19]))
     guest = traits.rand_weighted(PackedFloat32Array([56,24,20]))
-    hopper = form in [Form.MONARCH,Form.TWINS,Form.UPFALL] and traits.randf()<0.27
+    hopper = form in [Form.MONARCH,Form.TWINS] and traits.randf()<0.27
     if interior==Interior.EMBER:
         honey *= 0.46
         glow = glow.lerp(Color("70362a"),0.51)

@@ -53,11 +53,11 @@ vec3 celestine(vec3 n, vec3 eye, vec3 spec, vec2 key, float b, float radius, flo
     if (fall>0.01 && column(at).r> -1.6) {
         sky = fresh*(0.23+textureLod(rock,at*0.51-offset_uv,2.4).g);
     }
-    vec3 dye = exp(-vec3(1.59,0.76,0.35)*t*(1.07-0.52*top));
+    vec3 dye = exp(-vec3(1.89,0.79,0.31)*t*(1.17-0.45*top));
     float glow = (0.32+0.69*fibers.b)*(0.55+0.39*(frame*n).y);
-    vec3 powder = vec3(0.16,0.32,0.51)*glow+fibers.a*vec3(0.42,0.55,0.64);
-    vec3 depth = (sky*dye*(0.21+0.28*pass)+powder+0.37*dye*glow)*(0.12+0.76*top);
-    return depth + spec*(0.038-0.017*wear);
+    vec3 powder = vec3(0.077,0.182,0.32)*glow+fibers.a*vec3(0.34,0.46,0.54);
+    vec3 depth = (sky*dye*(0.28+0.37*pass)+powder+0.33*dye*glow)*(0.15+0.81*top);
+    return depth + spec*(0.052-0.024*wear);
 }
 
 void fragment() {

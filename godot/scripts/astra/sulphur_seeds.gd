@@ -35,6 +35,7 @@ func make(growth: Growth, root: Node3D) -> void:
         var width := _r(0.024,0.061)
         _gather(place,tilt,extent,width,rng.randi_range(7,19))
     if growth.form==Growth.Form.UPFALL: _vapour()
+    if growth.hopper: _lip(growth.hero)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/sulphur_seeds.gdshader")
     mat.set_shader_parameter("tint",growth.honey)
@@ -60,6 +61,14 @@ func _gather(p: Vector2, axis: Vector3, reach: float, size: float, n: int) -> vo
         var xy := p+offset*Vector2(1,breadth)
         var h := bed.height(xy)
         if h< -2.0: continue
+        # A steep overhang can share a height-map texel with air. Keep
+        # young pinpoints on a continuous patch near the vein.
+        var unstable := false
+        for side in [Vector2.RIGHT,Vector2.LEFT,Vector2.UP,Vector2.DOWN]:
+            if absf(bed.height(xy+side*0.026)-h)>0.081:
+                unstable = true
+                break
+        if unstable: continue
         var dir := (axis+Vector3(_r(-0.67,0.67),0,_r(-0.51,0.46))).normalized()
         var r := size*_r(0.54,1.21)*(1.12-0.64*f)
         var sample := Vector3(xy.x,h,xy.y)
@@ -68,6 +77,22 @@ func _gather(p: Vector2, axis: Vector3, reach: float, size: float, n: int) -> vo
         var shade := 0.41+0.58*smoothstep(-0.36,0.087,h-xy.dot(bed.slope))
         _grain(pos,r,dir,shade,tone)
         bed.print_shadow(sample,r,0.91)
+
+func _lip(gem: Habit) -> void:
+    var window := gem.aperture
+    var sx := signf(gem.drift.x)
+    var sy := signf(gem.drift.y)
+    var corner := _r(0.27,0.81)
+    var hue := _r(0.39,0.92)
+    for i in rng.randi_range(17,34):
+        var t := clampf(corner+_r(-0.31,0.31),0.019,0.982)
+        var r := _r(0.023,0.081)*(1.18-2.19*absf(t-corner))
+        var x := sx*t*window.z
+        var y := sy*(1.0-t)*window.w
+        var v := Vector3(x,y,0.0)*_r(1.0,1.083)
+        var point := gem.point(v+Vector3(window.x,window.y,1.0/gem.stops.z))
+        var axis := (gem.frame.z+gem.frame.y*_r(-1,1)+gem.frame.x*_r(-0.47,0.71)).normalized()
+        _grain(point,r*gem.radius,axis,0.88,hue)
 
 func _vapour() -> void:
     for i in rng.randi_range(13,23):

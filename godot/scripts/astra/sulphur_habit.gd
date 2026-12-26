@@ -20,6 +20,9 @@ var depth: float
 var belt: float
 var plane_count := 0
 var aperture := Vector4.ZERO
+var widths := Vector4.ZERO
+var floors := Vector4.ZERO
+var drift := Vector2.ZERO
 
 func _init(center: Vector3, axes: Basis, size: float) -> void:
     at = center
@@ -111,16 +114,38 @@ func open_hopper() -> void:
         if absf(q.x)>0.001: rx = minf(rx,gap/absf(q.x))
         if absf(q.y)>0.001: ry = minf(ry,gap/absf(q.y))
     aperture = Vector4(origin.x,origin.y,rx*0.88,ry*0.89)
+    # Unequal pauses and an oblique supply of solution cause the
+    # terraces to bunch up at one side of the window. Keep each ledge
+    # inside its predecessor, even in the direction of maximum drift.
+    var steps := RandomNumberGenerator.new()
+    steps.seed = int(phase*2147483647.0)
+    var w := Vector4.ZERO
+    var z := Vector4.ZERO
+    var w_sum := 0.0
+    var z_sum := 0.0
+    for j in 4:
+        w[j] = steps.randf_range(0.35,1.8)
+        z[j] = steps.randf_range(0.36,1.65)
+        w_sum += w[j]
+        z_sum += z[j]
+    var t := 0.0
+    var f := 0.0
+    for j in 4:
+        widths[j] = 1.0-t
+        f += z[j]/z_sum*1.14
+        floors[j] = 1.0-f
+        t += 0.22*z[j]/z_sum*1.14 + 0.7492*w[j]/w_sum
+    var v := Vector2.RIGHT.rotated(steps.randf_range(-PI,PI))
+    drift = v*steps.randf_range(0.51,0.86)/(absf(v.x)+absf(v.y))
 
 func hopper_lip() -> Array:
-    var p := Vector3(aperture.x+0.745*aperture.z,aperture.y-0.28*aperture.w,1.0/stops.z)
+    var p := Vector3(aperture.x-drift.sign().x*0.745*aperture.z,aperture.y-0.28*aperture.w,1.0/stops.z)
     return [point(p),frame.z]
 
 func _terraces(mesh: Batch, poly: PackedVector3Array, shade: Color, key: Vector2) -> void:
     var origin := Vector3(aperture.x,aperture.y,0)
     var z := Vector3.BACK/stops.z
-    var start := [1.0,0.741,0.475,0.294,0.0]
-    var depth_z := [1.0,0.74,0.39,0.15,-0.12]
+    var shift := Vector3(aperture.z*drift.x,aperture.w*drift.y,0)
     for sx: float in [-1.0,1.0]:
         for sy: float in [-1.0,1.0]:
             var x := Vector3.RIGHT*sx
@@ -134,24 +159,27 @@ func _terraces(mesh: Batch, poly: PackedVector3Array, shade: Color, key: Vector2
             for j in 4:
                 # The shallow batter of each riser is also part of the
                 # optical hull. See recess() in sulphur_ray.gdshaderinc.
-                var high: float = depth_z[j]
-                var low: float = depth_z[j+1]
-                var r: float = start[j]
-                var small: float = start[j+1]
+                var high := 1.0 if j==0 else floors[j-1]
+                var low := floors[j]
+                var r := widths[j]
+                var small := widths[j+1] if j<3 else 0.0
                 var lower := r-0.22*(high-low)
-                var u := origin+z*high
-                var v := origin+z*low
+                var center := origin+shift*(1.0-r-0.22*(1.0-high))
+                var u := center+z*high
+                var v := center+z*low
                 var a := u+x*aperture.z*r
                 var b := u+y*aperture.w*r
                 var c := v+x*aperture.z*lower
                 var d := v+y*aperture.w*lower
-                var e := v+x*aperture.z*small
-                var f := v+y*aperture.w*small
+                var w := v+shift*(lower-small)
+                var e := w+x*aperture.z*small
+                var f := w+y*aperture.w*small
                 var wall := Color(fposmod(shade.r+j*0.29,1.0),0.34+0.37*wear,0.51,phase)
+                var tread := Color(fposmod(shade.r+j*0.63+0.27,1.0),0.31+wear,0.0,phase)
                 mesh.local_tri(a,b,c,-edge,wall,key)
                 mesh.local_tri(c,d,b,-edge,wall,key)
-                mesh.local_tri(c,d,e,Vector3.BACK,shade,key)
-                if small>0.0: mesh.local_tri(e,f,d,Vector3.BACK,shade,key)
+                mesh.local_tri(c,d,e,Vector3.BACK,tread,key)
+                if small>0.0: mesh.local_tri(e,f,d,Vector3.BACK,tread,key)
 
 func surface(towards: Vector3) -> Array:
     var u := towards * frame

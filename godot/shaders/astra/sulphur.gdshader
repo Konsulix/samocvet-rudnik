@@ -10,6 +10,9 @@ uniform vec4 centers[48];
 uniform vec4 axes[48];
 uniform vec4 neighbours[48];
 uniform vec4 aperture;
+uniform vec4 terrace_widths;
+uniform vec4 terrace_floors;
+uniform vec2 drift;
 
 varying vec3 site;
 varying vec3 cell;
@@ -185,7 +188,7 @@ void fragment() {
     bool hollow = id==0 && aperture.z>0.0;
     vec3 start = hollow ? cell-0.002*face : cell*0.992;
     vec4 end = boundary(start,ray,h,s,chips);
-    if (hollow) end = recess(start,ray,s.z,aperture,end);
+    if (hollow) end = recess(start,ray,s.z,aperture,terrace_widths,terrace_floors,drift,end);
     vec3 next = start+end.w*ray;
     vec3 out_dir = refract(ray,-end.xyz,1.825);
     float total_reflection = 1.0-step(0.1,dot(out_dir,out_dir));
@@ -200,7 +203,7 @@ void fragment() {
         vec3 inner = reflect(ray,end.xyz);
         vec3 from = next-end.xyz*0.001;
         vec4 second = boundary(from,inner,h,s,chips);
-        if (hollow) second = recess(from,inner,s.z,aperture,second);
+        if (hollow) second = recess(from,inner,s.z,aperture,terrace_widths,terrace_floors,drift,second);
         vec3 last = refract(inner,-second.xyz,1.825);
         bool stuck = dot(last,last)<0.1;
         if (stuck) last = reflect(inner,second.xyz);
@@ -219,7 +222,7 @@ void fragment() {
     gloss += (marks.a+0.5*pits.a)*rough*vec3(0.16,0.13,0.11)*(1.0+0.6*r.y);
     float depth = site.y-column(site.xz).x;
     float ao = contact*(0.24+0.76*smoothstep(-0.011,min(0.19,UV.y*0.52),depth));
-    if (hollow && cell.z*s.z> -0.13) {
+    if (hollow && cell.z*s.z> -0.15) {
         vec2 pit = abs((cell.xy-aperture.xy)/aperture.zw);
         float deep = 1.0-smoothstep(-0.21,1.0,cell.z*s.z);
         ao *= 1.0-0.57*deep*(1.0-smoothstep(0.54,1.02,pit.x+pit.y));
