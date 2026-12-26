@@ -116,7 +116,7 @@ vec3 carbonate(vec3 v, vec3 n, float iron, float etch, float seed, float lod, in
     vec2 fault = silt_fault(p,r,far.w,seed,lod);
     float mist = .56*dust.r+.29*threads.r+.15*underside.g;
     float depth = far.w+.79*turn;
-    float radix = 1.0/(.048+.98*max(habit.x,habit.y));
+    float radix = 1.0/(.111+.911*max(habit.x,habit.y));
     float density = richness*radix*(.65+.65*mist+.47*etch*(dust.g-.24));
     float path = depth*density;
     float kernel = central_layer(p,r,.68+.13*seed,far.w);
@@ -190,6 +190,7 @@ void fragment() {
     vec4 foot = textureLod(host,.5+site.xz/span,.6);
     float level = (foot.r/max(foot.a,.01)-.53)/.63;
     float shade = mix(1.,.276+.724*smoothstep(-.04,.23,site.y-level),foot.a);
-    float scale_v = .56+.44*smoothstep(.04,.31,habit.y);
-    ALBEDO = max(color,vec3(0.))*contact*shade*scale_v;
+    float scale_v = smoothstep(.042,.32,habit.y);
+    vec3 mix_v = mix(color*.84+vec3(.029,.013,.006)*face,color,scale_v);
+    ALBEDO = max(mix_v,vec3(0.))*mix(.19+.81*contact,contact,scale_v)*mix(.21+.79*shade,shade,scale_v);
 }

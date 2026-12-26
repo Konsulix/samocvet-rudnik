@@ -24,6 +24,27 @@ var richness: float
 var hand: float
 var rock: Host
 var large: int
+var composition: String
+var palette: String
+var anchor: Vector3
+var inclination: Vector2
+var outcrop: Vector3
+
+# Independent stream. The shape and colour do not change if another
+# fracture or a few more tiny crystals are needed in a later pass.
+static func recipe(seed_v: int) -> Dictionary:
+    var pick := RandomNumberGenerator.new()
+    pick.seed = seed_v ^ 0x5ca7ed03
+    var kind := pick.randf()
+    var shade := pick.randf()
+    var form := "saddles"
+    if kind>=.29 and kind<.52: form = "rose"
+    elif kind>=.52 and kind<.72: form = "comb"
+    var hue := "honey"
+    if shade>=.85: hue = "coffee"
+    elif shade>=.64: hue = "bronze"
+    elif shade>=.26: hue = "chestnut"
+    return {shape=form, color=hue, roll=kind}
 
 static func build(seed_v: int) -> Node3D:
     return new()._make(seed_v)
@@ -42,27 +63,99 @@ func _grow(at: Vector3, axes: Basis, size: Vector3, bend: float, shade: float,
     body.emit(bodies,cutter,minf(255.,crystals.size())/255.)
     return body
 
+func _badge(id: String, title: String, pin: Array) -> void:
+    genes[id] = title
+    sites[id] = [pin]
+
 func _saddles() -> void:
-    var rise := _f(.75,.93)
-    var width := rise*_f(.76,1.02)
-    var first := _tilt(_f(6,23),hand*_f(12,37),hand*_f(4,23))
+    var rise := _f(.68,.94)
+    var width := rise*_f(.676,1.01)
+    var first := _tilt(_f(8,29),hand*_f(11,37),hand*_f(3,27))
     _grow(Vector3(-.121*hand,rise*.71,-.046),first,
             Vector3(width,rise,_f(.17,.31)),rise*_f(.216,.398),.0,9)
-    var h := rise*_f(.54,.77)
-    var second := _tilt(_f(19,47),-hand*_f(12,40),-hand*_f(33,57))
-    _grow(Vector3(.414*hand,h*.54,.124),second,
+    var h := rise*_f(.49,.84)
+    var second := _tilt(_f(14,53),-hand*_f(8,46),-hand*_f(17,58))
+    _grow(Vector3(_f(.324,.505)*hand,h*.54,.124),second,
             Vector3(h*_f(.69,.94),h,h*_f(.245,.51)),-h*_f(.115,.281),-.092,7)
     var third := _tilt(_f(26,52),hand*_f(7,31),hand*_f(38,69))
-    _grow(Vector3(-.421*hand,.241,.262),third,Vector3(.34,.43,.132),.07,.116,6)
-    _grow(Vector3(.32*hand,.29,-.235),_tilt(9,-41*hand,-19*hand),
-            Vector3(.384,.527,.174),-.104,.146,5)
+    _grow(Vector3(-.421*hand,.216,.247),third,
+            Vector3(.34,.43,.132)*_f(.67,1.19),.07,.116,6)
+    if rng.randf()<.71:
+        _grow(Vector3(.32*hand,.29,-.235),_tilt(9,-41*hand,-19*hand),
+                Vector3(.384,.527,.174)*_f(.79,1.27),-.104,.146,5)
+    outcrop = Vector3(_f(.94,1.11),_f(.37,.55),_f(.63,.78))
+    inclination = Vector2(_f(-.12,.11),_f(-.22,-.07))
+
+# Opposing saddles share a throat. The outer and inner whorls have
+# different pitches and their own irregular angular spacings.
+func _rose() -> void:
+    var tilt := _f(17.,44.)
+    var face := _tilt(tilt,hand*_f(4.,24.),_f(-19.,19.))
+    anchor = Vector3(-.064*hand,_f(.44,.596),-.035)
+    var start := _f(.0,TAU)
+    var radius := _f(.77,.938)
+    var petals := rng.randi_range(7,11)
+    var opening := _f(3.,16.)
+    for level in 2:
+        var amount := petals if level==0 else rng.randi_range(4,7)
+        var spread := radius if level==0 else radius*_f(.52,.67)
+        for i in amount:
+            var phi := start+(i+_f(-.165,.165)+.39*level)*TAU/amount
+            var lift := opening+_f(-10.,12.)+level*21.
+            var wheel := face*Basis(Vector3.BACK,phi)
+            var spin := wheel*_tilt(-lift,_f(-25.,24.),_f(-8.,8.))
+            var length_v := spread*_f(.426,.634)
+            var breadth := spread*_f(.27,.44)*(1.+.17*level)
+            var at := anchor+spin.y*length_v*.86+face.z*(.158*level+_f(-.046,.048))
+            var size := Vector3(breadth,length_v,spread*_f(.067,.141))
+            _grow(at,spin,size,length_v*_f(.15,.43),_f(-.106,.094)+.074*level,5)
+    var bud := _grow(anchor+face.z*.342,face*_tilt(9.,-21.,hand*28.),
+            Vector3(.171,.211,.106),.041,-.137,5)
+    _badge("siderite_rose","Iron rose",bud.pin(Vector2(.11,-.14)))
+    # A thick old heart behind the outward facing blades seats the
+    # rosette in the wall and keeps the rear view a separate cluster.
+    _grow(Vector3(.0,anchor.y*.63,-.173),face*_tilt(34.,14.,21.),
+            Vector3(.472,.559,.259),-.101,.163,5)
+    _grow(Vector3(-.269*hand,.24,-.26),_tilt(-18.,29.,49.*hand),
+            Vector3(.32,.43,.123),-.066,.07,4)
+    outcrop = Vector3(_f(.738,.919),_f(.284,.476),_f(.551,.693))
+    inclination = Vector2(hand*_f(-.067,.168),_f(-.24,-.08))
+
+# A sloping comb along a vein. Three heights, broad ends on some
+# lamellae, and shorter irregular blades rising across the main rank.
+func _comb() -> void:
+    var crest := rng.randi_range(5,8)
+    var spread := _f(23.,41.)
+    var rake := _f(6.,21.)*hand
+    var sweep := _f(-15.,12.)
+    var height := _f(.707,.946)
+    var widths := _f(.19,.328)
+    var ridge := _f(-.4,.4)
+    for i in crest:
+        var u := 2.*i/(crest-1.)-1.
+        var rise := height*_f(.916,1.055)*maxf(.46,1.-.263*absf(ridge-u))
+        var breadth := rise*(widths+_f(-.031,.083))
+        var spin := _tilt(sweep+_f(-7.,14.),_f(-24.,23.)+u*13.,rake-u*spread+_f(-5.,5.))
+        var start := Vector3(.35*u,.018+hand*u*.043,_f(-.24,.088))
+        var at := start+spin.y*rise*.79
+        _grow(at,spin,Vector3(breadth,rise,rise*_f(.086,.202)),
+                _f(-.123,.164)*rise,_f(-.088,.107),6)
+    for i in rng.randi_range(5,9):
+        var u := _f(-1.,1.)
+        var spin := _tilt(_f(15.,56.),_f(-42.,37.),-hand*_f(8.,31.)-u*24.)
+        var h := height*_f(.24,.583)
+        var at := Vector3(.5*u,.02,_f(.051,.239))+spin.y*h*.573
+        _grow(at,spin,Vector3(h*_f(.284,.604),h,h*_f(.145,.26)),
+                h*_f(.115,.296),_f(-.16,.116),4)
+    outcrop = Vector3(_f(.92,1.119),_f(.301,.495),_f(.54,.71))
+    inclination = Vector2(hand*_f(.01,.152),_f(-.22,-.02))
 
 # Small intergrowths inherit a parent orientation and then diverge by
 # a few degrees. The bases start inside the old cleavage.
 func _offsets(parent: Habit, side: float) -> void:
     var how_many := rng.randi_range(2,5)
     var run := _f(-.44,.15)
-    var scale_v := _f(.23,.375)
+    var scale_v := _f(.134,.276)
     var lean := _f(-22.,29.)
     for j in how_many:
         var q := Vector3(_f(.764,.94),run-.122*j,_f(.33,.86))
@@ -76,14 +169,14 @@ func _offsets(parent: Habit, side: float) -> void:
 # Patchy late growth on the exposed ledges. Shallow chips, small
 # satellites and granular seams each have a different size range.
 func _apron() -> void:
-    var wells := rng.randi_range(6,10)
+    var wells := rng.randi_range(7,12)
     var phi := _f(-PI,PI)
     for i in wells:
         var direction := Vector2.from_angle(phi+(i+_f(-.29,.29))*TAU/wells)
         var anchor := direction*Vector2(rock.radii.x,rock.radii.z)*_f(.46,.79)
-        var h := _f(.084,.216)
+        var h := _f(.084,.195)
         var roll := _f(-31.,32.)-direction.x*26.
-        var hue := _f(-.09,.22)
+        var hue := _f(-.23,.044)
         var size := rng.randi_range(9,24)
         var large_count := rng.randi_range(1,4)
         for j in size:
@@ -103,16 +196,33 @@ func _make(seed_v: int) -> Node3D:
     specimen.name = TITLE
     phase = _f(0,1)
     hand = -1.0 if rng.randf()<.5 else 1.0
-    iron = _f(.043,.905)
-    rough = _f(.16,.86)
-    oxide = _f(.0,.68)
-    richness = _f(.98,1.32)
-    _saddles()
-    rock = Host.new(seed_v,Vector3(_f(.94,1.11),_f(.37,.55),_f(.63,.78)),
-            Vector2(_f(-.12,.11),_f(-.22,-.07)))
+    var choice := recipe(seed_v)
+    composition = choice.shape
+    palette = choice.color
+    match palette:
+        "honey":
+            iron = _f(.064,.186)
+            oxide = _f(.02,.292)
+        "chestnut":
+            iron = _f(.27,.51)
+            oxide = _f(.42,.93)
+        "bronze":
+            iron = _f(.48,.702)
+            oxide = _f(.0,.22)
+        "coffee":
+            iron = _f(.72,.925)
+            oxide = _f(.056,.41)
+    rough = _f(.128,.757)
+    richness = _f(.941,1.26)
+    match composition:
+        "comb": _comb()
+        "rose": _rose()
+        _: _saddles()
+    rock = Host.new(seed_v,outcrop,inclination)
     large = crystals.size()
-    _offsets(crystals[0],hand)
-    _offsets(crystals[1],-hand)
+    if composition=="saddles":
+        _offsets(crystals[0],hand)
+        if rng.randf()<.73: _offsets(crystals[1],-hand)
     _apron()
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/siderite.gdshader")
@@ -131,5 +241,8 @@ func _make(seed_v: int) -> Node3D:
     bodies.finish(specimen,"Saddles",mat,"crystal")
     specimen.set_meta("astra_genes",genes)
     specimen.set_meta("grown",sites)
-    specimen.set_meta("glow",Color("305473"))
+    specimen.set_meta("composition",composition)
+    specimen.set_meta("siderite_palette",palette)
+    var backdrops := [Color("365472"),Color("563447"),Color("305657")]
+    specimen.set_meta("glow",backdrops[rock.family])
     return specimen
