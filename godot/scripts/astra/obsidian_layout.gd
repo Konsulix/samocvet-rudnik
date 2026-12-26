@@ -3,7 +3,7 @@
 extends RefCounted
 
 enum Form { FLAKE, CLEFT, FAN, TEARS, FLOW, ROSE }
-enum Shape { BLOCK, KNIFE, NODULE, PETAL }
+enum Shape { BLOCK, KNIFE, NODULE, PETAL, SLICE }
 const FORMS := ["flake","cleft","fan","tears","flow","rose"]
 
 var form: int
@@ -57,9 +57,9 @@ func _host(width: float, thickness: float, depth: float, offset := 0.0) -> void:
     bed={at=_pose*Vector3(offset,-thickness*0.81,0), pose=_pose,
         size=Vector3(width,thickness,depth)}
 
-func _blade(foot: Vector3, rise: float, width: float, thick: float, turn: Vector3, steps: int) -> void:
+func _blade(foot: Vector3, rise: float, width: float, thick: float, turn: Vector3, steps: int, shape := Shape.KNIFE) -> void:
     var pose := Basis.from_euler(turn,EULER_ORDER_ZXY)
-    _add(foot+pose.y*rise*0.71,pose,Vector3(width,rise,thick),steps,Shape.KNIFE)
+    _add(foot+pose.y*rise*0.71,pose,Vector3(width,rise,thick),steps,shape)
 
 func _cleft(s: float) -> void:
     _host(_f(0.80,1.03),_f(0.27,0.44),_f(0.56,0.74))
@@ -75,15 +75,23 @@ func _cleft(s: float) -> void:
 func _fan(s: float) -> void:
     _host(_f(0.77,0.93),_f(0.25,0.38),_f(0.5,0.71),-s*0.07)
     var count := _rng.randi_range(4,6)
-    var start := _f(-0.71,-0.31)
-    var sweep := _f(1.41,1.91)
+    var start := _f(-0.59,-0.25)
+    var sweep := _f(1.17,1.72)
+    var crest := _rng.randi_range(1,count-2)
+    var yaw := _f(0.13,0.43)
     for i in count:
         var t := float(i)/(count-1)
-        var a := start+t*sweep+_f(-0.085,0.085)
-        var rise := _f(0.89,1.04)*(1.0-0.83*(t-0.42)*(t-0.42))
-        var foot := Vector3(s*(-0.37+0.42*t),_f(-0.06,0.03),-0.24+0.51*t)
-        var turn := Vector3(-0.18+0.45*t,s*_f(0.24,0.69),-s*a)
-        _blade(foot,rise,_f(0.205,0.35),_f(0.096,0.178),turn,26 if i>0 else 22)
+        var a := start+t*sweep+_f(-0.117,0.112)
+        var rise := _f(0.68,0.99)*(1.0-0.87*(t-0.37)*(t-0.37))
+        var width := _f(0.227,0.417)
+        var shape := Shape.SLICE if _rng.randf()<0.72 else Shape.KNIFE
+        if i==crest:
+            rise=_f(0.94,1.12)
+            width=_f(0.32,0.46)
+            shape=Shape.KNIFE
+        var foot := Vector3(s*(-0.27+0.36*t),_f(-0.062,0.015),-0.29+0.59*t)
+        var turn := Vector3(-0.26+0.58*t,s*(yaw+_f(-0.21,0.32)),-s*a)
+        _blade(foot,rise,width,_f(0.098,0.198),turn,29 if i==crest else 24,shape)
 
 func _tears(s: float) -> void:
     _host(_f(0.95,1.13),_f(0.36,0.54),_f(0.67,0.91))

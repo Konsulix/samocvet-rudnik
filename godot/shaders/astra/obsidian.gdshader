@@ -178,8 +178,11 @@ void fragment() {
     vec3 travel=mix(out_ray,reflect(refr,wall),internal);
     vec2 middle=(p+0.5*hit.w*d).xy;
     float haze=texture(melt,middle*0.33+off).r;
-    vec3 density=vec3(7.91,9.61,12.12)*abs(size.w)*(0.74+0.51*haze);
-    vec3 through=(vec3(0.096,0.098,0.106)+studio(travel,0.19)*0.45)*(1.0-0.72*internal);
+    vec3 density=vec3(7.91,10.05,13.07)*abs(size.w)*(0.74+0.51*haze);
+    // The light behind a transmitting lip is mostly the dark card,
+    // with oblique views into a much brighter bank of studio lights.
+    float backfill=0.155+0.23*smoothstep(-0.94,-0.26,travel.z);
+    vec3 through=(vec3(0.049,0.042,0.038)+studio(travel,0.16)*backfill)*(1.0-0.72*internal);
     vec3 trans=exp(-path*density);
     if (trans.r>0.006 && internal<0.5) {
         vec3 u=p+d*hit.w;

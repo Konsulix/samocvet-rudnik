@@ -86,7 +86,9 @@ func _flake(at: Vector3, pose: Basis, size: Vector3, steps: int, shape: int) -> 
         wear*=0.69
     else:
         _break(shape)
-        if shape==Layout.Shape.KNIFE:
+        if shape==Layout.Shape.SLICE:
+            _glass.curl=Vector4(_f(-0.67,0.88),_f(-0.54,0.46),_f(-0.37,0.56),_f(-0.41,0.39))
+        elif shape==Layout.Shape.KNIFE:
             _glass.curl=Vector4(_f(-0.44,0.66),_f(-0.43,0.37),_f(-0.29,0.26),_f(-0.33,0.31))
     _curls.append(_glass.curl)
     _glass.chip(_rng,scars,wear)
@@ -115,7 +117,17 @@ func _break(shape: int) -> void:
     # their own rake, so the two faces need not have the same silhouette.
     var start := _f(0,TAU)
     var waist := _rng.randi_range(6,8)
-    if shape==Layout.Shape.KNIFE:
+    if shape==Layout.Shape.SLICE:
+        # A diagonal second blow sheared off the point.
+        var hand := -1.0 if _rng.randf()<0.5 else 1.0
+        _glass.cut(Vector3(hand,_f(0.64,1.18),_f(-0.33,0.16)),_f(0.61,0.84),_f(-0.61,-0.13))
+        _glass.cut(Vector3(-hand,_f(-0.16,0.33),_f(-0.31,0.43)),_f(0.72,0.99),_f(-0.38,0.18))
+        _glass.cut(Vector3(-hand*_f(0.12,0.53),1,_f(-0.46,0.58)),_f(0.63,0.93),_f(-0.83,-0.26))
+        for side in [-1,1]:
+            _glass.cut(Vector3(side,-0.57,_f(-0.19,0.32)),_f(0.62,0.94),_f(-0.21,0.21))
+        _glass.cut(Vector3(0,-1,_f(-0.18,0.18)),0.96,0.04)
+        waist=6
+    elif shape==Layout.Shape.KNIFE:
         # Two unequal flanks meeting at the high end of a long flake.
         for sign_x in [-1.0,1.0]:
             var slope := _f(0.51,1.21)
