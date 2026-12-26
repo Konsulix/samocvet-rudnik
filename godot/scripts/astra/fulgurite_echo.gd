@@ -23,7 +23,7 @@ func wirepoint(p: Vector3, r: float) -> Vector4:
 func _init(sd: int, strike: Stroke, shell: Shell, bed: Bed) -> void:
     rng.seed = sd ^ 0x644d31
     rock = bed
-    tint = Vector3(1.0,0.55,0.147) if strike.hue!=1 else Vector3(0.81,0.895,1.0)
+    tint = Vector3(1.0,0.53,0.127) if strike.hue!=1 else Vector3(0.75,0.87,1.0)
     var broken := strike.form==Stroke.Form.STILL
     var body := shell.routes[0].duplicate()
     if broken:
@@ -51,7 +51,7 @@ func _init(sd: int, strike: Stroke, shell: Shell, bed: Bed) -> void:
 
 func discharge(knots: PackedVector4Array, scale: float, crown: bool) -> PackedVector4Array:
     var points := PackedVector4Array()
-    var width := rng.randf_range(0.018,0.024)*scale
+    var width := rng.randf_range(0.015,0.022)*scale
     for i in knots.size():
         var node := knots[i]
         var r := node.w
@@ -61,7 +61,7 @@ func discharge(knots: PackedVector4Array, scale: float, crown: bool) -> PackedVe
         var side := dir.cross(Vector3.BACK).normalized()
         var n := side.cross(dir)
         if i==0 and crown:
-            target += side*(r*0.47)+n*(r*0.11)
+            target += side*(r*0.54)+n*(r*0.136)
             thickness *= 0.39
         else:
             target += r*(side*rng.randf_range(-0.25,0.25)+n*rng.randf_range(-0.11,0.15))
@@ -105,13 +105,39 @@ func sprout(a: Vector3, delta: Vector3, r: float) -> void:
     whisker(PackedVector4Array([wirepoint(a,r),wirepoint(knee,r*0.72),
             wirepoint(end,r*0.46),wirepoint(tip,r*0.12)]))
     if r>0.007:
-        var second := knee+delta*0.12+p*rng.randf_range(0.38,0.66)
-        whisker(PackedVector4Array([wirepoint(knee,r*0.45),wirepoint(second,r*0.086)]))
+        var second := knee+delta*0.12+p*rng.randf_range(0.29,0.56)
+        whisker(PackedVector4Array([wirepoint(knee,r*0.45),wirepoint(second,r*0.18),
+                wirepoint(second+delta*0.31,r*0.06)]))
 
 # Twisted, uneven facets carry the reflections, including on the thin
 # offshoots. The shock has left one side of each filament slightly flat.
-func whisker(line: PackedVector4Array) -> void:
+func whisker(bones: PackedVector4Array) -> void:
     const FACES := 7
+    var line := PackedVector4Array([bones[0]])
+    for i in range(1,bones.size()):
+        var a := bones[i-1]
+        var b := bones[i]
+        var dir := xyz(b-a)
+        var span := dir.cross(Vector3.BACK).normalized()
+        var depth := span.cross(dir).normalized()
+        var len_v := dir.length()
+        var cuts := clampi(roundi(len_v/0.049),2,8)
+        var amp := minf(0.024,len_v*0.14)
+        var knot := rng.randi_range(1,cuts-1)
+        for k in range(1,cuts):
+            var point := a.lerp(b,float(k)/cuts)
+            var shift := rng.randf_range(-1.0,1.0)*amp
+            var skew := rng.randf_range(-0.54,0.54)*amp
+            var thickness := rng.randf_range(0.51,1.15)*point.w
+            if k==knot: thickness *= 1.24
+            line.append(wirepoint(xyz(point)+span*shift+depth*skew,thickness))
+        line.append(b)
+        if a.w>0.009 and len_v>0.13 and rng.randf()<0.45:
+            var tap := line[-cuts]
+            var needle := xyz(tap)+dir*0.34+span*rng.randf_range(-0.062,0.066)
+            var tip := needle+dir*rng.randf_range(0.09,0.31)+depth*0.017
+            whisker(PackedVector4Array([wirepoint(xyz(tap),0.005),wirepoint(needle,0.0035),
+                    wirepoint(tip,0.00052)]))
     var previous := PackedVector3Array()
     var front := Vector3.BACK
     for i in line.size():
@@ -122,7 +148,7 @@ func whisker(line: PackedVector4Array) -> void:
         front = front.slide(axis).normalized()
         var side := axis.cross(front)
         var ring := PackedVector3Array()
-        var spin := rng.randf_range(-0.33,0.33)
+        var spin := rng.randf_range(-0.21,0.21)+float(i)*0.18
         for k in FACES:
             var angle := TAU*float(k)/FACES+spin
             var spoke := side*cos(angle)+front*sin(angle)*0.72
@@ -130,7 +156,7 @@ func whisker(line: PackedVector4Array) -> void:
         if i>0:
             for k in FACES:
                 var n := ring[k]+ring[k-1]-2.0*c
-                var color := Color(rng.randf_range(0.61,1.0),0,0,1)
+                var color := Color(rng.randf_range(0.59,1.0),rng.randf(),minf(line[i].w*51.0,1.0),1)
                 metal.triangle(previous[k-1],previous[k],ring[k],n,color)
                 metal.triangle(previous[k-1],ring[k],ring[k-1],n,color)
         if i==0 or i==line.size()-1:

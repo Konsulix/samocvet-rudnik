@@ -196,7 +196,7 @@ vec3 glass(vec3 n, vec3 v, float shadow, float cut, float lod, float pixel) {
     float tir = 1.0-smoothstep(0.712,0.774,dot(d,normal));
     float scale = 20.3/(0.65+1.63*ro);
     vec3 density = absorption(site,first,scale*hit.w,lod-0.91);
-    float conductor = 0.0;
+    float conductor_span = 0.0;
     vec3 inlet = density;
     if (tir>0.0) {
         vec3 bounced = reflect(d,normal);
@@ -215,7 +215,7 @@ vec3 glass(vec3 n, vec3 v, float shadow, float cut, float lod, float pixel) {
         vec3 side = outgoing-t*dot(t,outgoing);
         float reach = clamp(-2.0*dot(radial,side)/max(0.001,dot(side,side)),0.0,ro*5.0);
         vec3 far_inner = first+reach*outgoing;
-        if (wire_count>0) conductor = wire_hit(first,outgoing,reach,pixel);
+        conductor_span = reach;
         skin = sample_wall(p,far_inner-site,t,ro);
         vec3 far_n = normalize(radial+reach*side);
         vec3 glass_ray = refract(outgoing,-far_n,0.6849);
@@ -252,22 +252,28 @@ vec3 glass(vec3 n, vec3 v, float shadow, float cut, float lod, float pixel) {
     float film = smoothstep(0.33,0.63,veil.g-veil.b*0.39);
     vec3 light = trans*source+sqrt(trans)*(0.037+0.108*film*etch+0.086*beam);
     light += sqrt(sqrt(trans))*vec3(0.012,0.021,0.025)*etch;
-    if (conductor>0.0) light = mix(light,metal*exp(-inlet),conductor);
     if (ro>0.071) light = bubbles(d,hit.w,density,light,pixel);
     vec3 spec = reflect(-v,n);
     float fresnel = 0.042+0.83*pow(clamp(1.0-dot(n,v),0.0,1.0),5.0);
     float blur = 0.042+0.069*cut+0.041*etch;
     vec3 sheen = reflection(to_view*spec,blur);
+    float reflection_span = 0.0;
     if (dot(n,p)<0.0 && profile.y>0.0) {
         vec3 side = spec-t*dot(t,spec);
         float reach = clamp(-2.0*dot(p,side)/max(0.001,dot(side,side)),0.0,ro*5.0);
         vec4 opposite = sample_wall(p,spec*reach,t,ro);
         vec3 pigment = exp(-density*0.64);
         sheen = mix(sheen,0.21*sheen+0.32*pigment,0.81*opposite.a);
-        if (wire_count>0) {
-            float wire_mask = wire_hit(site,spec,reach,pixel);
-            sheen = mix(sheen,1.23*metal,0.77*wire_mask);
-        }
+        reflection_span = reach;
+    }
+    // One segment search shared by the two cases. At most 16 wire
+    // segments and 14 gas cavities are visited by any fragment.
+    if (wire_count>0 && max(conductor_span,reflection_span)>0.0) {
+        bool direct = conductor_span>0.0;
+        float coverage = wire_hit(direct ? first : site,direct ? outgoing : spec,
+                direct ? conductor_span : reflection_span,pixel);
+        if (direct) light = mix(light,0.68*metal*exp(-inlet),coverage);
+        else sheen = mix(sheen,0.96*metal,0.68*coverage);
     }
     return mix(light*shadow,sheen*sqrt(shadow),fresnel);
 }
