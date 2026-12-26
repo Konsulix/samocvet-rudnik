@@ -22,6 +22,7 @@ func _init(parts: Array) -> void:
     cells.resize(N*N*N)
     for i in parts.size():
         _stamp(parts[i],i)
+        if i==0 and parts.size()>1: _overhang(parts[1])
     var bytes := cells.to_byte_array()
     var layers: Array[Image] = []
     for z in N:
@@ -29,6 +30,29 @@ func _init(parts: Array) -> void:
         layers.append(Image.create_from_data(N,N,false,Image.FORMAT_RGBA8,data))
     tex = ImageTexture3D.new()
     tex.create(Image.FORMAT_RGBA8,N,N,N,false,layers)
+
+# Project the metal alone down into the host. A soft footprint is baked
+# into the rock vertices before the boulder is added to the shared field.
+func _overhang(rock: Batch) -> void:
+    var ceiling := PackedFloat32Array()
+    ceiling.resize(SLICE)
+    for z in N:
+        for x in N:
+            for y in range(1,N-1):
+                if cells[z*SLICE+y*N+x] != 0:
+                    ceiling[x+N*z] = y
+                    break
+    for i in rock.positions.size():
+        var q := rock.positions[i]*scale+offset
+        var k := int(q.x)+int(q.z)*N
+        var visibility := 1.0
+        var cover := 0.0
+        for shift in [-2*N,-N-1,-N+1,-2,0,2,N-1,N+1,2*N]:
+            var roof := ceiling[k+shift]
+            if roof<=0.0: continue
+            cover += smoothstep(-8.0,0.0,roof-q.y)*(1.0-smoothstep(3.0,17.0,roof-q.y))
+        visibility -= 0.096*cover*smoothstep(-0.67,0.71,rock.normals[i].y)
+        rock.tints[i].a *= visibility
 
 func bind(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("field",tex)

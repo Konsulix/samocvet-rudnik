@@ -8,9 +8,9 @@ const Cut := preload("res://scripts/astra/hematite_cut.gd")
 const DIFF := preload("res://assets/textures/rock_boulder_cracked/rock_boulder_cracked_diff_1k.jpg")
 const BUMP := preload("res://assets/textures/rock_boulder_cracked/rock_boulder_cracked_nor_gl_1k.jpg")
 const TONES := [
-    [Color("ddc7a6"),Color("aa6941"),Color("752e1c")],
-    [Color("b1c7b1"),Color("557569"),Color("673c2e")],
-    [Color("d9a090"),Color("994636"),Color("612224")]]
+    [Color("b9a591"),Color("88654a"),Color("652c1b")],
+    [Color("96a79e"),Color("536f65"),Color("60382a")],
+    [Color("ba9482"),Color("834739"),Color("532924")]]
 static var program := load("res://shaders/astra/hematite_host.gdshader") as Shader
 
 var rock := Batch.new()
@@ -43,10 +43,10 @@ func _init(sd: int, roll: Roll, top: float) -> void:
     level = top
     rng.seed = sd ^ 0x15631b6a
     rip.seed = rng.randi()
-    rip.frequency = f(3.2,5.6)
+    rip.frequency = f(2.1,3.8)
     rip.noise_type = FastNoiseLite.TYPE_SIMPLEX
     rip.fractal_type = FastNoiseLite.FRACTAL_FBM
-    rip.fractal_octaves = 4
+    rip.fractal_octaves = 3
     chip.seed = rng.randi()
     chip.frequency = 17.0
     chip.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -54,11 +54,11 @@ func _init(sd: int, roll: Roll, top: float) -> void:
     chip.fractal_octaves = 3
     _drift = Vector3(f(-5,5),f(-5,5),f(-5,5))
     var lead := roll.hand
-    width = f(0.82,1.05)
+    width = f(0.77,1.01)
     if plan.form == Roll.Form.PLUME: width *= 0.84
     if plan.form == Roll.Form.ASCENT: width *= 0.79
-    depth = f(0.52,0.68)
-    var thickness := f(0.21,0.36)
+    depth = f(0.48,0.61)
+    var thickness := f(0.19,0.32)
     centre = Vector3(f(-0.13,0.13),level-thickness*0.68,f(-0.09,0.063))
     var normal := Vector3(f(-0.28,0.21),1.0,f(0.01,0.34)).normalized()
     var x := normal.cross(Vector3.BACK).normalized().rotated(normal,f(-0.27,0.28))
@@ -158,8 +158,8 @@ func _erode(p: Vector3) -> Vector3:
     var grains := chip.get_noise_3dv(p)
     var ledge := rip.get_noise_3dv(p*Vector3(1.74,4.1,1.45)+_drift)
     var direction := ((p-_base)*Vector3(1,1.4,1)).normalized()
-    var q := p+direction*(0.059*large+0.023*grains+0.019*ledge)
-    q += axes.y*(0.034*ledge+0.008*grains)
+    var q := p+direction*(0.041*large+0.0058*grains+0.0051*ledge)
+    q += axes.y*(0.008*ledge+0.0025*grains)
     _point_cache[key] = q
     return q
 
@@ -186,11 +186,13 @@ func _split(a: Vector3, b: Vector3, c: Vector3, n: Vector3) -> void:
     var w := _erode(c)
     var flat := (v-u).cross(w-u)
     if flat.length_squared()<1e-17: return
-    var normal := n.lerp(flat.normalized(),0.55).normalized()
+    var normal := n.lerp(flat.normalized(),0.45).normalized()
     var tone := Color(_face.r,_face.g,_face.b,clampf(0.57+0.43*flat.normalized().dot(n),0.3,1.0))
-    rock.vertex(u,normal,tone)
-    rock.vertex(w,normal,tone)
-    rock.vertex(v,normal,tone)
+    # Keep the projection frame of the parent face across eroded triangles.
+    var projection := Vector2(n.x,n.y)
+    rock.vertex(u,normal,tone,projection)
+    rock.vertex(w,normal,tone,projection)
+    rock.vertex(v,normal,tone,projection)
     if normal.y > -0.07 and normal.z > -0.24 and u.y>level-0.21:
         _edges.append((u+v+w)/3.0)
         _normals.append(normal)

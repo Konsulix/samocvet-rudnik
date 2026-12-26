@@ -7,6 +7,7 @@ const Cut := preload("res://scripts/astra/hematite_cut.gd")
 const Growth := preload("res://scripts/astra/hematite_growth.gd")
 const Shadow := preload("res://scripts/astra/hematite_shadow.gd")
 const Host := preload("res://scripts/astra/hematite_host.gd")
+const Foot := preload("res://scripts/astra/hematite_foot.gd")
 const LIGHT := preload("res://assets/astra/hematite_light.png")
 const STEPS := preload("res://assets/astra/hematite_steps.png")
 static var metal := load("res://shaders/astra/hematite.gdshader") as Shader
@@ -28,6 +29,7 @@ static func build(seed_v: int) -> Node3D:
     var parts := [cut.body]
     if plan.host >= 0:
         bed = Host.new(seed_v,plan,group.bed_height)
+        Foot.new(seed_v,cut,bed).grow()
         parts.append(bed.rock)
     var field := Shadow.new(parts)
     var mat := ShaderMaterial.new()
