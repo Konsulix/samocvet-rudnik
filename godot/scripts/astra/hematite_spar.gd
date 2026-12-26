@@ -19,29 +19,68 @@ func _init(sd: int, shape: Cut, block: Host) -> void:
     cut = shape
     bed = block
 
+const COLUMNS := 96
+const ROWS := 56
+const EYE := Vector3(0,0.216,0.976)
+const VERTICAL := Vector3(0,0.976,-0.216)
+
+func _project(p: Vector3) -> Vector3:
+    var depth := p.dot(EYE)
+    var scale := 34.0/(1.0-depth*0.15)
+    return Vector3(48.0+p.x*scale,40.0+p.dot(VERTICAL)*scale,depth)
+
+# Rasterise just the lower half of the find. Even a polished plate
+# without any vertices over a candidate site can hide it completely.
+func _cover(depth: PackedFloat32Array, vertices: PackedVector3Array) -> void:
+    for i in range(0,vertices.size(),3):
+        var a := _project(vertices[i])
+        var b := _project(vertices[i+1])
+        var c := _project(vertices[i+2])
+        var ab := b-a
+        var ac := c-a
+        var area := ab.x*ac.y-ab.y*ac.x
+        if area>=-0.00001: continue
+        var y0 := maxi(ceili(minf(a.y,minf(b.y,c.y))),0)
+        var y1 := mini(floori(maxf(a.y,maxf(b.y,c.y))),ROWS-1)
+        if y1<y0: continue
+        var x0 := maxi(ceili(minf(a.x,minf(b.x,c.x))),0)
+        var x1 := mini(floori(maxf(a.x,maxf(b.x,c.x))),COLUMNS-1)
+        if x1<x0: continue
+        var du := ac.y/area
+        var dv := -ab.y/area
+        for y in range(y0,y1+1):
+            var u := du*(x0-a.x)-ac.x*(y-a.y)/area
+            var v := dv*(x0-a.x)+ab.x*(y-a.y)/area
+            var row := COLUMNS*y
+            for x in range(x0,x1+1):
+                if u>=0.0 and v>=0.0 and u+v<=1.0:
+                    depth[row+x] = maxf(depth[row+x],a.z+ab.z*u+ac.z*v)
+                u += du
+                v += dv
+
 func _ledge() -> Array:
-    var projections := PackedFloat32Array()
-    projections.resize(80*80)
-    projections.fill(-2.0)
-    for p in cut.body.positions:
-        var x := clampi(roundi(40.0+34*p.x),0,79)
-        var y := clampi(roundi(40.0+34*(p.y-0.27*p.z)),0,79)
-        projections[x+80*y] = maxf(projections[x+80*y],p.z)
+    var depth := PackedFloat32Array()
+    depth.resize(COLUMNS*ROWS)
+    depth.fill(-2.0)
+    _cover(depth,cut.body.positions)
+    _cover(depth,bed.rock.positions)
     var best := INF
     var found := []
-    for i in 11:
-        var x := (i/10.0-0.5)*bed.width*1.55
-        var hint := Vector3(x,bed.level+0.048,bed.depth*0.99)
+    for i in 17:
+        var x := (i/16.0-0.5)*bed.width*1.77
+        var hint := Vector3(x,bed.level+0.048,bed.depth*1.1)
         var place := bed.seat(hint)
         var n: Vector3 = place[1]
         var p: Vector3 = place[0]
-        var ex := clampi(roundi(40.0+34*p.x),6,73)
-        var ey := clampi(roundi(40.0+34*(p.y-0.27*p.z)),6,73)
+        var view := _project(p+n*0.045)
+        var ex := clampi(roundi(view.x),5,COLUMNS-6)
+        var ey := clampi(roundi(view.y),4,ROWS-6)
         var covered := 0.0
-        for u in range(ex-5,ex+6):
-            for v in range(ey-2,ey+6):
-                if projections[u+80*v]>p.z-0.04: covered += 0.027
-        var score := absf(covered-0.37)+absf(absf(p.x)-0.38)-p.z*0.29-0.37*n.y-0.07*n.z+f(-0.18,0.18)
+        for u in range(-4,5):
+            for v in range(-3,6):
+                if depth[ex+u+COLUMNS*(ey+v)]>view.z+0.024:
+                    covered += 0.19 if u*u+v*v<=4 else 0.027
+        var score := covered+absf(absf(p.x)-0.38)-p.z*0.29-0.37*n.y-0.07*n.z+f(-0.15,0.15)
         if score < best:
             best = score
             found = place
