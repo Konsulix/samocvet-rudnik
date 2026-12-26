@@ -1,0 +1,104 @@
+// The last six cuts and the two pairs of unequal bevels are unique
+// to this crystal. Test the first ten faces in conjugate pairs.
+uniform sampler2D hulls : filter_nearest, repeat_disable;
+uniform vec4 centers[16];
+uniform vec4 turns[16];
+uniform vec4 extents[16];
+uniform vec3 bed_size;
+uniform vec2 dip;
+uniform int rock;
+
+vec3 rotate_q(vec4 q, vec3 a) {
+    return a + 2.0 * cross(q.xyz, cross(q.xyz,a) + q.w*a);
+}
+
+vec3 to_axes(vec4 q, vec3 a) {
+    return a + 2.0 * cross(q.xyz, cross(q.xyz,a) - q.w*a);
+}
+
+void pair_hit(inout vec4 hit, vec3 p, vec3 d, vec3 axis, float low, float high) {
+    float a = dot(p,axis);
+    float v = dot(d,axis);
+    float t = (v < 0.0 ? a+low : high-a) / max(0.000001,abs(v));
+    if (t < hit.w) hit = vec4(axis * sign(v),t);
+}
+
+vec4 escape(vec3 p, vec3 d, int id, float h, vec4 cell, vec4 diag) {
+    vec3 u = vec3(1.0,0.0,cell.z);
+    vec3 v = vec3(cell.x,1.0,cell.y);
+    vec3 w = vec3(0,0,1);
+    vec4 hit = vec4(0,1,0,1000);
+    pair_hit(hit,p,d,u,1.0,1.0);
+    pair_hit(hit,p,d,v,0.0,h);
+    pair_hit(hit,p,d,w,cell.w,cell.w);
+    pair_hit(hit,p,d,u+w,diag.x,diag.w);
+    pair_hit(hit,p,d,u-w,diag.y,diag.z);
+    for (int j=2; j<8; j++) {
+        vec4 cut = texelFetch(hulls,ivec2(j,id),0);
+        float speed = dot(cut.xyz,d);
+        float left = cut.w - dot(cut.xyz,p);
+        if (speed > 0.00001 && left < speed*hit.w) hit = vec4(cut.xyz, left/speed);
+    }
+    return vec4(normalize(hit.xyz),max(hit.w,0.0001));
+}
+
+float high3(vec3 a) { return max(max(a.x,a.y),a.z); }
+float low3(vec3 a) { return min(min(a.x,a.y),a.z); }
+
+vec2 box_hit(vec3 p, vec3 d, vec3 half_size) {
+    vec3 inv = (step(vec3(0),d)*2.0-1.0) / max(abs(d),vec3(0.00001));
+    vec3 middle = -p * inv;
+    vec3 reach = half_size * abs(inv);
+    return vec2(high3(middle-reach),low3(middle+reach));
+}
+
+float bed_y(vec3 p) {
+    return p.y - dot(dip,p.xz);
+}
+
+float ground(vec3 p, vec3 d) {
+    p.y = bed_y(p)+0.48*bed_size.y;
+    d.y = bed_y(d);
+    vec2 span = box_hit(p,d,bed_size*vec3(0.91,0.48,0.88));
+    return span.y > max(0.0,span.x) ? max(0.0,span.x) : 90.0;
+}
+
+// Exit to an analytic studio, the bed, or another growth. No screen
+// buffer or transparent sorting. The entry point gets the contact
+// attenuation from the same oriented neighbour boxes.
+vec3 scene_light(int id, vec3 entry, vec3 p, vec3 d, vec3 sky, inout float contact) {
+    float nearest = ground(p,d);
+    int body = -1;
+    float width = 0.0;
+    for (int j=0; j<12; j++) {
+        vec4 c = centers[j];
+        if (c.w == 0.0) break;
+        if (j == id) continue;
+        vec4 q = turns[j];
+        vec3 size = extents[j].xyz;
+        vec3 delta = abs(rotate_q(q,entry-c.xyz))-size;
+        float gap = length(max(delta,vec3(0)));
+        contact = min(contact,0.32+0.68*smoothstep(0.0,0.035+0.49*c.w,gap));
+        vec3 local = rotate_q(q,p-c.xyz);
+        vec2 span = box_hit(local,rotate_q(q,d),size);
+        float first = max(0.0,span.x);
+        if (first < nearest && span.y > first) {
+            nearest = first;
+            body = j;
+            width = span.y-first;
+        }
+    }
+    if (body >= 0) {
+        float hot = extents[body].w;
+        vec3 behind = vec3(0.36,0.013+0.04*hot,0.004) * (0.17+0.94*exp(-width*4.2));
+        return mix(sky,behind,smoothstep(0.0,0.036,width));
+    }
+    if (nearest < 10.0) {
+        vec3 salt = rock == 0 ? vec3(0.54,0.47,0.39) :
+                    (rock == 1 ? vec3(0.052,0.061,0.081) : vec3(0.126,0.15,0.136));
+        vec3 loc = p+nearest*d;
+        float density = textureLod(fields,loc.xz*0.69+loc.y*0.31,1.6).b;
+        return salt*(0.17+1.31*density*density);
+    }
+    return sky;
+}
