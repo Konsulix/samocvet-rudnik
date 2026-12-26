@@ -261,6 +261,15 @@ func _tile(g: Array, w: float) -> Control:
 		st.bg_color = Color("#17130f").lerp(RUBY, 0.07)
 	st.set_corner_radius_all(10)
 	st.anti_aliasing = true
+	if Stones.frame_tier(s0) == 4 and not hunted:     # a legend's film runs across its rim (Reveal.film_rim)
+		st.border_color = Color(rim_c, 0.0)
+		var film := Control.new()
+		film.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		film.position = b.position
+		film.size = b.size
+		film.z_index = 1
+		film.draw.connect(func(): Reveal.film_rim(film, Rect2(Vector2.ZERO, film.size), 10.0, 1.5))
+		box.add_child(film)
 	for k in ["normal", "hover", "focus"]: b.add_theme_stylebox_override(k, st)
 	var sp := st.duplicate() as StyleBoxFlat
 	sp.bg_color = Color("#17130f").lerp(spc, 0.16)

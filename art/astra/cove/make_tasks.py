@@ -23,7 +23,7 @@ genes of your own. Forms, compositions, colours, genes, rock, presentation are y
 as {title_low}: {what} For reference only, {ref} This is not a limit: go beyond wherever the stone gains from it. The goal: the
 most beautiful and interesting specimen, a reward a player is delighted to find. What matters most: **the compositions and the
 look of the {thing}.**
-
+{fantasy}
 ## What the owner wants (lessons of earlier species)
 - **Mythic geology, never a toy.** Colours may be bright when the stone calls for it — a permission, not a demand;
   muted natural tones are as welcome. No icon, candy, plastic or neon.
@@ -74,6 +74,11 @@ amber=dict(title='Amber', a='an', thing='resin and what it holds',
   what='the resin of an ancient forest, warm light through its whole thickness, often with a creature or a plant caught inside.',
   ref='real amber is lemon to cognac and cherry, clear to cloudy, in drops, flows, sea-worn pebbles, crusted lumps.'),
 )
+# (26.12, the owner, after the two celestines: the short task made the better stone, the long one the bolder ideas)
+FANTASY = '''
+Among your own genes make **2–3 that are impossible in nature**: impossible in meaning, real in material and light.
+'''
 for k, v in S.items():
-    t = COMMON.format(key=k, script=k, title_low=v['title'].lower(), **v)
+    t = COMMON.format(key=k, script=k, title_low=v['title'].lower(),
+        fantasy=FANTASY if k in ('trilobite', 'opal', 'amber', 'wood') else '', **v)
     open(os.path.join(HERE, f'TASK_{k}.md'), 'w', encoding='utf8', newline='\n').write(t)

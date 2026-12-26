@@ -19,6 +19,8 @@ as trilobite: a sea animal of the Palaeozoic turned to stone — a shield in thr
 most beautiful and interesting specimen, a reward a player is delighted to find. What matters most: **the compositions and the
 look of the animal and what the stone has made of it.**
 
+Among your own genes make **2–3 that are impossible in nature**: impossible in meaning, real in material and light.
+
 ## What the owner wants (lessons of earlier species)
 - **Mythic geology, never a toy.** Colours may be bright when the stone calls for it — a permission, not a demand;
   muted natural tones are as welcome. No icon, candy, plastic or neon.

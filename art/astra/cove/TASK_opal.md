@@ -19,6 +19,8 @@ as precious opal: fire that flashes and rolls as the stone turns, in a dark, cle
 most beautiful and interesting specimen, a reward a player is delighted to find. What matters most: **the compositions and the
 look of the opal.**
 
+Among your own genes make **2–3 that are impossible in nature**: impossible in meaning, real in material and light.
+
 ## What the owner wants (lessons of earlier species)
 - **Mythic geology, never a toy.** Colours may be bright when the stone calls for it — a permission, not a demand;
   muted natural tones are as welcome. No icon, candy, plastic or neon.

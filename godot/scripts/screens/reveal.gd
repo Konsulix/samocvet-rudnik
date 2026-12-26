@@ -216,9 +216,32 @@ func unmask(s: Dictionary) -> void:
 ## the stroke under a find's name: how rare the mineral is (Stones.body_tier), in the metals the frames are of (24.12, the
 ## user: a colour of its own - blue on silver, purple on gold - was a second language)
 ## (METALS in turn, as the frames read from afar: the edging's light gold is near white in a line this thin)
-const STROKES := [Color(0.72, 0.49, 0.35), Color(0.8, 0.86, 0.93), Color(0.91, 0.72, 0.42), Color(0.95, 0.66, 0.56), Color(0.47, 0.51, 0.58)]
+const STROKES := [Color(0.72, 0.49, 0.35), Color(0.8, 0.86, 0.93), Color(0.95, 0.66, 0.56), Color(0.91, 0.72, 0.42), Color(0.66, 0.52, 0.95)]
 static func stroke_col(tier: int) -> Color:
 	return STROKES[clampi(tier, 0, 4)]
+
+## a tile's thin rim in its find's metal (26.12: a legend's film runs across it, one colour cannot say it)
+const FILM := [Color(0.93, 0.76, 0.45), Color(0.85, 0.5, 0.35), Color(0.74, 0.36, 0.6), Color(0.5, 0.4, 0.87), Color(0.34, 0.55, 0.95), Color(0.38, 0.8, 0.88)]
+static func film(u: float) -> Color:
+	var f := clampf(u, 0.0, 1.0) * (FILM.size() - 1)
+	var i := mini(int(f), FILM.size() - 2)
+	return (FILM[i] as Color).lerp(FILM[i + 1], f - i)
+
+static func film_rim(ci: CanvasItem, r: Rect2, rad: float, wd: float) -> void:
+	r = r.grow(-wd / 2.0)
+	rad -= wd / 2.0
+	var pts := PackedVector2Array()
+	for k in 4:
+		var c := r.position + Vector2(r.size.x - rad if k in [1, 2] else rad, r.size.y - rad if k >= 2 else rad)
+		for j in 7: pts.append(c + Vector2.from_angle(PI + PI / 2.0 * (k + j / 6.0)) * rad)
+		if k % 2 == 0:       # along the top and the foot the colours need points of their own
+			var to := Vector2(r.end.x - rad, r.position.y) if k == 0 else Vector2(r.position.x + rad, r.end.y)
+			var from := pts[pts.size() - 1]
+			for j in range(1, 8): pts.append(from.lerp(to, j / 8.0))
+	pts.append(pts[0])
+	var cols := PackedColorArray()
+	for p in pts: cols.append(film((p.x - r.position.x) / r.size.x))
+	ci.draw_polyline_colors(pts, cols, wd, true)
 
 ## where the ink of a label's first letter begins: a letter stands a little in from its line's edge, each by its own
 ## measure (23.12: the rarity stroke stood out to the left of the name)
@@ -250,9 +273,10 @@ const CHIPS_MAX := 5
 ## (23.12, the owner; 24.12: the gene's rarity, the mineral's is the stroke under the name) the card's metal tells how
 ## rare the find's rarest gene is (Stones.frame_tier): the frame, the rims of the
 ## buttons and of the bookmarks, the bars under the genes, the cross and the heart. Not the meaning's own colours: a gold
-## Sell, a green Keep, the price, a rare gene's word. Oxidised silver for a legend: quiet, its effect burns on it.
+## Sell, a green Keep, the price, a rare gene's word. Tempered steel for a legend: straw, purple, blue along the rim.
 ## Pictures: assets/ui/kit/find/<metal>/, baked by art/astra/find_frame.py
-const METALS := ["bronze", "silver", "gold", "rose", "oxide"]
+## (26.12, the user: a legend in dark silver read poorer than bronze) up to gold, and past it the film of hot steel
+const METALS := ["bronze", "silver", "rose", "gold", "temper"]
 static var metal := "gold"    # of the card being built: what its caller adds after stone_card wears it too
 
 static func _worn(n: Object, kind: String) -> Texture2D:
