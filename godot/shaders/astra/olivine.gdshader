@@ -12,6 +12,7 @@ varying flat vec4 spin;
 varying flat int stone;
 #include "res://shaders/astra/common/optics.gdshaderinc"
 #include "res://shaders/astra/olivine_ray.gdshaderinc"
+#include "res://shaders/astra/olivine_bed.gdshaderinc"
 
 void vertex() {
     mat3 m=mat3(MODELVIEW_MATRIX);
@@ -73,6 +74,35 @@ vec3 healed(vec3 body,vec3 p,vec3 ray,float limit,vec3 sigma,vec3 n,float offset
     return mix(body,tint*(lit*lit*0.91+0.034),amount);
 }
 
+// A ray which has actually left the stone can meet the exposed matrix
+// or another crystal. Reject neighbours by sphere before slab testing.
+vec4 beyond(vec3 origin,vec3 ray,int id,vec3 sigma) {
+    float best=bed_limit(origin,ray,4.0);
+    vec4 answer=vec4(0.0);
+    if (best<4.0) answer=vec4(foot_colour(origin+ray*best),1.0);
+    for (int i=0;i<12;i++) {
+        vec4 c=anchors[i];
+        if (c.w<=0.0) break;
+        if (i==id) continue;
+        vec3 delta=origin-c.xyz;
+        vec3 near_point=delta-ray*clamp(dot(delta,ray),-best,0.0);
+        if (dot(near_point,near_point)>c.w*c.w) continue;
+        vec3 p=rotate_by(reverse_spin[i],delta);
+        vec3 d=rotate_by(reverse_spin[i],ray);
+        vec3 inv=reciprocal(d);
+        vec3 a=(-radius[i].xyz-p)*inv;
+        vec3 b=(radius[i].xyz-p)*inv;
+        float start=max(0.0,hi(min(a,b)));
+        float limit=lo(max(a,b));
+        if (start>=best || limit<=start) continue;
+        vec3 rear=(p+limit*d)/radius[i].xyz;
+        float back=clamp(0.29+0.38*rear.y-0.18*rear.x-0.25*rear.z,0.04,0.79);
+        best=start;
+        answer=vec4(vec3(0.013)+back*exp2(-sigma*(limit-start+0.09)),1.0);
+    }
+    return answer;
+}
+
 void fragment() {
     int id=stone;
     vec3 size=radius[id].xyz;
@@ -100,15 +130,20 @@ void fragment() {
     n=normalize(n+rough*smoothstep(0.016,0.28,cosine));
     vec3 ray=refract(-eye,n,0.5988);
     vec4 wall=depart(p,ray,id);
+    float bed=bed_limit(site,rotate_by(spin,ray),wall.w);
+    bool buried=bed<wall.w;
+    wall.w=min(wall.w,bed);
     vec3 rear=p+wall.w*ray;
     vec3 exit_n=wall.xyz;
     vec3 last=ray;
     float length2=0.0;
     float first_cos=dot(ray,exit_n);
-    if (first_cos<0.803 && size.x>0.085) {
+    if (!buried && first_cos<0.803 && size.x>0.085) {
         last=reflect(ray,exit_n);
         vec4 back=depart(rear-0.001*size.x*exit_n,last,id);
-        length2=back.w;
+        bed=bed_limit(site+rotate_by(spin,rear-p),rotate_by(spin,last),back.w);
+        buried=bed<back.w;
+        length2=min(back.w,bed);
         rear+=last*length2;
         exit_n=back.xyz;
     }
@@ -133,6 +168,12 @@ void fragment() {
     vec3 transmission=exp2(-sigma*thickness);
     vec3 tint=exp2(-dye*0.97);
     vec3 through=mix(back_light,back_light*(0.11+0.28*back)+vec3(0.27*back*back),trapped);
+    vec3 exit_p=site+rotate_by(spin,rear-p);
+    if (buried) through=foot_colour(exit_p);
+    else if (trapped<0.998 && size.x>0.107) {
+        vec4 context=beyond(exit_p,rotate_by(spin,out_d),id,sigma);
+        through=mix(through,context.rgb,context.a*(1.0-trapped));
+    }
     through=mix(through,vec3(0.046+0.27*direct+0.16*dust.b),milk*0.34);
     vec3 body=through*transmission;
     body+=tint*(1.0-transmission)*(0.028+0.27*back*back+0.096*milk)*(direct+0.35);
@@ -157,5 +198,10 @@ void fragment() {
     vec3 mirror=normalize(frame*(reflect(-eye,n)+p*0.54));
     vec3 glass=studio(mirror,0.027+matte*0.084+chip*0.093)*f*(1.0-0.32*matte);
     glass+=vec3(0.84,0.91,1.0)*(0.047*graze+lip*0.052+chip*0.027);
-    ALBEDO=(1.0-f)*body+glass;
+    float foot=1.0;
+    if (host>=0) {
+        vec3 bp=bed_inv*site;
+        foot=0.28+0.72*smoothstep(-0.027,0.43*size.x,bp.y-upper_surface(bp));
+    }
+    ALBEDO=((1.0-f)*body+glass)*foot;
 }

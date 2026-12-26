@@ -3,6 +3,7 @@ extends RefCounted
 
 const TITLE := "Olivine"
 const Plan := preload("res://scripts/astra/olivine_plan.gd")
+const Group := preload("res://scripts/astra/olivine_group.gd")
 const Crystal := preload("res://scripts/astra/olivine_crystal.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const GROWTH := preload("res://assets/astra/olivine_growth.png")
@@ -15,15 +16,15 @@ static func build(seed_v: int) -> Node3D:
     var plan := Plan.new(seed_v)
     var root := Node3D.new()
     root.name=TITLE
-    var r := plan.stream(0xdeca73)
-    var gems: Array[Crystal]=[]
-    var frame := Basis(Vector3.BACK,plan.hand*r.randf_range(0.12,0.85))*Basis(Vector3.UP,r.randf_range(-0.49,0.49))
-    frame*=Basis(Vector3.RIGHT,r.randf_range(-0.12,0.21))
-    var size := Vector3(r.randf_range(0.55,0.89),1,r.randf_range(0.36,0.77))
-    gems.append(Crystal.new(r.randi(),Vector3.ZERO,frame,size,plan.wear,r.randi_range(0,2)))
+    var group := Group.new(plan)
+    var gems := group.gems
     var batch := Batch.new()
     for i in gems.size(): gems[i].emit(batch,i)
-    var mat := _material(plan,gems)
+    var host := group.bed.material() if group.bed else null
+    var mat := _material(plan,gems,host)
+    if group.bed:
+        group.bed.attach(mat)
+        group.bed.slab.finish(root,"Mantle",host,"base")
     batch.finish(root,"Peridot",mat,"crystal")
     root.set_meta("composition",Plan.FORMS[plan.form])
     root.set_meta("palette",Plan.PALETTE[plan.palette])
@@ -36,7 +37,7 @@ static func build(seed_v: int) -> Node3D:
     root.set_meta("grown",{})
     return root
 
-static func _material(plan: Plan, gems: Array[Crystal]) -> ShaderMaterial:
+static func _material(plan: Plan, gems: Array[Crystal], host: ShaderMaterial) -> ShaderMaterial:
     var mat := ShaderMaterial.new()
     mat.shader=_glass
     mat.set_shader_parameter("growth",GROWTH)
@@ -45,6 +46,10 @@ static func _material(plan: Plan, gems: Array[Crystal]) -> ShaderMaterial:
     var pitch := PackedVector4Array()
     var stop := PackedVector4Array()
     var breaks := PackedVector4Array()
+    var centres := PackedVector4Array()
+    var spins := PackedVector4Array()
+    centres.resize(12)
+    spins.resize(12)
     size.resize(Crystal.MAX_GEMS)
     pitch.resize(Crystal.MAX_GEMS)
     stop.resize(Crystal.MAX_GEMS)
@@ -55,8 +60,17 @@ static func _material(plan: Plan, gems: Array[Crystal]) -> ShaderMaterial:
         pitch[i]=gem.pitch
         stop[i]=gem.stops
         for j in gem.cuts.size(): breaks[2*i+j]=gem.cuts[j]
-    mat.set_shader_parameter("radius",size)
-    mat.set_shader_parameter("slopes",pitch)
-    mat.set_shader_parameter("corner",stop)
+        if i<12:
+            var c := gem.centre
+            var q := gem.axes.transposed().get_rotation_quaternion()
+            centres[i]=Vector4(c.x,c.y,c.z,gem.size.length())
+            spins[i]=Vector4(q.x,q.y,q.z,q.w)
+    for m: ShaderMaterial in [mat,host]:
+        if not m: continue
+        m.set_shader_parameter("radius",size)
+        m.set_shader_parameter("slopes",pitch)
+        m.set_shader_parameter("corner",stop)
+        m.set_shader_parameter("anchors",centres)
+        m.set_shader_parameter("reverse_spin",spins)
     mat.set_shader_parameter("fracture",breaks)
     return mat

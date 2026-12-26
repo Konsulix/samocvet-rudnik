@@ -39,3 +39,4 @@ func _init(seed_v: int) -> void:
     hand=-1.0 if stream(0x877ab).randf()<0.5 else 1.0
     var rock := stream(0xb415).randf()
     host=0 if rock<0.53 else (1 if rock<0.82 else 2)
+    if stream(0x418ee).randf()<0.45: form=Form.SHEAF
