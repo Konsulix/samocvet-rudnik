@@ -87,10 +87,10 @@ vec3 iron_fern(vec3 body,vec3 p,vec3 ray,float limit,vec3 sigma,float pixel) {
     float fleck=smoothstep(0.42,0.92,film.y/max(0.06,film.x));
     float bronze=smoothstep(0.19,0.92,reflection.y-reflection.x*0.52+fleck*0.44);
     vec3 bronze_light=vec3(1.01,0.49,0.127)*bronze*(0.06+0.73*fleck);
-    vec3 magnetite=vec3(0.031,0.013,0.005)+bronze_light;
+    vec3 magnetite=vec3(0.044,0.019,0.006)+bronze_light+vec3(0.16,0.067,0.015)*fleck;
     float join=smoothstep(0.0,0.07,min(t,limit-t)*inv.x);
     vec3 rust=exp2(-vec3(0.6,2.4,3.8)*bloom*join);
-    float cover=smoothstep(0.017,0.65,film.r)*join;
+    float cover=smoothstep(0.019,0.70,film.r)*join*0.93;
     return mix(body*rust,exp2(-sigma*t)*magnetite,cover);
 }
 
@@ -151,4 +151,76 @@ vec3 pads(vec3 body,vec3 p,vec3 ray,float limit,vec3 sigma,float pixel) {
     if (phase>0.22) body=lily(body,p,ray,limit,sigma,high,w+0.94*v-1.15*handed*u,width*0.27,0.21+0.39*phase,pixel);
     return lily(body,p,ray,limit,sigma,core,w+v*(0.77+phase*0.81)+u*(phase-0.30)*1.4,
             width*off,0.41+0.53*phase,pixel);
+}
+
+
+// A little dawn trapped below ground. Three separate joints of iron
+// make the distant ridge, the middle peaks and the near escarpment.
+// They clip the buried sun and exchange depth as the stone is turned.
+vec3 escarpment(vec3 body,vec3 p,vec3 ray,float limit,vec3 sigma,
+                vec3 sun,vec3 plane,float z,float base,float order,float pixel) {
+    float t=plane_at(p,ray,plane,z);
+    if (t<=0.0 || t>=limit) return body;
+    vec3 a=p+ray*t;
+    float lod=clamp(log2(228.0*pixel),0.0,4.0);
+    float h=a.x+phase*1.93+order*0.71;
+    float steppe=textureLod(growth,vec2(h*0.15,order*0.294+phase),lod).b;
+    vec4 grit=textureLod(growth,vec2(h*0.58,order*0.359+phase),lod);
+    float crest=base+0.27*(steppe-0.44)+0.13*(grit.b-0.47)+0.084*abs(sin(h*4.6+order));
+    crest+=0.18*abs(a.x-sun.x)-0.073*abs(sin(h*14.1+steppe));
+    float above=a.y-crest;
+    float edge=clamp(pixel,0.003,0.028);
+    float cover=1.0-smoothstep(-edge,edge,above);
+    float ragged=a.x*(0.98+0.19*order);
+    float depth=-a.y-0.07*steppe;
+    float end=1.0-smoothstep(0.38,0.90,length(vec2(ragged,depth*1.45)));
+    end*=smoothstep(0.0,0.047,min(t,limit-t));
+    vec4 stone_grit=textureLod(growth,a.xy*vec2(0.69,1.15)+order*0.61,lod);
+    float band=1.0-smoothstep(0.0,0.031+edge,abs(above));
+    float reach=exp2(-2.51*length(a.xy-sun.xy));
+    vec3 tint=exp2(-sigma*t);
+    float face=clamp(0.84+0.67*stone_grit.a+0.87*(grit.r-0.5),0.34,1.52);
+    vec3 ridge=mix(vec3(0.49,0.194,0.046),vec3(0.027,0.021,0.009),order);
+    vec3 light=vec3(1.0,0.49,0.11)*reach*band*(0.16+grit.a);
+    float mist=smoothstep(0.0,0.29,above)*(1.0-smoothstep(0.035,0.34,above));
+    vec3 b=body+tint*vec3(0.57,0.19,0.021)*mist*end*reach;
+    return mix(b,tint*(ridge*face+light),cover*end);
+}
+
+vec3 buried_dawn(vec3 body,vec3 at,vec3 d,float distance_max,vec3 dye_local,float pixel) {
+    float width=radius[0].x;
+    vec3 p=transpose(heart_frame)*(at-core)/width;
+    vec3 ray=transpose(heart_frame)*d;
+    p.x*=handed;
+    ray.x*=handed;
+    float limit=distance_max/width;
+    vec3 sigma=dye_local*width;
+    vec3 sun=vec3((phase-0.5)*0.46,0.128,-0.16);
+    vec3 o=p-sun;
+    float r=0.177+0.044*phase;
+    float t=-dot(o,ray);
+    float near_t=clamp(t,0.0,limit);
+    vec3 b=o+near_t*ray;
+    float offset=length(b);
+    float lod=clamp(log2(214.*pixel),0.0,5.0);
+    vec4 veil=textureLod(growth,b.xy*vec2(0.29,1.36)+phase,lod);
+    float y=b.y+0.027*(veil.b-0.5);
+    float haze=exp2(-5.3*length(vec3(0.64*b.x,1.05*y,b.z)));
+    float cover=smoothstep(-0.23,0.12,min(t,limit-t));
+    vec3 tint=exp2(-sigma*0.59*near_t);
+    float glow=clamp(haze*cover*(1.68+0.57*veil.b),0.,0.92);
+    vec3 air=vec3(1.59,0.46,0.044)*(0.66+0.46*veil.b)+vec3(1.2,0.69,0.23)*haze;
+    body=mix(body,air*tint,glow);
+    // Exact first intersection with the hot sphere. The crack profiles
+    // are evaluated only in front of this hit when viewing from the back.
+    float disc=t-sqrt(max(0.0,r*r-dot(b,b)));
+    if (t>0.0 && disc<limit && offset<r+pixel) {
+        float hot=1.0-smoothstep(r-pixel,r+pixel,offset);
+        vec3 amber=mix(vec3(5.3,1.1,0.12),vec3(7.5,4.6,1.72),smoothstep(-r,r,y));
+        body=mix(body,amber*(0.69+0.41*veil.b)*exp2(-sigma*max(0.,disc)*0.39),hot);
+        if (hot>0.5) limit=max(0.0,disc);
+    }
+    body=escarpment(body,p,ray,limit,sigma,sun,vec3(-0.14,0.065,1),-0.068,-0.038,0.11,pixel);
+    body=escarpment(body,p,ray,limit,sigma,sun,vec3(0.063,-0.129,1),0.098,-0.127,0.59,pixel);
+    return escarpment(body,p,ray,limit,sigma,sun,vec3(0.19,0.09,1),0.269,-0.23,0.97,pixel);
 }

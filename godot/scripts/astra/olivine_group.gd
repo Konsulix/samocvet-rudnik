@@ -43,7 +43,13 @@ func _rift() -> void:
     var width := r.randf_range(0.51,0.71)
     var angles := Vector3(r.randf_range(0.18,0.61),r.randf_range(-0.13,0.22),r.randf_range(-0.46,0.43))
     var size := Vector3(width,half_height,r.randf_range(0.36,0.56))
-    _rise(-0.18,-0.05,size,angles,r.randi_range(0,2),0.49)
+    var style := r.randi_range(0,2)
+    if plan.heart=="ol_dawn":
+        style=2
+        angles.z*=0.58
+        angles.y*=0.54
+        size.x=maxf(size.x,0.59)
+    _rise(-0.18,-0.05,size,angles,style,0.49)
     var root := r.randf_range(0.38,0.58)*(-1 if r.randf()<0.54 else 1)
     var side := r.randf_range(0.12,0.38)
     for i in r.randi_range(0,4):

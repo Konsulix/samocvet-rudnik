@@ -68,10 +68,16 @@ static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
             offset=Vector3(0,0.089,0.018)
             mat.set_shader_parameter("heart_mode",2)
             mat.set_shader_parameter("oxide",Fern.new().texture(plan))
+        elif plan.heart=="ol_dawn":
+            mat.set_shader_parameter("heart_mode",3)
+            basis=lead.axes.transposed()*Basis(u,v,w.normalized())*Basis(Vector3.BACK,tilt*0.095)
+            offset=Vector3(0,0.043,0.0)
         else:
             mat.set_shader_parameter("heart_mode",1)
         mat.set_shader_parameter("heart_frame",basis)
         mat.set_shader_parameter("core",offset*lead.size)
+        if plan.heart=="ol_dawn":
+            offset+=basis*Vector3(plan.hand*(plan.tint-0.5)*0.46,0.128,-0.16)*lead.size.x/lead.size
         grown[plan.heart]=[lead.pin(offset)]
     if group.bed:
         group.bed.attach(mat)
