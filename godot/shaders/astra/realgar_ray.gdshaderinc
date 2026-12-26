@@ -1,6 +1,8 @@
 // The last six cuts and the two pairs of unequal bevels are unique
 // to this crystal. Test the first ten faces in conjugate pairs.
 uniform sampler2D hulls : filter_nearest, repeat_disable;
+uniform sampler2D bed_map : filter_linear, repeat_disable;
+uniform vec2 cover;
 uniform vec4 centers[16];
 uniform vec4 turns[16];
 uniform vec4 extents[16];
@@ -33,7 +35,7 @@ vec4 escape(vec3 p, vec3 d, int id, float h, vec4 cell, vec4 diag) {
     pair_hit(hit,p,d,w,cell.w,cell.w);
     pair_hit(hit,p,d,u+w,diag.x,diag.w);
     pair_hit(hit,p,d,u-w,diag.y,diag.z);
-    for (int j=2; j<8; j++) {
+    for (int j=2; j<9; j++) {
         vec4 cut = texelFetch(hulls,ivec2(j,id),0);
         float speed = dot(cut.xyz,d);
         float left = cut.w - dot(cut.xyz,p);
@@ -57,10 +59,18 @@ float bed_y(vec3 p) {
 }
 
 float ground(vec3 p, vec3 d) {
-    p.y = bed_y(p)+0.48*bed_size.y;
-    d.y = bed_y(d);
-    vec2 span = box_hit(p,d,bed_size*vec3(0.91,0.48,0.88));
-    return span.y > max(0.0,span.x) ? max(0.0,span.x) : 90.0;
+    float fall = -bed_y(d);
+    vec2 range = textureLod(bed_map,0.5+p.xz/cover,0.0).rg;
+    if (p.y<range.x && p.y>range.y) return 0.0;
+    if (fall<0.0001 || bed_y(p)>3.4*fall+0.28) return 90.0;
+    float t = clamp(bed_y(p)/fall,0.0,3.4);
+    vec3 loc = p+d*t;
+    float h = textureLod(bed_map,0.5+loc.xz/cover,0.0).r;
+    t = clamp(t+(loc.y-h)/fall,0.0,3.4);
+    loc = p+d*t;
+    range = textureLod(bed_map,0.5+loc.xz/cover,0.0).rg;
+    if (range.x<range.y || loc.y>range.x+0.2) return 90.0;
+    return max(0.0,t+(loc.y-range.x)/fall);
 }
 
 // Exit to an analytic studio, the bed, or another growth. No screen

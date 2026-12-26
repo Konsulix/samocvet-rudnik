@@ -14,7 +14,7 @@ uniform vec4 turns[16];
 uniform vec4 extents[16];
 
 varying vec3 site;
-varying flat vec3 pole;
+varying vec3 pole;
 varying flat mat3 to_view;
 varying float contact;
 
@@ -62,22 +62,22 @@ void fragment() {
     float vein = 1.0-smoothstep(0.007,0.039,abs(plane-shift.z+0.22));
     float gap = 1.0-smoothstep(0.001,0.021,abs(plane-shift.z+0.259));
     float fresh = smoothstep(0.13,0.93,0.75*COLOR.r+0.39*a-0.45*b+0.42*COLOR.b);
-    vec3 crust = vec3(0.213,0.151,0.09);
-    vec3 core = vec3(0.65,0.62,0.58);
-    vec3 streak = vec3(0.86,0.84,0.76);
+    vec3 crust = vec3(0.176,0.121,0.075);
+    vec3 core = vec3(0.398,0.371,0.336);
+    vec3 streak = vec3(0.61,0.59,0.52);
     if (rock==1) {
         crust = vec3(0.067,0.048,0.043);
         core = vec3(0.051,0.074,0.105);
         streak = vec3(0.42,0.426,0.43);
     } else if (rock==2) {
         crust = vec3(0.071,0.092,0.082);
-        core = vec3(0.202,0.312,0.271);
+        core = vec3(0.143,0.241,0.197);
         streak = vec3(0.58,0.65,0.55);
     }
     vec3 color = mix(crust,core,fresh);
     color = mix(color,vec3(0.28,0.103,0.032),0.38*ochre*(1.0-fresh));
     color = mix(color,streak,vein*(0.29+0.53*strata));
-    color *= (0.28+1.79*a)*(0.47+3.99*b)*(0.61+2.34*c)*(0.87+0.19*strata)*(1.0-0.72*gap);
+    color *= (0.31+1.72*a)*(0.49+3.18*b)*(0.65+2.04*c)*(0.87+0.19*strata)*(1.0-0.72*gap);
     color *= clamp(0.89+0.38*bump.z-0.52*bump.x+0.42*bump.y,0.25,1.52);
     float shade = (0.12+0.88*contact)*COLOR.g*(0.43+0.57*smoothstep(-1.1,-0.19,h));
     NORMAL = to_view*rough;

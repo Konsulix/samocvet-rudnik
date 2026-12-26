@@ -124,7 +124,8 @@ void fragment() {
     float scale = (0.55+1.21*radius)*(0.80+0.4*wear);
     vec3 dye = mix(vec3(0.76,5.14,4.76),vec3(0.15,1.48,4.25),hot);
     vec3 sigma = scale*dye*(0.69+0.72*fog);
-    float contact = mix(0.27,1.0,smoothstep(-0.025,0.15,bed_y(site)));
+    float top = textureLod(bed_map,0.5+site.xz/cover,0.0).r;
+    float contact = mix(0.29,1.0,smoothstep(-0.025,0.05+radius*0.49,site.y-top));
     vec3 env = scene_light(id,site,back,out_dir,backlight(to_view*out_dir),contact);
     vec3 light = env*mix(vec3(1),0.73*exp(-sigma*second.w),tir);
     vec3 t = exp(-sigma*dist);
@@ -152,7 +153,7 @@ void fragment() {
     float fresnel = pow(1.0-nv,3.5);
     vec3 refl = reflection(reflect(-VIEW,nview),scuff);
     vec3 spec = refl*(0.22+1.41*fresnel+chip*0.44)*(1.0-0.92*dust);
-    float shade = contact*(0.61+0.39*smoothstep(-0.07,0.55,bed_y(site)));
+    float shade = contact*(0.71+0.29*smoothstep(-0.17,0.29,bed_y(site)));
     NORMAL = nview;
     ALBEDO = mix(resin*(0.073+0.09*wear),vec3(0.95,0.35,0.017)*(0.62+growth.r),dust)*shade;
     EMISSION = (body*(1.0-0.63*fresnel)*(1.0-dust)+spec)*shade;

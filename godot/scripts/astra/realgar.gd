@@ -19,14 +19,16 @@ static func build(seed_v: int) -> Node3D:
     var glass := Batch.new()
     var mat := ShaderMaterial.new()
     mat.shader = resin
-    var seats := _seats(plan)
     var wall := Bed.new(plan)
+    var seats := _seats(plan)
     var host := ShaderMaterial.new()
     host.shader = stone
     _set_common(host, plan, seats)
     wall.bind(host)
     wall.batch.finish(root, "Matrix", host, "base")
     _set_common(mat, plan, seats)
+    mat.set_shader_parameter("bed_map", wall.profile.texture())
+    mat.set_shader_parameter("cover", wall.profile.extent)
     mat.set_shader_parameter("mark", plan.mark)
     mat.set_shader_parameter("major", plan.major)
     mat.set_shader_parameter("fields", FIELDS)
@@ -75,7 +77,7 @@ static func _set_common(mat: ShaderMaterial, plan: Group, seats: Array[PackedVec
 # First six planes are reconstructed analytically. Four corner
 # distances, four terminations and two chips complete the hull.
 static func _hulls(bodies: Array[Habit]) -> ImageTexture:
-    var atlas := Image.create(8, bodies.size(), false, Image.FORMAT_RGBAF)
+    var atlas := Image.create(9, bodies.size(), false, Image.FORMAT_RGBAF)
     for i in bodies.size():
         var body := bodies[i]
         var t := body.lines
@@ -85,7 +87,7 @@ static func _hulls(bodies: Array[Habit]) -> ImageTexture:
             var plane := body.planes[6+j]
             diagonal[j] = plane.d / absf(plane.normal.x)
         atlas.set_pixel(1, i, diagonal)
-        for j in 6:
+        for j in range(body.planes.size()-10):
             var plane := body.planes[10+j]
             var n := plane.normal
             atlas.set_pixel(j+2, i, Color(n.x, n.y, n.z, plane.d))

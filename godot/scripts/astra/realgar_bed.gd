@@ -4,6 +4,7 @@ extends RefCounted
 
 const Group := preload("res://scripts/astra/realgar_group.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
+const Relief := preload("res://scripts/astra/realgar_relief.gd")
 const MARBLE := preload("res://assets/textures/marble_cliff_05/marble_cliff_05_diff_1k.jpg")
 const CLIFF := preload("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg")
 const RELIEF := preload("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg")
@@ -17,6 +18,7 @@ var shift: Vector3
 var joint: Vector3
 var split: float
 var relief: float
+var profile: Relief
 
 func r(a: float, b: float) -> float:
     return rng.randf_range(a, b)
@@ -27,9 +29,9 @@ func _init(group: Group) -> void:
     noise.seed = rng.randi_range(0, 2147483646)
     noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
     noise.fractal_type = FastNoiseLite.FRACTAL_FBM
-    noise.fractal_octaves = 4
+    noise.fractal_octaves = 3
     noise.fractal_gain = 0.53
-    noise.frequency = 2.92
+    noise.frequency = 2.04
     var a := r(0.0, TAU)
     layer = Vector3(r(-0.49,0.49), 1.0, r(-0.41,0.42)).normalized()
     joint = Vector3(cos(a), r(-0.64, 0.44), sin(a))
@@ -38,7 +40,7 @@ func _init(group: Group) -> void:
     shift = Vector3(r(0, 1), r(0, 1), r(0, 1))
     var s := plan.spread
     _lump(Vector3.DOWN * 0.49 * s.y, Vector3(s.x, s.y*0.5, s.z),
-            Basis(Vector3.UP, r(-0.21, 0.21)), Vector3i(51, 24, 39), true)
+            Basis(Vector3.UP, r(-0.21, 0.21)), Vector3i(68, 34, 51), true)
     # Inclined flakes at the edges of the break have one common
     # cleavage direction and unequal setbacks into the parent.
     var reef := r(0.14, 2.9)
@@ -52,6 +54,9 @@ func _init(group: Group) -> void:
         var frame := Basis(Vector3.UP, PI*0.5-theta+r(-0.37, 0.42))
         frame = frame.rotated(frame.x, r(-0.64, 0.42)).rotated(frame.z, r(-0.33, 0.48))
         _lump(p, size, frame, Vector3i(14, 7, 9), false)
+    profile = Relief.new(s)
+    profile.raster(batch.positions)
+    var before := batch.positions.size()
     # Loose cleavages concentrate along short stretches of one seam.
     for i in rng.randi_range(2, 4):
         var theta := r(-0.49, 3.76)
@@ -61,7 +66,41 @@ func _init(group: Group) -> void:
             var size := Vector3(span, span*r(0.54, 1.12), span*r(0.48, 0.96))
             var pos := p + Vector3(r(-0.21, 0.21), r(-0.055, 0.0), r(-0.18, 0.18))
             var frame := Basis(Vector3.UP, r(0, TAU)).rotated(Vector3.RIGHT, r(-0.7, 0.68))
-            _lump(pos, size, frame, Vector3i(4, 4, 4), false)
+            var top := profile.sample_y(pos)
+            if top > -0.37:
+                pos.y = top-0.18*size.y
+                _lump(pos, size, frame, Vector3i(4, 4, 4), false)
+    profile.raster(batch.positions, before)
+    _attach()
+
+func _attach() -> void:
+    var down := Vector3(plan.dip.x,-1,plan.dip.y)
+    for i in plan.bodies.size():
+        var body := plan.bodies[i]
+        if i >= plan.major:
+            var neck := body.origin + body.axes.y*body.radius*0.47+Vector3.UP*0.096
+            var contact := neck
+            for attempt in 6:
+                var top := profile.sample_y(contact)
+                if top > -0.34:
+                    contact.y = top
+                    break
+                contact *= 0.91
+            body.origin += contact-neck+Vector3.UP*minf(0.081,0.11-body.radius*0.52)
+        # A real heel ends in the matrix, even on a very oblique
+        # plate. Do not let a buried end reappear on the underside.
+        var bury := 0.36*plan.spread.y
+        var d := (bury-down.dot(body.origin))/body.radius
+        var n := body.axes.transposed()*down
+        if d >= 1.7 + maxf(0.0,body.high*n.y):
+            continue
+        var visible := -INF
+        var deep := -INF
+        for p in Geometry3D.compute_convex_mesh_points(body.planes):
+            visible = maxf(visible,d-p.dot(n))
+            deep = maxf(deep,p.dot(n)-d)
+        if visible > 0.16 and deep > 0.005:
+            body.cut(n, d)
 
 func bind(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("calcite", MARBLE)
@@ -102,6 +141,7 @@ func _lump(center: Vector3, size: Vector3, frame: Basis, steps: Vector3i, main: 
         var cols := steps[ix]
         var rows := steps[iy]
         var points := PackedVector3Array()
+        var normals := PackedVector3Array()
         var shades := PackedColorArray()
         var direction := Vector3.ZERO
         direction[pole] = -1.0 if side < 3 else 1.0
@@ -129,40 +169,49 @@ func _lump(center: Vector3, size: Vector3, frame: Basis, steps: Vector3i, main: 
                 var fault := p.dot(joint)+split+0.134*soft+0.041*grit
                 var crack := 1.0-smoothstep(0.0, 0.035, absf(fault))
                 var shear := (smoothstep(-0.023, 0.022, fault)-0.5)*0.091
-                var notch := (0.117*soft+0.081*grit+0.044*m-0.032*crack)*relief
+                var notch := (0.149*soft+0.046*grit+0.014*m-0.027*crack)*relief
                 var radial := v.normalized()
                 p += radial*notch*extent
-                p.y += (shear+0.061*crag+0.033*soft+0.016*grit)*extent
+                p.y += (shear+0.042*crag+0.023*soft+0.009*grit)*extent
                 p.y += plan.dip.dot(Vector2(p.x, p.z))
                 var fresh := 1.0-patina[face]+0.34*crag+0.22*grit
                 var ao := (0.88+1.58*notch+0.13*soft-0.48*crack)
                 points.append(p)
+                var normal := frame * (bounds[face] / size)
+                normal.x -= plan.dip.x * normal.y
+                normal.z -= plan.dip.y * normal.y
+                normals.append(normal.normalized())
                 shades.append(Color(clampf(fresh, 0, 1),clampf(ao, 0.08, 1.0),
                         clampf(0.5+0.76*soft, 0, 1), 0.0 if main else 1.0))
         var outer := side < 3
+        # Retain sharp joints, but let neighbouring samples share the
+        # small erosion normals instead of lighting every triangle.
+        for y in range(rows+1):
+            for x in range(cols+1):
+                var i := y*(cols+1)+x
+                var dx := points[i+int(x<cols)] - points[i-int(x>0)]
+                var dy := points[i+(cols+1)*int(y<rows)] - points[i-(cols+1)*int(y>0)]
+                var n := dx.cross(dy).normalized()
+                if outer:
+                    n = -n
+                normals[i] = normals[i].lerp(n, 0.65 if main else 0.42).normalized()
         for y in rows:
             for x in cols:
                 var a := x+y*(cols+1)
                 var c := a+cols+1
                 if rng.randf() < 0.5:
-                    _triangle(points, shades, a, a+1, c, outer)
-                    _triangle(points, shades, c, a+1, c+1, outer)
+                    _triangle(points, shades, normals, a, a+1, c, outer)
+                    _triangle(points, shades, normals, c, a+1, c+1, outer)
                 else:
-                    _triangle(points, shades, a, a+1, c+1, outer)
-                    _triangle(points, shades, c, a, c+1, outer)
+                    _triangle(points, shades, normals, a, a+1, c+1, outer)
+                    _triangle(points, shades, normals, c, a, c+1, outer)
 
-func _triangle(points: PackedVector3Array, shades: PackedColorArray,
+func _triangle(points: PackedVector3Array, shades: PackedColorArray, normals: PackedVector3Array,
         i: int, j: int, k: int, negative: bool) -> void:
-    var a := points[i]
-    var b := points[j]
-    var c := points[k]
-    var n := (b-a).cross(c-a).normalized()
     if negative:
-        n = -n
-        batch.vertex(a, n, shades[i])
-        batch.vertex(b, n, shades[j])
-        batch.vertex(c, n, shades[k])
-    else:
-        batch.vertex(a, n, shades[i])
-        batch.vertex(c, n, shades[k])
-        batch.vertex(b, n, shades[j])
+        var swap := k
+        k = j
+        j = swap
+    batch.vertex(points[i], normals[i], shades[i])
+    batch.vertex(points[k], normals[k], shades[k])
+    batch.vertex(points[j], normals[j], shades[j])
