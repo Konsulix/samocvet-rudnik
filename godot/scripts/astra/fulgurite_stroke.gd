@@ -7,6 +7,7 @@ class Bolt:
     var cleft: Vector3
     var mouth: bool
     var azimuth: float
+    var flange: float
     var size: float
     var seed_v: int
 
@@ -75,6 +76,11 @@ func _init(sd: int) -> void:
     badge(["sea","amber","olive","frost","dusk"][hue],
             ["Sea glass","Honey","Olive","Frost","Dusk"][hue],t)
     strata(sd)
+    if form==Form.ROOT or form==Form.FLUTE or form==Form.RETURN:
+        rng.seed = sd ^ 0x571839
+        if rng.randf()<0.32:
+            bolts[0].flange = rng.randf_range(0.78,1.14)*(-1.0 if rng.randf()<0.5 else 1.0)
+            badge("fulgurite_fins","Fins",t)
     rng.seed = sd ^ 0x2167f78
     echo = rng.randf()<(0.43 if form==Form.STILL else 0.177)
     if echo:

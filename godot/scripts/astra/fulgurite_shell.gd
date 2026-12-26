@@ -26,6 +26,8 @@ var laterals := {}
 var rng := RandomNumberGenerator.new()
 var stones := 0
 var shards := 0
+var peak := Vector3.ZERO
+var reach := 0.0
 
 func _init(sd: int, strike: Stroke) -> void:
     for bolt in strike.bolts:
@@ -218,6 +220,12 @@ func sweep(bolt: Stroke.Bolt) -> void:
         var waist := 1.0+0.134*noise.get_noise_1d(3.91*run+s)
         var flow := 0.069*noise.get_noise_1d(twist*1.94)
         var eruption := smoothstep(0.0,0.27,run) if bolt.mouth else 1.0
+        # Sand forced sideways along a bedding plane leaves a long, thin
+        # flange. Let it die away before the tighter bends of the leader.
+        var fin_angle := 1.57+0.28*offset+0.13*sin(3.1*run+s)
+        var fin_span := absf(bolt.flange)*(1.0-smoothstep(0.19,0.65,t))
+        var major := fin_span*(0.92+0.58*noise.get_noise_1d(s+run*5.7))
+        var minor := fin_span*(0.52+0.49*noise.get_noise_1d(s-run*4.6))
         for k in cols:
             var u := float(k)/(cols-1)
             var th := seam+opening+u*(TAU-2.0*opening)
@@ -232,6 +240,14 @@ func sweep(bolt: Stroke.Bolt) -> void:
             var fin := pow(maxf(0.0,1.0-absf(ribs)*3.2),2.0)*maxf(0.0,0.29+roll)*0.21
             var ri := rad*waist*lerpf(rim_ratio,0.638+flow,eruption)*maxf(0.67,profile+0.019*ribs+0.006*ruffle)
             var ro := rad*waist*(profile+(0.135*ribs+0.071*ruffle+0.043*flint+fin)*(0.47+0.53*eruption))
+            var wing := 0.0
+            if fin_span>0.0:
+                var height := major if y*bolt.flange>0.0 else minor
+                var angle := absf(absf(wrapf(th,-PI,PI))-fin_angle)
+                var ridge := maxf(0.0,1.0-angle/(0.42+0.08*roll))
+                wing = height*ridge*ridge*(1.07+0.33*ribs+0.25*ruffle)
+                ro += rad*wing
+                ri += rad*wing*0.11
             ro = maxf(ro,ri+rad*0.155)
             var shift := 0.0
             if bolt.mouth:
@@ -250,6 +266,13 @@ func sweep(bolt: Stroke.Bolt) -> void:
             var shade := clampf(0.81+ribs*0.42+ruffle*0.31+flint*0.16,0.3,1.0)
             var skin := pivot+spoke*ro
             var melt := pivot+spoke*ri
+            if wing>0.0:
+                var score := wing*rad*(1.0+0.51*spoke.z)
+                if score>reach:
+                    reach = score
+                    peak = skin
+                dust *= 1.0-0.77*smoothstep(0.17,0.72,wing-0.23*ruffle)
+                shade *= 0.69+0.31*smoothstep(0.14,0.54,wing)
             if base>0.0:
                 shade *= 1.0-0.31*base
                 dust *= 1.0-0.71*fused
@@ -497,6 +520,7 @@ func pin_glass(strike: Stroke, plate: RefCounted) -> void:
         if plate and plate.broad: aim.z += plate.height(aim.x,-aim.y)
         var shard := key=="fulgurite_still"
         if shard: aim = xyz(strike.break_sites[0])
+        if key=="fulgurite_fins": aim = peak
         strike.pins[key] = anchor(verts,norms,aim,view,
                 shards if shard else 0,verts.size() if shard else shards,pigment)
 
