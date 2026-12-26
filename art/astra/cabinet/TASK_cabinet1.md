@@ -52,7 +52,7 @@ Turn the view through all eight walls at 1170x2532 and put each beside its pictu
 it is not done. The game screenshots are what the author will judge, not Blender renders.
 
 ## Hand over
-By the deadline in the runner's log (`art/astra/cabinet1_log.txt`), committed in this branch in Russian with your co-author line, in small steps:
+By the deadline in the runner's log (`art/astra/cabinet/cabinet1_log.txt`; your share of the weekly limit: `py art/astra/cabinet/share.py cabinet`, look at it now and then), committed in this branch in Russian with your co-author line, in small steps:
 - the screen working by `-- save=cab3d quiet screen=cabinet3d` after a clean import;
 - the Blender script and textures' sources in `art/astra/cabinet/`;
 - `art/astra/cabinet/sheet1.png`: the eight walls from the game, upright; a film of one full slow turn, `turn1.mp4`, under 20 MB;
