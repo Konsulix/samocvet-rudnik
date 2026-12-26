@@ -14,7 +14,7 @@ void vertex() {
     int id=int(UV.x+0.5);
     vec4 q=spins[id];
     local=rotate_q(vec4(-q.xyz,q.w),VERTEX-cores[id].xyz)/spans[id].xyz;
-    occlusion=close_to_bed(VERTEX)*close_to_glass(VERTEX,id);
+    occlusion=close_to_bed(VERTEX,-1)*close_to_glass(VERTEX,id);
     mat3 m=mat3(MODELVIEW_MATRIX);
     frame=mat3(normalize(m*rotate_q(q,vec3(1,0,0))),
                normalize(m*rotate_q(q,vec3(0,1,0))),

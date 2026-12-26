@@ -9,6 +9,10 @@ uniform vec3 bed_axes;
 uniform vec4 bed_spin;
 uniform vec4 bed_planes[18];
 uniform vec4 bed_tint;
+uniform int spur_count;
+uniform vec4 ledges[6];
+uniform vec4 ledges_size[6];
+uniform vec4 ledges_spin[6];
 uniform sampler2D ash : source_color,filter_linear_mipmap,repeat_enable;
 
 vec3 rotate_q(vec4 q,vec3 p) {
@@ -26,15 +30,22 @@ float close_to_glass(vec3 site, int owner) {
         if (i==owner) continue;
         vec3 delta=to_frame(spins[i],site-cores[i].xyz)/spans[i].xyz;
         float d=length(delta);
-        cover*=0.26+0.74*smoothstep(0.82,1.34,d);
+        cover*=0.21+0.79*smoothstep(0.84,owner<0 ? 1.48 : 1.30,d);
     }
     return max(0.055,cover);
 }
 
-float close_to_bed(vec3 site) {
+float close_to_bed(vec3 site, int own) {
     if (bed_axes.y==0.0) return 1.0;
     vec3 u=to_frame(bed_spin,site-bed_origin)/bed_axes;
     float d=0.0;
     for (int i=0;i<18;i++) d=max(d,dot(bed_planes[i].xyz,u));
-    return mix(0.11,1.0,smoothstep(0.96,1.39,d));
+    float ao=own==0 ? 1.0 : mix(0.19,1.0,smoothstep(0.96,1.25,d));
+    for (int i=0;i<6;i++) {
+        if (i>=spur_count) break;
+        if (i+1==own) continue;
+        vec3 p=to_frame(ledges_spin[i],site-ledges[i].xyz)/ledges_size[i].xyz;
+        ao*=mix(0.34,1.0,smoothstep(0.81,1.29,length(p)));
+    }
+    return max(0.087,ao);
 }
