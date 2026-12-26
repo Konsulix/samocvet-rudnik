@@ -219,15 +219,20 @@ func _section(reach: float) -> void:
     var rim := skin.slice(0,slices)
     var bands := maxi(13,roundi(slices*0.2))
     var origin := core+axis*(Vector3(f(-0.19,0.28),f(-0.29,0.26),0)*radius+Vector3.BACK*reach*1.13)
-    var inner := PackedVector3Array()
-    var outer := PackedVector3Array()
+    # One doubled meridian lets the fibre texture close without averaging
+    # across a wrap. Use a separate normal grid at the fractured edge.
+    var columns := slices+1
+    var shell := PackedVector3Array()
+    var faces := PackedVector3Array()
+    var grain := PackedVector2Array()
     var ray := PackedFloat32Array()
     var polar := PackedVector2Array()
     var foot := PackedVector3Array()
     var crest := PackedFloat32Array()
-    inner.resize(slices)
-    inner.fill(origin)
-    outer.resize(slices)
+    shell.resize((bands+1)*columns)
+    shell.fill(origin)
+    faces.resize(shell.size())
+    grain.resize(shell.size())
     # A shallow set of independent planar fractures closes the column.
     var sides := rng.randi_range(5,8)
     var phase := f(0,TAU)
@@ -246,7 +251,6 @@ func _section(reach: float) -> void:
         crest.append(f(0.38,0.44)+0.17*sin(angle*2.0+phase)+0.13*absf(v.y))
     for j in range(1,bands+1):
         var r := float(j)/bands
-        var u := float(j-1)/bands
         var edge := 0.38
         for i in slices:
             var p := origin.lerp(foot[i],minf(1.0,r/edge))
@@ -255,21 +259,35 @@ func _section(reach: float) -> void:
                 p = foot[i].lerp(rim[i],height)
                 var side := Vector3(polar[i].x,polar[i].y,0)
                 var band := smoothstep(crest[i]-0.072,crest[i]+0.021,height)
-                p += axis*side*radius.x*(0.079*band+ray[i]+0.021*sin(27*r))*(1.0-height)
+                p += axis*side*radius.x*(0.061*band+1.22*ray[i]+0.009*sin(27*r))*(1.0-height)
             if j<bands:
                 var chips := grains.get_noise_3dv(p/radius+texture_offset)
-                p += (p-core).normalized()*radius.x*0.081*chips
-            outer[i] = p
+                p += (p-core).normalized()*radius.x*lerpf(0.074,0.033,smoothstep(0.24,0.61,r))*chips
+            shell[j*columns+i] = p
+        shell[j*columns+slices] = shell[j*columns]
+    for j in bands+1:
+        var row := j*columns
+        for i in columns:
+            var k := row+i
+            grain[k] = Vector2(float(i)/slices,float(j)/bands)
+            if j==0:
+                faces[k] = axis.z
+                continue
+            var east := shell[row+(i+1)%slices]-shell[row+(i+slices-1)%slices]
+            var along := shell[k+columns if j<bands else k]-shell[k-columns]
+            faces[k] = along.cross(east).normalized()
+    for j in range(1,bands+1):
         for i in slices:
-            var k := (i+1)%slices
-            _shard(outer[i],inner[i],outer[k],polar[i]*r,polar[i]*u,polar[k]*r)
-            if j>1: _shard(inner[i],inner[k],outer[k],polar[i]*u,polar[k]*u,polar[k]*r)
-        inner = outer.duplicate()
+            var a := j*columns+i
+            var b := a-columns
+            var tangent := (shell[a+1]-shell[a]).normalized()
+            _shard(shell,faces,grain,tangent,a,b,a+1)
+            if j>1: _shard(shell,faces,grain,tangent,b,b+1,a+1)
 
-func _shard(a: Vector3,b: Vector3,c: Vector3,u: Vector2,v: Vector2,w: Vector2) -> void:
-    var n := (c-a).cross(b-a).normalized()
-    var outward := ((a+b+c)/3.0-core).normalized()
-    n = n.lerp(outward,0.26).normalized()
-    cut.put(a,n,axis.x,Cut.Face.SECTION,u,u.length(),density)
-    cut.put(b,n,axis.x,Cut.Face.SECTION,v,v.length(),density)
-    cut.put(c,n,axis.x,Cut.Face.SECTION,w,w.length(),density)
+func _shard(shell: PackedVector3Array, faces: PackedVector3Array, grain: PackedVector2Array,
+        t: Vector3, a: int, b: int, c: int) -> void:
+    var n := (shell[c]-shell[a]).cross(shell[b]-shell[a]).normalized()
+    var blend := lerpf(0.39,0.82,smoothstep(0.23,0.64,grain[c].y))
+    for i: int in [a,b,c]:
+        var normal_at := n.lerp(faces[i],blend).normalized()
+        cut.put(shell[i],normal_at,t,Cut.Face.SECTION,grain[i],grain[i].y,density)

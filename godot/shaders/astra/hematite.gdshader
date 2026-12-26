@@ -21,7 +21,7 @@ void vertex() {
 
 // A finite radiance field. The same light moves across a whole face, then
 // breaks at a rim. Store sqrt(L/8), so the narrow windows can reflect white.
-vec3 light_field(vec3 direction, float lod) {
+vec3 light_field(vec3 direction, float lod, float flag) {
     vec3 r = normalize(direction);
     vec2 uv = vec2(0.5+atan(r.x,r.z)*0.15915494,0.5-asin(clamp(r.y,-1.0,1.0))*0.31830989);
     float band = 0.0014*exp2(lod);
@@ -34,7 +34,7 @@ vec3 light_field(vec3 direction, float lod) {
     float blade = smoothstep(0.39-blur,0.44+blur,top)*(1.0-smoothstep(0.57-blur,0.79+blur,top));
     float lift = smoothstep(0.64-blur,0.85+blur,r.y);
     vec3 silk = mix(vec3(0.94,0.965,1.0),vec3(0.39,0.45,0.54),lift);
-    return lamp*lamp*8.0*(1.0-0.91*blade)*silk;
+    return lamp*lamp*8.0*(1.0-flag*blade)*silk;
 }
 
 // Gradually exchange the environment for light returned by another face.
@@ -53,7 +53,7 @@ vec3 neighbour(vec3 light, vec3 n, vec3 ray, mat3 view, float blur) {
     }
     vec3 sum = near.rgb-vec3(0.5)*near.a;
     vec3 other = sum*inversesqrt(max(0.00001,dot(sum,sum)));
-    vec3 bounce = light_field(view*(reflect(ray,other)+site*0.29),blur+1.14);
+    vec3 bounce = light_field(view*(reflect(ray,other)+site*0.29),blur+1.14,0.91);
     float mirror = smoothstep(0.125,0.39,length(sum)/max(0.01,near.a));
     vec3 second = mix(ground*0.62,0.013+0.21*bounce,mirror);
     return mix(light,second,min(near.a*1.18,0.96));
@@ -73,26 +73,27 @@ vec3 tarnish(float depth) {
 vec3 radial_ore(vec2 uv, float radial, float seed, vec4 roughness, vec4 etch,
         vec3 n, vec3 lamp, vec3 sight) {
     float r = radial+0.082*(roughness.a-0.5)+0.046*(etch.b-0.5);
-    vec2 unit = uv/max(0.005,radial);
-    float angle = atan(unit.y,unit.x);
-    vec2 fiber_uv = vec2(0.054*radial+seed,angle*0.15915494);
+    float angle = uv.x*6.2831853;
+    vec2 fiber_uv = vec2(0.084*radial+seed,uv.x*2.0);
     vec4 bundle = texture(steps,fiber_uv);
-    float fibers = 0.61*(bundle.g-0.5)+0.79*(bundle.a-0.5)+0.42*(bundle.b-0.48);
+    float fibers = 0.74*(bundle.g-0.5)+1.4*(bundle.a-0.5)+0.64*(bundle.b-0.48);
+    float fringe = sin(89.0*angle+16.0*bundle.a+1.3*radial);
+    fibers += 0.17*fringe*(1.0-smoothstep(0.003,0.009,fwidth(uv.x)));
     fibers *= smoothstep(0.1,0.61,radial);
     fibers += 0.27*(roughness.b-0.5)+0.24*(etch.a-0.5);
     r += 0.084*cos(angle*2.0+seed*8.0)+0.045*sin(angle*5.0+seed*3.1);
     float rings = sin(r*38.0+1.77*sin(19.0*r+seed*3.0)+fibers);
     float dark = smoothstep(0.49,0.73,r)+0.47*(1.0-smoothstep(0.04,0.27,r));
-    float contrast = 0.82+0.14*rings+0.84*(etch.b-0.5)+0.24*(roughness.a-0.5)+fibers;
+    float contrast = 0.89+0.14*rings+0.91*(etch.b-0.5)+0.24*(roughness.a-0.5)+fibers;
     float oxide = smoothstep(0.05,0.55,dark+0.26*rings+0.66*(etch.a-0.5)+0.21*fibers);
-    vec3 core = mix(vec3(0.089,0.016,0.007),vec3(0.33,0.041,0.013),roughness.a);
-    vec3 blood = mix(core,vec3(0.059,0.009,0.005),0.43*oxide);
+    vec3 core = mix(vec3(0.072,0.021,0.013),vec3(0.34,0.058,0.021),roughness.a);
+    vec3 blood = mix(core,vec3(0.051,0.009,0.008),0.47*oxide);
     float daylight = 0.45+0.65*max(dot(n,normalize(vec3(-0.49,0.8,0.65))),0.0);
-    float metal = smoothstep(0.45,0.79,r+fibers*0.41-0.058*rings+0.32*(roughness.a-0.52));
+    float metal = smoothstep(0.41,0.74,r+fibers*0.29-0.047*rings+0.28*(roughness.a-0.52));
     metal += 0.42*smoothstep(0.25,0.47,r)*smoothstep(0.8,1.0,rings)*oxide;
     vec3 exposed = blood*daylight*(0.78+0.41*contrast);
     exposed += vec3(0.059,0.046,0.041)*pow(clamp(dot(n,sight),0.0,1.0),5.0)*abs(fibers);
-    vec3 silk = lamp*vec3(0.116,0.11,0.126)+vec3(0.02,0.018,0.019);
+    vec3 silk = lamp*vec3(0.09,0.086,0.093)+vec3(0.038,0.037,0.041);
     return mix(exposed,silk,min(1.0,metal))*max(0.19,contrast);
 }
 
@@ -117,6 +118,7 @@ void fragment() {
     float leaf = habit.y;
     float powder = habit.z;
     vec2 xy = UV*vec2(0.94,1.0+2.6*side);
+    if (section) xy = vec2(UV.x*2.0,UV.y*0.6);
     vec2 anchor = vec2(salt,layer)*1.47;
     vec4 growth = texture(steps,xy*0.53+anchor);
     vec4 fine = texture(steps,xy*1.96+anchor.yx);
@@ -146,6 +148,7 @@ void fragment() {
     flow.y += side*0.061*flutes;
     flow += bow+vec2(0.031,0.053)*(stain.a-0.5)*worn;
     if (dome) flow = slope*(0.056+0.074*worn)+0.043*(stain.ba-0.5);
+    if (section) flow = slope*vec2(0.29,0.078);
     vec3 n = normalize(NORMAL+t*flow.x+b*flow.y);
     vec3 local_n = transpose(view)*NORMAL;
     vec3 key = transpose(view)*normalize(vec3(-0.49,0.78,0.58));
@@ -157,7 +160,7 @@ void fragment() {
     float lod = clamp(1.12+2.9*rough*worn+0.64*side+0.78*pits-0.33*bevel,0.4,4.7);
     if (dome) lod = 2.25+rough*1.34+1.37*(1.0-smoothstep(0.06,0.26,radius));
     if (section) lod = 4.81;
-    vec3 sky = light_field(ray+view*site*(dome?0.48:0.58),lod);
+    vec3 sky = light_field(ray+view*site*(dome?0.48:0.58),lod,dome?0.49:0.91);
     sky = neighbour(sky,local_n,local_ray,view,lod);
     vec3 graphite = mix(vec3(0.077,0.083,0.104),vec3(0.272,0.293,0.337),
         clamp(steel*0.54+salt*0.32+0.23*(1.0-cloud)+0.095*bevel,0.0,1.0));
