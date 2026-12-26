@@ -5,6 +5,7 @@ const TITLE := "Fulgurite"
 
 const Stroke := preload("res://scripts/astra/fulgurite_stroke.gd")
 const Shell := preload("res://scripts/astra/fulgurite_shell.gd")
+const Bed := preload("res://scripts/astra/fulgurite_bed.gd")
 const Sand := preload("res://assets/astra/fulgurite_grit.png")
 const Relief := preload("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg")
 const Fields := preload("res://assets/astra/fulgurite_flow.png")
@@ -26,7 +27,23 @@ static func build(seed_v: int) -> Node3D:
     mat.set_shader_parameter("sand",strike.sand)
     mat.set_shader_parameter("phase",strike.phase)
     mat.set_shader_parameter("etch",strike.polish)
+    var bed: Bed
+    if strike.rock>=0:
+        bed = Bed.new(seed_v,strike)
+        bed.finish(root,strike)
+        if bed.broad:
+            for i in shell.verts.size():
+                var p := shell.verts[i]
+                var lift := bed.height(p.x,-p.y)
+                shell.verts[i].z += lift
+                shell.centers[4*i+2] += lift
     shell.finish(root,mat)
+    if bed and bed.broad:
+        for item: Node3D in root.get_children(): item.basis = bed.frame*item.basis
+        for key: String in strike.pins:
+            var p: Vector3 = strike.pins[key][0][0]
+            p.z += bed.height(p.x,-p.y)
+            strike.pins[key] = [[bed.frame*p,bed.frame*Vector3.BACK]]
     root.set_meta("astra_genes",strike.badges)
     root.set_meta("grown",strike.pins)
     root.set_meta("glow",strike.glow)

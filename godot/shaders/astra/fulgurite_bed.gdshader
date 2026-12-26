@@ -1,0 +1,81 @@
+shader_type spatial;
+render_mode diffuse_burley, specular_disabled;
+
+uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D relief : repeat_enable, filter_linear_mipmap;
+uniform sampler2D fields : repeat_enable, filter_linear_mipmap;
+uniform sampler2D imprint : repeat_disable, filter_linear;
+
+uniform vec3 fault;
+uniform vec3 split;
+uniform vec2 tilt;
+uniform int lithology;
+uniform float phase;
+
+varying vec3 site;
+varying vec3 plane;
+varying flat mat3 to_view;
+
+void vertex() {
+    mat3 m = mat3(MODELVIEW_MATRIX);
+    to_view = mat3(normalize(m[0]),normalize(m[1]),normalize(m[2]));
+    site = VERTEX;
+    plane = NORMAL;
+}
+
+vec3 face_map(vec2 p) {
+    vec2 g = texture(relief,p).rg*vec2(2.0,-2.0)+vec2(-1,1);
+    float grey = dot(texture(stone,p).rgb,vec3(0.26,0.64,0.1));
+    return vec3(g,grey);
+}
+
+void fragment() {
+    vec3 n = normalize(plane);
+    vec3 w = n*n;
+    w *= w;
+    w /= max(0.001,w.x+w.y+w.z);
+    vec3 p = site*0.68+phase;
+    vec3 a = face_map(p.yz);
+    vec3 b = face_map(p.xz);
+    vec3 c = face_map(p.xy);
+    vec3 grad = vec3(w.y*b.x+w.z*c.x, w.x*a.x+w.z*c.y, w.x*a.y+w.y*b.y);
+    float grain = dot(w,vec3(a.z,b.z,c.z));
+    vec2 uv = vec2(p.x-0.65*p.z,p.y+0.74*p.z);
+    vec4 large = texture(fields,uv*0.61)-0.5;
+    vec4 pores = texture(fields,uv*4.32)-0.5;
+    float h = site.y-dot(site.xz,tilt);
+    vec2 mark = texture(imprint,0.5+site.xz/3.2).rg;
+    mark *= smoothstep(-0.26,-0.07,h);
+    float rind = smoothstep(-0.146,-0.048,h+large.b*0.26+pores.r*0.14);
+    float joint = dot(fault.xy,site.xz)+fault.z+0.45*h+0.091*large.a+0.035*pores.g;
+    float seam = dot(split.xy,site.xz)+split.z+0.53*h+0.135*large.r+0.052*pores.g;
+    float fissure = 1.0-smoothstep(0.002,0.016+0.4*fwidth(joint),abs(joint));
+    float crack = 1.0-smoothstep(0.002,0.026+0.5*fwidth(seam),abs(seam));
+    float mineral = smoothstep(0.37,0.95,grain*2.7+0.32*large.b+0.31*pores.r);
+    float oxidation = smoothstep(0.09,0.32,large.r-0.35*large.b+pores.a*0.32);
+    vec3 core = vec3(0.19,0.225,0.241);
+    vec3 crust = vec3(0.091,0.108,0.127);
+    vec3 rust = vec3(0.228,0.126,0.062);
+    if (lithology==1) {
+        core = vec3(0.344,0.199,0.122);
+        crust = vec3(0.235,0.081,0.039);
+        rust = vec3(0.39,0.18,0.066);
+    } else if (lithology==2) {
+        core = vec3(0.41,0.33,0.243);
+        crust = vec3(0.28,0.234,0.178);
+        rust = vec3(0.374,0.21,0.105);
+    }
+    vec3 color = mix(core,crust,rind*(0.78+large.r*0.46));
+    color = mix(color,rust,oxidation*0.52);
+    color = mix(color,vec3(0.56,0.5,0.414),mineral*0.39);
+    float fresh = smoothstep(0.048,0.079,abs(joint))-smoothstep(0.08,0.13,abs(joint));
+    color *= (0.32+grain*2.89+pores.g*0.43+large.b*0.43)*(0.58+COLOR.r*0.47-COLOR.b*0.14);
+    color *= 1.0-0.41*crack-0.46*fissure+0.24*fresh;
+    float fired = clamp(mark.g+0.39*large.g+0.31*pores.g,0.0,1.0);
+    color = mix(color,color*vec3(0.58,0.31,0.22),fired);
+    ALBEDO = color*(1.0-0.87*mark.r);
+    grad += 0.21*pores.rgb;
+    NORMAL = normalize(to_view*(n+(grad-n*dot(n,grad))*(0.92+0.37*rind)));
+    ROUGHNESS = 0.95;
+    SPECULAR = 0.08;
+}

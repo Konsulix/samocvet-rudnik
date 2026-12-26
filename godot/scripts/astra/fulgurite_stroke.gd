@@ -62,9 +62,13 @@ func _init(sd: int) -> void:
     polish = 0.21+0.79*pow(rng.randf(),0.55)
     match form:
         Form.FLUTE: flute()
+        Form.FORK: vents()
+        Form.TRACE: trace()
         Form.RETURN: return_stroke()
         Form.STILL: stillfall()
         _: root()
+    if form==Form.FORK or form==Form.TRACE:
+        rock = rng.randi_range(0,2)
     var t := bolts[0].knots[0] if pin_target==Vector4.ZERO else pin_target
     badge(["sea","amber","olive","frost","dusk"][hue],
             ["Sea glass","Honey","Olive","Frost","Dusk"][hue],t)
@@ -163,6 +167,88 @@ func flute() -> void:
             Vector3(0.24,0.8,0.72))
     if rng.randf()<0.74: spur(e,Vector3(-0.08,-0.47,-0.28),0.081,true)
     if rng.randf()<0.57: spur(b,Vector3(0.46,-0.57,-0.34),0.075)
+
+# Two unequal vents converge in a blasted patch of sandstone.
+func vents() -> void:
+    var height := rng.randf_range(1.38,1.72)
+    var a := pt(0.52,height,0.25,0.331)
+    var b := pt(0.48,height*0.76,-0.109,0.247)
+    var c := pt(0.11,height*0.55,-0.19,0.194)
+    var d := pt(0.29,0.46,-0.068,0.166)
+    var e := pt(0.034,0.22,0.057,0.149)
+    path([a,b,c,d,e,pt(0.065,-0.18,0.12,0.22,0.024)],
+            Vector3(0.18,0.931,1.21),true)
+    var arm := rng.randf_range(0.54,0.85)*height
+    var g := pt(-0.81,arm,0.29,0.205)
+    var h := pt(-0.57,arm*0.73,0.024,0.161)
+    var j := pt(-0.60,arm*0.39,-0.019,0.131)
+    var k := pt(-0.29,0.20,0.06,0.155)
+    path([g,h,j,k,pt(-0.24,-0.14,0.20,0.163,0.047)],
+            Vector3(0.27,0.92,rng.randf_range(0.55,0.94)),true)
+    badge("fulgurite_vents","Twin vents",g)
+    var y := pt(0.701,0.52,0.04,0.107)
+    var z := pt(0.83,0.22,0.25,0.064)
+    path([child(d,0.122),y,z,pt(1.13,0.18,0.32,0.011)],Vector3(0.16,0.89,0.98))
+    spur(y,Vector3(0.43,0.29,-0.11),0.066,rng.randf()<0.5)
+    if rng.randf()<0.58: spur(h,Vector3(0.43,0.23,0.036),0.064)
+    if rng.randf()<0.51: spur(b,Vector3(0.57,-0.42,-0.26),0.092,true)
+    else: spur(c,Vector3(-0.39,0.47,-0.28),0.093,true)
+    spur(j,Vector3(-0.38,0.18,-0.12),0.08)
+    # A thin, partially buried fork in front of the vents.
+    path([child(e,0.107),pt(0.20,0.068,0.34,0.096,0.023),
+            pt(0.59,0.074,0.39,0.06,0.026),pt(0.72,-0.061,0.62,0.009,0.026)],
+            Vector3(0.11,0.79,1.17))
+
+func on_face(x: float, y: float, radius: float, jitter := 0.045) -> Vector4:
+    var p := pt(x,y,0.0,radius,jitter)
+    p.z = p.w*0.66
+    return p
+
+func streamer(a: Vector4, dx: float, dy: float, r: float, fork := false) -> void:
+    var span := Vector2(dx,dy)
+    var cross_dir := span.orthogonal()
+    var nodes := PackedVector4Array([child(a,r)])
+    var count := rng.randi_range(4,6)
+    for i in range(1,count+1):
+        var t := float(i)/count
+        var v := span*t+cross_dir*rng.randf_range(-0.13,0.13)
+        var width := r*(1.0-t)+0.002
+        nodes.append(Vector4(a.x+v.x*flip,a.y+v.y,width*0.63,width))
+    path(nodes,Vector3(0.095,0.92,1.31) if r>0.042 else Vector3.ZERO)
+    if fork:
+        var v := span.rotated(rng.randf_range(0.61,1.27))*0.54
+        streamer(nodes[2],v.x,v.y,r*0.43)
+
+# On the tilted plate, XY is the broken face. The height field used by
+# the rock is applied to the entire network before the slab is turned.
+func trace() -> void:
+    var a := pt(-0.47,0.55,0.36,0.266,0.042)
+    var b := on_face(-0.37,0.31,0.178)
+    var c := on_face(0.061,0.21,0.147)
+    var d := on_face(-0.02,-0.069,0.117)
+    var e := on_face(0.38,-0.29,0.095)
+    var f := on_face(0.29,-0.56,0.057)
+    path([a,b,c,d,e,f,on_face(0.58,-0.75,0.038),on_face(0.62,-0.958,0.004)],
+            Vector3(0.156,0.97,1.37),true)
+    var left := on_face(-0.43,-0.23,0.089)
+    var left_2 := on_face(-0.48,-0.57,0.047)
+    path([child(d,0.1),left,left_2,on_face(-0.77,-0.69,0.034),on_face(-0.83,-0.92,0.003)],
+            Vector3(0.08,0.94,1.26))
+    var right := on_face(0.44,0.37,0.12)
+    var right_2 := on_face(0.76,0.092,0.082)
+    path([child(c,0.11),right,right_2,on_face(1.007,0.17,0.039),on_face(1.22,0.071,0.003)],
+            Vector3(0.079,0.948,1.16))
+    streamer(right,0.14,0.52,0.06,true)
+    streamer(right_2,0.28,-0.39,0.053,true)
+    streamer(left,-0.49,-0.23,0.048,true)
+    streamer(left_2,0.21,-0.39,0.039)
+    streamer(f,-0.33,-0.41,0.041)
+    streamer(e,0.53,-0.26,0.059,true)
+    streamer(b,-0.61,-0.51,0.083,true)
+    streamer(b,-0.70,0.05,0.049)
+    streamer(c,0.031,0.60,0.053,true)
+    if rng.randf()<0.71: streamer(d,-0.064,-0.57,0.04,true)
+    badge("fulgurite_scar","Strike scar",d)
 
 # The leader divides at B, travels two discontinuous paths through
 # cold sand and fuses back into the same outgoing channel at F.
