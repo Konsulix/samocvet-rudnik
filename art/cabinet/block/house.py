@@ -7,7 +7,7 @@ from mathutils import Vector, Matrix
 A=sys.argv[sys.argv.index('--')+1:]; OUT=A[0]; FURN='furn' in A
 PICS=next((a[5:].split(',') for a in A if a.startswith('pics=')),['phone','wide','out'])
 R=4.4; AP=R*cos(pi/8); SIDE=2*R*sin(pi/8); H=3.1; DOME=2.15; RING=0.42; T=0.16   # corner radius, wall distance, wall width, wall and dome heights
-GW=2.6; GD=2.5; GS=1.95; RIDGE=2.95; GDOOR=2.35; GSTEP=0.14       # the garden: width, depth, where its vault springs, the step up
+GW=SIDE-.3; GD=2.3; GS=1.95; RIDGE=2.95; GDOOR=2.35; GSTEP=0.14       # the garden: width, depth, where its vault springs, the step up
 bpy.ops.wm.read_factory_settings(use_empty=True)
 S=bpy.context.scene; C=S.collection
 def mat(n,c,rough=.7,alpha=1,emit=0):
@@ -48,16 +48,23 @@ def bar(n,k,p,q,w,m):   # a stick between two points of wall k
     return mesh(n,v,[(0,1,2,3),(4,5,6,7)]+[(i,(i+1)%4,(i+1)%4+4,i+4) for i in range(4)],m)
 # walls
 W=SIDE/2+.06
-holes={2:arch(2.7,.75,2.35,rise=0),4:arch(1.05,0,2.1,rise=0),5:arch(GW,GSTEP,GDOOR,rise=0)}
+holes={2:arch(2.5,.62,1.55,n=32),4:arch(1.05,0,2.1,rise=0),5:arch(GW,GSTEP,GDOOR,rise=0)}
 for k in range(1,9):
+    if k==5: continue   # the room and the garden are one space
     low=box('dado%d'%k,k,(-W,W),(-.035,T),(0,.85),WOOD if k not in(3,) else STONE); up=box('wall%d'%k,k,(-W,W),(0,T),(.85,H),PLAST)
     if k in holes:
         c=prism('cut',k,holes[k],-.5,.6,WOOD); cut(low,c); cut(up,c); drop(c)
-        o=holes[k]; hw=o[1][0]; o2=arch(hw*2+.28,o[0][1]-(.12 if k==2 else 0),o[2][1]+.18,rise=0)
+        o=holes[k]; hw=o[1][0]; o2=arch(hw*2+.28,o[0][1]-.12,1.55,n=32) if k==2 else arch(hw*2+.28,o[0][1],o[2][1]+.18,rise=0)
         fr=prism('frame%d'%k,k,o2,-.07,T+.03,WOOD); c=prism('cut',k,o if k==2 else [(x,z-1 if z<=GSTEP else z) for x,z in o],-.5,.6,WOOD); cut(fr,c); drop(c)
     if k==8:
-        c=prism('cut',k,arch(1.3,1.45,1.98,rise=0),-.2,.30,WOOD); cut(up,c); drop(c)
-        b=prism('niche',k,arch(1.46,1.37,2.08,rise=0),.0,.36,STONE); c=prism('cut',k,arch(1.3,1.45,1.98,rise=0),-.3,.30,WOOD); cut(b,c); drop(c)
+        c=box('cut',k,(-.9,.9),(-.2,.3),(1.42,2.12),WOOD); cut(up,c); drop(c)
+        box('nback',k,(-.9,.9),(.28,.33),(1.42,2.12),STONE)
+        box('nsill',k,(-1.12,1.12),(-.2,.3),(1.34,1.43),WOOD); box('nhead',k,(-1.12,1.12),(-.16,.3),(2.10,2.24),WOOD); box('ncorn',k,(-1.2,1.2),(-.24,.05),(2.24,2.31),WOOD)
+        for x in(-.99,-.31,.31,.99): box('npost',k,(x-(.09 if abs(x)>.5 else .05),x+(.09 if abs(x)>.5 else .05)),(-.12,.3),(1.43,2.10),WOOD)
+        for x in(-.65,0,.65):
+            for q in(-1,1): bar('nb',k,(x+q*.27,-.04,1.93),(x+q*.08,-.04,2.11),.06,WOOD)
+            box('nped',k,(x-.16,x+.16),(.02,.24),(1.43,1.5),STONE)
+        for x in(-.95,.95): bar('nbr',k,(x,-.02,1.05),(x,-.17,1.36),.09,WOOD)
     box('plate%d'%k,k,(-W,W),(-.10,T),(H,H+.2),WOOD)
     for s in(-1,1):  # braces from the posts to the plate
         if k!=3: bar('brace',k,(s*(SIDE/2-.05),-.03,H-.5),(s*(SIDE/2-.5),-.03,H+.03),.1,WOOD)
@@ -82,10 +89,8 @@ for k in range(1,9):
         v=[P(j/N,u) for j in range(N+1) for u in(0,1)]; mesh('field%d'%k,v,[(2*j,2*j+1,2*j+3,2*j+2) for j in range(N)],BLUE)
         bar('jack',0,P(.0,.5)-Vector((0,0,.09)),P(.97,.5)-Vector((0,0,.09)),.12,WOOD); bar('purlin',0,P(.5,0)-Vector((0,0,.16)),P(.5,1)-Vector((0,0,.16)),.13,WOOD)
     else:
-        bar('purlin',0,P(.5,0)-Vector((0,0,.16)),P(.5,1)-Vector((0,0,.16)),.13,WOOD)
-        for u in(.25,.5,.75):
-            for j in range(N): bar('g',0,P(j/N,u),P((j+1)/N,u),.035,BAR)
-        for t in(.0,.25,.75): bar('g',0,P(t,.02),P(t,.98),.035,BAR)
+        for u in(.25,.5,.75): bar('g',0,P(0,u),P(1,u),.06,WOOD)
+        for t in(.2,.4,.6,.8): bar('g',0,P(t,.02),P(t,.98),.035,BAR)
 bpy.ops.mesh.primitive_cylinder_add(vertices=8,radius=RING+.1,depth=.24,location=(0,0,H+.2+DOME),rotation=(0,0,pi/8)); bpy.context.object.data.materials.append(WOOD)
 # floor
 v=[Vector((sin(radians(22.5+45*i))*(R+.2),cos(radians(22.5+45*i))*(R+.2),0)) for i in range(8)]; mesh('floor',v,[tuple(range(8))],FLOOR)
@@ -94,8 +99,12 @@ for i in range(-24,25):
     l=min(AP,(R*sqrt(2)*.0+AP*sqrt(2)-abs(x))) if abs(x)<AP else 0
     if l>0: box('gap',0,(x-.006,x+.006),(-l,l),(0,.002),BAR)
 # the window bars
-for x in(-.675,0,.675): bar('m',2,(x,.06,.75),(x,.06,2.35),.07 if x==0 else .05,WOOD)
-for z in(1.9,): bar('m',2,(-1.35,.06,z),(1.35,.06,z),.06,WOOD)
+q0=1.25; zs=1.55
+for x in(-.625,0,.625): bar('m',2,(x,.06,.62),(x,.06,zs+(sqrt(q0*q0-x*x) if x==0 else 0)),.09 if x==0 else .05,WOOD)
+for z in(1.08,zs): bar('m',2,(-q0,.06,z),(q0,.06,z),.05,WOOD)
+for d in(-1,1):   # crossing tracery in the round head
+    A0=[(d*q0-d*q0*cos(pi/3*i/8),zs+q0*sin(pi/3*i/8)) for i in range(9)]
+    for a,b in zip(A0,A0[1:]): bar('m',2,(a[0],.06,a[1]),(b[0],.06,b[1]),.05,WOOD)
 # the door, ajar towards the garden
 F=frame(4); d=prism('door',4,arch(1.03,.02,2.08,rise=0),.02,.08,WOOD)
 # the fire
@@ -109,16 +118,16 @@ g=T; e=g+GD; r=GW/2
 box('gfloor',5,(-r-.08,r+.08),(-.12,e+.1),(-.1,GSTEP),STONE); 
 for s in(-1,1): box('gknee',5,sorted((s*r,s*(r+.12))),(g,e+.1),(GSTEP,.62),STONE)
 box('gknee',5,(-r,r),(e,e+.1),(GSTEP,.62),STONE)
-for y in(g+.03,g+GD/2,e+.03):
-    w=.12
-    for q in(-1,1):
-        bar('gp',5,(q*r,y,.62),(q*r,y,GS),w,WOOD); bar('gr',5,(q*(r+.05),y,GS),(0,y,RIDGE),w,WOOD); bar('gk',5,(q*r,y,GS-.42),(q*(r-.42),y,GS+.36),.08,WOOD)
-for q in(-1,1): bar('gpl',5,(q*r,g,GS),(q*r,e+.06,GS),.12,WOOD)
-bar('ridge',5,(0,g,RIDGE),(0,e+.06,RIDGE),.12,WOOD); bar('tie',5,(-r,e+.03,GS),(r,e+.03,GS),.12,WOOD)
+slope=DOME/((R-RING)*cos(pi/8)); zr=lambda y:H+.2-slope*y     # one sheet of glass from the ring down to the garden's far end
 for q in(-1,1):
-    for i in(1,3): 
-        y=g+GD*i/4; bar('gg',5,(q*r,y,.62),(q*r,y,GS),.04,WOOD); bar('gg',5,(q*r,y,GS),(0,y,RIDGE),.04,WOOD)
-for x in(-r/3,r/3): bar('gg',5,(x,e+.03,.62),(x,e+.03,GS+(RIDGE-GS)*(1-abs(x)/r)),.05,WOOD)
+    bar('ge',5,(q*(r+.05),0,zr(0)-.05),(q*(r+.05),e+.1,zr(e+.1)-.05),.17,WOOD); bar('gp',5,(q*(r+.03),e+.03,.62),(q*(r+.03),e+.03,zr(e)-.02),.15,WOOD)
+    bar('gm',5,(q*(r+.03),g,1.5),(q*(r+.03),e,1.5),.045,BAR)
+    for i in range(1,4): y=g+GD*i/4; bar('gs',5,(q*(r+.03),y,.62),(q*(r+.03),y,zr(y)),.045,BAR)
+bar('gt',5,(-r-.05,e+.05,zr(e)-.03),(r+.05,e+.05,zr(e)-.03),.15,WOOD)
+W5=SIDE/2
+for u in(.25,.5,.75): x=(2*u-1)*W5; bar('g',5,(x,0,zr(0)),(x,e+.05,zr(e+.05)),.06,WOOD); bar('gw',5,(x,e+.05,.62),(x,e+.05,zr(e)),.05,BAR)
+for y in(0,.8,1.6): bar('g',5,(-r,y,zr(y)),(r,y,zr(y)),.035,BAR)
+bar('gw',5,(-r,e+.05,1.25),(r,e+.05,1.25),.045,BAR)
 # bench round the corner, beds of earth, the telescope
 box('bench',5,(-r+.02,-r+.47),(g+.1,e-.02),(GSTEP,.58),WOOD); box('seat',5,(-r+.02,-r+.49),(g+.1,e-.02),(.58,.66),CLOTH)
 box('bed',5,(r-.42,r-.02),(g+.1,e-.02),(GSTEP,.42),WOOD); box('earth',5,(r-.39,r-.05),(g+.13,e-.05),(.42,.46),GREEN)
@@ -129,15 +138,16 @@ bar('tube',5,(.1,e-.92,1.06),(.36,e-.25,1.5),.1,BRASS)
 bar('chain',0,(0,0,H+DOME),(0,0,3.65),.02,BAR); bar('lantern',0,(0,0,3.35),(0,0,3.65),.2,LAMP)
 for s in(-1,1): bar('lamp',5,(s*(SIDE/2-.02),-.2,1.95),(s*(SIDE/2-.02),-.2,2.13),.12,LAMP)
 if FURN:
-    box('f',1,(-1.0,1.0),(-.5,-.04),(0,.85),GREY); 
-    for x in(-1,1): box('f',1,sorted((x*1.0,x*.95)),(-.42,-.04),(.85,2.15),GREY)
-    box('f',1,(-1.0,1.0),(-.42,-.04),(2.1,2.2),GREY)
-    for x in(-.6,0,.6): bar('s',1,(x,-.24,.87),(x,-.24,1.25),.3,GEM)
-    box('f',2,(-.75,.75),(-.95,-.35),(.70,.76),GREY); box('f',2,(-.75,-.35),(-.93,-.37),(0,.7),GREY); box('f',2,(.35,.75),(-.93,-.37),(0,.7),GREY)
-    box('f',8,(-1.12,1.12),(-.72,-.05),(.80,.88),GREY)
-    for x in(-1.05,1.05): box('f',8,(x-.06,x+.06),(-.68,-.09),(0,.8),GREY)
-    bar('wheel',8,(-.5,-.4,.9),(-.5,-.4,.97),.5,BRASS)
-    for x in(-.38,0,.38): bar('s',8,(x,.13,1.46),(x,.13,1.68),.13,GEM)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64,radius=1.75,depth=.02,location=(0,0,.012)); bpy.context.object.data.materials.append(CLOTH)
+    box('f',1,(-1.35,1.35),(-.62,-.04),(0,.9),GREY)
+    for x in(-1,1): box('f',1,sorted((x*1.35,x*1.28)),(-.52,-.04),(.9,2.45),GREY)
+    box('f',1,(-1.42,1.42),(-.58,-.02),(2.45,2.58),GREY)
+    for x in(-.84,0,.84): bar('s',1,(x,-.28,.92),(x,-.28,1.5+(.12 if x==0 else 0)),.46,GEM)
+    box('f',2,(-.95,.95),(-1.15,-.4),(.72,.79),GREY); box('f',2,(-.93,-.45),(-1.12,-.43),(0,.72),GREY); box('f',2,(.45,.93),(-1.12,-.43),(0,.72),GREY)
+    box('f',8,(-1.4,1.4),(-.82,-.05),(.84,.94),GREY)
+    for x in(-1.28,1.28): box('f',8,(x-.09,x+.09),(-.76,-.09),(0,.84),GREY)
+    bar('wheel',8,(-.6,-.43,.95),(-.6,-.43,1.04),.62,BRASS)
+    for x in(-.65,0,.65): bar('s',8,(x,.13,1.5),(x,.13,1.78),.17,GEM)
     box('f',6,(-.9,.9),(-.45,-.04),(0,.8),GREY); box('f',6,(-.8,.8),(-.08,-.04),(.95,2.0),CLOTH)
     box('t',7,(-.8,.8),(-.07,-.04),(.35,2.35),CLOTH)
     box('t',7,(-.35,.35),(-.75,-.25),(0,.4),GREY); bar('s',7,(0,-.5,.4),(0,-.5,1.0),.45,GEM)
@@ -152,6 +162,7 @@ def light(t,n,p,e,c,size=.1,rot=None):
 light('POINT','fire',frame(3)@Vector((0,-.75,.55)),110,(1,.42,.12),.15); light('POINT','lantern',(0,0,3.2),130,(1,.62,.3),.12)
 for s in(-1,1): light('POINT','l',frame(5)@Vector((s*(SIDE/2-.05),-.38,2.0)),20,(1,.58,.25),.06)
 moon=Vector((.10,1,-.80)); light('SUN','moon',(0,-10,10),2.6,(.55,.7,1),rot=moon)
+light('POINT','niche',frame(8)@Vector((0,-.05,2.0)),5,(1,.62,.3),.05)
 w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.022,.045,.13,1); w.node_tree.nodes['Background'].inputs[1].default_value=.75
 S.render.engine='BLENDER_EEVEE'; S.eevee.taa_render_samples=24; S.view_settings.view_transform='AgX'; S.view_settings.exposure=.6
 cam=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',cam); C.objects.link(co); S.camera=co; cam.clip_start=.05
