@@ -5,9 +5,9 @@ const TITLE := "Fulgurite"
 
 const Stroke := preload("res://scripts/astra/fulgurite_stroke.gd")
 const Shell := preload("res://scripts/astra/fulgurite_shell.gd")
-const Sand := preload("res://assets/textures/dense_sand/dense_sand_diff_1k.jpg")
+const Sand := preload("res://assets/astra/fulgurite_grit.png")
 const Relief := preload("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg")
-const Fields := preload("res://assets/astra/amethyst2_fields.png")
+const Fields := preload("res://assets/astra/fulgurite_flow.png")
 static var melt_shader := load("res://shaders/astra/fulgurite.gdshader") as Shader
 
 static func build(seed_v: int) -> Node3D:

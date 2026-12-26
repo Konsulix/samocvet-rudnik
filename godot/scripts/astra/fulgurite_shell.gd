@@ -11,8 +11,12 @@ var indices := PackedInt32Array()
 var centers := PackedFloat32Array()
 var axes := PackedFloat32Array()
 var noise := FastNoiseLite.new()
+var joints := {}
+var rng := RandomNumberGenerator.new()
+var stones := 0
 
 func _init(sd: int) -> void:
+    rng.seed = sd ^ 0x170746
     noise.seed = int(sd & 0x7fffffff)
     noise.frequency = 1.0
     noise.fractal_octaves = 3
@@ -30,7 +34,7 @@ func vertex(p: Vector3, coat: Color, center: Vector3, ro: float, axis: Vector3, 
     axes.append(axis.z)
     axes.append(ri)
 
-func grid(start: int, cols: int, rows: int, reverse: bool, loop := false) -> void:
+func grid(start: int, cols: int, rows: int, reverse: bool, loop := false, seam := PackedFloat32Array()) -> void:
     var sign_n := -1.0 if reverse else 1.0
     for v in rows:
         var first := start+cols*v
@@ -45,7 +49,7 @@ func grid(start: int, cols: int, rows: int, reverse: bool, loop := false) -> voi
             var dv := verts[i+cols if v+1<rows else i]-verts[i-cols if v>0 else i]
             var n := du.cross(dv)
             norms[i] = n.normalized()*sign_n if n.length_squared()>1e-17 else Vector3.UP
-            if v+1<rows and u+1<cols:
+            if v+1<rows and u+1<cols and (seam.is_empty() or seam[u]>0.0 or seam[u+1]>0.0):
                 var a := i+1 if reverse else i+cols
                 var b := i+cols if reverse else i+1
                 indices.append(i)
@@ -82,7 +86,7 @@ func sweep(bolt: Stroke.Bolt) -> void:
     var line := resample(bolt.knots,clampf(bolt.size*0.076,0.015,0.024))
     var s := float(bolt.seed_v % 2597)*0.073
     var rows := line.size()
-    var cols := clampi(roundi(bolt.size*250.0),9,81)
+    var cols := clampi(roundi(bolt.size*218.0),8,71)
     var ends := bolt.cleft
     var hollow := bolt.mouth or ends.z>0.0
     var ring := PackedVector3Array()
@@ -91,6 +95,8 @@ func sweep(bolt: Stroke.Bolt) -> void:
     var inner := PackedFloat32Array()
     var arc := PackedFloat32Array([0.0])
     var tangent := PackedVector3Array()
+    var pivots := PackedVector3Array()
+    var join: Array = joints.get(xyz(bolt.knots[0]),[])
     var light := PackedFloat32Array()
     var gape := PackedFloat32Array()
     var start := verts.size()
@@ -112,6 +118,7 @@ func sweep(bolt: Stroke.Bolt) -> void:
         var offset := noise.get_noise_1d(twist)
         c += rad*0.084*(front*offset+side*noise.get_noise_1d(2.4+twist))
         tangent.append(axis)
+        pivots.append(c)
         var opening := 0.0
         if ends.z>0.0:
             var width := minf(t-ends.x,ends.y-t)/minf((ends.y-ends.x)*0.46,0.099)
@@ -134,9 +141,9 @@ func sweep(bolt: Stroke.Bolt) -> void:
             var ruffle := noise.get_noise_3d(x*11.1+s,y*11.1,run*21.0)
             var flint := noise.get_noise_3d(x*19.2+s,y*19.2,run*45.7)
             var profile := 1.0+0.093*roll+0.079*sin(2.0*th+twist)+0.045*cos(3.0*th-s+0.6*run)
-            var fin := pow(maxf(0.0,1.0-absf(ribs)*3.2),2.0)*maxf(0.0,0.39+roll)*0.34
+            var fin := pow(maxf(0.0,1.0-absf(ribs)*3.2),2.0)*maxf(0.0,0.29+roll)*0.21
             var ri := rad*waist*(0.64+flow+(1.0-eruption)*0.041)*maxf(0.67,profile+0.019*ribs+0.006*ruffle)
-            var ro := rad*waist*(profile+(0.15*ribs+0.091*ruffle+0.063*flint+fin)*(0.47+0.53*eruption))
+            var ro := rad*waist*(profile+(0.135*ribs+0.071*ruffle+0.043*flint+fin)*(0.47+0.53*eruption))
             ro = maxf(ro,ri+rad*0.155)
             var shift := 0.0
             if bolt.mouth:
@@ -149,11 +156,40 @@ func sweep(bolt: Stroke.Bolt) -> void:
             if rad<0.064: dust *= lerpf(0.64,1.0,smoothstep(0.009,0.064,rad))
             if bolt.mouth: dust *= lerpf(0.78,1.0,smoothstep(0.0,0.075,t))
             var shade := clampf(0.81+ribs*0.42+ruffle*0.31+flint*0.16,0.3,1.0)
-            vertex(pivot+spoke*ro,Color(dust,shade,0.0,0.5+roll*0.47),pivot,ro,axis,ri)
+            var skin := pivot+spoke*ro
+            var melt := pivot+spoke*ri
+            if not join.is_empty() and run<join[2]*2.3:
+                var a: Vector3 = join[0]
+                var b: Vector3 = join[1]
+                var radius: float = join[2]
+                var radial := (skin-a).slide(b)
+                var gap := radial.length()/radius
+                var root := (c-a).slide(b)
+                var nm := root.normalized()
+                if root.length_squared()<0.00001: nm = axis.slide(b).normalized()
+                if gap<0.86:
+                    skin += (0.86*radius-radial.length())*nm
+                var inner_gap := (melt-a).slide(b).length()
+                if inner_gap<0.86*radius:
+                    melt += (0.86*radius-inner_gap)*nm
+                shade *= lerpf(0.19,1.0,smoothstep(0.8,1.46,gap))
+            vertex(skin,Color(dust,shade,0.0,0.5+roll*0.47),pivot,ro,axis,ri)
             if hollow:
-                bore.append(pivot+spoke*ri)
+                bore.append(melt)
                 ring.append(pivot)
+    # Keep a local tangent at each stepped leader for its lateral roots.
+    for j in range(1,bolt.knots.size()-1):
+        var point := xyz(bolt.knots[j])
+        var nearest := 0
+        var distance := INF
+        for i in rows:
+            var delta := point.distance_squared_to(pivots[i])
+            if delta<distance:
+                distance = delta
+                nearest = i
+        joints[point] = [pivots[nearest],tangent[nearest],line[nearest].w]
     grid(start,cols,rows,false,true)
+    seed_grains(start,cols,rows)
     if not hollow: return
     var inside := verts.size()
     for i in rows:
@@ -185,15 +221,61 @@ func sweep(bolt: Stroke.Bolt) -> void:
                 p += out*lip*(0.083+0.20*flake)*sin(PI*q)
                 var dust := smoothstep(0.63+0.14*flake,1.0,q)*pigment[start+m].r
                 vertex(p,Color(dust,lerpf(light[i],0.92,0.75),1.0,0.5+flake*0.4),ring[m],outer[m],axis,inner[m])
-        grid(rim,count,layers,edge==1 or edge==2,across)
-        if not across:
-            # Remove the internal partitions where the two lips meet.
-            var offs := indices.size()-6*(count-1)*(layers-1)
-            for j in layers-1:
-                for k in count-1:
-                    if gape[k]<=0.0 and gape[k+1]<=0.0:
-                        for d in 6: indices[offs+d] = rim
-                    offs += 6
+        grid(rim,count,layers,edge==1 or edge==2,across,PackedFloat32Array() if across else gape)
+
+# Angular grains sit partly buried in the quenched crust, especially on
+# outward ridges. Keep a little shade under each cluster of grains.
+func seed_grains(start: int, cols: int, rows: int) -> void:
+    for row in rows-1:
+        for col in cols-1:
+            if stones>=4250: return
+            var i := start+row*cols+col
+            if pigment[i].r<0.72 or pigment[i].g<0.41: continue
+            var p := verts[i]
+            var x := verts[i+1]-p
+            var y := verts[i+cols]-p
+            var cross_vec := x.cross(y)
+            var area := cross_vec.length()
+            if rng.randf()>area*1340.0: continue
+            var a := rng.randf()
+            var b := rng.randf()
+            if a+b>1.0:
+                a = 1.0-a
+                b = 1.0-b
+            p += a*x+b*y
+            var n := -cross_vec.normalized()
+            var r := minf(centers[4*i+3]*0.26,0.0045+0.017*pow(rng.randf(),2.13))
+            if r<0.002: continue
+            var u := x.normalized().rotated(n,rng.randf()*TAU)
+            var v := n.cross(u)
+            p -= r*0.14*n
+            var key := verts.size()
+            var shade := clampf((0.42+pigment[i].g*0.6)*rng.randf_range(0.73,1.17),0.28,1.0)
+            var tone := rng.randf()
+            var coat := Color(1.0,shade,0.41,tone)
+            var scale_u := u*r*rng.randf_range(0.78,1.43)
+            var scale_v := v*r*rng.randf_range(0.52,1.03)
+            var scale_n := n*r*rng.randf_range(0.48,1.2)
+            var shift := u*r*rng.randf_range(-0.49,0.49)
+            vertex(p+scale_n+shift,coat,p,r,n,0)
+            norms[key] = n
+            vertex(p-scale_n,coat,p,r,n,0)
+            norms[key+1] = -n
+            for j in 4:
+                var delta: Vector3 = [scale_u,scale_v,-scale_u,-scale_v][j]
+                var arm := delta+rng.randf_range(-0.24,0.38)*scale_n+shift*float(j%2)
+                vertex(p+arm,Color(1.0,shade*0.8,0.41,tone),p,r,n,0)
+                norms[key+2+j] = arm.normalized()
+                var k := key+2+j
+                var l := key+2+(j+1)%4
+                indices.append(key)
+                indices.append(l)
+                indices.append(k)
+                indices.append(key+1)
+                indices.append(k)
+                indices.append(l)
+            pigment[i].g *= 0.86
+            stones += 1
 
 func finish(parent: Node3D, mat: Material) -> void:
     var data := []

@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode cull_back, specular_disabled;
 
 uniform sampler2D fields : filter_linear_mipmap, repeat_enable;
-uniform sampler2D sand_map : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D sand_map : filter_linear_mipmap, repeat_enable;
 uniform sampler2D rough_map : filter_linear_mipmap, repeat_enable;
 uniform vec3 dye;
 uniform vec3 sand;
@@ -39,7 +39,7 @@ vec3 reflection(vec3 r, float m) {
     float c = box_light(r,vec3(-0.24,0.43,-0.87),vec3(0.96,0,-0.265),vec2(0.65,0.096),m);
     float wall = smoothstep(0.5,0.99,-r.z+0.33*r.x);
     float sky = smoothstep(-0.04,0.97,r.y-0.18*r.x);
-    return vec3(0.68,0.81,1.0)*(0.046+sky*0.62+wall*0.72+6.6*b+7.3*c)
+    return vec3(0.68,0.81,1.0)*(0.039+sky*0.84+wall*1.03+6.9*b+9.6*c)
         + vec3(1.0,0.94,0.82)*8.9*a;
 }
 
@@ -79,16 +79,17 @@ vec3 glass(vec3 n, vec3 v, vec3 flaw, float shadow, float cut) {
     }
     vec3 mid = site+0.59*d*exit1.w;
     vec3 veil = texture(fields,proj(mid)*1.61).rgb;
-    float dist = path*(23.0+25.0*veil.r)/(0.28+3.1*ro);
+    float dist = path*(15.0+21.0*veil.r)/(0.36+3.45*ro);
+    dist = mix(dist,0.43*dist+0.38,cut);
     vec3 trans = exp(-dye*dist*(0.58+0.85*flaw.g));
     vec3 sky = to_view*outgoing;
-    float sun = 0.5+0.5*dot(sky,vec3(0.77,0.59,-0.24));
-    float bed = texture(sand_map,proj(far_point)*1.53).g;
+    float sun = 0.5+0.5*dot(sky,vec3(0.77,0.49,-0.41));
+    float bed = texture(sand_map,proj(far_point)*1.53).b;
     float beam = pow(smoothstep(0.37,0.97,sun),2.0);
     float film = smoothstep(0.22,0.47,veil.g-veil.b*0.57);
-    vec3 back = (0.31+1.63*bed)*mix(vec3(0.047,0.039,0.034),vec3(1.31,1.28,1.27),beam);
+    vec3 back = (0.22+1.09*bed)*mix(vec3(0.047,0.039,0.034),vec3(1.31,1.28,1.27),beam);
     back += reflection(sky,0.09)*0.065;
-    vec3 light = trans*back+sqrt(trans)*(0.029+0.18*film+0.095*beam);
+    vec3 light = trans*back+sqrt(trans)*(0.056+0.24*film+0.13*beam);
     vec3 reflected = to_view*reflect(-v,n);
     float fresnel = 0.041+0.91*pow(clamp(1.0-dot(n,v),0.0,1.0),5.0);
     float blur = 0.036+0.046*cut;
@@ -102,14 +103,27 @@ void fragment() {
     vec2 uv = proj(site);
     vec3 broad = texture(fields,uv*0.67).rgb;
     vec3 grain = texture(fields,uv*5.09).rgb;
-    vec3 grit = texture(sand_map,uv*2.68).rgb;
-    vec2 relief = texture(rough_map,uv*2.02).rg-0.5;
-    float coat = smoothstep(0.51,0.85,COLOR.r + (broad.g-0.5)*0.36 + (grain.b-0.5)*0.40 + (grit.g-0.22)*1.8);
-    float warmth = clamp(0.27+0.76*(broad.b-0.35)+0.41*(grain.g-0.5)+0.34*(COLOR.a-0.42),0.0,1.0);
-    vec3 crust = mix(sand*vec3(0.16,0.10,0.081),sand*1.3,warmth);
-    crust *= clamp(0.33+2.67*grit.g+0.91*(grain.b-0.5),0.29,1.58);
+    vec3 p = site*1.81+phase;
+    vec3 w = n*n;
+    w *= w;
+    w /= max(0.001,w.x+w.y+w.z);
+    vec4 g0 = texture(sand_map,p.xy);
+    vec4 g1 = texture(sand_map,p.zy);
+    vec4 g2 = texture(sand_map,p.xz);
+    vec2 g = w.z*g0.ba+w.x*g1.ba+w.y*g2.ba;
+    vec3 slope = w.z*vec3(g0.rg-0.5,0.0)+w.x*vec3(0.0,g1.gr-0.5)
+            +w.y*vec3(g2.r-0.5,0.0,g2.g-0.5);
+    vec2 relief = texture(rough_map,uv*1.31).rg-0.5;
+    bool pebble = COLOR.b>0.38 && COLOR.b<0.44;
+    float coat = pebble ? 1.0 : smoothstep(0.56,0.82,COLOR.r + (broad.g-0.5)*0.45
+            + (grain.b-0.5)*0.45 + (g.y-0.5)*0.29);
+    float warmth = clamp(0.28+0.86*(broad.b-0.35)+0.41*(grain.g-0.5)+0.55*(COLOR.a-0.42),0.0,1.0);
+    vec3 crust = mix(sand*vec3(0.12,0.083,0.067),sand*1.19,warmth);
+    crust *= clamp(0.86+1.93*(g.x-0.49)+0.96*(grain.b-0.5),0.097,1.98);
+    crust = mix(crust,vec3(0.79,0.74,0.65),0.54*smoothstep(0.74,0.96,g.y));
     ALBEDO = crust*coat*COLOR.g*COLOR.g;
-    NORMAL = normalize(to_view*(n+vec3(relief.x,-relief.y,0.6*relief.x)*1.85));
+    vec3 grad = vec3(relief.x,-relief.y,0.6*relief.x)*1.43+slope*1.84;
+    NORMAL = normalize(to_view*(n+(grad-n*dot(n,grad))*(pebble ? 0.49 : 1.0)));
     ROUGHNESS = 0.94;
     SPECULAR = 0.06;
     if (coat<0.999) {

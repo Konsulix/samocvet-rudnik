@@ -62,18 +62,16 @@ func child(knot: Vector4, radius: float) -> Vector4:
 func spur(knot: Vector4, reach: Vector3, r: float, fork := false) -> void:
     var direction := Vector3(reach.x*flip,reach.y,reach.z)
     var cross_dir := direction.cross(Vector3.BACK).normalized()
-    var sign_bend := -1.0 if rng.randf()<0.5 else 1.0
     var nodes := PackedVector4Array([child(knot,r)])
-    var count := rng.randi_range(4,6)
+    var count := rng.randi_range(3,5)
     for i in range(1,count+1):
         var t := float(i)/count
-        var jump := direction.length()/count*rng.randf_range(0.13,0.56)*sign_bend
+        var jump := direction.length()/count*rng.randf_range(-0.88,0.88)
         var n := direction*t+cross_dir*jump+Vector3.BACK*rng.randf_range(-r,r)
         nodes.append(Vector4(knot.x+n.x,knot.y+n.y,knot.z+n.z,r*pow(1.0-t,1.05)+0.0015))
-        sign_bend *= -1.0
     path(nodes)
     if fork:
-        var side := reach.rotated(Vector3.BACK,rng.randf_range(0.54,1.15)*sign_bend)
+        var side := reach.rotated(Vector3.BACK,rng.randf_range(0.54,1.15)*(-1 if rng.randf()<0.5 else 1))
         spur(nodes[2],side*rng.randf_range(0.41,0.69),r*0.49)
 
 func root() -> void:
