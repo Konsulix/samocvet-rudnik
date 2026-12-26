@@ -21,9 +21,6 @@ var bend := Vector3.ZERO
 var mica := 0.0
 var oxide := 0.0
 var iris := 0.0
-var anchor := Vector3.ZERO
-var anchors := {}
-var sites: Array = []
 var breaks := {}
 
 func _init(sd: int, plan: Roll) -> void:
@@ -251,6 +248,3 @@ func plate(p: Vector3, axes: Basis, width: float, length: float, depth: float,
         leaves = etch.randi_range(1,3) if depth < 0.06 else etch.randi_range(3,6)
     _parting(poly,waist1,waist2,leaves)
     _join(waist2,back,-frame.z,Face.BEVEL,1.0,rim)
-    var tip := _point(Vector2.ZERO,1.0)
-    anchor = tip.lerp(_point(Vector2(0,0.73),1.0),0.78)
-    sites.append([anchor, frame.z, red, tarnish, width*length])

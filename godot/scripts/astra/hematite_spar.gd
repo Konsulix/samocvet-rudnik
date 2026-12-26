@@ -31,7 +31,7 @@ func _ledge() -> Array:
     var found := []
     for i in 11:
         var x := (i/10.0-0.5)*bed.width*1.55
-        var hint := Vector3(x,bed.level-0.067,bed.depth*1.29)
+        var hint := Vector3(x,bed.level+0.048,bed.depth*0.99)
         var place := bed.seat(hint)
         var n: Vector3 = place[1]
         var p: Vector3 = place[0]
@@ -41,7 +41,7 @@ func _ledge() -> Array:
         for u in range(ex-5,ex+6):
             for v in range(ey-2,ey+6):
                 if projections[u+80*v]>p.z-0.04: covered += 0.027
-        var score := covered+absf(absf(p.x)-0.427)-p.z*0.18-0.12*n.y-0.113*n.z+f(-0.15,0.15)
+        var score := absf(covered-0.37)+absf(absf(p.x)-0.38)-p.z*0.29-0.37*n.y-0.07*n.z+f(-0.18,0.18)
         if score < best:
             best = score
             found = place
@@ -55,35 +55,41 @@ func grow() -> void:
     var axis := n.lerp(Vector3(0,0.33,1.0).normalized(),0.53).normalized()
     var x := axis.cross(bed.axes.y).normalized()
     if x.length_squared() < 0.5: x = Vector3.RIGHT
-    var y := x.cross(axis).normalized()
-    var radius := f(0.115,0.171)
-    centre = p+n*radius*f(0.14,0.33)
+    var radius := f(0.089,0.127)
+    centre = p+n*radius*f(0.04,0.21)
     var direction := x.rotated(axis,f(-0.91,0.73))
     _rhomb(centre,axis.rotated(x,f(0.07,0.56)),direction,radius)
-    var count := rng.randi_range(4,7)
+    var count := rng.randi_range(6,11)
+    var line := bed.axes.x.rotated(bed.axes.y,f(-0.41,0.39))
+    var tip := 1.0 if p.x<0.0 else -1.0
+    var end := 1.0
     for i in count:
-        var a := TAU*(i+f(-0.22,0.22))/count
-        var drift := (cos(a)*x+sin(a)*y)
-        var r := radius*f(0.32,0.78)
-        var q := centre+drift*radius*f(0.72,1.09)+axis*radius*f(-0.22,0.19)
-        _rhomb(q,(axis+drift*f(0.1,0.83)).normalized(),direction,r)
+        var k := i/float(count)
+        var reach := (k-0.27)*3.94+f(-0.24,0.24)
+        var aim := p+line*tip*radius*reach+bed.axes.z*radius*f(-0.68,0.73)
+        var site := bed.seat(aim)
+        var drift: Vector3 = site[1]
+        var r := radius*f(0.36,0.88)*(1.0-0.49*k)
+        var q: Vector3 = site[0]+drift*r*f(-0.13,0.43)
+        end = -end
+        _rhomb(q,(axis+drift*f(0.14,0.88)+x*end*f(0.06,0.62)).normalized(),direction,r)
         if i%2==0:
-            for j in rng.randi_range(1,3):
-                var outward := (drift+axis*f(-0.9,0.94)+x*f(-0.21,0.49)).normalized()
-                _rhomb(q+r*outward*0.73,axis,direction,r*f(0.33,0.57))
+            for j in rng.randi_range(2,4):
+                var outward := (drift+axis*f(-0.9,0.94)+x*f(-1.5,1.43)).normalized()
+                _rhomb(q+r*outward*0.79,axis,direction,r*f(0.29,0.53))
 
 func _rhomb(p: Vector3, n: Vector3, direction: Vector3, r: float) -> void:
     var x := (direction-n*direction.dot(n)).normalized().rotated(n,f(-0.38,0.27))
     var v := PackedVector3Array()
-    var lift := f(0.38,0.59)
+    var lift := f(0.33,0.52)
     for i in 3:
         var a := x.rotated(n,TAU*i/3.0)
-        v.append((a+n*lift)*r*f(0.48,0.65))
+        v.append((a+n*lift)*r*f(0.41,0.69))
     cut.centre = p
     cut.mica = 0.0
     cut.iris = 0.0
     cut.oxide = 0.0
-    cut.finish = Color(f(0.08,0.95),f(0.26,0.91),rng.randf(),f(0.72,0.97))
+    cut.finish = Color(f(0.08,0.95),f(0.26,0.91),rng.randf(),f(0.64,0.95))
     var saddle := f(0.046,0.146)*r
     for i in 3:
         for side in [-1.0,1.0]:
@@ -98,12 +104,12 @@ func _rhomb(p: Vector3, n: Vector3, direction: Vector3, r: float) -> void:
             var heights := PackedFloat32Array([saddle,-saddle,saddle,-saddle])
             var ring := corners
             var last := 1.0
-            var tip := a+out*r*0.066
-            for scale: float in [0.915,0.76,0.73]:
+            var tip := a+out*r*0.061
+            for scale: float in [0.942,0.785,0.763]:
                 var next := PackedVector3Array()
                 for j in 4:
                     var q := a.lerp(corners[j],scale)
-                    var rise := r*(0.092 if scale<0.745 else 0.056)
+                    var rise := r*(0.067 if scale<0.77 else 0.038)
                     next.append(q+out*(rise+heights[j]*scale*0.37))
                 for j in 4:
                     var k := (j+1)%4

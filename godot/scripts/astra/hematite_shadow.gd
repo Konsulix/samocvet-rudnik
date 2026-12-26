@@ -9,6 +9,7 @@ var cells := PackedInt32Array()
 var offset := Vector3.ZERO
 var scale := 1.0
 var tex: ImageTexture3D
+var front := PackedByteArray()
 
 func _init(parts: Array) -> void:
     var bounds := AABB()
@@ -23,6 +24,7 @@ func _init(parts: Array) -> void:
     for i in parts.size():
         _stamp(parts[i],i)
         if i==0 and parts.size()>1: _overhang(parts[1])
+    _project()
     var bytes := cells.to_byte_array()
     var layers: Array[Image] = []
     for z in N:
@@ -31,11 +33,34 @@ func _init(parts: Array) -> void:
     tex = ImageTexture3D.new()
     tex.create(Image.FORMAT_RGBA8,N,N,N,false,layers)
 
+func _project() -> void:
+    # Look down at the front as the card does. The last occupied voxel
+    # in a column gives its approximate visible depth.
+    front.resize(2*SLICE)
+    for z in N:
+        var tilt := roundi((N*0.5-z)*0.27)+(N>>1)
+        for y in N:
+            var row := z*SLICE+y*N
+            var base := (tilt+y)*N
+            for x in N:
+                if cells[row+x]!=0: front[base+x]=z
+
+func visible(point: Vector3) -> float:
+    var p := point*scale+offset
+    var x := int(p.x)
+    var y := int(p.y)+roundi((N*0.5-int(p.z))*0.27)+(N>>1)
+    var index := x+N*y
+    var cover := float(front[index])-p.z
+    var cost := smoothstep(0.8,2.1,cover)
+    cost += 0.21*(smoothstep(1.0,2.4,float(front[index+1])-p.z)+smoothstep(1.0,2.4,float(front[index-1])-p.z))
+    return 1.0-cost
+
 # Project the metal alone down into the host. A soft footprint is baked
 # into the rock vertices before the boulder is added to the shared field.
 func _overhang(rock: Batch) -> void:
     var ceiling := PackedFloat32Array()
     ceiling.resize(SLICE)
+    var shifts := PackedInt32Array([-2*N,-N-1,-N+1,-2,0,2,N-1,N+1,2*N])
     for z in N:
         for x in N:
             for y in range(1,N-1):
@@ -47,7 +72,7 @@ func _overhang(rock: Batch) -> void:
         var k := int(q.x)+int(q.z)*N
         var visibility := 1.0
         var cover := 0.0
-        for shift in [-2*N,-N-1,-N+1,-2,0,2,N-1,N+1,2*N]:
+        for shift in shifts:
             var roof := ceiling[k+shift]
             if roof<=0.0: continue
             cover += smoothstep(-8.0,0.0,roof-q.y)*(1.0-smoothstep(3.0,17.0,roof-q.y))

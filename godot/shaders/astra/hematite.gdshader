@@ -187,14 +187,14 @@ void fragment() {
     if (role>6.5) {
         float patina = 0.35*salt+0.36*layer+0.5*cloud+0.12*(fine.b-0.5);
         float face = smoothstep(0.28,0.96,patina);
-        vec3 amber = mix(vec3(0.27,0.083,0.022),vec3(0.79,0.481,0.184),face);
+        vec3 amber = mix(vec3(0.142,0.038,0.012),vec3(0.63,0.324,0.11),face);
         float rim = smoothstep(0.71,0.95,radius);
-        amber = mix(amber,vec3(0.91,0.71,0.43),0.34*rim+0.37*face*face);
+        amber = mix(amber,vec3(0.86,0.65,0.39),0.24*rim+0.35*face*face);
         float thin = (1.0-smoothstep(1.0,3.8,fwidth(line)))*sin(line);
         float sheen = clamp(0.91+0.082*thin+0.39*(growth.b-0.5)+0.44*(fine.b-0.5),0.39,1.24);
-        ALBEDO = amber*ao*sheen*0.53;
-        EMISSION = sky*(0.056+0.079*rim+0.27*fresnel)*ao+amber*ao*0.038;
-        ROUGHNESS = 0.38+0.15*cloud;
+        ALBEDO = amber*ao*sheen*0.39;
+        EMISSION = sky*(0.024+0.038*rim+0.14*fresnel)*ao+amber*ao*0.031;
+        ROUGHNESS = 0.49+0.21*cloud;
         METALLIC = 0.0;
     }
 }

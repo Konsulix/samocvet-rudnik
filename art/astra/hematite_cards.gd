@@ -1,0 +1,94 @@
+## Capture intact 390x844 reward cards in a single short game session.
+## --path godot --resolution 390x844 -s <absolute>/hematite_cards.gd --
+## save=astra_hematite_gallery quiet area=0 reveal=7 astra=hematite
+## dest=<directory> cards=7,18:12,labels99,labels34:-9:6 prefix=card
+extends SceneTree
+
+var dest := ""
+var prefix := "card"
+var queue := PackedStringArray()
+var stone: Node3D
+var lock := false
+var pose := Vector3.ZERO
+
+func _init() -> void:
+    var args := OS.get_cmdline_user_args()
+    for arg in args:
+        if arg.begins_with("dest="): dest = arg.trim_prefix("dest=")
+        if arg.begins_with("cards="): queue = arg.trim_prefix("cards=").split(",",false)
+        if arg.begins_with("prefix="): prefix = arg.trim_prefix("prefix=")
+    if not args.has("save=astra_hematite_gallery") or dest=="" or queue.is_empty():
+        push_error("Use the gallery save and supply dest and cards.")
+        quit(1)
+        return
+    node_added.connect(_observe)
+    RenderingServer.frame_pre_draw.connect(_hold)
+    _run.call_deferred()
+
+func _observe(child: Node) -> void:
+    if child is Node3D and child.name=="Hematite" and child.has_meta("astra_genes"):
+        stone = child
+
+# Only the same rotation that the player controls with a finger.
+func _hold() -> void:
+    if lock and is_instance_valid(stone):
+        var pivot := stone.get_parent() as Node3D
+        if pivot: pivot.rotation = pose
+
+func _ready_card() -> bool:
+    var start := Time.get_ticks_msec()
+    while Time.get_ticks_msec()-start < 38000:
+        await RenderingServer.frame_post_draw
+        if not is_instance_valid(stone): continue
+        var check := root.get_texture().get_image()
+        if check.get_size()!=Vector2i(390,844): return false
+        var lit := 0
+        for y in range(153,196,2):
+            for x in range(35,169,2):
+                if check.get_pixel(x,y).r>0.71: lit+=1
+        if lit>60: return true
+    return false
+
+func _run() -> void:
+    change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+    if not await _ready_card():
+        push_error("Warm-up did not open")
+        quit(1)
+        return
+    var replay := load(get_script().resource_path.get_base_dir().path_join("hematite_reveal.gd")) as GDScript
+    var mineral := load("res://scripts/astra/hematite.gd") as GDScript
+    await create_timer(2.2).timeout
+    for tag in queue:
+        lock = false
+        replay.call("close")
+        await create_timer(0.61).timeout
+        stone = null
+        var fields := tag.split(":")
+        var sd := int(fields[0].trim_prefix("labels"))
+        var labels := fields[0].begins_with("labels")
+        pose.y = deg_to_rad(float(fields[1])) if fields.size()>1 else 0.0
+        pose.x = deg_to_rad(float(fields[2])) if fields.size()>2 else 0.0
+        lock = true
+        replay.call("reveal",sd,labels)
+        if not await _ready_card():
+            push_error("Card not revealed "+tag)
+            quit(2)
+            return
+        await create_timer(3.1 if labels else 1.92).timeout
+        for j in 3: await RenderingServer.frame_post_draw
+        var expected: Dictionary = mineral.call("genes",sd)
+        var actual: Dictionary = stone.get_meta("astra_genes")
+        # A normal reveal can append independent fauna after generation.
+        if not actual.has_all(expected.keys()) or not stone.get_meta("grown").has_all(expected.keys()):
+            print("HEMATITE MISMATCH ",tag," expected=",expected," actual=",stone.get_meta("astra_genes")," pins=",stone.get_meta("grown").keys())
+            push_error("Unexpected specimen or badge on "+tag)
+            quit(3)
+            return
+        var image := root.get_texture().get_image()
+        var path := dest.path_join(prefix+"_"+fields[0]+".png")
+        var err := image.save_png(path)
+        print("HEMATITE CARD ",tag," ",image.get_size()," ",actual," ",error_string(err))
+        if err!=OK:
+            quit(4)
+            return
+    quit()

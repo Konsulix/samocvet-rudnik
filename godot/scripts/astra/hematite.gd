@@ -12,6 +12,7 @@ const Kidney := preload("res://scripts/astra/hematite_kidney.gd")
 const Orbit := preload("res://scripts/astra/hematite_orbit.gd")
 const Ascent := preload("res://scripts/astra/hematite_ascent.gd")
 const Spar := preload("res://scripts/astra/hematite_spar.gd")
+const Sites := preload("res://scripts/astra/hematite_sites.gd")
 const LIGHT := preload("res://assets/astra/hematite_light.png")
 const STEPS := preload("res://assets/astra/hematite_steps.png")
 static var metal := load("res://shaders/astra/hematite.gdshader") as Shader
@@ -48,6 +49,7 @@ static func build(seed_v: int) -> Node3D:
     root.name = TITLE
     var bed: Host
     var spar: Spar
+    var end := cut.body.positions.size()
     var parts := [cut.body]
     if plan.host >= 0:
         bed = Host.new(seed_v,plan,group.bed_height)
@@ -70,10 +72,7 @@ static func build(seed_v: int) -> Node3D:
         root.set_meta("matrix",Roll.ROCKS[plan.host])
     cut.body.finish(root,"Specularite",mat,"crystal")
     if ascent: ascent.finish(root)
-    var points := {}
-    for key in plan.badges:
-        points[key] = [[group.main_position,group.main_normal]]
-    if spar: points["hematite_spar"] = [[spar.centre,spar.normal]]
+    var points := Sites.locate(cut,field,end,group.main_position,spar.centre if spar else Vector3.ZERO)
     root.set_meta("astra_genes",plan.badges)
     root.set_meta("grown",points)
     root.set_meta("composition",Roll.NAMES[plan.form])
