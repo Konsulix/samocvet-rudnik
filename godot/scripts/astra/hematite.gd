@@ -49,10 +49,12 @@ static func build(seed_v: int) -> Node3D:
     root.name = TITLE
     var bed: Host
     var spar: Spar
-    var end := cut.body.positions.size()
-    var parts := [cut.body]
     if plan.host >= 0:
         bed = Host.new(seed_v,plan,group.bed_height)
+        if plan.form==Roll.Form.TABLES: group.small_tables(bed)
+    var end := cut.body.positions.size()
+    var parts := [cut.body]
+    if bed:
         Foot.new(seed_v,cut,bed).grow()
         if plan.siderite:
             spar = Spar.new(seed_v,cut,bed)

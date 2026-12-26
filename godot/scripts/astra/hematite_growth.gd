@@ -4,6 +4,7 @@ extends RefCounted
 
 const Cut := preload("res://scripts/astra/hematite_cut.gd")
 const Roll := preload("res://scripts/astra/hematite_plan.gd")
+const Host := preload("res://scripts/astra/hematite_host.gd")
 
 var cut: Cut
 var stem: Cut
@@ -106,14 +107,23 @@ func tables() -> void:
     var axis := Vector3(hand*f(0.07,0.93),f(0.17,0.84),1).normalized()
     var split := Cut.facing(axis).rotated(axis,hand*f(-1.22,-0.42))
     tablet(secondary,split,w*f(0.51,0.82),h*f(0.57,0.82),d*0.84,2,0.0,iris())
+    bed_height = -0.47
+
+func small_tables(bed: Host) -> void:
     for i in rng.randi_range(4,8):
-        var q := Vector3(hand*f(-0.61,0.55),f(-0.51,-0.36),f(0.19,0.43))
+        var aim := Vector3(hand*f(-0.61,0.55),f(-0.51,-0.36),f(0.19,0.43))
         var n := Vector3(f(-1.35,1.35),f(-0.31,1.02),1).normalized()
         var axes := Cut.facing(n).rotated(n,f(-1.54,1.54))
         var radius := f(0.135,0.33)
-        tablet(q,axes,radius*f(0.56,0.97),radius,radius*f(0.16,0.42)*(0.29 if plan.sanguine else 1.0),1,
+        var w := radius*f(0.56,0.97)
+        var d := radius*f(0.16,0.42)*(0.29 if plan.sanguine else 1.0)
+        var seat := bed.seat(aim)
+        var p: Vector3 = seat[0]
+        # Keep a point inside the basal plate on the actual broken rock.
+        var towards: Vector3 = seat[1]
+        var q := p+axes.y*radius*0.23*signf(towards.dot(axes.y))+axes.z*d*0.22
+        tablet(q,axes,w,radius,d,1,
                 f(0.81,1.0) if plan.sanguine else 0.0,iris(0.7))
-    bed_height = -0.47
 
 func tablet(p: Vector3, axes: Basis, w: float, h: float, d: float,
         count: int, red: float, tarnish: float) -> void:
