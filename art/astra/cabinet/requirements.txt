@@ -1,0 +1,6 @@
+# Tools for the offline bake and camera proofs. Blender 5.2 uses its bundled Python.
+numpy==2.2.6
+Pillow==12.3.0
+scipy==1.15.3
+embreex==4.4.0.post1
+imageio-ffmpeg==0.8.2
