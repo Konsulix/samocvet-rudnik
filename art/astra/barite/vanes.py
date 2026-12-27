@@ -62,10 +62,18 @@ def filaments(variant):
             if tuft:
                 radius *= rng.uniform(0.23,0.65)
             y *= N
-            tangent = np.arctan(np.gradient(y)*0.91)
-            v = np.floor(y).astype(int)[None, :]+np.arange(-5, 6)[:, None]
-            slope = (v+0.5-y)/radius
-            a = clip(radius+0.5-abs(v+0.5-y))
+            dy = np.gradient(y)
+            tangent = np.arctan(dy*0.91)
+            # Measure the filter perpendicular to a barb. At the outer
+            # edge its centre can move many rows per texel, and an
+            # axis-aligned footprint would leave a dotted edge on zoom.
+            stretch = np.hypot(dy, 1)
+            r = np.maximum(radius/stretch, 0.43 if tuft else 0.57)
+            pad = int(np.ceil(np.max((r+0.52)*stretch)))
+            v = np.floor(y).astype(int)[None, :]+np.arange(-pad, pad+1)[:, None]
+            distance = (v+0.5-y)/stretch
+            slope = distance/r
+            a = clip(r+0.5-abs(distance))*clip(1.0-(t-0.965)*21)
             x = np.broadcast_to(W//2+side*np.arange(span+1), v.shape)
             tone = rng.uniform(0.39,0.94)*(0.91+0.09*np.cos(5.1*t+i*0.17))
             valid = (v >= 0) & (v < N) & (a > 0)
