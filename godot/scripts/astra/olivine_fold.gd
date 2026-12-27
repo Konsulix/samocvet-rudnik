@@ -15,6 +15,8 @@ const CAP_PLANES := 9
 var plan: Plan
 var r: RandomNumberGenerator
 var batch := Batch.new()
+var buds := Batch.new()
+var gems: Array[Crystal]=[]
 var points := PackedVector3Array([Vector3.ZERO])
 var axes: Array[Basis]=[]
 var sections := PackedVector4Array()
@@ -28,6 +30,7 @@ var bevel: float
 var hinge_pin := []
 var body_pin := []
 var _first_knee: int
+var _middle: int
 var _span := 0.0
 var _across: Vector3
 
@@ -40,12 +43,13 @@ func _init(recipe: Plan) -> void:
     _path()
     _frames()
     for i in axes.size(): _section(i)
+    _growth()
     hinge_pin=_pin(_first_knee)
     body_pin=_pin(axes.size()-1)
 
 func _arc(dir: Vector3,pivot: Vector3,angle: float) -> Vector3:
-    var count := r.randi_range(4,5)
-    var radius := width*r.randf_range(1.34,1.54)
+    var count := r.randi_range(3,5)
+    var radius := width*r.randf_range(1.36,1.52)
     for j in count:
         var da := angle/count
         var mid := dir.rotated(pivot,(j+0.5)*da)
@@ -56,13 +60,14 @@ func _path() -> void:
     var hand := plan.hand
     var dir := Vector3.UP
     var axis := Vector3.BACK
-    points.append(dir*r.randf_range(1.10,1.61))
-    dir=_arc(dir,axis,-hand*r.randf_range(2.79,3.18))
+    points.append(dir*r.randf_range(1.04,1.37))
+    dir=_arc(dir,axis,-hand*r.randf_range(2.85,3.16))
     _first_knee=floori(points.size()*0.5)
-    points.append(points[-1]+dir*r.randf_range(1.11,1.91))
-    axis=axis.rotated(dir,r.randf_range(-0.16,0.17))
-    dir=_arc(dir,axis,hand*r.randf_range(2.75,3.14))
-    points.append(points[-1]+dir*r.randf_range(1.66,2.37))
+    _middle=points.size()-1
+    points.append(points[-1]+dir*r.randf_range(0.94,1.71))
+    axis=axis.rotated(dir,r.randf_range(-0.14,0.14))
+    dir=_arc(dir,axis,hand*r.randf_range(2.58,3.14))
+    points.append(points[-1]+dir*r.randf_range(1.74,2.61))
     var tilt := Basis(Vector3.BACK,hand*r.randf_range(-1.36,0.83))
     tilt*=Basis(Vector3.RIGHT,r.randf_range(-0.52,0.57))*Basis(Vector3.UP,r.randf_range(-0.63,0.52))
     _across=tilt.x
@@ -76,7 +81,7 @@ static func _normal(plane: Vector4) -> Vector3:
     return Vector3(plane.x,plane.y,plane.z)
 
 func _frames() -> void:
-    var roll := r.randf_range(-0.16,0.16)
+    var roll := r.randf_range(-0.12,0.12)
     for i in points.size()-1:
         var v := points[i+1]-points[i]
         var dir := v.normalized()
@@ -162,7 +167,60 @@ func _pin(i: int) -> Array:
             result=[from+Crystal.VIEW*(d/absf(light)),n.normalized()*signf(light)]
     return result
 
-func finish(root: Node3D) -> void:
+# Split growth on the stretched side. The foot of each younger prism is
+# inside a section of the parent, including the half-hidden back row.
+func _bud(at: Vector3,dir: Vector3,reach: float,size: float) -> void:
+    if gems.size()>=Crystal.MAX_GEMS-axes.size(): return
+    var seed_axis := dir.normalized()
+    var across := seed_axis.cross(Vector3.BACK).normalized()
+    var basis := Basis(across,seed_axis,across.cross(seed_axis))
+    basis*=Basis(Vector3.UP,r.randf_range(-0.76,0.52))
+    var dimensions := Vector3(size,reach,size*r.randf_range(0.74,1.13))
+    var pos := at+seed_axis*reach*0.49
+    var tiny := Crystal.new(r.randi(),pos,basis,dimensions,plan.wear*1.1,r.randi_range(0,2))
+    tiny.emit(buds,gems.size())
+    gems.append(tiny)
+
+func _growth() -> void:
+    r=plan.stream(0xcd59d)
+    # Unequal sheaves of daughter crystals on the two free ends.
+    for i: int in [0,axes.size()-1]:
+        var toward := -1.0 if i==0 else 1.0
+        var stem := axes[i].y*toward
+        var foot := points[1] if i==0 else points[-2]
+        var outward := axes[i].x*toward*plan.hand
+        var front := axes[i].z
+        var group := r.randi_range(6,11) if i==0 else r.randi_range(3,6)
+        for j in group:
+            var phi := r.randf_range(-1.64,1.71)
+            var side_dir := outward*cos(phi)+front*sin(phi)
+            var offset := outward*width*cos(phi)+front*thick*sin(phi)
+            var root := foot+stem*sections[i].y*r.randf_range(0.16,0.58)+offset*0.81
+            var b := width*r.randf_range(0.24,0.71)
+            var h := b*r.randf_range(1.36,2.85)
+            _bud(root,stem+side_dir*r.randf_range(0.15,0.84),h,b)
+    # Crust at the two hinge lines, denser on the shorter return.
+    for i in range(1,axes.size()-1):
+        if i==_middle: continue
+        var outward := axes[i].x*plan.hand*(-1.0 if i<_middle else 1.0)
+        var group := r.randi_range(2,5) if i<_middle else r.randi_range(0,3)
+        var m := (points[i]+points[i+1])*0.5
+        for j in group:
+            var u := r.randf_range(-0.69,0.69)
+            var root := m+outward*width*(0.89-0.31*absf(u))+axes[i].z*u*thick
+            var b := width*r.randf_range(0.17,0.49)
+            var along := r.randf_range(-0.67,0.83)
+            var dir := outward+axes[i].y*along+axes[i].z*u
+            _bud(root,dir,b*r.randf_range(0.89,1.54),b)
+    # Local blockers for the rays leaving the smaller crystals.
+    for i in axes.size():
+        var mid := (points[i]+points[i+1])*0.5
+        var dim := Vector3(width,sections[i].y*0.52,thick)
+        var segment := Crystal.new(r.randi(),mid,axes[i],dim,0.1,2,false)
+        segment.stops.x=bevel
+        gems.append(segment)
+
+func finish(root: Node3D,young: ShaderMaterial) -> void:
     var mat := ShaderMaterial.new()
     mat.shader=_fold
     mat.set_shader_parameter("last_run",axes.size()-1)
@@ -181,3 +239,4 @@ func finish(root: Node3D) -> void:
     mat.set_shader_parameter("growth",GROWTH)
     mat.set_shader_parameter("dye",Plan.DYE[plan.palette]*(0.88+plan.tint*0.25))
     batch.finish(root,"FoldedPeridot",mat,"crystal")
+    buds.finish(root,"Overgrowth",young,"crystal")
