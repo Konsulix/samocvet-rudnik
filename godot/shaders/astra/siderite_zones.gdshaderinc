@@ -25,7 +25,7 @@ vec3 iron_fan(vec3 body, vec3 p, vec3 r, float travel, float seed, float lod,
     float aa = clamp(.00165*exp2(lod),.0014,.029);
     vec4 hair = rutile(start,d,reach,aa,axes,.38);
     vec3 beer = exp(-k*min(.31,density*.31*travel));
-    body = mix(body,hair.rgb*beer,hair.a);
+    body = mix(body,hair.rgb*beer*.78,hair.a);
     float nearest = reach;
     for (int i=0;i<3;i++) {
         int id = i*6;
@@ -38,18 +38,18 @@ vec3 iron_fan(vec3 body, vec3 p, vec3 r, float travel, float seed, float lod,
         float t = dot(delta,d);
         if (t<=.0 || t>=nearest) continue;
         vec3 miss = t*d-delta;
-        float radius = a.w*(1.-.83*smoothstep(.35,1.,s));
+        float radius = a.w*(1.34+.88*smoothstep(.0,.082,s))*(1.-.87*smoothstep(.13,1.,s));
         float distance_v = length(miss);
         if (distance_v>radius+aa) continue;
         vec3 axis = normalize(line);
         vec3 view_side = normalize(axis*dot(d,axis)-d);
         vec3 normal = normalize(axes*(miss+view_side*sqrt(max(.0000001,radius*radius-dot(miss,miss)))));
         vec3 key = normalize(vec3(-.72,.56,.47));
-        float diffuse = smoothstep(-.32,.81,dot(normal,key));
+        float diffuse = smoothstep(.16,.88,dot(normal,key));
         float shine = max(.0,dot(reflect(axes*d,normal),key));
         float glint = pow(shine,12.)+.29*pow(shine,3.);
         vec3 metal = mix(rutile_shade,rutile_lit,diffuse);
-        metal += rutile_flash*glint*(1.46+.47*seed+.24*light.y);
+        metal += rutile_flash*glint*(1.08+.47*seed+.24*light.y);
         float cover = 1.-smoothstep(max(.0,radius-aa),radius+aa,distance_v);
         cover *= min(1.,1.61*radius/aa)*smoothstep(.0,.064,min(t,reach-t));
         if (cover>.5) nearest = t;
@@ -68,8 +68,8 @@ vec4 old_shell(vec3 q, float radius, float t, vec3 k, float density, float seed)
     float foot = max(.0,.75-.5*(q.x+q.y));
     vec4 layer = phantom_layer(foot,edge,max(gap.x,gap.y),grain,vec3(.86,.724,.511),.59);
     float rim = 1.-smoothstep(.048,.186,edge);
-    layer.a *= (.085+.88*rim)*smoothstep(.0,.073,t*density);
-    layer.rgb *= exp(-k*(.61*t*density));
+    layer.a *= (.105+.73*rim)*smoothstep(.0,.073,t*density);
+    layer.rgb *= exp(-k*(.84*t*density));
     return layer;
 }
 
@@ -95,7 +95,7 @@ vec3 banded(vec3 color, vec3 p, vec3 r, float distance_v, float seed,
     if (entry>.0) near = old_shell(p+r*entry,radius,entry,k,density,seed);
     if (exit_v<distance_v) far = old_shell(p+r*exit_v,radius,exit_v,k,density,seed);
     vec4 pair = phantom_pair(near,far,chord*density*2.7);
-    return mix(color*.84,pair.rgb*(.54+.53*incident),pair.a);
+    return mix(color*.86,pair.rgb*(.41+.48*incident),pair.a);
 }
 
 // Integrate three points on the transmitted chord. Iron-rich brown
@@ -111,20 +111,21 @@ vec3 zoned_color(vec3 color, vec3 p, vec3 r, float reach, float seed, vec3 grain
     }
     float turn = 1.-exp(-3.28*depth);
     vec3 base = color*exp(-dye*turn*.34);
-    vec3 pearl = vec3(.52,.373,.21)*(.49+.66*grain.g);
-    return mix(base,pearl,.243*milk*turn);
+    vec3 pearl = vec3(.417,.247,.114)*(.479+.66*grain.g);
+    return mix(base,pearl,.169*milk*turn);
 }
 
 // A continuous feathered front follows the terraces. Broad, coherent
 // changes of thickness replace the old islands of oxidised surface.
 vec3 tarnish(vec3 light, vec3 g, vec3 r, float cosine, float seed, float etch, inout vec3 body, vec2 uv) {
-    vec2 coord = uv*.61+vec2(phase,seed*.39);
+    vec2 coord = uv*.322+vec2(phase,seed*.39);
     float level = .5-.42*uv.x+.095*uv.y;
     float sweep = smoothstep(-.12,.13,irid_area-level);
     vec3 grain = vec3(.46+.12*g.b,.29+.053*g.r,.0);
     vec3 wave = rainbow(vec2(level,irid_area),coord,cosine,grain,.36*seed+.27*phase,.89);
     float strike = smoothstep(-.71,.89,r.y-.33*r.x+.53*r.z);
-    vec3 film = wave*vec3(.38,.487,.687)*(.39+.63*strike+.36*(1.-cosine));
-    body *= 1.-sweep*(.49-.12*etch);
-    return light*(1.-.34*sweep)+film;
+    vec3 spectrum = mix(wave,vec3(dot(wave,vec3(.28,.48,.24))),.28);
+    vec3 film = spectrum*vec3(.156,.18,.247)*(.17+.49*strike+.19*(1.-cosine));
+    body *= 1.-sweep*(.35-.12*etch);
+    return light*(1.-.21*sweep)+film;
 }

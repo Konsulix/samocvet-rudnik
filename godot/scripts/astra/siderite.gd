@@ -311,36 +311,45 @@ func _apron() -> void:
 func _fan(mat: ShaderMaterial, body: Habit) -> void:
     var height := 2.*body.size.y/(.72*body.size.x)
     var sd := int(phase*16777216.)
-    Rutile.bind(mat,sd,Basis.IDENTITY,height,hand,{thick=2.15,tilt=1.09,width=.94})
+    Rutile.bind(mat,sd,Basis.IDENTITY,height,hand,{thick=1.94,tilt=1.12,width=.94})
     var hair: PackedVector4Array = mat.get_shader_parameter("needles")
     var stems: PackedVector4Array = mat.get_shader_parameter("stems")
     var bows: PackedVector4Array = mat.get_shader_parameter("bends")
     var thickness := body.size.z/(.72*body.size.x)
+    var joint := -hand*(.136+.183*phase)
     for i in Rutile.N:
         var a := hair[i]
         var b := stems[i]
-        var spread := clampf((a.y+b.y)/height,.22,.924)
-        var edge := 2.26*minf(spread,1.-spread)
-        var x := clampf(a.x+b.x,-edge,edge)
-        var z := clampf(a.z+b.z,-.708,.72)*thickness
+        # A dense origin in an old iron seam, with most of the second
+        # sheaf turned toward the open side of the rhomb.
+        var sway := float(i)/26.-.52
+        var target := (a.y+b.y)/height
+        var x := hand*(sway*1.77+.087)+.174*(a.x+b.x)
+        var spread := clampf(target*.69+.264,.451,.877)-.187*absf(x)
+        spread = minf(spread,.953-.373*absf(x))
+        var z := clampf(a.z+b.z,-.757,.71)*thickness
+        a.x = .113*a.x+joint
+        a.y = .121*a.y+height*.252
         a.z *= thickness
         if i in [0,6,12]:
             var u := i/6.
-            a = Vector4(-hand*(.255-.054*u),height*(.278+.019*u),(.29+.067*u)*thickness,.023+.008*body.salt)
-            x = hand*(-.591+.49*u)
-            spread = .847-.149*absf(u-1.)+.059*phase
+            a = Vector4(joint+hand*(u-1.)*.013,height*(.273+.003*u),(.183+.042*u)*thickness,.008+.002*body.salt)
+            x = hand*(-.437+.449*u+.138*phase)
+            spread = .787-.147*absf(u-1.)+.031*phase+.046*u
             z = thickness*(.36+.107*u)
             bows[i] = Vector4.ZERO
             b.w = -1.
+        else:
+            bows[i] = Vector4(bows[i].x*.58,bows[i].y*.58,bows[i].z*thickness,bows[i].w)
         hair[i] = a
         stems[i] = Vector4(x-a.x,height*spread-a.y,z-a.z,b.w)
     mat.set_shader_parameter("needles",hair)
     mat.set_shader_parameter("stems",stems)
     mat.set_shader_parameter("bends",bows)
     mat.set_shader_parameter("rutile_shade",Vector3(.012,.006,.003))
-    mat.set_shader_parameter("rutile_lit",Vector3(.671,.342,.096))
-    mat.set_shader_parameter("rutile_line",Vector3(.65,.39,.11))
-    mat.set_shader_parameter("rutile_flash",Vector3(1.,.809,.441))
+    mat.set_shader_parameter("rutile_lit",Vector3(.482,.233,.052))
+    mat.set_shader_parameter("rutile_line",Vector3(.42,.23,.069))
+    mat.set_shader_parameter("rutile_flash",Vector3(.92,.67,.316))
 
 func _decorate(mat: ShaderMaterial, deposit: int) -> void:
     if deposit==0: return
@@ -361,7 +370,7 @@ func _decorate(mat: ShaderMaterial, deposit: int) -> void:
     mat.set_shader_parameter("focal",index)
     var uv := Vector2(.24,-.154)
     if deposit==1:
-        var area := .439+.434*phase
+        var area := .284+.291*phase
         mat.set_shader_parameter("irid_area",area)
         specimen.set_meta("irid_area",area)
         uv = Vector2(.48,.073)

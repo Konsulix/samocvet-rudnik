@@ -317,7 +317,7 @@ void fragment() {
     vec3 gloss = lights*pearl*f*mix(.74,1.,prism);
     gloss /= 1.+1.86*max(gloss.r,max(gloss.g,gloss.b));
     float foil = panel(dot(refl,vec3(.817,.575,.047))-.834,.012,.057+.08*etch);
-    gloss += vec3(.108,.151,.19)*foil*smoothstep(-.32,.37,refl.z);
+    gloss += vec3(.057,.066,.081)*foil*smoothstep(-.32,.37,refl.z);
     if (deposit==1 && (habit.y>.131 || folded)) {
         gloss = tarnish(gloss,rough,refl,nv,seed,etch,body,uv);
     }
