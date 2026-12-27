@@ -5,6 +5,7 @@ uniform float steel;
 uniform float exposure = 1.0;
 uniform vec3 ground = vec3(0.19,0.11,0.065);
 #include "res://shaders/astra/hematite_shadow.gdshaderinc"
+#include "res://shaders/astra/common/rainbow.gdshaderinc"
 
 varying vec3 site;
 varying flat vec4 basis_role;
@@ -177,7 +178,10 @@ void fragment() {
         float bath = 0.51*radius+0.27*layer+0.23*salt+0.84*(cloud-0.51)+0.24*(1.0-nv);
         if (dome) bath += 0.16-0.49*radius+0.23*sin(site.y*6.0+phase*6.28)+0.18*site.x;
         float mask = habit.w*smoothstep(0.25,0.625,cloud+0.18*radius);
-        graphite = mix(graphite,tarnish(bath),mask);
+        // The broad blue-green heat bloom belongs to hematite. The
+        // shared interference colours shimmer through its thin edges.
+        vec3 first_order = rainbow(vec2(0.,1.),xy,nv,growth.rgb,layer,0.075);
+        graphite = mix(graphite,tarnish(bath)+first_order,mask);
     }
     float trace = clamp(1.0+0.69*(growth.b-0.52)+0.23*(fine.b-0.49)-0.15*pits+0.077*flutes*side+0.12*step_edge,0.33,1.38);
     float red = clamp(leaf*(0.43+0.74*radius+0.68*(growth.a-0.5)),0.0,1.0);

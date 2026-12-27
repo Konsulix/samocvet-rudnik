@@ -5,7 +5,7 @@ extends RefCounted
 const Batch := preload("res://scripts/astra/batch.gd")
 const Roll := preload("res://scripts/astra/hematite_plan.gd")
 
-enum Face { TABLE, BEVEL, EDGE, BREAK, DOME, SECTION, DUST, SPAR, MIRROR = -1 }
+enum Face { TABLE, BEVEL, EDGE, BREAK, DOME, SECTION, SPAR = 7, MIRROR = -1 }
 enum Shape { TABULAR, PETAL, LANCE, SCALE }
 
 var roll: Roll

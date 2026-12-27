@@ -22,7 +22,7 @@ static func locate(cut: Cut, field: Shadow, parts: Array, end: int, focus: Vecto
         var shortlist: Array = []
         var guest := name=="hematite_spar"
         var red := name=="hematite_red"
-        var film := name=="hematite_peacock"
+        var film := name=="irid"
         var lo := end if guest else 0
         var hi := batch.positions.size() if guest else end
         for i in range(lo,hi,3):
@@ -37,14 +37,10 @@ static func locate(cut: Cut, field: Shadow, parts: Array, end: int, focus: Vecto
             var b := batch.positions[i+1]
             var c := batch.positions[i+2]
             var p := (a+b+c)/3.0
-            # Blood mica is the scarlet sector of the orbit, not the
-            # permanent powder and few small scales on the iron kernel.
-            if red and cut.roll.form==Roll.Form.ORBIT and p.length_squared()<0.13: continue
             var n := batch.normals[i]
             var facing := n.dot(EYE-p*0.154)
             if facing<0.03: continue
             if name==main:
-                if cut.roll.form==Roll.Form.ORBIT and p.length_squared()>0.36*0.36: continue
                 if cut.roll.form==Roll.Form.ASCENT and p.y<0.23: continue
                 # The midplane of a pulsing ligament hardly moves with the banks.
                 if cut.roll.form==Roll.Form.PULSE and (mica<0.5 or batch.rotations[4*i]<0.984): continue
@@ -125,7 +121,7 @@ static func _front(parts: Array, target: Vector3, normal: Vector3, name: String)
             var coat := batch.rotations[i*4+3]
             match name:
                 "hematite_red": match_tag = red>=0.44
-                "hematite_peacock": match_tag = coat>=0.26 and red<0.48 and face!=Cut.Face.SECTION
+                "irid": match_tag = coat>=0.26 and red<0.48 and face!=Cut.Face.SECTION
                 "hematite_spar": match_tag = face==Cut.Face.SPAR
                 "hematite_pulse": match_tag = red>=0.5 and batch.rotations[i*4]>0.95
                 "hematite_false_mirror": match_tag = face==Cut.Face.MIRROR

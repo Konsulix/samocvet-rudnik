@@ -114,16 +114,15 @@ func _front(d: Vector3) -> float:
     return 0.957+h+ridge*(hills.get_noise_3dv(d+texture_offset)+0.067*grains.get_noise_3dv(d))
 
 ## A value below one for 'cut_height' opens an oblique fracture. Other
-## calls make whole kernels for the mantle and suspended iron globules.
+## calls make whole kernels for the mantle.
 func nodule(p: Vector3, basis: Basis, size: Vector3, sides: int, cut_height: float,
-        iridescence: float, age := 1.0, reach := 0.0, rift := false) -> void:
+        iridescence: float, age := 1.0, reach := 0.0) -> void:
     core = p
     axis = basis
     radius = size
     ridge = f(0.012,0.035)*age
     slices = sides
     rings = maxi(5,roundi(sides*(0.29 if cut_height<1.0 else 0.47)))
-    if rift: rings += rings%2
     sample_count = slices*(rings+1)
     density = f(0.63,0.97)
     texture_offset = Vector3(f(-11,11),f(-11,11),f(-11,11))
@@ -138,9 +137,6 @@ func nodule(p: Vector3, basis: Basis, size: Vector3, sides: int, cut_height: flo
     for i in slices:
         var a := TAU*i/slices
         var crest := f(-0.022,0.022)
-        var slip := 0.0
-        if rift:
-            slip = 0.088+0.086*sin(3*a+texture_offset.x)+0.063*cos(8*a)+crest*1.94
         var polar := 0.0
         if cut_height < 1.0:
             var bite := 0.11*cos(a*3.0+texture_offset.x)+0.076*sin(7.0*a)+0.043*sin(11*a)
@@ -148,16 +144,10 @@ func nodule(p: Vector3, basis: Basis, size: Vector3, sides: int, cut_height: flo
         for j in rings+1:
             var h := float(j)/rings
             var b := lerpf(polar,PI,h)
-            if rift: b += slip*(1.0-smoothstep(0.0,0.23,absf(h-0.5)))
             var d := Vector3(cos(a)*sin(b),sin(a)*sin(b),cos(b))
             if j==rings: d = Vector3.FORWARD
             if j==0 and cut_height>=1.0: d = Vector3.BACK
             var front := _front(d)
-            if rift:
-                # The two lips curl away from a recessed, friable centre.
-                var row := absi(2*j-rings)
-                if row==0: front *= 0.796+crest*2.7
-                elif row==2: front *= 1.0+crest
             var q := d*front
             if j==0 and cut_height<1.0: q.z += crest
             var idx := i+j*slices
@@ -170,8 +160,6 @@ func nodule(p: Vector3, basis: Basis, size: Vector3, sides: int, cut_height: flo
     _normal_grid(cut_height>=1.0)
     for j in rings:
         var role := Cut.Face.DOME
-        if rift and absi(2*j+1-rings)==1: role = Cut.Face.DUST
-        cut.oxide = 0.93 if role==Cut.Face.DUST else 0.0
         for i in slices:
             var a := i+j*slices
             var b := (i+1)%slices+j*slices

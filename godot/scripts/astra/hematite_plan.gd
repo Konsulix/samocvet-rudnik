@@ -1,12 +1,14 @@
 ## One immutable roll. Geometry and lighting have independent random streams.
 extends RefCounted
 
-enum Form { ROSE, TABLES, PLUME, KIDNEY, ORBIT, ASCENT, PULSE, FIELD, FALSE_MIRROR }
-const NAMES := ["Iron rose", "Specular iron", "Blade fan", "Kidney ore", "Still orbit",
+enum Form { ROSE, TABLES, PLUME, KIDNEY, ASCENT, PULSE, FIELD, FALSE_MIRROR }
+const NAMES := ["Iron rose", "Specular iron", "Blade fan", "Kidney ore",
         "Rising ore", "Blood pulse", "Iron field", "False mirror"]
-const KEYS := ["hematite_rose", "hematite_mirror", "hematite_plume", "hematite_kidney",
-        "hematite_orbit", "hematite_ascent", "hematite_pulse", "hematite_field", "hematite_false_mirror"]
+const KEYS := ["hematite_rose", "", "", "", "hematite_ascent", "hematite_pulse",
+        "hematite_field", "hematite_false_mirror"]
 const ROCKS := ["Ochre breccia", "Green schist", "Rose jasper"]
+# Enable only once the game has a siderite species for the companion.
+const SIDERITE_ENABLED := false
 
 var form: Form
 var hand: float
@@ -23,54 +25,46 @@ func _init(sd: int) -> void:
     var dice := RandomNumberGenerator.new()
     dice.seed = sd ^ 0x37a4d28e
     var u := dice.randf()
-    if u < 0.30:
-        form = Form.ROSE
-    elif u < 0.52:
-        form = Form.TABLES
-    elif u < 0.70:
-        form = Form.PLUME
-    elif u < 0.86:
-        form = Form.KIDNEY
-    elif u < 0.94:
-        form = Form.ORBIT
-    else:
-        form = Form.ASCENT
-    hand = -1.0 if dice.randf() < 0.5 else 1.0
+    # Return freed intervals to ordinary habits. Keep established seeds
+    # in the three main bands, including their handedness and film.
+    if u<0.10: form = Form.TABLES
+    elif u<0.16: form = Form.PLUME
+    elif u<0.205: form = Form.KIDNEY
+    elif u<0.30: form = Form.ROSE
+    elif u<0.52: form = Form.TABLES
+    elif u<0.70: form = Form.PLUME
+    elif u<0.86: form = Form.KIDNEY
+    elif u<0.92: form = Form.TABLES
+    elif u<0.983: form = Form.PLUME
+    else: form = Form.ASCENT
+    hand = -1.0 if dice.randf()<0.5 else 1.0
     surface = sqrt(dice.randf())
     shade = dice.randf()
     phase = dice.randf()
-    host = dice.randi_range(0, 2)
-    if form == Form.KIDNEY or form == Form.ORBIT:
-        host = -1
-    peacock = dice.randf() < (0.50 if form == Form.PLUME else 0.16)
-    sanguine = dice.randf() < 0.27 and form != Form.KIDNEY and form != Form.ASCENT
-    siderite = dice.randf() < 0.26 and host >= 0
-    # Draw only after every original decision. Keep both old wonders intact.
-    # The natural habits occupy 86% of all seeds, so 3 slots here are 3% overall.
-    if form <= Form.KIDNEY:
-        var lot := dice.randi_range(1,86)
-        if lot >= 78 and lot <= 80:
-            form = Form.PULSE
-            host = -1
-            peacock = dice.randf() < 0.16
-            sanguine = false
-            siderite = false
-        elif lot >= 81 and lot <= 83:
-            form = Form.FIELD
-            peacock = dice.randf() < 0.38
-            host = dice.randi_range(0,2)
-            sanguine = dice.randf() < 0.27
-            siderite = dice.randf() < 0.26
-        elif lot >= 84:
-            form = Form.FALSE_MIRROR
-            host = -1
-            peacock = false
-            sanguine = false
-            siderite = false
-    badges[KEYS[form]] = NAMES[form]
-    if peacock:
-        badges["hematite_peacock"] = "Peacock film"
-    if sanguine:
-        badges["hematite_red"] = "Blood mica"
-    if siderite:
-        badges["hematite_spar"] = "Siderite"
+    host = dice.randi_range(0,2)
+    peacock = dice.randf() < (0.50 if form==Form.PLUME else 0.16)
+    sanguine = dice.randf() < 0.27
+    var spare := dice.randf()
+    # Two slots in the original 86-way draw per wonder. Restrict their
+    # common domain to keep room for the late growth on the matrix.
+    if u<0.71:
+        match dice.randi_range(1,86):
+            78, 80:
+                form = Form.PULSE
+                peacock = dice.randf()<0.16
+            81, 82:
+                form = Form.FIELD
+                peacock = dice.randf()<0.38
+                host = dice.randi_range(0,2)
+                sanguine = dice.randf()<0.27
+                spare = dice.randf()
+            84, 86:
+                form = Form.FALSE_MIRROR
+                peacock = false
+    if form in [Form.KIDNEY,Form.PULSE,Form.FALSE_MIRROR]: host = -1
+    if host<0 or form==Form.ASCENT: sanguine = false
+    siderite = SIDERITE_ENABLED and host>=0 and spare<0.26
+    if not KEYS[form].is_empty(): badges[KEYS[form]] = NAMES[form]
+    if peacock: badges["irid"] = "Rainbow film"
+    if sanguine: badges["hematite_red"] = "Blood mica"
+    if siderite: badges["hematite_spar"] = "Siderite"
