@@ -181,8 +181,14 @@ func _infinity() -> void:
     var r := _f(.552,.63)
     var main := _block(Vector3(-.071*side,r*.868,-.068),a,r)
     main.cut = 3.0
-    _block(Vector3(.517*side,.08,.189),a*_tilt(22,-8,-21),r*_f(.294,.411))
-    _block(Vector3(-.487*side,.071,.282),a*_tilt(12,-12,7),r*_f(.24,.374))
+    _block(Vector3(.502*side,.107,.194),a*_tilt(22,-8,-21),r*_f(.331,.478))
+    _block(Vector3(-.481*side,.118,.296),a*_tilt(12,-12,7),r*_f(.287,.445))
+    # A shoulder along one end of the broken wall. Use a separate
+    # stream so the matrix and its shelves retain their original sizes.
+    var flank := _tilt(11,side*27,-side*19)
+    var shoulder := Crystal.new(Vector3(.361*side,.206,.389),flank,Vector3.ONE*r*.397,
+        Habit.OCTA,age,rng.seed^0x37b0c)
+    stones.append(shoulder)
 
 # Two {111} faces grow very slowly. The resulting broad hexagonal
 # tablets stand on edge, in subparallel intergrowths with cubic feet.

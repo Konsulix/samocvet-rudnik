@@ -69,11 +69,19 @@ func _init() -> void:
     var last := int(args[1]) if args.size()>1 else 48
     var small := args.has("all")
     var errors := 0
+    var seen_count := 0
+    var need := ""
+    var integ := 100
+    for arg in args:
+        if arg.begins_with("gene="): need = arg.get_slice("=",1)
+        if arg.begins_with("integ="): integ = int(arg.get_slice("=",1))
     for sd in range(first,last+1):
+        if not need.is_empty() and not Galena.genes(sd).has(need): continue
+        seen_count += 1
         var g := Galena.new()
         var metal := Tracker.new()
         g.metal = metal
-        var node := g._make(sd)
+        var node := g._make(sd,integ)
         if not g.hidden.is_empty(): print("HIDDEN ",sd," ",g.hidden)
         var parts: Array[Hull] = []
         if g.bed:
@@ -129,5 +137,5 @@ func _init() -> void:
             print("OFF ",sd," ",node.get_meta("composition")," ",g.guest," ",names)
         node.free()
         if sd%16==0: print("DONE ",sd)
-    print("CONTACTS ",first,"-",last," unattached ",errors)
-    quit()
+    print("CONTACTS ",first,"-",last," tested ",seen_count," integ ",integ," unattached ",errors)
+    quit(1 if errors or not seen_count else 0)

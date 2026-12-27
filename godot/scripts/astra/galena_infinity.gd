@@ -81,7 +81,7 @@ func _windows(axis: int) -> void:
     for row in 3:
         for col in 3:
             if row==1 and col==1: continue
-            if rng.randf()<.14: continue
+            if rng.randf()<.23: continue
             var x := 9*col+rng.randi_range(2,4)
             var y := 9*row+rng.randi_range(2,4)
             var w := rng.randi_range(2,4)
@@ -94,7 +94,7 @@ func _windows(axis: int) -> void:
                     0 if i==0 else N-lip,lip if i==0 else N)
     # The smallest tunnels concentrate in families on one side of a ledge.
     for j in 9:
-        var chance := f(.04,.31)
+        var chance := f(.025,.205)
         for i in 9:
             if rng.randf()>chance: continue
             var dx := 3*i+1
@@ -104,7 +104,7 @@ func _windows(axis: int) -> void:
     # Let neighbouring blocks end at different levels. These are cuts
     # in the volume, so a shelf broken off carries its small windows away.
     for i in 2:
-        for k in rng.randi_range(5,11):
+        for k in rng.randi_range(4,8):
             var depth := rng.randi_range(1,2)
             _cut(axis,rng.randi_range(-5,24),rng.randi_range(-5,24),
                 rng.randi_range(3,15),rng.randi_range(3,13),
@@ -119,6 +119,20 @@ func _fracture(corner: int, length: int, width: int, deep: int) -> void:
         length = mini(N-3,length+rng.randi_range(1,4))
         width = maxi(1,width-rng.randi_range(1,4))
         deep = maxi(1,deep-rng.randi_range(1,3))
+
+# Remove cells entirely lost to a diagonal cut before the flood fill.
+# Otherwise a hidden link outside the final envelope can support a fleck
+# in mid-air at the mouth of a window.
+func _erode(n: Vector3, limit: float) -> void:
+    for x in N:
+        var dx := marks[0][x+int(n.x<0)]*n.x
+        if dx+2.<limit: continue
+        for y in N:
+            var xy := dx+marks[1][y+int(n.y<0)]*n.y
+            if xy+1.<limit: continue
+            for z in N:
+                if xy+marks[2][z+int(n.z<0)]*n.z>=limit:
+                    solid[START+x+y*ROW+z*PLANE] = 0
 
 func _connected() -> void:
     var largest := PackedInt32Array()
@@ -170,7 +184,6 @@ func _bevel(n: Vector3, width: float) -> void:
     var phase := fposmod(crystal.phase+n.dot(Vector3(.19,.26,.45)),1.)
     var tint := Color(phase,crystal.wear,.104,1.)
     var limit := 3.-width
-    bevels.append(Plane(n,limit))
     for x in N:
         var end_x := marks[0][x+int(n.x>0)]*n.x
         if end_x+2.<=limit: continue
@@ -232,10 +245,11 @@ func grow(seed_v: int, shape: Crystal, surface: Surface) -> void:
     _grid()
     for k in 3: _windows(k)
     var broken := rng.randi_range(6,7)
-    _fracture(broken,rng.randi_range(5,10),rng.randi_range(5,8),rng.randi_range(4,9))
+    _fracture(broken,rng.randi_range(6,12),rng.randi_range(6,11),rng.randi_range(5,10))
     for corner in 8:
         if corner==broken or rng.randf()<.41: continue
         _fracture(corner,rng.randi_range(1,7),rng.randi_range(2,5),rng.randi_range(2,7))
+    var before_impact := rng.state
     if crystal.damage:
         # Each successive state includes the previous missing volumes.
         _fracture(broken^1,6,5,4)
@@ -243,8 +257,17 @@ func grow(seed_v: int, shape: Crystal, surface: Surface) -> void:
         if crystal.damage>=3:
             _cut(2,0,18,N,9,0,N)
             _cut(2,0,15,N,3,12,N)
-    _connected()
+    rng.state = before_impact
+    # Stronger dissolution on alternating corners leaves broad {111}
+    # mirrors between the crowded lips of the younger windows. Adjacent
+    # widths always add to less than two, even across a broken corner.
     for i in 8:
         var n := Vector3(1 if i&1 else -1,1 if i&2 else -1,1 if i&4 else -1)
-        _bevel(n,f(.211,.82))
+        var deep := i in [0,3,5,6]
+        if broken==6: deep = not deep
+        var limit := 3.-(f(.807,1.314) if deep else f(.195,.628))
+        bevels.append(Plane(n,limit))
+        _erode(n,limit)
+    _connected()
+    for cut in bevels: _bevel(cut.normal,3.-cut.d)
     for k in 3: _shell(k)
