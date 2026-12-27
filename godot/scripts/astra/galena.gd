@@ -210,6 +210,11 @@ func _make(seed_v: int) -> Node3D:
     metal.finish(root,"Lead",mat,"crystal")
     root.set_meta("composition",Layout[layout])
     root.set_meta("matrix",Bed.NAMES[bed.tone])
+    # Keep the mouths and the fan in view during the idle motion. The
+    # player can still turn the specimen all the way around with a drag.
+    root.set_meta("face",true)
+    root.set_meta("face_at",-.063*side if layout==4 else .0)
+    root.set_meta("sway",.324 if layout>=4 else .411)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",pins)
     root.set_meta("glow",Color("3c416c") if blue else Color("374e65"))
