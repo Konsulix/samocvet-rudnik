@@ -1,5 +1,5 @@
-## The glass is pulled upwards. Each stem starts in the inner hull of
-## a grain. A flared foot narrows into a thread, then a heavy, rounded head.
+## A meniscus and a separate, moving drop per source. The rest envelope
+## frames the specimen even when the last drop is already off the card.
 extends RefCounted
 
 const Batch := preload("res://scripts/astra/hauyne_mesh.gd")
@@ -8,8 +8,7 @@ const Habit := preload("res://scripts/astra/hauyne_habit.gd")
 
 var drops := Batch.new()
 var roots := PackedVector4Array()
-var bends := PackedVector4Array()
-var profiles := PackedVector4Array()
+var flows := PackedVector4Array()
 var pin := []
 var rng := RandomNumberGenerator.new()
 var hand: float
@@ -19,80 +18,62 @@ func _init(sd: int, group: Group) -> void:
     hand = group.hand
     var lead := group.stones[0]
     var sister := group.stones[1]
-    var top := rng.randf_range(0.89,1.14)
-    var wind := rng.randf_range(-0.36,-0.06)
-    # One oblique current pulls the tips. The incipient drops lower down
-    # still cling to the front of the crystal or run up a lateral facet.
-    _stem(lead,Vector3(-0.31,1,0.11),top,rng.randf_range(0.142,0.197),
-        Vector4(wind,0.043,0.37,-0.17))
-    _stem(lead,Vector3(-0.94,0.51,0.28),top*rng.randf_range(0.32,0.67),rng.randf_range(0.139,0.202),
-        Vector4(-0.47+wind,-0.04,-0.17,0.25))
-    _stem(lead,Vector3(0.48,0.82,0.49),top*rng.randf_range(0.35,0.81),rng.randf_range(0.083,0.171),
-        Vector4(0.11+wind,0.16,0.32,0.12))
-    if rng.randf()<0.57:
-        _stem(sister,Vector3(0.29,0.85,0.24),top*rng.randf_range(0.16,0.36),0.201,
-            Vector4(0.39+wind,0.06,0.21,0.19))
-    if rng.randf()<0.63:
-        _stem(lead,Vector3(-0.12,0.52,0.97),top*rng.randf_range(0.28,0.57),0.108,
-            Vector4(-0.04+wind,0.28,0.14,0.24))
+    var wind := rng.randf_range(-0.19,-0.06)
+    var phase := rng.randf()
+    # Stagger the large drops. The smallest lift off a little later in
+    # their wake. The streams share a breeze but start on different faces.
+    _source(lead,Vector3(-0.23,1,0.12),0.099,wind,phase)
+    _source(lead,Vector3(-0.91,0.63,0.25),0.065,wind-0.18,phase+0.38)
+    _source(lead,Vector3(0.54,0.87,0.47),0.077,wind+0.16,phase+0.69)
+    _source(sister,Vector3(0.29,1,0.22),0.043,wind+0.29,phase+0.19)
+    _source(lead,Vector3(-0.04,0.58,0.9),0.039,wind+0.12,phase+0.84)
+    _source(lead,Vector3(-0.64,0.96,-0.2),0.029,wind-0.07,phase+0.55)
+    pin = lead.pin(Vector3(-0.25*hand,1,0.31))
 
-func _stem(body: Habit, anchor: Vector3, height: float, width: float, curve: Vector4) -> void:
+func _source(body: Habit, anchor: Vector3, width: float, lean: float, phase: float) -> void:
     var j := roots.size()
     anchor.x *= hand
-    var root := body.socket(anchor.normalized())
-    var lean := Vector2(hand*(curve.x+rng.randf_range(-0.066,0.066)),curve.y+rng.randf_range(-0.14,0.17))
-    var bend := Vector2(hand*curve.z,curve.w)*rng.randf_range(0.75,1.27)
-    roots.append(Vector4(root.x,root.y,root.z,height))
-    bends.append(Vector4(lean.x,lean.y,bend.x,bend.y))
-    var shape := rng.randf_range(0.91,0.997) if j==0 else rng.randf_range(0.46,0.995)
-    var thread := rng.randf_range(0.009,0.018)
-    var phase := rng.randf_range(0.0,12.0)
-    profiles.append(Vector4(shape,thread,phase,width))
-    var count := 64 if j==0 else 40
-    var rows := 60 if j==0 else 40
-    var foot := drops.point(root,Vector3.DOWN,Vector2.ZERO,Vector2(j,width),Color.WHITE)
+    var p := body.shoulder(anchor.normalized())
+    var r := width*rng.randf_range(0.87,1.08)
+    var x := hand*(lean+rng.randf_range(-0.047,0.047))
+    var z := rng.randf_range(-0.04,0.18)+anchor.z*0.15
+    var axis := Vector3(x,1,z).normalized()
+    roots.append(Vector4(p.x,p.y,p.z,r))
+    flows.append(Vector4(x,z,fposmod(phase+rng.randf_range(-0.025,0.025),1.0),rng.randf()))
+    for part in 2:
+        var lift := 0.68 if part==1 and j==0 else (0.32 if part==1 else 0.02)
+        _shell(j,part,p+lift*axis,r,28 if r>0.06 else 18)
+
+func _shell(j: int, part: int, center: Vector3, r: float, count: int) -> void:
+    # NORMAL holds a unit sphere sample. The vertex shader maps it onto
+    # a closed, asymmetric surface and evaluates its exact gradient.
+    var rows := count*3/4
+    var uv := Vector2(j,part)
+    var pole := drops.point(center-Vector3.UP*r,Vector3.DOWN,uv,Vector2.ZERO,Color.WHITE)
     var last := -1
-    for ring in rows:
-        var t := 0.5-0.5*cos(PI*ring/rows)
-        var crown := 11.8+222.0*(1.0-t)
-        var bulb := lerpf(12.2*pow(t,4),pow(t,12)*crown,shape)
-        var gradient := lerpf(12.2*pow(t,3)*(4.0-5.0*t),pow(t,11)*((12.0-13.0*t)*crown-222.0*t*(1.0-t)),shape)
-        var r2 := (bulb+thread)*(1.0-t)+6.0*t*pow(1.0-t,15)
-        var dr2 := gradient+6.0*(1.0-16.0*t)*pow(1.0-t,14)-thread
-        var center := lean*t*(2.0-t)+bend*(1.65*t*(1.0-t)*(1.0-t))
-        var dv := (2.0*lean+1.65*bend*(1.0-3.0*t))*(1.0-t)
+    for ring in range(1,rows):
+        var a := PI*ring/rows
         var row := drops.positions.size()
         for k in count:
-            var a := TAU*k/count
-            var spoke := Vector2(cos(a),sin(a))*width*sqrt(r2)
-            var xy := center+spoke
-            var p := root+height*Vector3(xy.x,t,xy.y)
-            var n := Vector3(spoke.x,-spoke.dot(dv)-0.5*width*width*dr2,spoke.y).normalized()
-            var st := Vector2(spoke.x+spoke.y*0.46,t)
-            drops.point(p,n,st,Vector2(j,width),Color.WHITE)
-            if j==0 and ring==int(0.702*rows) and k==16:
-                pin = [p,n]
+            var az := TAU*k/count
+            var n := Vector3(sin(a)*cos(az),-cos(a),sin(a)*sin(az))
+            drops.point(center+r*n,n,uv,Vector2.ZERO,Color.WHITE)
         for k in count:
             var nxt := (k+1)%count
             if last<0:
-                drops.tri(foot,row+k,row+nxt)
+                drops.tri(pole,row+k,row+nxt)
             else:
                 drops.quad(last+k,row+k,row+nxt,last+nxt)
         last = row
-    var peak := root+Vector3(lean.x,1.0,lean.y)*height
-    var tip := drops.point(peak,Vector3.UP,Vector2.UP,Vector2(j,width),Color.WHITE)
+    var tip := drops.point(center+Vector3.UP*r,Vector3.UP,uv,Vector2.ZERO,Color.WHITE)
     for k in count:
         drops.tri(last+k,tip,last+(k+1)%count)
 
 func finish(parent: Node3D, group: Group) -> void:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/hauyne_rain.gdshader")
-    roots.resize(5)
-    bends.resize(5)
-    profiles.resize(5)
     mat.set_shader_parameter("wells",roots)
-    mat.set_shader_parameter("curve",bends)
-    mat.set_shader_parameter("profiles",profiles)
+    mat.set_shader_parameter("flows",flows)
     mat.set_shader_parameter("field",load("res://assets/astra/hauyne_growth.png"))
     mat.set_shader_parameter("tone",group.plan.opacity)
     group.bed.bind(mat)
