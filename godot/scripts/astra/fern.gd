@@ -6,6 +6,7 @@ const TITLE := "Fossil Fern"
 const Bedding = preload("res://scripts/astra/fern_bedding.gd")
 const Strata = preload("res://scripts/astra/fern_strata.gd")
 const Frond = preload("res://scripts/astra/fern_frond.gd")
+const Nightwing = preload("res://scripts/astra/fern_nightwing.gd")
 
 # Fresh split, old rind, healed seam, background tint.
 const HOSTS := [
@@ -36,6 +37,7 @@ const HABITS := [
     ["fern_thicket", "Thicket"],
     ["fern_crozier", "Crozier"],
     ["fern_fans", "Maidenhair"],
+    ["fern_nightwing", "Nightwing"],
 ]
 
 ## Separate rolls so changing the number of segments in a leaf does not
@@ -69,12 +71,13 @@ static func build(seed_v: int) -> Node3D:
     var botany := RandomNumberGenerator.new()
     botany.seed = dice.randi()
     var bed := Bedding.new(rock_rng)
-    var plant := Frond.new(bed, botany)
+    var plant: Frond = Nightwing.new(bed, botany) if growth == 4 else Frond.new(bed, botany)
     match growth:
         0: plant.plume()
         1: plant.thicket()
         2: plant.fiddlehead()
         3: plant.maidenhair()
+        4: (plant as Nightwing).grow()
     bed.bake()
     var strata := Strata.new(bed, rock_rng)
     strata.build()
@@ -108,6 +111,9 @@ static func build(seed_v: int) -> Node3D:
     press.set_shader_parameter("vein", Color(palette[4]))
     press.set_shader_parameter("metal", palette[5])
     press.set_shader_parameter("iridescent", style == 4)
+    if growth == 4:
+        press.set_shader_parameter("winged", true)
+        press.set_shader_parameter("ocelli", (plant as Nightwing).marks)
     press.set_shader_parameter("loss", dice.randf_range(0.49, 1.2))
     plant.cast.attach(root, "Frond", press)
     var habit: String = HABITS[growth][0]

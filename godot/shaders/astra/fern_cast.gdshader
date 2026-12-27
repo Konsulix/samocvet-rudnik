@@ -16,6 +16,8 @@ uniform vec3 vein : source_color;
 uniform float metal;
 uniform float loss;
 uniform bool iridescent;
+uniform bool winged;
+uniform vec4 ocelli[4];
 
 varying vec3 local;
 varying vec3 bx;
@@ -88,6 +90,22 @@ void fragment() {
         shell *= 0.48 + 1.16*bands;
     }
     shell = mix(shell, oxide, clamp(tarnish*0.84 + chips, 0.0, 1.0));
+    if (winged) {
+        // The wing markings are growth zones in the pinnae. The actual
+        // open channels between the leaflets remain bare shale.
+        float eye = 10.0;
+        for (int i = 0; i < 4; i++) {
+            eye = min(eye,length((local.xy-ocelli[i].xy)/ocelli[i].zw));
+        }
+        eye += 0.095*(part.b-0.5) + 0.061*grain;
+        float mark = 1.0-smoothstep(0.91,1.10,eye);
+        float lip = 1.0-smoothstep(0.07,0.22,abs(eye-1.10));
+        vec3 spore = mix(vec3(0.035,0.024,0.031),deep,0.23);
+        if (metal < 0.3) { spore = vec3(0.68,0.34,0.105); }
+        shell = mix(shell,spore,0.93*mark);
+        shell = mix(shell,vein,0.72*lip);
+        shell = mix(shell,light,1.0-smoothstep(0.19,0.41,eye));
+    }
     shell = mix(shell, vein, relief*(1.0 - 0.61*chips));
     shell *= (1.0 - 0.32*groove*(1.0-stem)) * (1.0 - (0.46+0.18*stem)*edge);
     shell *= max(0.16, 0.97 + 0.84*grain + 0.24*(part.a-0.5) + 0.15*stem);
