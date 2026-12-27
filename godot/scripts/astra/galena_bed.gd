@@ -5,8 +5,8 @@ extends RefCounted
 
 const Section := preload("res://scripts/astra/galena_section.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
-const FRESH := [Color("c49c79"),Color("c3bbb0"),Color("ad7761")]
-const RIND := [Color("84512f"),Color("827066"),Color("74392b")]
+const FRESH := [Color("a68c70"),Color("aaa69f"),Color("936e5b")]
+const RIND := [Color("705138"),Color("716860"),Color("5f3d32")]
 const NAMES := ["ochre","spar","iron"]
 
 var rng := RandomNumberGenerator.new()
@@ -33,16 +33,16 @@ func _init(key: int, width: float, thickness: float, depth: float, x: float) -> 
     rng.seed = key ^ 0x7370223
     tone = rng.randi_range(0,2)
     slope = f(-.14,.14)
-    rough = f(.68,1.21)
+    rough = f(.79,1.17)
     dims = Vector3(width,thickness,depth)
     center = Vector3(x,.045-thickness,f(-.06,.02))
     shift = Vector3(rng.randf(),rng.randf(),rng.randf())
     strike = Basis.from_euler(Vector3(f(-.41,.4),f(-.48,.48),f(-.45,.45)))
     relief.seed = rng.randi()
     relief.noise_type = FastNoiseLite.TYPE_SIMPLEX
-    relief.frequency = f(3.1,4.7)
-    relief.fractal_octaves = 4
-    relief.fractal_gain = .47
+    relief.frequency = f(2.49,3.54)
+    relief.fractal_octaves = 3
+    relief.fractal_gain = .40
     detail.seed = rng.randi()
     detail.frequency = 14.8
     detail.noise_type = FastNoiseLite.TYPE_SIMPLEX
@@ -67,16 +67,16 @@ func _init(key: int, width: float, thickness: float, depth: float, x: float) -> 
 func _outline() -> Section:
     var rock := Section.new()
     var start := f(.0,TAU)
-    var sides := rng.randi_range(7,11)
+    var sides := rng.randi_range(6,9)
     for i in sides:
         var a := start + TAU*(i+f(-.22,.22))/sides
         var n := Vector3(cos(a),0,sin(a))
-        rock.cut(n+Vector3.UP*f(-.39,.23),f(.796,1.04),0.17)
+        rock.cut(n+Vector3.UP*f(-.31,.25),f(.781,1.09),0.17)
         if rng.randf() < .83:
-            rock.cut(n+Vector3.UP*f(.48,1.01),f(1.17,1.52),.68)
+            rock.cut(n+Vector3.UP*f(.48,1.01),f(1.16,1.62),.68)
         var m := n.rotated(Vector3.UP,f(-.32,.32))
-        rock.cut(m*f(.63,1.27)+Vector3.DOWN,f(.96,1.38),.83)
-    rock.cut(Vector3(f(-.4,.46),-1,f(-.5,.47)),f(.69,1.0),.91)
+        rock.cut(m*f(.71,1.31)+Vector3.DOWN,f(.89,1.48),.83)
+    rock.cut(Vector3(f(-.62,.65),-1,f(-.57,.61)),f(.56,.93),.91)
     rock.cut(Vector3(slope,1,f(-.18,.24)),f(.83,1.1),.23)
     return rock
 
@@ -87,16 +87,16 @@ func _move(p: Vector3) -> Vector4:
     var b := detail.get_noise_3dv(site*Vector3(.92,1.79,.74))
     var stria := relief.get_noise_3dv(site*Vector3(.42,3.8,.38))
     var outward := (p-center)/dims
-    var move := (.097*a + .037*b + .044*stria) * rough
+    var move := (.052*a + .009*b + .008*stria) * rough
     var v := p + move*outward
     var dark := 1.0
     for i in faults.size():
-        var s := faults[i].distance_to(p) + a*.038 + b*.014
+        var s := faults[i].distance_to(p) + a*.032 + b*.009
         v += slips[i]*(smoothstep(-.018,.018,s)-.5)
-        var g := smoothstep(.001,.036,absf(s))
-        dark *= .31 + .69*g
-        v -= outward*(1.0-g)*.037
-    var ao := clampf(.827+.56*a+.32*b+.26*stria,.36,1.0)*dark
+        var g := smoothstep(.002,.041,absf(s))
+        dark *= .27 + .73*g
+        v -= outward*(1.0-g)*.028
+    var ao := clampf(.831+.33*a+.17*b+.11*stria,.41,1.0)*dark
     var res := Vector4(v.x,v.y,v.z,ao)
     cache[p] = res
     return res
@@ -135,7 +135,7 @@ func _divide(a: Vector3,b: Vector3,c: Vector3,base: Vector3,color: Color) -> voi
     var n := (q-p).cross(r-p)
     if n.length_squared() < 1e-16: return
     var sample := (p+q+r)/3.0
-    n = n.normalized().lerp(base,0.43).normalized()
+    n = n.normalized().lerp(base,0.52).normalized()
     if sample.y > -.14 and n.y > -.06:
         samples.append(sample)
         normals.append(n)

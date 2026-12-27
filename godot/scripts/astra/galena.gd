@@ -133,7 +133,7 @@ func _make(seed_v: int) -> Node3D:
     if layout == 1:
         breadth = 1.155
         dx = -.153*side
-    bed = Bed.new(seed_v,breadth,_f(.29,.466),_f(.657,.822),dx)
+    bed = Bed.new(seed_v,breadth,_f(.295,.435),_f(.674,.809),dx)
     var gangue := ShaderMaterial.new()
     gangue.shader = load("res://shaders/astra/galena_bed.gdshader")
     _light(gangue)
