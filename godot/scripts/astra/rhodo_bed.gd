@@ -8,9 +8,9 @@ const Relief = preload("res://scripts/astra/rhodo_relief.gd")
 const SCAN := "res://assets/textures/rock_face_03/rock_face_03_"
 # Surface exposed for a long time / freshly split / thin mineral seam.
 const PALETTES := [
-    ["433535","738296","d2b69a"],
-    ["614443","b59a83","ebcbaa"],
-    ["626264","ccc6bb","eee6db"],
+    ["52392b","677480","ceb895"],
+    ["4a3630","ae8f70","e4cbaa"],
+    ["69574a","bfb6a4","ece4d6"],
 ]
 
 var ore := Batch.new()
@@ -87,14 +87,19 @@ func weather(p: Vector3) -> Vector3:
     var fleck := grit.get_noise_3dv(p)
     var offset := coarse.get_noise_3d(p.x*0.36,stratum*3.89+0.12*ridge,p.z*0.54)
     var out := Vector3(p.x/width,(p.y+0.48*thick-strike*p.x)/thick,p.z/depth).normalized()
-    var ramp := smoothstep(-0.27,0.22,offset)
-    var scar := out*(0.076*ridge + 0.023*fleck + 0.029*offset)
-    return p + scar + slip*(ramp-0.5)
+    # Breaks follow a few continuous bedding planes, including across
+    # the sharp corners. Keep the flats between them relatively quiet.
+    var distance := stratum-seam+0.052*ridge+0.016*fleck
+    var lip := smoothstep(-0.036,0.024,distance)
+    var notch := 1.0-smoothstep(0.0,0.057,absf(distance))
+    var step := smoothstep(-0.083,0.058,offset)
+    var scar := out*(0.047*ridge + 0.014*fleck + 0.023*offset-0.042*notch+0.033*(step-0.5))
+    return p + scar + slip*(lip-0.5)
 
 # Each fracture has an isotropic, jittered triangular net. Neighbouring
 # planes share exactly the same samples along their common edge.
 func section(poly: PackedVector3Array,n: Vector3,shade: Color) -> void:
-    const DX := 0.032
+    const DX := 0.036
     var u := n.cross(Vector3.UP if absf(n.y)<0.89 else Vector3.RIGHT).normalized()
     var v := n.cross(u)
     var center := poly[0]
@@ -159,7 +164,7 @@ func section(poly: PackedVector3Array,n: Vector3,shade: Color) -> void:
         if f==Vector3.ZERO: continue
         for j in 3:
             var i := indices[3*k+j]
-            ore.vertex(points[i],smooth[i].lerp(f,0.24).normalized(),shade)
+            ore.vertex(points[i],smooth[i].lerp(f,0.115).normalized(),shade)
 
 func bed_at(x: float,z: float) -> float:
     return chart.sample(x,z).x
@@ -181,5 +186,6 @@ func finish(root: Node3D, atlas: Texture2D) -> void:
     bind(mat,atlas)
     mat.set_shader_parameter("gangue",pigment(2))
     mat.set_shader_parameter("strata",Vector4(layer.x,layer.y,layer.z,seam))
+    mat.set_shader_parameter("fractures",load("res://assets/textures/rock_boulder_cracked/rock_boulder_cracked_diff_1k.jpg"))
     mat.set_shader_parameter("rock_normal",load(SCAN+"nor_gl_1k.jpg"))
     ore.finish(root,"Ore",mat,"base")
