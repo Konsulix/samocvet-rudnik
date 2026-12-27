@@ -80,7 +80,7 @@ static func traits(seed_v: int) -> Dictionary:
     var area := 0.0 if winter or woven else Inclusions.film(seed_v, chips)
     if not loose and not winter and not woven and chips.size() < 5:
         rng.seed = seed_v ^ 0x1918ca
-        if rng.randf() < 0.056 and _matrix(seed_v, false).kind == "wide":
+        if rng.randf() < 0.127 and _matrix(seed_v, false).kind == "wide":
             chips["sprout"] = "Living druse"
     return {shape=shape, palette=palette, rock=rock, hollow=hollow, iron=iron, loose=loose,
             layers=layers, chips=chips, phase=phase, woven=woven, winter=winter, water=water, eyes=eyes, film=area}
