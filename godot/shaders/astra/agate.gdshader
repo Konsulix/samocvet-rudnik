@@ -43,27 +43,34 @@ vec4 relief(vec2 xy) {
 }
 
 vec3 stone(vec3 p, vec3 w, float chip, vec4 mist, vec4 fine, vec3 grit) {
-    vec3 loc = p * vec3(0.52,0.64,0.56) + phase;
+    vec3 loc = p * vec3(0.31,0.37,0.33) + phase;
     vec3 rgb = texture(lava,loc.xy).rgb * w.z + texture(lava,loc.zy).rgb * w.x
              + texture(lava,loc.xz).rgb * w.y;
     float light = dot(rgb,vec3(0.36,0.45,0.19));
-    float patch = 0.57 * mist.r + 0.32 * fine.g + 0.21 * grit.y;
-    float old = smoothstep(0.21,0.81,patch + 0.35 - 0.55 * chip);
-    vec3 clean = vec3(0.135,0.114,0.103);
-    vec3 skin = vec3(0.195,0.084,0.037);
+    float patch = 0.58 * mist.r + 0.34 * fine.g + 0.15 * grit.y;
+    float old = smoothstep(0.13,0.81,patch + 0.44 - 0.69 * chip);
+    vec3 clean = vec3(0.10,0.106,0.121);
+    vec3 skin = vec3(0.171,0.096,0.049);
     if (rock == 1) {
-        clean = vec3(0.35,0.31,0.255);
-        skin = vec3(0.235,0.159,0.098);
+        clean = vec3(0.294,0.278,0.255);
+        skin = vec3(0.184,0.147,0.103);
     }
     if (rock == 2) {
-        clean = vec3(0.124,0.066,0.059);
-        skin = vec3(0.275,0.099,0.037);
+        clean = vec3(0.091,0.061,0.062);
+        skin = vec3(0.181,0.066,0.034);
     }
-    float pores = 1.0 - clamp(0.79 * fine.a + 0.5 * mist.a,0.0,0.83);
-    float seam = p.z + 0.29 * p.x - 0.21 * p.y + 0.16 * mist.r;
-    float joint = 1.0 - smoothstep(0.001,0.014,abs(seam + 0.25 + 0.04 * fine.b));
-    vec3 core = mix(clean,skin,old) * (0.25 + 2.44 * light) * (0.64 + 0.67 * patch);
-    return core * pores * (1.0 - 0.55 * joint) * (0.69 + 0.57 * fine.g + 0.19 * grit.x);
+    float flaw = 0.62 * fine.a + 0.81 * mist.a;
+    float pores = 1.0 - smoothstep(0.13,0.57,flaw + 0.13 * old) * 0.74;
+    float seam = p.z + p.x * sin(phase) * 0.45 - p.y * cos(phase) * 0.52 + 0.119 * mist.r;
+    float crack = abs(seam + 0.29 + 0.041 * fine.b);
+    float joint = 1.0 - smoothstep(0.0,0.018,crack);
+    float halo = 1.0 - smoothstep(0.006,0.089,crack);
+    vec3 core = mix(clean,skin,old);
+    core = mix(core,vec3(0.178,0.126,0.076),halo * smoothstep(0.14,0.82,mist.g));
+    core *= (0.21 + 2.93 * light) * (0.61 + 0.73 * patch);
+    float feldspar = smoothstep(0.37,0.58,light + 0.16 * fine.a + 0.12 * grit.x);
+    core += vec3(0.075,0.069,0.065) * feldspar * (0.3 + chip);
+    return core * pores * (1.0 - 0.65 * joint) * (0.73 + 0.48 * fine.g + 0.23 * grit.x);
 }
 
 // The growth fronts have a shallow curvature in z. A polished face cuts
@@ -226,14 +233,15 @@ void fragment() {
         vec3 w = n*n;
         w = max(w*w, vec3(0.0001));
         w /= sum3(w);
-        vec3 grit = texture(lava_bump, uv * 0.85 + phase).rgb * 2.0 - 1.0;
+        vec3 grit = texture(lava_bump, uv * 0.48 + phase).rgb * 2.0 - 1.0;
         vec3 grain_n = frame * vec3(grit.x, grit.y, 0.69 * grit.y - 0.41 * grit.x);
-        NORMAL = normalize(mix(NORMAL,facet,0.45) + grain_n * 0.49 + perturbed * 0.21);
-        vec3 material = stone(p,w,UV.y,mist,fine,grit);
-        float ao = UV.x < 0.0 ? 1.0 : 1.0 - 0.65 * smoothstep(-0.119,0.012,cut);
+        NORMAL = normalize(mix(NORMAL,facet,0.63) + grain_n * 0.66 + perturbed * 0.29);
+        vec3 material = stone(p,w,UV2.x,mist,fine,grit);
+        float ao = UV.x < 0.0 ? 1.0 : 1.0 - 0.72 * smoothstep(-0.128,0.025,cut);
+        ao *= UV2.y;
         ALBEDO = material * ao;
-        ROUGHNESS = 0.87 + 0.09 * fine.g - 0.12 * UV.y;
-        SPECULAR = 0.12;
+        ROUGHNESS = 0.91 + 0.07 * fine.g - 0.17 * UV2.x;
+        SPECULAR = 0.06 + 0.13 * UV2.x;
     } else {
         float chip = max(UV.y, pocket);
         float salt = (0.014 + 0.18 * chip) * (0.52 + wear * 0.68);
@@ -242,7 +250,7 @@ void fragment() {
         float fog = (0.66 + 0.52 * wear) * (0.42 + 0.86 * mist.r + 0.36 * mist.g);
         vec3 light = chalcedony(p,d,pixel,f,fog,TIME);
         float dry = 0.45 * chip + 0.36 * wear + 0.34 * fine.a;
-        float ao = (0.58 + 0.42 * edge) * (1.0 - pocket * 0.9);
+        float ao = (0.58 + 0.42 * edge) * (1.0 - pocket * 0.9) * (0.48 + 0.52 * UV2.y);
         float fresnel = 0.035 + 0.95 * pow(1.0 - max(0.0,dot(NORMAL,VIEW)),5.0);
         vec3 r = reflect(-VIEW,NORMAL);
         vec3 reflection = bank_light(r) * fresnel * (0.99 - 0.59 * dry);

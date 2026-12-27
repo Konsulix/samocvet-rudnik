@@ -8,7 +8,7 @@ const Bands := preload("res://scripts/astra/agate_bands.gd")
 const Quartz := preload("res://scripts/astra/agate_quartz.gd")
 const Frost := preload("res://scripts/astra/agate_frost.gd")
 const MIST := preload("res://assets/astra/agate_mist.png")
-const STONE := preload("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg")
+const STONE := preload("res://assets/textures/rock_04/rock_04_diff_1k.jpg")
 const BUMP := preload("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg")
 const ROCKS := ["Basalt", "Tuff", "Scoria"]
 static var silica := load("res://shaders/astra/agate.gdshader") as Shader
@@ -151,6 +151,8 @@ static func _tubes(seed_v: int, body: Body, mat: ShaderMaterial) -> Array:
     rng.seed = seed_v ^ 0x858ef4
     var s := body.s
     var at := Section.point(s.peak)
+    if s.form != "twins":
+        at = at.lerp(s.offset, 0.57)
     var radius := 0.32 * s.depth + 0.028
     var aim := Vector2.from_angle(rng.randf_range(0.0, TAU))
     var centres := PackedVector2Array()
@@ -166,7 +168,7 @@ static func _tubes(seed_v: int, body: Body, mat: ShaderMaterial) -> Array:
             if s.age[k] < s.depth * 0.41 or body.ids[k] < 0 or body.top[k] < 0.075:
                 continue
             var p := Section.point(k)
-            var score := p.distance_to(spot) - 0.49 * s.age[k] + 1.91 * maxf(0.0, rad - body.edge[k])
+            var score := p.distance_to(spot) - 0.58 * s.age[k] + 2.51 * maxf(0.0, 1.33 * rad - body.edge[k])
             for other in centres:
                 score += 1.43 * maxf(0.0, radius + rad * 0.62 - p.distance_to(other))
             if score < best:

@@ -20,11 +20,14 @@ var base := PackedFloat32Array()
 var join_z := PackedFloat32Array()
 var condition := PackedVector2Array()
 var field: ImageTexture
+var facets := PackedVector4Array()
+var steps := PackedFloat32Array()
 var slope_axis: Vector2
 var strike: float
 var verts := PackedVector3Array()
 var normals := PackedVector3Array()
 var data := PackedVector2Array()
+var surface := PackedVector2Array()
 var indices := PackedInt32Array()
 var ids := PackedInt32Array()
 var border := {}
@@ -118,6 +121,35 @@ func _connected() -> void:
         if not reached[i] and edge[i] > 0.0:
             edge[i] = -DX
 
+func _cleavage(p: Vector2) -> Vector2:
+    # Two nearest centres determine the pair of fracture planes visible
+    # across a joint. The weathering follows the newly exposed ledges.
+    var close := INF
+    var second := INF
+    var a := 0
+    var b := 0
+    for j in facets.size():
+        var plane := facets[j]
+        var x := plane.x - p.x
+        var y := plane.y - p.y
+        var distance := x * x + y * y
+        if distance < close:
+            b = a
+            second = close
+            a = j
+            close = distance
+        elif distance < second:
+            b = j
+            second = distance
+    var u := facets[a]
+    var v := facets[b]
+    var a_z := steps[a] + (p.x - u.x) * u.z + (p.y - u.y) * u.w
+    var b_z := steps[b] + (p.x - v.x) * v.z + (p.y - v.y) * v.w
+    var chip := smoothstep(0.0, 0.039, second - close)
+    var ledge := lerpf(0.5 * (a_z + b_z), a_z, chip)
+    var cut := maxf(-0.15, minf(0.15, ledge)) - 0.028 * (1.0 - chip)
+    return Vector2(cut, (0.41 + 0.76 * u.z + 0.63 * u.w + 1.53 * steps[a]) * chip)
+
 func _relief() -> void:
     var heel := Vector2.DOWN.rotated(-s.turn + rng.randf_range(-0.61, 0.61))
     _breaks(heel)
@@ -141,6 +173,12 @@ func _relief() -> void:
     fracture.frequency = rng.randf_range(0.95, 1.65)
     fracture.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
     fracture.fractal_type = FastNoiseLite.FRACTAL_NONE
+    var count := rng.randi_range(13, 22)
+    for i in count:
+        var centre := Vector2.from_angle(2.40 * i + strike) * (1.26 * sqrt(float(i) / count))
+        centre += Vector2(rng.randf_range(-0.12, 0.12), rng.randf_range(-0.12, 0.12))
+        facets.append(Vector4(centre.x, centre.y, rng.randf_range(-0.32, 0.26), rng.randf_range(-0.32, 0.31)))
+        steps.append(rng.randf_range(-0.066, 0.059))
     for ix in COUNT:
         var p := Section.point(ix)
         var x := p.x
@@ -157,6 +195,7 @@ func _relief() -> void:
         var macro := noise.get_noise_2d(58.1 + x * 3.2, y * 3.2)
         var joint := noise.get_noise_2d(18.9 + x * 7.3, y * 7.3)
         var grit := noise.get_noise_2d(x * 29.0, y * 29.0)
+        var table := _cleavage(p + Vector2(macro, joint) * 0.047)
         var block := 0.045 * macro + 0.023 * joint + 0.014 * grit
         var split := 2.0
         for plane in faults:
@@ -164,19 +203,20 @@ func _relief() -> void:
         var rim := minf(envelope + block, split + 0.012 * joint + 0.009 * grit)
         rim = minf(rim, 1.43 - maxf(absf(x), absf(y)) + 0.022 * joint)
         edge[ix] = rim
-        var seam := -0.21 + 0.108 * p.dot(sweep) + 0.87 * block
+        var seam := -0.21 + 0.108 * p.dot(sweep) + 0.48 * block + 0.39 * table.x
         join_z[ix] = seam
         var underside := -2.0
         for plane in back_planes:
             underside = maxf(underside, plane.x * x + plane.y * y - plane.z)
         var saw := noise.get_noise_2d(74.5 + x * 1.81, y * 1.81)
         var old := smoothstep(-0.46, 0.52, p.dot(weather_axis) + 0.29 * saw)
-        var rough := (0.048 * macro + 0.029 * joint + 0.019 * grit + 0.035 * absf(saw)) * (0.38 + old)
+        var rough := (0.038 * macro + 0.023 * joint + 0.015 * grit + 0.022 * absf(saw)) * (0.27 + old)
         var fault := p.dot(slope_axis) - strike + 0.13 * macro + 0.046 * joint
         underside += 0.115 * smoothstep(-0.04, 0.024, fault) - 0.079 * smoothstep(0.15, 0.18, fault)
+        underside -= 0.84 * table.x
         var shoulder := rise - bow * p.length_squared() + 0.067 * p.dot(sweep)
         var front := shoulder + (0.006 + 0.021 * polish) * fracture.get_noise_2d(x,y) + 0.00065 * joint
-        var basalt := -0.018 + 0.079 * saw + 0.082 * p.dot(heel) + 1.08 * rough
+        var basalt := -0.018 + 0.045 * saw + 0.082 * p.dot(heel) + rough + 0.91 * table.x
         basalt += 0.062 * smoothstep(-0.014, 0.035, fault)
         var bevel := w + 0.24 * block
         var chipped := 1.0 - smoothstep(-0.018, 0.13, bevel)
@@ -201,12 +241,13 @@ func _relief() -> void:
         rear = minf(rear, level - minf(0.13, rim))
         top[ix] = level
         base[ix] = rear
-        condition[ix] = Vector2(chipped, clampf(1.0 - old + 0.19 * joint, 0.0, 1.0))
+        var fresh := 0.44 * (1.0 - old) + 0.86 * table.y + 0.12 * joint
+        condition[ix] = Vector2(chipped, clampf(fresh, 0.0, 1.0))
         var off := ix * 4
         slab[off] = age
         slab[off + 1] = level
         slab[off + 2] = rear
-        slab[off + 3] = s.wall[ix]
+        slab[off + 3] = lerpf(w, s.wall[ix], 0.41)
     _connected()
     var atlas := Image.create_from_data(N, N, false, Image.FORMAT_RGBAF, slab.to_byte_array())
     atlas.convert(Image.FORMAT_RGBAH)
@@ -217,6 +258,8 @@ func _mesh() -> void:
     ids.fill(-1)
     var frame := s.basis
     var hz := 2.0 * DX
+    var mean_front := _smooth(top, 4)
+    var mean_back := _smooth(base, 4)
     for i in range(N + 1, COUNT - N - 1):
         if edge[i] <= 0.0:
             continue
@@ -230,6 +273,11 @@ func _mesh() -> void:
         normals.append(frame * bn.normalized())
         data.append(Vector2(1.0, condition[i].x))
         data.append(Vector2(-1.0, condition[i].y))
+        var rim := smoothstep(0.0, 0.092, edge[i])
+        var occlusion := 1.0 - 0.49 * smoothstep(0.002, 0.049, mean_front[i] - top[i]) * rim
+        var below := 1.0 - 0.49 * smoothstep(0.002, 0.049, base[i] - mean_back[i]) * rim
+        surface.append(Vector2(condition[i].y, occlusion))
+        surface.append(Vector2(condition[i].y, below))
     for k in COUNT - N - 1:
         var a := ids[k]
         var b := ids[k + N]
@@ -292,6 +340,7 @@ func _hit(i: int, j: int) -> int:
         verts.append(p)
         normals.append(normals[a + side])
         data.append(Vector2(1 - 2 * side, 1.0))
+        surface.append(Vector2(surface[a + side].x, 1.0))
     border[key] = k
     return k
 
@@ -301,6 +350,7 @@ func add(root: Node3D, material: ShaderMaterial) -> void:
     arrays[Mesh.ARRAY_VERTEX] = verts
     arrays[Mesh.ARRAY_NORMAL] = normals
     arrays[Mesh.ARRAY_TEX_UV] = data
+    arrays[Mesh.ARRAY_TEX_UV2] = surface
     arrays[Mesh.ARRAY_INDEX] = indices
     var mesh := ArrayMesh.new()
     mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
