@@ -9,6 +9,7 @@ const Group := preload("res://scripts/astra/hauyne_group.gd")
 const Rain := preload("res://scripts/astra/hauyne_rain.gd")
 const Guests := preload("res://scripts/astra/hauyne_guests.gd")
 const Breccia := preload("res://scripts/astra/hauyne_breccia.gd")
+const Druzy := preload("res://scripts/astra/hauyne_druzy.gd")
 const Sites := preload("res://scripts/astra/hauyne_sites.gd")
 const LIMIT := 32
 
@@ -74,11 +75,13 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
         pins.zoned = [cluster[0].pin(Vector3(-0.31*plan.hand,-0.23,1.0))]
     elif plan.heart==Plan.Heart.PHANTOM:
         pins.phantom = [cluster[0].pin(Vector3(0.21*plan.hand,0.72,1.0))]
-    if group.overgrowth:
-        pins.druzy = [group.overgrowth.pin(Vector3(0,0.15,1))]
     for id in pins:
-        if id!="hauyne_rain":
-            pins[id][0] = batch.exposed(pins[id][0])
+        pins[id][0] = batch.exposed(pins[id][0])
+    if group.overgrowth:
+        var crust := Druzy.new(seed_v,group,pins)
+        crust.finish(root,group,root.get_meta("irid_area",0.0)>=0.9999)
+        sites.extra(crust.grains.positions,720)
+        pins.druzy = [batch.exposed(crust.pin)]
     guests.finish(root,badges,pins)
     if guests.pin: sites.extra(guests.batch.faces())
     sites.publish(root,batch,bed.rock if bed else null)

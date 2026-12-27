@@ -266,20 +266,24 @@ void fragment() {
         // A healed feather sits behind the entry face. The shared
         // interference field is evaluated only along the unobstructed ray.
         vec3 across = normalize(vec3(handedness,0.0,-0.23));
-        vec3 start = first+vec3(0,1.02,0);
+        vec3 start = first*1.41+vec3(0,0.94,0);
         float seed = 0.11+0.78*COLOR.a;
-        vec4 veil = iris_veil(veil_clouds,veil_scratches,2.0,vec3(0.39,0.57,0.78),1.41,
-            start,ray,wall.w,across,seed,true,0.61+age);
-        vec3 path_in = exp(-absorb*min(0.56*wall.w,0.51)*0.54);
-        body_light = mix(body_light,veil.rgb*path_in+body_light*0.52,veil.a*0.89);
+        vec4 veil = iris_veil(veil_clouds,veil_scratches,2.0,vec3(0.37,0.52,0.68),0.66,
+            start,ray,wall.w*1.41,across,seed,true,0.86+age);
+        float veil_t = clamp(-dot(first,ray),0.0,wall.w);
+        vec3 path_in = exp(-absorb*veil_t*0.49);
+        float pearl = dot(veil.rgb,vec3(0.28,0.54,0.18));
+        veil.rgb = mix(veil.rgb,vec3(pearl),0.19);
+        body_light = mix(body_light,veil.rgb*path_in+body_light*0.54,veil.a*0.79);
     }
     if (age>0.17) body_light = cinders(body_light,first,ray,wall.w,roll,age,absorb);
     sheen *= (1.0-wash*0.31)*(1.0+0.67*COLOR.g*smoothstep(0.6,3.8,lamp));
     if (irid_area>0.0) {
         vec3 grain = vec3(curls.b,etch.b,etch.a);
-        float gain = mix(0.92,0.31,smoothstep(0.35,0.99,irid_area));
-        vec3 film = rainbow(film_fan,UV*3.2,nv,grain,COLOR.r,gain);
-        sheen += film*(0.66+0.47*turn_up)*(0.94-0.31*nick);
+        float gain = mix(0.285,0.113,smoothstep(0.35,0.99,irid_area));
+        vec3 film = rainbow(film_fan,UV*3.6,nv,grain,COLOR.r,gain);
+        vec3 pearl = vec3(dot(film,vec3(0.26,0.56,0.18)));
+        sheen += mix(film,pearl,0.23)*(0.57+0.46*turn_up)*(0.92-0.35*nick);
     }
     body_light += wash*vec3(0.027,0.052,0.097)*(0.14+etch.b*0.43);
     float etched = nick*age*(0.18+0.64*trim);
