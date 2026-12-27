@@ -29,7 +29,7 @@ func _init(sd: int, strike: Stroke, glass: Shell) -> void:
         var k := i+2
         var u := rng.randf_range(0.41,0.59)
         var center := path[k].lerp(path[k+1],u)
-        # Wire routes are biased towards the opening. The foot of a
+        # Channel routes are biased towards the opening. The foot of a
         # pressure shell belongs on the actual axis of the glass.
         var knots := strike.bolts[0].knots
         var a: Vector3 = shell.joints[shell.xyz(knots[k])][0]
@@ -102,6 +102,7 @@ func front(center: Vector4, up: Vector3, reach: float, seam: float) -> Vector3:
         shell.vertex(hollow[i],Color(frost,light,0.0,0.5),pivot,shell.centers[b+3],axis,shell.axes[b+3])
         shell.section[-1].y = -2.0
     shell.grid(start+AREA,COLS,ROWS,true)
+    var edges := shell.verts.size()
     for edge in 4:
         var count := COLS if edge<2 else ROWS
         var offset := shell.verts.size()
@@ -124,5 +125,16 @@ func front(center: Vector4, up: Vector3, reach: float, seam: float) -> Vector3:
                 shell.vertex(p,Color(dust,0.89,1.0,0.54+0.31*chip),pivot,shell.centers[b+3],axis,shell.axes[b+3])
                 shell.section[-1].y = -2.0
         shell.grid(offset,count,4,edge==1 or edge==2)
+    # Keep every vertex of the broken lips. Close the tiny wedges
+    # between their two bevels so each front encloses a true volume.
+    for end in 2:
+        for side_index in 2:
+            var a := edges+4*COLS*end+side_index*(COLS-1)
+            var b := edges+8*COLS+4*ROWS*side_index+end*(ROWS-1)
+            var wedge := PackedInt32Array([a,b+ROWS,a+COLS,
+                    a+COLS,b+ROWS,a+2*COLS,a+2*COLS,b+ROWS,b+2*ROWS,
+                    a+2*COLS,b+2*ROWS,a+3*COLS])
+            if end!=side_index: wedge.reverse()
+            shell.indices.append_array(wedge)
     shell.seed_grains(start,COLS,ROWS)
     return apex

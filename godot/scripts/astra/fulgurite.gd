@@ -19,8 +19,11 @@ static var negative_shader := load("res://shaders/astra/fulgurite_negative.gdsha
 static func genes(seed_v: int) -> Dictionary:
     return Stroke.new(seed_v,true).badges
 
-static func build(seed_v: int) -> Node3D:
-    var strike := Stroke.new(seed_v)
+static func rock_share(seed_v: int) -> Dictionary:
+    return Stroke.new(seed_v,true).share
+
+static func build(seed_v: int, opts := {}) -> Node3D:
+    var strike := Stroke.new(seed_v,false,clampi(int(opts.get("integ",100)),0,100))
     var shell := Shell.new(seed_v,strike)
     for bolt: Stroke.Bolt in strike.bolts:
         shell.sweep(bolt)
@@ -72,4 +75,12 @@ static func build(seed_v: int) -> Node3D:
     root.set_meta("palette",Stroke.PALETTE[strike.hue])
     root.set_meta("astra_palette",Stroke.COLOUR[strike.hue])
     root.set_meta("glow",strike.glow)
+    root.set_meta("rock_share",strike.share)
+    var bounds := AABB()
+    for item: MeshInstance3D in root.get_children():
+        var box := item.transform*item.mesh.get_aabb()
+        bounds = bounds.merge(box) if bounds.has_volume() else box
+    var volume := shell.volume()
+    root.set_meta("mass",{"rock":bed.piece.volume()*1.47 if bed else 0.0,
+            "min":volume*2.20,"units":volume,"span":bounds.get_longest_axis_size()})
     return root

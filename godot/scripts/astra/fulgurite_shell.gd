@@ -26,8 +26,10 @@ var laterals := {}
 var rng := RandomNumberGenerator.new()
 var stones := 0
 var shards := 0
+var damage := 0
 
 func _init(sd: int, strike: Stroke) -> void:
+    damage = strike.damage
     for bolt in strike.bolts:
         var k := bolt.knots
         for end: int in [0,-1]:
@@ -327,6 +329,15 @@ func sweep(bolt: Stroke.Bolt) -> void:
                 var chip := smoothstep(1.0-break_width,1.0,cos(th-cut_angle)+0.11*notch)
                 var falloff := 1.0-smoothstep(0.0,bolt.size*1.52,run)
                 shift = bolt.size*(lip_slope*cos(th+tilt)+0.19*notch+break_depth*chip)*falloff
+                if damage>0 and falloff>0.0:
+                    # Oblique spalls cut through both glass and rind. The
+                    # displaced centre is also the origin of the optical chord.
+                    var width := 0.43 if damage==1 else 0.93 if damage==2 else 1.17
+                    var left := absf(wrapf(th-0.92-tilt,-PI,PI))/width
+                    var right := absf(wrapf(th+1.36+tilt,-PI,PI))/(0.66*width)
+                    var cut := maxf(0.0,1.0-minf(left,right)+0.18*notch)
+                    var bite := 0.44 if damage==1 else 0.84 if damage==2 else 0.77
+                    shift += bolt.size*falloff*cut*bite*(0.94+0.27*ruffle)
             if line[-1].w>0.08 and join_end.is_empty():
                 shift -= line[-1].w*(0.27*cos(th+plane_angle)+0.29*ribs+0.16*ruffle)*(1.0-smoothstep(0.0,line[-1].w*1.4,arc[-1]-run))
             outer.append(ro)
@@ -408,7 +419,21 @@ func sweep(bolt: Stroke.Bolt) -> void:
                 pores.append(Vector4(mid.x,mid.y,mid.z,minf(size,0.029)))
     grid(start,cols,rows,false,true)
     seed_grains(start,cols,rows)
-    if not hollow: return
+    if not hollow:
+        # Close both caps of the small solid laterals for the volume sum.
+        for end in 2:
+            var row := rows-1 if end else 0
+            var c := pivots[row]
+            var axis := tangent[row]
+            var m := verts.size()
+            var first := start+cols*row
+            vertex(c,pigment[first],c,line[row].w,axis,0.0)
+            norms[m] = axis if end else -axis
+            for k in cols-1:
+                indices.append(m)
+                indices.append(first+k+end)
+                indices.append(first+k+1-end)
+        return
     var inside := verts.size()
     for i in rows:
         var axis := tangent[i]
@@ -438,7 +463,9 @@ func sweep(bolt: Stroke.Bolt) -> void:
                 if edge==0 or edge==2: out = -out
                 var lip := outer[m]-inner[m]
                 var flake := noise.get_noise_3d(s+float(k)*0.27,q*2.2,edge)
-                p += out*lip*(0.083+0.20*flake)*sin(PI*q)
+                # The two faces meeting at a corner use the very same edge.
+                if k>0 and k<count-1 and (across or gape[i]>0.0):
+                    p += out*lip*(0.083+0.20*flake)*sin(PI*q)
                 var dust := smoothstep(0.63+0.14*flake,1.0,q)*pigment[start+m].r
                 vertex(p,Color(dust,lerpf(light[i],0.92,0.75),1.0,0.5+flake*0.4),ring[m],outer[m],axis,inner[m])
                 section[-1] = section[start+m]
@@ -602,6 +629,13 @@ func pin_glass(strike: Stroke, plate: RefCounted) -> void:
         if shard: aim = xyz(strike.break_sites[0])
         strike.pins[key] = anchor(verts,norms,aim,view,
                 shards if shard else 0,verts.size() if shard else shards,pigment)
+
+func volume() -> float:
+    # Oriented tetrahedra. The return down the bore subtracts the air.
+    var six := 0.0
+    for i in range(0,indices.size(),3):
+        six += verts[indices[i]].dot(verts[indices[i+1]].cross(verts[indices[i+2]]))
+    return absf(six)/6.0
 
 func finish(parent: Node3D, mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("wall",ImageTexture.create_from_image(wall))

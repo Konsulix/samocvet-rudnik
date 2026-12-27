@@ -3,6 +3,7 @@
 extends RefCounted
 
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
+const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 
 class Bolt:
     var knots: PackedVector4Array
@@ -28,6 +29,8 @@ var form: Form
 var phase: float
 var polish: float
 var rock := -1
+var share: Dictionary
+var damage := 0
 var hue: int
 const PALETTE := ["sea","amber","olive","frost","dusk"]
 const COLOUR := ["Sea glass","Honey","Olive","Frost","Dusk"]
@@ -48,7 +51,7 @@ const BODIES := [Vector3(2.94,0.46,0.81),Vector3(0.309,1.08,3.98),
         Vector3(1.13,0.72,3.36),Vector3(2.06,0.92,0.49),Vector3(1.34,2.26,0.73)]
 var flip: float
 
-func _init(sd: int, recipe_only := false) -> void:
+func _init(sd: int, recipe_only := false, integrity := 100) -> void:
     rng.seed = sd ^ 0x7d06231
     phase = rng.randf_range(0.0,12.0)
     flip = -1.0 if rng.randf()<0.5 else 1.0
@@ -76,7 +79,12 @@ func _init(sd: int, recipe_only := false) -> void:
     rare.seed = sd ^ 0x2167f78
     echo = rare.randf()<(0.32 if form==Form.STILL else 0.012)
     if echo: badges["fulgurite_echo"] = "Afterbolt"
+    if form==Form.FORK or form==Form.TRACE:
+        share = RockShare.roll(sd ^ 0x516cb,Vector3(0.35,0.50,0.65))
+    else:
+        share = {"kind":"none","open":0.0}
     if recipe_only: return
+    damage = 0 if integrity>=88 else 1 if integrity>=70 else 2 if integrity>=50 else 3
     match hue:
         0:
             sand = Vector3(0.55,0.37,0.225)
@@ -112,8 +120,8 @@ func _init(sd: int, recipe_only := false) -> void:
     if form==Form.FORK or form==Form.TRACE:
         rock = rng.randi_range(0,2)
     if form!=Form.PEAL: tips(sd)
-    var t := bolts[0].knots[0]
-    if badges.has(PALETTE[hue]): aim(PALETTE[hue],t)
+    if damage>=2: sever()
+    if badges.has(PALETTE[hue]): aim(PALETTE[hue],bolts[0].knots[0])
     if badges.has("zoned"): strata(sd)
     if form==Form.ROOT or form==Form.FLUTE or form==Form.RETURN:
         rng.seed = sd ^ 0x571839
@@ -223,6 +231,35 @@ func strata(sd: int) -> void:
 
 func aim(id: String, p: Vector4) -> void:
     pins[id] = [[Vector3(p.x,p.y,p.z+p.w),Vector3.BACK]]
+
+# Break only free spans. A buried root, a joint shared by two vessels
+# or a piece already facing a Stillfall gap must remain where it was.
+func sever() -> void:
+    var supported := {}
+    for b in bolts:
+        var a := b.knots[0]
+        supported[Vector3(a.x,a.y,a.z)] = true
+    for j in bolts.size():
+        var b := bolts[j]
+        var k := b.knots
+        if damage==3 and b.mouth and (j==0 or form==Form.FORK):
+            k[0] = k[0].lerp(k[1],0.63 if j==0 else 0.78)
+            k[0].w *= 0.88
+            b.cleft.x = 0.025
+            b.cleft.z = maxf(1.33,b.cleft.z)
+        if (form==Form.STILL and j<2) or (form==Form.FORK and j<2): continue
+        if form==Form.NEGATIVE and j==0: continue
+        if form==Form.BALL and b.ribs and j>0: continue
+        if form==Form.RETURN and j==1: continue
+        if damage==2 and (j==0 or b.seed_v%3!=0): continue
+        if damage==3 and j>0 and b.seed_v%4==0: continue
+        if k.size()<3 or supported.has(Vector3(k[-1].x,k[-1].y,k[-1].z)): continue
+        if damage==3:
+            while k.size()>3 and k[-1].w<0.08:
+                if supported.has(Vector3(k[-2].x,k[-2].y,k[-2].z)): break
+                k.resize(k.size()-1)
+        k[-1] = k[-1].lerp(k[-2],0.62 if damage==3 else 0.52)
+        if b.cleft.z>0.0: b.cleft.y = 1.27
 
 # The very last, unbranched step can freeze blunt, fray into two
 # hairlines or run out to its natural point. Never shorten a junction.

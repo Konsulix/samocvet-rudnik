@@ -36,6 +36,10 @@ func _init(sd: int, strike: Stroke) -> void:
     noise.frequency = 1.0
     broad = strike.form==Stroke.Form.TRACE
     scale = Vector3(1.34,1.0,1.096) if broad else Vector3(1.15,1.0,0.78)
+    match strike.share.kind:
+        "compact": scale *= Vector3(0.985,1.0,0.98) if broad else Vector3(0.90,1.0,0.86)
+        "medium": if broad: scale *= Vector3(1.077,1.0,1.10)
+        "wide": scale *= Vector3(1.175,1.0,1.26) if broad else Vector3(1.227,1.0,1.37)
     if broad: frame = Basis(Vector3.RIGHT,rng.randf_range(-0.67,-0.43))
     tilt = Vector2(rng.randf_range(-0.13,0.13),rng.randf_range(-0.09,0.12))
     var cut := Vector2.from_angle(rng.randf_range(-1.3,1.3))
