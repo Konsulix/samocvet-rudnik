@@ -41,15 +41,15 @@ func setup(seed_v: int, shape: Vector3, tilt: Vector2, palette: int, hollow: flo
     vent = hollow
     rng.seed = seed_v ^ 0x397ce72
     wear.seed = seed_v ^ 0x458243
-    wear.frequency = rng.randf_range(3.2,5.3)
-    wear.fractal_octaves = 4
-    wear.fractal_gain = 0.61
+    wear.frequency = rng.randf_range(2.1,3.8)
+    wear.fractal_octaves = 3
+    wear.fractal_gain = 0.48
     steps.seed = seed_v ^ 0x74e249
     steps.frequency = rng.randf_range(1.63,2.4)
     steps.fractal_octaves = 2
     steps.noise_type = FastNoiseLite.TYPE_SIMPLEX
     grain.seed = seed_v ^ 0x455b963
-    grain.frequency = 17.0
+    grain.frequency = 10.3
     grain.fractal_octaves = 2
     grain.noise_type = FastNoiseLite.TYPE_PERLIN
     shift = Vector2(rng.randf(),rng.randf())
@@ -107,13 +107,15 @@ func _corner(v: Vector3) -> Vector4:
     var crevice := 1.0-smoothstep(0.002,0.058,absf(t-0.18))
     var ledge := 1.0-smoothstep(0.005,0.048,absf(z+size.y*0.92))
     var cut := smoothstep(0.04,0.37,absf(w))
-    var offset := 0.037*w+0.046*g-0.063*crevice-0.048*ledge-0.021*(1.0-cut)
-    offset += 0.047*tooth*(0.78+0.46*slab+0.27*cut)
+    # Leave cleavage planes large and quiet. Two displaced beds and a
+    # low broken seam supply silhouette relief rather than spikes.
+    var offset := 0.026*w+0.018*g-0.032*crevice-0.026*ledge-0.013*(1.0-cut)
+    offset += 0.012*tooth*(0.68+0.34*slab+0.19*cut)
     var radial := Vector3(v.x/size.x,h/size.y+1.0,v.z/size.z)
     var n := radial.normalized().lerp(Vector3.UP,slab*0.76)
     var p := v+n*offset
     p += Vector3(0.051,-0.119,0.037)*(split-0.41)
-    p.y += (0.046*w+0.039*g+0.018*tooth)*(0.55+0.45*slab)
+    p.y += (0.027*w+0.016*g+0.005*tooth)*(0.55+0.45*slab)
     var slip := joint.dot(Vector3(v.z,v.x,v.y))-0.58*w+0.19*g
     var under := (1.0-slab)*smoothstep(-0.141,-0.09,slip)
     p += Vector3(-0.038,0.075,0.027)*under
@@ -122,7 +124,7 @@ func _corner(v: Vector3) -> Vector4:
         var rim := smoothstep(0.19,0.58,r)*(1.0-smoothstep(0.64,1.18,r))
         var sinking := (1.0-smoothstep(0.17,0.51,r))*lerpf(0.085,0.35,slab)
         p.y += vent*((0.24-0.14*v.z/size.z)*rim*(0.18+0.82*slab)-sinking-0.092*v.z/size.z)
-    var result := Vector4(p.x,p.y,p.z,clampf(0.74+0.37*g+0.34*tooth-0.43*crevice-0.38*ledge-0.19*(1.0-cut),0.03,1.0))
+    var result := Vector4(p.x,p.y,p.z,clampf(0.79+0.23*g+0.13*tooth-0.48*crevice-0.36*ledge-0.14*(1.0-cut),0.03,1.0))
     corners[key] = result
     return result
 
@@ -146,7 +148,7 @@ func _tess(a: Vector3, b: Vector3, c: Vector3, outward: Vector3, rind: float) ->
     var bc := b.distance_squared_to(c)
     var ca := c.distance_squared_to(a)
     var length2 := maxf(maxf(ab,bc),ca)
-    if length2>0.00155:
+    if length2>0.00355:
         if length2==ab:
             var m := (a+b)*0.5
             _tess(a,m,c,outward,rind)
@@ -177,7 +179,7 @@ func _tess(a: Vector3, b: Vector3, c: Vector3, outward: Vector3, rind: float) ->
         var t := v
         v = w
         w = t
-    var n := normal.normalized().lerp(outward,0.47-0.23*rind).normalized()
+    var n := normal.normalized().lerp(outward,0.68-0.17*rind).normalized()
     var grain_uv := Vector2(outward.x*outward.x,outward.z*outward.z)
     batch.vertex(p,n,Color(u.w,rind,_rim(a),1),grain_uv)
     batch.vertex(r,n,Color(w.w,rind,_rim(b if winding<0 else c),1),grain_uv)

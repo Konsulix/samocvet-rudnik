@@ -176,7 +176,7 @@ vec3 infuse(vec3 p, vec3 d, float span, vec4 h, vec4 trait, float lod, float pha
     vec3 sun = mix(vec3(0.94,0.52,0.003),vec3(1.37,1.31,0.012),top);
     sun.g *= 1.0-syrup*0.43;
     sun *= illumination;
-    float scatter = 1.0-exp(-(0.094+1.26*fog)*span-0.085*inside);
+    float scatter = 1.0-exp(-(0.096+1.42*fog)*span-0.085*inside);
     vec3 body = mix(far_light*drop,sun*sqrt(drop),scatter);
     if (trait.w!=0.0) {
         body = deposit(p,d,h.xyz,span,lod,trait,density,shift,body,illumination);
@@ -219,14 +219,14 @@ vec3 infuse(vec3 p, vec3 d, float span, vec4 h, vec4 trait, float lod, float pha
             body += vec3(1.14,0.92,0.41)*powder*exp(-density*zone.x);
         }
     }
-    if (trait.y>0.028 && radius>0.11) {
+    if (radius>0.13 && (trait.y>0.028 || trait.z>0.28)) {
         vec2 dust = feather(p,d,normalize(vec3(0.32,0.38,1.0)),trait.z*0.29-0.21,span,1.0,shift,lod);
         vec3 particles = dust.x*exp(-density*dust.y);
         if (trait.y>0.18) {
             vec2 trail = feather(p,d,normalize(vec3(-0.55,0.92,-0.62)),phase-0.49,span,1.45,shift.yx,lod+0.16);
             particles += trail.x*exp(-density*trail.y);
         }
-        body += vec3(1.12,0.95,0.41)*particles*trait.y*illumination;
+        body += vec3(1.12,0.95,0.41)*particles*(0.113+trait.y)*illumination;
     }
     return body;
 }
@@ -301,17 +301,17 @@ void fragment() {
         // part encountered before the first exit can diffract light.
         vec3 across = normalize(vec3(1,0,trait.z*0.54-0.27));
         float pole = 1.0/s.y;
-        vec4 veil = iris_veil(iris_cloud,iris_detail,pole*2.0,vec3(1,0.95,0.59),1.49,
+        vec4 veil = iris_veil(iris_cloud,iris_detail,pole*2.0,vec3(1,0.93,0.62),1.08,
                 start+vec3(0,pole,0),ray,end.w,across,trait.z,true,lod+0.49);
         float depth = clamp(-dot(start,ray),0.0,end.w);
         vec3 cover = exp(-vec3(0.18,0.27+trait.x,1.38)*depth);
-        body = mix(body,body*0.48+veil.rgb*cover,veil.a*0.93);
+        body = mix(body,body*0.48+veil.rgb*cover,veil.a*0.79);
     }
     vec3 r = normalize(frame*reflect(-eye,normal)+0.48*studio_normal(site-vec3(0,0.46,0)));
     float fresnel = pow(1.0-clamp(dot(eye,normal),0.0,1.0),5.0);
     vec3 gloss = reflection(r)*(0.052+0.18*fresnel)*(1.0-0.52*rough);
     gloss += vec3(0.86,0.93,1.0)*(0.088*fresnel+ridge*(0.012+0.098*max(0.0,r.y)));
-    gloss += (marks.a+0.5*pits.a)*rough*vec3(0.085,0.071,0.06)*(1.0+0.6*r.y);
+    gloss += (marks.a+0.5*pits.a)*rough*vec3(0.128,0.117,0.092)*(1.0+0.6*r.y);
     if (irid_area>0.0 && (UV2.y>0.0 || irid_area>=0.9999)) {
         float cosine = clamp(dot(eye,normal),0.0,1.0);
         gloss += rainbow(UV2,uv,cosine,vec3(marks.b,pits.b,marks.a),COLOR.r,0.92);

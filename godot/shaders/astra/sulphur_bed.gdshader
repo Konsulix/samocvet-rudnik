@@ -42,11 +42,11 @@ void fragment() {
     vec3 blend = mix(vec3(UV.x,max(0.0,1.0-UV.x-UV.y),UV.y),n*n,0.17);
     blend *= blend;
     blend /= dot(blend,vec3(1.0));
-    vec3 p = site*0.63;
+    vec3 p = site*0.43;
     vec3 vein = texture(blocks,p.zy+offset_uv).rgb*blend.x
           + texture(blocks,p.xz-offset_uv.yx).rgb*blend.y
           + texture(blocks,p.xy+offset_uv.yx).rgb*blend.z;
-    vec3 q = site*0.63;
+    vec3 q = site*0.54;
     vec3 grit = texture(rock,q.zy+offset_uv.yx).rgb*blend.x
           + texture(rock,q.xz-offset_uv).rgb*blend.y
           + texture(rock,q.xy+offset_uv).rgb*blend.z;
@@ -55,7 +55,7 @@ void fragment() {
     vec2 nz = texture(chisel,q.xy+offset_uv).rg*2.0-1.0;
     vec3 wrinkle = vec3(0,-nx.y,nx.x)*blend.x+vec3(ny.x,0,-ny.y)*blend.y+vec3(nz.x,-nz.y,0)*blend.z;
     vec3 chip = texture(rock,vec2(p.x-p.z,p.y+0.84*p.z)*2.36+offset_uv).rgb;
-    float h = dot(strata,site)+0.183*(grit.r-0.45)+0.058*(vein.r-0.65);
+    float h = dot(strata,site)+0.076*(grit.r-0.45)+0.041*(vein.r-0.65);
     float strat = (sin(h*23.0+offset_uv.x*16.0)+0.43*sin(h*43.0-1.2))*(0.69-0.39*bowl);
     float dust = smoothstep(0.21,0.88,COLOR.g*0.57+0.38*grit.b+0.11*strat+0.29*(0.58-COLOR.r));
     float speck = smoothstep(0.19,0.38,1.63*(grit.r-grit.b)+0.23*strat+chip.r*0.27-0.14);
@@ -63,9 +63,9 @@ void fragment() {
     float amber = speck*(0.04+0.43*dust)*smoothstep(0.11,0.65,grit.r+offset_uv.x*0.48-0.29);
     vec3 clay = mix(mix(fresh,crust,dust),rust,amber);
     float seam = abs(h+0.19+offset_uv.x*0.24+0.068*(chip.r-0.53));
-    float layers = 1.0+0.073*strat+0.39*(1.0-smoothstep(0.0,0.016,seam));
-    float value = max(0.2,(grit.g+chip.g*0.59)*2.51-0.48);
-    value *= mix(0.26+1.12*fracture,0.93,0.48*dust);
+    float layers = 1.0+0.057*strat+0.32*(1.0-smoothstep(0.001,0.013,seam));
+    float value = clamp((grit.g+chip.g*0.45)*2.3-0.31,0.27,1.66);
+    value *= mix(0.44+0.77*fracture,0.94,0.27*dust);
     value *= mix(0.58,1.07,smoothstep(-0.68,-0.01,top))*(0.32+0.97*COLOR.r);
     vec3 tint = clay*value*layers;
     vec4 cover = textureLod(bed,site.xz/map_width+0.5,0.0);
@@ -75,7 +75,7 @@ void fragment() {
     shadow *= 1.0-0.88*bowl*throat*upper;
     tint *= ao*shadow;
     tint += vec3(0.052,0.036,0.002)*(1.0-ao)*ao*max(n.y,0.0)*shadow;
-    vec3 bump = n+(0.83+0.36*dust)*(wrinkle-dot(wrinkle,n)*n);
+    vec3 bump = n+(0.56+0.32*dust)*(wrinkle-dot(wrinkle,n)*n);
     NORMAL = normalize(axes*bump);
     ALBEDO = tint;
     EMISSION = 0.046*tint;

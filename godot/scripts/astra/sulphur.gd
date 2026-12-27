@@ -201,7 +201,7 @@ func _glass(root: Node3D, opposite: Habit = null, relative := Transform3D.IDENTI
         mat.set_shader_parameter("free_growth",true)
     if growth.interior==Growth.Interior.IRIS:
         Growth.Iris.bind(mat,"iris_cloud","iris_detail")
-        mat.set_shader_parameter("iris_radius",growth.hero.radius*0.52)
+        mat.set_shader_parameter("iris_radius",growth.hero.radius*0.72)
     if growth.badges.has("irid"):
         var film := Rainbow.new()
         film.coat(growth.order_seed,brass,Growth.FILM_CHANCE,Growth.FULL_FILM)
