@@ -29,6 +29,44 @@ static func old_cuts(stones: Array) -> Array[Dictionary]:
 	return trio
 
 
+static func gallery(name_: String, collection: Array) -> Array:
+	# All changes stay in the test collection. The same renderer, order
+	# and seat constraints as when the player stars an unusual find.
+	if name_ == "fill": return collection
+	if name_ == "heavy": return heavy()
+	if name_ == "cuts": return old_cuts(collection)
+	var trio: Array[Dictionary] = []
+	if name_ == "contrast":
+		var skull: Dictionary = Admin.beast_stones()[0]
+		skull.astra = "skull"
+		trio.append(skull)
+		trio.append(_sample("morion", "druse", 7521))
+		trio.append(_sample("quartz", "crystal", 1003))
+	elif name_ == "skulls":
+		var animals := Admin.beast_stones()
+		for i: int in [7,2,11]:
+			var beast: Dictionary = animals[i]
+			beast.astra = "skull"
+			trio.append(beast)
+	elif name_ == "slabs":
+		for sd in range(310,650):
+			var fossil := SpecFossil.genes(sd,"ammonite",[])
+			if fossil.get("pair",false):
+				trio.append(_sample("ammonite","fossil",sd))
+				break
+		trio.append(_sample("fern","fossil",8008))
+		var cut := _sample("amethyst","crystal",7121)
+		cut.cut = "master"
+		trio.append(cut)
+	assert(trio.size() == 3, name_)
+	for i in trio.size(): trio[i].value = 3-i
+	return trio
+
+
+static func _sample(sid: String, kind: String, sd: int) -> Dictionary:
+	return {id=sd,sid=sid,kind=kind,gi=3,traits=[],legend=false,value=1}
+
+
 static func measure(host: Node, stones: Array) -> void:
 	var studios: Array[SpecStudio] = []
 	var pivots: Array[Node3D] = []

@@ -1,5 +1,5 @@
 extends "res://scripts/main.gd"
-## Render the real screen with Chrome. See art/astra/cabinet/REPORT2.md.
+## Render the real screen with Chrome. See art/astra/cabinet/REPORT3.md.
 ## -- save=cab3d quiet screen=cabinet3d winsize=1170x2532 out=... walls=1,2,3,4,5,6,7,8
 ## -- save=cab3d quiet screen=museum winsize=1170x2532 bench
 
@@ -13,6 +13,8 @@ func _ready() -> void:
 	if args.has("live"):
 		if not Spec.warm_done: await Spec.warmed
 		await Specimens.measure(self, Specimens.heavy() if args.has("heavy") else Save.d.coll)
+	elif args.has("series"):
+		await _gallery()
 	elif args.has("bench"):
 		await _measure_turn()
 	elif args.has("verify"):
@@ -25,6 +27,25 @@ func _ready() -> void:
 		await _proofs()
 	await _drain_previews()
 	get_tree().quit()
+
+
+func _gallery() -> void:
+	# One launch and one warm-up, one studio at a time. Return to the
+	# normal inventory before loading the next set of real specimens.
+	assert(screen is Cabinet)
+	if not Spec.warm_done: await Spec.warmed
+	await _drain_previews()
+	var original: Array = Save.d.coll
+	var directory := String(args.out)
+	for group: String in String(args.series).split(","):
+		Save.d.coll = Specimens.gallery(group,original)
+		args.out = directory.path_join(group)
+		go("cabinet3d")
+		room = screen as Cabinet3D
+		await _proofs()
+		Save.d.coll = original
+		go("museum")
+		await _drain_previews()
 
 
 func _drain_previews() -> void:
@@ -205,6 +226,7 @@ func _test_entry() -> void:
 	assert(screen is Cabinet)
 	_assert_selection()
 	if not Spec.warm_done: await Spec.warmed
+	if args.has("heavy"): Save.d.coll = Specimens.heavy()
 	Admin.open()
 	for i in 12: await RenderingServer.frame_post_draw
 	var open_room: Button
@@ -303,6 +325,8 @@ func _turn_while_building() -> void:
 	var panning_long := 0
 	var slow := 0
 	var peak := 0.
+	var debug_build := args.has("trace_build")
+	var pipelines := _pipeline_counts() if debug_build else {}
 	while not room.finds.complete:
 		var i := frame_ms.size()
 		if not pan:
@@ -323,8 +347,12 @@ func _turn_while_building() -> void:
 			moving_ms.append(dt)
 			if dt>20.: panning_slow += 1
 			if dt>33.333: panning_long += 1
-		if args.has("trace_build"):
+		if debug_build:
 			var vp := get_viewport()
+			var new_pipelines := _pipeline_counts()
+			if new_pipelines != pipelines:
+				print("PIPE ",i," ",new_pipelines)
+				pipelines = new_pipelines
 			print("TRACE %d %.3f cpu %.3f gpu %.3f calls %d prim %d mem %.1f shown %d" % [
 				frame_ms.size(),dt,Performance.get_monitor(Performance.TIME_PROCESS)*1000.,
 				RenderingServer.viewport_get_measured_render_time_gpu(vp.get_viewport_rid()),
@@ -373,11 +401,22 @@ func _assert_display() -> void:
 			continue
 		assert(find and int(find.get_meta("id")) == int(best[i].id))
 		assert(c.visible == Museum.cut_ok(best[i]))
-		var m := (find.get_node("mineral") as MeshInstance3D).material_override as ShaderMaterial
+		var mineral := find.get_node("mineral") as MeshInstance3D
+		var m := mineral.material_override as ShaderMaterial
 		if m.shader == Cabinet3D.Finds.CUT:
-			assert(c.visible and (find.get_node("mineral") as MeshInstance3D).mesh is ArrayMesh)
+			assert(c.visible and mineral.mesh is ArrayMesh)
+			var seat := p.get_node("seat_%d" % j) as Node3D
+			var vertices: PackedVector3Array = mineral.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			for point in vertices:
+				var local := p.to_local(mineral.to_global(point))-seat.position
+				assert(local.z > -.233 and local.z < .242, "Cut touches the back or the door")
+				assert(absf(local.x) < .397 and local.y > 0.)
 			print("TEST a live cut, ",m.get_shader_parameter("sides")," sides, ",m.get_shader_parameter("stone"))
 		else:
 			assert(m and m.get_shader_parameter("plates") is ImageTexture)
+			var dimensions := (mineral.mesh as QuadMesh).size
+			assert(dimensions.x < .85 and mineral.global_position.y+.5*dimensions.y < 2.296)
+			var contact := (find.get_node("contact") as MeshInstance3D).material_override as ShaderMaterial
+			assert(contact.get_shader_parameter("silhouette") is ImageTexture)
 		assert(is_equal_approx(float(m.get_shader_parameter("presence")),1.))
 	print("TEST ",best.size()," finds in correct places, no empty supports or surviving studio")
