@@ -13,7 +13,9 @@ vec4 terrain(vec2 xy) {
 float blocked(vec4 heights, float level) {
     float gap = max(0.0,heights.w-level);
     float cover = max(0.0,heights.y-level);
-    return max(1.0-smoothstep(0.0,0.23,gap),smoothstep(0.008,0.073,cover));
+    // Narrow contact at the root, wider penumbra under a tilted face.
+    float shade = 1.0-0.57*smoothstep(0.0,0.245,gap)-0.43*smoothstep(0.074,0.79,gap);
+    return max(shade,smoothstep(0.008,0.073,cover));
 }
 
 float umbra(vec3 pos) {
@@ -24,7 +26,9 @@ float umbra(vec3 pos) {
     float b = blocked(terrain(pos.xz+vec2(0.023,0.041)),h);
     float c = blocked(terrain(pos.xz-vec2(0.019,0.052)),h);
     float d = blocked(terrain(pos.xz+vec2(0.053,-0.015)),h);
-    return 1.0-0.46*contact-0.117*a-0.076*(b+c+d);
+    float left = blocked(terrain(pos.xz+vec2(-0.129,0.054)),h);
+    float back = blocked(terrain(pos.xz+vec2(-0.047,-0.109)),h);
+    return 1.0-0.392*contact-0.109*a-0.079*(b+c+d)-0.074*left-0.06*back;
 }
 
 float relief_light(float g) {

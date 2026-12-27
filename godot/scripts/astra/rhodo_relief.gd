@@ -17,8 +17,10 @@ func _init() -> void:
         data[i+3] = 3.0
 
 func sample(x: float, z: float) -> Vector4:
-    var i := (roundi(CENTER+STEP*x)+SIDE*roundi(CENTER+STEP*z))*4
-    if i<0 or i>=data.size(): return Vector4(-2,-2,0,3)
+    var u := roundi(CENTER+STEP*x)
+    var v := roundi(CENTER+STEP*z)
+    if u<0 or u>=SIDE or v<0 or v>=SIDE: return Vector4(-2,-2,0,3)
+    var i := (u+SIDE*v)*4
     return Vector4(data[i],data[i+1],data[i+2],data[i+3])
 
 func stamp(batch: RefCounted, channel: int, start := 0) -> void:

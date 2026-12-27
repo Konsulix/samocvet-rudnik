@@ -31,7 +31,8 @@ vec2 fissure(vec3 p, vec3 d, float distance, vec3 axis, float level, float salt,
     float t = (level-dot(n,p))*sign(v)/max(0.0001,abs(v));
     if (t<=0.0 || t>=distance) return vec2(0.0);
     vec3 at = p+d*t;
-    vec2 uv = vec2(at.y+at.x*0.47,at.z+at.x*0.73)*0.43+salt;
+    vec3 u = normalize(cross(n,abs(n.z)<0.92 ? vec3(0,0,1) : vec3(1,0,0)));
+    vec2 uv = vec2(dot(at,u),dot(at,cross(n,u)))*0.43+salt;
     vec3 c = textureLod(mist,uv,lod).rgb;
     float rim = smoothstep(0.0,0.07,min(t,distance-t));
     float crack = smoothstep(0.48,0.93,c.x*0.51+c.y*0.62);
@@ -170,7 +171,8 @@ void fragment() {
     float tall = panel(catch_dir,vec3(0.93,0.27,0.25),vec3(0.26,0,-0.966),vec2(0.034,0.45),0.041);
     float sky = panel(catch_dir,vec3(0.05,0.94,-0.34),vec3(0.995,0,0.09),vec2(0.41,0.056),0.048);
     vec3 bank = vec3(0.21,0.26,0.36)*(0.11+smoothstep(0.17,0.92,catch_dir.y));
-    bank += vec3(1.0,0.92,0.76)*key*6.8+vec3(0.71,0.88,1.0)*(7.2*tall+4.4*sky);
+    float panel_gain = 0.62+0.38*smoothstep(0.188,0.432,UV.y);
+    bank += (vec3(1.0,0.92,0.76)*key*6.8+vec3(0.71,0.88,1.0)*(7.2*tall+4.4*sky))*panel_gain;
     float rim = pow(1.0-clamp(dot(n,v),0.0,1.0),5.0);
     vec3 shine = bank*(0.048+0.13*rim)*(1.0-0.52*chalk-0.32*wear-0.13*break_v);
     shine += vec3(0.72,0.83,1.0)*(0.16*rim+edge*(0.018+0.109*max(0.0,r.y)));

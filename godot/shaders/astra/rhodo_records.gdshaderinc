@@ -13,6 +13,11 @@ vec4 black_oxide(vec3 p, vec3 d, float reach, vec3 filter_v, float lod) {
     if (t<=0.0 || t>=reach) return vec4(0.0);
     vec3 at = (p+d*t-inclusion_center)*plume_plane;
     vec2 uv = at.xy/oxide_span+0.5;
+    // Shear the old oxide deposit along the bedding. These offsets are
+    // tied to the specimen, so its reflection follows the same branches.
+    uv.x += uv.y*(1.0-uv.y)*(seed_shift.x-0.5)*0.54;
+    uv.y += (uv.x-0.5)*(seed_shift.y-0.5)*0.36;
+    if (seed_shift.y<0.5) uv.x = 1.0-uv.x;
     float edge = min(min(uv.x,uv.y),1.0-max(uv.x,uv.y));
     if (edge<=0.0) return vec4(0.0);
     float grain = textureLod(oxide,uv,lod+0.53).b;

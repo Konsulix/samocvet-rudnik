@@ -79,7 +79,9 @@ vec4 boundary(vec3 p, vec3 d, vec2 dimensions, out float vein) {
 }
 
 vec4 lattice(vec3 p) {
-    return textureLod(inside,(p+vec3(1.6,0.5,1.6))*0.3125,0.0);
+    vec3 uvw = (p+vec3(1.6,0.5,1.6))*0.3125;
+    float reach = hi(abs(uvw-0.5));
+    return textureLod(inside,uvw,0.0)*(1.0-smoothstep(0.492,0.508,reach));
 }
 
 vec4 behind(vec3 start, vec3 dir) {
@@ -105,9 +107,15 @@ void fragment() {
     float wear = COLOR.g;
     float heart = COLOR.b;
     float cut = COLOR.a;
-    vec2 uv = p.xy*0.328+salt;
+    vec2 uv = (p.xy+vec2(0.43,0.87)*p.z*cut)*0.328+salt;
     vec3 relief = texture(skin,uv).rgb;
     float frost = smoothstep(0.49,1.09,relief.b+0.24*wear);
+    // Keep distinct cleavage facets but let the light bend partway
+    // across each one, following the local quadratic surface.
+    float side = sign(n.z);
+    vec2 grad = -side*slope(p.xy)+vec2(0.0,0.18*UV.y);
+    vec3 curved = normalize(vec3(grad.x*scale.x,grad.y,side));
+    n = normalize(mix(n,curved,(1.0-cut)*(wing ? 0.19 : 0.36)));
     vec2 etched = (relief.rg-0.502)*(0.023+0.15*wear+0.12*frost);
     n = normalize(n+vec3(etched,0.0)*smoothstep(0.08,0.31,dot(n,v)));
     float pixel = max(length(dFdx(p)),length(dFdy(p)));
@@ -148,17 +156,25 @@ void fragment() {
     float edge = smoothstep(0.71,1.06,mid.y+0.11*film.r);
     float ribbon = 1.0-smoothstep(0.009,0.067,abs(mid.y-0.73-cloud.r*0.16));
     body += pale*(0.049*edge+0.068*ribbon+0.018*film.b)*back*key;
+    body *= mix(vec3(1.0),vec3(0.86,0.55,0.68),cut*back);
     // The branch network lives at z = fold(x,y). Occlude it where
     // the refracted chord reaches another face before that mid-surface.
     if (at>0.0 && at<hit.w) {
         vec2 pos = p.xy+step_v.xy*at;
         vec2 coord = pos*0.50+0.5;
-        coord.x += (cloud.r-0.5)*0.024;
+        // Anchor the midrib at the root. Successive whorls differ in
+        // how far the branches reach and how much carbonate they carry.
+        float arch = coord.y*(1.0-coord.y);
+        if (!wing) {
+            coord.x += (coord.x-0.5)*(wear-0.41)*0.65+arch*(salt-0.5)*0.58;
+            coord.y += arch*((wear-0.45)*0.63+pos.x*(salt-0.5)*0.31);
+        }
         if (salt<0.5) coord.x = 1.0-coord.x;
         vec2 thread = textureLod(threads,coord,clamp(log2(293.0*pixel),0.0,3.81)).rg;
-        float trace = wing ? 0.71*thread.g : thread.r;
+        float fade = 1.0-smoothstep(0.45,0.50,max(abs(coord.x-0.5),abs(coord.y-0.5)));
+        float trace = wing ? 0.71*thread.g : thread.r*(0.31+0.81*wear+0.31*salt);
         vec3 extinction = exp2(-strength*dye*(at/hit.w));
-        body += (0.129+0.25*key)*pale*extinction*min(0.89,trace*1.95)*smoothstep(0.0,0.26,rise);
+        body += (0.129+0.25*key)*pale*extinction*min(0.89,trace*1.95)*fade*smoothstep(0.0,0.26,rise);
     }
     if (wing) {
         float end_v = mid.y-0.14*abs(mid.x)+0.039*(film.r-0.5);
@@ -176,6 +192,6 @@ void fragment() {
     vec3 bank = bank_light(normalize(r+studio_normal(site-vec3(0,0.67,0))*0.71));
     float rim = pow(1.0-clamp(dot(n,v),0.0,1.0),5.0);
     vec3 shine = bank*(0.042+0.079*rim)*(1.0-0.51*frost-0.14*wear);
-    shine += vec3(0.97,0.84,0.89)*(0.14*rim+0.058*frost+0.034*cut)*(0.68+0.29*r.y);
+    shine += vec3(0.97,0.84,0.89)*(0.14*rim+0.058*frost+0.019*cut)*(0.68+0.29*r.y);
     ALBEDO = body*contact+shine*(0.41+0.59*contact);
 }

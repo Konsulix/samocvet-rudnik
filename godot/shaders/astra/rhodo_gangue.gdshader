@@ -76,7 +76,11 @@ void fragment() {
     float fresnel = pow(1.0-clamp(dot(n,v),0.0,1.0),4.0);
     vec3 body = (0.024+0.27*sky*sky)*filter_v*(0.31+0.69*tip);
     body += shade*fog*(0.041+0.36*key+0.33*sky);
-    if (!red) body += vec3(0.71,0.79,0.92)*(0.054+0.135*key)*tip*silk.r;
+    if (!red) {
+        float root = (1.0-tip)*(0.43+0.57*fog);
+        body += vec3(0.71,0.79,0.92)*((0.063+0.16*key)*tip*silk.r+0.076*root);
+        body += vec3(0.79,0.9,1.0)*0.086*filter_v*smoothstep(0.48,0.81,sky)*tip;
+    }
     vec3 silver = bank*(0.013+0.024*fresnel)+vec3(0.89,0.94,1.0)*(0.081*fresnel+silk.b*0.05);
     ALBEDO = contact*(body+silver);
 }

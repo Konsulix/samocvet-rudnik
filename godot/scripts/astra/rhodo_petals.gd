@@ -180,8 +180,10 @@ func stamp(dims: Vector2, tint: Color) -> void:
             var half_h := layers.frame.z*layers.scale*dims.y*(1.0-0.18*v)
             for s in 3:
                 var q := (p+half_h*(s-1))*20.0
+                # The longest primaries may cross the volume boundary.
+                # Never wrap such a tip onto the opposite wing.
+                if q.x<0 or q.y<0 or q.z<0 or q.x>=SIDE or q.y>=SIDE or q.z>=SIDE: continue
                 var key := (int(q.x)+SIDE*(int(q.y)+SIDE*int(q.z)))*4
-                if key<0 or key>=samples.size(): continue
                 samples[key] = int(127.0*(v+1.0))
                 samples[key+1] = int(255.0*shade)
                 samples[key+2] = int(255.0*tint.b)
