@@ -9,6 +9,16 @@ const Host := preload("res://scripts/astra/siderite_host.gd")
 const Fold := preload("res://scripts/astra/siderite_fold.gd")
 const Guest := preload("res://scripts/astra/siderite_guest.gd")
 const Rutile := preload("res://scripts/astra/common/rutile.gd")
+const Floater := preload("res://scripts/astra/common/floater.gd")
+const Atypical := preload("res://scripts/astra/common/atypical.gd")
+const RockShare := preload("res://scripts/astra/common/rock_share.gd")
+const ENABLE_MARCASITE := false
+const FORMS := {
+    rose=["siderite_rose","Iron rose"], septaria=["septaria","Septaria"],
+    mobius=["mobius","Moebius"], weave=["siderite_loom","Stone loom"],
+    sheaf=[Atypical.KEY,Atypical.LABEL], floater=["floater","Floater"]
+}
+const GUESTS := [[],["quartz","Milky quartz"],["marcasite","Marcasite"]]
 const DEPOSITS := ["","irid","phantom",Rutile.KEY,"zoned"]
 const LABELS := ["","Rainbow film","Phantom",Rutile.LABEL,"Zoned"]
 const STEPS := preload("res://assets/astra/siderite_steps.png")
@@ -19,8 +29,8 @@ var cutter := RandomNumberGenerator.new()
 var specimen := Node3D.new()
 var bodies := Batch.new()
 var crystals: Array[Habit] = []
-var genes := {}
 var sites := {}
+var labels_by_id := {}
 var iron: float
 var rough: float
 var phase: float
@@ -35,6 +45,7 @@ var anchor: Vector3
 var inclination: Vector2
 var outcrop: Vector3
 var fold_pin := []
+var share: Dictionary
 
 # Independent stream. The shape and colour do not change if another
 # fracture or a few more tiny crystals are needed in a later pass.
@@ -44,11 +55,13 @@ static func recipe(seed_v: int) -> Dictionary:
     var kind := pick.randf()
     var shade := pick.randf()
     var form := "saddles"
-    if kind>=.29 and kind<.52: form = "rose"
-    elif kind>=.52 and kind<.72: form = "comb"
-    elif kind>=.72 and kind<.88: form = "septaria"
-    elif kind>=.88 and kind<.94: form = "mobius"
-    elif kind>=.94: form = "weave"
+    if Floater.occurs(seed_v,.077): form = "floater"
+    elif Atypical.choose(kind,.302,.072,[1],0)==1: form = "sheaf"
+    elif kind>=.425 and kind<.515: form = "rose"
+    elif kind>=.725 and kind<.818: form = "septaria"
+    elif kind>=.907 and kind<.936: form = "mobius"
+    elif kind>=.958 and kind<.991: form = "weave"
+    elif (kind>=.52 and kind<.72) or (kind>=.82 and kind<.90) or kind>=.94: form = "comb"
     var hue := "honey"
     if shade>=.85: hue = "coffee"
     elif shade>=.64: hue = "bronze"
@@ -57,11 +70,34 @@ static func recipe(seed_v: int) -> Dictionary:
     var mineral := 0
     if deposit_roll>=.052 and deposit_roll<.18: mineral=1
     elif deposit_roll>=.226 and deposit_roll<.35: mineral=2
-    elif deposit_roll>=.414 and deposit_roll<.61 and form in ["saddles","septaria"]: mineral=3
+    elif deposit_roll>=.414 and deposit_roll<.61 and form in ["saddles","septaria","floater"]: mineral=3
     elif deposit_roll>=.804 and deposit_roll<.93: mineral=4
     var neighbour := pick.randf()
-    var other := 1 if neighbour<.244 else (2 if neighbour<.402 else 0)
+    var other := 0
+    if form!="floater":
+        if neighbour<.244: other=1
+        elif ENABLE_MARCASITE and neighbour<.402: other=2
     return {shape=form, color=hue, deposit=mineral, guest=other}
+
+static func rock_share(seed_v: int) -> Dictionary:
+    if Floater.occurs(seed_v,.077): return {kind="none",open=0.}
+    return RockShare.roll(seed_v ^ 0x77ca8b,Vector3(.22,.43,.65))
+
+# No geometry, shader, scene or dependent random draws. Construction
+# only supplies the anchors for this same list, in the same order.
+static func genes(seed_v: int) -> Dictionary:
+    return _labels(recipe(seed_v))
+
+static func _labels(choice: Dictionary) -> Dictionary:
+    var labels := {}
+    if FORMS.has(choice.shape):
+        var form: Array = FORMS[choice.shape]
+        labels[form[0]] = form[1]
+    if choice.color in ["honey","coffee"]:
+        labels[choice.color] = String(choice.color).capitalize()
+    if choice.deposit: labels[DEPOSITS[choice.deposit]] = LABELS[choice.deposit]
+    if choice.guest: labels[GUESTS[choice.guest][0]] = GUESTS[choice.guest][1]
+    return labels
 
 static func build(seed_v: int) -> Node3D:
     return new()._make(seed_v)
@@ -81,8 +117,52 @@ func _grow(at: Vector3, axes: Basis, size: Vector3, bend: float, shade: float,
     return body
 
 func _badge(id: String, title: String, pin: Array) -> void:
-    genes[id] = title
+    assert(labels_by_id[id]==title)
     sites[id] = [pin]
+
+func _margin() -> Vector3:
+    match share.kind:
+        "compact": return Vector3(.932,.862,.936)
+        "wide": return Vector3(1.195,1.076,1.293)
+    return Vector3(1.045,1.,1.074)
+
+# A free saddle has a second termination where the rock would have
+# been, and small rhombs on its high flanks. Keep both faces exposed.
+func _floater() -> void:
+    var h := _f(.87,1.07)
+    var axes := _tilt(_f(-12.,24.),hand*_f(9.,37.),hand*_f(17.,62.))
+    var lead := _grow(Vector3.ZERO,axes,Vector3(h*_f(.758,1.042),h,h*_f(.219,.343)),
+            _f(.19,.331)*h,.0,11)
+    large=1
+    _badge("floater","Floater",lead.pin(Vector2(-.612,.308)))
+    if rng.randf()<.77: _offsets(lead,hand)
+    if rng.randf()<.53: _offsets(lead,-hand)
+
+# A pinched, double-ended sheaf. Blades splay from opposite ends of
+# the same narrow seam, with the waist supported by an old saddle.
+func _sheaf() -> void:
+    var face := _tilt(_f(8.,24.),hand*_f(6.,23.),hand*_f(27.,62.))
+    anchor = Vector3(.0,_f(.545,.669),-.04)
+    var scale_v := _f(.877,1.082)
+    var bud := _grow(anchor,face*_tilt(3.,-18.,7.),
+            Vector3(.188,.297,.178)*scale_v,.041,-.137,6)
+    _badge(Atypical.KEY,Atypical.LABEL,bud.pin(Vector2(.11,-.14)))
+    _grow(Vector3(.0,.207,-.208),_tilt(29.,hand*23.,-hand*21.),
+            Vector3(.337,.546,.191),-.086,.14,5)
+    for sign_v: float in [1.,-1.]:
+        var spokes := rng.randi_range(7,11)
+        var opening := _f(24.,43.)
+        var reach := scale_v*_f(.439,.556)
+        var wheel := face*Basis(Vector3.BACK,PI if sign_v<.0 else .0)
+        for i in spokes:
+            var u := 2.*i/(spokes-1.)-1.
+            var h := reach*(1.-.19*u*u)*_f(.83,1.16)
+            var spin := wheel*_tilt(_f(-13.,17.),27.*u+_f(-12.,12.),opening*u+_f(-4.,4.))
+            var root := anchor+spin.y*h*.77+spin.z*_f(-.079,.07)
+            var dim := Vector3(h*_f(.208,.391),h,h*_f(.106,.195))
+            _grow(root,spin,dim,h*_f(.089,.206),u*.124+_f(-.041,.079),5)
+    outcrop = Vector3(_f(.704,.894),_f(.263,.362),_f(.498,.638))
+    inclination = Vector2(_f(-.087,.093),_f(-.187,-.065))
 
 func _saddles(plume: bool) -> void:
     var rise := _f(.68,.94)
@@ -232,7 +312,7 @@ func _folds() -> void:
     var growth := Fold.new(bodies,rng,iron,rough,hand)
     if composition=="mobius":
         growth.mobius(_tilt(_f(41.,71.),hand*_f(11.,33.),hand*_f(-29.,29.)))
-        _badge("mobius","Möbius",growth.pin)
+        _badge("mobius","Moebius",growth.pin)
     else:
         growth.weave(_tilt(_f(-11.,22.),hand*_f(8.,28.),hand*_f(-19.,22.)))
         _badge("siderite_loom","Stone loom",growth.pin)
@@ -354,7 +434,7 @@ func _fan(mat: ShaderMaterial, body: Habit) -> void:
 func _decorate(mat: ShaderMaterial, deposit: int) -> void:
     if deposit==0: return
     var index := 0
-    if composition=="comb" or composition=="rose":
+    if composition in ["comb","rose","sheaf"]:
         var best := -INF
         for i in large:
             var group := crystals[i]
@@ -388,9 +468,11 @@ func _make(seed_v: int) -> Node3D:
     rng.seed = seed_v ^ 0x7f31ab57
     cutter.seed = seed_v ^ 0x16916d45
     specimen.name = TITLE
+    share = rock_share(seed_v)
     phase = _f(0,1)
     hand = -1.0 if rng.randf()<.5 else 1.0
     var choice := recipe(seed_v)
+    labels_by_id = _labels(choice)
     composition = choice.shape
     palette = choice.color
     match palette:
@@ -409,13 +491,15 @@ func _make(seed_v: int) -> Node3D:
     rough = _f(.128,.757)
     richness = _f(.941,1.26)
     match composition:
+        "floater": _floater()
+        "sheaf": _sheaf()
         "comb": _comb()
         "rose": _rose()
         "septaria": _nodule(seed_v)
         "weave", "mobius": _folds()
         _: _saddles(choice.deposit==3)
-    if not rock:
-        rock = Host.new(seed_v,outcrop,inclination)
+    if not rock and composition!="floater":
+        rock = Host.new(seed_v,outcrop*_margin(),inclination)
         large = crystals.size()
         if composition=="saddles":
             _offsets(crystals[0],hand)
@@ -429,6 +513,11 @@ func _make(seed_v: int) -> Node3D:
     mat.set_shader_parameter("richness",richness)
     mat.set_shader_parameter("red",oxide)
     _decorate(mat,choice.deposit)
+    if palette in ["honey","coffee"]:
+        var index := 1 if composition in ["rose","comb","sheaf"] else 0
+        var pin := crystals[index].pin(Vector2(-.397,-.301))
+        if not fold_pin.is_empty() and not choice.deposit: pin = fold_pin
+        _badge(palette,palette.capitalize(),pin)
     var frames := PackedVector4Array()
     frames.resize(32)
     var amount := mini(8,large)
@@ -442,13 +531,35 @@ func _make(seed_v: int) -> Node3D:
             _badge("marcasite","Marcasite",guest.pin)
         else:
             _badge("quartz","Milky quartz",guest.pin)
-    rock.finish(specimen,bodies,mat,guest.mesh if guest else null)
+    if rock:
+        rock.finish(specimen,bodies,mat,guest.mesh if guest else null)
+    else:
+        Floater.publish(specimen)
+        specimen.set_meta("siderite_host","none")
+        mat.set_shader_parameter("bed_span",0.)
     bodies.finish(specimen,"Saddles",mat,"crystal")
     if guest: guest.finish(specimen,SILT)
-    specimen.set_meta("astra_genes",genes)
+    _weigh(guest)
+    specimen.set_meta("rock_share",share)
+    specimen.set_meta("astra_genes",labels_by_id)
     specimen.set_meta("grown",sites)
     specimen.set_meta("composition",composition)
     specimen.set_meta("siderite_palette",palette)
+    specimen.set_meta("palette",palette)
+    specimen.set_meta("astra_palette",palette.capitalize())
     var backdrops := [Color("365472"),Color("563447"),Color("305657")]
-    specimen.set_meta("glow",backdrops[rock.family])
+    specimen.set_meta("glow",backdrops[rock.family] if rock else Color("374968"))
     return specimen
+
+func _weigh(guest: Guest) -> void:
+    var box := AABB()
+    for part in specimen.get_children():
+        if part is MeshInstance3D:
+            var bounds: AABB = part.transform*part.get_aabb()
+            box = box.merge(bounds) if box.has_volume() else bounds
+    var siderite := bodies.volume()
+    var wall := rock.blocks.volume() if rock else .0
+    var other := guest.mesh.volume() if guest else .0
+    var density := 4.89 if guest and guest.metal else 2.65
+    specimen.set_meta("mass",{rock=wall*1.47,min=siderite*3.96+other*density,
+            units=siderite+other,span=box.get_longest_axis_size()})

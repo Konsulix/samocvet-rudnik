@@ -103,7 +103,7 @@ vec4 beyond(vec3 source, vec3 direction, int owner) {
     vec3 d = to_bed*direction;
     float best = 12.;
     vec4 result = vec4(0.);
-    if (p.y<.24 || d.y<-.01) {
+    if (bed_span>.0 && (p.y<.24 || d.y<-.01)) {
         float t = clamp(p.y/max(-d.y,.0001),0.,2.);
         vec4 wall = textureLod(host,.5+(p.xz+d.xz*t)/bed_span,1.18);
         float floor_v = (wall.r/max(.01,wall.a)-.53)/.63;

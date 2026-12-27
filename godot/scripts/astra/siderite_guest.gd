@@ -4,12 +4,15 @@ extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
 const Host := preload("res://scripts/astra/siderite_host.gd")
+const Quartz := preload("res://scripts/astra/quartz.gd")
+const Piece := preload("res://scripts/astra/copper_piece.gd")
 const SCALE := 20.
 
 var rng := RandomNumberGenerator.new()
 var mesh := Batch.new()
 var pin := []
 var metal: bool
+var piece: Piece
 var wall: Host
 var bed: Basis
 var eye := Vector3(.045,.191,.981).normalized()
@@ -24,11 +27,11 @@ func _init(sd: int, kind: int, stone: Host, bodies: Batch) -> void:
     metal = kind==2
     wall = stone
     bed = wall.frame
-    main_length = _f(.241,.368) if metal else _f(.329,.526)
+    main_length = _f(.241,.368) if metal else _f(.422,.562)
     if wall.section: main_length *= .765
     _site(bodies)
     if metal: _cockscomb()
-    else: _spray()
+    else: _quartz(sd)
 
 func _f(low: float, high: float) -> float:
     return rng.randf_range(low,high)
@@ -100,9 +103,9 @@ func _point(at: Vector3, frame: Basis, length_v: float, width: float, leader: bo
     var ring := PackedVector3Array()
     var shoulder := PackedVector3Array()
     var neck := PackedVector3Array()
-    var count := 4 if metal else 6
-    var stretch := _f(.294,.561) if metal else _f(.888,1.079)
-    var waist := _f(.496,.677) if metal else (1.-width*_f(1.34,1.82))
+    var count := 4
+    var stretch := _f(.294,.561)
+    var waist := _f(.496,.677)
     var tip := Vector3(_f(-.19,.19)*width,1.,width*_f(-.125,.089))
     var base_v := Vector3(0.,-.265,0.)
     var cut := _f(.169,.429) if rng.randf()<.215 else _f(.016,.14)
@@ -110,15 +113,15 @@ func _point(at: Vector3, frame: Basis, length_v: float, width: float, leader: bo
     for i in count:
         var phi := i*TAU/count
         var p := Vector3(cos(phi),0.,sin(phi)*stretch)*width*_f(.93,1.08)
-        ring.append(base_v+p*(.59 if metal else 1.029))
+        ring.append(base_v+p*.59)
         var high := p+Vector3.UP*(waist+_f(-.044,.044))
-        if metal and i%2==1: high.y -= _f(.034,.12)
+        if i%2==1: high.y -= _f(.034,.12)
         shoulder.append(high)
         neck.append(tip.lerp(high,cut))
         var front := (frame*p).dot(eye)
         if leader and front>longest:
             longest = front
-            var seat := high if metal else high.lerp(tip,.318)
+            var seat := high
             pin = [at+frame*seat*length_v,frame*p.normalized()]
     _join(ring,shoulder,tone,.0)
     _join(shoulder,neck,tone,1.)
@@ -126,21 +129,21 @@ func _point(at: Vector3, frame: Basis, length_v: float, width: float, leader: bo
         mesh.local_tri(base_v,ring[i-1],ring[i],Vector3.DOWN,tone,Vector2.ZERO)
         mesh.local_tri(tip.lerp(Vector3.UP*waist,cut),neck[i-1],neck[i],Vector3.UP,tone,Vector2(2.,float(i)))
 
-func _spray() -> void:
-    var turn := _f(-.61,.62)
-    _point(base,_axes(direction,turn),main_length,_f(.121,.173),true)
-    var spokes := rng.randi_range(5,9)
-    for i in spokes:
-        var angle := (i+_f(-.36,.33))*TAU/spokes
-        var delta := bed*Vector3(cos(angle),0.,sin(angle))
-        var y := direction+delta*_f(.43,.92)
-        var at := _seat(angle,main_length*_f(.11,.33))
-        _point(at,_axes(y,turn+_f(-.47,.54)),main_length*_f(.321,.829),_f(.121,.192),false)
-    for j in rng.randi_range(14,32):
-        var phi := _f(.0,TAU)
-        var y := direction+bed*Vector3(cos(phi),.0,sin(phi))*_f(.36,1.41)
-        _point(_seat(phi,_f(.053,.184)),_axes(y,_f(-.61,.61)),
-                main_length*_f(.083,.32),_f(.132,.231),false)
+# Keep the companion's crystal planes and shader in quartz space.
+# Contact shadow, mass and the callout use the transformed triangles.
+func _quartz(sd: int) -> void:
+    var frame := Transform3D(_axes(direction,_f(-.37,.48)),base-direction*main_length*.078)
+    piece = Piece.new(Quartz,sd,main_length*.567,frame)
+    mesh = piece.facets()
+    var best := -INF
+    for i in range(0,mesh.positions.size(),3):
+        var n := mesh.normals[i]
+        if n.dot(eye)<.08: continue
+        var p := (mesh.positions[i]+mesh.positions[i+1]+mesh.positions[i+2])/3.
+        var score := p.dot(direction)+.34*p.dot(eye)+.073*n.dot(eye)
+        if score>best:
+            best=score
+            pin=[p,n]
 
 func _cockscomb() -> void:
     var turn := _f(-.28,.431)
@@ -165,9 +168,10 @@ func _cockscomb() -> void:
                 main_length*_f(.13,.41),_f(.34,.586),false)
 
 func finish(parent: Node3D, silt: Texture2D) -> void:
+    if piece:
+        piece.finish(parent,"Milky points","quartz")
+        return
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/siderite_guest.gdshader")
-    mat.set_shader_parameter("metal",metal)
     mat.set_shader_parameter("silt",silt)
-    if metal: mesh.finish(parent,"Spear twins",mat,"marcasite")
-    else: mesh.finish(parent,"Milky points",mat,"quartz")
+    mesh.finish(parent,"Spear twins",mat,"marcasite")

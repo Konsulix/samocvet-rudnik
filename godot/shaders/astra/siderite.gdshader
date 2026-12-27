@@ -328,7 +328,7 @@ void fragment() {
     vec3 color = body*(1.0-f)*split_face+gloss;
     color += vec3(.038,.027,.015)*etch*frost*(.12+face*face);
     vec3 local = to_bed*site;
-    vec4 foot = textureLod(host,.5+local.xz/bed_span,.6);
+    vec4 foot = bed_span>.0 ? textureLod(host,.5+local.xz/bed_span,.6) : vec4(.0);
     float level = (foot.r/max(foot.a,.01)-.53)/.63;
     float shade = mix(1.,.276+.724*smoothstep(-.04,.23,local.y-level),foot.a);
     float scale_v = smoothstep(.042,.32,habit.y);
