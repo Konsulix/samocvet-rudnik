@@ -2,7 +2,7 @@
 from math import sin, cos, pi, tau
 from carpenter import (V, X, Y, Z, WORLD, Frame, box, panel, beam, rod, sweep, profile, turned,
                        rivet, tint, rng, source, OAK, RUSSET, HEART, BROWN, LIGHT, IRON, BLACK,
-                       BRONZE, GOLD, COPPER, GLASS, STONE, PANE)
+                       BRONZE, GOLD, COPPER, GLASS, STONE, PANE, thing)
 
 CLOTH = ("Damask", (.355, .064, .079))
 
@@ -127,10 +127,6 @@ def window(f):
 
 def door(f):
     # Solid six-board leaf, upper and lower ledged straps, wrought latch.
-    box(f,(-.528,.528),(.042,.126),(-.003,2.112),BROWN,.003)
-    for i in range(6):
-        x = -.513+i*.171
-        box(f,(x+.002,x+.169),(.005,.046),(.025,2.086),tint(OAK,.89),.007,density=1.44)
     for s in (-1,1):
         x = s*.598
         box(f,(x-.078,x+.078),(-.078,.167),(.0,2.293),OAK,.011)
@@ -144,38 +140,43 @@ def door(f):
     box(f,(-.749,.749),(-.126,.091),(2.269,2.327),HEART,.008)
     box(f,(-.725,.725),(-.114,.061),(2.247,2.270),RUSSET,.003)
     box(f,(-.528,.528),(-.129,.12),(.0,.033),LIGHT,.005)
-    for z in (.361,1.767):
-        # The strap narrows to a leaf-shaped tip.
-        shape = [(-.524,.083),(-.461,.083),(-.442,.052),(.087,.043),(.111,.073),(.207,.0)]
-        p = shape+[(x,-h) for x,h in reversed(shape[:-1])]
-        profile(f,[(x,z+h) for x,h in p],(-.028,.007),IRON,.006,X)
-        # An upset ridge along the strap. Catch light even at a grazing angle.
-        for s in (-1,1):
-            beam(f,(-.436,-.028,z+s*.038),(.096,-.028,z+s*.032),
-                 .007,.007,tint(IRON,1.52),.002,side=Y,cast=False)
-        rod(f,(-.51,-.04,z-.091),(-.51,-.04,z+.091),.034,BLACK,10)
-        for dz in (-.075,.069,.0):
-            rod(f,(-.51,-.04,z+dz),(-.51,-.04,z+dz+.012),.037,BRONZE)
-        for x in (-.401,-.208,-.019,.129):
-            rod(f,(x,-.027,z),(x,-.034,z),.026,BLACK,count=8,cast=False)
-            rivet(f,x,-.034,z,.021,tint(BRONZE,1.62),8)
-    # A riveted escutcheon with a real ring and a thumb latch.
-    p = [(0,.179),(.047,.149),(.042,.115),(.071,.088),(.069,-.111),(.035,-.138),(.0,-.164)]
-    p += [(-x,z) for x,z in reversed(p[1:-1])]
-    profile(f,[(x+.386,z+1.02) for x,z in p],(-.024,.01),IRON,.004)
-    for z in (.908,1.146):
-        rivet(f,.386,-.025,z,.016,COPPER)
-    turned(f,(.386,-.024,1.056),(.386,-.120,1.056),
-           [(0,.054),(.15,.052),(.26,.021),(.62,.021),(.83,.038),(1,.029)],GOLD,12)
-    path = [(.386+.065*cos(tau*i/20),.995+.068*sin(tau*i/20)) for i in range(21)]
-    sweep(f,path,.021,(-.125,-.104),tint(BRONZE,1.57))
-    # Thumb bar over the keeper, cast end on the inside of the leaf.
-    box(f,(.196,.584),(-.071,-.042),(1.061,1.094),IRON,.005)
     box(f,(.533,.582),(-.089,-.052),(1.03,1.129),BRONZE,.006)
-    for x in (.202,.451):
-        turned(f,(x,-.057,1.078),(x,-.098,1.078),
-               [(0,.019),(.31,.031),(.79,.029),(1,.016)],BRONZE)
     quartz(f,0,-.099,2.188,.083)
+    with thing("door_leaf", f.at((-.51,-.04,0)), "place_door"):
+        box(f,(-.528,.528),(.042,.126),(-.003,2.112),BROWN,.003)
+        for i in range(6):
+            x = -.513+i*.171
+            box(f,(x+.002,x+.169),(.005,.046),(.025,2.086),tint(OAK,.89),.007,density=1.44)
+        for z in (.361,1.767):
+            # The strap narrows to a leaf-shaped tip.
+            shape = [(-.524,.083),(-.461,.083),(-.442,.052),(.087,.043),(.111,.073),(.207,.0)]
+            p = shape+[(x,-h) for x,h in reversed(shape[:-1])]
+            profile(f,[(x,z+h) for x,h in p],(-.028,.007),IRON,.006,X)
+            # An upset ridge along the strap. Catch light even at a grazing angle.
+            for s in (-1,1):
+                beam(f,(-.436,-.028,z+s*.038),(.096,-.028,z+s*.032),
+                     .007,.007,tint(IRON,1.52),.002,side=Y,cast=False)
+            rod(f,(-.51,-.04,z-.091),(-.51,-.04,z+.091),.034,BLACK,10)
+            for dz in (-.075,.069,.0):
+                rod(f,(-.51,-.04,z+dz),(-.51,-.04,z+dz+.012),.037,BRONZE)
+            for x in (-.401,-.208,-.019,.129):
+                rod(f,(x,-.027,z),(x,-.034,z),.026,BLACK,count=8,cast=False)
+                rivet(f,x,-.034,z,.021,tint(BRONZE,1.62),8)
+        # A riveted escutcheon with a real ring and a thumb latch.
+        p = [(0,.179),(.047,.149),(.042,.115),(.071,.088),(.069,-.111),(.035,-.138),(.0,-.164)]
+        p += [(-x,z) for x,z in reversed(p[1:-1])]
+        profile(f,[(x+.386,z+1.02) for x,z in p],(-.024,.01),IRON,.004)
+        for z in (.908,1.146):
+            rivet(f,.386,-.025,z,.016,COPPER)
+        turned(f,(.386,-.024,1.056),(.386,-.120,1.056),
+               [(0,.054),(.15,.052),(.26,.021),(.62,.021),(.83,.038),(1,.029)],GOLD,12)
+        path = [(.386+.065*cos(tau*i/20),.995+.068*sin(tau*i/20)) for i in range(21)]
+        sweep(f,path,.021,(-.125,-.104),tint(BRONZE,1.57))
+        # Thumb bar over the keeper, cast end on the inside of the leaf.
+        box(f,(.196,.584),(-.071,-.042),(1.061,1.094),IRON,.005)
+        for x in (.202,.451):
+            turned(f,(x,-.057,1.078),(x,-.098,1.078),
+                   [(0,.019),(.31,.031),(.79,.029),(1,.016)],BRONZE)
 
 
 def lantern(f, h, center=False):

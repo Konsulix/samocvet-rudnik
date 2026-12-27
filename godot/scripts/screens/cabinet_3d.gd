@@ -207,6 +207,14 @@ func _lights() -> void:
 				extent = Vector2.ONE * .89
 				offset = .147
 				intensity = .81
+			"candle":
+				extent = Vector2.ONE * .633
+				offset = .131
+				intensity = 1.22
+			"storm":
+				extent = Vector2.ONE * 1.069
+				offset = .149
+				intensity = .85
 			"stones", "jewels":
 				# The bake uses three emitters across one reflector.
 				if not key.ends_with("_1"): continue
