@@ -3,6 +3,7 @@
 extends RefCounted
 
 const TITLE := "Aragonite"
+const Well := preload("res://scripts/astra/aragonite_well.gd")
 const Marcasite := preload("res://scripts/astra/aragonite_marcasite.gd")
 const Eclipse := preload("res://scripts/astra/aragonite_eclipse.gd")
 const Branches := preload("res://scripts/astra/aragonite_branches.gd")
@@ -31,6 +32,7 @@ var rng := RandomNumberGenerator.new()
 var growth: Prism
 var bed: Bed
 var branches: Branches
+var well: Well
 var form: String
 var tone: int
 var badges := {}
@@ -57,6 +59,9 @@ func _seat_pins() -> TriangleMesh:
     if branches:
         facets=facets.duplicate()
         facets.append_array(branches.body.positions)
+    if well:
+        facets=facets.duplicate()
+        facets.append_array(well.core.positions)
     surface.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*Bed.SCALE)*facets)
     var eye := Vector3(-0.06,0.12,1.0).normalized()
     for id: String in pins:
@@ -107,6 +112,10 @@ static func roll(sd: int, layout: RandomNumberGenerator = null) -> Dictionary:
     if choice in ["flower","crest","eclipse"]: stain=false
     var morning := lot.randf()<0.26 and choice=="towers"
     var guest := lot.randf()<0.27 and choice not in ["star","eclipse"]
+    # Take the next composition draw only after all the original rolls.
+    # Geometry uses the untouched layout stream.
+    var wonder := lot.randf()
+    if choice=="star" and not stain and wonder<0.25: choice="well"
     return {form=choice,rust=stain and not morning,dawn=morning,tone=shade,hand=sense,guest=guest}
 
 func _grow(sd: int) -> Node3D:
@@ -127,6 +136,10 @@ func _grow(sd: int) -> Node3D:
         "flower": _flower(sd)
         "crest": _crest(sd)
         "eclipse": _eclipse(sd)
+        "well":
+            well=Well.new(sd,growth,hand)
+            _mark("ar_well","Bottomless",well.window,well.axis)
+            _mark(IDS[tone],COLOURS[tone],well.hue,Vector3.BACK)
     var mat := _material()
     var surface := _seat_pins()
     if draw.guest:
@@ -137,6 +150,7 @@ func _grow(sd: int) -> Node3D:
         bed.bind(mat)
         bed.finish(stone)
     if branches: branches.finish(stone,mat)
+    if well: well.finish(stone,mat,growth)
     growth.finish(stone,mat)
     stone.set_meta("astra_genes",badges)
     stone.set_meta("grown",pins)
