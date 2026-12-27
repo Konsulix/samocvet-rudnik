@@ -266,28 +266,60 @@ func _comb() -> void:
     inclination = Vector2(hand*_f(.01,.152),_f(-.22,-.02))
 
 func _nodule(seed_v: int) -> void:
-    var frame := _tilt(-_f(54.,79.),hand*_f(14.,38.),_f(-38.,37.))
-    outcrop = Vector3(_f(.86,1.13),_f(.612,.87),_f(.874,1.061))
+    var frame := _tilt(-_f(48.,78.),hand*_f(7.,32.),_f(-49.,51.))
+    var width := _f(.962,1.298)
+    var length_v := _f(.703,.916)
+    if phase>.76:
+        var old := width
+        width = length_v
+        length_v = old
+    outcrop = Vector3(width,_f(.564,.826),length_v)*_margin()
     rock = Host.new(seed_v,outcrop,Vector2.ZERO,frame)
     var palm := frame*Basis(Vector3.RIGHT,-PI*.5)
-    var target := Vector2(-hand*_f(.075,.32),_f(-.21,.181))
+    var axis := Vector2.from_angle(_f(-.68,.68))*hand
+    if width<length_v: axis=axis.orthogonal()
+    var target := -axis*_f(.203,.47)+axis.orthogonal()*_f(-.156,.116)
     var at := target
     for spot in rock.section.junctions:
         if spot.distance_to(target)<at.distance_to(target) or at==target: at=spot
     var face := rock.sample_at(at.x,at.y)
     var garden: Vector3 = frame*face.position
     var spine := palm*_tilt(_f(-11.,22.),-hand*_f(5.,29.),hand*_f(3.,29.))
-    var radius := _f(.403,.574)
-    _grow(garden+frame.y*.136,spine,Vector3(radius*.831,radius,.165),
-            .115,-.178,7)
-    for i in rng.randi_range(2,4):
-        var seed_at := at+Vector2.from_angle(rng.randf()*TAU)*_f(.295,.447)
-        var seat := rock.sample_at(seed_at.x,seed_at.y)
-        if seat.is_empty(): continue
-        var frame_v := palm*_tilt(_f(-32.,35.),_f(-46.,54.),_f(-58.,72.))
-        var h := radius*_f(.38,.754)
-        _grow(frame*seat.position+frame.y*h*.097,frame_v,Vector3(.66*h,h,.32*h),
-                h*_f(-.24,.32),_f(-.1,.12),5)
+    var radius := _f(.368,.486)
+    if labels_by_id.has(Rutile.KEY): radius=maxf(radius,.441)
+    _grow(garden+frame.y*.106,spine,Vector3(radius*.846,radius,.167),.094,-.119,8)
+    # A second pocket (sometimes a third) grows on a different exposed
+    # fracture. Score the actual junctions, including on narrow slivers.
+    var pockets := PackedVector2Array([at])
+    var count := 3 if rng.randf()<.562 else 2
+    for i in range(1,count):
+        var aim := axis*_f(.37,.663) if i==1 else axis.orthogonal()*_f(.32,.54)
+        var place := at
+        var high := -INF
+        for loc in rock.section.junctions:
+            var space := INF
+            for other in pockets: space=minf(space,loc.distance_to(other))
+            var merit := minf(.78,space)*1.46-.49*loc.distance_to(aim)-.31*loc.length()
+            if merit>high:
+                place=loc
+                high=merit
+        pockets.append(place)
+    for i in count:
+        var spot := pockets[i]
+        var h := radius*(_f(.668,.865) if i==1 else _f(.451,.719))
+        var roll := _f(-68.,69.)
+        var lean := _f(11.,62.)
+        for j in rng.randi_range(2,5):
+            var phi := rng.randf()*TAU
+            var offset := Vector2.from_angle(phi)*(_f(.08,.174) if j>0 else .0)
+            if i==0: offset=axis.rotated(_f(-.79,.79))*(-radius*.69)+offset*.51
+            var seat := rock.sample_at(spot.x+offset.x,spot.y+offset.y)
+            if seat.is_empty(): continue
+            var frame_v := palm*_tilt(lean+_f(-26.,16.),_f(-39.,42.),roll+_f(-39.,45.))
+            var r := h if j==0 else h*_f(.361,.779)
+            var pos: Vector3 = frame*seat.position+frame.y*r*(.212 if i>0 else .084)
+            _grow(pos,frame_v,Vector3(_f(.546,.92)*r,r,.384*r),r*_f(-.24,.32),
+                    _f(-.113,.103),5 if j==0 else 4)
     large = crystals.size()
     # Point out the exposed honey seam away from the crown. Leave the
     # crown itself available for the inclusion or weathering marker.

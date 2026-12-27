@@ -15,6 +15,9 @@ var boundary := PackedVector2Array()
 var junctions := PackedVector2Array()
 var slant: Vector2
 var phi: float
+var break_axis: Vector2
+var fault: float
+var neck: float
 
 func _init(batch: Batch, stream: RandomNumberGenerator, shape: Vector3, noise: FastNoiseLite) -> void:
     result = batch
@@ -22,16 +25,29 @@ func _init(batch: Batch, stream: RandomNumberGenerator, shape: Vector3, noise: F
     size = shape
     field = noise
     phi = rng.randf()*TAU
+    break_axis = Vector2.from_angle(phi)
+    fault = rng.randf_range(.27,.876)
+    neck = rng.randf_range(-.148,.224)
     slant = Vector2(rng.randf_range(-.098,.097),rng.randf_range(-.11,.12))
     _shell()
     _septa()
 
 func _warp(uv: Vector2) -> Vector2:
+    # Split the concretion on an oblique joint. Apply the same chart
+    # to the shell, sediment islands and all growth sites. The map
+    # remains one-to-one even on the short, steeply broken side.
+    var across := break_axis.orthogonal()
+    var x := uv.dot(break_axis)
+    var y := uv.dot(across)
+    var u := x-.78*maxf(0.,x-fault-.12*y)
+    var v := y*(1.+neck*x)+.141*x*x
+    v += .61*maxf(.0,-v-.651+.17*x)
+    uv = break_axis*u+across*v
     var g := field.get_noise_2dv(uv)
     var s := field.get_noise_2dv(uv*3.1)
-    var v := field.get_noise_2dv(uv+Vector2(12.,17.))
-    var amount := 1.+.061*sin(uv.x*4.8+uv.y*2.+phi)+.047*g+.014*s
-    return (uv*amount+Vector2(v,g)*.024)*Vector2(size.x,size.z)
+    var warp_x := field.get_noise_2dv(uv+Vector2(12.,17.))
+    var amount := 1.+.057*sin(uv.x*4.8+uv.y*2.+phi)+.037*g+.011*s
+    return (uv*amount+Vector2(warp_x,g)*.024)*Vector2(size.x,size.z)
 
 func _point(uv: Vector2, height: float) -> Vector3:
     var q := _warp(uv)
@@ -143,7 +159,7 @@ func _septa() -> void:
     # Large central blocks, longer narrow cracks near the crust.
     seeds.append(Vector2.from_angle(phi)*rng.randf_range(.04,.21))
     for j in 2:
-        var amount := rng.randi_range(5,8) if j==0 else rng.randi_range(9,15)
+        var amount := rng.randi_range(4,8) if j==0 else rng.randi_range(7,15)
         for i in amount:
             var u := (float(i)+rng.randf_range(-.31,.32))*TAU/amount
             var r := rng.randf_range(.31,.625) if j==0 else rng.randf_range(.677,.858)
