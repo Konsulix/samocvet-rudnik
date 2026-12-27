@@ -20,7 +20,7 @@ void fragment() {
     float rim=smoothstep(.018,.089,site.y-floor_data(site.xz).x);
     float light=mix(.19,1.,rim)*mix(.43,1.,contacts(site,-1));
     float height=smoothstep(-.046,.29,site.y-pocket.y);
-    light*=.65+.28*height+.11*COLOR.a;
+    light*=.38+.51*height+.14*COLOR.a;
     vec3 n=normalize(NORMAL+.068*vec3(raw.rg-.5,0.));
     NORMAL=n;
     if (galena) {
@@ -30,23 +30,23 @@ void fragment() {
         vec3 r=reflect(-VIEW,n);
         float white=smoothstep(.397,.79,r.y-.32*r.x+.32*site.x);
         float strip=1.-smoothstep(.037,.129,abs(r.x+.25*r.y+.31*site.z+.396));
-        float block=.05+.61*white+.49*strip+.34*edge+.09*chip;
-        float metal=block*(.29+.48*layer.b+.31*COLOR.r+.34*steps);
-        vec3 lead=mix(vec3(.032,.036,.049),vec3(.223,.247,.293),haze);
+        float block=.036+.46*white+.34*strip+.24*edge+.06*chip;
+        float metal=block*(.47+.26*layer.b+.21*COLOR.r+.29*steps);
+        vec3 lead=mix(vec3(.054,.061,.071),vec3(.16,.178,.204),haze);
         ALBEDO=lead*.57*light;
         ROUGHNESS=.29+.21*haze;
         METALLIC=.78;
         SPECULAR=.27;
-        EMISSION=(lead*.24+vec3(.46,.51,.61)*metal)*light;
+        EMISSION=(lead*.148+vec3(.321,.351,.398)*metal)*light;
     } else {
         float fold=.22*sin(32.*(UV2.x+.027*raw.b))+.095*sin(96.*UV2.x+.41*layer.r);
         float milk=clamp(.17+.49*haze+.29*COLOR.r+fold*.36,.0,1.);
-        vec3 base=rock_type==1 ? vec3(.32,.204,.159) : vec3(.394,.329,.261);
-        vec3 pearl=mix(base,vec3(.736,.698,.612),milk);
+        vec3 base=rock_type==1 ? vec3(.209,.118,.074) : vec3(.268,.201,.132);
+        vec3 pearl=mix(base,vec3(.594,.526,.427),milk);
         float lustre=1.-smoothstep(.0,.32,abs(reflect(-VIEW,n).y-.42));
-        ALBEDO=pearl*light*(.56+.22*raw.b+.13*edge);
+        ALBEDO=pearl*light*(.47+.16*raw.b+.12*edge);
         ROUGHNESS=.384+.19*raw.a;
         SPECULAR=.19;
-        EMISSION=light*pearl*(.116+.143*lustre+.083*edge);
+        EMISSION=light*pearl*(.059+.089*lustre+.054*edge);
     }
 }

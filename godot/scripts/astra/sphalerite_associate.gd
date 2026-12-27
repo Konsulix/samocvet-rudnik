@@ -28,12 +28,16 @@ func _f(low: float,high: float) -> float:
 func _seat(host: Host, gems: Array[Grain]) -> Vector3:
     var best := -INF
     var chosen := host.footing(Vector2(0.,host.size.y*.61))
-    var flank := -1. if rng.randf()<.5 else 1.
+    var flank := _f(-1.03,1.03)
     for i in 106:
-        var theta := _f(-1.32,1.32)
+        var theta := _f(-1.176,1.176)
         var v := Vector2(sin(theta),cos(theta))
-        var p := host.footing(v*host.size*_f(.56,.881))
-        if p.y<-.172: continue
+        var p := host.footing(v*host.size*_f(.461,.798))
+        if p.y<-.181: continue
+        var rim := 0.
+        for side in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
+            var sample_v := host.footing(Vector2(p.x,p.z)+side*main_radius*1.04)
+            rim+=smoothstep(.046,.202,p.y-sample_v.y)
         var near := INF
         var cover := INF
         var center := p+Vector3.UP*main_radius*.62
@@ -42,8 +46,8 @@ func _seat(host: Host, gems: Array[Grain]) -> Vector3:
             cover=minf(cover,g.gap(center+Vector3.BACK*main_radius*1.42))
         var exposed := smoothstep(-.075,.07,near)*smoothstep(-.04,.102,cover)
         var close := 1.-smoothstep(.078,.39,absf(near-.122))
-        var side := .46*absf(v.x)+.31*v.x*flank+.36*v.y
-        var score := exposed*1.73+close*.48+side+p.y*.47+_f(-.055,.055)
+        var spot := 1.-.72*absf(theta-flank)+.19*v.y
+        var score := exposed*1.39+close*.44+spot+p.y*.38+_f(-.078,.078)-rim*.89
         if score>best:
             chosen=p
             best=score
@@ -134,12 +138,12 @@ func _piece(host: Host, pos: Vector3, frame: Basis, r: float) -> void:
 func build(seed_v: int, host: Host, gems: Array[Grain], galena: bool) -> void:
     rng.seed=seed_v ^ 0x65239cf
     lead=galena
-    main_radius=_f(.128,.165) if lead else _f(.159,.196)
+    main_radius=_f(.119,.15) if lead else _f(.127,.162)
     foot=_seat(host,gems)
     var flip := -1. if foot.x<0. else 1.
-    var yaw := _f(.25,.79)*flip
-    var frame := Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,_f(-.51,-.14))*Basis(Vector3.BACK,_f(-.34,.34))
-    var hub := foot+Vector3.UP*main_radius*(.43 if lead else .24)
+    var yaw := _f(.46,.93)*flip
+    var frame := Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,_f(-.32,.32))*Basis(Vector3.BACK,_f(-.39,.43))
+    var hub := foot+Vector3.UP*main_radius*(.29 if lead else .18)
     if not lead: frame=Basis(Vector3.BACK,-.44*flip)*frame
     _piece(host,hub,frame,main_radius)
     main=false
@@ -160,7 +164,7 @@ func build(seed_v: int, host: Host, gems: Array[Grain], galena: bool) -> void:
         var t := _f(-.58,1.)
         var xz := Vector2(foot.x,foot.z)+main_radius*(trend*(t*2.77)+Vector2(_f(-.53,.39),_f(-.74,.65)))
         var p := host.footing(xz)
-        if p.y<-.173 or absf(p.y-foot.y)>.164: continue
+        if p.y<-.181 or absf(p.y-foot.y)>.143: continue
         var r := main_radius*_f(.227,.72)*(1.-.39*absf(t))
         var tilt := frame.rotated(Vector3.RIGHT,_f(-.4,.74)).rotated(Vector3.UP,_f(-1.12,1.29))
         _piece(host,p+Vector3.UP*.233*r,tilt,r)
