@@ -135,7 +135,12 @@ void fragment() {
     vec2 p = UV*(.62 + .18*phase) + offset;
     vec4 field = texture(slip,p);
     vec4 broad = texture(slip,p*.387+offset.yx);
-    vec4 fine = texture(slip,p*3.1+phase);
+    vec2 fine_uv = p*3.1+phase;
+    if (owner< -1.5) {
+        vec2 barbs = vec2(UV.x-.82*abs(UV.y),UV.y);
+        fine_uv = barbs*vec2(2.81,.238)+offset;
+    }
+    vec4 fine = texture(slip,fine_uv);
     float film = .67*broad.b+.43*field.b+.19*fine.b-.11;
     float age = smoothstep(.30,.87,film+.38*worn-.17);
     age *= (1.0-.89*fresh)*(1.0-.34*bevel);
@@ -145,6 +150,9 @@ void fragment() {
     vec2 ripple = vec2(broad.ba-.5) * (.062+.124*worn) + (field.ba-.5)*.043;
     float scratch = (.31*field.a+.41*broad.a+.28*fine.a)-.46;
     vec2 warp = UV*(.043+.132*worn) + ripple + slope*(.173+.248*weather);
+    if (owner< -1.5) {
+        warp += vec2(1.,-.82*sign(UV.y))*(fine.r-.5)*.216;
+    }
     warp += vec2(scratch,field.b-.47)*vec2(.06,.029);
     warp *= 1.0 - .66*fresh-.65*bevel;
     warp += fault*vec2(.17*phase-.07,.043-.102*phase);
