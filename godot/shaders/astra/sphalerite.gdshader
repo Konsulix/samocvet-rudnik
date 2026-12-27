@@ -5,15 +5,12 @@ render_mode cull_back, specular_schlick_ggx;
 // colour behind a polished face is computed along the refracted chord.
 uniform sampler2D skin : repeat_enable, filter_linear_mipmap;
 uniform sampler2D flux : repeat_enable, filter_linear_mipmap;
-uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
 uniform vec3 extinction;
 uniform vec3 backdrop;
-uniform vec3 host;
-uniform vec2 bed;
-uniform float phase;
 uniform int colour;
 
 #include "res://shaders/astra/sphalerite_hull.gdshaderinc"
+#include "res://shaders/astra/sphalerite_bed.gdshaderinc"
 #include "res://shaders/astra/sphalerite_ray.gdshaderinc"
 
 varying vec3 site;
@@ -41,12 +38,12 @@ vec3 lamps(vec3 r,float blur) {
     float v=.933*r.y-.317*r.x+.16*r.z;
     float left=ribbon(u+.78,.108,.086+blur)*smoothstep(-.31,.53,r.z+.52*r.y);
     float right=ribbon(u-.65,.04,.036+blur)*smoothstep(-.18,.21,r.z-.18*r.y);
-    float bank=ribbon(v-.758,.148,.073+blur)*smoothstep(-.22,.39,r.z+.27*r.x);
+    float bank=ribbon(v-.758,.095,.073+blur)*smoothstep(-.22,.39,r.z+.27*r.x);
     float back=ribbon(v-.33*r.z-.25,.054,.043+blur)*smoothstep(.15,.83,-r.z);
     float flag=1.-.91*ribbon(v-.72-.29*u,.07,.045+blur);
     float fill=smoothstep(.03,.94,v);
     vec3 silk=vec3(.024,.024,.031)+vec3(.31,.38,.49)*fill;
-    silk+=vec3(1.,.952,.87)*(left*4.9+bank*1.94);
+    silk+=vec3(1.,.952,.87)*(left*3.2+bank*1.27);
     silk*=flag;
     silk+=vec3(.74,.87,1.04)*(right*3.7+back*3.1);
     return silk;
@@ -91,7 +88,7 @@ void fragment() {
         float floor_mask=smoothstep(.11,.81,-dot(view[1],r)-site.y*.33);
         light=mix(light,host*(.27+.79*grain.b),floor_mask*.81);
     }
-    vec3 dye=extinction*(.71+.55*UV2.y);
+    vec3 dye=extinction*(.67+.78*UV2.y);
     vec3 body;
     if (id<24) {
         body=transmit(cell,n,eye,id,spin,view,dye,haze,salt,wear);
@@ -109,7 +106,7 @@ void fragment() {
     vec3 reflection=light*polish*(.81+.37*raw.b+.53*edge+.41*stripes);
     reflection/=1.+.95*max(0.,hi(reflection)-.26)*(1.-edge);
     vec3 color=body*(1.-polish)*(.88+.21*grain.b)+reflection;
-    float contact=bed.x>0. ? mix(.13,1.,smoothstep(-.048,.119,site.y)) : 1.;
+    float contact=bed.x>0. ? mix(.14,1.,smoothstep(-.02,.108,site.y-floor_data(site.xz).x)) : 1.;
     if (id<24) contact*=mix(.21,1.,contacts(site,id));
     else contact*=.75;
     float relief=1.-.38*etch-.23*stripes*wear;

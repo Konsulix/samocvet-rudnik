@@ -4,11 +4,13 @@ extends RefCounted
 const TITLE := "Sphalerite"
 const Batch := preload("res://scripts/astra/batch.gd")
 const Grain := preload("res://scripts/astra/sphalerite_grain.gd")
+const Host := preload("res://scripts/astra/sphalerite_host.gd")
 const STONE := "res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"
-const NAMES := ["Ruby blende","Wild honey","Fire opal","Black jack","Cleiophane"]
+const MARBLE := "res://assets/textures/marble_rock_03/marble_rock_03_diff_1k.jpg"
+const NAMES := ["Ruby blende","Wild honey","Resin fire","Black jack","Cleiophane"]
 const COLOURS := ["ruby","honey","orange","black","green"]
-const DYE := [Vector3(0.98,4.35,6.12),Vector3(0.56,1.53,4.63),
-        Vector3(0.69,2.52,5.89),Vector3(2.93,6.1,7.63),Vector3(1.81,1.12,3.98)]
+const DYE := [Vector3(1.18,5.34,6.93),Vector3(0.82,2.08,6.71),
+        Vector3(0.89,3.48,7.19),Vector3(4.09,7.8,9.33),Vector3(2.26,1.25,4.86)]
 const GLOW := [Color("982e3d"),Color("aa6b2e"),Color("99412a"),Color("774446"),Color("637641")]
 const FORMS := ["keystone","comb","pocket","burr","hourglass","harp"]
 
@@ -24,6 +26,8 @@ var colour: int
 var weather: float
 var bed := Vector2.ZERO
 var host := Color("958777").srgb_to_linear()
+var rock: Host
+var surface: Texture2D
 var hand: float
 
 static func build(seed_v: int) -> Node3D:
@@ -45,9 +49,9 @@ func _grow(p: Vector3, axis: Vector3, spin: float, size: float,
     return g
 
 func _keystone() -> void:
-    var axis := Vector3(hand*_f(.08,.27),1.,_f(-.11,.22))
-    var roll := hand*_f(.085,.56)
-    var g := _grow(Vector3(.092*hand,.0,0),axis,roll,_f(.89,1.04),_f(1.12,1.39),_f(.77,1.0))
+    var axis := Vector3(hand*_f(.08,.32),1.,_f(-.31,.27))
+    var roll := hand*_f(.42,1.05)
+    var g := _grow(Vector3(.092*hand,.0,0),axis,roll,_f(.89,1.04),_f(1.11,1.36),_f(.64,.97))
     g.center.y=g.support(Vector3.DOWN)*.77
     var satellite := _grow(Vector3(-.69*hand,.18,.12),Vector3(-.6*hand,1.,.04),roll-.83,
                            _f(.39,.57),_f(.97,1.27),_f(.38,.72))
@@ -59,15 +63,15 @@ func _keystone() -> void:
 func _comb() -> void:
     # Thin, repeated (111) contact twins advancing up an inclined axis.
     var axis := Vector3(.69*hand,.71,_f(-.19,.07)).normalized()
-    var mid := Vector3(0.,.75,0.)
+    var mid := Vector3(0.,.66,0.)
     var roll := _f(.17,.54)*hand
     var count := rng.randi_range(5,7)
     for i in count:
         var k := i-(count-1)*.5
-        var aspect := _f(.32,.43)
-        var size := (.87-.055*absf(k))*_f(.9,1.04)
-        var spin := roll + (PI/3.0 if i%2 else 0.) + _f(-.043,.043)
-        var origin := mid+axis*k*.236 + Vector3(0.,.047*sin(2.1*k),_f(-.031,.031))
+        var aspect := _f(.43,.64)
+        var size := (.927-.079*absf(k))*_f(.83,1.085)
+        var spin := roll + (PI/3.0 if i%2 else 0.) + _f(-.09,.09)
+        var origin := mid+axis*k*.208 + Vector3(0.,.061*sin(2.1*k),_f(-.091,.091))
         _grow(origin,axis,spin,size,aspect,_f(.48,.79),_f(.23,.72))
     _grow(Vector3(.56*hand,.23,.09),Vector3(.54*hand,.87,.2),roll,.41,1.03,.53)
     _grow(Vector3(.48*hand,.125,.36),Vector3(.44*hand,.45,.6),roll+.31,.25,.94,.58)
@@ -87,18 +91,19 @@ func _pocket() -> void:
               _f(.164,.262),_f(.83,1.12),_f(.19,.79))
 
 func _burr() -> void:
-    var axis := Vector3(.11*hand,.33,1.).normalized()
-    var count := rng.randi_range(5,7)
-    var turn := _f(.0,TAU)
-    _grow(Vector3(0.,0.,.15),axis,turn,.785,.84,.66,.67)
-    for i in count:
-        var tip := TAU*float(i)/count + turn + _f(-.07,.07)
-        var radial := Vector3(cos(tip),sin(tip),_f(-.32,.19)).normalized()
-        var body := _grow(radial*.42,radial,_f(-.54,.56)+((i%2)*PI/3.),_f(.59,.805),
-                          _f(1.14,1.52),_f(.68,1.))
-        _grow(radial*.66+axis*.22,radial.lerp(axis,.47),_f(-.64,.64),
-              body.scale*_f(.55,.89),1.26,.68)
-    _grow(-axis*.32,-axis,turn+.84,.74,1.03,.39)
+    # A matrix-free clump. Partial penetration twins are concentrated on
+    # one shoulder, leaving two large uninterrupted triangular faces.
+    var axis := Vector3(-.57*hand,.91,_f(-.29,.17)).normalized()
+    var other := Vector3(.59*hand,.35,.76).normalized()
+    var roll := _f(.24,.87)*hand
+    _grow(Vector3(-.11*hand,.09,.04),axis,roll,1.09,1.3,.51,.51)
+    _grow(Vector3(.24*hand,-.23,-.01),-axis,roll+PI/3.,1.02,1.19,.66)
+    _grow(Vector3(.46*hand,.27,.12),other,roll+.19,.68,1.12,.62)
+    _grow(Vector3(-.56*hand,-.27,.33),other,roll-1.42,.51,1.02,.58)
+    for i in rng.randi_range(4,8):
+        var k := _f(-.83,.81)
+        var p := Vector3((.47+.28*k)*hand,.18-.68*k,_f(.25,.55))
+        _grow(p,other.lerp(axis,_f(-.15,.66)),roll+_f(-.79,.74),_f(.19,.42),_f(.67,1.18),_f(.24,.83))
 
 func _hourglass() -> void:
     var axis := Vector3(.094*hand,1.,-.095).normalized()
@@ -146,20 +151,47 @@ func _hulls(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("habits",habits)
     mat.set_shader_parameter("cuts",cuts)
 
+func _ground(mat: ShaderMaterial) -> void:
+    mat.set_shader_parameter("stone",load(STONE))
+    mat.set_shader_parameter("marble",load(MARBLE))
+    mat.set_shader_parameter("host",Vector3(host.r,host.g,host.b))
+    mat.set_shader_parameter("bed",bed)
+    mat.set_shader_parameter("phase",phase)
+    if rock:
+        mat.set_shader_parameter("ground",surface)
+        mat.set_shader_parameter("rock_type",rock.kind)
+        mat.set_shader_parameter("dip",rock.split)
+    _hulls(mat)
+
+func _matrix(seed_v: int) -> void:
+    if form==3: return
+    var stream := RandomNumberGenerator.new()
+    stream.seed=seed_v ^ 0x37b90a21
+    var chance := stream.randf()
+    var shape := 0 if chance<.41 else 1 if chance<.74 else 2
+    host=Host.COLOURS[shape].srgb_to_linear()
+    var sizes := [Vector2(1.21,.912),Vector2(1.19,.934),Vector2(1.44,.994),
+            Vector2.ZERO,Vector2(.957,.84),Vector2(1.49,.87)]
+    bed=sizes[form]*Vector2(stream.randf_range(.961,1.081),stream.randf_range(.89,1.09))
+    var height := stream.randf_range(.424,.707)
+    rock=Host.new(stream.randi(),shape,bed,height)
+    surface=rock.texture_map()
+    var mat := ShaderMaterial.new()
+    mat.shader=load("res://shaders/astra/sphalerite_host.gdshader")
+    _ground(mat)
+    rock.mesh.finish(root,"Gangue",mat,"base")
+    root.set_meta("matrix",shape)
+
 func _material() -> ShaderMaterial:
     var mat := ShaderMaterial.new()
     mat.shader=load("res://shaders/astra/sphalerite.gdshader")
     mat.set_shader_parameter("skin",load("res://assets/astra/sphalerite_faces.png"))
     mat.set_shader_parameter("flux",load("res://assets/astra/sphalerite_flux.png"))
-    mat.set_shader_parameter("stone",load(STONE))
     mat.set_shader_parameter("colour",colour)
     mat.set_shader_parameter("extinction",DYE[colour])
     var backdrop: Color = GLOW[colour].srgb_to_linear()
     mat.set_shader_parameter("backdrop",Vector3(backdrop.r,backdrop.g,backdrop.b)*.067)
-    mat.set_shader_parameter("host",Vector3(host.r,host.g,host.b))
-    mat.set_shader_parameter("bed",bed)
-    mat.set_shader_parameter("phase",phase)
-    _hulls(mat)
+    _ground(mat)
     return mat
 
 func generate(seed_v: int) -> Node3D:
@@ -178,6 +210,7 @@ func generate(seed_v: int) -> Node3D:
         3: _burr()
         4: _hourglass()
         5: _harp()
+    _matrix(seed_v)
     _badge("sph_"+COLOURS[colour],NAMES[colour],gems[0].pin())
     var batch := Batch.new()
     for i in gems.size():

@@ -54,14 +54,17 @@ vec3 outside_light(vec3 p, vec3 d, int id, mat3 view, vec3 dye) {
     vec3 light=vec3(0.017,0.014,0.022)+backdrop;
     float distance=10.0;
     float top=smoothstep(-0.49,0.45,out_dir.y);
-    light+=vec3(1.,0.90,0.77)*(0.08+top*0.84+2.55*smoothstep(0.75,0.99,-out_dir.z));
+    light+=vec3(1.,0.90,0.77)*(0.036+top*0.58+1.86*smoothstep(0.82,0.99,-out_dir.z));
     if (bed.x>0. && d.y< -0.001) {
         float t=max(0.,-p.y/d.y);
-        vec2 loc=p.xz+t*d.xz;
-        if (length(loc/bed)<0.975) {
-            distance=t;
-            vec3 texture_v=textureLod(stone,loc*0.71+phase,1.9).rgb;
-            light=host*(0.16+4.0*texture_v);
+        float level=floor_data(p.xz+t*d.xz).x;
+        if (level>-1.21) {
+            t=max(0.,(level-p.y)/d.y);
+            level=floor_data(p.xz+t*d.xz).x;
+            if (level>-1.21) {
+                distance=max(0.,(level-p.y)/d.y);
+                light=substrate(p+distance*d);
+            }
         }
     }
     for (int i=0; i<8; i++) {
@@ -95,7 +98,6 @@ vec3 transmit(vec3 p, vec3 n, vec3 eye, int id, vec4 spin, mat3 view,
     vec4 hit=first;
     float cosine=dot(d,first.xyz);
     float tir=1.-smoothstep(0.88,0.927,cosine);
-    vec3 second_light=vec3(0.);
     float extra=0.;
     if (tir>0.) {
         u=reflect(d,first.xyz);
@@ -118,8 +120,8 @@ vec3 transmit(vec3 p, vec3 n, vec3 eye, int id, vec4 spin, mat3 view,
         source=mix(source,outside_light(site,dir,id,view,dye),open);
     }
 
-    // One point inside the forward chord, one near its far end. Short
-    // red wavelengths and long blue paths have different attenuation.
+    // Sample one point inside the forward chord and one near its far
+    // end. Blue is absorbed more strongly than red in the amber varieties.
     vec3 inside=p+d*(first.w*.47);
     vec4 ink=textureLod(flux,vec2(inside.x-.53*inside.z,inside.y+.61*inside.z)*.47+salt,0.8);
     vec4 deep=textureLod(flux,vec2(q.z+.49*q.y,q.x+.5*q.y)*.65+phase,1.3);
@@ -130,8 +132,8 @@ vec3 transmit(vec3 p, vec3 n, vec3 eye, int id, vec4 spin, mat3 view,
     vec3 t=exp2(-dye*density*first.w);
     vec3 body=shadow*source*clarity;
     float side=dot((view*turn(spin,first.xyz)),vec3(-.51,.79,-.34));
-    float kick=0.08+1.55*smoothstep(-0.57,.96,side+0.51*inside.x-0.32*inside.y);
-    body+=t*vec3(1.0,0.74,0.40)*kick*(0.12+0.66*offset+deep.g*1.1);
+    float kick=0.04+1.45*smoothstep(-0.46,.96,side+0.51*inside.x-0.32*inside.y);
+    body+=t*vec3(1.0,0.66,0.32)*kick*(0.074+0.52*offset+deep.g*1.05);
     // Inclined cleavage sheets, clipped to the actual ray. A healed vein
     // is an inclusion at a definite depth even at grazing incidence.
     vec3 normal=normalize(vec3(0.43+salt,0.65,-0.91));
@@ -145,6 +147,6 @@ vec3 transmit(vec3 p, vec3 n, vec3 eye, int id, vec4 spin, mat3 view,
         body+=through*scatter*(0.11+wear)*(0.63+0.43*kick);
     }
     vec3 scatter=exp2(-dye*(0.43+0.31*ink.b+0.19*haze));
-    body+=scatter*(1.-t)*(0.17+0.36*ink.r+0.27*deep.g)*(0.46+0.63*kick);
+    body+=scatter*(1.-t)*(0.078+0.22*ink.r+0.23*deep.g)*(0.41+0.71*kick);
     return body;
 }
