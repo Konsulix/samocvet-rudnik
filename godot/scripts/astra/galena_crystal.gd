@@ -107,36 +107,89 @@ func _bridge(mesh: Surface, outer: PackedVector3Array, inner: PackedVector3Array
         var d := inner[i-1]
         mesh.facet(a,b,c,d,(b-a).cross(c-a),shade)
 
-## The tops of successive shelves are not equally spaced. Every wall
-## belongs to the actual mesh, so an oblique view conceals the floor.
+## Recede faster on some edges than on their opposites. The lateral
+## travel is bounded by 0.22 of the contraction of the mouth. Keeping
+## the drop below 0.78 leaves a web between all six excavations.
 func _well(mesh: Surface, poly: PackedVector3Array, n: Vector3, shade: Color) -> void:
-    var count := rng.randi_range(5,9)
-    var drift := Vector3(rng.randfn(),rng.randfn(),rng.randfn()).slide(n)*0.064
-    var sink := rng.randf_range(0.58,0.82)
-    var floor_r := rng.randf_range(0.09,0.26)
-    var span := 1.0
+    var count := rng.randi_range(4,8)
+    var floor_r := rng.randf_range(.067,.321)
+    var direction := Vector3(rng.randfn(),rng.randfn(),rng.randfn()).slide(n).normalized()
+    var weights := PackedFloat32Array()
+    var total := .0
+    for step in count:
+        weights.append(pow(rng.randf_range(.35,1.22),1.8))
+        total += weights[step]
+    var shrink := .0
+    var drift := Vector3.ZERO
     var depth := 0.0
     var outer := poly
-    var tip := n + drift
     for step in count:
-        var target := (1.0 - floor_r - (1.0-span)) / (count-step)
-        span -= target * (rng.randf_range(0.48,1.4) if step < count-1 else 1.0)
-        var next_depth := sink*(1.0-span)*rng.randf_range(0.943,1.043)
-        next_depth = clampf(next_depth,depth+0.015,1.0-span-0.012)
+        var lost := .045 + (1.-floor_r-count*.045)*weights[step]/total
+        var focus := direction.rotated(n,rng.randfn(0,.82))*rng.randf_range(.067,.219)
+        shrink += lost
+        drift += focus*lost
+        var drop := lost*rng.randf_range(.421,.771)
+        var bevel := minf(drop*.396,rng.randf_range(.005,.021))
         for lip in 3:
-            var height := depth if lip == 0 else (depth+0.013 if lip == 1 else next_depth)
-            var run := span - (0.0 if lip == 0 else (0.013 if lip == 1 else 0.018))
+            var height := depth if lip==0 else depth+(bevel if lip==1 else drop)
+            var inset := shrink + (0.0 if lip==0 else bevel+(.003 if lip==2 else .0))
             var inner := PackedVector3Array()
-            for p in poly: inner.append(tip+(p-tip)*run-n*height)
+            for p in poly: inner.append(p*(1.-inset)+n*(inset-height)+drift)
             var c := shade
             c.b = [0.61,0.94,0.74][lip]
             c.r = fposmod(c.r + 0.064*step + (0.067 if lip == 2 else 0.0),1.0)
             c.a = (1.0 - height*0.995)*(0.65 if lip == 2 else 0.98)
             _bridge(mesh,outer,inner,c)
             outer = inner
-        depth = next_depth
+        depth += drop
     shade.a = 0.26
     mesh.patch(outer,n,shade)
+
+## A late growth front swept only part of the old face. Split the face
+## under it so there are no duplicate polygons or decals at the rim.
+func _ledge(mesh: Surface, poly: PackedVector3Array, n: Vector3, shade: Color) -> void:
+    var k := n.abs().max_axis_index()
+    var u: Vector3 = AXIS[(k+rng.randi_range(1,2))%3]*(-1 if rng.randi()&1 else 1)
+    var v := n.cross(u)*(-1 if rng.randi()&1 else 1)
+    var edge := poly
+    for axis: Vector3 in [u,v]:
+        var lo := INF
+        var hi := -INF
+        for p in edge:
+            lo = minf(lo,p.dot(axis))
+            hi = maxf(hi,p.dot(axis))
+        var stop := lerpf(lo,hi,rng.randf_range(.25,.87) if axis==u else rng.randf_range(.49,.96))
+        var cap := Section.clip(edge,axis,stop)
+        if cap.size() < 3: break
+        mesh.patch(Section.clip(edge,-axis,-stop),n,shade)
+        edge = cap
+    var focus := Section.centre(edge)
+    var levels := rng.randi_range(1,4)
+    for level in levels:
+        if level:
+            var axis := u if rng.randf()<.64 else v
+            var stop := -INF
+            for p in edge: stop = maxf(stop,p.dot(axis))
+            stop -= rng.randf_range(.037,.158)
+            if stop<focus.dot(axis)+.024: break
+            mesh.patch(Section.clip(edge,-axis,-stop),n,shade)
+            edge = Section.clip(edge,axis,stop)
+            if edge.size()<3: return
+        var height := rng.randf_range(.008,.031)
+        var top := PackedVector3Array()
+        var rise := n*height
+        for p in edge: top.append(p.lerp(focus,.009)+rise)
+        _bridge(mesh,edge,top,Color(shade.r,shade.g,.942,.89))
+        shade.g *= rng.randf_range(.75,.959)
+        shade.r = fposmod(shade.r+rng.randf_range(.005,.041),1.)
+        edge = top
+        focus += rise
+    mesh.patch(edge,n,shade)
+
+func _wide(poly: PackedVector3Array) -> bool:
+    var area := Vector3.ZERO
+    for i in poly.size(): area += poly[i-1].cross(poly[i])
+    return area.length_squared()>4.
 
 func _layers(mesh: Surface, poly: PackedVector3Array, n: Vector3, shade: Color) -> void:
     var focus := Section.centre(poly).lerp(poly[rng.randi_range(0,poly.size()-1)],rng.randf_range(.12,.59))
@@ -178,6 +231,8 @@ func grow(mesh: Surface) -> void:
             c.g = rng.randf_range(.076,.263)
         if habit == Habit.WELL and f.kind == 0.0:
             _well(mesh,f.p,f.n,c)
+        elif main and habit==Habit.BLOCK and not split and f.kind==0.0 and _wide(f.p) and rng.randf()<.62:
+            _ledge(mesh,f.p,f.n,c)
         elif main and habit==Habit.OCTA and f.kind==.104 and rng.randf()<.677:
             _layers(mesh,f.p,f.n,c)
         else:

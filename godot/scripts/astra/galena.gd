@@ -100,9 +100,11 @@ func _hoppers() -> void:
     var a := _tilt(_f(7,22),side*_f(13,37),side*_f(15,35))
     var b := _tilt(_f(6,23),-side*_f(12,33),-side*_f(3,25))
     var r := _f(.46,.538)
-    _block(Vector3(.087*side,r*.93,-.083),a,r,Habit.WELL)
-    _block(Vector3(-.49*side,.139,.148),b,r*_f(.49,.73),Habit.WELL)
-    _block(Vector3(.433*side,.165,.25),a,r*_f(.39,.55))
+    var hero := _block(Vector3(.087*side,r*.93,-.083),a,r,Habit.WELL)
+    var drift := hero.phase
+    var second := Vector3(-(.436+.115*drift)*side,.11+.195*drift,.266-.217*drift)
+    _block(second,b,r*_f(.43,.723),Habit.WELL)
+    _block(Vector3((.537-.164*drift)*side,.102,.317-.14*drift),a if drift<.67 else b,r*_f(.24,.48))
     _block(Vector3(-.433*side,.139,-.226),a,r*_f(.37,.56))
 
 func _infinity() -> void:
