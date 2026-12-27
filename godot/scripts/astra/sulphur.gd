@@ -2,6 +2,7 @@
 extends RefCounted
 
 const TITLE := "Sulphur"
+const Sites := preload("res://scripts/astra/sulphur_sites.gd")
 const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const Habit := preload("res://scripts/astra/sulphur_habit.gd")
@@ -32,6 +33,8 @@ func _make(seed_v: int, opts := {}) -> Node3D:
     var root := Node3D.new()
     root.name = TITLE
     growth = Growth.new(seed_v,clampi(int(opts.get("integ",100)),0,100))
+    if growth.form!=Growth.Form.FLOATER and Sites.Survey.prefetch.is_valid():
+        Sites.Survey.prefetch.call(seed_v)
     growth.grow()
     if growth.bed:
         seeds.make(growth,root)
@@ -58,6 +61,7 @@ func _make(seed_v: int, opts := {}) -> Node3D:
     root.set_meta("astra_palette",Growth.PALETTE[growth.shade])
     root.set_meta("composition",Growth.ID[growth.form])
     _weigh(root)
+    Sites.new().publish(root,self,PackedVector3Array())
     root.set_meta("astra_genes",growth.badges)
     root.set_meta("grown",growth.anchors)
     root.set_meta("glow",growth.glow)

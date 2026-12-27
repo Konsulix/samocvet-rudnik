@@ -1,6 +1,6 @@
 ## Sample the real 390 x 844 game cards in a single short session.
 ## -- save=astra_sulphur quiet area=0 astra=sulphur reveal=<first>
-##    dest=<absolute directory> cards=<same first>,... [callouts=1]
+##    dest=<absolute directory> cards=<same first>,seed[_integ],... [callouts=1]
 extends SceneTree
 
 var stone: Node3D
@@ -23,7 +23,7 @@ func _observe(node: Node) -> void:
 func _wait() -> bool:
     var start := Time.get_ticks_msec()
     while not is_instance_valid(stone):
-        if Time.get_ticks_msec()-start>28000: return false
+        if Time.get_ticks_msec()-start>85000: return false
         await process_frame
     return true
 
@@ -38,7 +38,8 @@ func _run() -> void:
             adapter.call("close")
             await create_timer(0.61).timeout
             stone = null
-            adapter.call("show_card",int(seeds[i]),labels)
+            var args := seeds[i].split("_")
+            adapter.call("show_card",int(args[0]),labels,int(args[1]) if args.size()>1 else 100)
         if not await _wait():
             push_error("SULPHUR missing card "+seeds[i])
             quit(2)
@@ -53,6 +54,8 @@ func _run() -> void:
             push_error("SULPHUR unexpected card size")
             quit(3)
             return
+        print("CARD MODEL ",seeds[i]," ",stone.get_meta("mass",{})," ",stone.get_meta("composition",""),
+                " ",stone.get_meta("palette",""))
         var err := pic.save_png(dest.path_join("card"+seeds[i]+".png"))
         print("SULPHUR CARD ",seeds[i]," ",stone.get_meta("astra_genes")," ",error_string(err))
         pic.convert(Image.FORMAT_RGB8)
