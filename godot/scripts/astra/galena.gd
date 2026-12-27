@@ -7,6 +7,7 @@ const Bed := preload("res://scripts/astra/galena_bed.gd")
 const Accretion := preload("res://scripts/astra/galena_accretion.gd")
 const InfinityOre := preload("res://scripts/astra/galena_infinity.gd")
 const Wing := preload("res://scripts/astra/galena_wing.gd")
+const Company := preload("res://scripts/astra/galena_company.gd")
 const Crystal := preload("res://scripts/astra/galena_crystal.gd")
 const Habit := Crystal.Habit
 const Layout := ["interlock","citadel","octahedra","hoppers","infinity","leadwing"]
@@ -17,6 +18,8 @@ var stones: Array[Crystal] = []
 var metal := Surface.new()
 var bed: Bed
 var growth: Accretion
+var company: Company
+var guest: int
 var contact_map: ImageTexture
 var genes := {}
 var pins := {}
@@ -123,6 +126,7 @@ func _light(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("studio_map",load("res://assets/astra/galena_room.png"))
     mat.set_shader_parameter("ground_color",bed.tint())
     mat.set_shader_parameter("roots",growth.roots)
+    mat.set_shader_parameter("guests",company.near)
     mat.set_shader_parameter("roof",contact_map)
     mat.set_shader_parameter("ground_amount",1.0)
 
@@ -143,6 +147,10 @@ func roll_find(seed_v: int) -> void:
     temper = rng.randf()
     age = _f(.034,.12) if rng.randf()<.055 else _f(.26,.914)
     side = -1.0 if rng.randf()<.5 else 1.0
+    var district := RandomNumberGenerator.new()
+    district.seed = seed_v ^ 0x137ac1de
+    var mineral := district.randf()
+    guest = 1 if mineral<.29 else (2 if mineral<.53 else 0)
 
 func _make(seed_v: int) -> Node3D:
     roll_find(seed_v)
@@ -178,7 +186,16 @@ func _make(seed_v: int) -> Node3D:
     bed = Bed.new(seed_v,breadth,_f(.295,.435),_f(.674,.809),dx)
     growth = Accretion.new(seed_v,stones,metal,bed,age)
     growth.grow()
-    contact_map = bed.contact_map(metal)
+    company = Company.new(seed_v,guest,growth)
+    contact_map = bed.contact_map(metal,company.mesh.positions)
+    if guest>0:
+        var clear := ShaderMaterial.new()
+        clear.shader = load("res://shaders/astra/galena_company.gdshader")
+        _light(clear)
+        clear.set_shader_parameter("slip",load("res://assets/astra/galena_slip.png"))
+        clear.set_shader_parameter("substrate",load("res://assets/textures/marble_cliff_05/marble_cliff_05_diff_1k.jpg"))
+        company.finish(root,clear)
+        _tag(Company.TYPES[guest],Company.LABELS[guest],company.mark,company.normal)
     var gangue := ShaderMaterial.new()
     gangue.shader = load("res://shaders/astra/galena_bed.gdshader")
     _light(gangue)

@@ -128,6 +128,7 @@ void fragment() {
     float shade = smoothstep(.031,.149,above-site.y)*smoothstep(.06,.68,local_n.y);
     root *= 1.0-.52*shade;
     if (owner>=-.5) root *= root_shadow(site);
+    root *= guest_shadow(site);
     float visibility = root*ao*COLOR.a;
     incident *= .78 / (1.0+.14*incident);
     vec3 radiance = spec*visibility*fold*(incident+.021+.062*weather);

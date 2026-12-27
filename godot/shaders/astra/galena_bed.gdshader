@@ -18,7 +18,7 @@ void vertex() {
     site = strata*VERTEX + shift;
     ground = VERTEX;
     local_n = strata*NORMAL;
-    contact = root_shadow(VERTEX);
+    contact = min(guest_shadow(VERTEX),root_shadow(VERTEX));
     for (int i=0;i<8;i++) {
         vec4 c = centers[i];
         if (c.w<=0.0) break;
@@ -58,7 +58,7 @@ void fragment() {
     vec3 surface = textureLod(roof,at,.54).rgb;
     float blocked = .48*surface.g+.34*textureLod(roof,at,1.83).g+.18*textureLod(roof,at,3.0).g;
     float shade = blocked*(1.-smoothstep(.027,.22,surface.r-.65-ground.y));
-    float ao = (.125+.875*contact)*pow(COLOR.a,1.29)*COLOR.b*(1.0-.875*shade);
+    float ao = (.172+.828*contact)*pow(COLOR.a,1.29)*COLOR.b*(1.0-.777*shade);
     vec3 sheet = mix(color,fresh.rgb,0.195*smoothstep(.57,.74,trace));
     float height = .52*stone+.32*split_d+.19*trace;
     vec3 dp = dFdx(VERTEX);

@@ -9,6 +9,18 @@ uniform vec4 spins[8];    // unit quaternions, lattice to root
 uniform vec3 ground_color = vec3(0.18,0.12,0.081);
 uniform float ground_amount = 0.0;
 uniform vec4 roots[12];
+uniform vec4 guests[4];
+
+float guest_shadow(vec3 p) {
+    float least = 5.0;
+    for (int i=0;i<4;i++) {
+        vec4 c = guests[i];
+        if (c.w<=.0) break;
+        vec3 d = p-c.xyz;
+        least = min(least,dot(d,d)/(c.w*c.w));
+    }
+    return .19+.81*smoothstep(.57,2.31,least);
+}
 
 float root_shadow(vec3 p) {
     float least = 5.0;
