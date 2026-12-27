@@ -87,7 +87,7 @@ static func recipe(seed_v: int) -> Dictionary:
     var late := ""
     if scatter>=.024 and scatter<.128 and form not in ["mobius","weave"]:
         late = "druzy"
-    elif scatter>=.702 and scatter<.813 and form in ["saddles","comb","rose","sheaf"]:
+    elif scatter>=.702 and scatter<.783 and form in ["saddles","comb","rose","sheaf"]:
         if rock_share(seed_v).kind!="compact": late="sprout"
     return {shape=form, color=hue, deposit=mineral, guest=other, growth=late}
 
