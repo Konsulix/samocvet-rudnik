@@ -3,7 +3,6 @@
 extends SceneTree
 
 const Stone = preload("res://scripts/astra/rhodochrosite.gd")
-const Plan = preload("res://scripts/astra/rhodo_plan.gd")
 
 var issues := 0
 var max_tri := 0
@@ -41,18 +40,14 @@ func attachments(sd: int, gen: RefCounted) -> void:
     for p: Vector3 in gen.bed.ore.positions: min_y = minf(min_y,p.y)
     var below := 0.0
     var lowest := PackedFloat32Array()
-    var minimum := PackedFloat32Array()
     lowest.resize(size)
     lowest.fill(INF)
-    minimum.resize(size)
-    minimum.fill(INF)
     for k in pts.size():
         var p := pts[k]
         var i := int(ids[k].x)
         below = minf(below,p.y-min_y)
         var bed_y: float = gen.bed.bed_at(p.x,p.z)
         lowest[i] = minf(lowest[i],p.y-bed_y)
-        minimum[i] = minf(minimum[i],p.y)
         if p.y<=bed_y+0.006: planted[i]=1
     if below< -0.02: fault(sd,"crystal below the host by %.4f" % (-below))
     for k in range(0,pts.size(),3):
@@ -79,7 +74,77 @@ func attachments(sd: int, gen: RefCounted) -> void:
         if not changed: break
     for i in size:
         if not planted[i]:
-            fault(sd,"unconfirmed contact %d, gap %.3f, y %.3f" % [i,lowest[i],minimum[i]])
+            fault(sd,"unconfirmed contact %d, gap %.3f" % [i,lowest[i]])
+
+# Resolve each curved crystal in the same canonical coordinates used by
+# its optical ray. Use unique nodes of the tessellation for overlap tests.
+func curved(sd: int, gen: RefCounted) -> void:
+    var g: RefCounted = gen.plates
+    var m: RefCounted = g.layers
+    var stride := (248 if g.wing else 480)*3
+    var total := floori(m.positions.size()/float(stride))
+    if m.positions.size()!=stride*total:
+        fault(sd,"plate topology")
+        return
+    var connected := PackedByteArray()
+    var matrix := PackedByteArray()
+    connected.resize(total)
+    matrix.resize(total*total)
+    var transforms: Array[Transform3D] = []
+    var boxes: Array[AABB] = []
+    var dims := PackedVector2Array()
+    var points: Array[PackedVector3Array] = []
+    for i in total:
+        var k := stride*i
+        var a := k*4
+        var q: PackedFloat32Array = m.rotations
+        var p: PackedFloat32Array = m.optical
+        var x := Basis(Quaternion(q[a],q[a+1],q[a+2],q[a+3])).scaled(Vector3.ONE*p[a+3])
+        var t := Transform3D(x,m.positions[k]-x*Vector3(p[a],p[a+1],p[a+2]))
+        transforms.append(t.affine_inverse())
+        dims.append(m.coords[k])
+        var unique := {}
+        var bounds := AABB(m.positions[k],Vector3.ZERO)
+        for j in range(k,k+stride):
+            var pt: Vector3 = m.positions[j]
+            if unique.has(pt): continue
+            unique[pt] = true
+            bounds = bounds.expand(pt)
+            if connected[i]: continue
+            if pt.y<gen.bed.bed_at(pt.x,pt.z):
+                connected[i]=1
+            for b in gen.crystals.anchors.size():
+                if contained(gen.crystals,b,pt):
+                    connected[i]=1
+                    break
+        boxes.append(bounds)
+        points.append(PackedVector3Array(unique.keys()))
+    for i in total:
+        for j in total:
+            if i==j or matrix[i*total+j] or not boxes[i].intersects(boxes[j]): continue
+            for p in points[i]:
+                if not boxes[j].has_point(p): continue
+                var q := transforms[j]*p
+                q.x /= dims[j].x
+                if absf(q.y)>=1.0 or absf(q.x)>g.breadth(q.y): continue
+                var mid: Vector3 = g.grid(q.x,q.y,0.0,dims[j])
+                if absf(mid.z-q.z)<dims[j].y*(1.0-0.18*q.y):
+                    matrix[i*total+j]=1
+                    matrix[j*total+i]=1
+                    break
+    for _step in total:
+        var changed := false
+        for i in total:
+            if connected[i]: continue
+            for j in total:
+                if connected[j] and matrix[i*total+j]:
+                    connected[i]=1
+                    changed=true
+                    break
+        if not changed: break
+    for i in total:
+        if not connected[i]:
+            fault(sd,"check plate %d of %d, center %s" % [i,total,boxes[i].get_center()])
 
 func verify(sd: int, again: bool) -> void:
     var gen := Stone.new()
@@ -107,6 +172,7 @@ func verify(sd: int, again: bool) -> void:
     var mass: Dictionary = made.get_meta("mass")
     if mass.units<=0.0 or not is_finite(mass.units): fault(sd,"invalid mass")
     attachments(sd,gen)
+    if gen.plates: curved(sd,gen)
     if gen.plan.quartz and not names.has("rhodo_quartz"): fault(sd,"missing quartz")
     if again:
         var duplicate := Stone.new()
