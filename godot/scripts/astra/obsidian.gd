@@ -7,12 +7,13 @@ const Layout := preload("res://scripts/astra/obsidian_layout.gd")
 const Tuff := preload("res://scripts/astra/obsidian_tuff.gd")
 const N_CUTS := 21
 
-enum Body { PITCH, MAHOGANY, SNOW, GOLD, RAINBOW, MOON, BACKFLOW, ORACLE }
+enum Body { PITCH, MAHOGANY, SNOW, GOLD, RAINBOW, MOON, BACKFLOW, ORACLE, ECHO }
 const VARIETIES := ["","obsidian_mahogany","obsidian_snow","obsidian_sheen",
-    "obsidian_rainbow","obsidian_moon","obsidian_backflow","obsidian_oracle"]
-const NAMES := ["","Mahogany","Snowflake","Gold sheen","Rainbow","Moonwake","Backflow","Oracle"]
+    "obsidian_rainbow","obsidian_moon","obsidian_backflow","obsidian_oracle","obsidian_echo"]
+const NAMES := ["","Mahogany","Snowflake","Gold sheen","Rainbow","Moonwake","Backflow",
+    "Oracle","Aftershock"]
 const GLOW := [Color("405064"),Color("68483e"),Color("475d74"),Color("675236"),
-    Color("374c62"),Color("365276"),Color("694032"),Color("645038")]
+    Color("374c62"),Color("365276"),Color("694032"),Color("645038"),Color("325569")]
 
 var _rng := RandomNumberGenerator.new()
 var _glass := Shell.new()
@@ -38,6 +39,8 @@ static func variety(seed_v: int) -> int:
     if u<0.79: return Body.RAINBOW
     # Only use the unlabelled part of the old pitch-black distribution.
     var form := Layout.choose(seed_v)
+    if u>=0.855 and u<0.90 and form in [Layout.Form.FLAKE,Layout.Form.CLEFT,Layout.Form.FLOW]:
+        return Body.ECHO
     if u>=0.90 and u<0.96 and form in [Layout.Form.FLAKE,Layout.Form.FLOW]:
         return Body.ORACLE
     return Body.PITCH
@@ -164,7 +167,7 @@ func _contacts(mat: ShaderMaterial) -> void:
 
 func _material() -> ShaderMaterial:
     var mat := ShaderMaterial.new()
-    if _body==Body.ORACLE:
+    if _body in [Body.ORACLE,Body.ECHO]:
         mat.shader=load("res://shaders/astra/obsidian_wonders.gdshader")
     else:
         mat.shader=load("res://shaders/astra/obsidian.gdshader")
