@@ -47,7 +47,6 @@ func fill(night: int, sediment: Texture2D) -> void:
 	_grip = form.get_node("Grip") as MeshInstance3D
 	_grip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_grip.material_override = surface
-	_grip.extra_cull_margin = .14
 	var bead := SphereMesh.new()
 	bead.radial_segments = 14
 	bead.rings = 8
@@ -64,6 +63,13 @@ func fill(night: int, sediment: Texture2D) -> void:
 	beads.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	beads.material_override = surface
 	add_child(beads)
+	# Submit both vertex formats to the main viewport at opening, while
+	# the bench is still clipped, to avoid compiling on the first turn.
+	_grip.extra_cull_margin = 7.
+	beads.extra_cull_margin = 7.
+	await RenderingServer.frame_post_draw
+	_grip.extra_cull_margin = .23
+	beads.extra_cull_margin = .0
 
 
 func touch(cam: Camera3D, at: Vector2) -> bool:
