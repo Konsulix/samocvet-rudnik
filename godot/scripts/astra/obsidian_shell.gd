@@ -136,11 +136,39 @@ func _point(dir: Vector3, height: float, face: int, margin: float) -> int:
     _detail.append(Vector2(margin,1.0/height))
     return index
 
-func _sample(dir: Vector3) -> void:
+# Conservative support bounds for a tile of the cube. Its four corners
+# lie in one circular cone, so the cone also contains the whole tile.
+# Keep both highest supports: their difference controls the polished lip.
+func _active(mid: Vector3, dx: Vector3, dy: Vector3) -> PackedInt32Array:
+    var u := mid.normalized()
+    var c := minf(u.dot((mid+dx+dy).normalized()),u.dot((mid-dx-dy).normalized()))
+    c=minf(c,minf(u.dot((mid+dx-dy).normalized()),u.dot((mid-dx+dy).normalized())))-0.000002
+    var s := sqrt(1.0-c*c)
+    var first := -INF
+    var second := -INF
+    var ceiling := PackedFloat32Array()
+    ceiling.resize(_norm.size())
+    for i in _norm.size():
+        var n := _norm[i]
+        var along := u.dot(n)
+        var across := s*sqrt(maxf(0.0,n.length_squared()-along*along))
+        var low := minf(along,c*along)-across+_bend[i]
+        ceiling[i]=maxf(along,c*along)+across+_bend[i]
+        if low>first:
+            second=first
+            first=low
+        elif low>second:
+            second=low
+    var ids := PackedInt32Array()
+    for i in _norm.size():
+        if ceiling[i]>=second-0.0001: ids.append(i)
+    return ids
+
+func _sample(dir: Vector3, active: PackedInt32Array) -> void:
     var lead := -1.0
     var next := -1.0
     var face := 0
-    for i in _norm.size():
+    for i in active:
         var h := _norm[i].dot(dir)+_bend[i]
         if h>lead:
             next = lead
@@ -224,9 +252,17 @@ func _patch(z: Vector3, x: Vector3, steps: int) -> void:
     for i in side:
         var t := (2.0*i-steps)/steps
         line.append(t*(0.804+0.196*t*t))
+    const TILE := 8
+    var tiles: Array[PackedInt32Array]=[]
     for j in side:
         var row := z+y*line[j]
-        for i in side: _sample((row+x*line[i]).normalized())
+        if j%TILE==0:
+            tiles.clear()
+            var dy := y*(line[mini(steps,j+TILE-1)]-line[j])*0.5
+            for i in range(0,side,TILE):
+                var dx := x*(line[mini(steps,i+TILE-1)]-line[i])*0.5
+                tiles.append(_active(row+x*line[i]+dx+dy,dx,dy))
+        for i in side: _sample((row+x*line[i]).normalized(),tiles[i/TILE])
     _edges.clear()
     for j in steps:
         for i in steps:
