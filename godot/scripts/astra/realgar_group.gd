@@ -3,9 +3,10 @@ extends RefCounted
 
 const Habit := preload("res://scripts/astra/realgar_habit.gd")
 
-enum Form { THRONE, TWINS, COMB, ROSE, ECLIPSE, TIME }
-const FORM := ["throne", "scissors", "comb", "rosette", "eclipse", "still"]
-const FORM_NAME := ["Throne", "Scissor twin", "Comb", "Rosette", "Eclipse", "Stopped time"]
+enum Form { THRONE, TWINS, COMB, ROSE, ECLIPSE, TIME, CAGE }
+const FORM := ["throne", "scissors", "comb", "rosette", "eclipse", "still", "cage"]
+const FORM_NAME := ["Throne", "Scissor twin", "Comb", "Rosette", "Eclipse", "Stopped time",
+        "First bond"]
 const TONE := ["poppy", "carmine", "persimmon"]
 const TONE_NAME := ["Poppy red", "Carmine", "Persimmon"]
 const LIGHT := [Color("c13b21"), Color("a92744"), Color("db5b19")]
@@ -62,6 +63,14 @@ func _init(seed_v: int) -> void:
     heat = [0.57, 0.116, 0.872][palette] + r(-0.086, 0.076)
     lattice = Vector3(hand*r(0.13, 0.47), r(-0.08, 0.35), hand*r(0.08, 0.25))
     dip = Vector2(r(-0.24, 0.24), r(-0.28, 0.06))
+    # Keep both earlier wonders and the exact positions of the old
+    # random streams. Each new interval is 5% of the other 82%.
+    if shape < Form.ECLIPSE:
+        var wonders := RandomNumberGenerator.new()
+        wonders.seed = hash([sd,"pararealgar"])
+        var draw := wonders.randf()
+        if draw < 0.05:
+            shape = Form.CAGE
     match shape:
         Form.THRONE: _throne()
         Form.TWINS: _scissors()
@@ -69,6 +78,7 @@ func _init(seed_v: int) -> void:
         Form.ROSE: _rosette()
         Form.ECLIPSE: _eclipse()
         Form.TIME: _stopped()
+        Form.CAGE: _cage()
     major = bodies.size()
     _terraces()
     rooted = bodies.size()
@@ -321,6 +331,74 @@ func _stopped() -> void:
             _place(chip,Habit.frame(axis,fault.randf_range(-1.3,1.3)),rad,
                     rad*fault.randf_range(1.57,2.77),fault.randf_range(0.44,1.06))
     focus = 0.45
+
+# A single As4S4 cage at the scale of a druse. The two As-As pairs
+# run across one another at different depths. Each S bridges one
+# atom of each pair. The ten edges grow on through their junctions.
+func _cage() -> void:
+    spread = Vector3(r(0.78,1.08),r(0.40,0.61),r(0.57,0.74))
+    dip *= 0.46
+    var across := r(0.48,0.66)
+    var rise := r(0.56,0.86)
+    var corner := r(0.78,0.93)
+    var turn := r(0.28,1.31)
+    var pitch := r(0.89,1.4) if rng.randf()<0.56 else r(-0.13,0.54)
+    var frame := Basis(Vector3.UP,turn*hand).rotated(Vector3.RIGHT,pitch)
+    frame = frame.rotated(Vector3.BACK,hand*r(0.14,0.84))
+    var shear := r(-0.24,0.24)
+    var scale := Vector3(r(0.91,1.11),r(0.86,1.24),r(0.87,1.08))
+    var knot := PackedVector3Array()
+    for sign_x: float in [-1,1]:
+        knot.append(Vector3(sign_x*across,rise,0))
+    for sign_z: float in [-1,1]:
+        knot.append(Vector3(0,-rise,sign_z*across))
+    for i in 4:
+        knot.append(Vector3(corner*(-1 if i<2 else 1),r(-0.084,0.084),
+                corner*(-1 if i%2==0 else 1)))
+    var floor_id := 0
+    for i in knot.size():
+        var p := frame*knot[i]
+        p.x += shear*p.y
+        knot[i] = p*scale
+        if knot[i].y < knot[floor_id].y:
+            floor_id = i
+    var low := knot[floor_id]
+    var offset := seat(-0.68*low.x,-0.86*low.z)-Vector3.UP*(low.y+0.013)
+    for i in knot.size():
+        knot[i] += offset
+    var stout := r(0.118,0.169)
+    for i in 2:
+        var a := knot[i*2]
+        var b := knot[i*2+1]
+        _bond(a,b,stout*r(1.03,1.37),r(1.21,2.14),r(1.28,2.22),false)
+    for i in 4:
+        var arm := knot[4+i]
+        for j in 2:
+            var inner := knot[(i>>1) if j==0 else (2+i%2)]
+            var size := stout*r(0.66,1.17)
+            _bond(inner,arm,size,r(0.77,1.26),r(1.13,2.09),true)
+    hero = 0 if knot[0].z+knot[1].z > knot[2].z+knot[3].z else 1
+    focus = 0.57
+    # One corner overgrows its neighbour. Let a few untwinned tips
+    # break the facets of the cage without filling its open chambers.
+    var exposed := 0
+    for i in 4:
+        if knot[i].y+0.45*knot[i].z > knot[exposed].y+0.45*knot[exposed].z:
+            exposed = i
+    var outward := (knot[exposed]-offset).normalized()
+    var tilt := bodies[exposed>>1].axes.y*(1 if exposed%2 else -1)
+    for i in rng.randi_range(3,6):
+        var y := (outward+tilt*r(-0.21,0.87)+Vector3(r(-0.33,0.33),
+                r(0.04,0.64),r(-0.66,0.55))).normalized()
+        var rad := stout*r(0.39,0.92)
+        _place(knot[exposed]-y*0.09+tilt*r(-0.19,0.12),Habit.frame(y,r(-0.65,0.59)),
+                rad,rad*r(3.9,6.21),r(0.54,0.88))
+
+func _bond(a: Vector3, b: Vector3, size: float, start: float, end: float, bridge: bool) -> void:
+    var y := (b-a).normalized()
+    var prism := _place(a-y*(start*size),Habit.frame(y,r(-0.79,0.79)),size,
+            a.distance_to(b)+(start+end)*size,r(0.61,1.06),r(0.76,1.38))
+    prism.heat = clampf(prism.heat+(0.17 if bridge else -0.22),0.0,1.0)
 
 # Thin parallel overgrowths share the parent's lattice. They advance
 # along the prism rather than fanning out from the matrix. Each new
