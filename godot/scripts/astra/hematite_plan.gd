@@ -73,8 +73,12 @@ func _init(sd: int) -> void:
         form = Atypical.choose(u,0.008,0.070,[Form.HOPPER],form) as Form
         if form!=Form.HOPPER and Floater.occurs(sd,0.139): form = Form.FREE
     if form in [Form.KIDNEY,Form.PULSE,Form.FALSE_MIRROR,Form.FREE]: host = -1
-    if host<0: rock = {kind="none",open=0.0}
-    else: rock = RockShare.roll(sd^0x71254da3,Vector3(0.10,0.34,0.46))
+    if host<0:
+        rock = {kind="none",open=0.0}
+    else:
+        # Mean exposed area of the three support sizes, measured by
+        # hematite_ground.gd on the first 2,000 finds before planting.
+        rock = RockShare.roll(sd^0x71254da3,Vector3(0.14,0.29,0.46))
     if form in [Form.KIDNEY,Form.PULSE,Form.FALSE_MIRROR,Form.ASCENT]: sanguine = false
     siderite = SIDERITE_ENABLED and host>=0 and spare<0.26
     var late := RandomNumberGenerator.new()
