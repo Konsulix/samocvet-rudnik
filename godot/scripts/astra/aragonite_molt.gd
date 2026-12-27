@@ -12,6 +12,7 @@ var axis: Vector3
 var pearl: Vector3
 var tip: Vector3
 var leading := PackedVector3Array()
+var skin_vertices: int
 var crown: Basis
 var shape: Basis
 var buds := PackedVector4Array()
@@ -41,6 +42,7 @@ func _init(sd: int,growth: Prism,hand: float) -> void:
         var n := by[i]
         _patch(n,by[(i+1)%3],by[(i+2)%3])
         _patch(-n,by[(i+2)%3],by[(i+1)%3])
+    skin_vertices=shell.positions.size()
     pearl=_point((Vector3.BACK-axis*0.36).normalized())
     _plume()
     _laminae()
@@ -202,10 +204,10 @@ func _flush(n: Vector3,d: Vector3,h: float,r: float,turn: float,birth: float) ->
         var size := h*_r(0.33,1.21)
         _sprout(site,dir,size,width,turn,Prism.LANCE if needle else Prism.SPAR,0.51,birth)
 
-func finish(stone: Node3D,mat: ShaderMaterial,growth: Prism) -> void:
+func finish(stone: Node3D,mat: ShaderMaterial) -> void:
     var skin := ShaderMaterial.new()
     skin.shader=load("res://shaders/astra/aragonite_nacre.gdshader")
-    growth.bind(skin)
+    spines.bind(skin)
     for key in ["striae","cloud","phase","pearl","core_tint"]:
         skin.set_shader_parameter(key,mat.get_shader_parameter(key))
     skin.set_shader_parameter("pole",axis)

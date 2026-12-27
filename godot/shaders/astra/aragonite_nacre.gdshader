@@ -19,10 +19,21 @@ varying vec3 pole_view;
 varying float contact;
 
 void vertex() {
+    float advance = 0.411-0.284*sin(TIME*0.62+phase*6.283);
+    // As the fan retracts, the loosened lips seat back under the skin.
+    // The closed pearl behind them never changes shape.
+    if (COLOR.r<0.5) {
+        vec3 u = normalize(VERTEX);
+        float latitude = dot(u,pole);
+        float s = clamp((0.34+0.94*latitude-advance+0.42)/0.60,0.0,1.0);
+        float scale_v = 0.907+0.093*(3.0-2.0*s)*s*s;
+        float slope_v = (0.093*0.94*6.0/0.60)*s*(1.0-s);
+        NORMAL = normalize(NORMAL-(pole-u*latitude)*(dot(NORMAL,u)*slope_v/scale_v));
+        VERTEX *= scale_v;
+    }
     site = VERTEX;
     pole_view = normalize(mat3(MODELVIEW_MATRIX)*pole);
     contact = 1.0;
-    float advance = 0.411-0.284*sin(TIME*0.62+phase*6.283);
     for (int i=0;i<min(n_cores,20);i++) {
         vec4 c = cores[i];
         vec4 stem = poles[i];

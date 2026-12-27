@@ -64,15 +64,27 @@ void fragment() {
     float facing = dot(along,normalize(VIEW+key));
     float streak = exp2(-37.0*facing*facing);
     float neck = smoothstep(0.0,0.29,min(t,1.0-t));
-    float relief = 0.53*grain.b+0.31*silk.b+0.16*dust.r;
+    // Inside a bundle, follow a short refracted chord across the local
+    // fibre. Its radius and inclination both affect the colour density.
+    vec3 ray = refract(-VIEW,n,0.6165);
+    vec2 delta = vec2(dot(ray,cross_v),dot(ray,n));
+    vec2 entry = vec2(fract(UV.x*6.0)-0.5,0.8660254);
+    float speed = max(0.001,dot(delta,delta));
+    float proj = dot(delta,entry);
+    float chord = min(3.4,(sqrt(max(0.0,proj*proj+speed*(1.0-dot(entry,entry))))-proj)/speed);
+    vec2 sample_v = vec2(delta.x,dot(ray,along))*chord*(0.059+0.031*COLOR.g);
+    vec3 wisps = texture(cloud,coords*vec2(0.52,1.68)+sample_v).rgb;
+    float relief = 0.39*grain.b+0.24*silk.b+0.16*dust.r+0.21*wisps.b;
     float band = abs(t-0.51-0.41*sin(TIME*0.81+phase*6.283-0.86)-0.07*(dust.r-0.5));
     float flash = exp2(-96.0*band*band)*(0.22+0.78*relief);
     float clear = 0.21*COLOR.r+0.22*COLOR.b+0.14*pressure+0.37*dust.g+0.27*flash;
     vec3 mineral = mix(core_tint,pearl,smoothstep(0.21,0.94,clear));
-    vec3 tint = exp2(-dye*(1.16-clear)*(0.68+0.33*COLOR.g));
-    vec3 body = mineral*tint*(0.054+0.52*light+0.16*relief);
+    float density = (0.25+0.27*chord)*(0.59+0.34*COLOR.g+0.46*wisps.r);
+    vec3 tint = exp2(-dye*(1.14-clear)*density);
+    vec3 body = mineral*tint*(0.042+0.49*light+0.14*relief+0.119*wisps.g);
     body += mix(core_tint,pearl,relief)*(0.023+0.29*streak+0.084*pressure)*(0.11+0.97*relief);
-    body += pearl*(0.071*grazing*grazing+0.12*dust.a+0.17*flash*relief);
+    body += pearl*(0.071*grazing*grazing+0.12*dust.a+0.21*flash*relief*wisps.r);
+    body += sqrt(tint)*pearl*streak*0.26*wisps.b*wisps.g;
     vec3 r = reflect(-VIEW,n);
     float side = bank(r,vec3(-0.74,0.47,0.48),vec3(0.544,0,0.839),vec2(0.078,0.42));
     float top = bank(r,vec3(0.93,0.27,0.25),vec3(0.26,0,-0.966),vec2(0.042,0.57));

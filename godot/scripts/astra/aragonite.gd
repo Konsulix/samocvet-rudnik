@@ -70,7 +70,7 @@ func _seat_pins(guest: bool) -> TriangleMesh:
     # and nacre, and the two fixed welds of the breathing twin.
     if molt:
         facets=molt.leading.duplicate()
-        facets.append_array(molt.shell.positions)
+        facets.append_array(molt.shell.positions.slice(0,molt.skin_vertices))
     surface.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*Bed.SCALE)*facets)
     var eye := Vector3(-0.06,0.12,1.0).normalized()
     for id: String in pins:
@@ -179,7 +179,7 @@ func _grow(sd: int) -> Node3D:
     if branches: branches.finish(stone,mat)
     if well: well.finish(stone,mat,growth)
     if breath: breath.finish(stone,mat)
-    if molt: molt.finish(stone,mat,growth)
+    if molt: molt.finish(stone,mat)
     growth.finish(stone,mat)
     stone.set_meta("astra_genes",badges)
     stone.set_meta("grown",pins)

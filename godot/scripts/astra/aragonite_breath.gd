@@ -169,7 +169,6 @@ func _column(k: int,side: Vector3,cross_v: Vector3,reach: float,lateral: float,
     var pitch := _r(-0.023,0.023)
     var size := radius/girth
     var sides := 6
-    var previous := Vector3.ZERO
     var slope := 0.0
     var t_last := 0.0
     for j in STEPS+1:
@@ -192,11 +191,10 @@ func _column(k: int,side: Vector3,cross_v: Vector3,reach: float,lateral: float,
                 silk.triangle(centre,row[i-1],row[i],n,colour,Vector2(0,t))
                 for v in 3: silk.film.append(Vector2(tangent,k))
         if j>0:
-            var along := (centre-previous).normalized()
             for i in sides:
                 var a := spin+TAU*(i-0.5)/sides
                 var out := side*cos(a)+cross_v*sin(a)
-                var n := (out-axis*out.dot(along)/along.dot(axis)).normalized()
+                var n := (row[i-1]-last[i-1]).cross(row[i]-row[i-1]).normalized()
                 var u0 := float(i)/sides
                 var u1 := float(i+1)/sides
                 colour.b=clampf(0.5+0.5*out.dot(side),0.0,1.0)
@@ -208,7 +206,6 @@ func _column(k: int,side: Vector3,cross_v: Vector3,reach: float,lateral: float,
                 _vertex(row[i],n,colour,u1,t,tangent,k)
         last=row
         slope=tangent
-        previous=centre
         t_last=t
     return path
 

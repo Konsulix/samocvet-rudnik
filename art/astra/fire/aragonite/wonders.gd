@@ -111,7 +111,7 @@ func _test(sd: int) -> void:
         _pearl(s,sd)
         for i in s.growth.glass.positions.size():
             if s.growth.glass.tints[i].a>0.999: fixed.append(s.growth.glass.positions[i])
-        extra=s.molt.shell.positions
+        extra=s.molt.shell.positions.slice(0,s.molt.skin_vertices)
     elif s.well:
         fixed=s.growth.glass.positions
         extra=s.well.core.positions
