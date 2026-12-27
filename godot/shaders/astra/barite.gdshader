@@ -78,6 +78,7 @@ vec3 in_view(vec3 v) {
 }
 
 #include "res://shaders/astra/barite_quill.gdshaderinc"
+#include "res://shaders/astra/barite_zones.gdshaderinc"
 
 float margin(vec2 uv) {
     vec4 shoulder = cuts-uv.x*profile.x*CAP_X-uv.y*profile.y*CAP_Y;
@@ -181,7 +182,15 @@ void fragment() {
     float scale = young ? 3.75 : (UV.y>0.5 ? 2.13 : 1.0);
     if (UV.y>2.5) scale = 1.83;
     vec3 absorption = colorant*(1.19+0.35*frost+0.43*foot+0.65*layer_step)*scale;
-    vec3 pass = exp2(-absorption*path);
+    vec2 strata_length = strata(p,d,hit.w,back,reflection,distance_in-hit.w,seed,cloud,veil);
+    float fraction = min(1.0,(strata_length.x+strata_length.y)/max(0.001,distance_in));
+    float ore = strata_length.x+1.23*strata_length.y;
+    vec3 density = absorption*path;
+    if (layer_kind==1) {
+        float stain = ore*(0.78+0.74*cloud.b+0.43*veil.a);
+        density = density*(1.0-0.83*fraction)+vec3(0.83,6.51,15.2)*stain;
+    }
+    vec3 pass = exp2(-density);
     float flash = (0.25+0.75*light)*pow(max(0.0,1.0-abs(hit.z)),2.0);
     float bank = clamp(0.52+0.41*sky.y-0.19*sky.x+0.22*wall.y-0.16*wall.x,0.0,1.0);
     vec3 incoming = PEARL*(0.012+0.41*pow(bank,3.0)+0.029*veil.b+0.25*flash);
@@ -201,6 +210,17 @@ void fragment() {
     if (!young) {
         body += silk(p,d,vec3(-0.18,0.043,1.0),(seed-0.52)*radii.z,hit.w,seed,lod,colorant)*(0.22+haze);
         body += silk(p,d,vec3(0.05,0.78,1.0),(phase-0.47)*radii.y,hit.w,phase+seed,lod+0.5,colorant)*haze;
+    }
+    if (ore>0.0001) {
+        if (layer_kind==1) {
+            float rust = 1.0-exp2(-ore*(2.5+7.05*cloud.a+3.1*veil.b));
+            vec3 oxide = mix(vec3(0.23,0.036,0.009),vec3(0.72,0.29,0.049),cloud.b);
+            body = mix(body,oxide*(0.20+0.67*light+0.52*veil.a),rust*0.58);
+        } else {
+            float fibrous = 1.0-exp2(-ore*(8.1+11.7*cloud.b+15.0*veil.a));
+            vec3 nacre = PEARL*(0.19+0.38*light+0.26*cloud.b+0.24*veil.a);
+            body = mix(body,nacre*(0.75+0.25*sqrt(pass)),fibrous*0.94);
+        }
     }
     bool feather = id==0 && abs(plume.x)>0.5;
     if (feather) {

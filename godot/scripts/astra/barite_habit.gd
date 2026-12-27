@@ -29,6 +29,10 @@ func _init(recipe: Plan) -> void:
 func place_pins() -> void:
     grown[Plan.HABITS[plan.form]] = [plates[0].pin(0.0,0.87)]
     grown[Plan.COLORS[plan.color]] = [plates[0].pin(-0.15,0.27)]
+    if plan.zone != Plan.Zone.NONE:
+        var level := 0.71 if plan.zone==Plan.Zone.IRON else 0.265
+        grown[Plan.STRATA[plan.zone]] = [plates[0].pin(0.13,level)]
+        grown[Plan.COLORS[plan.color]] = [plates[0].pin(-0.41,-0.13)]
     if plan.form == Plan.Form.ANTIPODES:
         grown[Plan.HABITS[plan.form]] = [plates[1].pin(0.0,0.64)]
     if plan.form == Plan.Form.QUILL:
