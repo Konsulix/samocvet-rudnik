@@ -18,7 +18,7 @@ var breadth := 1.0
 var host: int
 var skin := PackedFloat32Array()
 var spall := PackedFloat32Array()
-var high_point := Vector2.ZERO
+var split_faces := 0
 var under := false
 
 func _init(strata: Bedding, random: RandomNumberGenerator, stone: int) -> void:
@@ -112,7 +112,6 @@ func _outline() -> void:
     var plane := reach*(1.0-depth_cut)
     for pk in bed.pockets:
         plane = maxf(plane,(Vector2(pk.x,pk.y)-center).dot(strike)+pk.z+0.03)
-    var high := -INF
     for i in rim.size():
         var offset := maxf(-0.058, ledges[i] + crush[i] + rng.randf_range(-0.009, 0.009))
         var rough := 0.61 if host == 1 else 1.0
@@ -131,9 +130,6 @@ func _outline() -> void:
             rim[i] -= bite*d
             exposed = maxf(exposed,clampf(bite*7.0,0.0,1.0))
         spall.append(exposed)
-        if rim[i].y>high:
-            high_point = rim[i]
-            high = rim[i].y
         depth.append(breadth * maxf(0.15, heel[i] + bottom[i] + rng.randf_range(-0.02, 0.02))
             * (0.73 if bed.twin else 1.0))
         rust.append(clampf(seam[i] + grit[i], 0.0, 1.0))
@@ -299,6 +295,7 @@ func _under(base: PackedVector2Array) -> void:
 func build() -> void:
     _outline()
     _split()
+    split_faces = rock.triangles.size()
     var base := _edge()
     if bed.face_sign<0.0: rng.seed = rng.randi() ^ 0x346BE9
     under = true

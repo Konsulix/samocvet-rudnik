@@ -2,11 +2,12 @@
 extends RefCounted
 
 const Survey := preload("res://scripts/astra/life_survey.gd")
-const Bedding := preload("res://scripts/astra/fern_bedding.gd")
+const Strata := preload("res://scripts/astra/fern_strata.gd")
 const SCALE := 64.0
 var rock := PackedVector3Array()
 var solids := PackedVector3Array()
-var barriers: Array[PackedVector2Array] = []
+var protected := PackedVector3Array()
+var keys := PackedVector2Array()
 var bounds: Array[Rect2] = []
 
 func _volume(faces: PackedVector3Array) -> float:
@@ -15,15 +16,40 @@ func _volume(faces: PackedVector3Array) -> float:
         six += faces[i].dot(faces[i+1].cross(faces[i+2]))
     return absf(six)/6.0
 
-func _guard(points: PackedVector2Array) -> void:
-    var poly := Geometry2D.convex_hull(points)
-    if poly.size()<4: return
-    var box := Rect2(poly[0],Vector2.ZERO)
-    for p in poly: box = box.expand(p)
-    barriers.append(poly)
-    bounds.append(box)
+## Reserve the fossil plane itself. Tiles retain real root-space triangles,
+## so the tilted projection used for moss can follow their irregular rim.
+func slab(piece: Strata, pose: Transform3D) -> void:
+    var faces := piece.rock.facets(pose)
+    rock.append_array(faces)
+    if not Survey.crowns: return
+    var buckets := {}
+    for i in range(0,piece.split_faces,3):
+        var index := piece.rock.triangles[i]
+        if piece.rock.coord[index].x>0.245: continue
+        var q := faces[i]
+        var key := Vector2i(floori(3.2*q.x),floori(3.2*q.y))
+        var group: Array = buckets.get_or_add(key,[])
+        group.append(i)
+    for indices: Array in buckets.values():
+        var id := Vector2(keys.size(),0)
+        for i: int in indices:
+            for j in 3:
+                protected.append(faces[i+j])
+                keys.append(id)
 
-func publish(root: Node3D, bed: Bedding, pose: Transform3D) -> void:
+func _columns() -> PackedVector2Array:
+    var ids := PackedVector2Array()
+    for start in range(0,solids.size(),288):
+        var a := solids[start]
+        var box := Rect2(Vector2(a.x,a.z),Vector2.ZERO)
+        for i in range(start,mini(start+288,solids.size())):
+            var v := solids[i]
+            box = box.expand(Vector2(v.x,v.z))
+            ids.append(Vector2(start,0))
+        bounds.append(box)
+    return ids
+
+func publish(root: Node3D) -> void:
     var box := AABB()
     for part in root.get_children():
         var b: AABB = part.transform*part.get_aabb()
@@ -32,25 +58,10 @@ func publish(root: Node3D, bed: Bedding, pose: Transform3D) -> void:
     var host := _volume(rock)
     var mineral := _volume(solids)
     root.set_meta("mass",{rock=host,min=mineral,span=span,units=host*2.7+mineral*2.7})
-    Survey.publish(root,solids,[rock])
+    Survey.publish(root,solids,[rock,protected])
     if not Survey.crowns and not Survey.ground: return
-    # Keep a column clear above each cluster. Broken specimens and
-    # negative halves use their actual root-space triangles.
-    if not solids.is_empty():
-        var guard := PackedVector2Array()
-        for v in solids: guard.append(Vector2(v.x,v.z))
-        _guard(guard)
-    # Reserve the central impression itself, leaving the shoulder and
-    # the broken back to the living plants. This also guides the moss.
-    for part in root.get_children():
-        if not part.has_meta("base"): continue
-        var mark := PackedVector2Array()
-        for p in bed.specimens[0].samples:
-            if absf(p.x)>0.42 or absf(p.y)>0.42: continue
-            var point: Vector3 = pose*bed.at(p) if part==root.get_child(0) else part.transform*Vector3(p.x,p.y,-bed.height(p))
-            mark.append(Vector2(point.x,point.z))
-        _guard(mark)
-    root.set_meta("life_field",{outlines=barriers})
+    root.set_meta("life_field",{shelves=true,rim=PackedVector2Array(),boxes=[],
+        keys_by_part={0:_columns(),2:keys}})
     var ground := TriangleMesh.new()
     ground.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*SCALE)*rock)
     root.set_meta("life_top",[ground,SCALE])
@@ -67,13 +78,23 @@ func publish(root: Node3D, bed: Bedding, pose: Transform3D) -> void:
             var x := rock_box.position.x+(i+0.5)*step
             var z := rock_box.position.z+(j+0.5)*step
             var q := Vector2(x,z)
-            var room := step*0.57
+            var room := step*0.36
             for b in bounds:
                 room = minf(room,q.distance_to(q.clamp(b.position,b.end)))
             if room<span*0.003: continue
             var ray := Vector3(x,rock_box.end.y+0.10,z)*SCALE
             var hit := ground.intersect_segment(ray,ray-delta)
             if hit.is_empty() or hit.normal.y<0.36: continue
+            # Confirm the entire base disk on this ledge. The bridge
+            # tests larger footprints on the same triangle mesh.
+            var ok := true
+            for k in 8:
+                var d := Vector2.from_angle(k*TAU/8.0)*room*SCALE
+                var start: Vector3 = hit.position+Vector3(d.x,room*1.6*SCALE,d.y)
+                if ground.intersect_segment(start,start-Vector3.UP*(3.2*room*SCALE)).is_empty():
+                    ok = false
+                    break
+            if not ok: continue
             var row := [hit.position/SCALE,hit.normal,room]
             area.append(row)
             if i%2==0 and j%2==0: spots.append(row)

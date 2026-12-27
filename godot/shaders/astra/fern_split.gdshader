@@ -91,8 +91,9 @@ void fragment() {
     weights *= weights;
     weights *= weights;
     weights /= max(0.001,dot(weights,vec3(1.0)));
-    vec2 across = rot*vec2(local.y,depth)*0.43 + shift;
-    vec2 down = rot*vec2(local.x,depth)*0.43 + shift;
+    float strata_z = mix(depth,local.z,front);
+    vec2 across = rot*vec2(local.y,strata_z)*0.43 + shift;
+    vec2 down = rot*vec2(local.x,strata_z)*0.43 + shift;
     vec3 scan = texture(grit, q*0.874).rgb * weights.z
         + texture(grit, across*1.21).rgb * weights.x
         + texture(grit, down*1.21).rgb * weights.y;

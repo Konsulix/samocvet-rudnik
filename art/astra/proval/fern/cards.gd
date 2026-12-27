@@ -23,17 +23,24 @@ func _run() -> void:
     await create_timer(2.6).timeout
     var folder: String = get_script().resource_path.get_base_dir()
     var adapter := load(folder.path_join("reveal.gd")) as GDScript
+    var life := load("res://scripts/astra/our_life.gd") as GDScript
     for job in jobs:
+        var key := job.trim_prefix("pins")
+        var sd := int(key.get_slice("_",0))
+        var integ := int(key.get_slice("_",1)) if key.contains("_") else 100
+        life.forced = not job.begins_with("live")
+        life.kinds = [] if life.forced else life.ROLL.keys()
+        if job.begins_with("live"): sd = int(key.trim_prefix("live"))
         stone = null
         var opened := Time.get_ticks_msec()
-        adapter.call("show", int(job.trim_prefix("pins")), job.begins_with("pins"))
+        adapter.call("show", sd, job.begins_with("pins"), integ)
         while not is_instance_valid(stone):
             if Time.get_ticks_msec() - opened > 25000:
                 push_error("Could not find fern on card " + job)
                 quit(2)
                 return
             await process_frame
-        await create_timer(3.35).timeout
+        await create_timer(2.50).timeout
         for attempt in 42:
             await RenderingServer.frame_post_draw
             var pic := root.get_texture().get_image()
@@ -49,11 +56,11 @@ func _run() -> void:
                 quit(3)
                 return
             await create_timer(0.28).timeout
-        await create_timer(1.33 if job.begins_with("pins") else 0.89).timeout
+        await create_timer(1.13 if job.begins_with("pins") else 0.55).timeout
         await RenderingServer.frame_post_draw
         var shot := root.get_texture().get_image()
         var path := dest.replace("@", job)
-        print("CARD ", job, " ", stone.get_meta("astra_genes"), " ", shot.get_size(), " ", error_string(shot.save_png(path)))
+        print("CARD ", job, " ", stone.get_meta("mass",{}), " ", stone.get_meta("astra_genes"), " ", shot.get_size(), " ", error_string(shot.save_png(path)))
         adapter.call("close")
-        await create_timer(0.53).timeout
+        await create_timer(0.45).timeout
     quit()

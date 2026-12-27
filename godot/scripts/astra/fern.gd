@@ -28,7 +28,6 @@ const MINERALS := [
 const RockShare = preload("res://scripts/astra/common/rock_share.gd")
 const Atypical = preload("res://scripts/astra/common/atypical.gd")
 const Dendrite = preload("res://scripts/astra/common/dendrite.gd")
-const Rainbow = preload("res://scripts/astra/common/rainbow.gd")
 
 const BADGES := [
     ["fern_pyrite", "Pyrite"], ["fern_carbon", "Carbon film"], ["fern_mica", "White mica"],
@@ -185,11 +184,11 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
         part.set_meta("edge",slab.rock.points)
         mate.set_meta("edge",second.rock.points)
         _seat_pair(part,mate,dice)
-        life.rock.append_array(second.rock.facets(mate.transform))
+        life.slab(second,mate.transform)
         grown["fern_pair"] = [[mate.transform*bed.at(anchor,0.009),mate.basis*bed.normal(anchor)]]
         pin = [part.transform*pin[0],part.basis*pin[1]]
         bed.face_sign = 1.0
-    life.rock.append_array(slab.rock.facets(part.transform))
+    life.slab(slab,part.transform)
     if spec.reprise:
         var leaf := Reprise.new()
         leaf.grow(bed,botany)
@@ -217,9 +216,7 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     root.set_meta("rock_share",share)
     root.set_meta("rock_mineral",["slate","limestone","ironstone"][host])
     if style==4:
-        var coating := Rainbow.new()
-        coating.area = 1.0
-        root.set_meta("irid_area",coating.area)
+        root.set_meta("irid_area",1.0)
         root.set_meta("ammolite",spec.rich)
-    life.publish(root,bed,part.transform)
+    life.publish(root)
     return root
