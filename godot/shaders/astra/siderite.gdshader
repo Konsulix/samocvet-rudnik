@@ -270,6 +270,8 @@ void fragment() {
     float level = (foot.r/max(foot.a,.01)-.53)/.63;
     float shade = mix(1.,.276+.724*smoothstep(-.04,.23,local.y-level),foot.a);
     float scale_v = smoothstep(.042,.32,habit.y);
-    vec3 mix_v = mix(color*.84+vec3(.029,.013,.006)*face,color,scale_v);
-    ALBEDO = max(mix_v,vec3(0.))*mix(.19+.81*contact,contact,scale_v)*mix(.21+.79*shade,shade,scale_v);
+    float roof = (foot.b/max(foot.a,.01)-.34)/.43;
+    float cover = foot.a*smoothstep(.028,.22,roof-local.y);
+    vec3 mix_v = mix((color*.76+vec3(.052,.031,.013)*(.37+.64*face))*(1.-.36*cover),color,scale_v);
+    ALBEDO = max(mix_v,vec3(0.))*mix(.33+.67*contact,contact,scale_v)*mix(.34+.66*shade,shade,scale_v);
 }

@@ -250,26 +250,34 @@ func _offsets(parent: Habit, side: float) -> void:
 # Patchy late growth on the exposed ledges. Shallow chips, small
 # satellites and granular seams each have a different size range.
 func _apron() -> void:
-    var wells := rng.randi_range(7,12)
+    var wells := rng.randi_range(8,13)
     var phi := _f(-PI,PI)
     for i in wells:
         var direction := Vector2.from_angle(phi+(i+_f(-.29,.29))*TAU/wells)
-        var anchor := direction*Vector2(rock.radii.x,rock.radii.z)*_f(.46,.79)
-        var h := _f(.074,.176)
-        var roll := _f(-31.,32.)-direction.x*26.
-        var hue := _f(-.23,.044)
-        var size := rng.randi_range(9,24)
-        var large_count := rng.randi_range(1,4)
+        var aim := direction*Vector2(rock.radii.x,rock.radii.z)*_f(.511,.754)
+        var h := _f(.073,.151)
+        var roll := _f(-27.,31.)-direction.x*26.
+        var hue := _f(-.213,.097)
+        var tilt := _f(2.,33.)
+        var yaw := _f(-57.,56.)
+        var fan := _f(25.,69.)
+        var size := rng.randi_range(11,21)
+        var large_count := rng.randi_range(3,6)
+        var strand := Vector2.from_angle(_f(-PI,PI))
+        var wide := _f(.38,.866)
         for j in size:
-            var xz := anchor+Vector2.from_angle(_f(-PI,PI))*_f(.0,h*1.52)
+            var old := j<large_count
+            var drift := 2.*j/(large_count-1.)-1. if old else _f(-1.59,1.59)
+            var line := strand*drift*wide+strand.orthogonal()*_f(-.46,.46)
+            var xz := aim+h*line
             var hit := rock.sample_at(xz.x,xz.y)
-            if hit.is_empty() or hit.normal.y<.34: continue
-            var r := h*_f(.44,1.1) if j<large_count else h*_f(.074,.41)
-            var dim := Vector3(r*_f(.68,1.12),r,r*_f(.21,.56))
-            var foot: Vector3 = hit.position+hit.normal*_f(-.05,.146)*r
-            var frame := _tilt(_f(-6,63),_f(-70.,70.),roll+_f(-24.,23.))
-            var grade := 3 if r>.128 else (2 if r>.074 else 1)
-            _grow(foot,frame,dim,_f(-.23,.33)*r,hue+_f(-.065,.11),grade)
+            if hit.is_empty() or hit.normal.y<.48: continue
+            var r := h*_f(.597,1.198)*(1.-.19*absf(drift)) if old else h*_f(.096,.434)
+            var dim := Vector3(r*_f(.574,.967),r,r*_f(.193,.42))
+            var foot: Vector3 = hit.position-hit.normal*_f(.015,.153)*r
+            var frame := _tilt(tilt+_f(-17.,23.),yaw+_f(-33.,31.),roll+fan*drift+_f(-11.,11.))
+            var grade := 3 if r>.116 else (2 if r>.064 else 1)
+            _grow(foot,frame,dim,_f(-.24,.32)*r,hue+_f(-.102,.095),grade)
 
 func _decorate(mat: ShaderMaterial, deposit: int) -> void:
     if deposit==0: return
