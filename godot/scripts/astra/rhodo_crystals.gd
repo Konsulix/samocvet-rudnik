@@ -96,7 +96,8 @@ func add(hull: RefCounted, center: Vector3, orient: Basis, size: float, key := 0
             mid += poly[j]
             area += poly[j].cross(poly[j-1])
         mid /= poly.size()
-        var score := area.length()*(0.78*normal.z+0.4*normal.y+0.14)
+        var facing := maxf(0.0,0.976*normal.z+0.212*normal.y)
+        var score := area.length()*facing*facing
         if score>best_score:
             target = center+orient*mid*size+normal*size*edge
             best_score = score

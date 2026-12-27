@@ -95,7 +95,12 @@ func grow(seed_v: int) -> Node3D:
         mass.span = bounds.get_longest_axis_size()
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)
-    root.set_meta("glow",Color("874260").lerp(Color("652d50"),grade))
+    var tint := [Color("58335a"),Color("354975"),Color("763554")]
+    var glow: Color = tint[bed.kind].lerp(Color("87435f"),0.36*grade)
+    if plan.form==Plan.Form.LACE: glow = Color("6b394b")
+    if plan.form==Plan.Form.ROSE: glow = Color("4c3359")
+    if plan.form==Plan.Form.WINGS: glow = Color("2c4d69")
+    root.set_meta("glow",glow)
     return root
 
 func pin(id: String, label: String, i: int) -> void:

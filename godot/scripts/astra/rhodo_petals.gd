@@ -47,8 +47,7 @@ func rose(scale: float, hand: float) -> void:
             plate(root,tip,across,swivel,float(width[j])*scale*rng.randf_range(0.877,1.089),
                     scale*rng.randf_range(0.049,0.089)*(1.0-0.108*j),float(j)/3.0)
             if j==2 and k==0:
-                anchor = layers.origin+layers.frame*Vector3(0,0.724,0.049)*layers.scale
-                normal = layers.frame.z
+                mark(0.724)
 
 # Arm, coverts and long split primaries. Both sides start in the
 # central rhomb. The wrists rise unequally and the tips turn backwards.
@@ -58,6 +57,7 @@ func wings(hand: float) -> void:
     var lean := rng.randf_range(0.079,0.177)
     var sweep := rng.randf_range(0.13,0.35)
     var pinions := rng.randi_range(7,9)
+    var lower := INF
     var tilt := rng.randf_range(0.153,0.331)
     var bend := rng.randf_range(0.041,0.23)
     for k in 2:
@@ -101,9 +101,16 @@ func wings(hand: float) -> void:
                 var across := (tip-root).cross(forward).normalized()
                 var swivel := side*rng.randf_range(0.063,0.509)+angle*0.57
                 plate(root,tip,across,swivel,width,depth,row*0.41+rng.randf_range(0,0.153))
-                if row==0 and k==0 and i==1:
-                    anchor = layers.origin+layers.frame*Vector3(0,0.37,0.057)*layers.scale
-                    normal = layers.frame.z
+                if row==0 and i==1 and tip.y<lower:
+                    lower = tip.y
+                    mark(0.38)
+
+func mark(t: float) -> void:
+    var dims := layers.coords[-1]
+    anchor = layers.origin+layers.frame*grid(0.0,t,1.0,dims)*layers.scale
+    var u := -curvature.z*t/dims.x
+    var v := -2.0*curvature.y*t+0.18*dims.y
+    normal = layers.frame*Vector3(u,v,1.0).normalized()
 
 func breadth(y: float) -> float:
     if wing:
