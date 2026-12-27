@@ -5,8 +5,12 @@ something gloomier. Safe, but gloomy." You then painted moods for it, and he cho
 light, colour, surfaces, the world outside.**
 
 ## The mood
-`mood/M1.jpg`, your "Verdigris Rain", is the room: walls and ceiling the green of old copper, dark weathered timber, plain dull metal, a plain braided carpet, a dark
-curtain, small warm lamps, the stones case softly lit so that the eye goes there first. Old, serious, dark, and one is glad to be inside. The author's words along the way:
+Two of your pictures make it together. **The colours are from `mood/K1.jpg`, "Ink and Silver"; the light and the depth of shadow are from `mood/M1.jpg`, "Verdigris Rain".**
+The author on M1: "green ceiling, green walls, green lamp, everything green: it will look strange". So the green of old copper lives on the walls only, and wall, ceiling, timber, furniture, cloth and metal are told apart by colour
+alone: ceiling deep ink blue; furniture dark warm oak; cloth undyed wool and linen; metal black iron, lamps with a warm glass and not a green one; lower walls dark wood.
+**The beams in K1 are too pale**, the author wants them calmed: old silvered timber, still lighter than the ceiling behind them and cooler than the furniture, but never the first thing the eye meets - about half as light as painted (K1 has
+`#918B82`; look somewhere near `#5E5850` and trust your eye in the game). The carpet and the curtain come down with them. K1 is also lit too evenly: the pools of light and the dark between them are M1's.
+Old, serious, dark, and one is glad to be inside. The author's words along the way:
 "It must still stay an at least slightly cosy room"; of the greyer one (`mood/B2.jpg`): "too sparse, grey and dark"; "do not focus on separate things, we need the general mood". So:
 - judge the whole view first, each wall after; on a phone in daylight the dark parts must still show shapes and quiet colour;
 - what pulls towards the school of magic goes or changes: burgundy and gold everywhere, the striped scarf, the fur-trimmed green coat, the trophy's shine, the quill. Do not fill the gaps with new props;
@@ -28,7 +32,7 @@ lamp, to its dark, in each weather; fill their places; and pull one closer. Try 
 
 ## The rest
 All that `TASK_cabinet1.md` and `TASK_cabinet2.md` ask about the game, the phone, your save, git and the disk still holds; the names of nodes too. Measure each weather.
-Work in this order: the whole mood in rain first, seen in the game beside `M1`; then the finds; then the other two nights. If your share runs short, two nights done well are better than three.
+Work in this order: the whole mood in rain first, seen in the game beside `K1` and `M1`; then the finds; then the other two nights. If your share runs short, two nights done well are better than three.
 
 Hand over, committed in small steps, in Russian, with your co-author line: `sheet3.png` (eight walls in rain), `weather3.png` (walls 1, 3 and 5 in the three nights), `turn3.mp4` (one turn in rain, under 20 MB), `REPORT3.md`
 (short: what changed, the numbers by weather, what you are not happy with).
