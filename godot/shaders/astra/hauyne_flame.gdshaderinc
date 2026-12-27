@@ -31,14 +31,23 @@ vec3 burn(vec3 point, vec3 ray, float reach, vec3 absorb, float roll, float hand
     vec3 through = exp(-absorb*(0.78*(a+step_t*0.5)));
     vec3 through_step = exp(-absorb*(0.78*step_t));
     vec3 p = s+d*(a+0.5*step_t);
+    // Advect a small curl through the volume. Advance the phase by one
+    // rotation per sample, so no trig is needed inside the loop.
+    float angle = 1.52*phase-9.0*p.y;
+    float step_angle = 9.0*d.y*step_t;
+    vec2 pulse = vec2(cos(angle),sin(angle));
+    vec2 rot = vec2(cos(step_angle),sin(step_angle));
+    mat2 shift = mat2(vec2(rot.x,-rot.y),vec2(rot.y,rot.x));
     vec3 color = vec3(0.0);
     for (int j=0; j<20; ++j) {
         float h = p.y;
         vec3 uvw = p;
         uvw.x += h*(0.024*flicker.x+0.052*flicker.y*(h-0.42));
         uvw.z += h*(0.046*flicker.y+0.088*flicker.x*(h-0.63));
+        uvw.xz += pulse*(0.025*h);
+        pulse = shift*pulse;
         vec3 gas = textureLod(plume,uvw,0.0).rgb;
-        vec3 heat = vec3(0.056,4.4,14.0)*gas.x+vec3(23.0,10.5,5.1)*gas.y;
+        vec3 heat = vec3(0.056,3.8,14.0)*gas.x+vec3(32.0,12.0,6.1)*gas.y;
         heat += vec3(0.023,0.093,0.72)*gas.z;
         color += through*heat;
         through *= through_step;

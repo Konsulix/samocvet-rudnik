@@ -234,9 +234,13 @@ func bind(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("basalt",load(LAVA+"diff_1k.jpg"))
     mat.set_shader_parameter("scarp",load(BLOCK))
 
-func finish(parent: Node3D) -> void:
+func finish(parent: Node3D, fire: Habit = null) -> void:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/hauyne_host.gdshader")
     bind(mat)
+    if fire:
+        var source := fire.center+fire.size*Vector3(0,-0.17,0.053)
+        mat.set_shader_parameter("ember",Vector4(source.x,source.y,source.z,fire.size))
+        mat.set_shader_parameter("phase_offset",fire.key*2.7)
     mat.set_shader_parameter("pores",load("res://assets/astra/hauyne_pores.png"))
     rock.finish(parent,TYPES[rock_type],mat)

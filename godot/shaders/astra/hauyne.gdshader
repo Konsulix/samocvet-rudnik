@@ -115,6 +115,8 @@ void fragment() {
     float nv = max(dot(n,v),0.002);
     float glint = 0.041+0.87*pow(1.0-nv,5.0);
     float haze = 0.013 + 0.087*age*pit + 0.079*wash+0.09*nick*age;
+    // Integrate the narrow reflection across a pixel on a curved bevel.
+    haze += min(0.20,0.46*length(fwidth(n)));
     vec3 front = light_field(basis*reflect(-v,n),haze);
     vec3 d = turn(inv,refract(-v,n,1.0/INDEX));
     vec4 wall = boundary(p,d,i);
@@ -208,7 +210,7 @@ void fragment() {
         body_light += burn(first,ray,wall.w,absorb,roll,slope);
     }
     if (age>0.17) body_light = cinders(body_light,first,ray,wall.w,roll,age,absorb);
-    front *= 1.0-wash*0.36;
+    front *= (1.0-wash*0.36)*(1.0-0.18*COLOR.g);
     body_light += wash*vec3(0.026,0.068,0.16)*(0.14+etch.b*0.47);
     float etched = nick*age*(0.18+0.64*trim);
     body_light += vec3(0.042,0.067,0.091)*etched*(0.6+etch.a);

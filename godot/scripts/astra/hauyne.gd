@@ -24,7 +24,7 @@ static func build(seed_v: int) -> Node3D:
     var guests := Guests.new(seed_v,group)
     bed.shade(cluster,guests.shadows)
     Breccia.new(seed_v,group)
-    bed.finish(root)
+    bed.finish(root,cluster[0] if plan.heart==Plan.Heart.FIRE else null)
     var glass := _glass(cluster)
     bed.bind(glass)
     glass.set_shader_parameter("density",plan.opacity)

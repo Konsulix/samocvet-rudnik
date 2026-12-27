@@ -3,14 +3,29 @@ render_mode diffuse_burley, specular_disabled;
 #include "hauyne_basalt.gdshaderinc"
 
 uniform sampler2D pores : repeat_enable, filter_linear_mipmap;
+uniform vec4 ember = vec4(0.0);
+uniform float phase_offset;
 varying vec3 native;
 varying vec3 rock_n;
 varying flat mat3 normal_to_view;
+varying float transmitted;
 
 void vertex() {
     native = to_bed*VERTEX;
     rock_n = to_bed*NORMAL;
     normal_to_view = mat3(MODELVIEW_MATRIX)*transpose(to_bed);
+    // The light that escapes through the lower faces falls mainly on
+    // the broken lip of the vent. Evaluate a diffuse source per vertex.
+    transmitted = 0.0;
+    if (ember.w>0.0) {
+        vec3 delta = (ember.xyz-VERTEX)/ember.w;
+        float distance_in_grains = max(0.001,length(delta));
+        float cos_in = dot(NORMAL,delta)/distance_in_grains;
+        float phase = TIME*1.72+phase_offset;
+        float flicker = 0.96+0.058*sin(0.81*phase+1.27)+0.037*sin(1.87*phase+3.56);
+        float attenuation = 1.0-smoothstep(0.58,1.52,distance_in_grains);
+        transmitted = attenuation*max(0.0,cos_in+0.07)*flicker;
+    }
 }
 
 void fragment() {
@@ -45,6 +60,7 @@ void fragment() {
     float occlusion = COLOR.r*(0.58+0.42*COLOR.a)*(0.13+0.87*UV2.x)*(0.46+0.54*UV2.y);
     vec3 bounce = vec3(0.004,0.044,0.105)*(1.0-UV2.x);
     ALBEDO = (color+bounce)*occlusion;
+    EMISSION = vec3(0.001,0.083,0.37)*transmitted*min(1.0,2.1*color.b+0.14)*COLOR.r;
     ROUGHNESS = 0.91;
     AO = 0.32+0.68*occlusion;
 }
