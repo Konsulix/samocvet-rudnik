@@ -46,7 +46,9 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
         overgrowth.teeth(rock)
     var coat := Coats.new(group)
     var integ := clampi(int(opts.get("integ",100)),0,100)
+    var scale_bounds := AABB()
     if integ<88:
+        scale_bounds = _intact_bounds(group)
         group.damage(1 if integ>=70 else (2 if integ>=50 else 3))
     var mat := _material(group,spar)
     mat.set_shader_parameter("damaged",integ<88)
@@ -73,7 +75,7 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     root.set_meta("palette",Plan.COLORS[plan.color])
     root.set_meta("astra_palette",Plan.LABELS[Plan.COLORS[plan.color]])
     root.set_meta("rock_share",plan.share)
-    _weigh(root,spar,bed)
+    _weigh(root,spar,bed,scale_bounds)
     Sites.publish(root,spar,rock,coat.grains,guest.batch if guest else null)
     if plan.badges.has("sprout"):
         coat.bloom(root,group)
@@ -82,10 +84,21 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     return root
 
 
+# The card uses span to convert to a physical scale. Retain the original
+# envelope of breakable plates so a severed tip cannot enlarge the rest.
+static func _intact_bounds(group: Habit) -> AABB:
+    var box := AABB(group.plates[0].center,Vector3.ZERO)
+    for p in group.plates:
+        if p.role==2.0 or p.half.y<0.145: continue
+        for face in p.outline.faces:
+            for v in face.loop:
+                box = box.expand(p.center+p.axes*v)
+    return box
+
+
 # Signed tetrahedra on the actual cut shells. The card expects the
 # unscaled crystal volume in units, and the density-weighted value in min.
-static func _weigh(root: Node3D, spar: Batch, bed: Batch) -> void:
-    var bounds := AABB()
+static func _weigh(root: Node3D, spar: Batch, bed: Batch, bounds := AABB()) -> void:
     for part in root.get_children():
         if part is MeshInstance3D:
             var box: AABB = part.transform*part.get_aabb()
