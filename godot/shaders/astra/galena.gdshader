@@ -215,7 +215,7 @@ void fragment() {
     float cosine = clamp(dot(n,eye),0.0,1.0);
     float fresnel = pow(1.0-cosine,5.0);
     vec3 d = reflect(-eye,n);
-    float blur = .82+1.53*age+.38*field.b+.17*patina;
+    float blur = .77+1.08*age+.31*field.b+.17*patina;
     blur *= 1.0-.28*fresh;
     float ao;
     float closest;
@@ -224,7 +224,7 @@ void fragment() {
     incident = returned_light(incident,d,closest,blur,group_ao);
     float exposure = 1.;
     if (fault>.5) incident = self_mirror(incident,d,view,blur,exposure);
-    vec3 lead = mix(vec3(.594,.621,.658),vec3(.426,.548,.714),metal_tone);
+    vec3 lead = mix(vec3(.497,.527,.591),vec3(.293,.413,.59),metal_tone);
     lead = mix(lead,vec3(.744,.782,.85),fresh*.88);
     vec3 f0 = lead*(1.-age*.156);
     float depth = film + .19*(1.0-cosine)+.12*scratch+.079*(seed_shift-.5);
@@ -233,7 +233,7 @@ void fragment() {
     f0 = mix(f0,oxide,patina*.95);
     f0 *= 1.0-.192*cleave*(1.-fresh);
     vec3 spec = mix(f0,vec3(.87),fresnel);
-    float fold = clamp(1.0+(.11+.19*age)*scratch+.046*(broad.b-.46),.85,1.13);
+    float fold = clamp(1.0+(.18+.21*age)*scratch+.073*(broad.b-.46),.85,1.13);
     vec2 plane = .5+site.xz*vec2(.375,.5);
     float top = textureLod(roof,plane,.16).r-.65;
     float root = mix(1.0,smoothstep(-.014,.078,site.y-top)*.80+.20,ground_amount);
@@ -245,11 +245,11 @@ void fragment() {
     float visibility = root*ao*COLOR.a;
     // A very narrow bevel can hit just one MSAA sample. Let it pick
     // up the room softly, without drawing a white dotted outline.
-    incident = mix(incident,vec3(.32,.35,.41)+.43*incident,bevel);
-    vec3 radiance = spec*fold*visibility*exposure*(incident+.052);
+    incident = mix(incident,vec3(.28,.335,.415)+.55*incident,bevel);
+    vec3 radiance = spec*fold*visibility*exposure*(incident+.031);
     vec3 fill = mix(ground_color,vec3(.055,.078,.115),smoothstep(.031,.37,site.y));
     radiance += fill*.261*COLOR.a*(1.-root*ao);
     // A gentle shoulder keeps the shape of the softboxes at a glancing angle.
-    radiance = 1.37*radiance/(1.0+1.13*radiance);
+    radiance = radiance*(.54+.35*smoothstep(vec3(.39),vec3(2.),radiance))/(1.0+.76*radiance);
     ALBEDO = radiance;
 }
