@@ -36,16 +36,18 @@ func _init(plan: Group) -> void:
     var x0 := (left.d-left.normal.z*z)/left.normal.x
     var x1 := (right.d-right.normal.z*z)/right.normal.x
     var h := host.high*host.radius
-    var lift := h*r(0.418,0.562)
-    var peel := r(0.379,0.512)
-    var bend := r(2.57,3.31)
-    var hang := r(0.13,0.41)
-    var bias := r(-0.15,0.19)
-    var gauge := r(0.044,0.083)
-    var ribs := r(5.3,9.3)
+    var lift := h*r(0.586,0.718)
+    var peel := r(0.252,0.385)
+    var bend := r(2.06,2.96)
+    var hang := r(0.38,0.78)
+    var bias := r(-0.21,0.29)
+    var gauge := r(0.058,0.098)
+    var ribs := r(4.3,7.3)
+    var steps := rng.randi_range(3,5)
+    var drift := r(-0.48,0.27)
     var tears := PackedVector4Array()
     for i in rng.randi_range(3,6):
-        tears.append(Vector4(r(0.09,0.91),r(0.024,0.072),r(0.061,0.323),r(-0.21,0.21)))
+        tears.append(Vector4(r(0.04,0.96),r(0.017,0.067),r(0.115,0.46),r(-0.21,0.21)))
     var base := PackedVector3Array()
     var coat := PackedVector3Array()
     var sample := PackedColorArray()
@@ -53,7 +55,7 @@ func _init(plan: Group) -> void:
     for row in ROWS+1:
         var t := float(row)/ROWS
         var torn := smoothstep(0.68,1.0,t)
-        var fringe := noise.get_noise_1d(t*9.1)*0.111
+        var fringe := noise.get_noise_1d(t*6.4)*0.043
         for col in COLS+1:
             var u := float(col)/COLS
             var trace := Vector2(u,t)
@@ -61,31 +63,37 @@ func _init(plan: Group) -> void:
             var grit := noise.get_noise_2dv(trace*Vector2(23.0,41.0))
             var scar := 0.0
             for cut in tears:
-                var width := absf(u-cut.x+(1.0-t)*cut.w+grit*0.012)
-                scar += cut.z*maxf(0.0,1.0-width/cut.y)
+                var width := absf(u-cut.x)
+                scar = maxf(scar,cut.z*maxf(0.0,1.0-width/cut.y))
             var along := lerpf(x0,x1,u)*host.radius
-            var root := lift-h*0.142
+            var root := lift-h*0.358
             var drop := along*host.lines.x+host.lines.y*z*host.radius
             var arc := peel+bias*along
-            var len := t*(root+arc*bend+hang)
-            len += torn*(0.1*grain+0.039*grit-scar+0.22*along*plan.hand)
+            var tip := hang+0.11*noise.get_noise_1d(5.83*u)+0.4*along*plan.hand
+            var len := t*(root+arc*bend+maxf(0.036,tip-scar))
             var loose := len-root
             var phi := clampf(loose/arc,0.0,bend)
             var end := maxf(loose-arc*bend,0.0)
-            var axis := Vector2(sin(phi),1.0-cos(phi))
+            # Flat cleavage panels meet at short radiused hinges.
+            var angle := bend/steps
+            var a0 := minf(steps-1.0,floorf(phi/angle))*angle
+            var a1 := a0+angle
+            var start := Vector2(sin(a0),1.0-cos(a0))
+            var finish := Vector2(sin(a1),1.0-cos(a1))
+            var axis := start.lerp(finish,(phi-a0)/angle)
             var tangent := Vector2(cos(phi),sin(phi))
             var edge := Vector2(-tangent.y,tangent.x)
             var shift := Vector2(lift-drop,z*host.radius)+axis*arc+tangent*(minf(0,loose)+end)
             var lip := absf(2.0*u-1.0)
             var seat := smoothstep(-0.3,0.16,loose)
-            var x := along+(fringe*(u-0.5)+0.029*grit)*pow(lip,4.0)
+            var x := along+(fringe*(u-0.5)+0.009*grit)*pow(lip,4.0)+drift*end
             # Thin at cross fractures on the stretched, convex face.
-            var band := t*ribs+0.45*u+0.27*grain+0.31*noise.get_noise_2d(u*3.1,t*3.4)
-            var crack := 1.0-smoothstep(0.0,0.137,absf(fposmod(band,1.0)-0.5))
-            crack *= seat*(0.53+0.47*sin(phi))
-            var rough := 0.026*grain+0.014*grit+0.015*crack
-            var thick := gauge*(1.0+0.31*grain+0.24*grit-0.54*crack)
-            shift += edge*(rough+0.027*lip*lip-(1.0-seat)*gauge*0.58)
+            var band := len*ribs+0.43*u+0.07*grain
+            var crack := 1.0-smoothstep(0.0,0.18,absf(fposmod(band,1.0)-0.5))
+            crack *= seat*(0.45+0.55*sin(phi))
+            var rough := 0.008*grain+0.003*grit+0.007*crack
+            var thick := gauge*(1.0+0.11*grain+0.083*grit-0.37*crack-0.14*torn)
+            shift += edge*(rough+0.013*lip*lip-(1.0-seat)*gauge*0.27)
             var p := host.origin+host.axes*Vector3(x,shift.x,shift.y)
             var n := host.axes*Vector3(0,edge.x,edge.y)
             base.append(p-n*thick*0.5)
