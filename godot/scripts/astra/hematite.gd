@@ -75,9 +75,9 @@ static func build(seed_v: int) -> Node3D:
         parts.append(bed.rock)
     var field := Shadow.new(parts)
     var mat := ShaderMaterial.new()
-    mat.shader = metal
     if pulse: pulse.bind(mat)
-    if mirror: mirror.bind(mat)
+    elif mirror: mirror.bind(mat)
+    else: mat.shader = metal
     mat.set_shader_parameter("tent",LIGHT)
     mat.set_shader_parameter("steps",STEPS)
     mat.set_shader_parameter("phase",plan.phase)

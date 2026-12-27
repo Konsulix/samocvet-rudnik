@@ -13,7 +13,7 @@ varying vec4 habit;
 void vertex() {
     site = VERTEX;
 #ifdef HEM_PULSE
-    open_fault(VERTEX,NORMAL,TIME+phase*3.0);
+    draw_ratio = open_fault(VERTEX,NORMAL,TIME+phase*3.0);
 #endif
     basis_role = vec4(normalize(mat3(MODELVIEW_MATRIX)*CUSTOM0.xyz),CUSTOM0.w);
     habit = CUSTOM1;
@@ -219,7 +219,7 @@ void fragment() {
         float flank = abs(dot(cleft.xyz,site))/cleft.w;
         float skin = smoothstep(0.40,1.47,flank+0.45*(stain.a-0.48)+0.26*(growth.b-0.5));
         float depth = mix(0.42,1.48,skin)+0.32*(growth.a-0.5)+0.18*(fine.b-0.5);
-        vec3 body = exp(-vec3(2.8,11.8,18.3)*depth/max(0.34,0.38+0.62*nv));
+        vec3 body = exp(-vec3(2.8,11.8,18.3)*depth*draw_ratio/max(0.34,0.38+0.62*nv));
         vec3 spec = sky*mix(vec3(0.104,0.057,0.048),vec3(0.179,0.191,0.218),skin);
         spec *= (0.67+fresnel*5.0)*trace;
         light = (body*(0.39+0.87*fill)+spec/(1.0+spec*0.49)+vec3(0.022,0.002,0.001))*trace;

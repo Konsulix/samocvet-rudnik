@@ -28,7 +28,8 @@ func grow() -> void:
     plane = Basis(Vector3.BACK,s*f(0.31,1.02)).rotated(Vector3.RIGHT,f(-0.15,0.31))
     plane = plane.rotated(Vector3.UP,f(-0.16,0.18))
     gap = f(0.374,0.445)
-    beat = f(0.27,0.38)
+    # Complete a whole number of beats before the shader clock rolls over.
+    beat = roundf(3600.0*f(0.27,0.38))/3600.0
     var high := f(0.69,0.82)
     var deep := f(0.46,0.55)
     var offset := f(-0.06,0.07)
