@@ -12,6 +12,7 @@ const Kidney := preload("res://scripts/astra/hematite_kidney.gd")
 const Orbit := preload("res://scripts/astra/hematite_orbit.gd")
 const Ascent := preload("res://scripts/astra/hematite_ascent.gd")
 const Pulse := preload("res://scripts/astra/hematite_pulse.gd")
+const Flux := preload("res://scripts/astra/hematite_field.gd")
 const Spar := preload("res://scripts/astra/hematite_spar.gd")
 const Sites := preload("res://scripts/astra/hematite_sites.gd")
 const LIGHT := preload("res://assets/astra/hematite_light.png")
@@ -47,6 +48,7 @@ static func build(seed_v: int) -> Node3D:
             pulse = Pulse.new(seed_v,cut)
             pulse.grow()
             group.main_position = pulse.focus
+        Roll.Form.FIELD: group.bed_height = -0.48
         Roll.Form.ROSE: group.rose()
     var root := Node3D.new()
     root.name = TITLE
@@ -55,6 +57,8 @@ static func build(seed_v: int) -> Node3D:
     if plan.host >= 0:
         bed = Host.new(seed_v,plan,group.bed_height)
         if plan.form==Roll.Form.TABLES: group.small_tables(bed)
+        if plan.form==Roll.Form.FIELD:
+            group.main_position = Flux.new(seed_v,cut).grow(bed)
     var end := cut.body.positions.size()
     var parts := [cut.body]
     if bed:

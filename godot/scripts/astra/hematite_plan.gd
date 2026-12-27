@@ -1,11 +1,11 @@
 ## One immutable roll. Geometry and lighting have independent random streams.
 extends RefCounted
 
-enum Form { ROSE, TABLES, PLUME, KIDNEY, ORBIT, ASCENT, PULSE }
+enum Form { ROSE, TABLES, PLUME, KIDNEY, ORBIT, ASCENT, PULSE, FIELD }
 const NAMES := ["Iron rose", "Specular iron", "Blade fan", "Kidney ore", "Still orbit",
-        "Rising ore", "Blood pulse"]
+        "Rising ore", "Blood pulse", "Iron field"]
 const KEYS := ["hematite_rose", "hematite_mirror", "hematite_plume", "hematite_kidney",
-        "hematite_orbit", "hematite_ascent", "hematite_pulse"]
+        "hematite_orbit", "hematite_ascent", "hematite_pulse", "hematite_field"]
 const ROCKS := ["Ochre breccia", "Green schist", "Rose jasper"]
 
 var form: Form
@@ -55,6 +55,12 @@ func _init(sd: int) -> void:
             peacock = dice.randf() < 0.16
             sanguine = false
             siderite = false
+        elif lot >= 81 and lot <= 83:
+            form = Form.FIELD
+            peacock = dice.randf() < 0.38
+            host = dice.randi_range(0,2)
+            sanguine = dice.randf() < 0.27
+            siderite = dice.randf() < 0.26
     badges[KEYS[form]] = NAMES[form]
     if peacock:
         badges["hematite_peacock"] = "Peacock film"
