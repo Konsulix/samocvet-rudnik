@@ -373,13 +373,21 @@ def pack(regions):
             layout[i] = (row[0], row[2], w, h, int(rotate))
             row[0] += w
         return layout
-    for ppm in range(145, 19, -3):
-        packed = trial(ppm)
-        if packed:
-            print("Atlas:", len(regions), "faces at", ppm, "samples/m,",
-                  sum(w*h for x,y,w,h,r in packed), "samples")
-            return packed
-    raise RuntimeError("Too many faces in the light atlas")
+    # Hundreds of thousands of cut faces. Search the same density scale
+    # without dozens of full sorts each time another object is fitted.
+    lo, hi, packed = -1, 42, None
+    while hi-lo>1:
+        k = (lo+hi)//2
+        layout = trial(22+3*k)
+        if layout:
+            lo, packed = k, layout
+        else:
+            hi = k
+    if not packed:
+        raise RuntimeError("Too many faces in the light atlas")
+    print("Atlas:", len(regions), "faces at", 22+3*lo, "samples/m,",
+          sum(w*h for x,y,w,h,r in packed), "samples")
+    return packed
 
 
 def export(out, temp):

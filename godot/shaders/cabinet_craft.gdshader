@@ -123,7 +123,7 @@ void fragment() {
 	} else if (finish == 6) {
 		// The upright embroidery catches a second bounce from the
 		// two sconces. Finer gold threads pick up more of it.
-		float drape = smoothstep(.50,.8,UV.x) * (1.-abs(n.y));
+		float drape = smoothstep(.493,.518,UV.x) * (1.-smoothstep(.831,.853,UV.x)) * (1.-abs(n.y));
 		col += base * drape * (.214+.155*base.r) * (.453+key);
 	} else if (finish == 7) {
 		float stem = abs(UV.x-.5);
@@ -142,6 +142,11 @@ void fragment() {
 		col += base*beam*1.8 + vec3(.089,.115,.172)*(rim+slab*.31);
 		col += vec3(.86,.95,1.)*line(r.x+r.y*.773-.46,19.);
 	} else if (finish == 12) {
+		if (base.g > base.r*2. && base.g > base.b*1.6) {
+			// Transmission through the green banker's shade.
+			col += vec3(.128,.365,.036) * (1.-clamp(normal.y,0.,1.));
+			col += vec3(.37,.26,.047)*smoothstep(1.233,1.255,1.232-world.y+1.232);
+		}
 		col += vec3(.097,.168,.143)*rim*rim;
 		col += vec3(.494,.621,.759)*line(r.y+.28*r.x-.51,16.);
 	}

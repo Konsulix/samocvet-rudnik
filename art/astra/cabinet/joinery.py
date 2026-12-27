@@ -16,6 +16,9 @@ from carpenter import (Frame, V, X, Y, Z, WORLD, box, solid, beam, panel, bridge
 import fittings
 import hearth
 import cases
+import loom
+import desk
+import mantel
 
 R = 4.4
 AP = R * math.cos(math.pi/8)
@@ -305,6 +308,13 @@ def build():
     cases.stones(wall(1))
     rng.seed(84151)
     cases.bays(wall(8))
+    rng.seed(40238)
+    loom.hanging(wall(7))
+    loom.rug()
+    rng.seed(8468)
+    desk.build(wall(2))
+    rng.seed(4770)
+    mantel.build(wall(3))
     export(HERE.parents[2]/"godot/assets/cabinet3d", Path(sys.argv[sys.argv.index("--")+1]))
 
 
