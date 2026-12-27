@@ -2,9 +2,11 @@
 ## whole. Composition and the later knapping have independent seed streams.
 extends RefCounted
 
-enum Form { FLAKE, CLEFT, FAN, TEARS, FLOW, ROSE }
-enum Shape { BLOCK, KNIFE, NODULE, PETAL, SLICE, BASIN }
-const FORMS := ["flake","cleft","fan","tears","flow","rose"]
+const Atypical := preload("res://scripts/astra/common/atypical.gd")
+const Floater := preload("res://scripts/astra/common/floater.gd")
+enum Form { FLAKE, CLEFT, FAN, TEARS, FLOW, ROSE, BLISTER, FLOAT }
+enum Shape { BLOCK, KNIFE, NODULE, PETAL, SLICE, BASIN, SPINDLE }
+const FORMS := ["flake","cleft","fan","tears","flow","rose","blister","floater"]
 
 var form: int
 var glass: Array[Dictionary] = []
@@ -16,10 +18,10 @@ static func choose(seed_v: int) -> int:
     var stream := RandomNumberGenerator.new()
     stream.seed=seed_v ^ 0x8BFE129
     var u := stream.randf()
-    if u<0.22: return Form.FLAKE
+    if u<0.22: return Form.FLOAT if Floater.occurs(seed_v,0.36) else Form.FLAKE
     if u<0.41: return Form.CLEFT
-    if u<0.58: return Form.FAN
-    if u<0.73: return Form.TEARS
+    if u<0.58: return Atypical.choose(u,0.50,0.062,[Form.BLISTER],Form.FAN)
+    if u<0.67: return Form.TEARS
     if u<0.92: return Form.FLOW
     return Form.ROSE
 
@@ -52,6 +54,50 @@ func _init(seed_v: int,fall := false) -> void:
         Form.ROSE:
             _pose=Basis.from_euler(Vector3(_f(1.14,1.35),swing*0.57,_f(-1.3,1.3)),EULER_ORDER_ZYX)
             _rose(flip)
+        Form.BLISTER: _blister(flip)
+        Form.FLOAT:
+            _pose=Basis.IDENTITY
+            Floater.grow(_rng,_spindle,_f(2.08,2.52),_f(0.36,0.53),_rng.randi_range(1,4))
+
+# A freely chilled spindle. The two broken points share one continuous
+# glass body. Thin spalls still cling obliquely to its broad waist.
+func _spindle(foot: Vector3, axis: Vector3, length: float, radius: float, roll: float, _both: bool) -> void:
+    var main := glass.is_empty()
+    if not main:
+        # A spall follows the flow of the melt along the spindle.
+        var spine: Vector3=glass[0].pose.y
+        axis=(axis*0.53+spine*signf(axis.dot(spine))).normalized()
+        foot*=0.86
+        length*=0.84
+    var across := axis.cross(Vector3.BACK).normalized()
+    var frame := Basis(across,axis,across.cross(axis))*Basis(Vector3.UP,sin(roll)*0.43)
+    var center := foot+axis*length*(0.5 if main else 0.31)
+    _add(center,frame,Vector3(radius,length*0.56,radius*_f(0.58,0.84)),43 if main else 18,Shape.SPINDLE)
+
+# A burst steam blister in a folded lava skin. Broken plates share edges
+# around a skew empty throat. Their lips curl away on opposite sides.
+func _blister(s: float) -> void:
+    _host(_f(0.79,0.96),_f(0.23,0.36),_f(0.52,0.67))
+    var width := _f(0.49,0.69)
+    var height := _f(0.62,0.82)
+    var rake := s*_f(0.18,0.56)
+    var n := _rng.randi_range(6,8)
+    var seam := PackedVector3Array()
+    for i in n:
+        var a := TAU*(i+_f(-0.15,0.15))/n
+        var y := height*(1.0+cos(a))
+        var x := width*sin(a)*_f(0.84,1.14)+rake*(y-height)
+        seam.append(Vector3(x,y+0.055,_f(-0.16,0.13)))
+    for i in n:
+        var chord := seam[i]-seam[i-1]
+        var axis := chord.normalized()
+        var side := axis.cross(Vector3.BACK).normalized()
+        var frame := Basis(side,axis,side.cross(axis))*Basis(Vector3.UP,_f(-0.48,0.32))
+        var radius := _f(0.185,0.323)
+        _add(seam[i-1].lerp(seam[i],0.44),frame,
+            Vector3(radius,chord.length()*_f(0.97,1.18),_f(0.17,0.27)),22,Shape.SLICE)
+    _blade(seam[0]-Vector3.UP*0.23,_f(0.38,0.68),_f(0.17,0.26),0.14,
+        Vector3(_f(-0.23,0.26),s*0.25,-s*_f(0.76,1.33)),20)
 
 func _add(at: Vector3, pose: Basis, size: Vector3, steps: int, shape := Shape.BLOCK) -> void:
     glass.append({at=_pose*at,pose=_pose*pose,size=size,steps=steps,shape=shape})

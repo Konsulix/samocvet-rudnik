@@ -12,9 +12,9 @@ const DENSITY := 2.40
 
 enum Body { PITCH, MAHOGANY, SNOW, GOLD, RAINBOW, MOON, BACKFLOW, ORACLE, ECHO, FALL }
 const VARIETIES := ["","obsidian_mahogany","obsidian_snow","obsidian_sheen",
-    "obsidian_rainbow","obsidian_moon","obsidian_backflow","obsidian_oracle","obsidian_echo",
+    "irid","hidden_horizon","obsidian_backflow","obsidian_oracle","obsidian_echo",
     "obsidian_fall"]
-const NAMES := ["","Mahogany","Snowflake","Gold sheen","Rainbow","Moonwake","Backflow",
+const NAMES := ["","Mahogany","Snowflake","Gold sheen","Rainbow film","Hidden horizon","Backflow",
     "Oracle","Aftershock","Glassfall"]
 const GLOW := [Color("405064"),Color("68483e"),Color("475d74"),Color("675236"),
     Color("374c62"),Color("365276"),Color("694032"),Color("645038"),Color("325569"),Color("625243")]
@@ -32,40 +32,85 @@ var _fall: Fall
 var _level := 0
 var _impact := RandomNumberGenerator.new()
 
-static func variety(seed_v: int) -> int:
+# Give each impossible effect three places in every 200 finds. Rank
+# compatible pieces by distance to a point inside their former roll band.
+# This preserves old colours and avoids competing independent 1.5% rolls.
+const SPROUT := -1
+const CENTRES := {Body.MOON:0.036,Body.BACKFLOW:0.195,Body.ORACLE:0.932,
+    Body.ECHO:0.879,Body.FALL:0.817,SPROUT:0.081}
+const BATCH := 200
+static var _lock := Mutex.new()
+static var _first := 0
+static var _wonders := {}
+
+static func _deal(first: int) -> Dictionary:
+    var ranks := {}
+    for kind in CENTRES: ranks[kind]=[]
+    var rng := RandomNumberGenerator.new()
+    for i in BATCH:
+        var sd := first+i
+        rng.seed=sd ^ 0x7CAC56A
+        var u := rng.randf()
+        if u>=0.235 and u<0.79: continue
+        var form := Layout.choose(sd)
+        var broad := form==Layout.Form.FLAKE or form==Layout.Form.FLOW
+        if broad or form==Layout.Form.CLEFT:
+            ranks[Body.ECHO].append(Vector2(absf(u-CENTRES[Body.ECHO]),i))
+        if broad:
+            ranks[Body.MOON].append(Vector2(absf(u-CENTRES[Body.MOON]),i))
+            ranks[Body.ORACLE].append(Vector2(absf(u-CENTRES[Body.ORACLE]),i))
+        if form in [Layout.Form.CLEFT,Layout.Form.FLOW]:
+            ranks[Body.FALL].append(Vector2(absf(u-CENTRES[Body.FALL]),i))
+        if broad or form in [Layout.Form.CLEFT,Layout.Form.FAN]:
+            ranks[Body.BACKFLOW].append(Vector2(absf(u-CENTRES[Body.BACKFLOW]),i))
+        if form in [Layout.Form.CLEFT,Layout.Form.FAN,Layout.Form.BLISTER]:
+            ranks[SPROUT].append(Vector2(absf(u-CENTRES[SPROUT]),i))
+    var result := {}
+    for kind in ranks:
+        ranks[kind].sort()
+        var left := 3
+        for pair: Vector2 in ranks[kind]:
+            var sd := first+int(pair.y)
+            if result.has(sd): continue
+            result[sd]=kind
+            left-=1
+            if not left: break
+    return result
+
+static func _roll(seed_v: int) -> int:
     var rng := RandomNumberGenerator.new()
     rng.seed=seed_v ^ 0x7CAC56A
     var u := rng.randf()
-    if u<0.125 and Layout.choose(seed_v) in [Layout.Form.FLAKE,Layout.Form.FLOW]: return Body.MOON
-    if u>=0.125 and u<0.235 and not Layout.choose(seed_v) in [Layout.Form.ROSE,Layout.Form.TEARS]:
-        return Body.BACKFLOW
-    if u<0.235: return Body.PITCH
-    if u<0.385: return Body.MAHOGANY
-    if u<0.525: return Body.SNOW
-    if u<0.665: return Body.GOLD
-    if u<0.79: return Body.RAINBOW
-    # Only use the unlabelled part of the old pitch-black distribution.
-    var form := Layout.choose(seed_v)
-    if u<0.855 and form in [Layout.Form.CLEFT,Layout.Form.FLOW]:
-        return Body.FALL
-    if u>=0.855 and u<0.90 and form in [Layout.Form.FLAKE,Layout.Form.CLEFT,Layout.Form.FLOW]:
-        return Body.ECHO
-    if u>=0.90 and u<0.96 and form in [Layout.Form.FLAKE,Layout.Form.FLOW]:
-        return Body.ORACLE
-    return Body.PITCH
+    if u>=0.235 and u<0.79:
+        if u<0.385: return Body.MAHOGANY
+        if u<0.525: return Body.SNOW
+        if u<0.665: return Body.GOLD
+        return Body.RAINBOW
+    var first := seed_v-posmod(seed_v-1,BATCH)
+    _lock.lock()
+    if first!=_first:
+        _wonders=_deal(first)
+        _first=first
+    var result := int(_wonders.get(seed_v,Body.PITCH))
+    _lock.unlock()
+    return result
+
+static func variety(seed_v: int) -> int:
+    return maxi(Body.PITCH,_roll(seed_v))
 
 static func genes(seed_v: int) -> Dictionary:
     var labels := {}
     match Layout.choose(seed_v):
-        Layout.Form.FAN: labels["obsidian_fan"]="Lava fan"
+        Layout.Form.BLISTER: labels[Layout.Atypical.KEY]=Layout.Atypical.LABEL
+        Layout.Form.FLOAT: labels["floater"]="Floater"
         Layout.Form.TEARS: labels["obsidian_tears"]="Apache tears"
         Layout.Form.ROSE: labels["obsidian_rose"]="Night rose"
-    var kind := variety(seed_v)
-    if kind!=Body.PITCH: labels[VARIETIES[kind]]=NAMES[kind]
+    var kind := _roll(seed_v)
+    if kind>Body.PITCH: labels[VARIETIES[kind]]=NAMES[kind]
     return labels
 
 static func rock_share(seed_v: int) -> Dictionary:
-    if Layout.choose(seed_v)==Layout.Form.FLAKE: return {kind="none",open=0.0}
+    if Layout.choose(seed_v) in [Layout.Form.FLAKE,Layout.Form.FLOAT]: return {kind="none",open=0.0}
     return RockShare.roll(seed_v ^ 0x705DAB,Vector3(0.35,0.47,0.61))
 
 static func build(seed_v: int, opts := {}) -> Node3D:
@@ -110,7 +155,9 @@ func _flake(at: Vector3, pose: Basis, size: Vector3, steps: int, shape: int) -> 
         wear*=0.69
     else:
         _break(shape)
-        if shape==Layout.Shape.SLICE:
+        if shape==Layout.Shape.SPINDLE:
+            _glass.curl=Vector4(_f(-0.33,0.64),_f(-0.52,0.49),_f(-0.47,0.38),_f(-0.29,0.33))
+        elif shape==Layout.Shape.SLICE:
             _glass.curl=Vector4(_f(-0.67,0.88),_f(-0.54,0.46),_f(-0.37,0.56),_f(-0.41,0.39))
         elif shape==Layout.Shape.KNIFE:
             _glass.curl=Vector4(_f(-0.44,0.66),_f(-0.43,0.37),_f(-0.29,0.26),_f(-0.33,0.31))
@@ -162,7 +209,13 @@ func _break(shape: int) -> void:
     # their own rake, so the two faces need not have the same silhouette.
     var start := _f(0,TAU)
     var waist := _rng.randi_range(6,8)
-    if shape==Layout.Shape.SLICE:
+    if shape==Layout.Shape.SPINDLE:
+        for s in [-1,1]:
+            for side in [-1,1]:
+                _glass.cut(Vector3(side,s*_f(0.73,1.14),_f(-0.26,0.23)),_f(0.63,0.79),_f(-0.34,0.15))
+            _glass.cut(Vector3(_f(-0.26,0.21),s,_f(-0.3,0.39)),_f(0.85,1.06),_f(-0.28,0.36))
+        waist=6
+    elif shape==Layout.Shape.SLICE:
         # A diagonal second blow sheared off the point.
         var hand := -1.0 if _rng.randf()<0.5 else 1.0
         _glass.cut(Vector3(hand,_f(0.64,1.18),_f(-0.33,0.16)),_f(0.61,0.84),_f(-0.61,-0.13))
@@ -218,6 +271,7 @@ func _material() -> ShaderMaterial:
     mat.set_shader_parameter("melt",load("res://assets/astra/obsidian_melt.png"))
     mat.set_shader_parameter("patina",_patina)
     mat.set_shader_parameter("variety",_body)
+    if _body==Body.RAINBOW: mat.set_shader_parameter("irid_area",1.0)
     if _body==Body.ECHO:
         mat.set_shader_parameter("deposits",load("res://assets/astra/obsidian_hackle.png"))
     elif _body not in [Body.PITCH,Body.MOON,Body.FALL]:
@@ -274,6 +328,10 @@ func _make(seed_v: int, integrity: int) -> Node3D:
         if _bed.mesh.faces.is_empty(): _bed.mesh.measure()
     _patina=pow(_rng.randf(),0.55)
     for spec in layout.glass:
+        if layout.form==Layout.Form.FLOAT and not _centers.is_empty():
+            spec.at=_glass.nearest(spec.at)
+        if layout.form==Layout.Form.BLISTER and spec.shape==Layout.Shape.KNIFE:
+            spec.at=_glass.nearest(spec.at)
         _flake(spec.at,spec.pose,spec.size,spec.steps,spec.shape)
     _glass.measure()
     if not layout.bed.is_empty():
@@ -291,6 +349,8 @@ func _make(seed_v: int, integrity: int) -> Node3D:
         pitch.set_shader_parameter("melt",load("res://assets/astra/obsidian_melt.png"))
         _fall.finish(root,pitch)
     _weigh(root)
+    if layout.bed.is_empty(): Layout.Floater.publish(root)
+    if _body==Body.RAINBOW: root.set_meta("irid_area",1.0)
     root.set_meta("color_key",VARIETIES[_body] if _body in [Body.MAHOGANY,Body.SNOW,Body.GOLD] else "pitch")
     root.set_meta("composition","glassfall" if _body==Body.FALL else Layout.FORMS[layout.form])
     var labels := genes(seed_v)
@@ -298,10 +358,11 @@ func _make(seed_v: int, integrity: int) -> Node3D:
     for gene in labels:
         var target: Vector3=layout.glass[0].at
         match gene:
-            "obsidian_fan": target+=layout.glass[0].pose.y*0.49
+            "atypical": target=layout.glass[-1].at
+            "floater": target+=layout.glass[0].pose.y*layout.glass[0].size.y*0.68
             "obsidian_tears": target=layout.glass[1].at
             "obsidian_rose": target=layout.glass[8].at
-            "obsidian_moon": target+=Vector3.UP*0.19
+            "hidden_horizon": target+=Vector3.UP*0.19
             "obsidian_oracle": target+=Vector3.UP*0.09
             "obsidian_echo":
                 marks[gene]=[_echo_pin(layout.glass[0])]

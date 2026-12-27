@@ -2,6 +2,7 @@
 // distances from the entry along the refracted chord, before the next wall.
 uniform int variety;
 uniform sampler2D deposits : filter_linear_mipmap,repeat_enable;
+#include "res://shaders/astra/common/rainbow.gdshaderinc"
 
 mat2 turn(float a) {
     float c=cos(a), s=sin(a);
@@ -89,7 +90,15 @@ vec3 sheen(vec3 p,vec3 d,float len,vec3 tau,vec3 axes,float seed,vec3 eye,bool i
         float light=0.22+0.78*smoothstep(-0.75,0.78,ribbon+0.28*(f.b-0.5));
         float secondary=0.73+0.27*smoothstep(-0.65,0.56,sin(53.0*h+seed));
         float ribbon_edge=exp(-64.0*(silk+0.54)*(silk+0.54));
-        return spectral(hue)*light*secondary*fiber*filament*filled*(0.031+1.29*lobe+0.46*ribbon_edge);
+        vec3 film=spectral(hue);
+        // The original broad obsidian arcs dominate head on. A thin
+        // secondary film is visible edge-on through the aligned bubbles.
+        // Use the depth and grain of this refracted band, never screen UV.
+        float grazing=1.0-smoothstep(0.13,0.48,abs(eye.z));
+        if (grazing>0.0) {
+            film+=rainbow(vec2(0.0,1.0),vec2(band.x,h),abs(eye.z),f.rgb,seed,0.082*grazing);
+        }
+        return film*light*secondary*fiber*filament*filled*(0.031+1.29*lobe+0.46*ribbon_edge);
     }
     float veil=0.55+0.14*ribbon+0.63*(streak.r-0.5);
     float flash=0.26*lobe+0.63*exp(-53.0*silk*silk)+0.012;

@@ -247,6 +247,18 @@ func shell(id: int, at: Vector3, pose: Basis, size: Vector3, steps: int) -> void
     _norm.clear()
     _bend.clear()
 
+# Embed the core of a secondary spall in an existing fracture instead of
+# relying on the radius of the unbroken parent.
+func nearest(target: Vector3) -> Vector3:
+    var closest := Vector3.ZERO
+    var distance := INF
+    for i in range(0,_positions.size(),3):
+        var d := target.distance_squared_to(_positions[i])
+        if d<distance:
+            distance=d
+            closest=_positions[i]
+    return closest
+
 # Choose a real, front-facing vertex near the requested projection.
 # Overlapping chips are sorted by depth along the tilted card camera.
 func pin(target: Vector3) -> Array:
