@@ -279,7 +279,7 @@ void fragment() {
         lamp = floor_light(site+floor_t*step_root);
         end.w = floor_t/UV.y;
     } else if (weld>0.0) {
-        lamp = mix(vec3(1.0,0.55,0.018),vec3(0.42,0.038,0.002),smoothstep(0.0,0.013,weld));
+        lamp = mix(vec3(0.99,0.77,0.021),vec3(0.56,0.204,0.003),smoothstep(0.0,0.019,weld));
     } else if (total_reflection>0.5) {
         vec3 inner = reflect(ray,end.xyz);
         vec3 from = next-end.xyz*0.001;
@@ -296,6 +296,25 @@ void fragment() {
         lamp = outside(centers[id].xyz+rotate_by(spin,next*UV.y),out_dir,end.xyz,id);
     }
     vec3 body = infuse(start,ray,end.w,h,trait,lod,COLOR.a,lamp,light,UV.y);
+    if (melt_grid.z>0.0 && id<2) {
+        // Trace the onset of the melt inside the cleavage. Strands
+        // narrow into the parent instead of meeting a flat red wall.
+        float t = clamp((1.0-dot(start,chips[0]))/max(0.001,dot(ray,chips[0])),0.0,end.w);
+        vec3 local = start+ray*t;
+        float gap = max(0.0,0.18-sign(chips[0].x)*local.x);
+        if (gap<0.58) {
+            vec3 q = centers[id].xyz+rotate_by(spin,local*UV.y);
+            vec4 patch = textureLod(melt,(q.xy-melt_grid.xy)*melt_grid.zw,0.0);
+            float wet = abs(q.z-patch.r);
+            float liquid = (1.0-smoothstep(0.015,0.58,gap))*(1.0-smoothstep(0.05,0.34,wet));
+            liquid *= 1.0-smoothstep(0.62,1.19,abs(patch.a));
+            vec2 flow = vec2(gap*0.46,patch.a*0.51+wet*1.46);
+            flow.x += 0.061*sin(TIME*1.35+cycle);
+            vec4 heat = textureLod(fields,flow+offset_uv,lod+0.8);
+            vec3 resin = body*vec3(0.91,0.49,0.29)+vec3(0.37,0.148,0.003)*(0.39+heat.b+heat.a);
+            body = mix(body,resin,liquid*(0.86-0.18*heat.b)*exp(-t*0.28));
+        }
+    }
     if (iris_radius>0.0 && UV.y>=iris_radius && end.w>0.035) {
         // A healed feather hung across the older dipyramid. Only the
         // part encountered before the first exit can diffract light.

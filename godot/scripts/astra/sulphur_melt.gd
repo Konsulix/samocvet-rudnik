@@ -18,6 +18,7 @@ var vapour := PackedVector4Array()
 var start: Vector2
 var step: Vector2
 var grid: Vector4
+var throat: Vector3
 var field: Image
 var texture: ImageTexture
 var points := PackedVector3Array()
@@ -46,7 +47,12 @@ func _shape(g: Growth) -> void:
     rng.seed = g.order_seed ^ 0x4c6176
     sag = rng.randf_range(-0.059,0.187)
     bow = rng.randf_range(-0.158,0.18)
-    reach = rng.randf_range(0.35,0.64)
+    reach = rng.randf_range(0.35,0.61)
+    # Anchor the wave beyond both wet roots, including their tilted
+    # lower ends. The central shear is volume preserving.
+    var lo := left.x+absf(slopes.x)*heights.x+0.006
+    var hi := right.x-absf(slopes.y)*heights.y-0.006
+    throat = Vector3(lo,1.0/maxf(0.18,hi-lo),g.hero.phase*TAU)
     var sign_x := g.flip
     var gap := rng.randf_range(-0.24,0.24)
     blisters.append(Vector4(0.5-0.057*sign_x,gap,rng.randf_range(0.239,0.35),0.41))
@@ -75,10 +81,12 @@ func _sample(p: Vector2) -> Color:
     var mid := lerpf(left.y,right.y,t)-sag*pull
     var h := lerpf(heights.x,heights.y,t)*lerpf(1.0,reach,pull)
     var v := (p.y-mid)/h
-    var hot := 0.134-0.067*pull
+    var flute := sin(7.7*v+3.1*t+throat.z)
+    var hot := 0.149-0.089*pull+(0.019-0.013*pull)*flute
     var fold := v*(0.071+0.207*(t-0.5))
     var z := lerpf(left.z,right.z,t)+pull*(bow+fold+0.04*sin(v*4.6+t*3.1))
-    var depth := _join(h-absf(p.y-mid),minf(p.x-a,b-p.x)+0.091,0.131)
+    z += 0.031*flute*(1.0-pull)
+    var depth := _join(h-absf(p.y-mid),minf(p.x-a,b-p.x)+0.113,0.14)
     for hole in blisters:
         var q := Vector2((t-hole.x)/hole.z,(v-hole.y+0.153*sin(6.7*t+v*1.94))/hole.w)
         var dist := (q.length()-1.0)*minf(hole.z*(b-a),hole.w*h)
@@ -204,6 +212,7 @@ func build(g: Growth, root: Node3D) -> void:
     _pockets(g.order_seed)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/sulphur_melt.gdshader")
+    mat.set_shader_parameter("throat",throat)
     mat.set_shader_parameter("bubbles",vapour)
     mat.set_shader_parameter("count",vapour.size())
     mat.set_shader_parameter("fields",load("res://assets/astra/sulphur_fields.png"))

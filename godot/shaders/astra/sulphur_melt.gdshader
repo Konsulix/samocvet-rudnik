@@ -6,6 +6,8 @@ uniform vec4 melt_grid;
 uniform sampler2D fields : repeat_enable, filter_linear_mipmap;
 uniform vec4 bubbles[8];
 uniform int count;
+uniform vec3 throat; // first free section, reciprocal width, phase
+varying vec2 shear;
 
 varying vec3 site;
 varying flat mat3 frame;
@@ -16,6 +18,20 @@ varying flat vec4 spin;
 
 void vertex() {
     site = VERTEX;
+    // The pinned film flexes in two directions. A shear of the entire
+    // section preserves its volume and carries its cavities along.
+    float u = clamp((site.x-throat.x)*throat.y,0.0,1.0);
+    float arch = 4.0*u*(1.0-u);
+    float envelope = arch*arch;
+    float phase = TIME*1.35+throat.z;
+    vec2 shift = vec2(0.046*sin(phase)+0.019*sin(2.2*phase-5.0*u),
+                      0.058*cos(phase-1.6*u)+0.016*sin(2.7*phase+3.0*u));
+    vec2 slope = vec2(-0.095*cos(2.2*phase-5.0*u),
+                       0.0928*sin(phase-1.6*u)+0.048*cos(2.7*phase+3.0*u));
+    shear = (8.0*arch*(1.0-2.0*u)*shift+envelope*slope)*throat.y;
+    VERTEX.yz += shift*envelope;
+    NORMAL.x -= dot(shear,NORMAL.yz);
+    NORMAL = normalize(NORMAL);
     mat3 m = mat3(MODELVIEW_MATRIX);
     frame = mat3(normalize(m[0]),normalize(m[1]),normalize(m[2]));
     spin = vec4(0,0,0,1);
@@ -86,13 +102,18 @@ void fragment() {
     vec4 skin = texture(fields,site.xy*vec2(0.51,1.08)+site.z*0.49);
     vec3 warp = vec3(skin.rg-0.5,skin.b-0.5);
     n = normalize(n+warp*0.093);
-    vec3 d = refract(-eye,n,0.576);
+    vec3 incoming = refract(-eye,n,0.576);
+    // Transform the incident chord back to the material coordinates
+    // of the thickness map and enclosed vapour, not screen coordinates.
+    vec3 d = normalize(incoming-vec3(0.0,shear*incoming.x));
     float length_in = chord(site,d);
     vec3 far_end = site+d*length_in;
     vec3 out_n = exit_normal(far_end);
-    vec3 v = refract(d,-out_n,1.736);
+    out_n.x -= dot(shear,out_n.yz);
+    out_n = normalize(out_n);
+    vec3 v = refract(incoming,-out_n,1.736);
     bool trapped = dot(v,v)<0.1;
-    if (trapped) v = reflect(d,out_n);
+    if (trapped) v = reflect(incoming,out_n);
     vec3 outside = frame*v;
     float light = clamp(0.48+0.52*outside.y,0.0,1.0);
     vec4 patch = section_at(far_end);
@@ -115,20 +136,27 @@ void fragment() {
     vec4 bedded = section_at(mid);
     vec2 flow = bedded.ba*vec2(0.53,0.19)+vec2(0.22,-1.28)*(mid.z-bedded.r);
     flow.y += 0.77*mid.y;
+    float tension = 4.0*bedded.b*(1.0-bedded.b);
+    flow.x += tension*(0.084*sin(TIME*1.35+throat.z)+0.053*sin(TIME*0.68+3.8*flow.y));
     vec4 haze = textureLod(fields,flow+offset_uv,1.3);
     vec4 vein = textureLod(fields,flow*vec2(1.59,2.4)-offset_uv.yx,1.84);
     float twist = smoothstep(0.08,0.96,0.63*haze.b+0.37*vein.b);
-    vec3 absorption = vec3(4.04,9.21,39.0)*(0.65+1.33*twist);
+    // The same early sulphur continues out of the parent crystal.
+    // Amber absorption builds slowly along the drawn-out strands.
+    float hot = smoothstep(0.0,0.84,tension+0.19*(twist-0.51));
+    vec3 absorption = mix(vec3(0.68,1.48,24.0),vec3(3.21,8.52,37.0),hot)*(0.72+1.22*twist);
     vec3 pass = exp(-absorption*length_in);
     float up = clamp(0.62+0.51*(frame*n).y,0.0,1.0);
-    vec3 diffuse = vec3(0.47,0.26,0.008)*(0.21+0.72*up)*(1.25-0.81*twist);
+    vec3 diffuse = mix(vec3(0.97,0.76,0.019),vec3(0.56,0.23,0.008),hot);
+    diffuse *= (0.32+0.67*up)*(1.22-0.71*twist);
     vec3 body = sky*pass+diffuse*sqrt(pass)*(1.0-exp(-8.1*length_in));
+    body = mix(body,body*0.51+vec3(0.37,0.257,0.006)*(0.73+0.51*light),1.0-hot);
     body += vec3(0.72,0.51,0.11)*(0.57*haze.a+0.67*vein.a)*sqrt(pass)*up;
     body = vapour(site,d,length_in,absorption,body);
     vec3 r = normalize(frame*(reflect(-eye,n)+0.29*site));
     float fresnel = pow(1.0-clamp(dot(eye,n),0.0,1.0),5.0);
     vec3 gloss = bank_light(r)*(0.048+0.18*fresnel);
     gloss += vec3(0.81,0.92,1.0)*(0.11*fresnel+0.026*smoothstep(0.5,1.0,r.y));
-    float ao = 1.0-0.48*smoothstep(0.32,0.51,abs(section_at(site).b-0.5));
+    float ao = 1.0-0.138*smoothstep(0.26,0.5,abs(section_at(site).b-0.5));
     ALBEDO = ao*(body+gloss);
 }
