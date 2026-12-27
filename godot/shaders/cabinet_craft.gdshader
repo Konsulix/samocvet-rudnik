@@ -85,7 +85,7 @@ void fragment() {
 	vec3 r = reflect(-view,n);
 	vec3 lamp = vec3(0.,3.451,0.)-world;
 	vec3 fire = vec3(3.57,.521,0.)-world;
-	vec3 reading = vec3(2.28,1.205,-2.14)-world;
+	vec3 reading = vec3(2.806,1.175,-2.053)-world;
 	vec3 task = vec3(-1.85,1.42,-3.04)-world;
 	float df = dot(fire,fire);
 	float flame = hearth_pulse(TIME);
@@ -120,6 +120,11 @@ void fragment() {
 		// Warm nap at a tangent, a cooler edge on the leather.
 		col += (base+vec3(.11,.08,.08))*key*rim*rim*(finish == 3 ? .54 : .69);
 		if (finish == 3) col += vec3(.14,.11,.08)*key*edge*.46*pattern;
+	} else if (finish == 6) {
+		// The upright embroidery catches a second bounce from the
+		// two sconces. Finer gold threads pick up more of it.
+		float drape = smoothstep(.50,.8,UV.x) * (1.-abs(n.y));
+		col += base * drape * (.214+.155*base.r) * (.453+key);
 	} else if (finish == 7) {
 		float stem = abs(UV.x-.5);
 		float vein = abs(fract((UV.y+stem*.48)*7.)-.5);

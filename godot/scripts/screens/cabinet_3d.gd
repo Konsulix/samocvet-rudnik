@@ -149,7 +149,7 @@ func _fit_materials() -> void:
 	craft.set_shader_parameter("oak", _tex("oak"))
 	craft.set_shader_parameter("hide", _tex("lime"))
 	craft.set_shader_parameter("slate", _tex("slate"))
-	craft.set_shader_parameter("prints", _tex("lime"))
+	craft.set_shader_parameter("prints", _tex("prints"))
 	craft.set_shader_parameter("light_atlas", _tex("inlay"))
 	var glass := ShaderMaterial.new()
 	glass.shader = GLAZING
