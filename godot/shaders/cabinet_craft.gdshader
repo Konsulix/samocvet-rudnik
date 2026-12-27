@@ -57,20 +57,23 @@ void fragment() {
 		focus = 61.;
 	} else if (finish == 6) {
 		base *= texture(prints,UV).rgb;
-		map = texture(hide,UV*vec2(11.,5.5)).rgb;
-		contrast = .46;
+		map = texture(hide,UV*vec2(10.,5.)).agb;
+		contrast = .55;
 		depth = .17;
 		polish = .021;
 	} else {
-		map = texture(hide,UV*1.93).rgb;
+		vec4 relief = texture(hide,UV*1.37);
+		map = relief.rgb;
 		if (finish == 3) {
-			polish = .32;
-			focus = 22.;
-			contrast = 1.24;
-			depth = .54;
+			polish = .49;
+			focus = 19.;
+			contrast = 1.15;
+			depth = .38;
 		} else if (finish == 4 || finish == 13) {
+			map.r = relief.a;
+			depth = .154;
 			polish = .053;
-			contrast = 1.37;
+			contrast = 1.49;
 		} else if (finish == 12) {
 			polish = .54;
 			contrast = .31;
@@ -86,7 +89,8 @@ void fragment() {
 	vec3 lamp = vec3(0.,3.451,0.)-world;
 	vec3 fire = vec3(3.57,.521,0.)-world;
 	vec3 reading = vec3(2.806,1.175,-2.053)-world;
-	vec3 task = vec3(-1.85,1.42,-3.04)-world;
+	vec3 task = vec3(-1.97,1.28,-3.26)-world;
+	vec3 candle = vec3(-1.14,.71,4.3)-world;
 	float df = dot(fire,fire);
 	float flame = hearth_pulse(TIME);
 	float flicker = 1.+(flame-1.)/(1.+df*.68);
@@ -102,6 +106,7 @@ void fragment() {
 		highlight(r,vec3(-3.65,2.,1.51)-world,focus)+
 		highlight(r,vec3(1.6,2.,3.77)-world,focus))*.86;
 	spec += vec3(.451,.658,1.)*highlight(r,vec3(0.,2.2,5.9)-world,14.);
+	spec += vec3(1.,.559,.236)*highlight(r,candle,focus)*1.13;
 	if (finish == 1 || finish == 2) {
 		// Dark brass bellies against the floor, broad skylight in the
 		// upper curves. Narrow bands catch each turned lip separately.
@@ -119,7 +124,16 @@ void fragment() {
 	} else if (finish == 4 || finish == 13 || finish == 3) {
 		// Warm nap at a tangent, a cooler edge on the leather.
 		col += (base+vec3(.11,.08,.08))*key*rim*rim*(finish == 3 ? .54 : .69);
-		if (finish == 3) col += vec3(.14,.11,.08)*key*edge*.46*pattern;
+		if (finish == 3) {
+			// Creases are duller than the smoother, worn bulges of hide.
+			float wear = smoothstep(.19,.692,map.r);
+			col += vec3(.14,.11,.08)*key*edge*.52*pattern;
+			float pane = line(r.y+.278*r.x-.49,6.);
+			float gilding = line(r.y-.13*r.z+.14,11.);
+			col += vec3(.23,.18,.13)*(pane+.63*gilding)*wear*key;
+			col += key*vec3(.39,.27,.15)*wear*(
+				highlight(r,task,8.)+highlight(r,reading,8.));
+		}
 	} else if (finish == 6) {
 		// The upright embroidery catches a second bounce from the
 		// two sconces. Finer gold threads pick up more of it.
@@ -128,7 +142,8 @@ void fragment() {
 	} else if (finish == 7) {
 		float stem = abs(UV.x-.5);
 		float vein = abs(fract((UV.y+stem*.48)*7.)-.5);
-		col = base * (.211+light*.71) * (.79+.32*map.r);
+		col = base * (.245+light*.84) * (.79+.32*map.r);
+		col += vec3(.235,.142,.037)*max(0.,dot(n,cabinet_dir(candle))) / (1.+3.*dot(candle,candle));
 		col += base*vec3(.92,.89,.51)*(.04+.64*smoothstep(.33,.51,stem)+
 			.51*(1.-smoothstep(.0,.038,stem))+.21*(1.-smoothstep(.0,.084,vein)));
 	} else if (finish == 9) {

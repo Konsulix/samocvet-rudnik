@@ -152,7 +152,7 @@ func _fit_materials() -> void:
 	var craft := ShaderMaterial.new()
 	craft.shader = CRAFT
 	craft.set_shader_parameter("oak", _tex("oak"))
-	craft.set_shader_parameter("hide", _tex("lime"))
+	craft.set_shader_parameter("hide", _tex("nap"))
 	craft.set_shader_parameter("slate", _tex("slate"))
 	craft.set_shader_parameter("prints", _tex("prints"))
 	craft.set_shader_parameter("light_atlas", _tex("inlay"))
