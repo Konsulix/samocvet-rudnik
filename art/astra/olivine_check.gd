@@ -50,6 +50,10 @@ func run() -> void:
             if worker.start(Generator.build.bind(sd))!=OK:
                 quit(2)
                 return
+            # The renderer and shared resources may answer the worker
+            # from the main loop, just as on the reveal screen.
+            while worker.is_alive():
+                await process_frame
             var stone := worker.wait_to_finish() as Node3D
             var elapsed := Time.get_ticks_msec()-start
             slowest=maxi(slowest,elapsed)

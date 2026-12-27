@@ -1,7 +1,7 @@
 ## Run the game's actual reveal in one short-lived 390×844 window.
 ## -- save=astra_olivine quiet area=0 reveal=<first> astra=olivine
 ##    dest=<directory> cards=seed[:yaw[:pitch[:integ[:wait]]]],... [life]
-## Save whole frames. The sheet is a pixel-for-pixel concatenation.
+## Save whole frames. In life mode also sample the next few wingbeats.
 extends SceneTree
 
 const Generator := preload("res://scripts/astra/olivine.gd")
@@ -61,6 +61,14 @@ func _run() -> void:
         var label := str(sd) if parts.size()<=3 else str(sd)+"_"+str(grade)
         var saved := frame.save_png(dest.path_join(label+".png"))
         print("CARD ",cards[i]," ",stone.get_meta("astra_genes")," ",error_string(saved))
+        if living:
+            for t in 12:
+                await create_timer(0.31).timeout
+                await RenderingServer.frame_post_draw
+                var wing := root.get_texture().get_image()
+                if wing.save_png(dest.path_join("%d_t%d.png" % [sd,t]))!=OK:
+                    quit(2)
+                    return
         reveal.close()
         await create_timer(0.40).timeout
     var err := sheet.save_png(dest.path_join("preview.png"))
