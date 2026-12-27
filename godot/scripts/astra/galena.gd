@@ -336,7 +336,6 @@ func _make(seed_v: int, integ := 100) -> Node3D:
     if blue:
         metal.oxidize(film,seed_v)
         pins["irid"] = [film.pin]
-    root.set_meta("irid_area",film.area)
     var breadth := _f(.932,1.121)
     var dx := .0
     if layout == 1:
@@ -387,7 +386,6 @@ func _make(seed_v: int, integ := 100) -> Node3D:
     _backdrop(mat)
     mat.set_shader_parameter("axes_to_tips",company.axes_to_tips)
     mat.set_shader_parameter("metal_tone",temper)
-    mat.set_shader_parameter("irid_area",film.area)
     mat.set_shader_parameter("has_split",split)
     mat.set_shader_parameter("perforated",layout==4)
     if split: mat.set_shader_parameter("clefts",hero.clefts)
@@ -407,6 +405,9 @@ func _make(seed_v: int, integ := 100) -> Node3D:
         var sites := Sites.new(metal,company.mesh.positions,rock,bounds)
         sites.place(pins,hero)
         hidden = sites.misses
+        if sites.full_film: film.area = 1.
+    mat.set_shader_parameter("irid_area",film.area)
+    root.set_meta("irid_area",film.area)
     if metal.sugar:
         if late.anchor.is_empty(): hidden.append("druzy")
         else: pins["druzy"] = [late.anchor]

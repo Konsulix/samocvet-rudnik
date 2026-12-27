@@ -14,6 +14,7 @@ var center: Vector3
 var end_guest: int
 var pinned := PackedVector3Array()
 var misses: Array[String] = []
+var full_film := false
 
 func _init(ore: Surface, guest: PackedVector3Array, rock: PackedVector3Array, bounds: AABB) -> void:
     metal = ore
@@ -39,7 +40,8 @@ func _quality(key: String, k: int) -> float:
             return 1.0 if absf(c.b-.104)<.01 else .47
         "irid":
             if body<0 or c.b>.8: return -1.0
-            if not metal.film.is_empty() and metal.film[id].y<=0.: return -1.0
+            if not full_film and not metal.film.is_empty() and metal.film[id].y<=0.: return -1.0
+            if c.b>.15 and c.b<.56: return -1.0 # bare, recently exposed metal
             return .68+.32*c.r
         "hopper": return 1.0 if body==0 and c.b>=.59 and c.b<.8 else -1.0
         "galena_infinity":
@@ -47,6 +49,18 @@ func _quality(key: String, k: int) -> float:
             return 1.0 if c.b>.3 and c.b<.62 else .65
     if body!=0 or absf(c.b-.218)<.01: return -1.0
     return .97 if c.b<.3 else .49
+
+# The triangle fan has UV2.x = 0 at the centre, 1 on the opposite
+# edge. Stay within the actual coating, including the shader's feather.
+func _coated(k: int, hit: Vector3) -> bool:
+    if full_film or metal.film.is_empty(): return true
+    var i := metal.indices[k]
+    var a := metal.pos[i]
+    var b := metal.pos[metal.indices[k+1]]
+    var c := metal.pos[metal.indices[k+2]]
+    var n := (b-a).cross(c-b)
+    var limit := metal.film[i].y-.13
+    return (hit-a).cross(c-b).dot(n)<limit*n.length_squared()
 
 func _free(p: Vector3, yaw: float) -> bool:
     var eye := center+(lens-center).rotated(Vector3.UP,yaw)
@@ -64,6 +78,7 @@ func _locate(key: String, target: Vector3) -> Array:
         var weight := _quality(key,hit.face_index*3)
         if weight<.0: continue
         var p: Vector3 = hit.position
+        if key=="irid" and not _coated(hit.face_index*3,p): continue
         var n: Vector3 = hit.normal
         var facing := n.dot((lens-p).normalized())
         var value := weight+.415*facing-radius*.79
@@ -86,6 +101,12 @@ func place(pins: Dictionary, _primary: Crystal) -> void:
     for key: String in order:
         var aim: Vector3 = pins[key][0][0]
         var site := _locate(key,aim)
+        if site.is_empty(): site = _locate(key,center)
+        if site.is_empty() and key=="irid" and not metal.film.is_empty():
+            # The leading panel can be buried by a younger crystal. In
+            # that case expose the common continuous-film variant.
+            full_film = true
+            site = _locate(key,center)
         if site.is_empty():
             misses.append(key)
             continue

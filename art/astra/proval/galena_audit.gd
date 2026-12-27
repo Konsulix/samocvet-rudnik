@@ -1,6 +1,7 @@
 ## Run headless after -- with an interval (1-2000), optional "rich"
 ## (all surface genes), "life" (ray-check plant sites), or "fast"
-## (seed census without building). Optional additional bare seed numbers.
+## (seed census without building). "gene=irid" limits the sample to
+## finds carrying that gene. Optional additional bare seed numbers.
 extends SceneTree
 
 const Galena := preload("res://scripts/astra/galena.gd")
@@ -16,8 +17,12 @@ var t0 := Time.get_ticks_msec()
 func _init() -> void:
     var args := OS.get_cmdline_user_args()
     var ids := PackedInt32Array()
+    var need := ""
+    var integ := 100
     for arg in args:
-        if arg.is_valid_int(): ids.append(int(arg))
+        if arg.begins_with("gene="): need = arg.get_slice("=",1)
+        elif arg.begins_with("integ="): integ = int(arg.get_slice("=",1))
+        elif arg.is_valid_int(): ids.append(int(arg))
         elif arg.contains("-"):
             var nums := arg.split("-")
             for sd in range(int(nums[0]),int(nums[1])+1): ids.append(sd)
@@ -25,6 +30,7 @@ func _init() -> void:
         for sd in range(1,2001): ids.append(sd)
     for sd in ids:
         var gene := Galena.genes(sd)
+        if need and not gene.has(need): continue
         if args.has("rich") and not (gene.has("druzy") or gene.has("sprout") or gene.has("galena_infinity")): continue
         var item := Galena.new()
         item.roll_find(sd)
@@ -36,7 +42,7 @@ func _init() -> void:
         if gene.is_empty(): labels.append("ordinary")
         for label in labels: found.get_or_add(label,[]).append(sd)
         classes[shape] = int(classes.get(shape,0))+1
-        if not args.has("fast"): _verify(sd,gene,item,args)
+        if not args.has("fast"): _verify(sd,gene,item,args,integ)
         print("DRAW ",sd," ",shape," ",group," ",int(item.split)," ",",".join(gene.keys()))
         count += 1
         if count%100==0: print("DONE ",sd," ",count," records in ",(Time.get_ticks_msec()-t0)/1000.," s")
@@ -51,9 +57,9 @@ func _test(ok: bool, sd: int, reason: String) -> void:
     print("FAIL ",sd," ",reason)
     failures += 1
 
-func _verify(sd: int, gene: Dictionary, item: RefCounted, args: PackedStringArray) -> void:
+func _verify(sd: int, gene: Dictionary, item: RefCounted, args: PackedStringArray, integ: int) -> void:
     var t := Time.get_ticks_msec()
-    var root: Node3D = item._make(sd)
+    var root: Node3D = item._make(sd,integ)
     var ms := Time.get_ticks_msec()-t
     if ms>max_ms.x: max_ms = Vector2i(ms,sd)
     var pins: Dictionary = root.get_meta("grown")
@@ -70,6 +76,7 @@ func _verify(sd: int, gene: Dictionary, item: RefCounted, args: PackedStringArra
     var grains := 0
     for m: MeshInstance3D in root.find_children("*","MeshInstance3D",true,false):
         if m.has_meta("sprout"): bud_count += 1
+        if m.mesh is PlaneMesh: triangles += 2
         if m.mesh is ArrayMesh:
             var size: int = m.mesh.surface_get_array_index_len(0)
             if not size: size = m.mesh.surface_get_array_len(0)
