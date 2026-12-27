@@ -74,7 +74,7 @@ func _init(seed_v: int) -> void:
     if form in [Form.ROSE,Form.VEINS,Form.FLOATER]:
         share = {"kind":"none","open":0.0}
     else:
-        share = Share.roll(sd ^ 0x9b37a5, Vector3(0.34,0.49,0.64))
+        share = Share.roll(sd ^ 0x9b37a5, Vector3(0.30,0.36,0.50))
     var tint := r.randf()
     color = Hue.PEARL
     if tint<0.14: color = Hue.BLUE

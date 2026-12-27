@@ -8,6 +8,7 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const Bed := preload("res://scripts/astra/barite_bed.gd")
 const Growth := preload("res://scripts/astra/barite_growth.gd")
 const Pins := preload("res://scripts/astra/barite_pins.gd")
+const Sites := preload("res://scripts/astra/barite_sites.gd")
 const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 const Veins := preload("res://scripts/astra/barite_veins.gd")
 const Guest := preload("res://scripts/astra/barite_guest.gd")
@@ -69,6 +70,7 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     root.set_meta("astra_palette",Plan.LABELS[Plan.COLORS[plan.color]])
     root.set_meta("rock_share",plan.share)
     _weigh(root,spar,bed)
+    Sites.publish(root,spar,rock,null,guest.batch if guest else null)
     return root
 
 

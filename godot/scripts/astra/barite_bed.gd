@@ -16,6 +16,8 @@ const STEP := 0.047
 const RAY_SCALE := 22.0
 static var _surface: Shader = load("res://shaders/astra/barite_bed.gdshader")
 
+var ground := PackedVector4Array()
+var spread := 1.0
 var batch := Batch.new()
 var material := ShaderMaterial.new()
 var survey := TriangleMesh.new()
@@ -45,15 +47,18 @@ var teeth: RandomNumberGenerator
 
 
 func _init(plan: Plan) -> void:
+    match plan.share.kind:
+        "compact": spread = 0.81
+        "wide": spread = 1.23
     rng = plan.dice(0x459bf13)
     noise.seed = rng.randi_range(0,0x7fffffff)
     noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
     noise.frequency = 1.0
     noise.fractal_octaves = 4
     noise.fractal_gain = 0.51
-    width = rng.randf_range(0.82,1.04)
-    depth = rng.randf_range(0.57,0.77)
-    height = rng.randf_range(0.43,0.69)
+    width = spread*rng.randf_range(0.82,1.04)
+    depth = spread*rng.randf_range(0.57,0.77)
+    height = rng.randf_range(0.43,0.69)*(1.23-0.23*spread)
     dip = Vector2(rng.randf_range(-0.15,0.15),rng.randf_range(-0.17,0.11))
     fault = dip+Vector2(rng.randf_range(-0.25,0.31),rng.randf_range(-0.21,0.21))
     level = -height*rng.randf_range(0.21,0.71)
@@ -81,8 +86,8 @@ func _init(plan: Plan) -> void:
 
 
 func _vein(joint: Basis) -> void:
-    width = rng.randf_range(0.82,1.08)
-    depth = rng.randf_range(0.45,0.61)
+    width = maxf(spread,0.92)*rng.randf_range(0.82,1.08)
+    depth = maxf(spread,0.92)*rng.randf_range(0.45,0.61)
     height = rng.randf_range(0.104,0.145)
     dip = -Vector2(joint.y.x,joint.y.z)/joint.y.y
     fault = dip
@@ -187,6 +192,7 @@ func _ledges(rock: Solid) -> void:
 # Refine the longest edge in the original plane. Adjacent polygons
 # acquire the same edge samples, including across sharp normal changes.
 func _erode(solid: Solid, axes: Basis, pos: Vector3, step: float) -> void:
+    step *= maxf(1.0,spread)
     for face in solid.faces:
         var center := Vector3.ZERO
         for p in face.loop:
@@ -303,6 +309,7 @@ func _map(crystals: PackedVector3Array) -> ImageTexture:
     var v := Vector3.UP*RAY_SCALE*2.7
     var lamps := [Vector3(-0.74,0.83,0.56),Vector3(-0.35,0.95,-0.27),
             Vector3(0.65,0.79,0.32),Vector3(0.18,0.78,-0.58)]
+    ground.resize(ROWS.x*ROWS.y)
     for j in ROWS.y:
         for i in ROWS.x:
             var xz := ((Vector2(i,j)+Vector2.ONE*0.5)/Vector2(ROWS)-Vector2.ONE*0.5)*SPAN
@@ -311,6 +318,8 @@ func _map(crystals: PackedVector3Array) -> ImageTexture:
             if hit.is_empty():
                 continue
             var y: float = hit.position.y/RAY_SCALE
+            var normal: Vector3 = hit.normal
+            ground[j*ROWS.x+i] = Vector4(normal.x,normal.y,normal.z,y)
             var base := 1.0
             if split:
                 var lower := survey.intersect_segment(p-v,p+v)

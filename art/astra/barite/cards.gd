@@ -1,6 +1,7 @@
 ## Capture the game's own reward viewport in one session, unedited.
 ## --resolution 390x844 -s <absolute path> -- save=astra_barite quiet area=0
-## reveal=8 astra=barite cards=8,50,pins33 dest=<absolute path>
+## reveal=8 astra=barite cards=8,50,pins33,50_0_80 dest=<absolute path>
+## A job is [pins]seed[_yaw[_integrity]]. The first reveal is whole.
 extends SceneTree
 
 var stone: Node3D
@@ -45,11 +46,12 @@ func _run() -> void:
         var job := cards[i]
         var sd := int(job.trim_prefix("pins").get_slice("_",0))
         var yaw := float(job.get_slice("_",1)) if "_" in job else 0.0
+        var integ := int(job.get_slice("_",2)) if job.count("_")>=2 else 100
         if i>0:
             helper.call("close")
             await create_timer(0.52).timeout
             stone = null
-            helper.call("show_card",sd,job.begins_with("pins"))
+            helper.call("show_card",sd,job.begins_with("pins"),integ)
         var start := Time.get_ticks_msec()
         while not is_instance_valid(stone):
             if Time.get_ticks_msec()-start>45000:
@@ -82,5 +84,5 @@ func _run() -> void:
         var image := root.get_texture().get_image()
         var path := dest.path_join(prefix+job+".png")
         print("CARD ",job," ",stone.get_meta("astra_genes")," ",_angles(),
-                " ",image.get_size()," ",error_string(image.save_png(path)))
+                " ",stone.get_meta("mass")," ",image.get_size()," ",error_string(image.save_png(path)))
     quit()
