@@ -62,7 +62,8 @@ func _shot(key: String) -> bool:
         await RenderingServer.frame_post_draw
         var check := root.get_texture().get_image()
         var lit := 0
-        for y in range(145,176,2):
+        # Without a badge row the card is shorter and its title sits lower.
+        for y in range(132,232,2):
             for x in range(42,172,3):
                 if check.get_pixel(x,y).r>0.72:
                     lit+=1
@@ -101,5 +102,6 @@ func _shot(key: String) -> bool:
             print("REVEAL ",key," ",pic.get_size()," ",error_string(error))
             return error == OK
         await create_timer(0.54).timeout
+    root.get_texture().get_image().save_png(dest.path_join(key+"_unready.png"))
     push_error("No lit title in reveal "+key)
     return false
