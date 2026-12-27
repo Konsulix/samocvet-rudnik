@@ -1,6 +1,7 @@
 ## Capture multiple unmodified rewards during one short boot of the game.
 ## The first card is opened by reveal=<first> astra=fulgurite.
-## -- cards=1,2,+3 dest=<absolute_path_to_@.png>   (+ shows callouts)
+## -- cards=1,2_80,21_life,+3 dest=<absolute_path_to_@.png>
+## Start with a whole bare specimen. _life uses the bridge's own roll.
 extends SceneTree
 
 var stone: Node3D
@@ -29,15 +30,19 @@ func go() -> void:
     change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
     var here: String = get_script().resource_path.get_base_dir()
     var bridge := load(here.path_join("fulgurite_reveal.gd")) as GDScript
-    var plan := load("res://scripts/astra/fulgurite_stroke.gd") as GDScript
+    var generator := load("res://scripts/astra/fulgurite.gd") as GDScript
     for i in cards.size():
         var key := cards[i]
-        var sd := int(key.trim_prefix("+"))
+        var args := key.trim_prefix("+").split("_")
+        var sd := int(args[0])
+        var life := args.has("life")
+        var condition := int(args[1]) if args.size()>1 and not life else 100
         if i>0:
             bridge.call("close")
             await create_timer(0.65).timeout
             stone = null
-            bridge.call("show",sd,key.begins_with("+"))
+            visitors.kinds = visitors.roll(sd) if life else []
+            bridge.call("show",sd,key.begins_with("+"),condition)
         var start := Time.get_ticks_msec()
         while not is_instance_valid(stone):
             if Time.get_ticks_msec()-start>60000:
@@ -46,12 +51,16 @@ func go() -> void:
                 return
             await process_frame
         var badges: Dictionary = stone.get_meta("astra_genes")
-        if badges!=plan.new(sd).badges:
-            push_error("Wrong seed for card "+key+" "+str(badges))
-            quit(3)
-            return
+        var expected: Dictionary = generator.call("genes",sd)
+        for k in expected:
+            if not str(badges.get(k,"")).begins_with(expected[k]):
+                push_error("Wrong seed for card "+key+" "+str(badges))
+                quit(3)
+                return
+        print("CARD ",key," ",badges," ",stone.get_meta("mass"))
         if i==0:
             while not root.find_children("*","Boot",true,false).is_empty(): await process_frame
+        if i>0: Engine.time_scale = 2.25
         await create_timer(delay+2.25 if i==0 else delay).timeout
         var facing := stone.global_basis.z.normalized()
         for tick in 520:

@@ -10,6 +10,7 @@ const Echo := preload("res://scripts/astra/fulgurite_echo.gd")
 const Peal := preload("res://scripts/astra/fulgurite_peal.gd")
 const Negative := preload("res://scripts/astra/fulgurite_negative.gd")
 const Impact := preload("res://scripts/astra/fulgurite_impact.gd")
+const Sites := preload("res://scripts/astra/fulgurite_sites.gd")
 const Sand := preload("res://assets/astra/fulgurite_grit.png")
 const Relief := preload("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg")
 const Fields := preload("res://assets/astra/fulgurite_flow.png")
@@ -62,16 +63,15 @@ static func build(seed_v: int, opts := {}) -> Node3D:
                 shell.pores[i].z += bed.height(p.x,-p.y)
     shell.pin_glass(strike,bed)
     shell.finish(root,mat)
+    var metal := PackedVector3Array()
     if strike.echo:
-        Echo.new(seed_v,strike,shell,bed).finish(root,mat)
+        metal = Echo.new(seed_v,strike,shell,bed).finish(root,mat)
     if bed and bed.broad:
         for item: Node3D in root.get_children(): item.basis = bed.frame*item.basis
         for key: String in strike.pins:
             var p: Vector3 = strike.pins[key][0][0]
             var n: Vector3 = strike.pins[key][0][1]
             strike.pins[key] = [[bed.frame*p,bed.frame*n]]
-    root.set_meta("astra_genes",strike.badges)
-    root.set_meta("grown",strike.pins)
     root.set_meta("palette",Stroke.PALETTE[strike.hue])
     root.set_meta("astra_palette",Stroke.COLOUR[strike.hue])
     root.set_meta("glow",strike.glow)
@@ -83,4 +83,8 @@ static func build(seed_v: int, opts := {}) -> Node3D:
     var volume := shell.volume()
     root.set_meta("mass",{"rock":bed.piece.volume()*1.47 if bed else 0.0,
             "min":volume*2.20,"units":volume,"span":bounds.get_longest_axis_size()})
+    var bubbles := Sites.publish(root,seed_v,shell,bed,metal,PackedVector3Array(),strike.badges.has("bubbles"))
+    if not bubbles.is_empty(): strike.pins["bubbles"] = bubbles
+    root.set_meta("astra_genes",strike.badges)
+    root.set_meta("grown",strike.pins)
     return root

@@ -76,13 +76,18 @@ func _init(sd: int, recipe_only := false, integrity := 100) -> void:
     if hue!=0 and hue!=2: badges[PALETTE[hue]] = COLOUR[hue]
     rare.seed = sd ^ 0x37913ab
     if rare.randf()<0.26: badges["zoned"] = "Zoned"
-    rare.seed = sd ^ 0x2167f78
-    echo = rare.randf()<(0.32 if form==Form.STILL else 0.012)
-    if echo: badges["fulgurite_echo"] = "Afterbolt"
     if form==Form.FORK or form==Form.TRACE:
-        share = RockShare.roll(sd ^ 0x516cb,Vector3(0.35,0.50,0.65))
+        var open := Vector3(0.34,0.49,0.68) if form==Form.FORK else Vector3(0.56,0.61,0.67)
+        share = RockShare.roll(sd ^ 0x516cb,open)
+        rare.seed = sd ^ 0xb119a
+        if rare.randf()<0.048: badges["bubbles"] = "Bubbles"
     else:
         share = {"kind":"none","open":0.0}
+    # A lingering discharge is most likely in arrested debris or above
+    # pockets of suspended air. The two can also occur independently.
+    rare.seed = sd ^ 0x2167f78
+    echo = rare.randf()<(0.32 if form==Form.STILL or badges.has("bubbles") else 0.006)
+    if echo: badges["fulgurite_echo"] = "Afterbolt"
     if recipe_only: return
     damage = 0 if integrity>=88 else 1 if integrity>=70 else 2 if integrity>=50 else 3
     match hue:
