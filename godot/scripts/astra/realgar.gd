@@ -96,7 +96,13 @@ static func build(seed_v: int) -> Node3D:
     var rind: Molt
     if plan.shape == Group.Form.MOLT:
         rind = Molt.new(plan)
-        rind.mount(root,FIELDS)
+        var coat := ShaderMaterial.new()
+        coat.shader = Molt.crust
+        _set_common(coat,plan,seats)
+        coat.set_shader_parameter("bed_map",depth)
+        coat.set_shader_parameter("cover",wall.profile.extent)
+        coat.set_shader_parameter("fields",FIELDS)
+        rind.batch.finish(root,"Pararealgar",coat,"realgar_molt")
         glass.rind_volume = rind.batch.volume()
     if guest:
         var mineral := ShaderMaterial.new()

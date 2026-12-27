@@ -1,6 +1,8 @@
 // The last six cuts and the two pairs of unequal bevels are unique
 // to this crystal. Test the first ten faces in conjugate pairs.
+#ifndef REALGAR_LEAF
 uniform sampler2D hulls : filter_nearest, repeat_disable;
+#endif
 uniform sampler2D bed_map : filter_linear, repeat_disable;
 uniform vec2 cover;
 uniform vec4 centers[16];
@@ -26,6 +28,7 @@ void pair_hit(inout vec4 hit, vec3 p, vec3 d, vec3 axis, float low, float high) 
     if (t < hit.w) hit = vec4(axis * sign(v),t);
 }
 
+#ifndef REALGAR_LEAF
 vec4 escape(vec3 p, vec3 d, int id, float h, vec4 cell, vec4 diag) {
     vec3 u = vec3(1.0,0.0,cell.z);
     vec3 v = vec3(cell.x,1.0,cell.y);
@@ -53,6 +56,7 @@ vec4 escape(vec3 p, vec3 d, int id, float h, vec4 cell, vec4 diag) {
     }
     return vec4(normalize(hit.xyz),max(hit.w,0.0001));
 }
+#endif
 
 float high3(vec3 a) { return max(max(a.x,a.y),a.z); }
 float low3(vec3 a) { return min(min(a.x,a.y),a.z); }

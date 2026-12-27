@@ -36,9 +36,9 @@ func _init(plan: Group) -> void:
     var x0 := (left.d-left.normal.z*z)/left.normal.x
     var x1 := (right.d-right.normal.z*z)/right.normal.x
     var count := rng.randi_range(3,4)
-    var spacing := r(0.271,0.371)
-    var skew := r(-0.25,0.35)
-    var waist := r(0.29,0.63)
+    var spacing := r(0.264,0.366)
+    var skew := r(-0.19,0.26)
+    var waist := r(0.21,0.73)
     for i in count:
         var reach := (i+1)*spacing
         _leaf(host,x0,x1,reach,skew,waist,float(i)/(count-1.0))
@@ -49,18 +49,18 @@ func _init(plan: Group) -> void:
 func _leaf(host: Group.Habit, x0: float, x1: float, reach: float, skew: float,
         waist: float, age: float) -> void:
     var h := host.high*host.radius
-    var y0 := h*r(0.19,0.32)
-    var y1 := h*r(0.838,0.907)
-    var gauge := r(0.077,0.138)
+    var y0 := h*r(0.188,0.285)
+    var y1 := h*r(0.779,0.858)
+    var gauge := r(0.092,0.159)
     var shift := r(-0.11,0.09)
-    var twist := r(-0.17,0.17)
+    var twist := r(-0.26,0.26)
     var z := host.depth*host.radius
     var knots := PackedVector2Array()
     for t: float in [0.0,0.184,0.379,0.648,0.836,1.0]:
         var rise := lerpf(y0,y1,t)
-        var v := t if t==0.0 or t==1.0 else t+0.74*t*(1.0-t)*(0.5-waist)
-        var gap := pow(maxf(0,sin(v*PI)),0.78)
-        knots.append(Vector2(rise,z-0.123+(reach+0.123)*gap))
+        var v := t+1.39*t*(1.0-t)*(0.5-waist+0.16*(age-0.5))
+        var gap := pow(maxf(0,sin(v*PI)),0.98-0.36*age)
+        knots.append(Vector2(rise,z-0.18+(reach+0.18)*gap))
     var base := PackedVector3Array()
     var coat := PackedVector3Array()
     var sample := PackedColorArray()
@@ -92,21 +92,21 @@ func _leaf(host: Group.Habit, x0: float, x1: float, reach: float, skew: float,
             var grit := noise.get_noise_2dv(trace*Vector2(23.0,32.0))
             var along := lerpf(x0,x1,u)*host.radius
             var lip := absf(2.0*u-1.0)
-            var x := along*(1.0+free*(0.19*fringe-0.14*age))
-            x += (0.057*fringe*(u-0.5)+0.012*grit)*pow(lip,4.0)
+            var x := along*(0.92+free*(0.27*fringe-0.24*age))
+            x += (0.097*fringe*(u-0.5)+0.019*grit)*pow(lip,4.0)
             x += (center.y-z)*skew+free*(shift+twist*t)
             var drop := along*host.lines.x+host.lines.y*z
-            var band := t*6.2+0.65*u+0.084*grain+age
+            var band := t*4.82+0.37*u+0.096*grain+age
             var fault := 1.0-smoothstep(0.0,0.136,absf(fposmod(band,1.0)-0.5))
-            var rough := 0.007*grain+0.002*grit+0.004*fault
+            var rough := 0.004*grain+0.001*grit+0.003*fault
             var bevel := maxf(0.0,lip*COLS*0.5-COLS*0.5+1.0)
-            var thick := gauge*(1.0+0.096*grain+0.081*grit-0.22*fault-0.37*bevel)
+            var thick := gauge*(1.0+0.096*grain+0.061*grit-0.18*fault-0.31*bevel)
             var profile := center+edge*(rough+along*free*twist)-Vector2(drop,0.0)
             var p := host.origin+host.axes*Vector3(x,profile.x,profile.y)
             var n := host.axes*Vector3(0,edge.x,edge.y)
             base.append(p-n*thick*0.5)
             coat.append(p+n*thick*0.5)
-            sample.append(Color(age,t,clampf(fault,0.0,1.0),clampf(thick*5.7,0.0,1.0)))
+            sample.append(Color(age,t,clampf(fault,0.0,1.0),host.heat))
             unwrap.append(Vector2(along+age*0.67,t*(y1-y0+reach)+shift))
     for layer in 2:
         var points := base if layer==0 else coat
@@ -121,6 +121,14 @@ func _leaf(host: Group.Habit, x0: float, x1: float, reach: float, skew: float,
                 var dye := sample[a]
                 dye.r = 0.56*age+0.44*layer
                 batch.vertex(points[a],normal,dye,unwrap[a])
+                # The local chord solver needs the full span, its
+                # thickness vector and distances to both edges.
+                var span := points[j*ROW+COLS]-points[j*ROW]
+                var depth := coat[a]-base[a]
+                batch.optical.append_array(PackedFloat32Array([span.x,span.y,span.z,
+                        i*(2.0/COLS)-1.0]))
+                batch.rotations.append_array(PackedFloat32Array([depth.x,depth.y,depth.z,
+                        layer*2.0-1.0]))
                 if i<COLS and j<ROWS:
                     var k := offset+a+layer*SIDE
                     _quad(k,k+1,k+ROW,k+ROW+1,layer==1)
@@ -145,12 +153,13 @@ func _side(a: int,b: int) -> void:
     var n := across.cross(thick).normalized()
     for i: int in [a,b,a+SIDE,b+SIDE]:
         var tone := batch.tints[i]
-        tone.r = 1.0
-        tone.b = 1.0
-        var uv := batch.coords[i]
-        if i==a+SIDE or i==b+SIDE:
-            uv.y += 0.05
+        tone.r = 0.19+tone.r*0.72
+        tone.b = 0.12
+        var uv := Vector2(0.39 if i==a+SIDE or i==b+SIDE else 0.32,batch.coords[i].y)
         batch.vertex(batch.positions[i],n,tone,uv)
+        for j in 4:
+            batch.optical.append(batch.optical[i*4+j])
+            batch.rotations.append(batch.rotations[i*4+j])
     _quad(first,first+1,first+2,first+3,true)
 
 # Map the curved sheet along the same sight line as the card pins.
@@ -179,9 +188,3 @@ func _inspect() -> void:
             var p := batch.positions[k]
             if n.dot(eye)>0.21 and not occludes(p):
                 pins.append([p,n])
-
-func mount(root: Node3D, fields: Texture2D) -> void:
-    var mat := ShaderMaterial.new()
-    mat.shader = crust
-    mat.set_shader_parameter("fields",fields)
-    batch.finish(root,"Pararealgar",mat,"realgar_molt")

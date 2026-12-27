@@ -483,7 +483,7 @@ func _day_molt() -> void:
     spread = Vector3(r(0.86,1.08),r(0.47,0.65),r(0.57,0.78))
     var len := r(1.58,2.01)
     var lean := -hand*r(0.083,0.35)
-    var turn := hand*r(0.99,1.39)
+    var turn := hand*r(1.13,1.56)
     var lead := _foot(-0.109*hand,-0.13,lean,r(-0.09,0.14),turn,
             r(0.406,0.523),len,r(0.57,0.83),r(0.88,1.19))
     for i in rng.randi_range(2,4):
@@ -496,6 +496,14 @@ func _day_molt() -> void:
         var axis := lead.axes.rotated(lead.axes.z,hand*r(0.06,0.31))
         _place(bud,axis,r(0.097,0.178),len*r(0.32,0.73),r(0.64,0.93))
     _foot(hand*0.44,-0.14,hand*r(0.46,0.94),-0.27,0.33,0.169,r(0.36,0.59),0.76)
+    # Stepped tips where the laminae are still locked together.
+    for i in rng.randi_range(4,8):
+        var x := r(-0.74,0.74)
+        var y := lead.high*r(0.48,0.74)
+        var bud := lead.spot(Vector3(x,y,lead.depth*r(0.63,0.94)))
+        var axis := lead.axes.rotated(lead.axes.x,r(0.04,0.39))
+        var width := r(0.071,0.144)
+        _place(bud,axis,width,width*r(2.14,4.76),r(0.4,0.81))
     focus = 0.67
 
 # Thin parallel overgrowths share the parent's lattice. They advance
@@ -511,7 +519,7 @@ func _terraces() -> void:
         var host := bodies[i]
         if shape == Form.CAGE and i>=10:
             continue
-        if shape == Form.MOLT and i==hero:
+        if shape == Form.MOLT and (i==hero or i>8):
             continue
         if host.radius < 0.136 or host.high < 2.19:
             continue
