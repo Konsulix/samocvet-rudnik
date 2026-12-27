@@ -1,5 +1,6 @@
 ## Render specimen studies in the same studio as the card, in a single run.
-## -- <absolute folder> <px> <seeds,> [yaw,...] [pitch] [zoom]
+## -- <absolute folder> <px> <seeds,> [yaw,...] [pitch] [zoom] [cycle]
+## With "cycle" the angles are growth phases of the main ice feather.
 extends SceneTree
 
 func _init() -> void:
@@ -14,6 +15,8 @@ func inspect() -> void:
     var turns := (args[3] if args.size() > 3 else "0").split(",")
     var pitch := float(args[4]) if args.size() > 4 else 6.0
     var zoom := float(args[5]) if args.size() > 5 else 1.0
+    var cycle := args.size() > 6 and args[6] == "cycle"
+    var frozen: Shader
     studio.cam.fov = 28.0 / zoom
     for key in args[2].split(","):
         var start := Time.get_ticks_usec()
@@ -25,8 +28,19 @@ func inspect() -> void:
         studio.set_glow(pivot.get_meta("glow"))
         print("AGATE ", key, " ", piece.get_meta("composition"), " ", piece.get_meta("astra_palette"),
                 " ", piece.get_meta("rock_mineral"), " ", piece.get_meta("astra_genes"), " ", ms, " ms")
+        var mat: ShaderMaterial = piece.get_node("Vesicle").get_active_material(0)
+        if cycle:
+            if not frozen:
+                frozen = Shader.new()
+                frozen.code = mat.shader.code.replace("TIME", "sample_time").replace(
+                        "uniform float phase;", "uniform float phase;\nuniform float sample_time;")
+            mat.shader = frozen
         for yaw in turns:
-            pivot.rotation = Vector3(deg_to_rad(pitch), deg_to_rad(float(yaw)), 0.0)
+            var angle := deg_to_rad(float(yaw))
+            if cycle:
+                mat.set_shader_parameter("sample_time", (angle - float(mat.get_shader_parameter("phase"))) / 0.72)
+                angle = 0.0
+            pivot.rotation = Vector3(deg_to_rad(pitch), angle, 0.0)
             for i in 2:
                 await RenderingServer.frame_post_draw
             var pic: Image = studio.vp.get_texture().get_image()

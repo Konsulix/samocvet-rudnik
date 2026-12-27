@@ -30,7 +30,6 @@ func _init(seed_v: int, shape: Section) -> void:
             lo = minf(lo, p.dot(up))
     centre = src + up * (hi + lo) * 0.5
     span = maxf(1.33 * shape.depth, (hi - lo) * 1.18)
-    target = Section.index(centre)
     var direction := 1.0 if rng.randf() > 0.5 else -1.0
     lean = rng.randf_range(0.31, 0.73) * direction
     # A dominant feather in front with finer crossed branches farther
@@ -71,7 +70,13 @@ func _fern(start: Vector2, axis: Vector2, length: float, width: float, birth: fl
         var tip := p + heading * length / count
         var t := lerpf(birth, end, u)
         var thick := width * (1.0 - 0.69 * u) * rng.randf_range(0.84, 1.19)
-        _needle(p, tip, thick, t, lerpf(birth, end, v))
+        var terminal := j == count - 1
+        _needle(p, tip, thick, t, lerpf(birth, end, v), terminal)
+        if rank == 3 and u < 0.435 and v >= 0.435:
+            # The ice recedes from the tip. Leave the badge on a junction
+            # of the central shaft which survives the entire cycle.
+            var shaft := p / S - Vector2(0.5, 0.5)
+            target = Section.index(centre + span * (right * shaft.x + Vector2(-right.y, right.x) * shaft.y))
         if rank > 0 and j < count - 1 and j > 0:
             var tooth := length * minf(0.46, (1.0 - u) * 0.87) * (0.62 + 0.33 * sin(PI * u))
             for sign_i in [-1, 1]:
@@ -81,12 +86,12 @@ func _fern(start: Vector2, axis: Vector2, length: float, width: float, birth: fl
                 var arm := tooth * rng.randf_range(0.64, 1.17) * (1.0 if sign_i == favoured else 0.7)
                 var finish := minf(1.0, t + (0.86 - 0.33 * u) * arm / length)
                 if rank == 1:
-                    _needle(p, p + branch * arm, maxf(0.71, thick * 0.59), t, finish)
+                    _needle(p, p + branch * arm, maxf(0.71, thick * 0.59), t, finish, true)
                 else:
                     _fern(p, branch, arm, maxf(thick * 0.68, 1.03), t, finish, rank - 1)
         p = tip
 
-func _needle(p: Vector2, q: Vector2, width: float, t0: float, t1: float) -> void:
+func _needle(p: Vector2, q: Vector2, width: float, t0: float, t1: float, terminal: bool) -> void:
     var dir := (q - p).normalized()
     var perp := Vector2(-dir.y, dir.x)
     var extent := p.distance_to(q)
@@ -104,7 +109,10 @@ func _needle(p: Vector2, q: Vector2, width: float, t0: float, t1: float) -> void
             var across := delta.dot(perp)
             var u := clampf(h / extent, 0.0, 1.0)
             var distance := maxf(absf(across), maxf(-h, h - extent))
-            var coverage := clampf(width * (1.0 - u * 0.21) + 0.51 - distance, 0.0, 1.0)
+            var radius := width * (1.0 - u * 0.19)
+            if terminal:
+                radius *= clampf(1.71 * (1.0 - u), 0.0, 1.0)
+            var coverage := clampf(radius + 0.48 - distance, 0.0, 1.0)
             if coverage < 0.01:
                 continue
             var id := Vector2i(x, y) + off
@@ -112,6 +120,8 @@ func _needle(p: Vector2, q: Vector2, width: float, t0: float, t1: float) -> void
                 continue
             # Premultiply growth time and the transverse facet direction so
             # that even a subpixel crystal keeps both after mip filtering.
-            var slope := perp * signf(across)
+            var ridge := absf(across) / maxf(radius, 0.1)
+            var bevel := 0.45 + 0.39 * smoothstep(0.26, 0.82, ridge)
+            var slope := perp * signf(across) * bevel + dir * 0.14 * (1.0 - u)
             atlas.set_pixelv(id, Color(coverage, coverage * lerpf(t0, t1, u),
                     coverage * (0.5 + 0.5 * slope.x), coverage * (0.5 + 0.5 * slope.y)))

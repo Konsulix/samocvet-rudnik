@@ -114,13 +114,14 @@ vec4 rime(vec3 q, vec3 d, float pixel, int plane, float clock) {
     vec3 part = leaf.gba / leaf.r;
     vec2 slope = 2.0 * part.yz - 1.0;
     vec2 n = slope.x * axis + slope.y * up;
-    vec3 face_n = normalize(vec3(n * 0.88,1.0));
+    vec3 face_n = normalize(vec3(n * 1.23,1.0));
     vec3 glint = bank_light(frame * reflect(d,face_n));
     float life = 0.758 + 0.245 * cos(0.72 * clock + phase + 1.71 * float(plane));
     float edge = 1.0 - smoothstep(life - 0.07, life + 0.048,part.x);
     float mask = 1.0 - exp2(-leaf.r * (2.42 + 0.54 * lod));
-    float frost = smoothstep(-0.39,0.88,dot(face_n,vec3(-0.63,0.71,0.31)));
-    vec3 ice = mix(vec3(0.091,0.25,0.39),vec3(0.96,1.01,0.98),frost) + 0.17 * glint;
+    float frost = smoothstep(-0.32,0.91,dot(face_n,vec3(-0.63,0.71,0.31)));
+    float facet = 0.78 + 0.22 * smoothstep(0.14,0.51,dot(slope,slope));
+    vec3 ice = mix(vec3(0.059,0.21,0.36),vec3(0.91,1.01,1.03),frost) * facet + 0.22 * glint;
     return vec4(ice,mask * edge);
 }
 
