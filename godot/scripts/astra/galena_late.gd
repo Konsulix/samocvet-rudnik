@@ -105,7 +105,7 @@ func _bud(root: Node3D,rng: RandomNumberGenerator,r: float,length: float) -> Mes
     mat.set_shader_parameter("seed_shift",rng.randf())
     mat.set_shader_parameter("irid_area",area)
     mat.set_shader_parameter("bud_veil",0.)
-    mesh.finish(root,"Bud",mat,"crystal")
+    mesh.finish(root,"Bud%d"%root.get_child_count(),mat,"crystal")
     var part := root.get_child(-1) as MeshInstance3D
     part.material_override = mat
     part.set_meta("sprout_faces",mesh.triangles())
