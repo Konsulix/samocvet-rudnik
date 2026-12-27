@@ -51,12 +51,17 @@ func grow(seed_v: int) -> Node3D:
         width *= 0.965
         thick *= 0.91
         tilt *= 0.68
+    elif plan.form==Plan.Form.WINGS:
+        width *= 0.94
+        thick *= 0.87
+        tilt *= 0.68
     bed.create(plan.site_seed,width,depth,thick,tilt)
     match plan.form:
         Plan.Form.LEDGE: ledge()
         Plan.Form.FANGS: fangs()
         Plan.Form.LACE: polished()
         Plan.Form.ROSE: bloom()
+        Plan.Form.WINGS: pinions()
         _: cabinet()
     bed.chart.stamp(crystals.glass,3)
     druse.grow(plan.vein_seed,bed,plan.quartz,-hand)
@@ -117,13 +122,26 @@ func cabinet() -> void:
         planted(px,pz,rng.randf_range(0.074,0.171),
                 Vector3(rng.randf_range(-0.26,0.4),rng.randf(),rng.randf()),Vector3.ONE,0.56)
 
+func pinions() -> void:
+    plates = Petals.new(rng.randi(),true)
+    plates.wings(hand)
+    genes["rhodo_wings"] = "Glass wings"
+    grown["rhodo_wings"] = [[plates.anchor,plates.normal]]
+    bed.chart.stamp(plates.layers,3)
+    var center := Vector3(rng.randf_range(-0.26,0.156),rng.randf_range(-0.51,0.23),hand*rng.randf_range(0.54,0.842))
+    planted(0,0.065,rng.randf_range(0.351,0.413),center,Vector3(0.91,1.083,0.862),0.404)
+    for i in 4:
+        var x := (1.0 if i%2==0 else -1.0)*rng.randf_range(0.28,0.57)
+        var z := rng.randf_range(0.17,0.34)
+        planted(x,z,rng.randf_range(0.118,0.201),Vector3(-0.23,x,-0.72),Vector3.ONE,0.54)
+
 func bloom() -> void:
     plates = Petals.new(rng.randi())
-    plates.rose(rng.randf_range(0.91,1.04),hand)
+    plates.rose(rng.randf_range(0.857,1.009),hand)
     genes["rhodo_rose"] = "Stone rose"
     grown["rhodo_rose"] = [[plates.anchor,plates.normal]]
     bed.chart.stamp(plates.layers,3)
-    planted(0,-0.13,0.372,Vector3(-0.25,0.62,hand*0.39),Vector3.ONE,0.48)
+    planted(0,-0.13,0.349,Vector3(-0.25,0.62,hand*0.39),Vector3.ONE,0.48)
     for i in 3:
         var px := hand*(0.39+0.125*i)
         planted(px,rng.randf_range(0.18,0.33),rng.randf_range(0.11,0.205),

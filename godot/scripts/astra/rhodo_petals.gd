@@ -24,8 +24,9 @@ func rose(scale: float, hand: float) -> void:
     var axis := Vector3(hand*rng.randf_range(-0.27,0.24),rng.randf_range(0.63,1.12),1).normalized()
     var right := Vector3.UP.cross(axis).normalized()
     var up := axis.cross(right)
-    var center := Vector3(0.043*hand,0.57*scale,-0.126)
+    var center := Vector3(0.043*hand,0.59*scale+0.04,-0.126)
     var a := rng.randf()*TAU
+    var open := rng.randf_range(-0.067,0.119)
     # Four separate whorls. Alternate seams and change the cup angle
     # between generations. The outermost tips have already turned back.
     var count: Array[int] = [rng.randi_range(7,9),rng.randi_range(6,8),rng.randi_range(5,6),rng.randi_range(4,5)]
@@ -40,7 +41,7 @@ func rose(scale: float, hand: float) -> void:
             var across := radial.cross(axis).normalized()
             var root := center+(0.027*radial-axis*(0.127-0.032*j))*scale
             var tip := center+radial*float(spread[j])*scale*rng.randf_range(0.92,1.08)
-            tip += axis*(float(reach[j])+rng.randf_range(-0.089,0.094))*scale
+            tip += axis*(float(reach[j])+open*(1.0-j/3.0)+rng.randf_range(-0.089,0.094))*scale
             tip += across*scale*rng.randf_range(-0.09,0.083)
             var swivel := hand*rng.randf_range(0.159,0.469)
             plate(root,tip,across,swivel,float(width[j])*scale*rng.randf_range(0.877,1.089),
@@ -48,6 +49,56 @@ func rose(scale: float, hand: float) -> void:
             if j==2 and k==0:
                 anchor = layers.origin+layers.frame*Vector3(0,0.724,0.049)*layers.scale
                 normal = layers.frame.z
+
+# Arm, coverts and long split primaries. Both sides start in the
+# central rhomb. The wrists rise unequally and the tips turn backwards.
+func wings(hand: float) -> void:
+    var span := rng.randf_range(0.82,1.04)
+    var reach := rng.randf_range(0.91,1.09)
+    var lean := rng.randf_range(0.079,0.177)
+    var sweep := rng.randf_range(0.13,0.35)
+    var pinions := rng.randi_range(7,9)
+    for k in 2:
+        var side := hand if k==0 else -hand
+        var forward := Vector3(0,0,1.0)
+        var height := reach*(1.0 if k==0 else rng.randf_range(0.83,0.983))
+        var shoulder := Vector3(0.149*side,0.47,-0.139)
+        var angle := rng.randf_range(-0.15,0.13)
+        var turn := Basis(Vector3.BACK,side*angle)
+        for row in 3:
+            var count := pinions-row
+            for i in count:
+                var t := (i+rng.randf_range(-0.073,0.073))/(count-1.0)
+                var arc := sin(PI*t)
+                var root: Vector3
+                var tip: Vector3
+                var width: float
+                var depth: float
+                if row==0:
+                    root = Vector3(0.34+0.12*(1.0-t),0.26+0.29*(1.0-t),0.0)
+                    tip = Vector3(1.02+0.271*arc-lean*t,1.71-1.52*t,-sweep*(1.0-t))
+                    width = rng.randf_range(0.097,0.147)
+                    depth = rng.randf_range(0.039,0.068)
+                elif row==1:
+                    root = Vector3(0.078,0.12-0.09*t,0.033)
+                    tip = Vector3(0.71+0.234*arc-0.105*t,1.124-1.017*t,0.056+0.036*t)
+                    width = rng.randf_range(0.119,0.172)
+                    depth = rng.randf_range(0.054,0.089)
+                else:
+                    root = Vector3(-0.071,-0.132+0.129*t,0.051)
+                    tip = Vector3(0.31+0.177*arc+0.217*t,0.694-0.743*t,0.146+rng.randf_range(-0.028,0.071))
+                    width = rng.randf_range(0.107,0.164)
+                    depth = rng.randf_range(0.061,0.096)
+                var stretch := Vector3(span*side,height,1.0)
+                root = shoulder+turn*(root*stretch)
+                tip = shoulder+turn*(tip*stretch)
+                tip += Vector3(rng.randf_range(-0.045,0.047),rng.randf_range(-0.042,0.039),rng.randf_range(-0.05,0.07))
+                var across := (tip-root).cross(forward).normalized()
+                var swivel := side*rng.randf_range(0.12,0.46)
+                plate(root,tip,across,swivel,width,depth,row*0.41+rng.randf_range(0,0.153))
+                if row==0 and k==0 and i==1:
+                    anchor = layers.origin+layers.frame*Vector3(0,0.37,0.057)*layers.scale
+                    normal = layers.frame.z
 
 func breadth(y: float) -> float:
     if wing:

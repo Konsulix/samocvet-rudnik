@@ -133,21 +133,21 @@ void fragment() {
     float rise = clamp(mid.y*0.5+0.5,0.0,1.0);
     float length_v = min(3.0,hit.w*(cell.w*4.8+0.23)+0.29*tir);
     float strength = length_v*(0.73+0.68*cloud.r+0.46*heart)*(1.43-0.54*rise);
-    float ink = clamp(0.18+0.45*grade+0.35*heart+0.31*(salt-0.49),0.0,1.0);
-    vec3 dye = mix(vec3(0.29,1.67,1.21),vec3(0.59,4.59,3.54),ink);
-    vec3 red = mix(vec3(1.0,0.156,0.241),vec3(0.67,0.006,0.033),ink);
+    float ink = clamp(0.083+0.776*grade+0.39*heart+0.31*(salt-0.49),0.0,1.0);
+    vec3 dye = mix(vec3(0.22,1.54,0.93),vec3(0.64,5.23,4.01),ink);
+    vec3 red = mix(vec3(1.0,0.214,0.327),vec3(0.49,0.0015,0.017),ink);
     vec3 transmitted = exp2(-strength*dye);
-    vec3 environment = vec3(0.96,0.86,0.81)*(0.018+0.53*sky*sky);
-    environment += bank_light(normalize(exit_dir+frame*last*0.24))*(0.012+0.028*tir);
+    vec3 environment = vec3(0.96,0.86,0.81)*(0.009+0.39*sky*sky);
+    environment += bank_light(normalize(exit_dir+frame*last*0.24))*(0.008+0.023*tir);
     vec3 ground = mix(environment,other.rgb,other.a);
     float back = max(0.0,1.0-exp2(-2.01*length_v));
-    float exposure = mix(0.24,1.0,rise*rise);
-    float bleed = 0.048+0.28*key*key+0.23*sky+0.19*film.g;
+    float exposure = mix(0.184,0.93,rise*rise);
+    float bleed = 0.031+0.245*key*key+0.16*sky+0.149*film.g;
     vec3 body = ground*transmitted+back*red*bleed*exposure;
     vec3 pale = mix(vec3(0.93,0.66,0.63),vec3(1.0,0.35,0.44),ink);
     float edge = smoothstep(0.71,1.06,mid.y+0.11*film.r);
     float ribbon = 1.0-smoothstep(0.009,0.067,abs(mid.y-0.73-cloud.r*0.16));
-    body += pale*(0.073*edge+0.094*ribbon+0.037*film.b)*back*key;
+    body += pale*(0.049*edge+0.068*ribbon+0.018*film.b)*back*key;
     // The branch network lives at z = fold(x,y). Occlude it where
     // the refracted chord reaches another face before that mid-surface.
     if (at>0.0 && at<hit.w) {
@@ -158,7 +158,7 @@ void fragment() {
         vec2 thread = textureLod(threads,coord,clamp(log2(293.0*pixel),0.0,3.81)).rg;
         float trace = wing ? thread.g : thread.r;
         vec3 extinction = exp2(-strength*dye*(at/hit.w));
-        body += (0.25+0.57*key)*pale*extinction*min(0.89,trace*1.95)*smoothstep(0.0,0.26,rise);
+        body += (0.129+0.25*key)*pale*extinction*min(0.89,trace*1.95)*smoothstep(0.0,0.26,rise);
     }
     vec3 normal_world = rotate_by(spin,n);
     float shade = lattice(site+normal_world*0.063).a;
@@ -170,6 +170,6 @@ void fragment() {
     vec3 bank = bank_light(normalize(r+studio_normal(site-vec3(0,0.67,0))*0.71));
     float rim = pow(1.0-clamp(dot(n,v),0.0,1.0),5.0);
     vec3 shine = bank*(0.042+0.079*rim)*(1.0-0.51*frost-0.14*wear);
-    shine += vec3(0.97,0.84,0.89)*(0.19*rim+0.096*frost+0.061*cut)*(0.68+0.29*r.y);
+    shine += vec3(0.97,0.84,0.89)*(0.14*rim+0.058*frost+0.034*cut)*(0.68+0.29*r.y);
     ALBEDO = body*contact+shine*(0.41+0.59*contact);
 }
