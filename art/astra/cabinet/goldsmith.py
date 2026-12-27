@@ -230,13 +230,16 @@ def build(wall):
             for y in (.16,-.198):
                 box(f,(s*.768-.031,s*.768+.031),(y-.028,y+.028),(.156,1.985),OAK,.005)
             h = f.at((s*.726,-.277,.52),pi if s==1 else 0)
-            with thing("glass_jewels_"+("r" if s==1 else "l"),h):
+            side = "r" if s==1 else "l"
+            with thing("glass_jewels_"+side,h):
                 panel(h,[(0,0,0),(.726,0,0),(.726,0,1.346),(0,0,1.346)],GLASS,X,
                       [(0,1),(1,1),(1,0),(0,0)],cast=False)
-            x = s*.027
-            bead(f,(x,-.286,.562),.021,GOLD,9)
-            for z in (.628,1.597):
-                box(f,tuple(sorted((.675*s,.732*s))),(-.281,-.264),(z,z+.027),GOLD,.003)
+                # The opaque fittings follow their own pane around the hinge.
+                x = s*.027
+                with thing("jewel_pull_"+side,f.at((x,-.286,.562))):
+                    bead(f,(x,-.286,.562),.021,GOLD,9)
+                    for z in (.628,1.597):
+                        box(f,tuple(sorted((.675*s,.732*s))),(-.281,-.264),(z,z+.027),GOLD,.003)
         # A low segmental brow leaves the necks and pendants clear.
         pts = [(-.756+1.512*i/30,1.861-.205*(2.*i/30-1.)**2) for i in range(31)]
         profile(f,pts+[(.756,1.982),(-.756,1.982)],(-.272,-.143),HEART,.006,grain=X)

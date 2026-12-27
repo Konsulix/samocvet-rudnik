@@ -239,6 +239,9 @@ func _test_entry() -> void:
 		assert(room.house.get_node("place_"+path) is MeshInstance3D, path)
 	for i in 3:
 		assert(room.house.get_node("place_niche_%d/niche_pad_%d" % [i,i]) is MeshInstance3D)
+		assert(room.house.get_node("place_stones/mineral_case/glass_door_%d/cabinet_pull_%d" % [i,i]) is MeshInstance3D)
+	for side: String in ["l","r"]:
+		assert(room.house.get_node("place_jewels/jewel_case/glass_jewels_%s/jewel_pull_%s" % [side,side]) is MeshInstance3D)
 	assert(not room.house.find_child("Hand",true,false))
 	for prop: Node in room.house.find_children("*","MeshInstance3D",true,false):
 		var mesh := prop as MeshInstance3D
