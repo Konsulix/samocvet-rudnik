@@ -229,6 +229,7 @@ func _init() -> void:
     var args := OS.get_cmdline_user_args()
     var started := Time.get_ticks_msec()
     for sd in range(int(args[0]),int(args[1])+1):
+        if args.has("saddle") and not Stone.genes(sd).has("atypical"): continue
         verify(sd,args.has("repeat"))
         if count%100==0: print("PROGRESS ",count," problems ",issues," worst ",slowest," max ",max_tri)
     print("SITES ",occupancy,"\nGENES ",frequency,"\nMAX MS/SEED ",slowest)

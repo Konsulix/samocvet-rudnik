@@ -175,19 +175,26 @@ func saddle() -> void:
     var basis := Basis.from_euler(Vector3(-0.19,hand*0.36,angle))
     var size := rng.randf_range(0.477,0.569)
     var seat := Vector3.ZERO
-    seat.y = bed.bed_at(0,0)+0.01
+    seat.y = bed.bed_at(0,0)+0.138
     var count := rng.randi_range(8,10)
     for k in count:
         var i := count-1-k
         var t := float(i)/(count-1.0)
         var sweep := 2.0*t-1.0
         var tilt := Vector3(0.32*sweep,hand*(t-0.31)*1.48,-angle*sweep*0.68)
-        var aspect := Vector3(1.0,0.204+0.04*cos(t*PI),0.84+0.13*sweep)
+        var aspect := Vector3(1.0,0.223+0.022*cos(t*PI),0.84+0.13*sweep)
         var hull := crystals.rhomb(0.145,aspect)
-        var p := Vector3(0.19*hand*sweep*sweep,0.13*i,-0.047*cos(t*PI))
+        var p := Vector3(0.163*hand*sweep*sweep,0.125*i,-0.047*cos(t*PI))
         var breadth := size*(0.88+0.12*cos(5.1*t))*rng.randf_range(0.86,1.122)
         p.z += rng.randf_range(-0.071,0.073)
         crystals.add(hull,seat+basis*p,basis*Basis.from_euler(tilt),breadth)
+    # The common spine grows through the centres of the opposed tabs;
+    # even the thinnest pair can no longer end up tip to tip in air.
+    var rise := 0.125*(count-1)
+    var spine := crystals.rhomb(0.036,Vector3(1.0,(rise+0.48)/0.38,0.79))
+    crystals.damage = 0
+    crystals.add(spine,seat+basis*Vector3(0.062*hand,0.5*rise-0.108,-0.021),basis,0.19)
+    crystals.damage = damage
     for i in 3:
         var x := hand*(0.26+0.164*i)
         planted(x,0.21,0.159-0.023*i,Vector3(-0.29,0.53,0.32),Vector3.ONE,0.48)
