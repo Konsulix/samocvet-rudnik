@@ -114,6 +114,7 @@ func _loom() -> void:
     var light := rng.randi_range(0,2)
     var leader := rng.randi_range(-1,1)
     var caps := []
+    var drift := plan.dice(0xa32ba54)
     for i in 3:
         var path := PackedVector2Array()
         var column := i-1
@@ -132,10 +133,12 @@ func _loom() -> void:
             gap*_range(0.38,0.468))
         var p := _blade(origin+a.y*floor_y,a,size,_range(0.43,0.89),_range(24.0,42.0))
         p.role = 4.0 if i==light else 3.0
-        p.bend = Vector4(-floor_y-size.y,step,swaps,i*Table.Fold.SLOTS)
+        var first := step*drift.randf_range(-0.102,0.102)
+        var rise_step := step-first/swaps
+        p.bend = Vector4(first-floor_y-size.y,rise_step,swaps,i*Table.Fold.SLOTS)
         for j in path.size():
             var point := path[j]
-            var rise := (path[j+1]-point)/step if j<swaps else tip
+            var rise := (path[j+1]-point)/rise_step if j<swaps else tip
             p.links.append(Vector4(point.x,point.y,rise.x,rise.y))
         var top := origin + a*Vector3(path[-1].x,swaps*step,path[-1].y)
         var along := Vector3(tip.x,1,tip.y)
@@ -150,6 +153,38 @@ func _loom() -> void:
         var foot := origin + Vector3(sign_x*_range(0.19,0.42),-0.16,_range(0.21,0.34))
         _blade(foot,frame(lean+sign_x*_range(21.0,50.0),_range(-6.0,20.0),_range(-54.0,45.0)),
             Vector3(h*_range(0.32,0.72),h,h*_range(0.14,0.34)),_range(0.41,0.89),42.0)
+    _elbows(drift)
+
+
+# A few short tablets bud at exposed elbows. Their roots are points
+# inside the parent's section at that knot, well clear of the crossing.
+func _elbows(drift: RandomNumberGenerator) -> void:
+    var count := drift.randi_range(1,3)
+    var candidates := []
+    for i in 3:
+        var p := plates[i]
+        for j in range(1,p.links.size()-1):
+            if absf(p.links[j].x)>0.26:
+                candidates.append([p,j])
+    for step in mini(count,candidates.size()):
+        var pair: Array = candidates.pop_at(drift.randi_range(0,candidates.size()-1))
+        var p: Table = pair[0]
+        var j: int = pair[1]
+        var link := p.links[j]
+        var side := signf(link.x)
+        var largest := _range(0.11,0.21)
+        var n := rng.randi_range(1,3)
+        var at := Vector3(link.x,p.bend.x+j*p.bend.y,link.y)
+        var angle := _range(-34.0,41.0)
+        var shape := _range(0.42,0.81)
+        for k in n:
+            var u := float(k+1)/n
+            var start := at+Vector3(side*(0.32+0.39*u)*p.half.x,0,(0.77-1.42*u)*p.half.z)
+            var h := largest*(1.15-u*0.49)
+            var b := p.axes*frame(side*(7.0+30*u),_range(-24,17),angle+_range(-8,8))
+            var spur := _blade(p.center+p.axes*start-b.y*h*0.45,b,
+                Vector3(h*_range(0.34,0.64),h,h*_range(0.18,0.31)),shape,43,0.16)
+            spur.role = 1.0
 
 
 func _crown(at: Vector3, b: Basis, reach: float, stalk: Table) -> void:

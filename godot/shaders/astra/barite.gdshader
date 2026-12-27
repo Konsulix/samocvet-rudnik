@@ -253,7 +253,12 @@ void fragment() {
             float joint = (mid.y-bend.x)/bend.y;
             float offset = abs(joint-clamp(round(joint),0.0,bend.z));
             float stress = exp2(-offset*(12.0+15.0*cloud.a));
-            body += sqrt(pass)*PEARL*(0.16+stress)*cloud.a*(0.12+0.36*veil.b);
+            vec2 seam_uv = vec2(mid.y*0.34+seed,mid.x*1.33+phase);
+            vec4 row = textureLod(satin,seam_uv,lod+0.51);
+            float satin_line = smoothstep(0.25,0.81,row.a)*(0.16+0.62*row.b);
+            body *= 0.81+0.26*row.b;
+            body += sqrt(pass)*PEARL*((0.039+0.19*light)*satin_line
+                +(0.21+stress)*cloud.a*(0.12+0.36*veil.b));
         }
     }
     if (ore>0.0001) {
