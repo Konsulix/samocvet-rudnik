@@ -19,6 +19,7 @@ var tint: Color
 var finest: int
 var mark: Vector2
 var outline := PackedVector2Array()
+var losses := PackedVector2Array()
 var ink: Batch
 
 func _init(rng: RandomNumberGenerator, at: Vector3, basis: Basis, radii: Vector3,
@@ -49,10 +50,36 @@ func _init(rng: RandomNumberGenerator, at: Vector3, basis: Basis, radii: Vector3
         Vector2(-1+snips.y,1), Vector2(-1,1-snips.y),
         Vector2(-1,-1+snips.z), Vector2(-1+snips.z,-1),
         Vector2(1-snips.w,-1), Vector2(1,-1+snips.w)])
+    # Break small notches across several ledges in the same place.
+    # No extra calls on the main stream when a corner needs more cuts.
+    var fracture := RandomNumberGenerator.new()
+    fracture.seed = bits ^ int(salt*16777216.)
     for i in 8:
         var count := detail if i%2==1 else maxi(1,roundi(snips[i>>1]*detail))
-        for j in count:
-            outline.append(rim[i].lerp(rim[(i+1)%8],float(j)/count))
+        var spacing := PackedFloat32Array()
+        for j in count: spacing.append(float(j)/count)
+        var chip := -1.0
+        var radius := 0.0
+        var depth := 0.0
+        if i%2==1 and detail>3 and fracture.randf()<.12+.72*wear:
+            chip = fracture.randf_range(.184,.856)
+            radius = fracture.randf_range(.036,.091)
+            depth = fracture.randf_range(.064,.192)*(.61+wear)
+            for f: float in [-1.,-.51,-.14,.36,1.]:
+                var location := chip+f*radius
+                var gap := 1.
+                for t in spacing: gap=minf(gap,absf(t-location))
+                if gap>.006: spacing.append(location)
+            spacing.sort()
+        for t in spacing:
+            outline.append(rim[i].lerp(rim[(i+1)%8],t))
+            var loss := 0.0
+            var grit := 0.0
+            if detail>=3 and i%2==1:
+                grit = wear*fracture.randf_range(.0,.016)
+            if absf(t-chip)<radius:
+                loss = depth*(1.-absf(t-chip)/radius)*fracture.randf_range(.649,1.18)
+            losses.append(Vector2(minf(.135,loss*.54+grit),loss+grit*.62))
 
 func point(p: Vector3) -> Vector3:
     var z := (p.z+bow*(.85*p.x*p.y+.23*(p.x*p.x+p.y*p.y-1.)))*size.z
@@ -113,9 +140,11 @@ func _facet(a: Vector3, b: Vector3, c: Vector3, polish: float) -> void:
 
 func _row(pivot: Vector2, r: float, z: float) -> PackedVector3Array:
     var ring := PackedVector3Array()
-    for entry in outline:
-        var uv := pivot.lerp(entry,r)
-        ring.append(Vector3(uv.x,uv.y,z))
+    var exposed := smoothstep(.667,1.,r)*(1. if z>.0 else .18)
+    for i in outline.size():
+        var loss := losses[i]*exposed
+        var uv := pivot.lerp(outline[i],r-loss.x)
+        ring.append(Vector3(uv.x,uv.y,z-signf(z)*loss.y))
     return ring
 
 func _join(a: PackedVector3Array, b: PackedVector3Array, polish: float) -> void:

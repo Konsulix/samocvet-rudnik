@@ -66,8 +66,8 @@ vec3 banded(vec3 color, vec3 p, vec3 r, float distance_v, float seed,
 
 // Interference on an uneven weathering front. Only the specular return
 // is coloured. Incidence and local film thickness both change the hue.
-vec3 tarnish(vec3 light, vec3 g, vec3 r, float cosine, float seed, float etch, inout vec3 body) {
-    vec2 coord = cell.xy*.147+seed+phase;
+vec3 tarnish(vec3 light, vec3 g, vec3 r, float cosine, float seed, float etch, inout vec3 body, vec2 uv) {
+    vec2 coord = uv*.174+seed+phase;
     vec3 map = texture(silt,coord).rgb;
     float actual = .78*map.r+.16*g.b+.06*map.g;
     float wet = smoothstep(.349,.644,actual+.187*cell.x+.053*g.g+.089*cell.y);

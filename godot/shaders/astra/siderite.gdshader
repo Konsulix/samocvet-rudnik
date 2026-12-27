@@ -189,11 +189,12 @@ vec3 folded_body(vec3 v, vec3 n, float iron, float etch, float seed) {
     float total = 1.-smoothstep(.76,.826,dot(d,side));
     float second = total*min(next.x,next.y);
     vec3 old = (cell+q)*.5;
-    vec3 salt = textureLod(silt,old.xy*vec2(.491,.64)+.11*old.z+seed,1.22).rgb;
-    vec3 dust = textureLod(silt,q.xy*vec2(.76,.24)+q.z*.032-seed,.96).rgb;
+    vec2 uv = vec2(old.x*habit.x,old.y)*vec2(1.47,1.24);
+    vec3 salt = textureLod(silt,uv+.076*old.z+seed,1.22).rgb;
+    vec3 dust = textureLod(silt,vec2(q.x*habit.x,q.y)*vec2(2.34,1.48)+q.z*.113-seed,.96).rgb;
     float path = (reach+.69*second)/(.063+.693*habit.x);
-    float border = abs(old.x+.029*(salt.r-.5));
-    float depth = path*(.66+.67*salt.r+.39*dust.r)*(1.62-.71*smoothstep(.57,.74,border));
+    float border = abs(old.x+.087*(salt.r-.5));
+    float depth = path*(.415+.84*salt.r+.547*dust.r)*(1.46-.56*smoothstep(.57,.74,border));
     vec3 k = mix(vec3(1.11,2.18,5.16),vec3(3.94,6.09,11.38),iron);
     k.g += red*.67;
     vec3 amber = exp(-k*depth*richness);
@@ -203,10 +204,10 @@ vec3 folded_body(vec3 v, vec3 n, float iron, float etch, float seed) {
     back_light += .071*studio(axes*bounce,.38);
     vec3 core = mix(vec3(.285,.109,.024),vec3(.046,.012,.004),iron);
     float light = clamp(.5+.47*n.y-.31*n.x,.05,1.);
-    vec3 fog = core*(.196+.64*light*light)*(.22+.89*dust.r+.46*salt.g);
+    vec3 fog = core*(.139+.654*light*light)*(.16+.96*dust.r+.51*salt.g);
     vec3 result = back_light*amber + fog*(1.-exp(-3.7*depth));
     result += vec3(.64,.319,.082)*exp(-k*(.109+3.68*(1.-abs(cell.x))))*light;
-    result += vec3(.196,.133,.066)*salt.b*etch;
+    result += vec3(.273,.172,.074)*salt.b*etch;
     if (deposit==2) {
         float cut = .572+.04*seed;
         float band = 1.-smoothstep(.027,.064,abs(border-cut));
@@ -224,11 +225,14 @@ void fragment() {
     vec3 g = abs(n*axes);
     vec2 uv = cell.xy;
     bool folded = COLOR.a>.944;
-    if (g.z<.49) {
-        uv = vec2(cell.x-cell.y,.57*cell.z);
+    vec3 projection = abs(cross(dFdx(cell),dFdy(cell)));
+    bool wall = projection.z<max(projection.x,projection.y);
+    if (wall) uv = vec2(projection.x>projection.y ? cell.y : cell.x,.69*cell.z);
+    vec2 field = .396*uv+vec2(seed*.73,phase+seed);
+    if (folded) {
+        uv = vec2((wall ? cell.z*habit.z : cell.x*habit.x),cell.y);
+        field = vec2(uv.x*1.48+.38*uv.y,uv.y*1.13-.23*uv.x)+vec2(seed,phase);
     }
-    if (folded) uv = vec2(cell.x,cell.y*1.24);
-    vec2 field = .394*uv+vec2(seed*.73,phase+seed);
     vec3 rough = texture(steps,field).rgb;
     vec3 grit = texture(steps,field.yx*2.07+.19).rgb;
     float lod = clamp(log2(.44*1024.*max(length(dFdx(cell.xy)),length(dFdy(cell.xy)))),0.,4.7);
@@ -252,12 +256,12 @@ void fragment() {
     float f = .048+.653*pow(1.0-nv,4.7);
     vec3 pearl = mix(vec3(1.),vec3(1.26,.893,.571),.25+.64*etch);
     float face = clamp(.41+.49*surface.y-.34*surface.x,0.,1.);
-    float prism = smoothstep(.57,.917,g.z);
+    float prism = wall ? .0 : smoothstep(.42,.876,g.z);
     float ribs = .5+.5*sin(.74*seed+cell.z*124.+rough.g*.83);
     float split_face = mix(.53+grit.r*.29+.08*ribs,1.,prism);
     vec3 gloss = lights*pearl*f*mix(.72,1.,prism);
     if (deposit==1 && (habit.y>.131 || folded)) {
-        gloss = tarnish(gloss,rough,refl,nv,seed,etch,body);
+        gloss = tarnish(gloss,rough,refl,nv,seed,etch,body,uv);
     }
     vec3 color = body*(1.0-f)*split_face+gloss;
     color += vec3(.068,.041,.018)*etch*frost*(.09+face*face);
