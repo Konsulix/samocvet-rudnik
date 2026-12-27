@@ -1,6 +1,7 @@
 """Make the two hand-off files from cabinet_walk.tscn captures.
-python proofs.py sheet <walls> [compare]
-python proofs.py film  <frames> [fps]
+python proofs.py sheet <walls> [compare] [step1]
+python proofs.py film  <frames> [fps] [step1]
+python proofs.py check <walls>
 Only unmodified Godot frames go into the contact sheet and movie. The
 optional reference comparisons stay alongside the temporary captures.
 """
@@ -22,6 +23,8 @@ REF = [
     ("1_front",670),("1_front",994),("1_front",1370),("2_back",276),
     ("3_garden_phone",0),("2_back",997),("2_back",1369),("4_bench_phone",0),
 ]
+DESIGNS = [["stones","carpet"],["desk"],["fire"],[],["garden"],
+           ["jewels"],["tapestry"],["niche_a","bench"]]
 
 
 def reference(k):
@@ -33,7 +36,7 @@ def reference(k):
     return src.resize((W,H),Image.Resampling.LANCZOS)
 
 
-def sheet(path, compare=False):
+def sheet(path, step, compare=False):
     out = Image.new("RGB",(4*W+3*GAP,2*H+GAP),BACKGROUND)
     for k in range(1,9):
         im = Image.open(path/f"wall_{k}.png").convert("RGB")
@@ -41,15 +44,27 @@ def sheet(path, compare=False):
             raise ValueError(f"wall {k}: {im.size}")
         out.paste(im,(((k-1)%4)*(W+GAP),((k-1)//4)*(H+GAP)))
         if compare:
-            proof = Image.new("RGB",(2*W+GAP,H),BACKGROUND)
+            proof = Image.new("RGB",(3*W+GAP*2,H),BACKGROUND)
             proof.paste(im)
             proof.paste(reference(k),(W+GAP,0))
+            y = 0
+            images = [HERE/"things"/(label+".jpg") for label in DESIGNS[k-1]]
+            images.append(HERE/"ref"/("user_room.png" if k<=4 else "2_back.jpg"))
+            for image in images:
+                design = Image.open(image).convert("RGB")
+                design.thumbnail((W,H//len(images)-GAP),Image.Resampling.LANCZOS)
+                proof.paste(design,(2*(W+GAP),y))
+                y += design.height+GAP
             proof.save(path/f"compare_{k}.jpg",quality=96,subsampling=0)
-    out.save(HERE/"sheet1.png",compress_level=7)
-    print("sheet1.png", out.size, flush=True)
+    if step:
+        out.save(HERE/f"sheet{step}.png",compress_level=7)
+        print(f"sheet{step}.png", out.size, flush=True)
+    else:
+        out.thumbnail((1820,1980),Image.Resampling.LANCZOS)
+        out.save(path/"review.jpg",quality=96,subsampling=0)
 
 
-def film(path, fps):
+def film(path, fps, step):
     import imageio_ffmpeg
     frames = sorted(path.glob("turn_*.jpg"))
     if not frames or any(p.name != f"turn_{i:04d}.jpg" for i,p in enumerate(frames)):
@@ -60,7 +75,7 @@ def film(path, fps):
         with Image.open(p) as im:
             if im.size != (W,H):
                 raise ValueError(f"{p}: {im.size}")
-    movie = HERE/"turn1.mp4"
+    movie = HERE/f"turn{step}.mp4"
     sec = len(frames)/fps
     rate = math.floor(18_750_000*8/(1000*sec))
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
@@ -83,9 +98,12 @@ def film(path, fps):
 
 
 if __name__ == "__main__":
+    version = 1 if "step1" in sys.argv else 2
     if sys.argv[1] == "sheet":
-        sheet(Path(sys.argv[2]),"compare" in sys.argv)
+        sheet(Path(sys.argv[2]),version,"compare" in sys.argv)
+    elif sys.argv[1] == "check":
+        sheet(Path(sys.argv[2]),0,True)
     elif sys.argv[1] == "film":
-        film(Path(sys.argv[2]),int(sys.argv[3]) if len(sys.argv)>3 else 60)
+        film(Path(sys.argv[2]),int(sys.argv[3]) if len(sys.argv)>3 and sys.argv[3].isdigit() else 60,version)
     else:
         raise SystemExit(__doc__)

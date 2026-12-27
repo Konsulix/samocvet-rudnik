@@ -1,22 +1,38 @@
 extends "res://scripts/main.gd"
-## Render the real screen with Chrome. See art/astra/cabinet/REPORT1.md.
+## Render the real screen with Chrome. See art/astra/cabinet/REPORT2.md.
 ## -- save=cab3d quiet screen=cabinet3d winsize=1170x2532 out=... walls=1,2,3,4,5,6,7,8
 ## -- save=cab3d quiet screen=museum winsize=1170x2532 bench
 
 var room: Cabinet3D
+const Specimens := preload("res://tests/cabinet_specimens.gd")
 
 func _ready() -> void:
 	super._ready()
 	if args.has("aa"):
 		get_viewport().msaa_3d = Viewport.MSAA_2X if int(args.aa) == 2 else Viewport.MSAA_4X
-	if args.has("bench"):
+	if args.has("live"):
+		if not Spec.warm_done: await Spec.warmed
+		await Specimens.measure(self, Specimens.heavy() if args.has("heavy") else Save.d.coll)
+	elif args.has("bench"):
 		await _measure_turn()
 	elif args.has("verify"):
 		await _test_entry()
 	else:
+		if screen is Cabinet:
+			if not Spec.warm_done: await Spec.warmed
+			go("cabinet3d")
 		room = screen as Cabinet3D
 		await _proofs()
+	await _drain_previews()
 	get_tree().quit()
+
+
+func _drain_previews() -> void:
+	# Don't close Atlas or the application in the middle of generating
+	# a thumbnail for the ordinary Inventory. In particular with fill=14.
+	for j in 3: await RenderingServer.frame_post_draw
+	while Atlas._busy or Spec._busy or SpecStudio._building:
+		await RenderingServer.frame_post_draw
 
 func _at(yaw: float, pitch := Cabinet3D.PITCH) -> void:
 	room._angle = Vector2(yaw,pitch)
@@ -27,7 +43,9 @@ func _at(yaw: float, pitch := Cabinet3D.PITCH) -> void:
 func _proofs() -> void:
 	# Don't capture the loading work or a transient achievement toast.
 	if not Spec.warm_done: await Spec.warmed
-	for i in 12: await RenderingServer.frame_post_draw
+	await _settled()
+	for i in 28: await RenderingServer.frame_post_draw
+	_assert_display()
 	var out: String = args.get("out", "user://cab3d")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out))
 	if args.has("turn"):
@@ -60,12 +78,18 @@ func _measure_turn() -> void:
 	print("DISPLAY window ",get_window().size," rendered ",vp.get_texture().get_image().get_size()," ", RenderingServer.get_video_adapter_name())
 	RenderingServer.viewport_set_measure_render_time(rid,true)
 	var t0 := Time.get_ticks_usec()
+	if args.has("heavy"): Save.d.coll = Specimens.heavy()
 	go("cabinet3d")
 	room = screen as Cabinet3D
 	var built := (Time.get_ticks_usec()-t0)*.001
 	await RenderingServer.frame_post_draw
 	print("OPEN build %.2f ms, first draw %.2f ms" % [built,(Time.get_ticks_usec()-t0)*.001])
+	if args.has("heavy") or args.has("during"):
+		await _turn_while_building()
+	else:
+		await _settled()
 	for i in 60: await RenderingServer.frame_post_draw
+	_assert_display()
 	var after := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)
 	print("TEXTURES before %.2f MiB, now %.2f MiB, delta %.2f MiB" % [before/1048576.,after/1048576.,(after-before)/1048576.])
 	var count := int(args.get("n","480"))
@@ -97,7 +121,7 @@ func _measure_turn() -> void:
 		tris = Vector2i(mini(tris.x,t),maxi(tris.y,t))
 		calls_3d = Vector2i(mini(calls_3d.x,vc),maxi(calls_3d.y,vc))
 		tris_3d = Vector2i(mini(tris_3d.x,vt),maxi(tris_3d.y,vt))
-		if i % (count / 8) == 0:
+		if i % maxi(1,count/8) == 0:
 			print("SAMPLE ", i, " total ", c,"/",t," 3D ",vc,"/",vt)
 	RenderingServer.viewport_set_measure_render_time(rid,false)
 	print("TOTAL calls ",calls,", primitives ",tris,", VISIBLE 3D calls ",calls_3d,", primitives ",tris_3d)
@@ -123,27 +147,32 @@ func _pipeline_counts() -> Dictionary:
 
 
 func _round_trips(count: int) -> void:
+	var without := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	for i in count:
 		assert(screen is Cabinet)
 		go("cabinet3d")
 		room = screen as Cabinet3D
 		var instance: WeakRef = weakref(room)
 		var geo: WeakRef = weakref(room.house)
-		for j in 35: await RenderingServer.frame_post_draw
+		for j in 9+i*15: await RenderingServer.frame_post_draw
 		var size := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)
 		_at(PI*.5)
 		for j in 4: await RenderingServer.frame_post_draw
 		go("museum")
+		await _drain_previews()
 		for j in 35: await RenderingServer.frame_post_draw
 		assert(not instance.get_ref() and not geo.get_ref())
-		for asset: String in ["lodge.glb","light.png","oak.png","charts.png","valley.png","pines.png"]:
+		for asset: String in ["lodge.glb","light.png","oak.png","inlay.png","prints.png","valley.png","pines.png"]:
 			assert(not ResourceLoader.has_cached(Cabinet3D.DIR+asset), "Still cached: " + asset)
 		var left := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)
+		var detached := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		print("TEST orphan nodes before / after ",without, " / ",detached)
+		assert(detached <= without)
 		print("TEST return %d: %.2f -> %.2f MiB, released house and maps" % [
 			i+1,size/1048576.,left/1048576.])
 	if args.has("profile"):
-		for asset: String in ["lodge.glb","light.png","oak.png","charts.png","valley.png",
-				"pines.png","slate.png","lime.png","sidereal.png","draught.png"]:
+		for asset: String in ["lodge.glb","light.png","oak.png","inlay.png","valley.png",
+				"pines.png","slate.png","lime.png","sidereal.png","draught.png","prints.png"]:
 			var start := Time.get_ticks_usec()
 			var resource := load(Cabinet3D.DIR+asset)
 			print("TEST ",asset,": %.2f ms" % ((Time.get_ticks_usec()-start)*.001))
@@ -170,6 +199,7 @@ func _swipe(a: Vector2, b: Vector2) -> void:
 func _test_entry() -> void:
 	# Exercises the same button, go signal and canvas material hook as iOS.
 	assert(screen is Cabinet)
+	_assert_selection()
 	if not Spec.warm_done: await Spec.warmed
 	Admin.open()
 	for i in 12: await RenderingServer.frame_post_draw
@@ -190,12 +220,25 @@ func _test_entry() -> void:
 	var heights := [0.,0.,0.,0.,.14,0.,.35,0.,1.5,1.5,1.5,0.]
 	for i in names.size():
 		var anchor := room.house.get_node("place_"+String(names[i])) as Node3D
-		assert(anchor and anchor.get_child_count() == 0)
+		assert(anchor and anchor.get_child_count() > 0)
 		assert(is_equal_approx(anchor.position.y,float(heights[i])))
 		var v := Vector3(anchor.position.x,0.,anchor.position.z)
 		if v.length_squared() > .001:
 			assert(anchor.basis.z.dot(v)/v.length() > .999)
-	print("TEST all 12 anchors, canvas materials and initial bearing")
+	for path: String in ["fire/cup","fire/crystal_medal","fire/mining_medal",
+			"tapestry/tapestry","tapestry/basalt/geode","carpet/carpet","bench/machine","door/door_leaf",
+			"desk/writing_desk/field_guide","garden/telescope/azimuth/barrel",
+			"jewels/jewel_case/bust_0/emerald_necklace","jewels/jewel_case/bust_1/sapphire_necklace",
+			"jewels/jewel_case/pad_0/amethyst_brooch","jewels/jewel_case/pad_1/ruby_ring",
+			"jewels/jewel_case/pad_2/beryl_ring","jewels/jewel_case/pad_3/fern_brooch"]:
+		assert(room.house.get_node("place_"+path) is MeshInstance3D, path)
+	for i in 3:
+		assert(room.house.get_node("place_niche_%d/niche_pad_%d" % [i,i]) is MeshInstance3D)
+	assert(not room.house.find_child("Hand",true,false))
+	for prop: Node in room.house.find_children("*","MeshInstance3D",true,false):
+		var mesh := prop as MeshInstance3D
+		assert(mesh.material_override is ShaderMaterial, String(prop.name))
+	print("TEST all 12 anchors, independent props, canvas materials and initial bearing")
 	await _swipe(Vector2(336,380),Vector2(45,543))
 	assert(room._angle.x > .4 and room._angle.y > Cabinet3D.PITCH)
 	var release := room._angle.x
@@ -209,17 +252,90 @@ func _test_entry() -> void:
 	assert(is_equal_approx(room._target.y,Cabinet3D.LOW))
 	assert(room._angle.y < 0.0 and room._angle.y >= Cabinet3D.LOW-.00001)
 	print("TEST wrapped yaw, both tilt limits")
+	await _settled()
+	for i in 26: await RenderingServer.frame_post_draw
+	_assert_display()
+	if room._frames > 0: room._report(room._previous_us)
 	Diag.show_card()
 	assert(Diag.full_text().contains("Cabinet3D first draw"))
+	assert(Diag.full_text().contains("Cabinet3D draws/tris 3D"))
 	Ov.close()
 	var nav := room.find_child("tab_atlas",true,false) as Button
 	assert(nav and nav.is_visible_in_tree())
 	nav.pressed.emit()
 	for i in 5: await RenderingServer.frame_post_draw
 	assert(screen is Atlas)
+	await _drain_previews()
 	var inventory := screen.find_child("tab_museum",true,false) as Button
 	assert(inventory != null)
 	inventory.pressed.emit()
 	for i in 10: await RenderingServer.frame_post_draw
 	assert(screen is Cabinet)
 	print("TEST Diag -> Atlas -> Inventory -> original Cabinet OK")
+
+
+func _settled() -> void:
+	while not room.finds.complete: await RenderingServer.frame_post_draw
+
+
+func _turn_while_building() -> void:
+	var start := Time.get_ticks_usec()
+	var last := start
+	var frame_ms: Array[float] = []
+	var slow := 0
+	var peak := 0.
+	while not room.finds.complete:
+		_at(frame_ms.size()*TAU/240.)
+		await RenderingServer.frame_post_draw
+		var now := Time.get_ticks_usec()
+		var dt := (now-last)*.001
+		if args.has("trace_build"):
+			var vp := get_viewport()
+			print("TRACE %d %.3f cpu %.3f gpu %.3f calls %d prim %d mem %.1f shown %d" % [
+				frame_ms.size(),dt,Performance.get_monitor(Performance.TIME_PROCESS)*1000.,
+				RenderingServer.viewport_get_measured_render_time_gpu(vp.get_viewport_rid()),
+				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+				Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)/1048576.,room.finds.shown])
+		if dt>20.:
+			if slow < 8: print("SETTING HITCH ",frame_ms.size()," ",dt," ms")
+			slow += 1
+		frame_ms.append(dt)
+		last = now
+		peak = maxf(peak,Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED))
+	if frame_ms.size() > 0:
+		_stats("SETTING",frame_ms)
+		print("SETTING first draw to last slot %.1f ms, %d/%d slow, peak %.1f MiB" % [
+			(last-start)*.001,slow,frame_ms.size(),peak/1048576.])
+	_at(0.)
+
+
+func _assert_selection() -> void:
+	var stones := [{id=1,value=100.},{id=2,value=700.},{id=5,value=2.,fav=true},
+			{id=3,value=1.,fav=true},{id=4,value=2.,fav=true}]
+	for i in range(6):
+		var chosen := Cabinet3D.Finds.select(stones.slice(0,i))
+		assert(chosen.size()==mini(3,i))
+		for j in chosen.size():
+			assert(chosen[j].id==[[],[1],[2,1],[5,2,1],[5,3,2],[4,5,3]][i][j])
+	print("TEST empty through five: favourites first, then price, stable id")
+
+
+func _assert_display() -> void:
+	assert(room.finds.complete and not room.get_node_or_null("Photographs"))
+	var best := Cabinet3D.Finds.select(Save.d.coll)
+	assert(room.finds.shown == best.size())
+	for i in 3:
+		var j: int = Cabinet3D.Finds.SLOTS[i]
+		var p := room.house.get_node("place_stones/mineral_case/plinth_%d" % j) as Node3D
+		var c := p.get_node("cradle_%d" % j) as Node3D
+		var find := p.get_node_or_null("seat_%d/find" % j) as Node3D
+		if i >= best.size():
+			assert(not find and not c.visible)
+			continue
+		assert(find and int(find.get_meta("id")) == int(best[i].id))
+		assert(c.visible == Museum.cut_ok(best[i]))
+		var m := (find.get_node("mineral") as MeshInstance3D).material_override as ShaderMaterial
+		assert(m and m.get_shader_parameter("plates") is ImageTexture)
+		assert(is_equal_approx(float(m.get_shader_parameter("presence")),1.))
+	print("TEST ",best.size()," finds in correct places, no empty supports or surviving studio")
