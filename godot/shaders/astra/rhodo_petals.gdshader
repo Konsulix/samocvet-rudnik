@@ -190,15 +190,22 @@ void fragment() {
         if (salt<0.5) coord.x = 1.0-coord.x;
         vec2 thread = textureLod(threads,coord,clamp(log2(293.0*pixel),0.0,3.81)).rg;
         float fade = 1.0-smoothstep(0.45,0.50,max(abs(coord.x-0.5),abs(coord.y-0.5)));
-        float trace = wing ? 1.04*thread.g : thread.r*(0.31+0.81*wear+0.31*salt);
+        float trace = wing ? 1.19*thread.g : thread.r*(0.31+0.81*wear+0.31*salt);
         vec3 extinction = exp2(-strength*dye*(at/hit.w));
+        if (wing) {
+            // A colourless seam in the shaft catches light inside
+            // the plate. It ends before the milky termination.
+            float shaft = 1.0-smoothstep(0.012,0.046+pixel,abs(pos.x));
+            float gleam = shaft*smoothstep(-0.96,-0.43,pos.y)*(1.0-smoothstep(0.58,0.96,pos.y));
+            body += vec3(0.67,0.43,0.39)*extinction*gleam*(0.14+0.26*key);
+        }
         body += (0.129+0.25*key)*pale*extinction*min(0.89,trace*1.95)*fade*smoothstep(0.0,0.26,rise);
     }
     if (wing) {
         float end_v = mid.y-0.14*abs(mid.x)+0.039*(film.r-0.5);
-        float lace = smoothstep(0.39+0.42*salt,0.985,end_v);
+        float lace = smoothstep(0.37+0.36*salt,0.946,end_v);
         lace += 0.24*(1.0-smoothstep(0.01,0.042,abs(end_v-0.41-0.217*salt)));
-        body = mix(body,pale*(0.14+0.51*key+0.21*cloud.g),lace*back*0.71*(1.0-smoothstep(0.01,0.69,heart)));
+        body = mix(body,pale*(0.14+0.51*key+0.21*cloud.g),lace*back*0.83*(1.0-smoothstep(0.01,0.69,heart)));
     }
     vec3 normal_world = rotate_by(spin,n);
     float shade = lattice(site+normal_world*0.063).a;

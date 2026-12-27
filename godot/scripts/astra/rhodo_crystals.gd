@@ -219,7 +219,7 @@ func finish(root: Node3D, bed: RefCounted, atlas: Texture2D) -> void:
             Dendrite.bind(mat,inclusion_seed,{
                 tones=[Dendrite.Tone.MANGANESE,Dendrite.Tone.BLACK,Dendrite.Tone.MANGANESE],
                 habits=[Dendrite.Habit.PLUME,Dendrite.Habit.FRACTURE,Dendrite.Habit.LACE,Dendrite.Habit.CORAL],
-                scale=Vector2(span.x*1.46,1.06)})
+                scale=Vector2(span.x*1.36,0.986)})
         else:
             Iris.bind(mat,&"veil_clouds",&"veil_scratches")
     mat.set_shader_parameter("grade",shade)

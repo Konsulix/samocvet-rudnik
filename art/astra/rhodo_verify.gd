@@ -225,9 +225,44 @@ func verify(sd: int, again: bool) -> void:
     made.free()
     count += 1
 
+# Each threshold must change geometry, and the next value inside that
+# condition must give the same cut. Use actual builds, including the
+# default with no options, and compare the underlying rock as well.
+func check_states(sd: int) -> void:
+    var stone := Stone.new()
+    var made := stone.grow(sd)
+    var base := stone.bed.ore.positions
+    var names: Dictionary = made.get_meta("astra_genes")
+    var points := stone.crystals.glass.positions
+    var mass: float = made.get_meta("mass").min
+    var level := 0
+    var values := [mass]
+    made.free()
+    for n: int in [100,88,87,70,69,50,49,0]:
+        var g := Stone.new()
+        var item := g.grow(sd,{integ=n})
+        var state := 0 if n>=88 else (1 if n>=70 else (2 if n>=50 else 3))
+        if base!=g.bed.ore.positions or names!=item.get_meta("astra_genes"):
+            fault(sd,"condition rerolled the stone")
+        var solid: float = item.get_meta("mass").min
+        if state==level:
+            if solid!=mass or points!=g.crystals.glass.positions: fault(sd,"condition drift at %d" % n)
+        else:
+            if points==g.crystals.glass.positions: fault(sd,"no damage at %d" % n)
+            if solid>=mass: fault(sd,"mass increased at %d" % n)
+            values.append(solid)
+        if item.get_meta("grown").size()!=names.size(): fault(sd,"lost pin at %d" % n)
+        level = state
+        mass = solid
+        points = g.crystals.glass.positions
+        item.free()
+    print("CONDITION ",sd," ",values)
+
 func _init() -> void:
     var args := OS.get_cmdline_user_args()
     var started := Time.get_ticks_msec()
+    if args.has("conditions"):
+        for sd: int in [3,6,8,14,15,21,29,32,42,51,87,94,158]: check_states(sd)
     for sd in range(int(args[0]),int(args[1])+1):
         if args.has("saddle") and not Stone.genes(sd).has("atypical"): continue
         verify(sd,args.has("repeat"))

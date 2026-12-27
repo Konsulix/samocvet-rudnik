@@ -5,6 +5,7 @@ uniform sampler2D mist : repeat_enable, filter_linear_mipmap;
 uniform float grade;
 uniform float density;
 varying vec3 site;
+varying flat vec3 lattice_normal;
 varying vec4 cell;
 varying flat vec4 spin;
 varying flat mat3 frame;
@@ -20,6 +21,9 @@ void vertex() {
     frame = mat3(normalize(m*rotate_by(CUSTOM1,vec3(1,0,0))),
                  normalize(m*rotate_by(CUSTOM1,vec3(0,1,0))),
                  normalize(m*rotate_by(CUSTOM1,vec3(0,0,1))));
+    // The local face must stay fixed even on devices storing the
+    // normal at half precision. Derive the etched axes before the turn.
+    lattice_normal = rotate_by(vec4(-CUSTOM1.xyz,CUSTOM1.w),NORMAL);
     site = VERTEX;
     cell = CUSTOM0;
     spin = CUSTOM1;
@@ -168,7 +172,7 @@ vec3 carbonate(vec3 v, vec3 n, float wear, float salt, float lod, vec2 id) {
         vec3 glaze = vec3(1.0,0.48,0.51)*(0.65+0.35*cloud.r);
         body += (1.0-core)*glaze*scatter*(0.12+0.21*key);
         vec3 deep_wine = vec3(0.072,0.001,0.008)*(0.29+0.59*key+cloud.g*0.52);
-        body = mix(body,body*vec3(0.29,0.12,0.19)+deep_wine,core*0.95);
+        body = mix(body,body*vec3(0.249,0.111,0.173)+deep_wine,core*0.97);
         float chord = inside(span,first);
         if (chord>0.0) {
             vec3 near = p-seed_pos+d*max(0.0,span.x);
@@ -177,7 +181,7 @@ vec3 carbonate(vec3 v, vec3 n, float wear, float salt, float lod, vec2 id) {
             vec4 away = cherry_shell(rear,a,b,radius,dust);
             away.rgb *= exp2(-chord*scale*vec3(1.35,6.7,5.1));
             vec4 coat = phantom_pair(facing,away,chord);
-            float frost = 0.024+0.245*(1.0-smoothstep(0.01,0.48,chord));
+            float frost = 0.013+0.212*(1.0-smoothstep(0.01,0.48,chord));
             body += coat.rgb*coat.a*frost*exp2(-absorption*scale*max(span.x,0.0)*0.23);
         }
         body += glaze*min(0.38,shell)*(0.49+0.57*key+0.34*cloud.r);
@@ -188,7 +192,7 @@ vec3 carbonate(vec3 v, vec3 n, float wear, float salt, float lod, vec2 id) {
 void fragment() {
     if (grow_on>0.5 && grow_h< -999.0) discard;
     vec3 v = normalize(VIEW*frame);
-    vec3 n = normalize(NORMAL*frame);
+    vec3 n = normalize(lattice_normal);
     vec3 tangent = normalize(cross(n,abs(n.y)>0.97 ? vec3(1,0,0) : vec3(0,1,0)));
     vec3 bit = cross(n,tangent);
     vec2 xy = vec2(dot(cell.xyz,tangent),dot(cell.xyz,bit));

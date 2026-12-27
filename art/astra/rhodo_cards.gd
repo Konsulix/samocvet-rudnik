@@ -54,6 +54,10 @@ func run() -> void:
             return
         await create_timer(4.5).timeout
         if stone.has_meta("sprout"): await wake()
+        # With no labels the automatic rotation continues. Bring the
+        # specimen back to its presentation angle for a comparable shot.
+        if stone.has_meta("sprout") or stone.get_meta("astra_genes").is_empty():
+            face_camera()
         await RenderingServer.frame_post_draw
         var img := root.get_texture().get_image()
         var path := dest.replace("@",seeds[i])
@@ -75,7 +79,7 @@ func wake() -> void:
         event.global_position = event.position
         event.pressed = pressed
         root.push_input(event,true)
-    await create_timer(5.65).timeout
+    await create_timer(5.33).timeout
     var visible := 0
     var total := 0
     for part in stone.get_children():
@@ -83,3 +87,13 @@ func wake() -> void:
         total += 1
         if part.material_override.get_shader_parameter("grow_h")> -999.0: visible += 1
     print("BUDS ",visible,"/",total)
+
+func face_camera() -> void:
+    var bounds := AABB()
+    for part in stone.get_children():
+        if not part is MeshInstance3D or part.has_meta("sprout") or part.has_meta("our_life"): continue
+        var box: AABB = part.transform*part.get_aabb()
+        bounds = bounds.merge(box) if bounds.has_volume() else box
+    var center := bounds.get_center()
+    var turn := stone.global_basis.orthonormalized().transposed()*Basis.from_euler(Vector3(0.074,0.06,0.0))
+    stone.transform *= Transform3D(turn,center-turn*center)
