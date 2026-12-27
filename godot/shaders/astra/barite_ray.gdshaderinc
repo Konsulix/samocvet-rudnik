@@ -1,0 +1,127 @@
+// The crystal has four independent shoulder cuts. Work in its own
+// orthogonal frame throughout the optical path, in actual mesh units.
+vec3 spin_by(vec4 q, vec3 v) {
+    return v+2.0*cross(q.xyz,cross(q.xyz,v)+q.w*v);
+}
+
+vec4 undo(vec4 q) { return vec4(-q.xyz,q.w); }
+float small3(vec3 a) { return min(a.x,min(a.y,a.z)); }
+float big3(vec3 a) { return max(a.x,max(a.y,a.z)); }
+float small4(vec4 a) { return min(min(a.x,a.y),min(a.z,a.w)); }
+
+vec4 first4(vec4 v) {
+    return min(v.x,v.y) < min(v.z,v.w)
+        ? (v.x < v.y ? vec4(1,0,0,0) : vec4(0,1,0,0))
+        : (v.z < v.w ? vec4(0,0,1,0) : vec4(0,0,0,1));
+}
+
+const vec4 REST_X = vec4(1,-1,0,0);
+const vec4 REST_Y = vec4(0,0,1,-1);
+const vec4 CAP_X = vec4(1,-1,-1,1);
+const vec4 CAP_Y = vec4(1,1,-1,-1);
+
+vec4 arrive(vec4 gap, vec4 rate) {
+    return mix(vec4(500.0),max(gap,vec4(0.0))/max(rate,vec4(0.00001)),step(vec4(0.00001),rate));
+}
+
+// Intersect four outward planes, then the upper and lower row of
+// truncations. Both signs of z matter near the critical angle.
+vec4 sides(vec3 p, vec3 d, vec4 nx, vec4 ny, vec4 w) {
+    vec4 gap = w-nx*p.x-ny*p.y;
+    vec4 v = nx*d.x+ny*d.y;
+    float slope = profile.w;
+    vec4 base = arrive(gap,v);
+    vec4 front = arrive(gap+(profile.z-p.z)*slope,v+d.z*slope);
+    vec4 back = arrive(gap+(profile.z+p.z)*slope,v-d.z*slope);
+    vec4 all_t = min(base,min(front,back));
+    vec4 mask = first4(all_t);
+    float h = dot(all_t,mask);
+    float z = h < dot(base,mask) ? (dot(front,mask)<dot(back,mask) ? slope : -slope) : 0.0;
+    return vec4(normalize(vec3(dot(nx,mask),dot(ny,mask),z)),h);
+}
+
+void bevel_hit(vec3 p, vec3 d, vec4 plane, inout vec4 hit) {
+    float speed = dot(plane.xyz,d);
+    if (speed>0.00002) {
+        float t = (plane.w-dot(plane.xyz,p))/speed;
+        if (t<hit.w) hit = vec4(plane.xyz,t);
+    }
+}
+
+vec4 leave(vec3 p, vec3 d) {
+    vec4 cap = sides(p,d,CAP_X*profile.x,CAP_Y*profile.y,cuts);
+    vec4 side = sides(p,d,REST_X,REST_Y,radii.xxyy);
+    vec4 result = cap.w<side.w ? cap : side;
+    float reach = (radii.z-sign(d.z)*p.z)/max(0.00001,abs(d.z));
+    if (reach<result.w) result = vec4(0,0,sign(d.z),reach);
+    if (scar0.w<10.0) {
+        bevel_hit(p,d,scar0,result);
+        bevel_hit(p,d,scar1,result);
+        bevel_hit(p,d,scar2,result);
+    }
+    result.w = max(result.w,0.00001);
+    return result;
+}
+
+vec2 safe2(vec2 a) {
+    return (2.0*step(vec2(0),a)-1.0)/max(abs(a),vec2(0.00001));
+}
+
+vec3 safe3(vec3 a) {
+    return (2.0*step(vec3(0),a)-1.0)/max(abs(a),vec3(0.00001));
+}
+
+// Only the first unobstructed neighbour is shaded. The actual glass
+// batch writes depth, so there is no transparency sorting or screen copy.
+vec4 through(vec3 start, vec3 v, int id, out float occlusion) {
+    float nearest = 6.0;
+    vec4 other = vec4(0.0);
+    float separation = 1.0;
+    vec3 impact = vec3(0);
+    vec3 up = vec3(0,1,0);
+    vec3 size = vec3(1);
+    float thickness = 0.0;
+    float frost = 0.0;
+    for (int i=0; i<nearby; i++) {
+        if (i==id) continue;
+        vec4 pivot = pivots[i];
+        vec4 q = spins[i];
+        vec3 h = bounds[i].xyz;
+        vec4 trim = profiles[i];
+        vec3 p = spin_by(q,start-pivot.xyz);
+        vec3 d = spin_by(q,v);
+        vec3 c = spin_by(q,site-pivot.xyz);
+        vec2 s = abs(c.xy)*trim.xy;
+        separation = min(separation,max(big3(abs(c)-h),s.x+s.y-0.5*(trim.z+trim.w)));
+        vec3 r = safe3(d);
+        vec3 mid = -p*r;
+        vec3 extent = abs(r)*h;
+        float enter = max(0.0,big3(mid-extent));
+        float last = small3(mid+extent);
+        if (last<=enter || enter>nearest) continue;
+        vec2 o = p.x*trim.x*vec2(1,-1)+p.y*trim.y;
+        vec2 b = safe2(d.x*trim.x*vec2(1,-1)+d.y*trim.y);
+        vec2 lo = -o*b-abs(b)*trim.zw;
+        vec2 hi = -o*b+abs(b)*trim.zw;
+        enter = max(enter,max(lo.x,lo.y));
+        last = min(last,min(hi.x,hi.y));
+        if (last<=enter || enter>nearest) continue;
+        nearest = enter;
+        impact = p+d*enter;
+        size = h;
+        thickness = last-enter;
+        frost = pivot.w;
+        up = pose*spin_by(undo(q),vec3(0,1,0));
+    }
+    occlusion = 1.0-smoothstep(-0.02,0.136,separation);
+    if (nearest<5.0) {
+        vec3 limit = abs(impact)/size;
+        float edge = smoothstep(0.72,1.0,max(limit.x,limit.y));
+        vec3 fog = textureLod(satin,impact.xy*0.52+frost,2.1).bgr;
+        vec3 t = exp2(-dye*thickness*(0.89+0.74*fog.r));
+        float light = clamp(0.19+0.36*up.y*impact.y/size.y+0.23*fog.r+0.13*frost,0.07,0.84);
+        vec3 color = t*light + sqrt(t)*(0.025+0.088*fog.g);
+        other = vec4(color+edge*edge*(0.023+0.18*light),0.94*smoothstep(0.0,0.042,thickness));
+    }
+    return other;
+}

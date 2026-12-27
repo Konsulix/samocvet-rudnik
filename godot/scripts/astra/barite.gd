@@ -1,0 +1,67 @@
+## Heavy spar. Only immutable resources are shared by card workers.
+extends RefCounted
+
+const TITLE := "Barite"
+const Plan := preload("res://scripts/astra/barite_plan.gd")
+const Habit := preload("res://scripts/astra/barite_habit.gd")
+const Batch := preload("res://scripts/astra/batch.gd")
+const SATIN := preload("res://assets/astra/barite_satin.png")
+const NEIGHBORS := 12
+static var _glass: Shader = load("res://shaders/astra/barite.gdshader")
+
+
+static func genes(seed_v: int) -> Dictionary:
+    return Plan.new(seed_v).badges
+
+
+static func build(seed_v: int) -> Node3D:
+    var plan := Plan.new(seed_v)
+    var group := Habit.new(plan)
+    var root := Node3D.new()
+    root.name = TITLE
+    var bed := Batch.new()
+    var spar := Batch.new()
+    var mat := _material(group,spar)
+    spar.finish(root,"Tablets",mat,"crystal")
+    root.set_meta("astra_genes",plan.badges)
+    root.set_meta("grown",group.grown)
+    root.set_meta("glow",plan.glow)
+    root.set_meta("composition",Plan.HABITS[plan.form])
+    # Discount the intersecting roots before applying the specific gravity.
+    spar.set_mass(root,bed,0.97 if plan.form == Plan.Form.ROSE else 1.26,4.48)
+    return root
+
+
+static func _material(group: Habit, spar: Batch) -> ShaderMaterial:
+    var plan := group.plan
+    var data := Image.create(8,group.plates.size(),false,Image.FORMAT_RGBAF)
+    var pivots := PackedVector4Array()
+    var spins := PackedVector4Array()
+    var bounds := PackedVector4Array()
+    var profiles := PackedVector4Array()
+    pivots.resize(NEIGHBORS)
+    spins.resize(NEIGHBORS)
+    bounds.resize(NEIGHBORS)
+    profiles.resize(NEIGHBORS)
+    for i in group.plates.size():
+        var p := group.plates[i]
+        p.record(data,i)
+        p.emit(spar,i)
+        if i < NEIGHBORS:
+            var q := p.axes.get_rotation_quaternion().inverse()
+            pivots[i] = Vector4(p.center.x,p.center.y,p.center.z,p.phase)
+            spins[i] = Vector4(q.x,q.y,q.z,q.w)
+            bounds[i] = Vector4(p.half.x,p.half.y,p.half.z,p.tint)
+            profiles[i] = Vector4(p.slope.x,p.slope.y,(p.cuts.x+p.cuts.z)*0.5,(p.cuts.y+p.cuts.w)*0.5)
+    var mat := ShaderMaterial.new()
+    mat.shader = _glass
+    mat.set_shader_parameter("shape_map",ImageTexture.create_from_image(data))
+    mat.set_shader_parameter("satin",SATIN)
+    mat.set_shader_parameter("pivots",pivots)
+    mat.set_shader_parameter("spins",spins)
+    mat.set_shader_parameter("bounds",bounds)
+    mat.set_shader_parameter("profiles",profiles)
+    mat.set_shader_parameter("nearby",mini(NEIGHBORS,group.plates.size()))
+    mat.set_shader_parameter("dye",plan.dye)
+    mat.set_shader_parameter("phase",plan.phase)
+    return mat
