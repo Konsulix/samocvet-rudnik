@@ -72,19 +72,30 @@ func _quill() -> void:
     var angle := _range(33.0,53.0)
     var host := Table.new(Vector3.ZERO,a,size,cuts,cut,angle,plan.haze,plan.erosion)
     plates.append(host)
+    # Stagger the heels. The main plate remains visible from both
+    # sides while the lateral blades step down from one long edge.
     var side := -s if rng.randf()<0.5 else s
+    var upper := _range(0.52,0.84)
+    var rear := _range(0.25,0.73)
+    var extent := _range(0.19,0.31)
     for j in 2:
-        var z := -1.0 if j==0 else 1.0
-        var n := rng.randi_range(1,4) if j==0 else rng.randi_range(0,3)
-        var at := _range(-0.31,0.21)
+        var n := rng.randi_range(3,5) if j==0 else rng.randi_range(0,2)
+        var highest := upper if j==0 else _range(-0.09,0.31)
+        var edge := _range(-0.96,-0.63)
+        var depth := -rear if j==0 else _range(-0.54,0.17)
+        var shoulder := _range(0.43,0.78)
         for i in n:
             var u := float(i+1)/n
-            var h := (0.73-0.39*u)*_range(0.87,1.16)
-            var w := _range(0.18,0.26)*(1.0-0.42*u)
-            var p := a*Vector3(side*(size.x-w*0.61+0.083*u),at-u*0.11,z*size.z*_range(0.45,0.76))
-            var b := a*frame(side*_range(-9.0,7.0),_range(-5.0,6.0),_range(-14.0,18.0))
-            plates.append(Table.new(p,b,Vector3(w,h,_range(0.072,0.14)),cuts,
-                cut,angle,plan.haze+0.39,plan.erosion+0.24))
+            var top := highest-u*_range(0.39,0.86)
+            var low := edge+_range(-0.087,0.07)
+            var h := maxf(0.16,(top-low)*0.5)
+            var w := _range(0.20,0.28)*(1.0-0.39*u)
+            var margin := extent if j==0 else extent*0.43
+            var x := side*(size.x-w*0.86+margin*u)
+            var p := a*Vector3(x,low+h,(depth+u*_range(-0.42,0.19))*size.z)
+            var b := a*frame(side*_range(-5.0,22.0)*u,_range(-8.0,8.0),_range(-28.0,24.0))
+            plates.append(Table.new(p,b,Vector3(w,h,_range(0.075,0.136)),cuts,
+                shoulder,angle,plan.haze+0.29,plan.erosion+0.21))
         side = -side
 
 
