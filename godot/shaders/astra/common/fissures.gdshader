@@ -30,6 +30,8 @@ void fragment() {
                 (1.36*exp2(-68.0*f)+0.34*exp2(-14.0*f)+0.32*exp2(-5.0*r));
         }
     }
-    ALBEDO = hue*light+vec3(0.42)*light*light;
+    // (27.12, owner) where the places stand close their light added up to a white patch on the rock: it levels off now
+    light = 0.62*(1.0-exp(-0.85*light));
+    ALBEDO = hue*light+vec3(0.10)*light*light;
     ALPHA = 1.0-smoothstep(2.4,4.4,finale);
 }
