@@ -176,7 +176,9 @@ func _material() -> ShaderMaterial:
     mat.set_shader_parameter("melt",load("res://assets/astra/obsidian_melt.png"))
     mat.set_shader_parameter("patina",_patina)
     mat.set_shader_parameter("variety",_body)
-    if _body!=Body.PITCH and _body!=Body.MOON:
+    if _body==Body.ECHO:
+        mat.set_shader_parameter("deposits",load("res://assets/astra/obsidian_hackle.png"))
+    elif _body!=Body.PITCH and _body!=Body.MOON:
         mat.set_shader_parameter("deposits",load("res://assets/astra/obsidian_deposits.png"))
     return mat
 
