@@ -173,30 +173,40 @@ func _floating(foot: Vector3, axis: Vector3, length: float, radius: float,
 func _hopper() -> void:
     # Skeletal growth on a {111} corner. The three fast edges advance
     # in tilted, overlapping tiers around a slow, recessed centre.
-    _sit(-0.15,-0.16,0.46,0.23)
-    var axis := Vector3(hand*_vary(-0.21,0.21),_vary(0.49,0.81),1.0).normalized()
-    var az := hand*_vary(0.12,0.73)
+    _sit(-0.15,-0.16,0.52,0.29)
+    var axis := Vector3(hand*_vary(-0.36,0.36),_vary(0.63,1.37),1.0).normalized()
     var right := axis.cross(Vector3.UP).normalized()
-    var start := right.cross(axis).rotated(axis,az)
-    var count := rng.randi_range(3,5)
-    var opening := _vary(0.34,0.43)
-    var thickness := _vary(0.158,0.187)
-    var strides := Vector3(_vary(0.86,1.16),_vary(0.84,1.13),_vary(0.87,1.11))
-    for tier in count:
-        var k := float(tier)/(count-1)
-        var height := 0.18+0.139*tier
-        var mid := stones[0].center+axis*height
-        var gap := lerpf(0.14,opening,k)
-        for j in 3:
-            var out := start.rotated(axis,TAU*j/3+_vary(-0.042,0.042))
-            var along := out.cross(axis)
-            var bearing := Basis(along,out,axis).rotated(along,_vary(-0.31,0.11))
-            var p := mid+out*gap*strides[j]+axis*_vary(-0.022,0.022)+along*_vary(-0.047,0.047)
-            var r := thickness*_vary(0.89,1.18)
-            var aspect := Vector3((gap*1.93+0.11)*_vary(0.95,1.09)/r,1.08,0.84)
-            var rib := Habit.new(stones.size(),rng,p,bearing,r,aspect,
-                _vary(0.28,0.82),_vary(0.036,0.119),_vary(1.17,1.32))
+    var start := right.cross(axis).rotated(axis,hand*_vary(0.12,1.57))
+    var count := rng.randi_range(4,6)
+    var opening := _vary(0.385,0.47)
+    var height := _vary(0.64,0.81)
+    var stride := Vector3(1.0,_vary(0.71,1.09),_vary(0.54,0.72))
+    var next := rng.randi_range(0,2)
+    for j in 3:
+        var out := start.rotated(axis,TAU*(j+next)/3+_vary(-0.14,0.14))
+        var along := out.cross(axis)
+        var bearing := Basis(along,out,axis).rotated(along,_vary(-0.43,-0.08))
+        var sweep := _vary(-0.15,0.19)
+        var roll := _vary(-0.24,0.13)
+        var extent := _vary(0.81,1.16)
+        var thickness := _vary(0.20,0.257)
+        for tier in count:
+            var k := float(tier)/(count-1)
+            var climb := lerpf(0.13,height*stride[j],k)
+            var gap := lerpf(0.16,opening*extent,k)
+            var mid := stones[0].center+axis*climb+out*gap+along*(sweep*k)
+            var r := thickness*_vary(0.95,1.06)
+            var aspect := Vector3(lerpf(1.49,2.1,k)*_vary(0.93,1.12),1.06,0.84)
+            var twist := bearing.rotated(axis,roll*k+_vary(-0.038,0.038))
+            var rib := Habit.new(stones.size(),rng,mid,twist,r,aspect,
+                _vary(0.24,0.78),_vary(0.032,0.167),_vary(1.06,1.24))
             stones.append(rib)
+        var tip := stones.back() as Habit
+        for sign_x: float in [-1.0,1.0]:
+            var corner := along*sign_x
+            var bud := tip.shoulder((corner+axis*0.27).normalized())
+            stones.append(Habit.new(stones.size(),rng,bud,bearing,thickness*_vary(0.39,0.87),
+                Vector3(1.14,1.0,1.26),_vary(0.41,0.78),0.047,_vary(1.01,1.22)))
     _tail(12,Vector2(0.29,0.39),Vector2(1.24,0.51),0.229)
 
 func _second_growth() -> void:
