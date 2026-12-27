@@ -17,6 +17,7 @@ var roll := 0.0
 var heat := 0.0
 var foot := 0.0
 var rim := 0.0
+var fracture := 0
 # Offset and full length, in half-widths, before a temporal fracture.
 var intact := Vector2.ZERO
 
@@ -87,8 +88,38 @@ func grow(rng: RandomNumberGenerator, lattice: Vector3, damage: float, dye: floa
         var reach := -INF
         for p in hull:
             reach = maxf(reach, p.dot(facet))
-        var chip := minf(0.21 * (high - foot), rng.randf_range(0.06, 0.51) * (0.44 + wear))
+        var chip := minf(0.21 * (high - foot), rng.randf_range(0.04, 0.36) * (0.38 + wear))
         cut(facet, reach - chip)
+
+# Two fresh cleavage planes replace the small end chips. Use the same
+# 16-plane record for geometry, silhouette, inspection and light transport.
+func break_tip(stage: int, loss: float, swing: float, support: bool) -> void:
+    fracture = stage
+    var u := Vector3(1,0,lines.z)
+    var v := Vector3(lines.x,1,lines.y)
+    var w := Vector3.BACK
+    var side := 1.0 if swing>=0.0 else -1.0
+    var front := 1.0 if axes.z.z>=0.0 else -1.0
+    if stage==3:
+        high = maxf(high*0.42,high*(1.0-loss))
+        planes[4] = Plane(v.normalized(),high/v.length())
+    var end := high
+    var slope := 0.72+absf(swing)*0.46
+    var shoulder := minf(1.0,high*0.43)
+    var margin := [0.0,0.86,0.21,0.12][stage] as float
+    if support: margin = maxf(margin,0.58)
+    var a := slope*v+side*u+front*w*(0.39+0.38*loss)
+    var b := v-side*u*0.32+front*w*0.73
+    if stage==1:
+        # A nick must meet the real, already bevelled corner.
+        var reach := -INF
+        for p in Geometry3D.compute_convex_mesh_points(planes):
+            reach = maxf(reach,p.dot(a))
+        planes[14] = Plane(a.normalized(),(reach-shoulder*0.39)/a.length())
+    else:
+        planes[14] = Plane(a.normalized(),(slope*end+1.0-(1.0-margin)*shoulder)/a.length())
+        planes[15] = Plane(b.normalized(),(end+depth*(margin-0.18)*0.91)/b.length())
+    rim = 0.019+stage*0.008
 
 # Ray along the inspection direction to get a real pin on the surface.
 func pin(level: float, across := 0.0) -> Array:
@@ -202,6 +233,8 @@ func emit(batch: Batch, index: int, detailed := true, divisions := 0) -> void:
             continue
         var n := supports[f].normal
         var kind := 1.0 if f >= planes.size() else (0.6 if f >= 14 else 0.0)
+        if fracture>0 and (f==14 or (fracture>=2 and f==15) or (fracture==3 and f==4)):
+            kind = 0.27
         var tone := Color(roll, wear, heat, kind)
         var normal := axes * n
         var root := pts[ids[0]]

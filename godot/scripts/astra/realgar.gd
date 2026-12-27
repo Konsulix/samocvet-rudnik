@@ -69,8 +69,8 @@ class Reservoir extends Node3D:
 static func genes(seed_v: int) -> Dictionary:
     return Group.new(seed_v,false).badges
 
-static func build(seed_v: int) -> Node3D:
-    var plan := Group.new(seed_v)
+static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
+    var plan := Group.new(seed_v,true,clampi(int(opts.get("integ",100)),0,100))
     var glass := Batch.new()
     var wall := Bed.new(plan)
     var guest: Guest
@@ -81,6 +81,7 @@ static func build(seed_v: int) -> Node3D:
         var divisions := 0
         if i < plan.major and i < 21 and prism.radius >= 0.126:
             divisions = 3 if i < plan.sections else (2 if prism.radius > 0.225 else 1)
+            if plan.condition>=2 and i==plan.hero: divisions = 3
         prism.emit(glass, i, i < plan.major or prism.radius > 0.099, divisions)
     if _dummy_upload:
         _dummy_upload.lock()
@@ -208,7 +209,7 @@ static func _hulls(bodies: Array[Habit]) -> ImageTexture:
         atlas.set_pixel(1, i, diagonal)
         var foot := body.planes[5]
         atlas.set_pixel(9, i, Color(foot.normal.x,foot.normal.y,foot.normal.z,foot.d))
-        atlas.set_pixel(10, i, Color(body.intact.x,body.intact.y,0.0,0.0))
+        atlas.set_pixel(10, i, Color(body.intact.x,body.intact.y,body.fracture,0.0))
         for j in range(body.planes.size()-10):
             var plane := body.planes[10+j]
             var n := plane.normal

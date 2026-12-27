@@ -49,6 +49,22 @@ void vertex() {
         float shift = (cut.b-0.5)*(0.035+0.084*edge)+groove;
         float bow = (y-0.5)*(COLOR.r-0.46)*0.181+0.037*sin(4.2*y+COLOR.r*4.9);
         vec3 offset = vec3(p.x*(shift+bow),shift*q.y,p.z*(shift+0.61*bow));
+        float fracture = texelFetch(hulls,ivec2(10,id),0).z;
+        if (fracture>0.5) {
+            // Displace by the distance to the cut, including adjoining
+            // vertices of unbroken side faces. This keeps the lip closed.
+            vec4 cut_a = texelFetch(hulls,ivec2(6,id),0);
+            float gap = abs(dot(cut_a.xyz,p)-cut_a.w);
+            if (fracture>1.5) {
+                vec4 cut_b = texelFetch(hulls,ivec2(7,id),0);
+                gap = min(gap,abs(dot(cut_b.xyz,p)-cut_b.w));
+            }
+            if (fracture>2.5) gap = min(gap,(1.0-y)*CUSTOM0.w);
+            split_surface = 1.0-smoothstep(0.015,0.19,gap);
+            vec4 splinter = textureLod(fields,(p.xz+0.33*p.y)*0.54+COLOR.r,3.54);
+            float tear = (splinter.b-0.61)*0.26+0.098*(splinter.r-0.5);
+            offset.y += tear*split_surface*min(1.0,fracture*0.43);
+        }
         if (id<sections) {
             // Same irregular break on both halves of a fissure. The
             // inside and outside ends of the parent keep their finish.
@@ -58,7 +74,7 @@ void vertex() {
             float seam = float(id)+(high<low ? 1.0 : 0.0);
             vec2 uv = p.xz*0.44+vec2(0.31,0.74)*seam;
             vec4 rift = textureLod(fields,uv,3.54);
-            split_surface = 1.0-smoothstep(0.006,0.206,min(high,low));
+            split_surface = max(split_surface,1.0-smoothstep(0.006,0.206,min(high,low)));
             offset.y += split_surface*((rift.b-0.49)*0.20+(rift.r-0.5)*0.087+
                     0.064*(smoothstep(-0.04,0.043,p.x+p.z*0.58+0.11*rift.g)-0.5));
             appetite = max(appetite,0.78);
@@ -98,7 +114,8 @@ void fragment() {
     vec4 growth = texture(fields,face);
     vec2 slopes = 2.0*growth.rg-1.0;
     float aspect = smoothstep(0.21,0.82,growth.b);
-    float broken = split_surface*smoothstep(0.54,0.97,abs(facet.y));
+    float cleavage = 1.0-step(0.047,abs(chip-0.27));
+    float broken = max(cleavage,split_surface*smoothstep(0.54,0.97,abs(facet.y)));
     float scuff = min(1.0,wear*(0.28+0.72*aspect)+chip*0.19+0.54*broken);
     vec2 bow = (vec2(p.x+p.z,p.y-h*0.5))*0.008*wear;
     vec3 loc = vec3(p.x+p.z*cell.z,2.0*level-1.0,p.z/cell.w);
@@ -228,6 +245,10 @@ void fragment() {
                     p,ray,reach,altitude,vertical,clear_dye,visible);
     }
 #endif
+    if (broken>0.01) {
+        float grit = smoothstep(0.22,0.84,growth.b+0.49*growth.a);
+        body = mix(body,body*(0.51+0.59*grit)+vec3(0.204,0.033,0.011)*grit,broken);
+    }
     vec3 sheet = vec3(0.39,-0.14,1.0);
     float mid_t = (0.13+0.31*(roll-0.5)-dot(p,sheet))/(dot(ray,sheet)+0.00001);
     vec3 vein = p + ray*clamp(mid_t,0.0,dist);

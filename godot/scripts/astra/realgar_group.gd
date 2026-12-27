@@ -28,6 +28,7 @@ var matrix: int
 var guest: int
 var mark: int
 var wear: float
+var condition: int
 var heat: float
 var hand: float
 var lattice: Vector3
@@ -48,7 +49,7 @@ var pins := {}
 func r(a: float, b: float) -> float:
     return rng.randf_range(a, b)
 
-func _init(seed_v: int, make_bodies := true) -> void:
+func _init(seed_v: int, make_bodies := true, integ := 100) -> void:
     sd = seed_v
     rng.seed = hash([sd, "Realgar"])
     var layout := rng.randf()
@@ -88,7 +89,10 @@ func _init(seed_v: int, make_bodies := true) -> void:
         return
     facets.seed = hash([sd, "As4S4"])
     hand = -1.0 if rng.randf() < 0.5 else 1.0
-    wear = 0.04 + 0.93 * pow(rng.randf(), 0.76)
+    # Natural etching is present even on a complete prism. Keep every
+    # layout draw identical across the four card conditions.
+    condition = 0 if integ>=88 else (1 if integ>=70 else (2 if integ>=50 else 3))
+    wear = [0.09,0.34,0.57,0.83][condition] + 0.15*rng.randf()
     heat = [0.57, 0.116, 0.872][palette] + r(-0.086, 0.076)
     lattice = Vector3(hand*r(0.13, 0.47), r(-0.08, 0.35), hand*r(0.08, 0.25))
     dip = Vector2(r(-0.24, 0.24), r(-0.28, 0.06))
@@ -102,9 +106,29 @@ func _init(seed_v: int, make_bodies := true) -> void:
         Form.CAGE: _cage()
         Form.TIDE: _one_blood()
     major = bodies.size()
+    if condition>0:
+        _fracture()
     _terraces()
     rooted = bodies.size()
     _sprouts()
+
+# Keep both ends of a load-bearing strut. At lower integrity the
+# projecting heads fail first, then the shoulders and their terraces.
+func _fracture() -> void:
+    var fault := RandomNumberGenerator.new()
+    fault.seed = hash([sd,"realgar:fracture"])
+    for i in major:
+        var body := bodies[i]
+        if i in shards or (sections>0 and i<sections-1): continue
+        var support := shape==Form.WREATH or (shape==Form.CAGE and i<10)
+        var exposed := i==hero or i<2 or fault.randf()<0.66
+        var cut := condition if exposed else maxi(0,condition-1)
+        if support: cut = mini(2,cut)
+        if cut==0: continue
+        var loss := fault.randf_range(0.25,0.52)
+        if shape==Form.CAGE or shape==Form.STILLFALL: loss *= 0.71
+        if shape==Form.TIDE: loss *= 0.72
+        body.break_tip(cut,loss,fault.randf_range(-0.74,0.74),support)
 
 func seat(x: float, z: float) -> Vector3:
     return Vector3(x, dip.dot(Vector2(x, z)), z)
