@@ -21,7 +21,6 @@ var bend := Vector3.ZERO
 var slope_u := Vector3.ZERO
 var slope_v := Vector3.ZERO
 var mica := 0.0
-var oxide := 0.0
 var iris := 0.0
 var breaks := {}
 
@@ -108,7 +107,7 @@ func _outline(shape: Shape, detail: int) -> PackedVector2Array:
     return poly
 
 # Encode surface class separately from pigment. One draw call also covers
-# the broken edges, the red lamellae and the optically dull powder between.
+# the broken edges, the red lamellae and the thickness of the crystal.
 func put(p: Vector3, n: Vector3, t: Vector3, role: int, uv: Vector2, frac: float, ao: float) -> void:
     body.vertex(p, n, Color(finish.r, finish.g, finish.b, ao), uv)
     body.optical.append(t.x)
@@ -117,7 +116,7 @@ func put(p: Vector3, n: Vector3, t: Vector3, role: int, uv: Vector2, frac: float
     body.optical.append(float(role))
     body.rotations.append(frac)
     body.rotations.append(mica)
-    body.rotations.append(oxide)
+    body.rotations.append(gauge)
     body.rotations.append(iris)
 
 func tri(a: Vector3, b: Vector3, c: Vector3, out: Vector3, role: int,
@@ -239,7 +238,6 @@ func plate(p: Vector3, axes: Basis, width: float, length: float, depth: float,
     gauge = depth
     mica = red
     iris = tarnish
-    oxide = 0.0
     finish = Color(rng.randf(),clampf(roll.surface*f(0.45,1.17),0.02,1.0),rng.randf(),ao)
     bend = Vector3(f(-0.05,0.05)*width, f(-0.028,0.028)*length,
             f(-0.053,0.053)*width)*(0.29+0.71*roll.surface)

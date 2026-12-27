@@ -151,8 +151,8 @@ func _block(pos: Vector3, basis: Basis, size: Vector3, spacing: float) -> void:
             poly[j] = _origin+_frame*(poly[j]*_length)
             avg += poly[j]
         avg /= poly.size()
-        var old := clampf(0.51+0.46*n.y+f(-0.42,0.42),0.02,1.0)
-        _face = Color(old,f(0.08,0.96),clampf(0.25+n.y*0.7,0.0,1.0),1.0)
+        var old := clampf(0.56+0.23*n.y+f(-0.09,0.10),0.02,1.0)
+        _face = Color(old,f(0.31,0.68),clampf(0.25+n.y*0.7,0.0,1.0),1.0)
         for j in poly.size():
             _split(avg,poly[j],poly[(j+1)%poly.size()],n)
 
@@ -196,10 +196,12 @@ func _split(a: Vector3, b: Vector3, c: Vector3, n: Vector3) -> void:
     var w := _erode(c)
     var flat := (v-u).cross(w-u)
     if flat.length_squared()<1e-17: return
-    var normal := n.lerp(flat.normalized(),0.45).normalized()
+    var normal := n.lerp(flat.normalized(),0.68).normalized()
     var tone := Color(_face.r,_face.g,_face.b,clampf(0.57+0.43*flat.normalized().dot(n),0.3,1.0))
     # Keep the projection frame of the parent face across eroded triangles.
-    var projection := Vector2(n.x,n.y)
+    var local := ((a+b+c)/3.0-_origin)/_length
+    var sweep := n.lerp(local.normalized(),0.67).normalized()
+    var projection := Vector2(sweep.x,sweep.y)
     rock.vertex(u,normal,tone,projection)
     rock.vertex(w,normal,tone,projection)
     rock.vertex(v,normal,tone,projection)

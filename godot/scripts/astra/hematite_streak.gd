@@ -141,7 +141,6 @@ func _surface(cut: Cut, plane: Basis, size: Vector3, rng: RandomNumberGenerator)
         gauge[a] = 1.0-smoothstep(0.01,size.x*0.77,absf(p.x))
     cut.finish = Color(rng.randf(),0.34,rng.randf(),1.0)
     cut.iris = 0.0
-    cut.oxide = 0.0
     cut.mica = 1.0
     for id in corners:
         cut.put(mean[id],faces[id],plane.x,Cut.Face.TABLE,uv[id],gauge[id],1.0)

@@ -38,7 +38,7 @@ void fragment() {
     mat3 view = mv*inversesqrt(dot(mv[0],mv[0]));
     vec3 n = normalize(plane);
     vec3 w = vec3(UV*UV,max(0.0,1.0-dot(UV,UV)));
-    w = w*w*w;
+    w = w*w+vec3(0.016);
     w /= max(dot(w,vec3(1.0)),0.001);
     float h = dot(strata,site);
     vec3 shift = vec3(phase,0.5*phase,1.8*phase);
@@ -48,7 +48,7 @@ void fragment() {
     vec3 fold = stone(pos*0.52+strata*(h*1.72)+0.712,w);
     float mineral = 0.62*coarse.g+0.38*grit.b;
     float crack = 1.0-smoothstep(0.24,0.5,coarse.g);
-    float old = smoothstep(0.17,0.99,COLOR.r+1.24*(fold.g-0.55)+0.77*(mineral-0.51)+0.48*crack);
+    float old = smoothstep(0.07,0.94,COLOR.r+1.55*(fold.g-0.55)+0.96*(mineral-0.51)+0.48*crack);
     float oxide = smoothstep(0.21,0.37,coarse.r-coarse.b+0.21*crack+0.15*(grit.r-grit.b-0.27));
     float bed = h*13.0+1.03*fold.g+0.23*coarse.g+0.064*grit.r+phase*28.0;
     float cleavage = smoothstep(0.91,1.0,sin(bed*2.7+1.12*sin(2.23*bed)));
@@ -77,7 +77,7 @@ void fragment() {
     vec3 grain = bump(pos,w)+0.52*bump(2.94*pos+0.29*strata*h+0.34,w);
     grain -= n*dot(grain,n);
     NORMAL = normalize(NORMAL+view*grain*(2.25+0.78*old));
-    ALBEDO = pigment*clamp(0.4*value,0.035,0.72)*mix(0.045,1.0,contact)*COLOR.a;
+    ALBEDO = pigment*clamp(0.31*value,0.032,0.53)*mix(0.045,1.0,contact)*COLOR.a;
     METALLIC = 0.0;
     ROUGHNESS = 0.96;
 }

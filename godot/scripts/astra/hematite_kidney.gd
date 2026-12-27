@@ -168,7 +168,6 @@ func slab(p: Vector3, frame: Basis, size: Vector3, film: float, moving: bool) ->
             centre=top
     cut.finish = Color(rng.randf(),clampf(cut.roll.surface,0.18,1.0),rng.randf(),1.0)
     cut.mica = 0.0
-    cut.oxide = 0.0
     cut.iris = film
     _sheet(tops,sheen,stride,Cut.Face.DOME)
     cut.iris = 0.0

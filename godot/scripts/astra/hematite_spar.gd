@@ -128,7 +128,6 @@ func _rhomb(p: Vector3, n: Vector3, direction: Vector3, r: float) -> void:
     cut.centre = p
     cut.mica = 0.0
     cut.iris = 0.0
-    cut.oxide = 0.0
     cut.finish = Color(f(0.08,0.95),f(0.26,0.91),rng.randf(),f(0.64,0.95))
     var saddle := f(0.046,0.146)*r
     for i in 3:
