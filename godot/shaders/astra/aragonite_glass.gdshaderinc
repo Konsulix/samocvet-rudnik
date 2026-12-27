@@ -74,28 +74,28 @@ void vertex() {
 vec3 studio(vec3 r) {
     float ceiling = smoothstep(-0.45,0.87,r.y-0.26*r.x);
     float wall = smoothstep(0.51,0.98,-r.z+0.33*r.x);
-    float key = panel(r,vec3(-0.26,0.83,0.49),vec3(0.88,0.0,0.467),vec2(0.45,0.095),0.09);
-    float thin = panel(r,vec3(0.515,-0.23,0.824),vec3(0.847,0,-0.53),vec2(0.029,0.54),0.107);
-    float low = panel(r,vec3(-0.81,-0.41,0.41),vec3(0.452,0,0.899),vec2(0.12,0.068),0.093);
-    return bank_light(r)*0.91 + vec3(0.61,0.79,1.0)*(0.32*ceiling+0.09*wall+thin*5.7)
-            + vec3(1,0.91,0.81)*(key*9.2+low*6.4);
+    float key = panel(r,vec3(-0.26,0.83,0.49),vec3(0.88,0.0,0.467),vec2(0.38,0.051),0.054);
+    float thin = panel(r,vec3(0.515,-0.23,0.824),vec3(0.847,0,-0.53),vec2(0.012,0.41),0.041);
+    float low = panel(r,vec3(-0.81,-0.41,0.41),vec3(0.452,0,0.899),vec2(0.105,0.048),0.046);
+    return bank_light(r)*0.72 + vec3(0.61,0.79,1.0)*(0.25*ceiling+0.09*wall+thin*6.8)
+            + vec3(1,0.91,0.81)*(key*8.6+low*6.4);
 }
 
 // The far windows are finite. A ray exiting a neighbouring facet or
 // bouncing off the cap sees a different part of each bank of light.
 vec3 transmitted(vec3 far_p, vec3 dir, vec3 wall, float bounced, float pixel) {
-    vec3 r = normalize(dir+far_p*0.29);
+    vec3 r = normalize(dir+far_p*0.43);
     float falloff = smoothstep(-0.72,0.97,r.y-0.25*r.x);
     float strip = abs(dot(r,vec3(0.895,-0.19,-0.404)));
-    float sky = 1.0-smoothstep(0.041,0.14+pixel,strip);
+    float sky = 1.0-smoothstep(0.018,0.071+pixel,strip);
     float ledge = abs(dot(r,vec3(0.16,0.99,-0.27)));
     float white = 1.0-smoothstep(0.026,0.071+pixel,ledge);
-    float deep = 0.014+0.15*falloff*falloff;
+    float deep = 0.004+0.116*falloff*falloff;
     float bias = clamp(dot(wall,vec3(-0.58,0.76,0.28)),0.0,1.0);
-    vec3 rear = mix(core_tint,pearl,0.31)*(deep+0.12*bias);
+    vec3 rear = mix(core_tint,pearl,0.21)*(deep+0.088*bias);
     rear += vec3(0.68,0.85,1.0)*sky*(0.16+1.3*falloff);
     rear += vec3(0.98,0.86,0.66)*white*(0.12+0.67*bounced);
-    return rear+studio(r)*(0.16+0.16*bounced);
+    return rear+studio(r)*(0.078+0.119*bounced);
 }
 
 vec3 cloud_at(vec3 p, float seed, float lod) {
@@ -113,6 +113,32 @@ float section(vec2 heights, float level, float width, out float at) {
     vec2 span = clamp(vec2(mid-extent,mid+extent),0.0,1.0);
     at = (span.x+span.y)*0.5;
     return span.y-span.x;
+}
+
+// Broken veils of fluid inclusions. Only part of a cleavage plane has
+// healed. Its lip catches the far bank through the surrounding carbonate.
+vec3 healed(vec3 p, vec3 end_p, float seed, float lod, float h, float fog, vec3 body) {
+    vec3 normal = normalize(vec3(0.52-1.42*seed,1.0,1.38*fract(seed*7.9)-0.58));
+    float level = h*(0.39+0.46*fract(seed*3.13))*normal.y;
+    float t;
+    float dt = section(vec2(dot(p,normal),dot(end_p,normal)),level,0.034,t);
+    if (dt<=0.0) return body;
+    vec3 place = mix(p,end_p,t);
+    vec2 uv = place.xz+vec2(phase,seed);
+    vec4 mist = textureLod(cloud,uv*vec2(0.64,0.49),lod+0.2);
+    vec4 scales = textureLod(cloud,uv*vec2(0.47,1.53)+0.26*mist.r,lod+0.6);
+    float edge = mist.r+0.16*scales.g-0.64;
+    float shards = smoothstep(-0.076,0.021,edge);
+    float rim = exp2(-37.0*abs(edge));
+    float depth = distance(p,place);
+    float weight = smoothstep(0.0,0.074,distance(p,end_p)*dt)*smoothstep(0.0,0.089,depth);
+    vec3 ray = normalize(end_p-p);
+    float low = dot(frame*reflect(ray,normal),vec3(-0.52,0.78,0.35));
+    float flash = smoothstep(0.39,0.98,low);
+    float crust = shards*(0.073+0.23*scales.a+0.36*mist.a)+0.23*rim*scales.g;
+    vec3 filter_v = exp2(-(dye*0.33+fog)*depth);
+    vec3 pale = pearl*filter_v*(0.21+1.54*flash+0.72*scales.b+0.71*rim);
+    return mix(body,pale,clamp(crust*weight,0.0,0.79));
 }
 
 vec3 precipitate(vec3 p, vec3 end_p, float seed, float lod, float h, vec3 body) {
@@ -246,7 +272,7 @@ vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec
     float tint = (0.19+0.72*band+0.32*root+0.28*cloudy)*(1.02-0.24*tint_v.b);
     float thickness = path*(0.31+0.52*min(radius,0.39))*(1.15-0.34*seed);
     vec3 filter_v = exp2(-dye*tint*thickness);
-    float milk = 0.007+0.79*haze*haze+(0.14+0.68*haze)*cloudy+0.05*fine+0.10*root;
+    float milk = 0.009+0.74*haze*haze+(0.22+0.59*haze)*cloudy+0.046*fine+0.10*root;
     float scatter = 1.0-exp2(-milk*path*1.07);
     vec3 mineral = mix(pearl,core_tint,0.75*band+0.19*root);
     float fibres = smoothstep(0.18,0.81,0.72*silk_v+0.28*relief.b);
@@ -263,6 +289,9 @@ vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec
     body += sqrt(filter_v)*pearl*chips.a*chips.g*(0.026+0.34*b+0.097*gleam);
     float inside = 1.0-smoothstep(0.013,0.083+pixel,abs(h-back.y));
     body += filter_v*pearl*inside*0.098;
+    if (radius>=0.075 && haze<0.72 && far_wall.w>0.15) {
+        body = healed(p,back,seed,lod,h,milk,body);
+    }
     if (rust && radius>=0.054) body = precipitate(p,back,seed,lod,h,body);
     if (dawn && abs(sizes.y)<0.1) {
         vec4 inv = vec4(-spin.xyz,spin.w);
@@ -287,8 +316,8 @@ void fragment() {
     vec2 ripple = texture(striae,coord*0.37+0.28).rg;
     float rough = clamp(0.067+0.22*wear+0.38*COLOR.r+0.51*(0.54-grain.a),0.03,1.0);
     vec2 groove = (grain.rg-0.5)*vec2(0.19,0.26);
-    vec2 bow = sin(coord*2.35)*0.016;
-    bow.x += dot(p,tangent)*(0.026+0.036*COLOR.r);
+    vec2 bow = sin(coord*2.35)*0.019;
+    bow.x += dot(p,tangent)*(0.066+0.036*COLOR.r);
     vec2 slope = bow+groove+(ripple-0.5)*vec2(0.068,0.094);
     vec3 local = normalize(normal+rough*(tangent*slope.x+up*slope.y));
     vec3 n = frame*local;
@@ -307,12 +336,12 @@ void fragment() {
     body *= mix(vec3(1.04),tone,0.39+0.61*COLOR.r)*contact;
     // A broad reflected bank spans many fine striations. Keep the
     // bowed facet and a fraction of the individual groove slopes.
-    vec2 polish = mix(bow,slope,0.19+0.19*rough);
-    vec3 face = frame*normalize(normal+rough*(tangent*polish.x+up*polish.y));
-    vec3 mirror = normalize(reflect(-v,face)-vec3(0.16*VERTEX.xy,0.0));
+    vec2 polish = mix(bow,slope,0.25+0.14*rough);
+    vec3 face = frame*normalize(normal+(0.19+rough)*(tangent*polish.x+up*polish.y));
+    vec3 mirror = normalize(reflect(-v,face)-vec3(0.31*VERTEX.xy,0.0));
     vec3 reflection = studio(mirror);
     float facing = clamp(dot(n,v),0.0,1.0);
-    float fresnel = 0.069+0.76*pow(1.0-facing,4.7);
+    float fresnel = 0.063+0.64*pow(1.0-facing,4.7);
     float scratches = smoothstep(0.32,0.61,grain.a);
     float bright = (0.16+0.84*contact)*(0.58+0.42*shadow.y)*(0.89+0.32*scratches-0.16*rough);
     vec3 gloss = reflection*(bright*fresnel);

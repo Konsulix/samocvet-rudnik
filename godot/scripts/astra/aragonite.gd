@@ -21,12 +21,12 @@ const LILAC := 3
 const ROSE := 4
 const IDS := ["ar_honey","ar_sea","ar_frost","ar_lilac","ar_rose"]
 const COLOURS := ["Honeycomb","Sea silk","Hoarfrost","Lilac smoke","Wild peach"]
-const DYE := [Vector3(0.13,1.34,3.54), Vector3(3.21,0.42,0.47), Vector3(0.82,0.42,0.22),
-    Vector3(0.96,2.2,0.16), Vector3(0.12,1.57,1.91)]
+const DYE := [Vector3(0.15,1.23,3.12), Vector3(2.94,0.48,0.55), Vector3(0.82,0.42,0.22),
+    Vector3(0.89,1.81,0.28), Vector3(0.18,1.48,1.94)]
 const PEARL := [Vector3(1.0,0.94,0.83),Vector3(0.83,1.0,0.97),Vector3(0.98,0.98,1.0),
     Vector3(1.0,0.91,1.0),Vector3(1.0,0.91,0.86)]
-const HEART := [Vector3(0.98,0.48,0.14),Vector3(0.11,0.78,0.86),Vector3(0.60,0.78,0.95),
-    Vector3(0.56,0.32,0.86),Vector3(1.0,0.37,0.19)]
+const HEART := [Vector3(0.98,0.50,0.17),Vector3(0.15,0.72,0.79),Vector3(0.59,0.78,0.95),
+    Vector3(0.53,0.35,0.73),Vector3(1.0,0.43,0.23)]
 const GLOW := [Color("bd7648"),Color("36a2ac"),Color("7196bd"),Color("9773bd"),Color("b4756b")]
 
 var stone: Node3D
