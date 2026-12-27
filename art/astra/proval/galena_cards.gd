@@ -55,4 +55,9 @@ func _run() -> void:
             if err!=OK or pic.get_size()!=Vector2i(390,844):
                 quit(2)
                 return
+    if helper:
+        helper.call("close")
+        node_added.disconnect(_observe)
+        stone = null
+        await create_timer(.61).timeout
     quit()

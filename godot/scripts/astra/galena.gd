@@ -247,8 +247,17 @@ func _make(seed_v: int) -> Node3D:
     # Keep the mouths and the fan in view during the idle motion. The
     # player can still turn the specimen all the way around with a drag.
     root.set_meta("face",true)
-    root.set_meta("face_at",-.063*side if layout==4 else .0)
-    root.set_meta("sway",.324 if layout>=4 else .411)
+    var angle := .0
+    var sway := .324 if layout==5 else .411
+    if layout==4:
+        # A view straight down a shaft hides both side walls. Keep a
+        # second face in view, allowing for the lean of this actual cube.
+        var front := hero.axes.z
+        var turn := .427-.112*smoothstep(.058,.367,absf(.242-front.y))
+        angle = clampf(side*turn-atan2(front.x,front.z),-.218,.218)
+        sway = .26
+    root.set_meta("face_at",angle)
+    root.set_meta("sway",sway)
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",pins)
     root.set_meta("glow",Color("3c416c") if blue else Color("374e65"))
