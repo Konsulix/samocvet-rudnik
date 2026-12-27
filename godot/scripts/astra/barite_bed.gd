@@ -33,7 +33,15 @@ var fresh: Color
 var rind: Color
 var warp_cache := {}
 var stone_uv := Vector2.ZERO
+var piece := 0
 var split := false
+var flaky := false
+var shear: Vector3
+var fault_depth: float
+var flecks: float
+var notch: float
+var lamina: float
+var teeth: RandomNumberGenerator
 
 
 func _init(plan: Plan) -> void:
@@ -56,10 +64,21 @@ func _init(plan: Plan) -> void:
         width = rng.randf_range(0.85,0.99)
         height *= 0.79
         dip.x *= 0.34
+    teeth = plan.dice(0x5ca125)
+    var swing := Vector2.from_angle(teeth.randf()*TAU)
+    shear = Vector3(swing.x,teeth.randf_range(-0.15,0.41),swing.y)*teeth.randf_range(0.038,0.108)
+    flaky = plan.rock==Plan.Rock.SLATE
+    fault_depth = teeth.randf_range(0.69,1.19) if flaky else teeth.randf_range(0.08,0.88)
+    flecks = teeth.randf_range(0.16,0.73)
+    notch = teeth.randf_range(0.27,0.77) if flaky else teeth.randf_range(0.0,0.33)
+    lamina = teeth.randf_range(0.086,0.214)
     split = plan.form == Plan.Form.ANTIPODES
     if split:
         _vein(plan.joint)
     else:
+        if flaky:
+            height *= teeth.randf_range(0.71,0.94)
+            level *= 0.81
         _block()
         _ledges()
     warp_cache.clear()
@@ -114,6 +133,11 @@ func _block() -> void:
         rock.cut(radial-Vector3.UP*bottom/height,rng.randf_range(0.25,0.74)+bottom)
         var top := rng.randf_range(0.72,2.58)
         rock.cut(radial+Vector3.UP*top/height,rng.randf_range(0.54,0.98)+top*0.08)
+    # Oblique break planes interrupt the horizontal bedding.
+    for i in teeth.randi_range(7,14):
+        var a := Vector2.from_angle(i*2.39+phi)
+        var v := Vector3(a.x,teeth.randf_range(-0.82,0.84),a.y).normalized()
+        rock.cut(v,rock.extent(v)-teeth.randf_range(0.043,0.151))
     _erode(rock,Basis.IDENTITY,Vector3.ZERO,STEP)
 
 
@@ -128,6 +152,9 @@ func _ledges() -> void:
         var distance := rng.randf_range(0.21,0.32)
         var length := rng.randf_range(0.21,0.51)
         var thick := rng.randf_range(0.097,0.206)
+        if flaky:
+            thick *= teeth.randf_range(0.62,0.94)
+            length *= teeth.randf_range(0.99,1.29)
         var y := Vector3(-fault.x,1,-fault.y).normalized()
         var x := y.cross(radial).normalized()
         var b := Basis(x,y,x.cross(y)).rotated(y,rng.randf_range(-0.28,0.28))
@@ -136,6 +163,10 @@ func _ledges() -> void:
             var a := Vector2.from_angle(TAU*j/9+rng.randf_range(-0.21,0.21))
             var n := Vector3(a.x/length,rng.randf_range(-0.68,0.68)/thick,a.y/distance)
             spur.cut(n,rng.randf_range(0.79,1.29))
+        for j in teeth.randi_range(4,8):
+            var a := Vector2.from_angle(2.84*j)
+            var v := Vector3(a.x,teeth.randf_range(-0.81,0.81),a.y).normalized()
+            spur.cut(v,spur.extent(v)-teeth.randf_range(0.021,0.069))
         _erode(spur,b,at,STEP*0.90)
 
 
@@ -152,7 +183,7 @@ func _erode(solid: Solid, axes: Basis, pos: Vector3, step: float) -> void:
         # The projection basis is that of the entire break plane.
         # Small displaced triangles must not each carry a new photograph.
         var shade := Color(0.5+0.5*n.x,0.5+0.5*n.y,0.5+0.5*n.z,age)
-        stone_uv = Vector2(rng.randf(),rng.randf())
+        stone_uv = Vector2(rng.randf(),piece)
         var a := pos+axes*face.loop[-1]
         for point in face.loop:
             var b := pos+axes*point
@@ -162,6 +193,7 @@ func _erode(solid: Solid, axes: Basis, pos: Vector3, step: float) -> void:
                 else:
                     _split(center,b,a,shade,step*step)
             a = b
+    piece += 1
 
 
 func _split(a: Vector3,b: Vector3,c: Vector3,shade: Color,limit: float) -> void:
@@ -201,12 +233,13 @@ func _warp(v: Vector3) -> Vector3:
     var b := noise.get_noise_3dv(v*8.6+Vector3.ONE*19.0)
     var c := noise.get_noise_3dv(v*18.0+Vector3.ONE*4.8)
     var radial := Vector3(v.x*0.75,(v.y+0.36*height)*2.1,v.z).normalized()
-    var h := v.y-Vector2(v.x,v.z).dot(fault)-level+0.051*a+0.018*b
-    var lip := smoothstep(-0.031,0.035,h)
-    var rift := 1.0-smoothstep(0.005,0.077,absf(h))
-    var u := v + radial*(0.060*a+0.022*b+0.009*c-0.052*rift)
-    u += (lip-0.5)*Vector3(0.067,0.014,-0.064)
-    u += Vector3(b,c,a)*0.009
+    var h := v.y-Vector2(v.x,v.z).dot(fault)-level+0.094*a+0.027*b
+    var lip := smoothstep(-0.034,0.036,h)
+    var rift := 1.0-smoothstep(0.004,0.069,absf(h))
+    var crack := 0.055*rift*fault_depth+(1.0-smoothstep(0.01,0.046,absf(h+lamina)))*notch*0.049
+    var u := v + radial*(0.064*a+0.028*b+0.015*c-crack)
+    u += (lip-0.5)*shear*fault_depth
+    u += Vector3(b,c,a)*0.012
     if split:
         u = v.lerp(u,0.58)
     warp_cache[key] = u
@@ -284,6 +317,7 @@ func attach(parent: Node3D, gem: ShaderMaterial, crystals: PackedVector3Array) -
     var relief := _map(crystals)
     bed.set_shader_parameter("bump",RELIEF)
     bed.set_shader_parameter("split",split)
+    bed.set_shader_parameter("strata",Vector4(fault_depth,flecks,notch,lamina))
     bed.set_shader_parameter("fault",Vector3(fault.x,fault.y,level))
     for mat: ShaderMaterial in [bed,gem]:
         mat.set_shader_parameter("rock_map",relief)

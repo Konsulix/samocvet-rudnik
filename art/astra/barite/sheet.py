@@ -20,6 +20,7 @@ def join():
     p.add_argument("--size", type=int)
     p.add_argument("--out", default="proof")
     p.add_argument("--cards", action="store_true")
+    p.add_argument("--rock", action="store_true")
     a = p.parse_args()
     count = len(a.seeds)
     cols = min(count, a.cols)
@@ -35,6 +36,9 @@ def join():
         else:
             if a.cards:
                 im = im.crop((20, 167, 370, 517))
+            if a.rock:
+                start = 0.55
+                im = im.crop((0, round(start*im.height), im.width, round((start+0.44)*im.height)))
             if a.size:
                 im.thumbnail((a.size, a.size), Image.Resampling.LANCZOS)
             ImageDraw.Draw(im).text((5, 6), key, fill="white", stroke_width=2, stroke_fill="black")

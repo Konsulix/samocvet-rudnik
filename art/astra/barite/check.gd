@@ -70,8 +70,12 @@ func verify(sd: int) -> Vector4i:
                 if not parts.has(id): parts[id] = Part.new()
                 for j in 3: parts[id].points.append(v[i+j])
         else:
-            parts[-1] = Part.new()
-            parts[-1].points = v
+            var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+            for i in range(0,v.size(),3):
+                var ledge := roundi(uv[i].y)
+                var id := -1 if ledge==0 else -1000-ledge
+                if not parts.has(id): parts[id] = Part.new()
+                for j in 3: parts[id].points.append(v[i+j])
     for part: Part in parts.values():
         part.prepare()
     var start := -1 if parts.has(-1) else 0
@@ -83,7 +87,7 @@ func verify(sd: int) -> Vector4i:
         var touch: int = group[cursor]
         cursor += 1
         for long_id: int in rest.duplicate():
-            if parts[long_id].meets(parts[touch],touch!=-1):
+            if parts[long_id].meets(parts[touch],touch!=-1 and touch> -1000):
                 group.append(long_id)
                 rest.erase(long_id)
     for id: int in rest:

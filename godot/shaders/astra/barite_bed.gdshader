@@ -10,6 +10,7 @@ uniform vec3 fault;
 uniform vec2 rock_span;
 uniform float shift;
 uniform bool split;
+uniform vec4 strata; // size of the fault, colour, second split, bed spacing
 #include "res://shaders/astra/barite_contact.gdshaderinc"
 
 varying vec3 site;
@@ -41,12 +42,19 @@ void fragment() {
     vec3 pigment = mix(fresh,crust,skin);
     pigment *= 0.69+0.33*UV.x;
     pigment = mix(pigment,vec3(0.40,0.24,0.12),smoothstep(0.15,0.37,local.r-local.b)*0.52);
-    float cut = seam + 0.103*(field.g-0.46) + 0.12*(local.g-0.42);
-    if (split) cut += 0.31*(local.b-0.37)+0.12*(field.r-0.49);
-    float crack = smoothstep(0.009,0.040,abs(cut));
-    float rib = 1.0-smoothstep(0.002,0.020,abs(cut-0.046));
-    pigment = mix(pigment,fresh*1.42,rib*(0.39+0.39*field.r));
-    pigment *= (0.42+0.58*crack)*(0.29+0.84*grain)*speck*1.61;
+    // Broken seams end in the porous regions. The pale edge follows
+    // exposed grain only on one side of the main split.
+    vec3 chips = texture(scan,(uvw.xy+uvw.z*vec2(0.76,0.43))*3.24).rgb;
+    float cut = seam + 0.127*(field.g-0.46) + 0.165*(local.g-0.42);
+    if (split) cut += 0.37*(local.b-0.37)+0.12*(field.r-0.49);
+    float trace = 0.25+0.75*smoothstep(0.27,0.59,local.r+0.36*field.r-0.18);
+    float crack = 1.0-smoothstep(0.005,0.036,abs(cut));
+    float rib = 1.0-smoothstep(0.001,0.015,abs(cut-0.041));
+    float flake = 1.0-smoothstep(0.002,0.021,abs(cut+strata.w+0.064*(chips.g-0.48)));
+    float open = min(1.0,trace*(strata.x*crack+strata.z*flake));
+    pigment = mix(pigment,fresh*1.18,rib*trace*strata.y*(split ? 0.43 : 0.86));
+    pigment *= (1.0-0.57*open)*(0.29+0.84*grain)*speck*1.52;
+    pigment *= 0.66+0.75*chips.g;
 
     vec2 uv = 0.5+site.xz/rock_span;
     vec2 top = textureLod(rock_map,uv,0.0).rg;
@@ -61,12 +69,12 @@ void fragment() {
     float blocked = 0.63*soft.y+0.37*fill.y;
     shadow = (1.0-(1.0-shadow)*(1.0-1.09*blocked))*(1.0-smoothstep(0.02,0.41,lower));
     shadow = clamp(shadow,0.0,1.0);
-    pigment *= split ? 1.17 : 0.70+0.33*smoothstep(-0.54,0.04,site.y);
+    pigment *= split ? 0.93 : 0.77+0.25*smoothstep(-0.54,0.04,site.y);
     vec2 dx = texture(bump,uvw.zy).xy-0.5;
     vec2 dy = texture(bump,uvw.xz).xy-0.5;
     vec2 dz = texture(bump,uvw.xy).xy-0.5;
     vec3 tooth = vec3(0,dx.y,dx.x)*axis.x + vec3(dy.x,0,dy.y)*axis.y + vec3(dz,0)*axis.z;
-    NORMAL = normalize(pose*(n+tooth*(1.46+0.63*skin)));
+    NORMAL = normalize(pose*(n+tooth*(1.56+0.71*skin)));
     ALBEDO = pigment*(1.0-0.86*shadow)*guest_shadow(site);
     ROUGHNESS = 0.86+0.12*skin;
     SPECULAR = 0.18*(1.0-0.82*shadow);
