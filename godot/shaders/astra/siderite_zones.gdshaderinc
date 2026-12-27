@@ -3,6 +3,17 @@
 #include "res://shaders/astra/common/rainbow.gdshaderinc"
 #include "res://shaders/astra/common/zoned.gdshaderinc"
 
+// The transported axes return reversed at the end of one circuit.
+// Undo that half-turn for the *contents* and use whole texture periods
+// along y. Values on corresponding vertices now agree at the join.
+vec3 fold_map(vec3 q) {
+    if (!looped) return q;
+    float angle = .78539816*q.y;
+    float c = cos(angle);
+    float s = sin(angle);
+    return vec3(c*q.x-s*q.z,q.y,s*q.x+c*q.z);
+}
+
 // The shared hairs lie in the same sheared coordinate system as the
 // saddle. Three of the near needles are thicker. Resolve their curved
 // surface at macro scale, with a different normal on every cylinder.
@@ -106,7 +117,7 @@ vec3 zoned_color(vec3 color, vec3 p, vec3 r, float reach, float seed, vec3 grain
     float milk = .0;
     for (int i=0;i<3;++i) {
         vec3 q = p+r*(reach*(.17+.33*float(i)));
-        float level = folded ? .5+.5*q.x : .5+dot(q.xy,vec2(.191,.309));
+        float level = folded ? .5+.5*fold_map(q).x : .5+dot(q.xy,vec2(.191,.309));
         milk += growth_zones(level,grain.r,seed,vec3(1.97,2.94,3.81),vec3(.69,1.61,2.39),dye);
     }
     float turn = 1.-exp(-3.28*depth);

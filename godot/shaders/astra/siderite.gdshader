@@ -16,6 +16,7 @@ uniform int count;
 uniform mat3 to_bed;
 uniform int deposit = 0;
 uniform int focal = 0;
+uniform bool looped = false;
 
 varying mat3 axes;
 varying vec4 habit;
@@ -236,9 +237,11 @@ vec3 folded_body(vec3 v, vec3 n, float iron, float etch, float seed, float lod) 
     float total = 1.-smoothstep(.76,.826,dot(d,side));
     float second = total*min(next.x,next.y);
     vec3 old = (cell+q)*.5;
-    vec2 uv = vec2(old.x*habit.x,old.y)*vec2(1.47,1.24);
-    vec3 salt = textureLod(silt,uv*.58+.076*old.z+seed,1.22).rgb;
-    vec3 dust = textureLod(silt,vec2(q.x*habit.x,q.y)*vec2(1.74,.81)+q.z*.113-seed,.96).rgb;
+    vec3 core_uv = fold_map(old);
+    vec3 exit_uv = fold_map(q);
+    vec2 uv = vec2(core_uv.x*habit.x*.873,core_uv.y*.75);
+    vec3 salt = textureLod(silt,uv+.076*core_uv.z+seed,1.22).rgb;
+    vec3 dust = textureLod(silt,vec2(exit_uv.x*habit.x*1.74,exit_uv.y)+exit_uv.z*.113-seed,.96).rgb;
     float path = (reach+.69*second)/(.063+.693*habit.x);
     float border = abs(old.x+.087*(salt.r-.5));
     float depth = path*(.647+.58*salt.r+.392*dust.r)*(1.53-.59*smoothstep(.57,.74,border));
@@ -271,10 +274,11 @@ vec3 folded_body(vec3 v, vec3 n, float iron, float etch, float seed, float lod) 
     // Intersect a tilted sheet in the plate. The second coordinate
     // is transported along the bend, so a change of view gives parallax.
     float speed = rate.y+.31*rate.x;
-    float t = (.53*(seed-.5)-cell.z-.31*cell.x)*sign(speed)/max(abs(speed),.0001);
-    vec2 sheet = cell.xy+vec2(rate.x,1.76*d.y)*t;
+    float slope = looped ? cos(.78539816*cell.y) : 1.;
+    float t = (.53*(seed-.5)*slope-cell.z-.31*cell.x)*sign(speed)/max(abs(speed),.0001);
+    vec3 sheet = fold_map(cell+vec3(rate.x,1.76*d.y,rate.y)*t);
     float hit = smoothstep(.0,.072,min(t,reach-t)/habit.z);
-    vec4 print_v = textureLod(silt,vec2(sheet.x*habit.x*1.52,sheet.y*.93)+seed,lod);
+    vec4 print_v = textureLod(silt,vec2(sheet.x*habit.x*1.52,sheet.y)+seed,lod);
     vec3 beer = exp(-k*(t*hit*richness)/(.063+.693*habit.x));
     result += vec3(.273,.172,.074)*print_v.b*etch*hit*beer;
     vec3 plane = normalize(vec3(.31/habit.x,.0,1./habit.z-.07347/habit.x));
@@ -301,8 +305,10 @@ void fragment() {
     if (wall) uv = vec2(projection.x>projection.y ? cell.y : cell.x,.69*cell.z);
     vec2 field = .396*uv+vec2(seed*.73,phase+seed);
     if (folded) {
-        uv = vec2((wall ? cell.z*habit.z : cell.x*habit.x),cell.y);
-        field = vec2(uv.x*1.48+.38*uv.y,uv.y*1.13-.23*uv.x)+vec2(seed,phase);
+        vec3 coords = fold_map(cell);
+        uv = vec2((wall ? coords.z*habit.z : coords.x*habit.x),coords.y);
+        field = vec2(uv.x*1.48+.5*uv.y,uv.y*1.25-.23*uv.x)+vec2(seed,phase);
+        if (looped) uv.y=sin(uv.y*1.57079633);
     }
     vec3 rough = texture(steps,field).rgb;
     vec3 grit = texture(steps,field.yx*2.07+.19).rgb;

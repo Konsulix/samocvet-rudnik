@@ -524,6 +524,7 @@ func _make(seed_v: int) -> Node3D:
     mat.set_shader_parameter("phase",phase)
     mat.set_shader_parameter("richness",richness)
     mat.set_shader_parameter("red",oxide)
+    mat.set_shader_parameter("looped",composition=="mobius")
     _decorate(mat,choice.deposit)
     if palette in ["honey","coffee"]:
         var index := 1 if composition in ["rose","comb","sheaf"] else 0
