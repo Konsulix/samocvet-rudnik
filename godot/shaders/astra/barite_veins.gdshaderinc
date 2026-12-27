@@ -24,9 +24,9 @@ vec4 deposit(vec3 p, vec3 d, float reach, vec3 plane, float leaf, float blur,
     float warm = smoothstep(0.09,0.77,grain+flare*0.49+0.17*q.y);
     vec3 glint = in_view(reflect(d,normalize(n+vec3(grain-0.5,0.11,0.0))));
     vec3 metal = mix(vec3(0.088,0.036,0.016),vec3(0.99,0.58,0.23),warm);
-    metal *= (0.50+0.43*glint.y+0.54*grain+0.42*flare)*(1.0-0.30*leaf);
+    metal *= (0.41+0.39*glint.y+0.47*grain+0.51*flare)*(1.0-0.30*leaf);
     metal += vec3(1.0,0.81,0.47)*pulse*(0.62+1.04*grain);
-    float aged = 1.0-smoothstep(0.12,0.91,travel)*(0.47-0.44*flare);
+    float aged = 1.0-smoothstep(0.12,0.91,travel)*(0.59-0.55*flare);
     float ink = smoothstep(0.024,0.83,vein.r)*aged;
     vec3 col = mix(vec3(0.049,0.023,0.015),metal,ink);
     float depth = extra+t;

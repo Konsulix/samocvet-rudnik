@@ -246,9 +246,10 @@ void fragment() {
             vec3 oxide = mix(vec3(0.134,0.041,0.013),vec3(0.55,0.22,0.063),cloud.b);
             body = mix(body,oxide*(0.20+0.67*light+0.52*veil.a),rust*0.52);
         } else {
-            float fibrous = 1.0-exp2(-ore*(6.4+9.4*cloud.b+16.0*veil.a));
-            vec3 nacre = PEARL*(0.13+0.32*light+0.26*cloud.b+0.27*veil.a);
-            body = mix(body,nacre*(0.63+0.37*sqrt(pass)),fibrous*0.78);
+            float threads = smoothstep(0.17,0.86,0.58*cloud.b+0.72*veil.a);
+            float fibrous = 1.0-exp2(-ore*(4.8+7.4*cloud.b+15.0*threads));
+            vec3 nacre = PEARL*(0.11+0.32*light+0.26*cloud.b+0.19*veil.a);
+            body = mix(body,nacre*(0.47+0.53*sqrt(pass)),fibrous*(0.54+0.28*threads));
         }
     }
     body /= 1.0+0.36*big3(body);

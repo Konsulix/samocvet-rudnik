@@ -28,10 +28,10 @@ func _observe(node: Node) -> void:
 func _visible() -> bool:
     var image := root.get_texture().get_image()
     var lit := 0
-    for y in range(133,215,2):
+    for y in range(134,248,2):
         for x in range(36,180,3):
             if image.get_pixel(x,y).r>0.72: lit += 1
-    return lit>42
+    return lit>30
 
 
 func _angles() -> Vector2:
@@ -65,6 +65,7 @@ func _run() -> void:
             await RenderingServer.frame_post_draw
             if _visible(): break
             if attempt==49:
+                root.get_texture().get_image().save_png(dest.path_join(prefix+job+"_timeout.png"))
                 push_error("No card for "+job)
                 quit(2)
                 return

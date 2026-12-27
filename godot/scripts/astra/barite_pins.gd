@@ -2,6 +2,7 @@
 ## The adapter can use these anchors even before the studio is created.
 extends RefCounted
 
+const Coats := preload("res://scripts/astra/barite_coats.gd")
 const Bed := preload("res://scripts/astra/barite_bed.gd")
 const Guest := preload("res://scripts/astra/barite_guest.gd")
 const Habit := preload("res://scripts/astra/barite_habit.gd")
@@ -89,7 +90,8 @@ static func _zone(group: Habit, prior: PackedVector3Array, objects: Array[Triang
 
 
 static func fit(group: Habit, spar: PackedVector3Array, bed: Bed, guest: Guest,
-        grains: TriangleMesh = null) -> void:
+        coat: Coats = null) -> void:
+    var grains: TriangleMesh = coat.survey if coat else null
     var crystal: TriangleMesh
     var objects: Array[TriangleMesh] = []
     if bed:
@@ -117,6 +119,18 @@ static func fit(group: Habit, spar: PackedVector3Array, bed: Bed, guest: Guest,
             var mesh := guest.survey if guest and key==guest.key else crystal
             if key=="druzy": mesh = grains
             pin = _locate(mesh,grown[key][0][0],prior,objects)
+        if key=="druzy" and (pin.is_empty() or not _clear(pin[0],pin[1],FRONT,objects)):
+            # After a corner is lost, the surviving grains can form a
+            # narrow chain between the sparse projection probes.
+            var batch := coat.grains
+            for i in range(0,batch.positions.size(),3):
+                if batch.coords[i].y<0.99: continue
+                var normal := batch.normals[i]
+                if normal.dot(EYE)<0.26: continue
+                var point := (batch.positions[i]+batch.positions[i+1]+batch.positions[i+2])/3.0
+                if _clear(point,normal,EYE,objects) and _clear(point,normal,FRONT,objects):
+                    pin = [point,normal]
+                    break
         if not pin.is_empty():
             grown[key] = [pin]
             prior.append(pin[0])

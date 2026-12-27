@@ -109,6 +109,10 @@ vec4 bed_ray(vec3 start, vec3 ray, float polarity, inout float nearest) {
 vec4 through(vec3 start, vec3 v, float polarity, float clear, out float occlusion) {
     float nearest = 6.0;
     vec4 other = bed_ray(start,v,polarity,nearest);
+    if (nearby==0) {
+        occlusion = 0.0;
+        return other;
+    }
     float separation = 1.0;
     vec3 impact = vec3(0);
     vec3 up = vec3(0,1,0);

@@ -65,7 +65,7 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
         guest.attach(root,mat,group.grown,SATIN)
     if plan.badges.has("druzy"):
         coat.dust(root,group,rock,spar)
-    Pins.fit(group,spar.positions,rock,guest,coat.survey)
+    Pins.fit(group,spar.positions,rock,guest,coat)
     root.set_meta("astra_genes",plan.badges)
     root.set_meta("grown",group.grown)
     root.set_meta("glow",plan.glow)

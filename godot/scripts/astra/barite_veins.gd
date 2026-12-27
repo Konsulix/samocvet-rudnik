@@ -26,8 +26,10 @@ func _deposit(point: Vector2, width: float, age: float, grain: float) -> void:
             var height := roundi(255.0*smoothstep(-0.74,0.65,-d))
             if height>pixels[k]:
                 pixels[k] = height
-                pixels[k+1] = arrival
-                pixels[k+2] = int(grain*255.0)
+                # Weighted ages survive the sampler's mip filter at the
+                # narrow tips. Divide by the filtered coverage in the ray.
+                pixels[k+1] = roundi(arrival*height/255.0)
+                pixels[k+2] = roundi(grain*height)
             pixels[k+3] = maxi(pixels[k+3],roundi(255.0*smoothstep(-2.55,0.23,-d)))
 
 
