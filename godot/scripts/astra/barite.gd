@@ -54,7 +54,9 @@ static func _material(group: Habit, spar: Batch) -> ShaderMaterial:
     var bounds := PackedVector4Array()
     var profiles := PackedVector4Array()
     var folds := PackedVector4Array()
-    folds.resize(6)
+    folds.resize(3)
+    var knots := PackedVector4Array()
+    knots.resize(24)
     pivots.resize(NEIGHBORS)
     spins.resize(NEIGHBORS)
     bounds.resize(NEIGHBORS)
@@ -63,8 +65,10 @@ static func _material(group: Habit, spar: Batch) -> ShaderMaterial:
         var p := group.plates[i]
         p.record(data,i)
         p.emit(spar,i)
-        if i < 6:
+        if i < 3:
             folds[i] = p.bend
+            for j in p.links.size():
+                knots[int(p.bend.w)+j] = p.links[j]
         if i < NEIGHBORS:
             var q := p.axes.get_rotation_quaternion().inverse()
             pivots[i] = Vector4(p.center.x,p.center.y,p.center.z,p.phase)
@@ -75,6 +79,7 @@ static func _material(group: Habit, spar: Batch) -> ShaderMaterial:
     mat.shader = _glass
     mat.set_shader_parameter("shape_map",ImageTexture.create_from_image(data))
     mat.set_shader_parameter("folds",folds)
+    mat.set_shader_parameter("knots",knots)
     mat.set_shader_parameter("loom",plan.form == Plan.Form.LOOM)
     mat.set_shader_parameter("satin",SATIN)
     mat.set_shader_parameter("pivots",pivots)

@@ -51,8 +51,8 @@ func _init(plan: Plan) -> void:
     fresh = FRESH[plan.rock].srgb_to_linear()*rng.randf_range(0.77,1.21)
     rind = OXIDE[plan.rock].srgb_to_linear()*rng.randf_range(0.75,1.28)
     if plan.form == Plan.Form.LOOM:
-        width = 1.11
-        height *= 0.73
+        width = rng.randf_range(0.85,0.99)
+        height *= 0.79
         dip.x *= 0.34
     split = plan.form == Plan.Form.ANTIPODES
     if split:

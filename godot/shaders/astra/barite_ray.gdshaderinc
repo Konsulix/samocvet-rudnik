@@ -66,51 +66,36 @@ vec4 leave(vec3 p, vec3 d) {
 // At a crease the medium is continuous. Only the coordinate shear
 // changes. Carry the original ray across that boundary without bending
 // it a second time until it actually meets the outside of the plate.
-vec3 fold_frame(float y, float dy, vec4 bend) {
+vec4 fold_frame(float y, float dy, vec4 bend, out float remain) {
     float x = (y-bend.x)/bend.y;
-    float t = x+sign(dy)*0.00002;
-    float grad = 2.0*bend.z/(0.65*bend.y);
-    float h = bend.z;
-    float slope = 0.0;
-    float a = -100.0;
-    float b = 100.0;
-    if (t<0.175) {
-        b = 0.175;
-    } else if (t<0.825) {
-        a = 0.175; b = 0.825;
-        slope = -grad;
-        h += (x-a)*bend.y*slope;
-    } else if (t<1.175) {
-        a = 0.825; b = 1.175;
-        h = -h;
-    } else if (t<1.825) {
-        a = 1.175; b = 1.825;
-        slope = grad;
-        h = (x-a)*bend.y*slope-h;
-    } else if (t<2.64) {
-        a = 1.825; b = 2.64;
-    } else {
-        a = 2.64;
-        slope = bend.w;
-        h += (x-a)*bend.y*slope;
-    }
-    float remain = (dy<0.0 ? x-a : b-x)*bend.y/max(abs(dy),0.000001);
-    return vec3(h,slope,remain);
+    float t = floor(x+sign(dy)*0.00002);
+    int i = int(clamp(t,0.0,bend.z));
+    vec4 link = knots[int(bend.w)+i];
+    link.xy += link.zw*((x-float(i))*bend.y);
+    float upper = (t>=bend.z) ? 100.0 : t+1.0;
+    float lower = t<0.0 ? -100.0 : t;
+    remain = (dy<0.0 ? x-lower : upper-x)*bend.y/max(abs(dy),0.000001);
+    if (t<0.0) link = vec4(knots[int(bend.w)].xy,0,0);
+    return link;
 }
 
 vec4 exit_table(vec3 p, vec3 d, vec4 bend) {
     if (bend.y==0.0) return leave(p,d);
     float length_in = 0.0;
     vec4 hit = vec4(0.0);
-    for (int i=0; i<6; i++) {
-        vec3 basis = fold_frame(p.y,d.y,bend);
-        hit = leave(p-vec3(0,0,basis.x),d-vec3(0,0,d.y*basis.y));
-        if (hit.w<=basis.z || i==5) {
-            hit.xyz = normalize(hit.xyz-vec3(0,basis.y*hit.z,0));
+    for (int i=0; i<7; i++) {
+        float remain;
+        vec4 basis = fold_frame(p.y,d.y,bend,remain);
+        vec3 o = p-vec3(basis.x,0,basis.y);
+        vec3 v = d-vec3(basis.z,0,basis.w)*d.y;
+        hit = leave(o,v);
+        if (hit.w<=remain || i==6) {
+            hit.y -= dot(basis.zw,hit.xz);
+            hit.xyz = normalize(hit.xyz);
             break;
         }
-        p += d*basis.z;
-        length_in += basis.z;
+        p += d*remain;
+        length_in += remain;
     }
     hit.w += length_in;
     return hit;
@@ -172,13 +157,14 @@ vec4 through(vec3 start, vec3 v, int id, float polarity, out float occlusion) {
         vec3 p = spin_by(q,start-pivot.xyz);
         vec3 d = spin_by(q,v);
         vec3 c = spin_by(q,site-pivot.xyz);
-        if (loom && i<6) {
+        if (loom && i<3) {
             vec4 bend = folds[i];
-            c.z -= fold_frame(c.y,0.0,bend).x;
+            float remain;
+            c.xz -= fold_frame(c.y,0.0,bend,remain).xy;
             float t = clamp(-p.z*safe3(d).z,0.0,2.1);
-            vec3 section = fold_frame(p.y+t*d.y,d.y,bend);
-            p.z -= section.x-t*d.y*section.y;
-            d.z -= d.y*section.y;
+            vec4 section = fold_frame(p.y+t*d.y,d.y,bend,remain);
+            p.xz -= section.xy-t*d.y*section.zw;
+            d.xz -= d.y*section.zw;
         }
         vec2 s = abs(c.xy)*trim.xy;
         separation = min(separation,max(big3(abs(c)-h),s.x+s.y-0.5*(trim.z+trim.w)));

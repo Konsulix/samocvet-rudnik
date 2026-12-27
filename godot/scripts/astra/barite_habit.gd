@@ -31,10 +31,10 @@ func place_pins() -> void:
     if plan.form == Plan.Form.ANTIPODES:
         grown[Plan.HABITS[plan.form]] = [plates[1].pin(0.0,0.64)]
     if plan.form == Plan.Form.LOOM:
-        var face := plates[4] if plates[4].bend.z>0 else plates[5]
-        var t := face.bend.x + face.bend.y*2.0
+        var face := plates[2]
+        var t := face.bend.x+face.bend.y*1.5
         grown[Plan.HABITS[plan.form]] = [face.pin(0,t/face.half.y)]
-        grown[Plan.COLORS[plan.color]] = [plates[2].pin(0,0.85)]
+        grown[Plan.COLORS[plan.color]] = [plates[0].pin(0,0.84)]
 
 
 func _range(a: float,b: float) -> float:
@@ -54,29 +54,72 @@ func _blade(foot: Vector3, axes: Basis, size: Vector3, shape: float, angle: floa
     return p
 
 
+# A flat braid, not a twisting bundle. Each outer plate crosses the
+# middle one, then the opposite edge crosses it from the other side.
 func _loom() -> void:
-    var pitch := _range(0.216,0.249)
-    var first := _range(0.131,0.161)
-    var amplitude := _range(0.37,0.45)*pitch
-    var angle := deg_to_rad(_range(40.0,50.0))
-    var tilt := Basis(Vector3.RIGHT,deg_to_rad(_range(-19.0,0.0)))
-    var origin := Vector3(0,0.093,0)
-    var tip := _range(0.46,0.80)
+    var lean := plan.mirror*_range(3.0,14.0)
+    var a := frame(lean,_range(-15.0,4.0),_range(-12.0,12.0))
+    var origin := Vector3(-plan.mirror*0.17,0.031,0.0)
+    var swaps := rng.randi_range(3,4)
+    var step := _range(1.08,1.37)/swaps
+    var lane := _range(0.34,0.41)
+    var gap := _range(0.197,0.245)
+    var bias := _range(-0.027,0.062)
+    var floor_y := -0.25
+    var light := rng.randi_range(0,2)
+    var leader := rng.randi_range(-1,1)
+    var caps := []
     for i in 3:
-        for j in 2:
-            var a := tilt*Basis(Vector3.BACK,PI*0.5*j-angle)
-            var k := -1.0 if j==0 else 1.0
-            var u := k*(first+pitch*i)
-            var sign_z := k*(1.0 if i%2==0 else -1.0)*plan.mirror
-            var start := (-0.25-u*a.x.y)/a.y.y
-            var tail := tip*(1.0+plan.mirror*k*0.24)*_range(0.67,1.16)
-            var finish := first+2.0*pitch+tail
-            var half := Vector3(pitch*_range(0.249,0.319),(finish-start)*0.5,
-                pitch*_range(0.128,0.177))
-            var p := _blade(origin+a.x*u+a.y*start,a,half,_range(0.52,0.95),
-                _range(27.0,49.0),0.046)
-            p.role = 3.0+j
-            p.bend = Vector4(first-start-half.y,pitch,sign_z*amplitude,_range(-0.31,0.35))
+        var path := PackedVector2Array()
+        var column := i-1
+        for j in swaps+1:
+            var x := column*lane*_range(1.0,1.12) + bias*j
+            var z := column*gap*(-1 if j%2==0 else 1)
+            path.append(Vector2(x,z))
+            if j<swaps:
+                if j%2==0 and column<1:
+                    column = -1-column
+                elif j%2==1 and column> -1:
+                    column = 1-column
+        var tail := _range(0.73,0.95) if column==leader else _range(0.41,0.70)
+        var tip := Vector2(column*_range(0.28,0.66)+_range(-0.18,0.18),_range(-0.36,0.35))
+        var size := Vector3(lane*_range(0.433,0.485),(swaps*step+tail-floor_y)*0.5,
+            gap*_range(0.38,0.468))
+        var p := _blade(origin+a.y*floor_y,a,size,_range(0.43,0.89),_range(24.0,42.0))
+        p.role = 4.0 if i==light else 3.0
+        p.bend = Vector4(-floor_y-size.y,step,swaps,i*Table.Fold.SLOTS)
+        for j in path.size():
+            var point := path[j]
+            var rise := (path[j+1]-point)/step if j<swaps else tip
+            p.links.append(Vector4(point.x,point.y,rise.x,rise.y))
+        var top := origin + a*Vector3(path[-1].x,swaps*step,path[-1].y)
+        var along := Vector3(tip.x,1,tip.y)
+        var grow := a*Basis(Quaternion(Vector3.UP,along.normalized()))
+        if column==leader or rng.randf()<0.46:
+            caps.append([top,grow,tail*along.length(),p])
+    for cap in caps:
+        _crown(cap[0],cap[1],cap[2],cap[3])
+    for j in rng.randi_range(4,7):
+        var sign_x := -1.0 if j%2==0 else 1.0
+        var h := _range(0.20,0.45)
+        var foot := origin + Vector3(sign_x*_range(0.19,0.42),-0.16,_range(0.21,0.34))
+        _blade(foot,frame(lean+sign_x*_range(21.0,50.0),_range(-6.0,20.0),_range(-54.0,45.0)),
+            Vector3(h*_range(0.32,0.72),h,h*_range(0.14,0.34)),_range(0.41,0.89),42.0)
+
+
+func _crown(at: Vector3, b: Basis, reach: float, stalk: Table) -> void:
+    var wide := stalk.half.x
+    var deep := stalk.half.z
+    var shoulder := _range(0.47,0.82)
+    var angle := _range(34.0,53.0)
+    var layers := rng.randi_range(1,3)
+    var side := plan.mirror if rng.randf()<0.5 else -plan.mirror
+    for i in layers:
+        var s := float(i+1)/layers
+        var root := at+b*Vector3(wide*side*_range(0.62,0.84),0.024,deep*_range(-0.55,0.28))
+        var dir := b*frame(side*_range(2.0,18.0)*s,_range(-6.0,8.0),_range(-22.0,21.0))
+        var h := reach*(0.93-_range(0.13,0.48)*s)
+        _blade(root,dir,Vector3(wide*_range(0.56,0.84),h*0.5,deep*0.59),shoulder,angle)
 
 
 # One structure with two chemistries. The replication includes the
