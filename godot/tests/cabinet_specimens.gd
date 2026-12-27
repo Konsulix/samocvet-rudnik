@@ -15,6 +15,20 @@ static func heavy() -> Array[Dictionary]:
 	return trio
 
 
+static func old_cuts(stones: Array) -> Array[Dictionary]:
+	# All three small profiles, with the original colours, IDs and meshes.
+	# Only for the in-memory fill=14 test collection.
+	var trio: Array[Dictionary] = []
+	for stone: Dictionary in stones:
+		if stone.sid != "petrified_wood" and stone.sid != "nativecu": continue
+		var sample := stone.duplicate(true)
+		sample.cut = ["facet","master","cab"][trio.size()]
+		trio.append(sample)
+		if trio.size()==3: break
+	assert(trio.size()==3)
+	return trio
+
+
 static func measure(host: Node, stones: Array) -> void:
 	var studios: Array[SpecStudio] = []
 	var pivots: Array[Node3D] = []

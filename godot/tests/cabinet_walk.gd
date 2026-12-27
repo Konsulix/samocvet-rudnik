@@ -79,12 +79,13 @@ func _measure_turn() -> void:
 	RenderingServer.viewport_set_measure_render_time(rid,true)
 	var t0 := Time.get_ticks_usec()
 	if args.has("heavy"): Save.d.coll = Specimens.heavy()
+	if args.has("cuts"): Save.d.coll = Specimens.old_cuts(Save.d.coll)
 	go("cabinet3d")
 	room = screen as Cabinet3D
 	var built := (Time.get_ticks_usec()-t0)*.001
 	await RenderingServer.frame_post_draw
 	print("OPEN build %.2f ms, first draw %.2f ms" % [built,(Time.get_ticks_usec()-t0)*.001])
-	if args.has("heavy") or args.has("during"):
+	if args.has("heavy") or args.has("during") or args.has("pan"):
 		await _turn_while_building()
 	else:
 		await _settled()
@@ -101,6 +102,7 @@ func _measure_turn() -> void:
 	var calls_3d := Vector2i(99999,0)
 	var tris_3d := Vector2i(9999999,0)
 	var slow := 0
+	var over_33 := 0
 	var last := Time.get_ticks_usec()
 	for i in count:
 		_at(TAU*i/count)
@@ -112,6 +114,7 @@ func _measure_turn() -> void:
 		if dt > 20.:
 			if slow < 8: print("HITCH ",i," ",dt," ms")
 			slow += 1
+		if dt > 33.333: over_33 += 1
 		gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
 		var c := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 		var t := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
@@ -125,7 +128,7 @@ func _measure_turn() -> void:
 			print("SAMPLE ", i, " total ", c,"/",t," 3D ",vc,"/",vt)
 	RenderingServer.viewport_set_measure_render_time(rid,false)
 	print("TOTAL calls ",calls,", primitives ",tris,", VISIBLE 3D calls ",calls_3d,", primitives ",tris_3d)
-	print("TURN frames ", count, ", over 20ms ",slow)
+	print("TURN frames ", count, ", over 20ms ",slow,", over 33.33ms ",over_33)
 	print("TURN pipelines before ",pipelines," after ",_pipeline_counts())
 	_stats("GPU",gpu)
 	_stats("WALL",times)
@@ -154,6 +157,7 @@ func _round_trips(count: int) -> void:
 		room = screen as Cabinet3D
 		var instance: WeakRef = weakref(room)
 		var geo: WeakRef = weakref(room.house)
+		var display: WeakRef = weakref(room.finds)
 		for j in 9+i*15: await RenderingServer.frame_post_draw
 		var size := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)
 		_at(PI*.5)
@@ -161,8 +165,8 @@ func _round_trips(count: int) -> void:
 		go("museum")
 		await _drain_previews()
 		for j in 35: await RenderingServer.frame_post_draw
-		assert(not instance.get_ref() and not geo.get_ref())
-		for asset: String in ["lodge.glb","light.png","oak.png","inlay.png","prints.png","valley.png","pines.png"]:
+		assert(not instance.get_ref() and not geo.get_ref() and not display.get_ref())
+		for asset: String in ["lodge.glb","light.png","oak.png","inlay.png","nap.png","prints.png","valley.png","pines.png"]:
 			assert(not ResourceLoader.has_cached(Cabinet3D.DIR+asset), "Still cached: " + asset)
 		var left := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)
 		var detached := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
@@ -172,7 +176,7 @@ func _round_trips(count: int) -> void:
 			i+1,size/1048576.,left/1048576.])
 	if args.has("profile"):
 		for asset: String in ["lodge.glb","light.png","oak.png","inlay.png","valley.png",
-				"pines.png","slate.png","lime.png","sidereal.png","draught.png","prints.png"]:
+				"pines.png","slate.png","lime.png","sidereal.png","draught.png","prints.png","nap.png"]:
 			var start := Time.get_ticks_usec()
 			var resource := load(Cabinet3D.DIR+asset)
 			print("TEST ",asset,": %.2f ms" % ((Time.get_ticks_usec()-start)*.001))
@@ -282,13 +286,32 @@ func _turn_while_building() -> void:
 	var start := Time.get_ticks_usec()
 	var last := start
 	var frame_ms: Array[float] = []
+	var moving_ms: Array[float] = []
+	var pan := int(args.get("pan","0"))
+	var panning_slow := 0
+	var panning_long := 0
 	var slow := 0
 	var peak := 0.
 	while not room.finds.complete:
-		_at(frame_ms.size()*TAU/240.)
+		var i := frame_ms.size()
+		if not pan:
+			_at(i*TAU/240.)
+		elif i < pan:
+			# Use the production drag, inertia, frame easing and upload
+			# gate. Repeat one stroke every 30 frames, then let it coast.
+			var j := i%30
+			var p := room.size*Vector2(.94-.88*j/29.,.5)
+			if not j: room._press(0,true,p)
+			else: room._drag(0,p)
+			if j == 29 or i == pan-1: room._press(0,false,p)
+		var moving := room._panning()
 		await RenderingServer.frame_post_draw
 		var now := Time.get_ticks_usec()
 		var dt := (now-last)*.001
+		if moving:
+			moving_ms.append(dt)
+			if dt>20.: panning_slow += 1
+			if dt>33.333: panning_long += 1
 		if args.has("trace_build"):
 			var vp := get_viewport()
 			print("TRACE %d %.3f cpu %.3f gpu %.3f calls %d prim %d mem %.1f shown %d" % [
@@ -307,6 +330,10 @@ func _turn_while_building() -> void:
 		_stats("SETTING",frame_ms)
 		print("SETTING first draw to last slot %.1f ms, %d/%d slow, peak %.1f MiB" % [
 			(last-start)*.001,slow,frame_ms.size(),peak/1048576.])
+	if not moving_ms.is_empty():
+		_stats("PAN",moving_ms)
+		print("PAN strokes and coast, ",moving_ms.size()," frames, over 20ms ",panning_slow,
+			", over 33.33ms ",panning_long)
 	_at(0.)
 
 
@@ -336,6 +363,10 @@ func _assert_display() -> void:
 		assert(find and int(find.get_meta("id")) == int(best[i].id))
 		assert(c.visible == Museum.cut_ok(best[i]))
 		var m := (find.get_node("mineral") as MeshInstance3D).material_override as ShaderMaterial
-		assert(m and m.get_shader_parameter("plates") is ImageTexture)
+		if m.shader == Cabinet3D.Finds.CUT:
+			assert(c.visible and (find.get_node("mineral") as MeshInstance3D).mesh is ArrayMesh)
+			print("TEST a live cut, ",m.get_shader_parameter("sides")," sides, ",m.get_shader_parameter("stone"))
+		else:
+			assert(m and m.get_shader_parameter("plates") is ImageTexture)
 		assert(is_equal_approx(float(m.get_shader_parameter("presence")),1.))
 	print("TEST ",best.size()," finds in correct places, no empty supports or surviving studio")
