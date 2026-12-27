@@ -4,6 +4,7 @@ extends RefCounted
 const TITLE := "Rhodochrosite"
 const Plan = preload("res://scripts/astra/rhodo_plan.gd")
 const Bed = preload("res://scripts/astra/rhodo_bed.gd")
+const Petals = preload("res://scripts/astra/rhodo_petals.gd")
 const Lace = preload("res://scripts/astra/rhodo_lace.gd")
 const Crystals = preload("res://scripts/astra/rhodo_crystals.gd")
 
@@ -15,6 +16,7 @@ var bed := Bed.new()
 var crystals := Crystals.new()
 var druse := Gangue.new()
 var slice: Lace
+var plates: Petals
 var root := Node3D.new()
 var genes := {}
 var grown := {}
@@ -45,11 +47,16 @@ func grow(seed_v: int) -> Node3D:
     elif plan.form==Plan.Form.LACE:
         width *= 0.96
         tilt *= 0.54
+    elif plan.form==Plan.Form.ROSE:
+        width *= 0.965
+        thick *= 0.91
+        tilt *= 0.68
     bed.create(plan.site_seed,width,depth,thick,tilt)
     match plan.form:
         Plan.Form.LEDGE: ledge()
         Plan.Form.FANGS: fangs()
         Plan.Form.LACE: polished()
+        Plan.Form.ROSE: bloom()
         _: cabinet()
     bed.chart.stamp(crystals.glass,3)
     druse.grow(plan.vein_seed,bed,plan.quartz,-hand)
@@ -61,10 +68,15 @@ func grow(seed_v: int) -> Node3D:
     druse.finish(root,atlas)
     crystals.finish(root,bed,atlas)
     crystals.glass.set_mass(root,bed.ore,0.85,3.7)
-    if slice:
-        slice.finish(root,atlas,grade)
+    if slice or plates:
+        var volume := 0.0
+        if slice:
+            slice.finish(root,atlas,grade)
+            volume = slice.rock.volume()
+        if plates:
+            plates.finish(root,atlas,grade)
+            volume = plates.layers.volume()
         var mass: Dictionary = root.get_meta("mass")
-        var volume := slice.rock.volume()
         mass.min += volume
         mass.units += volume*3.7
         var bounds := AABB()
@@ -104,6 +116,18 @@ func cabinet() -> void:
         if bed.bed_at(px,pz)< -0.29: continue
         planted(px,pz,rng.randf_range(0.074,0.171),
                 Vector3(rng.randf_range(-0.26,0.4),rng.randf(),rng.randf()),Vector3.ONE,0.56)
+
+func bloom() -> void:
+    plates = Petals.new(rng.randi())
+    plates.rose(rng.randf_range(0.91,1.04),hand)
+    genes["rhodo_rose"] = "Stone rose"
+    grown["rhodo_rose"] = [[plates.anchor,plates.normal]]
+    bed.chart.stamp(plates.layers,3)
+    planted(0,-0.13,0.372,Vector3(-0.25,0.62,hand*0.39),Vector3.ONE,0.48)
+    for i in 3:
+        var px := hand*(0.39+0.125*i)
+        planted(px,rng.randf_range(0.18,0.33),rng.randf_range(0.11,0.205),
+                Vector3(-0.19,rng.randf(),-0.64*hand),Vector3.ONE,0.51)
 
 func polished() -> void:
     slice = Lace.new()
