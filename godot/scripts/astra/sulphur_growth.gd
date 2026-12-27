@@ -124,7 +124,7 @@ func _init(seed_v: int, integ := 100) -> void:
     # Keep the moving and load-bearing constructions legible.
     if form<Form.COIL or form==Form.FROND or form==Form.FLOATER:
         if sugar>0.854: badges["druzy"] = "Druzy"
-        if form!=Form.FLOATER and sprout<0.023: badges["sprout"] = "Living druse"
+        if form!=Form.FLOATER and sprout<0.063: badges["sprout"] = "Living druse"
     if guest==Guest.CELESTINE: badges["sulphur_celestine"] = "Celestine"
     if guest==Guest.ARAGONITE: badges["sulphur_aragonite"] = "Aragonite"
 
