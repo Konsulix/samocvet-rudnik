@@ -12,7 +12,8 @@ varying vec3 site;
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
     frame = mat3(normalize(m[0]), normalize(m[1]), normalize(m[2]));
-    spin = CUSTOM0;
+    // The mesh stores local-to-host. studio_normal takes its inverse.
+    spin = vec4(-CUSTOM0.xyz, CUSTOM0.w);
     site = VERTEX;
 }
 
@@ -48,7 +49,7 @@ void fragment() {
     float slope = 0.8660254 / (1.5 * COLOR.r);
     vec3 n = studio_normal(face(p,h,slope));
     vec3 inside = refract(-VIEW,n,0.649);
-    vec3 d = rotate_by(vec4(-spin.xyz,spin.w),transpose(frame) * inside);
+    vec3 d = rotate_by(spin,transpose(frame) * inside);
     float t = travel(p,d,h,slope);
     vec3 q = p + d * t;
     vec3 out_n = studio_normal(face(q,h,slope));
@@ -56,7 +57,7 @@ void fragment() {
     bool bounce = dot(rd,rd) < 0.1;
     if (bounce) {
         rd = reflect(inside,out_n);
-        vec3 b = rotate_by(vec4(-spin.xyz,spin.w),transpose(frame) * rd);
+        vec3 b = rotate_by(spin,transpose(frame) * rd);
         float len = travel(q,b,h,slope);
         q += b * len;
         t += 0.81 * len;
@@ -64,7 +65,7 @@ void fragment() {
         vec3 exit_dir = refract(rd,-out_n,1.54);
         rd = dot(exit_dir,exit_dir) > 0.1 ? exit_dir : reflect(rd,out_n);
     }
-    vec3 mid = site + rotate_by(spin,d * t * COLOR.b * 0.035);
+    vec3 mid = site + rotate_by(vec4(-spin.xyz,spin.w),d * t * COLOR.b * 0.035);
     vec4 veil = texture(grain, vec2(mid.x + 0.63 * mid.z, mid.y - 0.48 * mid.z) * 2.45 + phase);
     float height = clamp((p.z - 0.59) / (h + 1.5 * COLOR.r - 0.59),0.0,1.0);
     float seat = smoothstep(0.64,h+0.56,p.z);
