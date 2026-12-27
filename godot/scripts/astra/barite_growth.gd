@@ -70,7 +70,7 @@ func lamellae() -> void:
                     _steps(p,side*_sign(),side,rng.randi_range(1,3))
         Plan.Form.ROSE:
             for i in primary:
-                if rng.randf()<0.24:
+                if group.plates[i].half.y>0.34 and rng.randf()<0.18:
                     _steps(group.plates[i],_sign(),-1.0,rng.randi_range(1,2))
 
 

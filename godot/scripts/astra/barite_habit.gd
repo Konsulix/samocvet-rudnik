@@ -278,25 +278,43 @@ func _crest() -> void:
                 Vector3(h*_range(0.48,0.77),h,h*0.19),shape,angle,0.09)
 
 
-# Interpenetrating petals, broad at the rim, standing on edge in
-# the heart. Outer petals grow backwards too, closing the reverse.
+# A rosette is built in ranks. Smaller blades close the heart.
+# The opposing tiers turn away, so the back has its own flower.
 func _rose() -> void:
-    var body := frame(_range(-35.0,35.0),_range(-39.0,3.0),_range(-26.0,26.0))
-    var phases := [_range(0.0,90.0),_range(0.0,90.0),_range(0.0,90.0),_range(0.0,90.0)]
-    var counts := [rng.randi_range(5,7), rng.randi_range(8,11),
-            rng.randi_range(9,12), rng.randi_range(6,9)]
-    var sharp := _range(0.59,0.90)
-    for row in 4:
-        var base_angle: float = [66.0,35.0,3.0,-41.0][row]
-        var height: float = [0.34,0.45,0.52,0.46][row]
-        for j in counts[row]:
-            var phi: float = phases[row]+360.0*j/counts[row]+_range(-8.0,8.0)
-            var lean := base_angle+_range(-14.0,14.0)
-            var twist := _range(-20.0,28.0)
-            var a := body*frame(phi,lean,twist)
-            var h := height*_range(0.87,1.12)
-            var w := h*_range(0.69,1.06)
-            var rise := _range(-0.13,0.034)
-            var heart := body*Vector3(0,0,_range(-0.08,0.08))
-            _blade(heart+a.y*rise,a,Vector3(w,h,h*_range(0.11,0.24)),
-                sharp,_range(32.0,54.0),0.11)
+    var body := frame(_range(-35.0,35.0),_range(-28.0,2.0),_range(-19.0,19.0))
+    var counts := [rng.randi_range(5,6),rng.randi_range(7,9),rng.randi_range(8,11),
+        rng.randi_range(6,9),rng.randi_range(4,6)]
+    var sharp := _range(0.39,0.74)
+    var openness := _range(-7.0,7.0)
+    var full := _range(0.86,1.10)
+    var offset := Vector3(_range(-0.06,0.06),_range(-0.06,0.06),0.0)
+    for row in 5:
+        var facing := 1.0 if row<3 else -1.0
+        var lean: float = [56.0,29.0,0.0,-32.0,-58.0][row]+openness*facing
+        var length: float = [0.287,0.410,0.535,0.413,0.289][row]
+        var width: float = [0.197,0.294,0.366,0.328,0.229][row]*full
+        var phase := _range(0.0,90.0)
+        var slant := _range(-16.0,16.0)
+        var count: int = counts[row]
+        for j in count:
+            var phi := phase+360.0*(j+_range(-0.13,0.13))/count
+            var a := body*frame(phi,lean+_range(-6.0,7.0),slant+_range(-11.0,11.0))
+            var h := length*_range(0.89,1.08)
+            var w := width*_range(0.82,1.17)
+            var axial: float = [0.091,0.032,0.0,-0.047,-0.081][row]
+            var heart := body*(offset*axial*8.0+Vector3.BACK*(axial+_range(-0.026,0.025)))
+            var foot := heart+a.y*_range(-0.057,0.018)
+            _blade(foot,a,Vector3(w,h,h*_range(0.101,0.189)),
+                sharp,_range(34.0,49.0),0.09)
+    # A few much shorter tables rise out of the junction at the centre.
+    var n := rng.randi_range(3,5)
+    var at := _range(0.0,120.0)
+    for j in n:
+        var phi := at+360.0*j/n+_range(-11,11)
+        var a := body*frame(phi,_range(43,65),_range(-15,15))
+        _blade(body*(Vector3.BACK*0.20+offset*0.74),a,
+            Vector3(_range(0.087,0.115),_range(0.142,0.188),_range(0.022,0.048)),
+            sharp,_range(31,54),0.28)
+    var hero: Table = plates[counts[0]]
+    plates[counts[0]] = plates[0]
+    plates[0] = hero
