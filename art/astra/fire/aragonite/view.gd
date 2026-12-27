@@ -41,7 +41,7 @@ func run() -> void:
         if fields.size()>4:
             for part in stone.get_children():
                 var mat := part.get_active_material(0) as ShaderMaterial
-                if mat.shader.resource_path.ends_with("/aragonite.gdshader"):
+                if mat.shader.code.contains("TIME"):
                     var test := Shader.new()
                     var code := mat.shader.code.replace("TIME","moment")
                     test.code=code.insert(code.find("uniform "),"uniform float moment;\n")

@@ -78,9 +78,16 @@ vec4 descent(vec3 p, vec3 d, float reach, float pixel, float lod, float now) {
     float scale = clamp(h+hit*v,0.0004,1.0);
     vec2 uv = vec2(dot(q,cross(AXIS,wall)),dot(q,wall))/scale;
     float level = -log2(scale);
-    float width = 0.465+0.096*phase;
-    vec3 rough = textureLod(cloud,uv*vec2(0.6,2.4)+vec2(phase,0.23*level),lod).rgb;
-    float step_id = level/width-now*0.153+phase+0.17*(rough.r-0.5);
+    float width = 0.484+0.16*phase;
+    float cycle = level/width-now*0.128+phase;
+    float tex_lod = min(7.5,lod+level*0.8);
+    vec3 rough = textureLod(cloud,uv*vec2(0.83,1.27)+vec2(phase,0.14*cycle),tex_lod).rgb;
+    // At a twin plane two sets of tablets reach the edge at slightly
+    // different heights. Short, adjacent columns share a cleavage step.
+    float plate = floor(uv.x*22.0+0.21*rough.b)/22.0;
+    vec4 chip = textureLod(cloud,vec2(plate*0.91+phase,0.36*cycle),tex_lod+0.7);
+    float offset = dot(wall,vec3(0.136,0.0,0.17));
+    float step_id = cycle+offset*sign(uv.x+0.08)+0.29*(rough.r-0.5)+0.18*(chip.r-0.46);
     float top = exp2(width*fract(step_id))*scale;
     float foot = top*exp2(-width);
     float shelf = (h-foot)/max(0.001,-v);
@@ -97,26 +104,29 @@ vec4 descent(vec3 p, vec3 d, float reach, float pixel, float lod, float now) {
     float along = clamp((h+hit*v-foot)/(top-foot),0.0,1.0);
     float terrace = inner ? (abs(side.y)>0.5 ? 1.0 : 0.0) : 0.0;
     float t = mix(1.0-along,part,terrace);
-    float seam = abs(across+0.13*(rough.g-0.5));
+    float seam = abs(across+0.10);
     float lip = exp2(-12.0*t);
     float dust = 0.23*rough.b+0.77*rough.r;
-    float facet = 0.64+0.36*dot(frame*wall,normalize(vec3(0.72,-0.65,0.24)));
-    vec3 steps = textureLod(striae,vec2(across*0.61+phase,t*0.119+level*0.19),lod).rgb;
+    float facet = 0.68+0.48*dot(frame*wall,normalize(vec3(0.72,-0.65,0.24)));
+    vec3 steps = textureLod(striae,vec2(across*0.61+phase,t*0.119+cycle*0.19),tex_lod).rgb;
     float split = smoothstep(0.0,0.066,seam);
     float glint = exp2(-26.0*abs(t-0.23-0.12*(dust-0.5)));
-    float ledge = 0.035+0.54*terrace*(1.0-smoothstep(0.0,0.84,t));
-    ledge += 0.64*lip+0.096*(1.0-t)+glint*(0.37+steps.b);
-    ledge *= facet*(0.21+0.79*split)*(0.58+0.91*steps.b);
-    float lag = smoothstep(0.022,0.38,top);
-    vec3 mineral = mix(core_tint,pearl,0.09+0.70*lip+0.16*steps.b);
-    vec3 gold = vec3(1.12,0.52,0.183);
-    vec3 ore = mix(mineral,gold,0.74*smoothstep(0.38,0.61,dust)*glint);
-    vec3 deep = mix(vec3(0.003,0.008,0.021),core_tint*0.096,scale);
-    float resolvable = smoothstep(pixel*1.6,pixel*7.7,top);
-    vec3 return_v = deep+ore*(0.01+ledge)*(0.18+0.92*lag)*resolvable;
-    return_v *= exp2(-0.15*dye*hit);
-    float path = smoothstep(0.0,0.088,span.y-span.x);
-    return vec4(return_v,inner ? 0.98*path : 0.65*path);
+    float ledge = 0.028+0.49*terrace*(1.0-smoothstep(0.0,0.78,t));
+    ledge += 0.56*lip+0.068*(1.0-t)+glint*(0.12+0.73*steps.b);
+    ledge *= facet*(0.23+0.77*split)*(0.24+0.86*steps.b+0.71*chip.g);
+    float lag = smoothstep(0.018,0.67,top);
+    vec3 mineral = mix(core_tint*core_tint,pearl,0.054+0.64*lip+0.19*steps.b);
+    // Alternate clear and ferruginous edges. Consecutive terraces
+    // retain the same iron load as they recede towards the waist.
+    float ferric = smoothstep(0.37,0.86,0.50+0.44*sin(floor(step_id)*2.1+phase*6.28)+dust-0.52);
+    vec3 gold = mix(vec3(0.38,0.085,0.028),vec3(1.46,0.77,0.26),glint+0.47*lip);
+    vec3 ore = mix(mineral,gold,ferric*clamp(glint+0.31*lip+0.32*chip.g,0.0,1.0));
+    vec3 deep = mix(vec3(0.002,0.003,0.014),core_tint*0.045,scale);
+    float resolvable = smoothstep(pixel*4.2,pixel*14.0,top);
+    vec3 return_v = deep+ore*(0.012+ledge)*(0.22+0.93*lag)*resolvable;
+    return_v *= exp2(-0.26*dye*hit);
+    float path = smoothstep(0.0,0.17,span.y-span.x);
+    return vec4(return_v,inner ? 0.985*path : 0.41*path);
 }
 
 void fragment() {
@@ -141,15 +151,22 @@ void fragment() {
     float bright = clamp(0.55+0.67*dot(key,n),0.07,1.0);
     float age = smoothstep(0.03,1.0,mid.y/cell.w+0.2*(mist.r-0.5));
     float silk = 0.51*mist.b+0.49*grain.b;
-    vec3 pigment = mix(core_tint,pearl,0.13+0.76*age);
-    vec3 through = exp2(-dye*end_v.w*(0.56-0.38*age));
-    vec3 body = pigment*sqrt(through)*(0.11+0.49*bright+0.24*silk+0.25*mist.r);
-    body += pearl*(0.14*fog.a+0.076*silk*silk);
+    vec3 pigment = mix(core_tint,pearl,0.045+0.68*age);
+    vec3 through = exp2(-dye*end_v.w*(0.73-0.48*age));
+    vec3 body = pigment*sqrt(through)*(0.052+0.42*bright+0.32*silk+0.29*mist.r);
+    float milk = smoothstep(0.37,0.73,0.64*mist.r+0.36*fog.r);
+    float clear = smoothstep(0.49,0.86,dot(end_v.xyz,ray));
+    vec3 bounce = reflect(ray,end_v.xyz);
+    vec3 outside = refract(ray,-end_v.xyz,IOR);
+    vec3 banks = bank_light(frame*mix(bounce,outside,clear));
+    body = body*(0.61+0.26*milk)+through*(0.12*pearl+0.087*banks);
+    body += pearl*(0.26*fog.a+0.069*silk*silk+0.046*milk);
     vec4 well = descent(p,ray,end_v.w,pixel,lod,TIME);
-    body = mix(body,well.rgb,well.a);
+    float front = 0.38+0.62*smoothstep(0.26,0.79,dot(n,VIEW));
+    body = mix(body,well.rgb,well.a*front*(1.0-0.014*milk));
     body *= (0.25+0.75*shadow.x)*(0.54+0.46*shadow.y);
-    vec3 mirror = reflect(-VIEW,n);
+    vec3 mirror = normalize(reflect(-VIEW,n)-vec3(0.23*VERTEX.xy,0.0));
     float fresnel = 0.056+0.38*pow(1.0-clamp(dot(n,VIEW),0.0,1.0),4.6);
     vec3 gloss = bank_light(mirror)*fresnel*(0.33+0.43*grain.a+0.26*shadow.y);
-    ALBEDO = body*(1.0-fresnel)+gloss/(1.0+hi(gloss)*0.46);
+    ALBEDO = body*(1.0-fresnel)+gloss/(1.0+hi(gloss)*(0.36+1.68*well.a));
 }
