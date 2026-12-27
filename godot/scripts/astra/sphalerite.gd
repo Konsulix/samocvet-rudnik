@@ -547,7 +547,7 @@ func roll(seed_v: int) -> void:
         if traits.randf()<.122 and labels.size()<5: _badge("irid","Rainbow film",[])
         traits.seed=seed_v ^ 0x18ad911c
         var growth := traits.randf()
-        if form<4 and share.kind=="wide" and growth<.065 and labels.size()<5:
+        if form<4 and share.kind=="wide" and growth<.132 and labels.size()<5:
             _badge("sprout","Living druse",[])
         elif growth>.876 and labels.size()<5 and not with_ribs:
             _badge("druzy","Druzy",[])
