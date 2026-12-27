@@ -256,8 +256,13 @@ def snowshoe(f):
             e = p((i+3)/20,-s)
             rod(f,d,e,.0045,tint(PUTTY,.81),5,cast=False)
     for j in (-1,0,1):
-        a,b = p(.039,.666*j),p(.987,.666*j)
+        a,b = p(.095,.666*j),p(.95,.666*j)
         tube(f,[a,(a+b)*.5+Y*.017,b],.004,PUTTY,4,side=X)
+    for t in (.095,.95):
+        rod(f,p(t,-1),p(t,1),.01,BRIDLE,6)
+    # Metal rivets through the fore stay.
+    for s in (-1,1):
+        bead(f,p(.95,s)-Y*.019,.009,GOLD,6)
     box(f,(-.063,.063),(-.027,-.004),(.421,.709),COCOA,.014)
     for z in (.489,.664):
         path = [(.087*cos(t*pi/10),-.028-.097*sin(t*pi/10),z) for t in range(11)]

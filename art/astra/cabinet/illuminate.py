@@ -41,7 +41,15 @@ def texels(a):
         return st*(1-2*margin)+margin
     p = charts[idx,:3]+charts[idx,3:6]*inset(u,12)[:,None]+charts[idx,6:9]*inset(v,13)[:,None]
     n = np.ascontiguousarray(charts[idx,9:12])
-    return texel, p+.0018*n, n
+    sn = n
+    if "normals" in a:
+        coeff = a["normals"]
+        sn = coeff[idx,0]+coeff[idx,1]*u[:,None]+coeff[idx,2]*v[:,None]
+        sn /= np.sqrt(np.maximum(dot(sn,sn),1.e-6))[:,None]
+        # Smooth seams without lighting the back of a silhouette.
+        wrong = dot(sn,n)<.515
+        sn[wrong] = n[wrong]
+    return texel, p+.0018*n, n, sn
 
 
 def dot(a,b):
@@ -56,7 +64,7 @@ def samples(n):
     return np.stack((r*np.cos(azimuth), r*np.sin(azimuth), height), 1)
 
 
-def trace(scene, lamps, p, n, seed, draft):
+def trace(scene, lamps, p, n, lighting_normal, seed, draft):
     result = np.zeros((len(p),12),F)
     rng = np.random.default_rng(seed)
     # Cosine-weighted ambient occlusion, shorter and longer reach.
@@ -75,6 +83,7 @@ def trace(scene, lamps, p, n, seed, draft):
         result[:,0] += np.abs(cos)*dist/(.27+dist)*1.169
 
     result[:,0] /= np.maximum(.001,weight)
+    n = lighting_normal
     # Analytic falloff, area samples on each emitter. Sources clustered
     # in the same fixture share a channel so grading doesn't require rays.
     pmin, pmax = p.min(axis=0), p.max(axis=0)
@@ -149,14 +158,14 @@ def bake(directory, draft, furniture):
     scene = rtcore_scene.EmbreeScene()
     mesh = mesh_construction.TriangleMesh(scene,a["triangles"])
     scene.run(np.zeros((1,3),F), np.ones((1,3),F))  # commit the shared scene
-    ix,p,n = texels(a)
+    ix,p,n,sn = texels(a)
     lamps = a["lights"]
     print(len(p), "samples", "draft" if draft else "full", flush=True)
     data = np.zeros((len(p),12),np.float16)
     stride = 49152
     def batch(i):
         s = slice(i,i+stride)
-        data[s] = trace(scene, lamps, p[s], n[s], i+5173, draft)
+        data[s] = trace(scene, lamps, p[s], n[s], sn[s], i+5173, draft)
 
     # Limit parallel work: other production tasks share this machine.
     with ThreadPoolExecutor(4) as pool:

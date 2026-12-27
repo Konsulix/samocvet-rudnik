@@ -77,6 +77,7 @@ WORLD = Frame()
 meshes = defaultdict(list)
 charts = []
 detail = []
+curved = defaultdict(list)
 triangles = []
 sources = []
 sector = ""
@@ -159,6 +160,8 @@ def face(points, normal, m, grain, shade, lane, offset, density, cast, uv=None, 
         idx = len(atlas)
         base = points[0] + t*(u0-s[0][0]) + b*(v0-s[0][1])
         atlas.append([*base, *(du*t), *(dv*b), *normal, du, dv, density])
+        if active and normals:
+            curved[len(points)].append((idx,local,normals))
         if cast:
             if len(points) > 4 and name == "Slate":
                 # The perimeter of a dressed block has small indentations.
@@ -235,6 +238,19 @@ def panel(frame, verts, mat, grain=Z, uv=None, density=1., cast=True, zone="", n
     p = [frame(v) for v in verts]
     # Area-weighted normal also works when the first corner is concave.
     n = sum(((a-p[0]).cross(b-p[0]) for a,b in zip(p[1:],p[2:])), V((0,0,0))).normalized()
+    if active and len(p)==4 and cast:
+        # A ruled quad need not be planar. Its two sides can deviate
+        # from a flat light chart by more than the ray bias. This is most
+        # visible at the hem of the coat and in the upholstered corners.
+        if max(abs((p[i]-p[0]).dot(n)) for i in (1,3)) > .00093:
+            for idx in ((0,1,2),(2,3,0)):
+                tri = [p[k] for k in idx]
+                nf = (tri[1]-tri[0]).cross(tri[2]-tri[0]).normalized()
+                st = [uv[k] for k in idx] if uv else None
+                smooth = [frame.axis(normals[k]) for k in idx] if normals else [n]*3
+                face(tri,nf,mat,frame.axis(grain),1.,rng.randrange(8),rng.random(),
+                     density,cast,st,zone,smooth)
+            return
     face(p, n, mat, frame.axis(grain), 1., rng.randrange(8), rng.random(),
          density, cast, uv, zone, [frame.axis(d) for d in normals] if normals else None)
 
@@ -395,9 +411,22 @@ def export(out, temp):
     house, furniture = pack(charts), pack(detail) if detail else []
     for regions, layout, path in [(charts, house, "surfaces"), (detail, furniture, "detail")]:
         if regions:
+            smooth = {}
+            if regions is detail:
+                # Interpolate the same vertex normals used by Godot
+                # inside each little chart. The true polygon normal
+                # still offsets the rays and occludes nearby objects.
+                coeff = np.zeros((len(detail),3,3), np.float32)
+                coeff[:,0,:] = np.asarray(detail,np.float32)[:,9:12]
+                for n, items in curved.items():
+                    ids,uv,ns = zip(*items)
+                    xy = np.ones((len(ids),n,3), np.float64)
+                    xy[:,:,1:] = uv
+                    coeff[list(ids)] = np.linalg.pinv(xy,rcond=1.e-4) @ np.asarray(ns, np.float64)
+                smooth["normals"] = coeff
             np.savez(temp / (path+".npz"), layout=np.asarray(layout, np.int32),
                      charts=np.asarray(regions, np.float32), triangles=np.asarray(triangles, np.float32),
-                     lights=np.asarray(sources, np.float32))
+                     lights=np.asarray(sources, np.float32), **smooth)
     nodes = {}
     total = 0
     for group, surfaces in meshes.items():
