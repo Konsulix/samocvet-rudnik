@@ -32,8 +32,8 @@ vec4 boundary(vec3 p, vec3 d, float height, float tip, float crown) {
     float depth = height-y;
     float slope = AP*(1.0-tip)/height;
     float width = AP*tip+slope*depth;
-    float bevel = min(0.47*crown,0.28);
-    float cut = bevel/max(0.01,crown);
+    float bevel = min(0.47*abs(crown),0.28);
+    float cut = bevel/max(0.01,abs(crown));
     float rim = width-bevel+cut*depth;
     vec4 h = vec4(0,d.y>0.0 ? 1.0 : -1.0,0,(d.y>0.0 ? depth : y)/max(0.00001,abs(d.y)));
     vec3 a = sections(p);
@@ -41,6 +41,7 @@ vec4 boundary(vec3 p, vec3 d, float height, float tip, float crown) {
     vec3 v = sections(d);
     triplet(h,a,v,width,slope,d.y);
     triplet(h,a,v,rim,slope+cut,d.y);
+    if (crown<0.0) triplet(h,a,v,width-bevel+cut*y,slope-cut,d.y);
     return vec4(normalize(h.xyz),max(h.w,0.001));
 }
 

@@ -11,7 +11,7 @@ uniform vec3 pearl;
 uniform vec3 core_tint;
 uniform float phase;
 uniform float wear;
-uniform bool rust;
+uniform bool zoned;
 uniform int n_cores;
 uniform vec4 cores[20];
 uniform vec4 poles[20];
@@ -24,6 +24,9 @@ varying vec4 cell;
 
 
 #include "res://shaders/astra/common/optics.gdshaderinc"
+#define dye zone_dye
+#include "res://shaders/astra/common/zoned.gdshaderinc"
+#undef dye
 #include "res://shaders/astra/aragonite_ray.gdshaderinc"
 #include "res://shaders/astra/aragonite_horizon.gdshaderinc"
 
@@ -156,7 +159,14 @@ vec3 precipitate(vec3 p, vec3 end_p, float seed, float lod, float h, vec3 body) 
     vec3 fine = cloud_at(mix(p,end_p,skin).zxy*2.7,seed,lod);
     float clots = smoothstep(0.23,0.76,hazy.r*0.56+hazy.g*0.22+haze.r*0.22);
     float dust = 0.22*size*smoothstep(0.41,0.72,haze.r+0.21*(hazy.g-0.5));
-    float density = (a*(0.05+1.4*clots)+b*fine.g*1.06+dust)*distance(p,end_p);
+    float chord = distance(p,end_p);
+    float density = (a*(0.05+1.4*clots)+b*fine.g*1.06+dust)*chord;
+    // The amber zone and its pale echo follow the actual oxide front.
+    vec3 uptake = vec3(0);
+    float band = mix(plane.x,plane.y,0.5)-age+0.474;
+    float milky = growth_zones(band,haze.r,seed,vec3(0.12,0.51,0.87),
+            vec3(0.022,0.046,0.083),uptake);
+    body = body*exp2(-uptake*chord)+pearl*(0.043*milky*hazy.g);
     vec3 pigment = mix(vec3(0.135,0.026,0.007),vec3(1.07,0.43,0.112),hazy.g*hazy.b);
     vec3 trans = exp2(-vec3(1.27,5.3,8.4)*density);
     return body*trans + pigment*(1.0-trans)*mix(vec3(1),body,0.46);
@@ -263,6 +273,7 @@ vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec
         silk_v = 0.56*silk_v+0.27*early.b+0.17*late.b;
     }
     float level = clamp(mid.y/h,0.0,1.0);
+    if (sizes.w<0.0) level=abs(2.0*level-1.0);
     float cloudy = smoothstep(0.48,0.84,veil.r*0.72+chips.r*0.28);
     float haze = tint_v.r;
     float root = 1.0-smoothstep(0.08,0.52,level);
@@ -292,7 +303,7 @@ vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec
     if (radius>=0.075 && haze<0.72 && far_wall.w>0.15) {
         body = healed(p,back,seed,lod,h,milk,body);
     }
-    if (rust && radius>=0.054) body = precipitate(p,back,seed,lod,h,body);
+    if (zoned && radius>=0.054) body = precipitate(p,back,seed,lod,h,body);
     if (horizon && abs(sizes.y)<0.1) {
         vec4 inv = vec4(-spin.xyz,spin.w);
         vec3 up = rotate_by(inv,normalize(vec3(0,1,0.28)));
@@ -300,7 +311,7 @@ vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec
         float window = 0.13+0.87*smoothstep(0.39,0.96,dot(n,view));
         body = mix(body,morning,window);
     }
-    body *= mix(0.30,1.0,smoothstep(0.00,0.77,level));
+    body *= mix(sizes.w<0.0 ? 0.78 : 0.30,1.0,smoothstep(0.00,0.77,level));
 
     return body;
 }

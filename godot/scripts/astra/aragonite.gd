@@ -3,6 +3,18 @@
 extends RefCounted
 
 const TITLE := "Aragonite"
+const Atypical := preload("res://scripts/astra/common/atypical.gd")
+const RockShare := preload("res://scripts/astra/common/rock_share.gd")
+const Floater := preload("res://scripts/astra/common/floater.gd")
+const MARCASITE_ENABLED := false
+const WONDERS := 0.015
+const ROCKY := ["towers","fan","flower","crest","breath"]
+const NAMED := {
+    flower=["ar_flower","Iron flower"], crest=[Atypical.KEY,Atypical.LABEL],
+    cradle=["ar_cradle","Sun cradle"], well=["ar_well","Bottomless"],
+    breath=["ar_breath","Stone breath"], molt=["ar_molt","Pearl molt"],
+    floater=["floater","Floater"],
+}
 const Well := preload("res://scripts/astra/aragonite_well.gd")
 const Breath := preload("res://scripts/astra/aragonite_breath.gd")
 const Molt := preload("res://scripts/astra/aragonite_molt.gd")
@@ -42,22 +54,30 @@ var tone: int
 var badges := {}
 var pins := {}
 var hand := 1.0
-var rust := false
+var zoned := false
+var share: Dictionary
 var horizon := false
 
-static func build(seed_v: int) -> Node3D:
-    return new()._grow(seed_v)
+static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
+    return new()._grow(seed_v,opts)
+
+static func genes(seed_v: int) -> Dictionary:
+    return roll(seed_v).genes
+
+static func rock_share(seed_v: int) -> Dictionary:
+    return roll(seed_v).rock
 
 func _r(a: float,b: float) -> float:
     return rng.randf_range(a,b)
 
-func _mark(id: String,label: String,where: Vector3,n: Vector3) -> void:
-    badges[id]=label
+func _mark(id: String,where: Vector3,n: Vector3) -> void:
+    if not badges.has(id): return
     pins[id]=[[where,n.normalized()]]
 
 # Resolve each chosen growth point to an actual exposed face in the
 # initial viewing direction. Narrow tips can end on either side of a seam.
 func _seat_pins(guest: bool) -> TriangleMesh:
+    if pins.is_empty() and not guest: return null
     var surface := TriangleMesh.new()
     var facets := growth.glass.positions
     if branches:
@@ -103,12 +123,17 @@ func _material() -> ShaderMaterial:
     mat.set_shader_parameter("striae",SILK)
     mat.set_shader_parameter("cloud",CLOUD)
     mat.set_shader_parameter("phase",rng.randf())
-    mat.set_shader_parameter("rust",rust)
+    mat.set_shader_parameter("zoned",zoned)
     mat.set_shader_parameter("horizon",horizon)
     mat.set_shader_parameter("dye",DYE[tone]*_r(0.87,1.29))
     mat.set_shader_parameter("pearl",PEARL[tone])
     mat.set_shader_parameter("core_tint",HEART[tone])
     return mat
+
+# Reserve disjoint pieces of the original layout roll. A wonder always
+# replaces an ordinary habit. Palette and growth have independent streams.
+static func _rare(x: float, start: float) -> bool:
+    return x>=start and x<start+WONDERS
 
 static func roll(sd: int, layout: RandomNumberGenerator = null) -> Dictionary:
     if layout==null: layout=RandomNumberGenerator.new()
@@ -117,36 +142,49 @@ static func roll(sd: int, layout: RandomNumberGenerator = null) -> Dictionary:
     var sense := -1.0 if layout.randf()<0.5 else 1.0
     var lot := RandomNumberGenerator.new()
     lot.seed = sd ^ 0x370c5f8
-    var stain := lot.randf()<0.24
+    var stain := lot.randf()<0.19
     var x := lot.randf()
+    if lot.randf()>=0.60: shade=FROST
     var choice := "star" if x<0.22 else ("towers" if x<0.43 else "fan")
-    if x>=0.64: choice="flower"
-    if x>=0.80: choice="crest"
-    if x>=0.92: choice="cradle"
-    if choice in ["flower","crest","cradle"]: stain=false
-    var morning := lot.randf()<0.26 and choice=="towers"
-    var guest := lot.randf()<0.27 and choice not in ["star","cradle"]
-    # Take the next composition draw only after all the original rolls.
-    # Geometry uses the untouched layout stream.
-    var wonder := lot.randf()
-    if choice=="star" and not stain and wonder<0.25: choice="well"
-    if choice=="towers" and not stain and not morning and wonder<0.30: choice="breath"
-    if choice=="flower" and not guest and wonder<0.30: choice="molt"
-    return {form=choice,rust=stain and not morning,horizon=morning,tone=shade,hand=sense,guest=guest}
+    var morning := _rare(x,0.335)
+    if _rare(x,0.054): choice="well"
+    elif _rare(x,0.398): choice="breath"
+    elif _rare(x,0.787): choice="molt"
+    elif _rare(x,0.970): choice="cradle"
+    elif Atypical.choose(x,0.805,0.065,[1],0)==1: choice="crest"
+    elif x>=0.70 and x<0.782: choice="flower"
+    elif not morning:
+        if Floater.occurs(sd,0.082): choice="floater"
+        elif x>=0.64: choice=["star","fan","towers"][lot.randi_range(0,2)]
+    var rock := {kind="none",open=0.0}
+    if choice in ROCKY:
+        rock=RockShare.roll(sd ^ 0x4a2d107,Vector3(0.12,0.28,0.44))
+    var g := {}
+    if NAMED.has(choice): g[NAMED[choice][0]]=NAMED[choice][1]
+    if shade!=FROST: g[IDS[shade]]=COLOURS[shade]
+    if morning: g.hidden_horizon="Hidden horizon"
+    elif stain and choice in ["star","towers","fan","floater"]: g.zoned="Zoned"
+    if MARCASITE_ENABLED and choice in ROCKY and lot.randf()<0.27:
+        g.ar_marcasite="Marcasite"
+    return {form=choice,tone=shade,hand=sense,rock=rock,genes=g}
 
-func _grow(sd: int) -> Node3D:
+func _grow(sd: int, opts: Dictionary) -> Node3D:
     growth=Prism.new(sd)
     var draw := roll(sd,rng)
-    rust=draw.rust
-    horizon=draw.horizon
+    badges=draw.genes
+    share=draw.rock
+    zoned=badges.has("zoned")
+    horizon=badges.has("hidden_horizon")
     form=draw.form
     stone=Cradle.new() if form=="cradle" else Node3D.new()
     stone.name=TITLE
     stone.set_meta("aragonite_seed",sd)
+    stone.set_meta("integ",clampi(int(opts.get("integ",100)),0,100))
     tone=draw.tone
     hand=draw.hand
     match form:
         "star": _rosette()
+        "floater": _floater()
         "towers": _towers(sd)
         "fan": _fan(sd)
         "flower": _flower(sd)
@@ -154,25 +192,26 @@ func _grow(sd: int) -> Node3D:
         "cradle": _cradle(sd)
         "well":
             well=Well.new(sd,growth,hand)
-            _mark("ar_well","Bottomless",well.window,well.axis)
-            _mark(IDS[tone],COLOURS[tone],well.hue,Vector3.BACK)
+            _mark("ar_well",well.window,well.axis)
+            _mark(IDS[tone],well.hue,Vector3.BACK)
         "breath":
             _foundation(sd,Vector3(_r(0.96,1.24),_r(0.48,0.68),_r(0.68,0.86)))
             breath=Breath.new(sd,growth,bed,hand)
-            _mark("ar_breath","Stone breath",breath.fork,Vector3.BACK)
-            _mark(IDS[tone],COLOURS[tone],breath.peak,breath.axis)
+            _mark("ar_breath",breath.fork,Vector3.BACK)
+            _mark(IDS[tone],breath.peak,breath.axis)
             for i in rng.randi_range(10,18):
                 _sugar(_r(-0.74,0.77),_r(0.14,0.61),_r(0.061,0.20),rng.randi_range(4,11))
         "molt":
             molt=Molt.new(sd,growth,hand)
-            _mark("ar_molt","Pearl molt",molt.pearl,Vector3.BACK)
-            _mark(IDS[tone],COLOURS[tone],molt.tip,molt.axis)
+            _mark("ar_molt",molt.pearl,Vector3.BACK)
+            _mark(IDS[tone],molt.tip,molt.axis)
     var mat := _material()
-    var surface := _seat_pins(draw.guest)
-    if draw.guest:
+    var guest := badges.has("ar_marcasite")
+    var surface := _seat_pins(guest)
+    if guest:
         var blades := Marcasite.new(sd,bed,surface)
         blades.finish(stone,SILK)
-        _mark("ar_marcasite","Marcasite",blades.anchor,blades.normal)
+        _mark("ar_marcasite",blades.anchor,blades.normal)
     if bed:
         bed.bind(mat)
         bed.finish(stone)
@@ -181,6 +220,11 @@ func _grow(sd: int) -> Node3D:
     if breath: breath.finish(stone,mat)
     if molt: molt.finish(stone,mat)
     growth.finish(stone,mat)
+    _weigh()
+    if not bed: Floater.publish(stone)
+    stone.set_meta("rock_share",share)
+    stone.set_meta("palette",IDS[tone])
+    stone.set_meta("astra_palette",COLOURS[tone])
     stone.set_meta("astra_genes",badges)
     stone.set_meta("grown",pins)
     stone.set_meta("glow",GLOW[tone])
@@ -188,6 +232,38 @@ func _grow(sd: int) -> Node3D:
     stone.set_meta("sway",0.58)
     stone.set_meta("composition",form)
     return stone
+
+# Volumes of closed shells in their authored coordinates. Optical
+# coatings and later guests have no influence on the base mass.
+func _weigh() -> void:
+    var rock := bed.mesh.volume() if bed else 0.0
+    var mineral := growth.glass.volume()
+    if well: mineral+=well.core.volume()
+    if breath: mineral+=breath.silk.volume()+breath.spurs.glass.volume()
+    if branches: mineral+=branches.body.volume()
+    if molt: mineral+=molt.shell.volume()
+    if stone is Cradle: mineral+=stone.sun_volume
+    var bounds := AABB()
+    for part in stone.get_children():
+        if part is MeshInstance3D:
+            var box: AABB = part.transform*part.get_aabb()
+            bounds=bounds.merge(box) if bounds.has_volume() else box
+    stone.set_meta("mass",{rock=rock,min=mineral,span=bounds.get_longest_axis_size(),
+            units=rock*2.70+mineral*2.94})
+
+func _floater() -> void:
+    var length_v := _r(2.18,2.77)
+    var radius := length_v*_r(0.17,0.239)
+    Floater.grow(rng,_free_twin,length_v,radius,rng.randi_range(1,5))
+
+func _free_twin(foot: Vector3,axis: Vector3,h: float,r: float,spin: float,both: bool) -> void:
+    var lead := growth.centres.is_empty()
+    growth.grow(foot,axis,h,r,spin,Prism.TWIN if lead or r>0.14 else Prism.SPAR,
+            0.0,1.0,both)
+    if not lead: return
+    _mark("floater",foot+axis*h*0.94,axis)
+    _mark(IDS[tone],foot+axis*h*0.18,-axis)
+    if zoned: _mark("zoned",foot+axis*h*growth.oxide_level(),Vector3.BACK)
 
 # A nucleus split into a ring of long penetration twins and two offset
 # flights of stockier prisms. The three do not share a plane or a centre.
@@ -217,11 +293,10 @@ func _rosette() -> void:
             seeds.append([foot,axis,reach,radius,twist])
             growth.grow(foot,axis,reach,radius,twist,Prism.TWIN if radius>0.127 else Prism.SPAR)
             var score := reach*(1.0+axis.z*0.52+axis.y*0.17)
-            if layer==0 and score>tallest:
+            if zoned and layer==0 and score>tallest:
                 tallest=score
-                _mark("ar_star","Starburst",foot+axis*reach*0.95,axis)
-                if rust: _mark("ar_russet","Iron tide",foot+axis*reach*growth.oxide_level(),Vector3.BACK)
-            if layer==1 and i==1: _mark(IDS[tone],COLOURS[tone],foot+axis*reach*0.82,axis)
+                _mark("zoned",foot+axis*reach*growth.oxide_level(),Vector3.BACK)
+            if layer==1 and i==1: _mark(IDS[tone],foot+axis*reach*0.82,axis)
     for recipe in seeds:
         var axis: Vector3 = recipe[1]
         var spin_v: float = recipe[4]
@@ -253,6 +328,10 @@ func _rosette() -> void:
 
 func _foundation(sd: int,dim: Vector3) -> void:
     var frame := Basis(Vector3.BACK,_r(-0.25,0.22))*Basis(Vector3.RIGHT,_r(0.06,0.26))
+    match share.kind:
+        "compact": dim*=Vector3(0.89,0.92,0.90)
+        "medium": dim*=Vector3(1.05,1.0,1.09)
+        "wide": dim*=Vector3(1.23,1.05,1.38)
     bed=Bed.new(sd,frame,dim)
 
 # Tiny later generations follow cracks between the major growth centres.
@@ -304,11 +383,10 @@ func _towers(sd: int) -> void:
         var twist: float = row[6]
         growth.grow(root,axis,reach+buried,radius,twist,Prism.TWIN if k<=3 else Prism.SPAR)
         if k==0:
-            _mark("ar_triplet","Cyclic twins",site+axis*reach,axis)
-            if horizon: _mark("hidden_horizon","Hidden horizon",root+axis*0.67*(reach+buried)+Vector3.BACK*radius*0.83,Vector3.BACK)
-            if rust: _mark("ar_russet","Iron tide",root+axis*(reach+buried)*growth.oxide_level(),Vector3.BACK)
+            if horizon: _mark("hidden_horizon",root+axis*0.67*(reach+buried)+Vector3.BACK*radius*0.83,Vector3.BACK)
+            if zoned: _mark("zoned",root+axis*(reach+buried)*growth.oxide_level(),Vector3.BACK)
         if k==1:
-            _mark(IDS[tone],COLOURS[tone],site+axis*reach*0.47+Vector3.BACK*radius,Vector3.BACK)
+            _mark(IDS[tone],site+axis*reach*0.47+Vector3.BACK*radius,Vector3.BACK)
         _mantle(root,axis,reach+buried,radius,twist,k)
     var trail := _r(0.27,0.62)
     for i in rng.randi_range(7,14):
@@ -345,9 +423,8 @@ func _fan(sd: int) -> void:
     _foundation(sd,Vector3(_r(0.93,1.22),_r(0.53,0.85),_r(0.62,0.87)))
     var sprays := Sprays.new(sd,growth,bed,hand)
     sprays.fan()
-    _mark("ar_fan","Silk fan",sprays.main,sprays.needle)
-    _mark(IDS[tone],COLOURS[tone],sprays.heart,sprays.arc)
-    if rust: _mark("ar_russet","Iron tide",sprays.oxide,Vector3.BACK)
+    _mark(IDS[tone],sprays.heart,sprays.arc)
+    if zoned: _mark("zoned",sprays.oxide,Vector3.BACK)
     for i in rng.randi_range(12,21):
         _sugar(_r(-0.69,0.67),_r(0.24,0.63),_r(0.037,0.16),rng.randi_range(3,9))
 
@@ -355,8 +432,8 @@ func _flower(sd: int) -> void:
     _foundation(sd,Vector3(_r(0.85,1.16),_r(0.54,0.78),_r(0.61,0.85)))
     branches=Branches.new(sd,growth,bed,hand)
     branches.flower()
-    _mark("ar_flower","Iron flower",branches.tip,branches.direction)
-    _mark(IDS[tone],COLOURS[tone],branches.heart,Vector3.BACK)
+    _mark("ar_flower",branches.tip,branches.direction)
+    _mark(IDS[tone],branches.heart,Vector3.BACK)
     for i in rng.randi_range(17,29):
         var x := _r(-0.71,0.77)
         var z := _r(-0.41,0.51)+0.17*sin(x*5.2)
@@ -366,8 +443,8 @@ func _crest(sd: int) -> void:
     _foundation(sd,Vector3(_r(1.02,1.22),_r(0.42,0.64),_r(0.65,0.84)))
     branches=Branches.new(sd,growth,bed,hand)
     branches.crest()
-    _mark("ar_crest","Breaker",branches.tip,branches.direction)
-    _mark(IDS[tone],COLOURS[tone],branches.heart,Vector3.BACK)
+    _mark(Atypical.KEY,branches.tip,branches.direction)
+    _mark(IDS[tone],branches.heart,Vector3.BACK)
     for i in rng.randi_range(14,24):
         _sugar(_r(-0.83,0.83),_r(-0.31,0.64),_r(0.068,0.23),rng.randi_range(4,10))
 
@@ -380,6 +457,6 @@ func _cradle(sd: int) -> void:
     mat.set_shader_parameter("pearl",PEARL[accent])
     mat.set_shader_parameter("core_tint",HEART[accent])
     orbit.satellite(sd,mat)
-    _mark("ar_cradle","Sun cradle",orbit.point,orbit.facet)
+    _mark("ar_cradle",orbit.point,orbit.facet)
     orbit.sun_pin=pins["ar_cradle"][0]
-    _mark(IDS[tone],COLOURS[tone],orbit.hue,Vector3.BACK)
+    _mark(IDS[tone],orbit.hue,Vector3.BACK)

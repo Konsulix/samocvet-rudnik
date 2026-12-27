@@ -20,6 +20,7 @@ var points := PackedVector2Array()
 var pigment: Color
 var texture_id: Vector2
 var habit: Vector2
+var double_ended := false
 
 func _init(sd: int) -> void:
     rng.seed = sd ^ 0x4ca49c67
@@ -42,6 +43,19 @@ static func basis(axis: Vector3, spin: float) -> Basis:
     return Basis(right,along,right.cross(along))
 
 func _triangle(a: Vector3, b: Vector3, c: Vector3, outside: Vector3) -> void:
+    if not double_ended:
+        _emit(a,b,c,outside)
+        return
+    # Mirror one rim about the shared waist. Skip both interior caps,
+    # keeping a single closed crystal and one optical axis end to end.
+    if a.y==0 and b.y==0 and c.y==0: return
+    var joint := 0.48*glass.height
+    var first := Vector3(1,1.04,1)
+    var last := Vector3(1,-0.96,1)
+    _emit(a*first+joint*Vector3.UP,b*first+joint*Vector3.UP,c*first+joint*Vector3.UP,outside*first)
+    _emit(a*last+joint*Vector3.UP,b*last+joint*Vector3.UP,c*last+joint*Vector3.UP,outside*last)
+
+func _emit(a: Vector3, b: Vector3, c: Vector3, outside: Vector3) -> void:
     var before := glass.positions.size()
     glass.local_tri(a,b,c,outside,pigment,texture_id)
     if glass.positions.size()!=before:
@@ -174,7 +188,8 @@ func _simple(h: float, top: float, crown: float, kind: int) -> void:
             _triangle(lip[i-1],lip[i],_pt(skew*(1.0-bevel),h,top),Vector3.UP)
 
 func grow(foot: Vector3, axis: Vector3, length: float, radius: float, spin: float,
-        kind: int, age := 0.0, taper := -1.0) -> void:
+        kind: int, age := 0.0, taper := -1.0, both := false) -> void:
+    double_ended=both
     glass.frame = basis(axis,spin)
     glass.rotation = glass.frame.get_rotation_quaternion()
     glass.scale = radius
@@ -192,13 +207,14 @@ func grow(foot: Vector3, axis: Vector3, length: float, radius: float, spin: floa
         centres.append(Vector4(foot.x,foot.y,foot.z,radius if solid else radius*0.74))
         poles.append(Vector4(along.x,along.y,along.z,length))
     texture_id = Vector2(radius,id)
-    habit = Vector2(tip,crown)
+    habit = Vector2(tip,-crown if both else crown)
     var fog := clampf(milk+_r(-0.105,0.14)+0.082*age,0.0,1.0)
     pigment = Color(fog,rng.randf(),age,1.0)
+    var half_height := 0.50*glass.height if both else glass.height
     if kind==TWIN:
-        _triple(glass.height,tip,crown)
+        _triple(half_height,tip,crown)
     else:
-        _simple(glass.height,tip,crown,kind)
+        _simple(half_height,tip,crown,kind)
 
 # Median depth of the two inclusion bands on this shaft. The shader
 # adds a small common shift and warps their edges with the cloud field.

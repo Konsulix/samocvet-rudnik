@@ -14,9 +14,8 @@ func _init() -> void:
         row.colour=Stone.IDS[row.tone].trim_prefix("ar_")
         row.seed=sd
         dest.store_line(JSON.stringify(row))
-        counts[shape]=counts.get(shape,0)+1
-        for key in ["rust","horizon","guest"]:
-            if row.get(key,false): counts[key]=counts.get(key,0)+1
+        counts["layout_"+shape]=counts.get("layout_"+shape,0)+1
+        for key in row.genes: counts[key]=counts.get(key,0)+1
     dest.close()
     print("CENSUS ",end," ",counts)
     quit()

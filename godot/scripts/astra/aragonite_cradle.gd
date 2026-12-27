@@ -8,6 +8,7 @@ var rng := RandomNumberGenerator.new()
 var moon: MeshInstance3D
 var direction: Vector3
 var speed: float
+var sun_volume: float
 var turn := 0.0
 var travel := 0.0
 var clearance := 1.0
@@ -137,6 +138,7 @@ func satellite(sd: int,mat: ShaderMaterial) -> void:
             var d := (axis+v*_r(0.21,0.67)).normalized()
             var kind := Prism.LANCE if j%3==0 else Prism.SPAR
             sun.grow(Vector3.ZERO,d,h*_r(0.52,1.06),r*_r(0.21,0.65),a,kind,0.49)
+    sun_volume=sun.glass.volume()
     sun.bind(mat)
     sun.glass.finish(self,"InnerSun",mat,"crystal")
     moon=get_child(-1) as MeshInstance3D
