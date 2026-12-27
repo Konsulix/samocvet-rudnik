@@ -1,105 +1,104 @@
-## A late generation of tiny rhombs on the vein, sometimes accompanied
-## by water-clear quartz. Seat each point directly on the fractured skin.
+## Sparse pockets of juvenile spar and a single colony of the game's
+## quartz on an open shoulder. Both contribute to the projected relief.
 extends RefCounted
 
+const Young = preload("res://scripts/astra/quartz_young.gd")
+const Sites = preload("res://scripts/astra/rhodo_sites.gd")
 const Batch = preload("res://scripts/astra/batch.gd")
 const CUBE := [
     [0,1,3,2],[4,6,7,5],[0,2,6,4],[1,5,7,3],[0,4,5,1],[2,3,7,6]
 ]
 var grains := Batch.new()
 var rng := RandomNumberGenerator.new()
-var anchor := Vector3.ZERO
-var reach := 0.0
+var young: Young
+var pin := []
+var patches := []
 
-func grow(number: int, bed: RefCounted, quartz: bool, side: float) -> void:
+func grow(number: int, bed: RefCounted, quartz: bool, side: float, sites: Sites) -> void:
     rng.seed = number
-    var best := -INF
-    var target := Vector3.ZERO
-    # Favour a visible shoulder, clear of the main crystal's footprint.
-    for j in 124:
-        var x: float = bed.width*side*rng.randf_range(0.39,0.87)
-        var z: float = bed.depth*rng.randf_range(0.03,0.67)
-        var info: Vector4 = bed.chart.sample(x,z)
-        if info.x< -0.29: continue
-        var slope := variation(bed,x,z,info.x,0.07)
-        var score := info.x*0.84 + z*0.48 - 1.22*slope + minf(0.36,info.w-info.x)
-        score += rng.randf()*0.19
-        if score>best:
-            best = score
-            target = Vector3(x,info.x,z)
     if quartz:
-        var axis := Vector3(side*rng.randf_range(0.21,0.51),1.0,0.21).normalized()
-        var height := rng.randf_range(0.23,0.36)
-        if target!=Vector3.ZERO:
-            point(target,axis,height,rng.randf_range(0.041,0.067),true)
-            for i in rng.randi_range(10,21):
-                var p := target+Vector3(rng.randfn(0,0.106),0,rng.randfn(0,0.069))
-                var info: Vector4 = bed.chart.sample(p.x,p.z)
-                if info.x<target.y-0.15 or info.w<info.x+0.055: continue
-                p.y = info.x
-                var h := height*rng.randf_range(0.24,0.86)
-                var lean := axis+Vector3(rng.randfn(0,0.39),0,rng.randfn(0,0.38))
-                var radius := h*rng.randf_range(0.129,0.234)
-                if variation(bed,p.x,p.z,p.y,radius*1.53)>0.047+radius: continue
-                point(p,lean.normalized(),h,radius,true)
-    # Discontinuous veinlets wrap around the sides; avoid an even dusting.
+        companion(number,sites,side)
+        bed.chart.stamp(young.batch,2)
+    # Pockets stay small and discontinuous. Keep the wide ledges clear
+    # and keep the young rhombs close to the buried edge of the host.
     var offset := rng.randf_range(-1.0,1.0)
-    var clusters := rng.randi_range(6,11)
+    var clusters := rng.randi_range(3,6)
     for i in clusters:
         var a := TAU*(float(i)+rng.randf_range(-0.25,0.25))/clusters+offset
-        var rx := rng.randf_range(0.44,0.83)
+        var rx := rng.randf_range(0.38,0.69)
         var center := Vector3(bed.width*cos(a)*rx,0.0,bed.depth*sin(a)*rx)
-        var habit := quartz and rng.randf()<0.75
-        var color := rng.randf_range(0.26,0.91)
-        var span := rng.randf_range(0.066,0.166)
-        var scale := rng.randf_range(0.6,1.19)
+        var color := rng.randf_range(0.23,0.81)
+        var span := rng.randf_range(0.051,0.12)
         var east := Vector3(rng.randf_range(-0.65,0.65),1,rng.randf_range(-0.51,0.51))
-        for j in rng.randi_range(24,62):
+        var start := grains.positions.size()
+        for j in rng.randi_range(8,21):
             var p := center + Vector3(rng.randfn(0,span),0,rng.randfn(0,span*0.69))
             var info: Vector4 = bed.chart.sample(p.x,p.z)
-            if info.x< -0.35 or info.w<info.x+0.008: continue
+            if info.x< -0.35 or info.w<info.x+0.008 or info.y>info.x+0.009: continue
             p.y = info.x
             var dir := (east+Vector3(rng.randfn(0,0.27),0,rng.randfn(0,0.27))).normalized()
-            var h := rng.randf_range(0.021,0.105)*scale
-            if variation(bed,p.x,p.z,p.y,h*0.52)>0.022+0.54*h: continue
-            if habit:
-                point(p,dir,h,h*rng.randf_range(0.19,0.42),false)
-            else:
-                small_rhomb(p,dir,h*rng.randf_range(0.17,0.48),color)
+            var r := rng.randf_range(0.011,0.039)
+            if variation(bed,p.x,p.z,p.y,r*1.35)>0.015+0.93*r: continue
+            var at := sites.pin(Vector2(p.x,p.z))
+            if at.is_empty() or at.normal.y<0.42: continue
+            small_rhomb(at.position,dir,r,color)
+        if grains.positions.size()>start:
+            patches.append([start,grains.positions.size()])
     bed.chart.stamp(grains,1)
+
+func companion(number: int, sites: Sites, hand: float) -> void:
+    young = Young.new()
+    young.rng.seed = number ^ 0x364bdd24
+    young.cut.seed = number ^ 0x4ab67462
+    var slot := sites.shoulder(hand)
+    var p: Vector3 = slot[0]
+    var radius := clampf(slot[2]*0.64,0.072,0.119)
+    var axis := Vector3(clampf(p.x*0.52,-0.57,0.57),1.0,rng.randf_range(0.11,0.36)).normalized()
+    var height := radius*rng.randf_range(4.09,5.06)
+    young._add(p,axis,radius,height)
+    var best := -INF
+    var mesh := young.batch
+    for i in range(0,mesh.positions.size(),3):
+        var n := mesh.normals[i]
+        var at := (mesh.positions[i]+mesh.positions[i+1]+mesh.positions[i+2])/3.0
+        var score := at.y+0.25*at.z+0.071*n.z
+        if n.z+0.25*n.y>0.23 and score>best:
+            pin = [at,n]
+            best = score
+    # The low generation follows the fan rather than encircling the rock.
+    for i in 23:
+        var lean := Vector2.from_angle(i*2.4+rng.randf_range(-0.23,0.23))
+        var q := Vector2(p.x,p.z)+lean*radius*rng.randf_range(0.83,2.1)
+        var at := sites.pin(q)
+        if at.is_empty() or at.normal.y<0.5 or at.position.y<p.y-0.128: continue
+        if sites.rock.chart.sample(q.x,q.y).w<at.position.y+0.08: continue
+        var r := radius*rng.randf_range(0.27,0.72)
+        if not young._clear(at.position,r): continue
+        var dir := (axis+Vector3(lean.x,0,lean.y)*rng.randf_range(0.15,0.76)).normalized()
+        young._add(at.position,dir,r,r*rng.randf_range(2.28,4.78))
+
+func reserve(root: Node3D, sites: Sites) -> void:
+    for patch: Array in patches:
+        reserve_group(root,sites,grains.positions,patch[0],patch[1])
+    if not young: return
+    var start := 0
+    var mesh := young.batch
+    for i in range(3,mesh.positions.size(),3):
+        if mesh.coords[i].x!=mesh.coords[start].x:
+            reserve_group(root,sites,mesh.positions,start,i)
+            start = i
+    reserve_group(root,sites,mesh.positions,start,mesh.positions.size())
+
+func reserve_group(root: Node3D, sites: Sites, vertices: PackedVector3Array, start: int, end: int) -> void:
+    var rect := Rect2(Vector2(vertices[start].x,vertices[start].z),Vector2.ZERO)
+    for i in range(start,end):
+        rect = rect.expand(Vector2(vertices[i].x,vertices[i].z))
+    var q := rect.get_center()
+    sites.reserve(root,Vector3(q.x,0,q.y),rect.size.length()*0.5+0.002)
 
 func variation(bed: RefCounted, x: float, z: float, h: float, r: float) -> float:
     return maxf(maxf(absf(bed.bed_at(x-r,z)-h),absf(bed.bed_at(x+r,z)-h)),
             maxf(absf(bed.bed_at(x,z+r)-h),absf(bed.bed_at(x,z-r)-h)))
-
-func point(p: Vector3, dir: Vector3, h: float, width: float, mark: bool) -> void:
-    var frame := Basis(Quaternion(Vector3.UP,dir))*Basis(Vector3.UP,rng.randf()*TAU)
-    var tint := Color(rng.randf_range(0.51,1.0),rng.randf(),0.0,1.0)
-    var lean := Vector3(rng.randf_range(-0.41,0.41),0,rng.randf_range(-0.41,0.41))
-    var local_h := h/width
-    grains.origin = p-dir*width*0.16
-    grains.frame = frame
-    grains.rotation = frame.get_rotation_quaternion()
-    grains.height = local_h
-    grains.scale = width
-    var tip := Vector3(lean.x,local_h,lean.z)
-    var uv := Vector2(lean.x,lean.z)
-    var low := PackedVector3Array()
-    var high := PackedVector3Array()
-    for i in 6:
-        var angle := TAU*i/6.0
-        var outward := Vector3(cos(angle),0,sin(angle))
-        low.append(outward-Vector3.UP*1.56)
-        high.append(outward+Vector3.UP*(local_h-1.31))
-    for i in 6:
-        var side := (low[i]+low[i-1])*0.5+Vector3.UP*1.56
-        grains.local_tri(low[i],low[i-1],high[i-1],side,tint,uv)
-        grains.local_tri(low[i],high[i],high[i-1],side,tint,uv)
-        grains.local_tri(high[i-1],high[i],tip,Vector3.UP,tint,uv)
-        if i>1: grains.local_tri(low[0],low[i-1],low[i],Vector3.DOWN,tint,uv)
-    if mark and h>reach:
-        reach = h
-        anchor = grains.origin+frame*tip.lerp(high[0],0.44)*width
 
 func small_rhomb(p: Vector3, dir: Vector3, r: float, color: float) -> void:
     var frame := Basis(Quaternion(Vector3.UP,dir))*Basis(Vector3.UP,rng.randf()*TAU)
@@ -125,8 +124,10 @@ func small_rhomb(p: Vector3, dir: Vector3, r: float, color: float) -> void:
         grains.local_tri(a,d,c,n,tint,Vector2.ZERO)
 
 func finish(root: Node3D, atlas: Texture2D) -> void:
+    if young: young.finish(root,0.21,load("res://assets/astra/quartz_growth.png"))
+    if grains.positions.is_empty(): return
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/rhodo_gangue.gdshader")
     mat.set_shader_parameter("map_bed",atlas)
     mat.set_shader_parameter("mist",load("res://assets/astra/rhodo_mist.png"))
-    grains.finish(root,"Pocket",mat)
+    grains.finish(root,"Pocket",mat,"crystal")

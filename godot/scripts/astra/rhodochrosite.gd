@@ -8,6 +8,8 @@ const Petals = preload("res://scripts/astra/rhodo_petals.gd")
 const Lace = preload("res://scripts/astra/rhodo_lace.gd")
 const Crystals = preload("res://scripts/astra/rhodo_crystals.gd")
 
+const Sites = preload("res://scripts/astra/rhodo_sites.gd")
+const Life = preload("res://scripts/astra/life_survey.gd")
 const Rainbow = preload("res://scripts/astra/common/rainbow.gd")
 const Floater = preload("res://scripts/astra/common/floater.gd")
 const Gangue = preload("res://scripts/astra/rhodo_gangue.gd")
@@ -17,6 +19,7 @@ var rng := RandomNumberGenerator.new()
 var bed := Bed.new()
 var crystals := Crystals.new()
 var druse := Gangue.new()
+var sites: Sites
 var slice: Lace
 var plates: Petals
 var root := Node3D.new()
@@ -36,6 +39,7 @@ static func build(seed_v: int, opts := {}) -> Node3D:
 
 func grow(seed_v: int, opts := {}) -> Node3D:
     plan = Plan.new(seed_v)
+    if plan.form!=Plan.Form.FREE and Life.prefetch.is_valid(): Life.prefetch.call(seed_v)
     damage = Plan.damage(int(opts.get("integ",100)))
     root.name = TITLE
     hand = plan.hand
@@ -101,11 +105,22 @@ func grow(seed_v: int, opts := {}) -> Node3D:
         grown["irid"] = [film.pin]
     if plan.form==Plan.Form.FREE:
         Floater.publish(root)
+        Life.publish(root,crystals.glass.positions,[bed.ore.positions])
     else:
         bed.chart.stamp(crystals.glass,3)
-        druse.grow(plan.vein_seed,bed,plan.quartz,-hand)
-        if plan.quartz:
-            grown["rhodo_quartz"] = [[druse.anchor,Vector3.UP]]
+        sites = Sites.new()
+        sites.survey(bed,crystals.glass,slice,plates)
+        druse.grow(plan.vein_seed,bed,plan.quartz,-hand,sites)
+        var solids := []
+        if not druse.grains.positions.is_empty(): solids.append(druse.grains.positions)
+        if slice: solids.append(slice.rock.positions)
+        if plates: solids.append(plates.layers.positions)
+        if druse.young:
+            solids.append(druse.young.batch.positions)
+            grown["rhodo_quartz"] = [druse.pin]
+        sites.publish_rock(root,crystals.glass,solids)
+        druse.reserve(root,sites)
+        sites.finish(root)
     var atlas := bed.chart.texture()
     if plan.form!=Plan.Form.FREE:
         bed.finish(root,atlas)
@@ -134,13 +149,14 @@ func weigh() -> void:
     var spar := crystals.glass.volume()+druse.grains.volume()
     if slice: spar += slice.rock.volume()
     if plates: spar += plates.layers.volume()
+    var quartz := druse.young.batch.volume() if druse.young else 0.0
     var host := bed.ore.volume()
     var bounds := AABB()
     for part: MeshInstance3D in root.get_children():
         var box := part.transform*part.get_aabb()
         bounds = bounds.merge(box) if bounds.has_volume() else box
-    root.set_meta("mass",{rock=host*1.47,min=spar*0.85,span=bounds.get_longest_axis_size(),
-            units=host*1.47*2.7+spar*0.85*3.7})
+    root.set_meta("mass",{rock=host*1.47,min=spar*0.85+quartz,span=bounds.get_longest_axis_size(),
+            units=host*1.47*2.7+spar*0.85*3.7+quartz*2.65})
 
 # A carbonate saddle. Successive thin tablets split along two directions
 # of the same inclined spine, each exposing a lip beyond the previous one.

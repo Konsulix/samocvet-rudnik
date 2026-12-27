@@ -49,9 +49,9 @@ func stamp(batch: RefCounted, channel: int, start := 0) -> void:
         var t := Vector2(-d.y,d.x)/det
         var l := clampf(0.52+0.38*n.y-0.31*n.x+0.15*n.z,0.07,1.0)
         if channel==0: l = -l
-        elif channel==1:
+        elif channel==1 or channel==2:
             l *= 0.53+0.47*tints[i].r
-            if tints[i].b>0.5: l += 1.0
+            if channel==1: l += 1.0
         for y in range(y0,y1+1):
             var base := (y*SIDE)*4
             var off := Vector2(x0,y)-a

@@ -1,7 +1,7 @@
 ## Show successive normal Astra rewards in one instance of the game.
 ## --resolution 390x844 --fixed-fps 12 --disable-vsync -s <absolute path>
 ## -- save=astra_rhodo_preview quiet area=0 reveal=N astra=rhodochrosite
-## callouts=1 more=M,K dest=<absolute path with @ for the seed>
+## callouts=1 more=M,K,K_80,K_60,K_30 dest=<absolute path with @ for the seed>
 extends SceneTree
 
 var stone: Node3D
@@ -31,7 +31,8 @@ func run() -> void:
             cards.call("close")
             await create_timer(0.61).timeout
             stone = null
-            cards.call("show_card",int(seeds[i]),labels)
+            var parts := seeds[i].split("_")
+            cards.call("show_card",int(parts[0]),labels,int(parts[1]) if parts.size()>1 else 100)
         var timeout := Time.get_ticks_msec()+90000
         var ready := false
         while Time.get_ticks_msec()<timeout:
@@ -56,7 +57,8 @@ func run() -> void:
         var img := root.get_texture().get_image()
         var path := dest.replace("@",seeds[i])
         var result := img.save_png(path)
-        print("CARD ",seeds[i]," ",img.get_size()," ",stone.get_meta("astra_genes")," ",error_string(result))
+        print("CARD ",seeds[i]," ",img.get_size()," ",stone.get_meta("astra_genes"),
+                " mass ",stone.get_meta("mass")," ",error_string(result))
         if result!=OK or img.get_size()!=Vector2i(390,844):
             quit(3)
             return
