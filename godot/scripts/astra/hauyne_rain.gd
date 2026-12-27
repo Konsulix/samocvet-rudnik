@@ -20,21 +20,21 @@ func _init(sd: int, group: Group) -> void:
     var lead := group.stones[0]
     var sister := group.stones[1]
     var top := rng.randf_range(0.89,1.14)
-    var wind := rng.randf_range(-0.18,0.28)
+    var wind := rng.randf_range(-0.36,-0.06)
     # One oblique current pulls the tips. The incipient drops lower down
     # still cling to the front of the crystal or run up a lateral facet.
     _stem(lead,Vector3(-0.31,1,0.11),top,rng.randf_range(0.142,0.197),
-        Vector4(wind,0.043,-0.51,-0.17))
+        Vector4(wind,0.043,0.37,-0.17))
     _stem(lead,Vector3(-0.94,0.51,0.28),top*rng.randf_range(0.32,0.67),rng.randf_range(0.139,0.202),
-        Vector4(-0.33+0.71*wind,-0.04,-0.49,0.25))
+        Vector4(-0.47+wind,-0.04,-0.17,0.25))
     _stem(lead,Vector3(0.48,0.82,0.49),top*rng.randf_range(0.35,0.81),rng.randf_range(0.083,0.171),
-        Vector4(0.17+wind,0.16,0.47,0.12))
+        Vector4(0.11+wind,0.16,0.32,0.12))
     if rng.randf()<0.57:
         _stem(sister,Vector3(0.29,0.85,0.24),top*rng.randf_range(0.16,0.36),0.201,
-            Vector4(0.23+wind,0.06,0.48,0.19))
+            Vector4(0.39+wind,0.06,0.21,0.19))
     if rng.randf()<0.63:
         _stem(lead,Vector3(-0.12,0.52,0.97),top*rng.randf_range(0.28,0.57),0.108,
-            Vector4(0.08+wind,0.28,0.41,0.24))
+            Vector4(-0.04+wind,0.28,0.14,0.24))
 
 func _stem(body: Habit, anchor: Vector3, height: float, width: float, curve: Vector4) -> void:
     var j := roots.size()
@@ -44,27 +44,21 @@ func _stem(body: Habit, anchor: Vector3, height: float, width: float, curve: Vec
     var bend := Vector2(hand*curve.z,curve.w)*rng.randf_range(0.75,1.27)
     roots.append(Vector4(root.x,root.y,root.z,height))
     bends.append(Vector4(lean.x,lean.y,bend.x,bend.y))
-    var shape := rng.randf_range(0.91,1.0) if j==0 else rng.randf_range(0.42,0.98)
-    var thread := rng.randf_range(0.005,0.013)
+    var shape := rng.randf_range(0.91,0.997) if j==0 else rng.randf_range(0.46,0.995)
+    var thread := rng.randf_range(0.009,0.018)
     var phase := rng.randf_range(0.0,12.0)
     profiles.append(Vector4(shape,thread,phase,width))
     var count := 64 if j==0 else 40
-    var rows := 68 if j==0 else 46
+    var rows := 60 if j==0 else 40
     var foot := drops.point(root,Vector3.DOWN,Vector2.ZERO,Vector2(j,width),Color.WHITE)
     var last := -1
     for ring in rows:
         var t := 0.5-0.5*cos(PI*ring/rows)
-        var bulb := lerpf(12.2*pow(t,4),23.09*pow(t,8),shape)
-        var gradient := lerpf(12.2*pow(t,3)*(4.0-5.0*t),23.09*pow(t,7)*(8.0-9.0*t),shape)
+        var crown := 11.8+222.0*(1.0-t)
+        var bulb := lerpf(12.2*pow(t,4),pow(t,12)*crown,shape)
+        var gradient := lerpf(12.2*pow(t,3)*(4.0-5.0*t),pow(t,11)*((12.0-13.0*t)*crown-222.0*t*(1.0-t)),shape)
         var r2 := (bulb+thread)*(1.0-t)+6.0*t*pow(1.0-t,15)
         var dr2 := gradient+6.0*(1.0-16.0*t)*pow(1.0-t,14)-thread
-        # A smaller droplet travels along a thread. Compact polynomial
-        # support joins the neck with zero slope at both ends.
-        var pulse := smoothstep(0.006,0.0105,thread)*0.114
-        var s := (t-0.29-4.3*thread)*9.4
-        var bump := maxf(0.0,1.0-s*s)
-        r2 += pulse*bump*bump*bump
-        dr2 -= 56.4*pulse*s*bump*bump
         var center := lean*t*(2.0-t)+bend*(1.65*t*(1.0-t)*(1.0-t))
         var dv := (2.0*lean+1.65*bend*(1.0-3.0*t))*(1.0-t)
         var row := drops.positions.size()

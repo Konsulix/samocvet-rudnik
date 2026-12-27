@@ -16,14 +16,12 @@ varying vec3 to_camera;
 varying flat int stream;
 varying flat mat3 basis;
 varying flat vec3 shape;
-varying flat vec2 pulse;
 
 void vertex() {
     place = VERTEX;
     outer = NORMAL;
     stream = int(UV2.x+0.5);
     shape = profiles[stream].xyz;
-    pulse = vec2(0.29+4.3*shape.y,0.114*smoothstep(0.006,0.0105,shape.y));
     mat3 mv = mat3(MODELVIEW_MATRIX);
     to_camera = transpose(mv)*(-(MODELVIEW_MATRIX*vec4(VERTEX,1.0)).xyz);
     basis = mat3(MODEL_MATRIX)/length(MODEL_MATRIX[0].xyz);
@@ -42,10 +40,7 @@ float surface(vec3 p, vec4 path, float w) {
     float t3 = t*t*t;
     float h4 = h*h*h*h;
     vec2 shift = p.xz-spine(h,path);
-    float r2 = (mix(12.2*h4,23.09*h4*h4,shape.x)+shape.y)*t+6.0*h*t3*t3*t3*t3*t3;
-    float s = (h-pulse.x)*9.4;
-    float bump = max(0.0,1.0-s*s);
-    r2 += pulse.y*bump*bump*bump;
+    float r2 = (mix(12.2*h4,h4*h4*h4*(11.8+222.0*t),shape.x)+shape.y)*t+6.0*h*t3*t3*t3*t3*t3;
     return dot(shift,shift)-w*w*r2;
 }
 
@@ -80,11 +75,9 @@ vec4 other_side(vec3 p, vec3 d, vec4 path, float w) {
     float h = q.y;
     float r = 1.0-h;
     float h3 = h*h*h;
-    float grad = mix(12.2*h3*(4.0-5.0*h),23.09*h3*h3*h*(8.0-9.0*h),shape.x);
+    float slope = (12.0-13.0*h)*(11.8+222.0*r)-222.0*h*r;
+    float grad = mix(12.2*h3*(4.0-5.0*h),h3*h3*h3*h*h*slope,shape.x);
     grad += 6.0*(1.0-16.0*h)*pow(max(r,0.0),14.0)-shape.y;
-    float s = (h-pulse.x)*9.4;
-    float bump = max(0.0,1.0-s*s);
-    grad -= 56.4*pulse.y*s*bump*bump;
     vec2 m = q.xz-spine(h,path);
     vec2 tangent = r*(2.0*path.xy+1.65*path.zw*(1.0-3.0*h));
     vec3 n = vec3(m.x,-dot(m,tangent)-0.5*w*w*grad,m.y);
@@ -140,7 +133,7 @@ void fragment() {
     float f;
     vec4 lava = touch(a,to_bed*out_dir*3.2/stone_size,max(0.0001,section(a).x),f);
     seen = mix(seen,lava.rgb,lava.w);
-    vec3 sigma = vec3(3.71,1.73,0.58)*tone/width;
+    vec3 sigma = vec3(3.71,1.73,0.58)*tone*sqrt(root.w/(0.17*width));
     vec3 c = exp(-sigma*t);
     float focus = exp(-15.0*abs(incidence-0.78));
     vec3 mid = p+d*hit.w*0.58;
@@ -157,6 +150,6 @@ void fragment() {
     liquid = vesicle(liquid,p,d,hit.w,inner,width*(0.084+0.063*cos(shape.z*2.7)),sigma);
     liquid = vesicle(liquid,p,d,hit.w,inner+width*vec3(0.26*sin(shape.z),0.28,0.19),width*0.063,sigma);
     liquid = vesicle(liquid,p,d,hit.w,inner+width*vec3(-0.32,0.085,0.12),width*0.034,sigma);
-    liquid *= 0.37+0.63*smoothstep(0.09,0.64,p.y);
+    liquid *= 0.54+0.46*smoothstep(0.09,0.64,p.y);
     ALBEDO = mix(liquid,spec,reflectance);
 }
