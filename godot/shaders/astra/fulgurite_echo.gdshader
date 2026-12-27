@@ -13,19 +13,20 @@ void vertex() {
 }
 
 void fragment() {
-    // Minute pits break up the reflection on a long metallic facet.
-    // Reuse the same mipmapped texture as the glass.
-    vec3 wear = texture(fields,2.4*(site.xy+site.z*vec2(0.47,-0.81))).rgb-0.5;
-    vec3 n = normalize(NORMAL+to_view*wear*0.215);
+    vec3 wear = texture(fields,3.8*(site.xy+site.z*vec2(0.47,-0.81))).rgb-0.5;
+    vec3 n = normalize(NORMAL+to_view*wear*0.17);
     vec3 r = reflect(-VIEW,n);
-    float key = smoothstep(0.73,0.96,dot(r,vec3(-0.62,0.71,0.34)));
-    float rim = smoothstep(0.41,0.89,r.y-0.21*r.z);
-    float bar = 1.0-smoothstep(0.046,0.16,abs(r.x-0.76));
-    float low = smoothstep(0.26,0.87,-r.y+0.19*r.z);
-    float band = smoothstep(0.035,0.18,abs(r.y-0.04));
-    float side = pow(1.0-clamp(dot(n,VIEW),0.0,1.0),3.0);
-    float specular = (0.31*low+1.15*rim+2.35*key+1.52*bar)*band;
-    vec3 fill = vec3(0.96,0.67,0.41)*tint*(0.058+0.19*COLOR.g+0.14*(1.0-COLOR.b));
-    vec3 light = tint*specular*(0.96+0.29*wear.g)+fill;
-    ALBEDO = light*COLOR.r+vec3(1.0,0.91,0.75)*(0.38*side+0.26*key+0.14*bar);
+    float key = smoothstep(0.61,0.96,dot(r,vec3(-0.62,0.71,0.34)));
+    float rim = smoothstep(0.28,0.86,r.y-0.21*r.z);
+    float bar = 1.0-smoothstep(0.032,0.18,abs(r.x-0.76));
+    float low = smoothstep(0.23,0.84,-r.y+0.19*r.z);
+    float fire = pow(1.0-clamp(dot(n,VIEW),0.0,1.0),3.0);
+    float flash = (0.28*low+0.97*rim+1.6*key+1.29*bar)*smoothstep(0.02,0.19,abs(r.y-0.06));
+    float pale = clamp(0.47*COLOR.r+0.58*(1.0-COLOR.b)+0.23*wear.g,0.0,1.0);
+    vec3 alloy = mix(tint,vec3(1.0,0.91,0.73),pale*pale);
+    vec3 patina = mix(vec3(0.23,0.09,0.027),tint,0.71)*tint;
+    float base = 0.25+0.38*UV.x+0.22*COLOR.g+0.14*UV.y;
+    vec3 facet = mix(patina,alloy,0.19+0.71*UV.x);
+    ALBEDO = facet*base + alloy*(0.23+flash*(0.76+0.34*wear.g))
+            + vec3(1.0,0.9,0.71)*(0.43*fire+0.25*key+0.12*bar);
 }

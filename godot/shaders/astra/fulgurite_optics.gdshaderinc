@@ -16,8 +16,8 @@ uniform float phase;
 uniform float etch;
 uniform int vesicles;
 uniform vec4 pockets[14];
-uniform int wire_count;
-uniform vec4 wire[17];
+uniform int leader_count;
+uniform vec4 leader[17];
 uniform vec3 metal;
 
 varying vec3 site;
@@ -165,14 +165,14 @@ vec3 bubbles(vec3 d, float reach, vec3 density, vec3 body, float pixel) {
     return body;
 }
 
-// The visible wire is geometry in the bore. Test its axis separately
+// The visible leader is geometry in the bore. Test its axis separately
 // when looking through an exposed wall or into a curved reflection.
-float wire_hit(vec3 p, vec3 d, float reach, float pixel) {
+float leader_hit(vec3 p, vec3 d, float reach, float pixel) {
     float cover = 0.0;
     for (int i=1;i<17;i++) {
-        if (i>=wire_count) break;
-        vec4 a = wire[i-1];
-        vec4 b = wire[i];
+        if (i>=leader_count) break;
+        vec4 a = leader[i-1];
+        vec4 b = leader[i];
         vec3 edge = b.xyz-a.xyz;
         vec3 delta = a.xyz-p;
         float slope = dot(edge,d);
@@ -182,8 +182,10 @@ float wire_hit(vec3 p, vec3 d, float reach, float pixel) {
         float dist = dot(mid,d);
         if (dist>0.0 && dist<reach) {
             vec3 diff = mid-d*dist;
-            float radius = mix(a.w,b.w,u);
-            cover = max(cover,1.0-smoothstep(radius*radius,(radius+pixel)*(radius+pixel),dot(diff,diff)));
+            float radius = 0.82*mix(a.w,b.w,u);
+            float blur = pixel+0.027*dist;
+            float weight = radius/(radius+0.30*blur);
+            cover = max(cover,weight*(1.0-smoothstep(radius*radius,(radius+blur)*(radius+blur),dot(diff,diff))));
         }
     }
     return cover;
@@ -244,8 +246,8 @@ vec3 plate_glass(vec3 n, vec3 v, float shadow, float cut, float lod, float pixel
     float speck = sand_light(end,exit_n,lod);
     vec3 grit = mix(vec3(0.94,1.0,1.06),sand*2.39,0.26)*(0.26+speck)*(0.15+0.81*caustic);
     vec3 light = mix(window,grit,buried)*trans+sqrt(trans)*(0.041+0.096*flow.b+0.16*caustic);
-    if (wire_count>0 && buried<0.5 && tir<0.5) {
-        light = mix(light,metal*trans,wire_hit(end,out_d,0.57,pixel));
+    if (leader_count>0 && buried<0.5 && tir<0.5) {
+        light = mix(light,metal*trans,leader_hit(end,out_d,0.57,pixel));
     }
     vec3 spec = reflection(to_view*reflect(-v,n),0.065+0.08*cut+0.048*etch);
     float fresnel = 0.043+0.71*pow(clamp(1.0-dot(n,v),0.0,1.0),5.0);
@@ -350,11 +352,11 @@ vec3 glass(vec3 n, vec3 v, float shadow, float cut, float lod, float pixel) {
         sheen = mix(sheen,0.21*sheen+0.32*pigment,0.81*opposite.a);
         reflection_span = reach;
     }
-    // One segment search shared by the two cases. At most 16 wire
+    // One segment search shared by the two cases. At most 16 leader
     // segments and 14 gas cavities are visited by any fragment.
-    if (wire_count>0 && max(conductor_span,reflection_span)>0.0) {
+    if (leader_count>0 && max(conductor_span,reflection_span)>0.0) {
         bool direct = conductor_span>0.0;
-        float coverage = wire_hit(direct ? first : site,direct ? outgoing : spec,
+        float coverage = leader_hit(direct ? first : site,direct ? outgoing : spec,
                 direct ? conductor_span : reflection_span,pixel);
         if (direct) light = mix(light,0.68*metal*exp(-inlet),coverage);
         else sheen = mix(sheen,0.96*metal,0.68*coverage);
