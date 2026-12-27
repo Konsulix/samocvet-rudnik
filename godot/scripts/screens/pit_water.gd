@@ -73,12 +73,18 @@ func fill(night: int, sediment: Texture2D) -> void:
 
 
 func touch(cam: Camera3D, at: Vector2) -> bool:
-	if _touch >= 0.0 or not is_visible_in_tree() or cam.is_position_behind(global_position): return false
+	if _touch >= 0.0 or not is_visible_in_tree(): return false
+	var bend := to_global(Vector3(-.18,.29,-.19) + .29*_reach)
+	var tip := to_global(TIP + _reach)
+	# Don't project a segment across the eye plane when facing another
+	# wall. Its ends could otherwise span the entire screen.
+	if not (cam.is_position_in_frustum(global_position) or cam.is_position_in_frustum(bend)
+			or cam.is_position_in_frustum(tip)): return false
 	# A fingertip's allowance around the projected moving silhouette,
 	# even when the grip itself is only a few points wide.
 	var a := cam.unproject_position(global_position)
-	var b := cam.unproject_position(to_global(Vector3(-.18,.29,-.19) + .29*_reach))
-	var c := cam.unproject_position(to_global(TIP + _reach))
+	var b := cam.unproject_position(bend)
+	var c := cam.unproject_position(tip)
 	var width := cam.unproject_position(global_position + cam.global_basis.x * global_basis.x.length()).distance_to(a)
 	var palm := Geometry2D.get_closest_point_to_segment(at, a, b).distance_to(at)
 	var wrist := Geometry2D.get_closest_point_to_segment(at, b, c).distance_to(at)

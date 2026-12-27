@@ -43,6 +43,10 @@ func _check() -> void:
 	assert(absf(crank.position.x / wheel.UNIT + 2.251) < .001)
 	assert(absf(crank.end.x / wheel.UNIT + 1.811) < .001)
 	assert(absf(pos[6636*3].x / wheel.UNIT + 1.705) < .001)
+	for i in 7:
+		_at(i * PI / 4., -.06)
+		assert(not hand.touch(cam, room.size * .5), "Hand across a different wall")
+	_at(-PI*.25, -.06)
 	var spot := cam.unproject_position(hand.global_position)
 	assert(room.places.hit(spot) == "")
 	await _swipe(spot, spot+Vector2(117,1))
