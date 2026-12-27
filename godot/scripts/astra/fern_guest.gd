@@ -32,20 +32,30 @@ func _place(fraction: float) -> void:
     for i in range(0, bed.widths.size(), 12):
         sample.append(bed.widths[i])
         sample.append(bed.widths[i + 1])
+        if bed.widths[i].distance_squared_to(bed.widths[i+1]) > 0.0064:
+            sample.append(bed.widths[i].lerp(bed.widths[i+1], 0.5))
     var best := INF
+    var required := size * 1.12 + 0.023
+    var forbidden := required * required
     var phase := r(0.0, TAU)
     for i in 23:
         var ray := Vector2.from_angle(phase + TAU * i / 23.0)
         var support := 0.0
         for p in hull:
             support = maxf(support, (p - center).dot(ray))
-        for j in 6:
-            var pos := center + ray * (support * (0.36 + j * 0.153) + size * 0.50)
+        for j in 8:
+            # The last site is guaranteed clear by the support plane.
+            var dist := support * (0.22 + j * 0.147) + size * 0.50
+            if j == 7:
+                dist = support + required + 0.01
+            var pos := center + ray * dist
             var nearest := INF
             for point in sample:
                 nearest = minf(nearest, point.distance_squared_to(pos))
-                if nearest < size * size * 0.88:
+                if nearest < forbidden:
                     break
+            if nearest < forbidden:
+                continue
             var space := sqrt(nearest) - size
             var margin := INF
             for k in range(1, hull.size()):
@@ -53,7 +63,7 @@ func _place(fraction: float) -> void:
                 margin = minf(margin, pos.distance_to(foot))
             if not Geometry2D.is_point_in_polygon(pos, hull):
                 margin = -margin
-            var score := absf(space - 0.052) + maxf(0.0, -space) * 9.0
+            var score := absf(space - 0.066)
             score += maxf(size - margin, 0.0) * 0.85 + r(0.0, 0.068)
             if score < best:
                 best = score
@@ -107,10 +117,22 @@ func _body(x: float, a: float, b: float, width: float, height: float, kind: int)
         _next(i, 6)
 
 func damselfly() -> void:
-    _place(r(0.218, 0.292))
+    _place(r(0.212, 0.264))
     for sign_i in [-1, 1]:
         _wing(float(sign_i), false)
         _wing(float(sign_i), true)
+        for k in 3:
+            var leg := Vector2(sign_i, k - 1.0)
+            var bend := Vector2(sign_i * r(0.113, 0.188), leg.y * r(0.043, 0.102))
+            var end := bend + Vector2(sign_i * r(0.038, 0.086), leg.y * r(0.12, 0.19) - 0.06)
+            for i in 3:
+                var mid := bend
+                if i == 0: mid = Vector2(0,leg.y * 0.05)
+                if i == 2: mid = end
+                for u in [-1.0, 1.0]:
+                    var p := _xy(mid.x + float(u)*0.007, mid.y + float(u)*0.010)
+                    relief.point(bed.at(p, 0.007), Vector2(0.6, 0.21), Vector2(2, 0), Color.WHITE)
+                _next(i, 2)
     _body(0.0, -0.98, 0.01, 0.038, 0.048, 2)
     _body(0.0, -0.126, 0.144, 0.083, 0.089, 3)
     _body(0.0, 0.106, 0.241, 0.078, 0.077, 3)
@@ -155,18 +177,18 @@ func _cube(p: Vector2, radius: float, spin: Basis) -> void:
     bed.impression(p - arm - cross_arm, p + arm - cross_arm, p-arm+cross_arm, p+arm+cross_arm)
 
 func pocket() -> void:
-    _place(r(0.155, 0.196))
+    _place(r(0.165, 0.223))
     var orientation := Basis.from_euler(Vector3(r(-0.88, 0.82), r(-0.63, 0.83), r(-PI, PI)))
-    var radius := 0.39 * size
+    var radius := 0.256 * size
     _cube(site, radius, orientation)
-    for i in rng.randi_range(7, 13):
-        var a := i * 2.4 + r(-0.26, 0.26)
-        var range_v := r(0.45, 0.91)
-        var p := _xy(cos(a) * range_v, sin(a) * range_v * 0.76)
-        var small := radius * r(0.33, 0.83) * (1.36 - 0.71 * range_v)
+    for i in rng.randi_range(12, 21):
+        var t := r(-0.93, 0.91)
+        var p := _xy(t, r(-0.31, 0.35) + 0.34*t*t)
+        var small := radius * r(0.32, 0.86) * (1.03 - 0.48 * absf(t))
         var relative := Basis.from_euler(Vector3(r(-0.40, 0.38), r(-0.33, 0.33), r(-1.16, 1.21)))
         _cube(p, small, relative * orientation)
-    for i in rng.randi_range(9, 20):
-        var p := _xy(r(-1.12, 1.12), r(-0.56, 0.56))
-        _cube(p, r(0.07, 0.26) * radius, orientation)
+    for i in rng.randi_range(35, 56):
+        var t := r(-1.038, 1.038)
+        var p := _xy(t, r(-0.43, 0.39) + 0.31*t*t)
+        _cube(p, r(0.10, 0.29) * radius, orientation)
     pin = bed.at(site, radius)

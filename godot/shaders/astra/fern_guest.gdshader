@@ -37,15 +37,15 @@ void fragment() {
     float t = UV.y;
     if (UV2.x > 4.5) {
         float facet = step(5.5,UV2.x);
-        float mark = vein(10.0*UV.x+0.27*leaf.b+COLOR.g,0.12);
+        float mark = vein(6.6*UV.x+0.27*leaf.b+COLOR.g,0.12);
         float edge = smoothstep(0.89,1.0,max(u,abs(UV.y)));
         float tarnish = clamp(0.7*leaf.b + COLOR.g*0.25 + 0.21*(1.0-COLOR.r),0.0,1.0);
-        float ao = clamp(0.47+h*6.8,0.32,1.0);
-        vec3 ore = mix(vec3(0.79,0.59,0.26),vec3(0.24,0.107,0.033),tarnish);
-        ore *= (0.78+0.42*COLOR.b+0.35*grain+0.12*facet-0.23*mark-0.25*edge);
+        float ao = clamp(0.66+h*8.6,0.36,1.0);
+        vec3 ore = mix(vec3(0.94,0.72,0.39),vec3(0.29,0.128,0.049),tarnish);
+        ore *= (0.86+0.42*COLOR.b+0.53*grain+0.24*facet-0.33*mark-0.25*edge);
         NORMAL = normalize(n - 0.12*bump);
         ALBEDO = ore * ao;
-        METALLIC = 0.84;
+        METALLIC = 0.71;
         ROUGHNESS = clamp(0.24+0.17*tarnish-0.12*grain,0.19,0.51);
         SPECULAR = 0.41;
         AO = ao;
