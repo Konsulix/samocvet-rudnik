@@ -9,11 +9,9 @@ var rng := RandomNumberGenerator.new()
 var growth: Prism
 var bed: Bed
 var hand: float
-var main := Vector3.ZERO
 var oxide := Vector3.ZERO
 var last_band := 0.0
 var heart := Vector3.ZERO
-var needle := Vector3.UP
 var arc := Vector3.RIGHT
 
 func _init(sd: int, spines: Prism, host: Bed, sense: float) -> void:
@@ -84,8 +82,6 @@ func fan() -> void:
             sheaf(start,axis,reach,r,count,_r(0.071,0.151),rank*0.3)
             if rank==0 and reach>best:
                 best=reach
-                main=start+axis*reach*0.96
-                needle=axis
                 oxide=start+axis*reach*last_band
             if rank==0 and u< -0.11 and reach*(1.0+axis.z)>pin:
                 pin=reach*(1.0+axis.z)

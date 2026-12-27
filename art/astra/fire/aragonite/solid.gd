@@ -5,15 +5,23 @@ const Prism := preload("res://scripts/astra/aragonite_prisms.gd")
 var bad := 0
 
 func _init() -> void:
-    for kind in 4:
+    for step in 24:
+        var kind := step%4
+        var grade := (step/4)%4
+        var both := step>=16
+        if both:
+            kind=step%2
+            grade=(step-16)/2
+        var condition: int = [88,70,50,49][grade]
         var open := 0
         var flipped := 0
         var total := 0
         for sd in range(1,65):
-            var item := Prism.new(sd)
+            var item := Prism.new(sd,condition)
+            assert(item.grade==grade)
             var direction := Vector3(sin(sd),cos(sd),cos(sd*2.35)).normalized()
             var r := 0.3/(kind+1.0)
-            item.grow(Vector3(0.12,0.3,0.06),direction,r*(2.4+kind*3),r,sd*2.4,kind)
+            item.grow(Vector3(0.12,0.3,0.06),direction,r*((5.8 if both else 2.4)+kind*3),r,sd*2.4,kind,0.0,-1.0,both)
             var g := item.glass
             var verts := g.positions
             var edges := {}
@@ -43,6 +51,6 @@ func _init() -> void:
                     print("EDGE ",sd," ",edges[pair]," ",samples[pair.x]," / ",samples[pair.y])
                 if edges[pair].x!=2: open+=1
                 else: flipped+=1
-        print("SOLID ",kind," vertices ",total," open ",open," reversed ",flipped)
+        print("SOLID ",kind," grade ",grade," both ",both," vertices ",total," open ",open," reversed ",flipped)
         bad += open+flipped
     quit(1 if bad else 0)

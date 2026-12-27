@@ -199,7 +199,10 @@ func _simple(h: float, top: float, crown: float, kind: int) -> void:
         if kind==HAIR and not fracture:
             _triangle(ring[i-1],ring[i],_pt(skew,h,top),outward+Vector3.UP*0.5)
         else:
-            _face(ring[i-1],lip[i-1],lip[i],ring[i],outward+Vector3.UP*0.6)
+            # A sloping fracture can tip a bevel past the radial normal.
+            # Both rings have the same winding, including at the short edge.
+            _seam(ring[i-1],lip[i-1],lip[i])
+            _seam(ring[i-1],lip[i],ring[i])
             _triangle(lip[i-1],lip[i],_pt(skew*(1.0-bevel),h,top),Vector3.UP)
 
 func grow(foot: Vector3, axis: Vector3, length: float, radius: float, spin: float,

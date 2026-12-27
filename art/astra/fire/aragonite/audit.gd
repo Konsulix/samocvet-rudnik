@@ -74,6 +74,9 @@ func check(sd: int,integrity: int,last: float) -> float:
     return mass.units
 
 func _init() -> void:
+    run.call_deferred()
+
+func run() -> void:
     var a := OS.get_cmdline_user_args()
     var first := int(a[1]) if a.size()>1 else 1
     var last := int(a[2]) if a.size()>2 else 2000
@@ -85,6 +88,9 @@ func _init() -> void:
         var weight := check(sd,100,INF)
         if mode=="condition":
             for value: int in [80,60,35]: weight=check(sd,value,weight)
+        # Give queued RIDs a chance to retire between groups. Frame time
+        # and CSV writes stay outside the measured build interval.
+        if made%8==0: await process_frame
     out.close()
     print("AUDIT ",made," builds ",signals," rare ",rare," slow ",slow," large ",large," failures ",bad," empty ",missing)
     quit(1 if bad else 0)
