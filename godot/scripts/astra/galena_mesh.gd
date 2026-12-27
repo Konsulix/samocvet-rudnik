@@ -73,6 +73,12 @@ func facet(a: Vector3, b: Vector3, c: Vector3, d: Vector3, facing: Vector3, shad
     if n.dot(facing) < 0.0: n = -n
     patch(PackedVector3Array([a,b,c,d]),n,shade)
 
+func triangles() -> PackedVector3Array:
+    var points := PackedVector3Array()
+    points.resize(indices.size())
+    for i in indices.size(): points[i] = pos[indices[i]]
+    return points
+
 func volume() -> float:
     var six := 0.0
     for i in range(0,indices.size(),3):

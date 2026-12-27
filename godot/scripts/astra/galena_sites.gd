@@ -17,9 +17,7 @@ var misses: Array[String] = []
 
 func _init(ore: Surface, guest: PackedVector3Array, rock: PackedVector3Array, bounds: AABB) -> void:
     metal = ore
-    var data := PackedVector3Array()
-    data.resize(ore.indices.size())
-    for i in data.size(): data[i] = ore.pos[ore.indices[i]]
+    var data := ore.triangles()
     data.append_array(guest)
     end_guest = data.size()
     data.append_array(rock)
@@ -36,6 +34,9 @@ func _quality(key: String, k: int) -> float:
     var body := int(metal.along[id*4+3])
     var c := metal.colors[id]
     match key:
+        "atypical":
+            if body<0 or body>4: return -1.0
+            return 1.0 if absf(c.b-.104)<.01 else .47
         "irid":
             if body<0 or c.b>.8: return -1.0
             if not metal.film.is_empty() and metal.film[id].y<=0.: return -1.0

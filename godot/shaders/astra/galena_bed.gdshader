@@ -26,6 +26,7 @@ void vertex() {
         vec4 size = spans[i];
         vec3 p = unspin(spins[i],VERTEX-c.xyz+vec3(-.018,.036,.012));
         float a = gap_to(p,size.xyz,c.w);
+        if (tablets[i]>0.) a = max(a,(abs(p.x+p.y+p.z)-size.x*tablets[i])*.57735);
         float d = smoothstep(-.061,.059+.416/size.w,a);
         contact = min(contact,d);
     }

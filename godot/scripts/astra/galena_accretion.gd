@@ -93,10 +93,13 @@ func _gap(point: Vector3, except := -1) -> float:
     for i in primaries.size():
         if i==except: continue
         var c := primaries[i]
-        var p := (c.axes.transposed()*(point-c.origin)).abs()
+        var local := c.axes.transposed()*(point-c.origin)
+        var p := local.abs()
         var d := p - c.extent
         p /= c.extent
         var h := (p.x+p.y+p.z-c.cut)*c.extent.x*.57735
+        if c.thickness>0.:
+            h = maxf(h,(absf(local.x+local.y+local.z)-c.thickness*c.extent.x)*.57735)
         distance = minf(distance,maxf(h,maxf(d.x,maxf(d.y,d.z))))
     return distance
 

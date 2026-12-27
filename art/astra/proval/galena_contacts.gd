@@ -75,9 +75,11 @@ func _init() -> void:
         g.metal = metal
         var node := g._make(sd)
         if not g.hidden.is_empty(): print("HIDDEN ",sd," ",g.hidden)
-        var stone := Hull.new("bed")
-        stone.tris = g.bed.mesh.positions
-        var parts: Array[Hull] = [stone]
+        var parts: Array[Hull] = []
+        if g.bed:
+            var stone := Hull.new("bed")
+            stone.tris = g.bed.mesh.positions
+            parts.append(stone)
         metal.starts.append(metal.indices.size())
         for j in metal.names.size():
             if not small and not metal.names[j].begins_with("block"): continue

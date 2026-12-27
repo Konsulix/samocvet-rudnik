@@ -11,9 +11,12 @@ const Company := preload("res://scripts/astra/galena_company.gd")
 const Sites := preload("res://scripts/astra/galena_sites.gd")
 const Crystal := preload("res://scripts/astra/galena_crystal.gd")
 const Habit := Crystal.Habit
-const Layout := ["interlock","citadel","octahedra","hopper","infinity"]
+const Layout := ["interlock","citadel","octahedra","hopper","infinity","tabular"]
 const ENABLE_SPHALERITE := false
 const MASS_K := 7.5
+const Atypical := preload("res://scripts/astra/common/atypical.gd")
+const Floater := preload("res://scripts/astra/common/floater.gd")
+const Survey := preload("res://scripts/astra/life_survey.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 
 var rng := RandomNumberGenerator.new()
@@ -30,6 +33,8 @@ var hidden: Array[String] = []
 var centers := PackedVector4Array()
 var spans := PackedVector4Array()
 var spins := PackedVector4Array()
+var tablets := PackedFloat32Array()
+var floating := false
 var layout: int
 var age: float
 var temper: float
@@ -48,6 +53,12 @@ static func genes(seed_v: int) -> Dictionary:
     return plan.badges
 
 static func rock_share(seed_v: int) -> Dictionary:
+    var plan := new()
+    plan.roll_find(seed_v)
+    return plan._share(seed_v)
+
+func _share(seed_v: int) -> Dictionary:
+    if floating: return {"kind":"none","open":0.0}
     return RockShare.roll(seed_v ^ 0x45b7e11,Vector3(.19,.36,.52))
 
 func _f(low: float, high: float) -> float:
@@ -127,13 +138,50 @@ func _infinity() -> void:
     _block(Vector3(.517*side,.08,.189),a*_tilt(22,-8,-21),r*_f(.294,.411))
     _block(Vector3(-.487*side,.071,.282),a*_tilt(12,-12,7),r*_f(.24,.374))
 
+# Two {111} faces grow very slowly. The resulting broad hexagonal
+# tablets stand on edge, in subparallel intergrowths with cubic feet.
+func _tablets() -> void:
+    var normal := Vector3(side*_f(.49,.94),_f(.12,.47),_f(.37,.84)).normalized()
+    var tilt := _f(-.51,.49)
+    var r := _f(.427,.563)
+    var step := Vector3(side*.95,0.,.26)
+    var center := Vector3(-.129*side,r*.94,-.028)
+    var count := rng.randi_range(3,5)
+    var spread := _f(.135,.249)
+    for i in count:
+        var k := float(i+1)/2.
+        if i%2==0: k = -float(i)*.5
+        var n := normal.rotated(Vector3.UP,spread*k*side)
+        var axis := Basis(n,tilt+_f(-.19,.17))*Basis(Quaternion(Vector3.ONE.normalized(),n))
+        var p := center + step*(.232*k)
+        p.y -= absf(k)*_f(.121,.215)
+        var a := r if i==0 else r*_f(.76,.97)*(1.-absf(k)*.109)
+        _block(p,axis,a,Habit.TABLE)
+    var cube := _tilt(11,side*_f(-34,29),-side*_f(6,23))
+    _block(Vector3(.193*side,.143,.286),cube,.261)
+    _block(Vector3(-.412*side,.14,.196),cube*_tilt(5,16,-7),.192)
+
+# A float grew free of the host rock. The smaller cubes start inside
+# the first crystal and carry the same lattice orientation only locally.
+func _free_body(foot: Vector3, axis: Vector3, length: float, r: float, roll: float, _both: bool) -> void:
+    var main := stones.is_empty()
+    var center := foot+axis*(length*.5 if main else minf(length*.38,r*.92))
+    var frame := Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,roll)
+    var habit := Habit.BLOCK
+    if layout==2: habit = Habit.OCTA
+    if layout==3 and main: habit = Habit.WELL
+    var scale_v := Vector3(1.,_f(.844,1.18),_f(.885,1.11))
+    _block(center,frame,r,habit,scale_v)
+
 func _register() -> void:
+    tablets.resize(8)
     centers.resize(8)
     spans.resize(8)
     spins.resize(8)
     for i in mini(8,stones.size()):
         var c := stones[i]
         c.body = i
+        tablets[i] = c.thickness
         centers[i] = Vector4(c.origin.x,c.origin.y,c.origin.z,c.cut)
         var h := c.extent
         spans[i] = Vector4(h.x,h.y,h.z,3.0/(h.x+h.y+h.z))
@@ -141,21 +189,24 @@ func _register() -> void:
         spins[i] = Vector4(q.x,q.y,q.z,q.w)
 
 func _light(mat: ShaderMaterial) -> void:
+    mat.set_shader_parameter("tablets",tablets)
     mat.set_shader_parameter("centers",centers)
     mat.set_shader_parameter("spans",spans)
     mat.set_shader_parameter("spins",spins)
     mat.set_shader_parameter("studio_map",load("res://assets/astra/galena_room.png"))
-    mat.set_shader_parameter("ground_color",bed.tint())
     mat.set_shader_parameter("roots",growth.roots)
     mat.set_shader_parameter("guests",company.near)
+    if floating: return
+    mat.set_shader_parameter("ground_color",bed.tint())
     mat.set_shader_parameter("roof",contact_map)
     mat.set_shader_parameter("roof_scale",Bed.ROOF_SCALE)
     mat.set_shader_parameter("ground_amount",1.0)
 
 func _backdrop(mat: ShaderMaterial) -> void:
-    mat.set_shader_parameter("substrate",load("res://assets/textures/rock_04/rock_04_diff_1k.jpg"))
-    mat.set_shader_parameter("strata",bed.strike)
-    mat.set_shader_parameter("shift",bed.shift)
+    if bed:
+        mat.set_shader_parameter("substrate",load("res://assets/textures/rock_04/rock_04_diff_1k.jpg"))
+        mat.set_shader_parameter("strata",bed.strike)
+        mat.set_shader_parameter("shift",bed.shift)
     mat.set_shader_parameter("slip",load("res://assets/astra/galena_slip.png"))
 
 func roll_find(seed_v: int) -> void:
@@ -169,6 +220,8 @@ func roll_find(seed_v: int) -> void:
     elif roll < .93: layout = 4
     elif roll < .97: layout = 1
     else: layout = 2
+    layout = Atypical.choose(roll,.124,.068,[5],layout)
+    floating = layout<4 and Floater.occurs(seed_v,.089)
     blue = rng.randf() < .295
     temper = rng.randf()
     age = _f(.034,.12) if rng.randf()<.055 else _f(.26,.914)
@@ -178,11 +231,14 @@ func roll_find(seed_v: int) -> void:
     var mineral := district.randf()
     guest = 2 if mineral>=.29 and mineral<.53 else 0
     if ENABLE_SPHALERITE and mineral<.29: guest = 1
+    if floating: guest = 0
     split = layout<2 and district.randf()<.35
 
     badges = {}
     if layout==3: badges["hopper"] = "Hopper"
     if layout==4: badges["galena_infinity"] = "Infinity"
+    if layout==5: badges[Atypical.KEY] = Atypical.LABEL
+    if floating: badges["floater"] = "Floater"
     if blue: badges["irid"] = "Rainbow film"
     if guest>0: badges[Company.TYPES[guest]] = Company.LABELS[guest]
 
@@ -190,12 +246,16 @@ func _make(seed_v: int, integ := 100) -> Node3D:
     roll_find(seed_v)
     var root := Node3D.new()
     root.name = TITLE
-    match layout:
-        0: _interlock()
-        1: _citadel()
-        2: _octahedra()
-        3: _hoppers()
-        4: _infinity()
+    if floating:
+        Floater.grow(rng,_free_body,1.21,.622,rng.randi_range(0,4))
+    else:
+        match layout:
+            0: _interlock()
+            1: _citadel()
+            2: _octahedra()
+            3: _hoppers()
+            4: _infinity()
+            5: _tablets()
     var stage := 0 if integ>=88 else (1 if integ>=70 else (2 if integ>=50 else 3))
     if stage:
         # The leading edge takes the blow. More severe damage reaches
@@ -208,6 +268,8 @@ func _make(seed_v: int, integ := 100) -> Node3D:
     if split: hero.wear = maxf(.74,hero.wear)
     if layout==3: pins["hopper"] = [[hero.world(Vector3(.097,.616,.77)),hero.axes.z]]
     if layout==4: pins["galena_infinity"] = [[hero.world(Vector3(.131,.443,.972)),hero.axes.z]]
+    if layout==5: pins[Atypical.KEY] = [[hero.origin,hero.axes*Vector3.ONE.normalized()]]
+    if floating: pins["floater"] = [[hero.origin,hero.axes.z]]
     metal.fan = blue and layout!=4
     for c in stones:
         if layout == 4 and c == hero:
@@ -225,15 +287,16 @@ func _make(seed_v: int, integ := 100) -> Node3D:
         breadth = _f(.887,1.047)
         dx = -.045*side
     if layout == 2: breadth = _f(.869,1.031)
-    var share := rock_share(seed_v)
+    var share := _share(seed_v)
     var margin := Vector2(1.09,1.12)
     if share.kind=="compact": margin = Vector2(.958,.952)
     elif share.kind=="wide": margin = Vector2(1.223,1.31)
-    bed = Bed.new(seed_v,breadth*margin.x,_f(.295,.435),_f(.674,.809)*margin.y,dx)
+    if not floating:
+        bed = Bed.new(seed_v,breadth*margin.x,_f(.295,.435),_f(.674,.809)*margin.y,dx)
     growth = Accretion.new(seed_v,stones,metal,bed,age)
     growth.grow()
     company = Company.new(seed_v,guest,growth)
-    contact_map = bed.contact_map(metal,company.mesh.positions)
+    if bed: contact_map = bed.contact_map(metal,company.mesh.positions)
     if guest>0:
         var clear: ShaderMaterial
         if guest==1:
@@ -243,10 +306,16 @@ func _make(seed_v: int, integ := 100) -> Node3D:
             _backdrop(clear)
         company.finish(root,clear)
         pins[Company.TYPES[guest]] = [[company.mark,company.normal]]
-    var gangue := ShaderMaterial.new()
-    gangue.shader = load("res://shaders/astra/galena_bed.gdshader")
-    _light(gangue)
-    bed.finish(root,gangue)
+    var rock := PackedVector3Array()
+    if bed:
+        var gangue := ShaderMaterial.new()
+        gangue.shader = load("res://shaders/astra/galena_bed.gdshader")
+        _light(gangue)
+        bed.finish(root,gangue)
+        rock = bed.mesh.positions
+    else:
+        Floater.publish(root)
+        Survey.publish(root,metal.triangles(),[])
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/galena.gdshader")
     _light(mat)
@@ -262,17 +331,19 @@ func _make(seed_v: int, integ := 100) -> Node3D:
     var bounds := AABB()
     for item: MeshInstance3D in root.get_children(): bounds = bounds.merge(item.transform*item.get_aabb())
     var volume := metal.volume()
-    root.set_meta("mass",{rock=bed.mesh.volume()*1.47,min=volume*MASS_K,
+    var host := bed.mesh.volume()*1.47 if bed else 0.
+    root.set_meta("mass",{rock=host,min=volume*MASS_K,
         units=volume,span=bounds.get_longest_axis_size()})
     root.set_meta("rock_share",share)
     root.set_meta("palette","lead")
     root.set_meta("astra_palette","Lead")
     root.set_meta("integ",integ)
-    var sites := Sites.new(metal,company.mesh.positions,bed.mesh.positions,bounds)
-    sites.place(pins,hero)
-    hidden = sites.misses
-    root.set_meta("composition",Layout[layout])
-    root.set_meta("matrix",Bed.NAMES[bed.tone])
+    if not pins.is_empty():
+        var sites := Sites.new(metal,company.mesh.positions,rock,bounds)
+        sites.place(pins,hero)
+        hidden = sites.misses
+    root.set_meta("composition","floater" if floating else Layout[layout])
+    root.set_meta("matrix",Bed.NAMES[bed.tone] if bed else "none")
     # Keep the mouths in view during the idle motion. The
     # player can still turn the specimen all the way around with a drag.
     root.set_meta("face",true)

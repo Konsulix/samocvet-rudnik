@@ -102,6 +102,8 @@ vec3 reflect_group(vec3 ro, vec3 rd, vec3 surface, mat3 view, float blur, out fl
         vec3 p = unspin(q,ro-c.xyz);
         vec3 d = unspin(q,rd);
         float dist = gap_to(p,box.xyz,c.w);
+        float plate = tablets[i]*box.x;
+        if (plate>0.) dist = max(dist,(abs(p.x+p.y+p.z)-plate)*.57735);
         gap = min(gap,dist/(0.023+0.32/box.w));
         vec3 inv = sign(d+vec3(0.0000001))/max(vec3(.00001),abs(d));
         vec3 mid = -inv*p;
@@ -123,6 +125,15 @@ vec3 reflect_group(vec3 ro, vec3 rd, vec3 surface, mat3 view, float blur, out fl
             if (begin>start) n = normalize(sign(p+d*begin)/box.xyz);
             start = max(start,begin);
             finish = min(finish,min(min(b.x,b.y),min(b.z,b.w)));
+        }
+        if (plate>0.) {
+            float plane = d.x+d.y+d.z;
+            float v = sign(plane+.0000001)/max(.00001,abs(plane));
+            float at = -(p.x+p.y+p.z)*v;
+            float half_t = plate*abs(v);
+            if (at-half_t>start) n = vec3(-.57735*sign(plane));
+            start = max(start,at-half_t);
+            finish = min(finish,at+half_t);
         }
         if (finish>start && start>0.0005 && start<first) {
             first = start;
@@ -240,12 +251,15 @@ void fragment() {
     f0 *= 1.0-.192*cleave*(1.-fresh);
     vec3 spec = mix(f0,vec3(.87),fresnel);
     float fold = clamp(1.0+(.18+.21*age)*scratch+.073*(broad.b-.46),.85,1.13);
-    vec2 plane = .5+site.xz*roof_scale;
-    float top = textureLod(roof,plane,.16).r-.65;
-    float root = mix(1.0,smoothstep(-.014,.078,site.y-top)*.80+.20,ground_amount);
-    float above = textureLod(roof,plane+local_n.xz*vec2(.006,.008),.29).b*2.8022-.5;
-    float shade = smoothstep(.031,.149,above-site.y)*smoothstep(.06,.68,local_n.y);
-    root *= 1.0-.29*shade;
+    float root = 1.;
+    if (ground_amount>.5) {
+        vec2 plane = .5+site.xz*roof_scale;
+        float top = textureLod(roof,plane,.16).r-.65;
+        root = smoothstep(-.014,.078,site.y-top)*.80+.20;
+        float above = textureLod(roof,plane+local_n.xz*vec2(.006,.008),.29).b*2.8022-.5;
+        float shade = smoothstep(.031,.149,above-site.y)*smoothstep(.06,.68,local_n.y);
+        root *= 1.0-.29*shade;
+    }
     if (owner>=-.5 && fault<.5) root *= root_shadow(site);
     root *= group_ao;
     float visibility = root*ao*COLOR.a;

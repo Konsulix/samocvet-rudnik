@@ -7,13 +7,14 @@ const Surface := preload("res://scripts/astra/galena_mesh.gd")
 const Section := preload("res://scripts/astra/galena_section.gd")
 const AXIS := Section.AXIS
 
-enum Habit { BLOCK, OCTA, WELL }
+enum Habit { BLOCK, OCTA, WELL, TABLE }
 var origin: Vector3
 var axes: Basis
 var extent: Vector3
 var habit: Habit
 var wear: float
 var cut: float
+var thickness := .0
 var phase: float
 var rng := RandomNumberGenerator.new()
 var body := -1
@@ -33,6 +34,9 @@ func _init(at: Vector3, basis: Basis, size: Vector3, growth: Habit, weather: flo
         Habit.BLOCK: cut = rng.randf_range(2.55,2.966)
         Habit.OCTA: cut = rng.randf_range(1.21,1.66)
         Habit.WELL: cut = rng.randf_range(2.72,2.93)
+        Habit.TABLE:
+            cut = rng.randf_range(2.26,2.66)
+            thickness = rng.randf_range(.211,.388)
 
 func world(p: Vector3) -> Vector3:
     return origin + axes * (p * extent)
@@ -51,6 +55,9 @@ func _trim(stock: Section, large: bool) -> void:
     for i in 8:
         var n := Vector3(1 if i&1 else -1,1 if i&2 else -1,1 if i&4 else -1)
         stock.cut(n,cut + rng.randf_range(-scatter,scatter),0.104)
+    if habit==Habit.TABLE:
+        stock.cut(Vector3.ONE,thickness,.104)
+        stock.cut(-Vector3.ONE,thickness,.104)
     if not large: return
     for i in roundi(rng.randf_range(1.8,6.8)*wear):
         var n := Vector3(rng.randfn(),rng.randfn(),rng.randfn()).normalized()
@@ -69,7 +76,7 @@ func _impact(stock: Section) -> void:
     var front := Vector3.BACK
     var up := Vector3.UP
     var n := (up+front*(.84+.312*phase)+side*(u+.48)).normalized()
-    var amount := .117+.067*phase
+    var amount := .074+.056*phase
     if damage>=2: amount += .351
     if damage>=3: amount += .174
     stock.cut(n,stock.support(n)-amount,.286)
@@ -296,7 +303,7 @@ func grow(mesh: Surface) -> void:
             _well(mesh,f.p,f.n,c)
         elif main and habit==Habit.BLOCK and not split and f.kind==0.0 and _wide(f.p) and rng.randf()<.62:
             _ledge(mesh,f.p,f.n,c)
-        elif main and habit==Habit.OCTA and f.kind==.104 and rng.randf()<.677:
+        elif main and f.kind==.104 and (habit==Habit.TABLE or (habit==Habit.OCTA and rng.randf()<.677)):
             _layers(mesh,f.p,f.n,c)
         else:
             mesh.patch(f.p,f.n,c)
