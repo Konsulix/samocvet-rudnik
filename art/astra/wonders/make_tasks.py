@@ -30,7 +30,8 @@ The best ones could happen to this stone and to no other: they come out of what 
 
 These ideas are already taken by other stones of the game, find your own: a sun, moon, eclipse or landscape inside the stone;
 a stone frozen while shattering; a crystal floating above its base; a spiral or a breaking wave of crystals; an object hanging inside
-a ring; crystals woven like cloth; wings or feathers; a Möbius loop; grains or drops streaming upward; a flame inside; trembling strings.
+a ring; crystals woven like cloth; wings or feathers; a Möbius loop; grains or drops streaming upward; a flame inside; trembling strings;
+a bottomless well of shrinking steps; a flower or a rose; {bolt}a stone holding a smaller copy of itself.
 {own}
 Think of many before you build, try the strongest, throw away what turns out a trick. A wonder is worth keeping if you would turn the
 stone in your hand to look again.
@@ -47,10 +48,13 @@ stone in your hand to look again.
 
 Two other Astra sessions run beside you on this PC: keep your Godot windows few and short.
 '''
+# (the owner, 27.12) the last line of taken ideas came after the first five species: only species named on the command line are written again
+import sys
 for k, (mine, title, own) in S.items():
+    if sys.argv[1:] and k not in sys.argv[1].split(','): continue
     w = os.path.join(ROOT, f'astra-{mine}-{k}'); rel = f'art/astra/{mine}/TASK_wonders_{k}.md'
     assert os.path.isfile(os.path.join(w, 'godot', 'scripts', 'astra', f'{k}.gd')), k
-    t = BODY.format(title=title, low=title.lower(), mine=mine, key=k, own=f'Your own earlier ones for this stone: {own}.\n' if own else '')
+    t = BODY.format(title=title, low=title.lower(), mine=mine, key=k, bolt='' if k == 'fulgurite' else 'lightning; ', own=f'Your own earlier ones for this stone: {own}.\n' if own else '')
     open(os.path.join(w, rel), 'w', encoding='utf8', newline='\n').write(t)
     subprocess.run(['git', '-C', w, 'add', rel], check=True)
     subprocess.run(['git', '-C', w, 'commit', '-q', '-m', f'Задание Астре: новые невозможные гены, {k}\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>', '--', rel], check=True)

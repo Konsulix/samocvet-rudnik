@@ -1,2 +1,32 @@
 26.12 10:28:37 start selenite, 22 GB free
 
+26.12 10:48:44 start ammonite, 21 GB free
+26.12 10:49:09 start celestine, 21 GB free
+26.12 10:49:34 start selenite, 21 GB free
+26.12 11:53:46 end ammonite (0)
+26.12 11:53:46 trilobite: Preparing worktree (new branch 'astra-cove-trilobite')
+fatal: a branch named 'astra-cove-trilobite' already exists
+
+26.12 11:53:46 lane ammonite,trilobite over
+26.12 11:57:22 start celestine-b, 105 GB free
+26.12 12:17:25 end celestine (0)
+26.12 12:17:25 opal: Preparing worktree (new branch 'astra-cove-opal')
+fatal: a branch named 'astra-cove-opal' already exists
+
+26.12 12:17:25 lane celestine,opal over
+26.12 12:21:31 end selenite (0)
+26.12 12:21:31 amber: Preparing worktree (new branch 'astra-cove-amber')
+fatal: a branch named 'astra-cove-amber' already exists
+
+26.12 12:21:31 lane selenite,amber,wood over
+26.12 13:17:49 end celestine-b (0)
+26.12 13:17:49 lane celestine-b over
+26.12 13:38:43 start trilobite, 94 GB free
+26.12 14:44:13 end trilobite (0)
+26.12 14:44:13 lane trilobite over
+26.12 15:06:46 end amber (0)
+26.12 15:10:18 start wood, 90 GB free
+26.12 15:23:20 end opal (0)
+26.12 15:23:20 lane opal over
+26.12 16:49:39 end wood (0)
+26.12 16:49:39 lane amber,wood over

@@ -14,3 +14,8 @@
 26.12 22:44:01 start realgar, 51 GB free
 26.12 23:48:25 end simetite (0)
 26.12 23:48:25 lane obsidian,aragonite,fulgurite,simetite over
+27.12 00:00:38 start hauyne, 45 GB free
+27.12 00:00:45 end realgar (0)
+27.12 00:00:45 lane sulphur,hematite,olivine,realgar over
+27.12 01:30:09 end hauyne (0)
+27.12 01:30:09 lane hauyne over
