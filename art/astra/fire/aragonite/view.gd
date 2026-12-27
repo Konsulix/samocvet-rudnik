@@ -47,10 +47,10 @@ func run() -> void:
                     code=code.replace('#include "'+path+'"',FileAccess.get_file_as_string(path))
                 if code.contains("TIME"):
                     var test := Shader.new()
-                    code=code.replace("TIME","moment")
-                    test.code=code.insert(code.find("uniform "),"uniform float moment;\n")
+                    code=code.replace("TIME","sample_clock")
+                    test.code=code.insert(code.find("uniform "),"uniform float sample_clock;\n")
                     mat.shader=test
-                    mat.set_shader_parameter("moment",float(fields[4]))
+                    mat.set_shader_parameter("sample_clock",float(fields[4]))
         stone.set_meta("astra_frame",true)
         var pivot: Node3D = studio.seat(stone)
         studio.stage.add_child(pivot)

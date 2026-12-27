@@ -47,6 +47,18 @@ void vertex() {
     VERTEX = site;
     spin = vec4(q.w*spin.xyz+spin.w*q.xyz+cross(q.xyz,spin.xyz),q.w*spin.w-dot(q.xyz,spin.xyz));
 #endif
+#ifdef AR_MOLT
+    // The nacre front overtakes each little tablet at its own latitude.
+    // Only the axial dimension changes; refraction uses the current cap,
+    // current facet slopes and current length in basal radii.
+    float reach = 0.055+0.945*exposure(COLOR.a,TIME,phase);
+    vec3 travel = rotate_by(spin,vec3(0.0,cell.y*UV.x,0.0));
+    VERTEX -= travel*(1.0-reach);
+    site = VERTEX;
+    cell.yw *= reach;
+    cut_n.y /= reach;
+    UV2.y *= reach;
+#endif
     mat3 m = mat3(MODELVIEW_MATRIX);
     frame = mat3(normalize(m*rotate_by(spin,vec3(1,0,0))),
                  normalize(m*rotate_by(spin,vec3(0,1,0))),
@@ -134,6 +146,14 @@ vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec
     float ground = 100.0;
     vec3 delta = rotate_by(spin,ray)*radius;
     if (bed_dims.y>0.0 && radius>=0.046) ground = crossing(site,delta,far_wall.w);
+#ifdef AR_MOLT
+    vec3 u = to_pearl*site;
+    vec3 dv = to_pearl*delta;
+    float a = max(0.00001,dot(dv,dv));
+    float b0 = dot(u,dv);
+    float disc = b0*b0-a*(dot(u,u)-1.0);
+    if (b0<0.0 && disc>0.0) ground=max(0.0001,(-b0-sqrt(disc))/a);
+#endif
     bool buried = ground<far_wall.w;
     far_wall.w = min(far_wall.w,ground);
     vec3 back = p+ray*far_wall.w;
@@ -170,7 +190,11 @@ vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec
     vec3 incoming_light = pearl*(backlight+0.093*smoothstep(-0.46,0.81,distant.y));
     incoming_light += env*(0.10*trapped+0.17*through)+pearl*(0.039*(1.0-trapped-through));
     if (buried) {
+#ifdef AR_MOLT
+        incoming_light = pearl*(0.21+0.64*max(0.0,wall.y));
+#else
         incoming_light = behind_foot(site+rotate_by(spin,exit_p-p)*radius);
+#endif
     } else if (radius>=0.094 && through>0.0) {
         vec3 exit_site = site+rotate_by(spin,exit_p-p)*radius;
         vec4 subject = beyond(exit_site,rotate_by(spin,outside),int(round(sizes.y)));
@@ -251,6 +275,9 @@ void fragment() {
     vec3 sun = rotate_by(spin,key*frame);
     vec2 shadow = shelter(site,sun,rotate_by(spin,normal),int(round(UV.y)));
     float contact = 0.21+0.79*shadow.x;
+#ifdef AR_MOLT
+    contact *= 0.35+0.65*smoothstep(0.99,1.26,length(to_pearl*site));
+#endif
     float warm = clamp(dot(n,key)*0.63+0.54,0.03,1.0)*shadow.y;
     body *= mix(vec3(0.36,0.41,0.55),vec3(1.34,1.25,1.14),warm)*contact;
     // A broad reflected bank spans many fine striations. Keep the
