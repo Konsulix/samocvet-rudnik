@@ -560,9 +560,9 @@ func fork_cut(at: Vector4, span: Vector2, width: float, steps: int, branch := Ve
     var side := -1.0 if rng.randf()<0.5 else 1.0
     for j in range(1,steps+1):
         var t := (j+rng.randf_range(-0.19,0.19))/steps if j<steps else 1.0
-        var step := span*t+across*rng.randf_range(0.067,0.63)*side
+        var step := span*t+across*rng.randf_range(0.027,0.51)*side
         if rng.randf()<0.83: side *= -1.0
-        nodes.append(Vector4(at.x+step.x,at.y+step.y,0.0,width*pow(1.0-t,1.14)+0.006))
+        nodes.append(Vector4(at.x+step.x,at.y+step.y,0.0,width*pow(1.0-t,1.33)+0.006))
     voids.append(nodes)
     if branch!=Vector2.ZERO: fork_cut(nodes[2],branch,width*0.49,3)
 
@@ -570,22 +570,20 @@ func negative() -> void:
     var tilt := rng.randf_range(-0.14,0.11)
     var bend := 0.09*sin(phase*1.46)
     var a := hollow(-0.682,0.721,0.157)
-    var b := hollow(-0.143+bend,0.541+tilt,0.125)
-    var c := hollow(-0.331+bend,0.098,0.093)
-    var d := hollow(0.304-bend,0.101+tilt,0.081)
-    var e := hollow(0.139,-0.343,0.063)
-    var f := hollow(0.651,-0.66,0.045)
+    var b := hollow(-0.012+bend,0.531+tilt,0.123)
+    var c := hollow(-0.316+bend,0.117,0.098)
+    var d := hollow(0.399-bend,0.073+tilt,0.076)
+    var e := hollow(0.116,-0.339,0.061)
+    var f := hollow(0.718,-0.623,0.043)
     voids.append(PackedVector4Array([a,b,c,d,e,f]))
     if rng.randf()<0.5:
-        fork_cut(a,Vector2(-0.461,-0.895),0.057,5)
-        fork_cut(c,Vector2(-0.115,-1.136),0.067,6,Vector2(-0.617,-0.287))
-        fork_cut(b,Vector2(1.235,0.014+tilt),0.056,6,Vector2(0.41,0.418))
-        fork_cut(d,Vector2(0.836,-0.436),0.049,5)
+        fork_cut(c,Vector2(-0.477,-1.013),0.066,7,Vector2(-0.639,-0.131))
+        fork_cut(a,Vector2(-0.511,-0.786),0.044,6)
+        fork_cut(e,Vector2(-0.218,-0.728),0.036,5)
     else:
-        fork_cut(b,Vector2(0.871,0.331),0.071,5,Vector2(0.676,-0.229))
-        fork_cut(d,Vector2(0.771,-0.489+tilt),0.056,5,Vector2(0.499,-0.024))
-        fork_cut(c,Vector2(-0.721,-0.648),0.059,5,Vector2(-0.563,0.173))
-    if rng.randf()<0.81: fork_cut(e,Vector2(-0.126,-0.731),0.044,5)
+        fork_cut(b,Vector2(1.231,-0.193),0.063,7,Vector2(0.694,0.403))
+        fork_cut(d,Vector2(0.937,-0.443+tilt),0.053,6)
+        if rng.randf()<0.57: fork_cut(a,Vector2(0.634,0.301),0.038,5)
     var mouth := pt(-1.112,1.29,0.518,0.328,0.054)
     var elbow := pt(-0.902,1.021,0.222,0.233,0.053)
     path([mouth,elbow,pt(-0.575,1.036,0.108,0.186,0.031),child(a,0.158)],
