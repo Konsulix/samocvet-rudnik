@@ -87,12 +87,12 @@ func _hoppers() -> void:
     _block(Vector3(-.433*side,.139,-.226),a,r*_f(.37,.56))
 
 func _infinity() -> void:
-    var a := _tilt(_f(-12,3),side*_f(8,19),side*_f(12,31))
+    var a := _tilt(_f(-1,15),side*_f(16,31),side*_f(10,32))
     var r := _f(.552,.63)
-    var main := _block(Vector3(-.071*side,r*.93,-.068),a,r)
+    var main := _block(Vector3(-.071*side,r*.868,-.068),a,r)
     main.cut = 3.0
-    _block(Vector3(.492*side,.1,.132),a*_tilt(22,-8,-21),r*_f(.33,.51))
-    _block(Vector3(-.491*side,.064,.212),a*_tilt(12,-12,7),r*_f(.23,.365))
+    _block(Vector3(.472*side,.127,.266),a*_tilt(22,-8,-21),r*_f(.34,.495))
+    _block(Vector3(-.487*side,.071,.282),a*_tilt(12,-12,7),r*_f(.24,.374))
 
 func _register() -> void:
     centers.resize(8)
