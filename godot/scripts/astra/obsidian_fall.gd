@@ -13,6 +13,15 @@ var _cells := PackedVector2Array()
 var _radial := PackedVector2Array()
 var _indices := PackedInt32Array()
 
+func volume() -> float:
+    var six := 0.0
+    for i in range(0,_indices.size(),3):
+        var a := _verts[_indices[i]]
+        var b := _verts[_indices[i+1]]
+        var c := _verts[_indices[i+2]]
+        six+=a.dot(c.cross(b))
+    return absf(six)/6.0
+
 func _init(seed_v: int, surface: TriangleMesh, parts: Array[Dictionary]) -> void:
     _rng.seed=seed_v ^ 0x6532C3B
     var basin := parts[0]

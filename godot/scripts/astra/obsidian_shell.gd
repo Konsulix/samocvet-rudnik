@@ -24,6 +24,8 @@ var _dirs := PackedVector3Array()
 var _edges := {}
 var _wear := FastNoiseLite.new()
 var _depth := 0.0
+var faces := PackedVector3Array()
+var volume := 0.0
 
 func cut(axis: Vector3, reach: float, curve: float) -> void:
     var n := axis.normalized() * (1.0 / reach - curve)
@@ -75,6 +77,45 @@ func chip(rng: RandomNumberGenerator, count: int, roughness: float) -> void:
         var bend := -2.0*depth/(width*width)
         _norm.append(n+u*(lift+depth-bend-n.dot(u)))
         _bend.append(bend)
+
+# Later blows truncate the existing piece. Keep them ahead of the tiny
+# mesh-only scars in the face table so the ray meets the same new walls.
+# No random draw here may change a neighbouring blade or the old wear.
+func fracture(rim: Vector3, level: int, count: int) -> void:
+    if level==0:
+        # A protected face, e.g. the pool beneath a fall. Zero support
+        # cannot win, but keeps the stride of the cut table constant.
+        for i in 3:
+            _norm.insert(count+i,Vector3.ZERO)
+            _bend.insert(count+i,0.0)
+            cuts.append(Vector4.ZERO)
+        return
+    var across := Vector3.BACK.cross(rim).normalized()
+    var deepest := 0.0
+    var peak := rim
+    for j in range(-9,10):
+        for k in range(-3,4):
+            var u := (rim+across*(0.058*j)+Vector3.BACK*(0.12*k)).normalized()
+            var support := 0.0
+            for f in count: support=maxf(support,_norm[f].dot(u)+_bend[f])
+            var extent := u.dot(rim)/support
+            if extent>deepest:
+                deepest=extent
+                peak=u
+    # Two small percussion hollows and the principal conchoidal break.
+    # A deep cut leaves the centre and the embedded heel on the same side.
+    var lip := peak.lerp(rim,0.42).normalized()
+    var reach: float=deepest*[1.0,0.936,0.695,0.285][level]
+    var bend: float=[-0.5,-4.6,-1.02,-0.36][level]
+    for i in 3:
+        var tilt: float=[0.0,0.24,-0.18][i]
+        var axis := (lip+across*tilt+Vector3.BACK*(0.12 if i==0 else 0.43)).normalized()
+        var k := bend if i==0 else bend*1.63
+        var dist := reach*(1.0 if i==0 else 1.07)
+        var n := axis*(1.0/dist-k)
+        _norm.insert(count+i,n)
+        _bend.insert(count+i,k)
+        cuts.append(Vector4(n.x,n.y,n.z,k))
 
 func _point(dir: Vector3, height: float, face: int, margin: float) -> int:
     var index := _positions.size()
@@ -227,13 +268,28 @@ func displace(offset: Callable) -> void:
     for i in _positions.size():
         _positions[i]+=offset.call(_positions[i])
 
+# Clockwise winding. Sum signed tetrahedra on the CPU, after tuff erosion
+# and all fractures. The bridge and the drop solver reuse the same faces.
+func measure() -> void:
+    faces.resize(_indices.size())
+    var six := 0.0
+    for i in range(0,_indices.size(),3):
+        var a := _positions[_indices[i]]
+        var b := _positions[_indices[i+1]]
+        var c := _positions[_indices[i+2]]
+        six+=a.dot(c.cross(b))
+        faces[i]=a
+        faces[i+1]=b
+        faces[i+2]=c
+    volume=absf(six)/6.0
+
+var _surface: TriangleMesh
 func surface() -> TriangleMesh:
-    var vertices := PackedVector3Array()
-    vertices.resize(_indices.size())
-    for i in _indices.size():
-        vertices[i]=_positions[_indices[i]]
+    if _surface: return _surface
+    if faces.is_empty(): measure()
     var query := TriangleMesh.new()
-    query.create_from_faces(vertices)
+    query.create_from_faces(faces)
+    _surface=query
     return query
 
 func finish(root: Node3D, label: String, mat: Material, tag: String) -> void:

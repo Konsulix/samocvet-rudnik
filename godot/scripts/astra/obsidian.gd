@@ -6,7 +6,9 @@ const Shell := preload("res://scripts/astra/obsidian_shell.gd")
 const Layout := preload("res://scripts/astra/obsidian_layout.gd")
 const Tuff := preload("res://scripts/astra/obsidian_tuff.gd")
 const Fall := preload("res://scripts/astra/obsidian_fall.gd")
+const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const N_CUTS := 21
+const DENSITY := 2.40
 
 enum Body { PITCH, MAHOGANY, SNOW, GOLD, RAINBOW, MOON, BACKFLOW, ORACLE, ECHO, FALL }
 const VARIETIES := ["","obsidian_mahogany","obsidian_snow","obsidian_sheen",
@@ -27,6 +29,8 @@ var _patina: float
 var _bed := Tuff.new()
 var _body: int = Body.PITCH
 var _fall: Fall
+var _level := 0
+var _impact := RandomNumberGenerator.new()
 
 static func variety(seed_v: int) -> int:
     var rng := RandomNumberGenerator.new()
@@ -60,8 +64,12 @@ static func genes(seed_v: int) -> Dictionary:
     if kind!=Body.PITCH: labels[VARIETIES[kind]]=NAMES[kind]
     return labels
 
-static func build(seed_v: int) -> Node3D:
-    return new()._make(seed_v)
+static func rock_share(seed_v: int) -> Dictionary:
+    if Layout.choose(seed_v)==Layout.Form.FLAKE: return {kind="none",open=0.0}
+    return RockShare.roll(seed_v ^ 0x705DAB,Vector3(0.35,0.47,0.61))
+
+static func build(seed_v: int, opts := {}) -> Node3D:
+    return new()._make(seed_v,clampi(int(opts.get("integ",100)),0,100))
 
 func _f(low: float, high: float) -> float:
     return _rng.randf_range(low,high)
@@ -108,8 +116,19 @@ func _flake(at: Vector3, pose: Basis, size: Vector3, steps: int, shape: int) -> 
             _glass.curl=Vector4(_f(-0.44,0.66),_f(-0.43,0.37),_f(-0.29,0.26),_f(-0.33,0.31))
     _curls.append(_glass.curl)
     _glass.chip(_rng,scars,wear)
+    if _level>0:
+        var damage := _level
+        var tilt := _impact.randf_range(0.24,0.82)*(-1 if _impact.randf()<0.5 else 1)
+        if _body==Body.FALL:
+            # Keep the pool and its load-bearing upright. Break the
+            # projecting end, leaving enough roof for the plumb line.
+            if id<2: damage=0
+            if id==2: tilt*=0.28
+        elif id>0 and _impact.randf()>0.19*_level:
+            damage=0
+        _glass.fracture(Vector3(sin(tilt),cos(tilt),0),damage,N_CUTS)
     _glass.shell(id,at,pose,size,steps)
-    assert(_glass.cuts.size()==N_CUTS*(id+1))
+    assert(_glass.cuts.size()==(N_CUTS+(3 if _level else 0))*(id+1))
 
 func _basin() -> void:
     # Glass lapped smooth on top, freshly broken below the meniscus.
@@ -194,6 +213,7 @@ func _material() -> ShaderMaterial:
     else:
         mat.shader=load("res://shaders/astra/obsidian.gdshader")
     mat.set_shader_parameter("cuts",_glass.cuts)
+    mat.set_shader_parameter("fractures",3 if _level else 0)
     _contacts(mat)
     mat.set_shader_parameter("melt",load("res://assets/astra/obsidian_melt.png"))
     mat.set_shader_parameter("patina",_patina)
@@ -225,18 +245,37 @@ func _echo_pin(part: Dictionary) -> Array:
             pin=_glass.pin(part.at+part.pose.y*axes.y*0.15)
     return pin
 
-func _make(seed_v: int) -> Node3D:
+func _weigh(root: Node3D) -> void:
+    var units := _glass.volume
+    if _fall: units+=_fall.volume()
+    var box: AABB=root.get_node("Glass").get_aabb()
+    if root.has_node("Matrix"): box=box.merge(root.get_node("Matrix").get_aabb())
+    if root.has_node("Pitch"): box=box.merge(root.get_node("Pitch").get_aabb())
+    root.set_meta("mass",{span=box.size[box.size.max_axis_index()],units=units,
+        min=units*DENSITY,rock=_bed.mesh.volume*1.47})
+
+func _make(seed_v: int, integrity: int) -> Node3D:
     _rng.seed=seed_v ^ 0x5EBC7A5
+    _impact.seed=seed_v ^ 0x47A2DC
+    _level=int(integrity<88)+int(integrity<70)+int(integrity<50)
     var root := Node3D.new()
     root.name=TITLE
     _body=variety(seed_v)
     var layout := Layout.new(seed_v,_body==Body.FALL)
+    var share := rock_share(seed_v)
+    root.set_meta("rock_share",share)
     if not layout.bed.is_empty():
+        # Only the footprint of the tuff varies. Its ledges still follow
+        # the same joints and the glass meets the same fracture plane.
+        if share.kind=="wide": layout.bed.size*=Vector3(1.13,1.0,1.22)
+        elif share.kind=="compact": layout.bed.size*=Vector3(0.924,1.0,0.91)
         _bed.build(seed_v,layout.bed)
         if layout.form==Layout.Form.TEARS: _bed.enclose(layout.glass)
+        if _bed.mesh.faces.is_empty(): _bed.mesh.measure()
     _patina=pow(_rng.randf(),0.55)
     for spec in layout.glass:
         _flake(spec.at,spec.pose,spec.size,spec.steps,spec.shape)
+    _glass.measure()
     if not layout.bed.is_empty():
         var rock := _bed.material()
         _contacts(rock)
@@ -251,6 +290,8 @@ func _make(seed_v: int) -> Node3D:
         _contacts(pitch)
         pitch.set_shader_parameter("melt",load("res://assets/astra/obsidian_melt.png"))
         _fall.finish(root,pitch)
+    _weigh(root)
+    root.set_meta("color_key",VARIETIES[_body] if _body in [Body.MAHOGANY,Body.SNOW,Body.GOLD] else "pitch")
     root.set_meta("composition","glassfall" if _body==Body.FALL else Layout.FORMS[layout.form])
     var labels := genes(seed_v)
     var marks := {}

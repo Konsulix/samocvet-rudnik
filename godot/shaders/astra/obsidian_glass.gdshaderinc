@@ -1,5 +1,6 @@
 const int CUTS = 21;
-uniform vec4 cuts[252];
+uniform int fractures = 0;
+uniform vec4 cuts[288];
 #include "res://shaders/astra/obsidian_contact.gdshaderinc"
 uniform sampler2D melt : filter_linear_mipmap,repeat_enable;
 #ifdef OBSIDIAN_FALL
@@ -52,8 +53,9 @@ vec4 traverse(int id, vec3 point, vec3 ray) {
     float len=length(point);
     float proj=dot(point,ray);
     float off=dot(point,point)-proj*proj;
-    for (int i=0;i<CUTS;i++) {
-        vec4 cut=cuts[id*CUTS+i];
+    int count=CUTS+fractures;
+    for (int i=0;i<count;i++) {
+        vec4 cut=cuts[id*count+i];
         float v=dot(cut.xyz,ray);
         float k=cut.w;
         if (v+abs(k)<=0.0) continue;
@@ -79,7 +81,8 @@ vec4 traverse(int id, vec3 point, vec3 ray) {
 void fragment() {
     int id=int(UV.x+0.5);
     int facet=int(UV.y+0.5);
-    vec4 cut=cuts[id*CUTS+min(facet,CUTS-1)];
+    int count=CUTS+fractures;
+    vec4 cut=cuts[id*count+min(facet,count-1)];
     vec4 size=spans[id];
     vec3 p=normalize(local)*UV2.y;
     vec2 uv=vec2(p.x+0.48*p.z,p.y-0.54*p.z);
@@ -88,7 +91,7 @@ void fragment() {
     vec4 skin=texture(melt,uv*0.91-off);
     vec4 grain=texture(melt,uv.yx*2.35+off);
     float worn=patina*mix(0.28,1.0,smoothstep(0.17,0.82,slow.r+0.28*skin.g));
-    float tiny=step(float(CUTS)-0.5,float(facet));
+    float tiny=step(float(count)-0.5,float(facet));
     float edge=1.0-smoothstep(0.0,0.122,UV2.x);
     float tooth=clamp(0.93*edge+tiny+0.65*(skin.g-0.5),0.0,1.0);
     float seed=cores[id].w+float(facet)*16.763;
