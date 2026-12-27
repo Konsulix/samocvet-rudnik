@@ -4,6 +4,7 @@ render_mode cull_back, specular_schlick_ggx, diffuse_burley;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform float phase;
 uniform float light_admit;
+uniform vec3 surrounding : source_color;
 varying flat mat3 frame;
 varying flat vec4 spin;
 varying vec3 site;
@@ -47,10 +48,12 @@ void fragment() {
     vec3 p = vec3(UV,UV2.x);
     float h = UV2.y;
     float slope = 0.8660254 / (1.5 * COLOR.r);
-    vec3 n = studio_normal(face(p,h,slope));
+    vec3 plane = face(p,h,slope);
+    vec3 n = studio_normal(plane);
     vec3 inside = refract(-VIEW,n,0.649);
     vec3 d = rotate_by(spin,transpose(frame) * inside);
-    float t = travel(p,d,h,slope);
+    float reach = travel(p,d,h,slope);
+    float t = reach;
     vec3 q = p + d * t;
     vec3 out_n = studio_normal(face(q,h,slope));
     vec3 rd = refract(inside,-out_n,1.54);
@@ -65,24 +68,47 @@ void fragment() {
         vec3 exit_dir = refract(rd,-out_n,1.54);
         rd = dot(exit_dir,exit_dir) > 0.1 ? exit_dir : reflect(rd,out_n);
     }
-    vec3 mid = site + rotate_by(vec4(-spin.xyz,spin.w),d * t * COLOR.b * 0.035);
+    vec3 mid = site + rotate_by(vec4(-spin.xyz,spin.w),d * reach * COLOR.b * 0.05);
     vec4 veil = texture(grain, vec2(mid.x + 0.63 * mid.z, mid.y - 0.48 * mid.z) * 2.45 + phase);
     float height = clamp((p.z - 0.59) / (h + 1.5 * COLOR.r - 0.59),0.0,1.0);
-    float seat = smoothstep(0.64,h+0.56,p.z);
-    float ao = (0.12 + 0.93 * COLOR.g * COLOR.g) * (0.18 + 0.82 * seat);
-    float fog = (0.13 + 0.84 * veil.g + 0.68 * COLOR.a + 0.55 * veil.a);
-    vec3 tint = mix(vec3(0.024,0.089,0.19),vec3(0.48,0.72,0.94), veil.r * 0.61 + 0.28 * COLOR.a);
-    vec3 through = exp2(-vec3(2.31,1.37,0.74) * t * (0.12 + COLOR.b) * fog);
-    float opening = smoothstep(-0.64,0.62,rd.z) * smoothstep(0.12,1.1,q.z);
-    vec3 transmitted = mix(vec3(0.005,0.015,0.035),vec3(0.32,0.53,0.67),opening);
-    transmitted += bank_light(rd) * (0.031 + 0.41 * opening);
+    float seat = smoothstep(0.19,h+0.08,p.z);
+    float ao = (0.138 + 0.92 * COLOR.g * COLOR.g) * (0.42 + 0.58 * seat);
+    // Ghost of the earlier termination. Its inner edge shifts across the
+    // outer facets and disappears if the ray never crosses the old tip.
+    float head = h - 0.51 + 0.66 * COLOR.a;
+    float r = 0.42 + 0.25 * veil.g;
+    float high = (p.z - head) * slope - r;
+    vec3 a = axes(p.xy);
+    vec3 b = axes(d.xy);
+    float z = -slope * d.z;
+    vec3 pos = mix(vec3(0), (high + a) / max(z - b,vec3(0.001)), step(0.001,z - b));
+    vec3 neg = mix(vec3(0), (high - a) / max(z + b,vec3(0.001)), step(0.001,z + b));
+    float contact = hi(max(pos,neg));
+    vec3 cut = p + d * contact;
+    float ghost = smoothstep(0.0,0.041,contact) * smoothstep(0.0,0.041,reach-contact)
+                * smoothstep(-0.097,0.051,cut.z-head) * (1.0 - smoothstep(-0.059,0.024,hi(abs(axes(cut.xy))) - r));
+    float fog = 0.11 + 0.49 * veil.g + 0.34 * COLOR.a + 0.41 * veil.a + 0.44 * ghost;
+    vec3 tint = mix(surrounding * 0.37,vec3(0.68,0.87,0.98), veil.r * 0.61 + 0.35 * COLOR.a + 0.18 * ghost);
+    float density = t * (0.16 + 0.79 * COLOR.b) * fog;
+    vec3 through = exp2(-vec3(1.54,1.28,1.12) * density);
+    float opening = smoothstep(-0.48,0.48,rd.z) * smoothstep(0.08,0.84,q.z);
+    vec3 transmitted = mix(surrounding * (0.11 + 0.23 * veil.r),vec3(0.38,0.67,0.93),opening);
+    transmitted += bank_light(rd) * (0.071 + 0.54 * opening);
     transmitted *= 0.29 + 0.89 * light_admit;
-    vec3 body = transmitted * through + tint * (1.0 - through) * (0.46 + 0.79 * height);
+    vec3 body = transmitted * through + tint * (1.0 - exp2(-density)) * (0.55 + 0.69 * height);
     float fresnel = 0.048 + 0.95 * pow(1.0 - clamp(dot(VIEW,n),0.0,1.0),5.0);
     vec3 reflection = bank_light(reflect(-VIEW,n)) * fresnel;
+    // Bevel only the reflected lobe. Keep the true prism planes for exit
+    // intersections even on a longitudinal arris or a cap shoulder.
+    vec3 edge_dist = abs(axes(p.xy));
+    float second = sum3(edge_dist) - hi(edge_dist) - lo(edge_dist);
+    float bevel = 1.0 - smoothstep(0.0,0.067,hi(edge_dist) - second);
+    float lip = 1.0 - smoothstep(0.0,0.065,abs(p.z - h));
+    vec3 round_n = studio_normal(normalize(vec3(p.xy,plane.z + slope * lip * 0.45 + 0.001)));
+    reflection += bank_light(reflect(-VIEW,round_n)) * (0.079 * bevel + 0.037 * lip);
     NORMAL = n;
-    ALBEDO = body * 0.33 * ao;
-    EMISSION = body * 0.65 * ao + reflection * (0.58 * ao + 0.24 * sqrt(ao));
-    ROUGHNESS = 0.095 + 0.095 * veil.r + 0.13 * (1.0 - seat);
-    SPECULAR = 0.32 * ao;
+    ALBEDO = body * 0.16 * ao;
+    EMISSION = body * 0.91 * ao + reflection * (0.82 * ao + 0.19 * sqrt(ao));
+    ROUGHNESS = 0.074 + 0.052 * veil.r + 0.13 * (1.0 - seat);
+    SPECULAR = 0.44 * ao;
 }

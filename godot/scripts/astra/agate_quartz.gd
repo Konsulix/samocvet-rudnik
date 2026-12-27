@@ -48,16 +48,16 @@ func _init(seed_v: int, body: Body) -> void:
     for step in Section.COUNT:
         var k := cursor
         cursor = (cursor + 193) % Section.COUNT
-        if body.s.age[k] < body.cavity - 0.011 or body.ids[k] < 0:
+        if body.s.age[k] < body.cavity - 0.002 or body.ids[k] < 0:
             continue
         if body.ids[k+1] < 0 or body.ids[k+N] < 0 or body.ids[k+N+1] < 0:
             continue
         var near := Section.point(k).distance_to(focus)
         var big := 1.0 - smoothstep(0.0, field_radius * 0.99, near)
         var depth := clampf((body.s.age[k] - body.cavity) / field_radius, 0.0, 1.0)
-        var size := width * (0.85 + big * 0.72 - 0.07 * depth)
+        var size := width * (0.81 + big * 0.48 - 0.27 * depth)
         var skylight := smoothstep(-0.22, 0.20, body.top[k])
-        var light := clampf(0.36 + 0.56 * skylight + 0.14 * big - 0.17 * depth, 0.0, 1.0)
+        var light := clampf(0.29 + 0.62 * skylight + 0.14 * big - 0.15 * depth, 0.0, 1.0)
         _sprout(body, k, k + N, k + 1, size, big, light)
         _sprout(body, k + 1, k + N, k + N + 1, size, big, light)
         if count >= CAP:
@@ -83,23 +83,23 @@ func _elders(body: Body, centre: Vector2) -> void:
         inward = Vector2.UP
     var across := inward.orthogonal()
     var scale := minf(0.29, maxf(0.11, centre.distance_to(anchor) * 0.7 + 0.3 * field_radius))
-    var lead := scale * rng.randf_range(0.146, 0.202)
+    var lead := scale * rng.randf_range(0.166, 0.237)
     var count_side := rng.randi_range(1, 3)
     var slant := rng.randf_range(-0.32, 0.32)
     for j in range(-count_side, count_side + 1):
-        var at := anchor + across * (j * lead * 1.13) + inward * rng.randf_range(-0.015, 0.036)
+        var at := anchor + across * (j * lead * 1.37) + inward * rng.randf_range(-0.015, 0.021)
         var k := Section.index(at)
         if body.ids[k] < 0 or body.s.age[k] < body.cavity - 0.021 or body.top[k] < -0.02:
             k = first
         var root := body.verts[body.ids[k]]
         var v := inward + across * (slant + 0.26 * j + rng.randf_range(-0.17, 0.17))
-        var axis := (frame * Vector3(v.x, v.y, rng.randf_range(0.55, 1.13))).normalized()
+        var axis := (frame * Vector3(v.x, v.y, rng.randf_range(0.36, 0.78))).normalized()
         var n := body.normals[body.ids[k]]
         if n.dot(axis) < 0.32:
             axis = (axis + 0.91 * n).normalized()
         var r := lead if j == 0 else lead * rng.randf_range(0.53, 0.93)
-        var stem := rng.randf_range(1.74, 3.14)
-        var cap := rng.randf_range(0.87, 1.22)
+        var stem := rng.randf_range(2.42, 3.62)
+        var cap := rng.randf_range(0.97, 1.39)
         var length := (stem + cap) * r
         if length > best:
             best = length
@@ -112,7 +112,7 @@ func _sprout(body: Body, a: int, b: int, c: int, size: float, big: float, light:
     var v := body.verts[body.ids[c]] - p
     var n := v.cross(u)
     var area := n.length() * 0.5
-    var coverage := (0.57 + light * 0.29 + big * 0.21) * area
+    var coverage := (1.22 - light * 0.41 + big * 0.21) * area
     var number := mini(4, floori(coverage / (PI * size * size) + rng.randf()))
     if number == 0:
         return
@@ -167,7 +167,7 @@ func _crystal(root: Vector3, axis: Vector3, r: float, stem: float, cap: float, l
         indices.append(first + j)
     count += 1
 
-func add(root: Node3D, phase: float) -> void:
+func add(root: Node3D, phase: float, surrounding: Color) -> void:
     if points.is_empty():
         return
     var mat := ShaderMaterial.new()
@@ -175,6 +175,7 @@ func add(root: Node3D, phase: float) -> void:
     mat.set_shader_parameter("grain", MIST)
     mat.set_shader_parameter("light_admit", bright)
     mat.set_shader_parameter("phase", phase)
+    mat.set_shader_parameter("surrounding", surrounding)
     var arrays := []
     arrays.resize(Mesh.ARRAY_MAX)
     arrays[Mesh.ARRAY_VERTEX] = points

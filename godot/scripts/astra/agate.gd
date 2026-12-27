@@ -114,7 +114,7 @@ static func build(seed_v: int) -> Node3D:
         grown["agate_eyes"] = [_tubes(seed_v, body, mat)]
     if plan.hollow < 1.0:
         var quartz := Quartz.new(seed_v, body)
-        quartz.add(root, plan.phase)
+        quartz.add(root, plan.phase, Color(Bands.RAMPS[plan.palette][3]))
         grown["agate_cave"] = [quartz.mark]
     if plan.iron:
         grown["agate_iron"] = [_sample(body, horizon * bands.iron_middle, Vector2(-0.25, 0.38))]
