@@ -32,18 +32,20 @@ var faces := PackedVector3Array()
 
 func _init(seed_v: int, body: Body) -> void:
     rng.seed = seed_v ^ 0x2509ec07
-    frame = body.s.basis
-    var centre := Section.point(body.s.peak)
-    field_radius = body.s.depth - body.cavity
-    focus = centre + Vector2.from_angle(rng.randf_range(0.0, TAU)) * field_radius * 0.79
-    width = clampf(0.011 + field_radius * 0.034, 0.015, 0.024) * rng.randf_range(0.90, 1.19)
-    bright = rng.randf_range(0.48, 0.93)
     for i in 6:
         ring.append(Vector2.from_angle((i - 0.5) * TAU / 6.0))
         var j := (i + 1) % 6
         template.append_array(PackedInt32Array([i, i+6, j, j, i+6, j+6, i+6, 12, j+6]))
         if i >= 1 and i < 5:
             template.append_array(PackedInt32Array([0, i, i+1]))
+    if not body:
+        return
+    frame = body.s.basis
+    var centre := Section.point(body.s.peak)
+    field_radius = body.s.depth - body.cavity
+    focus = centre + Vector2.from_angle(rng.randf_range(0.0, TAU)) * field_radius * 0.79
+    width = clampf(0.011 + field_radius * 0.034, 0.015, 0.024) * rng.randf_range(0.90, 1.19)
+    bright = rng.randf_range(0.48, 0.93)
     _elders(body, centre)
     # Traverse in a permutation so a very large druse cannot exhaust the
     # allowance at one end. The densest scattering sits below the rim.
@@ -173,9 +175,7 @@ func _crystal(root: Vector3, axis: Vector3, r: float, stem: float, cap: float, l
         faces.append(points[first + j])
     count += 1
 
-func add(root: Node3D, phase: float, surrounding: Color) -> void:
-    if points.is_empty():
-        return
+func _stone(phase: float, surrounding: Color) -> MeshInstance3D:
     var mat := ShaderMaterial.new()
     mat.shader = glass
     mat.set_shader_parameter("grain", MIST)
@@ -199,4 +199,36 @@ func add(root: Node3D, phase: float, surrounding: Color) -> void:
     stone.name = "Quartz"
     stone.set_meta("crystal", true)
     stone.mesh = mesh
-    root.add_child(stone)
+    return stone
+
+func add(root: Node3D, phase: float, surrounding: Color) -> void:
+    if not points.is_empty():
+        root.add_child(_stone(phase, surrounding))
+
+# The living druse repeats the last quartz generation in the open air.
+# Several smaller points share part of the elder's foot. Each keeps its
+# own cut, refracted chord and record of the host's older deposits.
+static func bud(root: Node3D, stream: RandomNumberGenerator, r: float, length: float,
+        phase: float, surrounding: Color, years: ImageTexture) -> MeshInstance3D:
+    var cluster := new(stream.randi(), null)
+    cluster.bright = 0.77
+    var radius := 0.73*r
+    var cap := stream.randf_range(1.11, 1.38)
+    cluster._crystal(Vector3.UP*radius*0.84, Vector3.UP, radius,
+            length*0.87/radius - cap - 0.84, cap, 1.0)
+    var angle := stream.randf()*TAU
+    for i in stream.randi_range(3, 5):
+        angle += stream.randf_range(1.28, 2.45)
+        var side := Vector3(cos(angle), 0.0, sin(angle))
+        var rad := r*stream.randf_range(0.23, 0.42)
+        var at := side*radius*0.62 + Vector3.UP*r*stream.randf_range(0.48, 1.58)
+        var n := (Vector3.UP + side*stream.randf_range(0.11, 0.27)).normalized()
+        cluster._crystal(at, n, rad, stream.randf_range(2.21, 4.25), 1.08, 0.89)
+    var bud_mesh: MeshInstance3D = cluster._stone(phase, surrounding)
+    bud_mesh.name = "Sprig"
+    bud_mesh.remove_meta("crystal")
+    bud_mesh.material_override = bud_mesh.mesh.surface_get_material(0)
+    bud_mesh.material_override.set_shader_parameter("bud_years", years)
+    bud_mesh.set_meta("sprout_faces", cluster.faces)
+    root.add_child(bud_mesh, true)
+    return bud_mesh

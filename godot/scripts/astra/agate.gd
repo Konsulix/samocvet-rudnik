@@ -10,6 +10,7 @@ const Frost := preload("res://scripts/astra/agate_frost.gd")
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
+const Sprout := preload("res://scripts/astra/common/sprout.gd")
 const LifeSurvey := preload("res://scripts/astra/life_survey.gd")
 const Sites := preload("res://scripts/astra/agate_sites.gd")
 const Inclusions := preload("res://scripts/astra/agate_inclusions.gd")
@@ -77,6 +78,10 @@ static func traits(seed_v: int) -> Dictionary:
     if palette in [1, 2]:
         chips[Bands.KEYS[palette]] = Bands.PALETTE_NAMES[palette]
     var area := 0.0 if winter or woven else Inclusions.film(seed_v, chips)
+    if not loose and not winter and not woven and chips.size() < 5:
+        rng.seed = seed_v ^ 0x1918ca
+        if rng.randf() < 0.056 and _matrix(seed_v, false).kind == "wide":
+            chips["sprout"] = "Living druse"
     return {shape=shape, palette=palette, rock=rock, hollow=hollow, iron=iron, loose=loose,
             layers=layers, chips=chips, phase=phase, woven=woven, winter=winter, water=water, eyes=eyes, film=area}
 
@@ -173,6 +178,13 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     LifeSurvey.publish(root, body.silica_faces, [body.rock_faces, quartz_faces])
     if not plan.loose:
         Sites.publish(root, body, quartz_faces)
+    if plan.chips.has("sprout"):
+        var hue := Color(Bands.RAMPS[plan.palette][3])
+        var make := Quartz.bud.bind(plan.phase, hue, bands.log_map)
+        var anchor := Sprout.grow(root, seed_v, make, span*0.047, hue)
+        if not anchor.is_empty():
+            grown["sprout"] = [anchor]
+            Sites.guard_buds(root)
     if plan.iron:
         mat.set_shader_parameter("carnelian", Vector2(bands.iron_middle, 1.0 / bands.iron_width))
         grown["zoned"] = [_sample(body, horizon * bands.iron_middle, Vector2(-0.25, 0.38))]

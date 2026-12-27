@@ -4,6 +4,7 @@
 extends RefCounted
 
 const Body := preload("res://scripts/astra/agate_body.gd")
+const Ground := preload("res://scripts/astra/common/rock_growth.gd")
 const Survey := preload("res://scripts/astra/life_survey.gd")
 const SCALE := 64.0
 const STRIPS := 12
@@ -37,6 +38,25 @@ static func _shadow(body: Body, crystals: PackedVector3Array) -> Array:
             if hull.size() >= 4:
                 result.append(hull)
     return result
+
+static func guard_buds(root: Node3D) -> void:
+    # Sprout reserves each foot in the two landing maps and appends the
+    # full triangle soup for flight. Also protect the tallest tips from
+    # overhanging fronds while the group is still hidden in the matrix.
+    var parts: Array = root.get_meta("life_geometry", [])
+    var shadows: Array = root.get_meta("life_field").outlines
+    for i in range(3, parts.size()):
+        var points := PackedVector2Array()
+        for p: Vector3 in parts[i]:
+            points.append(Vector2(p.x, p.z))
+        var outline := Geometry2D.convex_hull(points)
+        shadows.append(outline)
+        var box := Rect2(outline[0], Vector2.ZERO)
+        for p in outline:
+            box = box.expand(p)
+        var reach := box.size.length()*0.51
+        var mid := box.get_center()
+        Ground.reserve(root, Vector3(mid.x, 0.0, mid.y), reach)
 
 # A lower bound on distance to the nearest blocked cell. The half-cell
 # inset accounts for roots anywhere within the boundary sample.

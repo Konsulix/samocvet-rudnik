@@ -9,6 +9,8 @@ varying flat mat3 frame;
 varying flat vec4 spin;
 varying vec3 site;
 #include "res://shaders/astra/common/optics.gdshaderinc"
+#include "res://shaders/astra/common/sprout.gdshaderinc"
+uniform sampler2D bud_years : source_color, repeat_disable, filter_linear_mipmap;
 
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
@@ -45,6 +47,7 @@ vec3 face(vec3 p, float h, float slope) {
 }
 
 void fragment() {
+    if (grow_on > 0.5 && (grow_h < -999.0 || site.y > grow_h)) { discard; }
     vec3 p = vec3(UV,UV2.x);
     float h = UV2.y;
     float slope = 0.8660254 / (1.5 * COLOR.r);
@@ -109,6 +112,13 @@ void fragment() {
     NORMAL = n;
     ALBEDO = body * 0.16 * ao;
     EMISSION = body * 0.91 * ao + reflection * (0.82 * ao + 0.19 * sqrt(ao));
+    if (grow_on > 0.5) {
+        float layer = (mid.y+0.36*length(mid.xz)) / bud_extent.y;
+        vec4 band = textureLod(bud_years,vec2(layer+0.032*(veil.g-0.5),0.5),3.7);
+        float deposition = 1.0 - smoothstep(0.5,0.94,layer);
+        EMISSION *= mix(vec3(1.0),0.25 + 1.26*band.rgb,deposition);
+        EMISSION += sprout_light(site,max(bevel,lip),transpose(frame)*VIEW);
+    }
     ROUGHNESS = 0.074 + 0.052 * veil.r + 0.13 * (1.0 - seat);
     SPECULAR = 0.44 * ao;
 }

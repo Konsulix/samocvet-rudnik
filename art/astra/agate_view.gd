@@ -29,6 +29,10 @@ func inspect() -> void:
         var parts := key.split("-")
         var piece: Node3D = generator.build(int(parts[0]), {integ=int(parts[1])} if parts.size()>1 else {})
         var ms := (Time.get_ticks_usec() - start) * 0.001
+        if args.size() > 6 and args[6] == "druse":
+            for part in piece.get_children():
+                if part.has_meta("sprout"):
+                    part.material_override.set_shader_parameter("grow_h", 10.0)
         if bridge:
             bridge.call("grow", piece, int(parts[0]))
             var batches := 0
