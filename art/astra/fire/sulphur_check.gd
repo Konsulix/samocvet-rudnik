@@ -83,16 +83,37 @@ func overlap(a: Habit, b: Habit) -> bool:
         if not polygon.is_empty(): return true
     return false
 
+# Recover the buried joints from the axes of successive crystals. Count
+# signed piercings of the first crown's spanning disk by the second one.
+func check_link(g: Growth, sd: int) -> void:
+    var joint := PackedVector3Array()
+    var center := Vector3.ZERO
+    for k in [0,8]:
+        for i in 8:
+            var a := g.crystals[k+i]
+            var b := g.crystals[k+(i+1)%8]
+            if not overlap(a,b): problem(sd,"open crown at "+str(k+i))
+            var normal := a.frame.y.cross(b.frame.y)
+            var t := (b.at-a.at).cross(b.frame.y).dot(normal)/normal.length_squared()
+            var p := a.at+a.frame.y*t
+            joint.append(p)
+            if k==0: center += p*0.125
+    var crossings := 0
+    for i in 8:
+        var a := joint[i]
+        var b := joint[(i+1)%8]
+        for j in 8:
+            if overlap(g.crystals[i],g.crystals[8+j]):
+                problem(sd,"fused crowns at "+str(i)+", "+str(j))
+            var p := joint[j+8]
+            var q := joint[(j+1)%8+8]
+            if Geometry3D.segment_intersects_triangle(p,q,center,a,b)!=null:
+                crossings += int(signf((q-p).dot((a-center).cross(b-center))))
+    if absi(crossings)!=1: problem(sd,"unlinked crowns")
+
 func connected(g: Growth, sd: int) -> void:
     var linked := {}
-    if g.form==Growth.Form.CATENA:
-        for i in 8:
-            for k in [0,8]:
-                if not overlap(g.crystals[k+i],g.crystals[k+(i+1)%8]):
-                    problem(sd,"open crown at "+str(k+i))
-            for j in range(8,16):
-                if overlap(g.crystals[i],g.crystals[j]):
-                    problem(sd,"fused crowns at "+str(i)+", "+str(j))
+    if g.form==Growth.Form.CATENA: check_link(g,sd)
     for i in g.crystals.size():
         if g.form==Growth.Form.UPFALL and i<9:
             linked[i]=true

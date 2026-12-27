@@ -462,7 +462,9 @@ func _catena() -> void:
     for gem in crystals: gem.at.y += 0.026-clearance
     for root in feet:
         var surface := bed.on_sample(Vector2(root.at.x,root.at.z)*0.81)
-        while bed.height(surface)< -2.0: surface = bed.on_sample(surface*0.79)
+        for i in 8:
+            if bed.height(surface)> -2.0: break
+            surface = bed.on_sample(surface*0.79)
         var base := Vector3(surface.x,bed.height(surface),surface.y)
         var axis := root.at-base
         axis.x *= flip
@@ -473,6 +475,28 @@ func _catena() -> void:
     aspect = 1.27
     _train(Vector2(-0.61,0.16),Vector2(0.61,0.29),10,0.157,0.25)
     _train(Vector2(-0.57,-0.24),Vector2(0.63,-0.17),7,0.144,-0.38)
+    _buds(0,rng.randi_range(3,4),-1.0)
+    _buds(8,rng.randi_range(1,2),1.0)
+
+# Only the exposed shoulder of one bond on each crown has nucleated a
+# second generation. Seat each bud just inside a real cleavage facet.
+func _buds(first: int, link: int, side: float) -> void:
+    var stem := crystals[first+link]
+    var radial := (stem.at-crystals[first+(link+4)%8].at).normalized()
+    var axis := stem.frame.y*side
+    var tilt := _r(0.42,1.08)
+    var yaw := _r(-1.1,1.1)
+    var length := _r(0.55,0.84)
+    for i in rng.randi_range(3,5):
+        var angle := 2.4*i
+        var dir := radial+axis*(tilt+0.29*sin(angle))+Vector3.BACK*_r(-0.11,0.32)
+        var normal := radial+axis*(0.62*sin(angle))+stem.frame.z*(0.78*cos(angle))
+        var at := stem.at.lerp(stem.surface(normal)[0],0.92)
+        var r := stem.radius*length/(1.0+0.49*i)
+        at.x *= flip
+        dir.x *= flip
+        var bud := _add(at,r,dir,yaw+_r(-0.51,0.51),1.34)
+        bud.honey = stem.honey*_r(0.51,0.87)
 
 # Two independent outcrops, each grown in its own local gravity.
 # The entire weight of the inverted one rests on two fragile points.
