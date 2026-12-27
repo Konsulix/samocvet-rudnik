@@ -23,6 +23,7 @@ import bench
 import goldsmith
 import conservatory
 import entry
+import geode
 
 R = 4.4
 AP = R * math.cos(math.pi/8)
@@ -327,6 +328,8 @@ def build():
     conservatory.build(wall(5))
     rng.seed(51311)
     entry.build(wall(4))
+    rng.seed(26612)
+    geode.build(wall(7))
     export(HERE.parents[2]/"godot/assets/cabinet3d", Path(sys.argv[sys.argv.index("--")+1]))
 
 

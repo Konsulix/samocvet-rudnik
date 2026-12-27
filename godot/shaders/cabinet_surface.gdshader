@@ -83,6 +83,8 @@ void fragment() {
 		vec3 streak = vec3(r.x,r.y*.42,r.z);
 		float reflected = shine(cabinet_dir(streak),fire*vec3(1.,.42,1.),13.);
 		spec += vec3(1.,.393,.083)*reflected*flame*(.73+.83*map.r);
+		vec3 beryl = vec3(-3.34,.524,0.)-world;
+		spec += vec3(.36,1.84,1.29)*shine(r,beryl,19.)*(.5+map.r);
 		col += vec3(.24,.074,.012)*flame/(.42+df)*max(0.,map.r+.18);
 	}
 	float sky = clamp(light.b-light.r*.58,.0,1.0);

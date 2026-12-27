@@ -91,7 +91,12 @@ func _ready() -> void:
 	for i in 3:
 		var path := "place_stones/mineral_case/plinth_%d/seat_%d" % [i,i]
 		seats.append(house.get_node(path) as Node3D)
-	finds.display(self,seats,Save.d.coll)
+	finds.display(self,seats,Save.d.coll,_panning)
+
+
+func _panning() -> bool:
+	# Don't bring a new studio scene onto the GPU under a moving finger.
+	return _speed.length_squared() > .001 or _angle.distance_squared_to(_target) > .00001
 
 
 func _bars() -> void:
@@ -211,6 +216,10 @@ func _lights() -> void:
 				extent = Vector2.ONE * .633
 				offset = .131
 				intensity = 1.22
+			"beryl":
+				extent = Vector2.ONE * .835
+				offset = .094
+				intensity = .53
 			"storm":
 				extent = Vector2.ONE * 1.069
 				offset = .149
@@ -227,6 +236,7 @@ func _lights() -> void:
 		m.set_shader_parameter("strength", intensity)
 		m.set_shader_parameter("forward", offset)
 		m.set_shader_parameter("hot", key == "hearth_lamp")
+		m.set_shader_parameter("beryl", key == "beryl_lamp")
 		m.set_shader_parameter("strip", strip)
 		_sheet(node as Node3D, extent, m).extra_cull_margin = extent.x*.5
 	var fire := house.get_node("firebox") as Node3D

@@ -141,6 +141,26 @@ void fragment() {
 		col = base*(vec3(.57)+.47*light)*(1.+slab*1.36);
 		col += base*beam*1.8 + vec3(.089,.115,.172)*(rim+slab*.31);
 		col += vec3(.86,.95,1.)*line(r.x+r.y*.773-.46,19.);
+		if (UV.x > 7.5) {
+			// The lamp inside the geode glows from the foot of the
+			// cluster. Catch a thin white bevel along each growth face.
+			float facet = abs(UV.x-8.5);
+			float bevel = smoothstep(.44,.507,facet);
+			float inclusion = texture(slate,UV*vec2(.11,.29)).r;
+			float body = .54+.39*max(0.,-r.y)+.41*line(r.z+.13*r.x-.24,9.);
+			float foot = 1.-smoothstep(.41,.89,world.y);
+			vec3 tint = base*.94+vec3(.113,.17,.13)*base.g;
+			col = tint * body * (.74+.46*inclusion);
+			col += vec3(.27,.29,.26)*bevel * (.27+.97*base.g);
+			col += (tint+.51*base.g)*foot*foot*.46;
+			col += vec3(.63,.87,.82)*line(r.y+r.z*.62-.15,23.);
+		}
+	} else if (finish == 8) {
+		vec3 flake = texture(slate,UV*3.1+.224).rgb;
+		float mica = smoothstep(.5,.71,.64*map.r+.36*flake.r);
+		col *= (.77+.53*flake.r);
+		col += vec3(.38,.31,.20)*light*(.26+abs(n.y)+edge*.33)*mica;
+		col += vec3(.245,.224,.183)*light*smoothstep(.71,.81,flake.r);
 	} else if (finish == 12) {
 		if (base.g > base.r*2. && base.g > base.b*1.6) {
 			// Transmission through the green banker's shade.

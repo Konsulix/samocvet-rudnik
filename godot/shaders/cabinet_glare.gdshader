@@ -5,6 +5,7 @@ render_mode unshaded, fog_disabled, blend_add, depth_draw_never, cull_disabled, 
 uniform float strength = 1.0;
 uniform float forward = 0.1;
 uniform bool hot = false;
+uniform bool beryl = false;
 uniform bool strip = false;
 varying float phase;
 
@@ -23,5 +24,6 @@ void fragment() {
 	float halo = 1./(1.+q*8.);
 	float pulse = hot ? hearth_pulse(TIME) : wick_pulse(TIME,phase);
 	ALBEDO = hot ? vec3(1.,.212,.022) : vec3(1.,.412,.095);
+	if (beryl) ALBEDO = vec3(.123,1.,.733);
 	ALPHA = clamp(strength*pulse*(.54*core*core + .115*halo*halo)*(1.-smoothstep(.45,1.,q)),0.,1.);
 }
