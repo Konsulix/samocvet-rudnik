@@ -5,6 +5,8 @@ uniform sampler2D melt : filter_linear_mipmap,repeat_enable;
 #ifdef OBSIDIAN_FALL
 uniform int variety;
 #include "res://shaders/astra/obsidian_fall.gdshaderinc"
+varying flat vec4 pendant;
+varying flat float drop_height;
 #else
 #ifndef OBSIDIAN_INTERIOR
 #include "res://shaders/astra/obsidian_inclusions.gdshaderinc"
@@ -22,7 +24,12 @@ void vertex() {
     vec4 q=spins[id];
     local=unwind(curls[id],to_frame(q,VERTEX-cores[id].xyz)/spans[id].xyz);
 #ifdef OBSIDIAN_FALL
-    if (id==0) {
+    if (id==0 && falls>0) {
+        vec4 shape;
+        vec4 joint;
+        pitch_shape(0,shape,joint);
+        pendant=vec4(vents[0].xyz-vec3(0.0,shape.y,0.0),shape.w);
+        drop_height=shape.z;
         vec3 wave=disturb(VERTEX.xz);
         float weight=smoothstep(0.36,0.74,local.z)*(1.0-smoothstep(0.51,0.94,length(local.xy)));
         VERTEX.y+=weight*wave.x;
@@ -175,10 +182,22 @@ void fragment() {
     vec3 reflected=normalize(refl+0.32*(frame*(p*size.xyz)));
     vec3 spec=studio(reflected,blur)*fresnel;
 #ifdef OBSIDIAN_FALL
-    if (id==0 && facet==0) {
+    if (id==0 && facet==0 && falls>0) {
         vec3 point=cores[id].xyz+rotate_q(spins[id],p*size.xyz);
         vec3 travel_up=rotate_q(spins[id],refl*frame);
-        spec=beyond(studio(refl,blur)*0.31,point,travel_up,id)*fresnel;
+        // The underside of the overhang and its moving reflection in
+        // the pool. Approximate the curved drop by its current ellipsoid.
+        vec3 roof=to_frame(spins[2],point-cores[2].xyz)/spans[2].xyz;
+        vec3 look=to_frame(spins[2],travel_up)/spans[2].xyz;
+        vec2 shadow=interval(roof,look,0.96);
+        vec3 axes=vec3(pendant.w,drop_height,pendant.w);
+        vec3 rel=(point-pendant.xyz)/axes;
+        vec3 direction=travel_up/axes;
+        vec2 reach=interval(rel,direction,1.02);
+        vec3 reflected_drop=normalize(rel+direction*reach.x+vec3(0.0001));
+        vec3 dark=vec3(0.027,0.031,0.042)+metal_tint(0.31)*max(0.0,-reflected_drop.y)*0.57;
+        vec3 sky=mix(studio(refl,0.083)*0.26,vec3(0.028,0.025,0.023),shadow.y);
+        spec=mix(sky,dark,reach.y)*fresnel;
     }
 #endif
     if (variety==0) {

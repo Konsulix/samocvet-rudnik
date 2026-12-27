@@ -36,7 +36,7 @@ vec3 oracle(vec3 start,vec3 ray,float path,vec3 axes,vec3 density,float seed) {
     // and fine sheaves part near the ragged edge of the opening.
     vec4 veil=textureLod(melt,vec2(spin,r*0.22)+shift,2.1);
     vec4 rough=texture(melt,hit.xy*0.71-shift);
-    float drift=TIME*0.84+seed;
+    float drift=TIME*(TAU/7.5)+seed;
     float sun=smoothstep(-0.43,0.38,ray.x+0.24*ray.y);
     float aperture=0.104+0.091*sun+0.151*smoothstep(-0.74,0.76,sin(drift));
     float cut=abs(q.x)*(1.0+0.11*abs(q.y))-aperture*(1.0-2.51*q.y*q.y);

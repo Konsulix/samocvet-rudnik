@@ -260,5 +260,8 @@ func _make(seed_v: int) -> Node3D:
     if _body==Body.ORACLE:
         var cool := smoothstep(-0.51,0.36,sin(_centers[0].w*0.63))
         glow=glow.lerp(Color("385767"),cool)
+    elif _body==Body.FALL:
+        var silver := smoothstep(0.04,0.87,sin(_centers[2].w*0.766))
+        glow=glow.lerp(Color("465974"),silver)
     root.set_meta("glow",glow)
     return root

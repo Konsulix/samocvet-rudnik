@@ -8,6 +8,23 @@ float cycle(int i) {
     return fract(TIME*rhythm[i].w+rhythm[i].z);
 }
 
+// Solve the gravity curve for first contact, allowing for the radius
+// of the relaxed drop. Short and long falls strike at different phases.
+float since_impact(int i) {
+    float r=rhythm[i].x;
+    float flight=vents[i].w*(1.0-rhythm[i].y)-1.45*r;
+    float fraction=1.0-r/max(flight,r);
+    float hit=0.61+0.355*(sqrt(0.01+3.6*fraction)-0.1)/1.8;
+    return fract(cycle(i)+1.0-hit);
+}
+
+vec3 metal_tint(float richness) {
+    float silver=smoothstep(0.04,0.87,sin(cores[2].w*0.766));
+    vec3 copper=mix(vec3(0.197,0.062,0.012),vec3(1.02,0.621,0.232),richness);
+    vec3 lead=mix(vec3(0.049,0.076,0.118),vec3(0.57,0.717,0.846),richness);
+    return mix(copper,lead,silver);
+}
+
 // Axial distances are positive down from the attachment. At pinch-off
 // the two sections share both position and tangent, then separate.
 // Shape = throat length, bead centre, vertical and horizontal radii.
@@ -54,7 +71,7 @@ vec3 disturb(vec2 xz) {
         if (i>=falls) break;
         vec2 delta=xz-vents[i].xz;
         float r=length(delta);
-        vec2 wave=rings(r,fract(cycle(i)+0.063));
+        vec2 wave=rings(r,since_impact(i));
         surface+=vec3(wave.x,wave.y*delta/max(r,0.012))*min(1.0,9.0*rhythm[i].x);
     }
     return surface;
@@ -81,27 +98,28 @@ vec3 pour(int id,vec3 p,vec3 d,float len,vec3 tau) {
         float reach;
         if (id==2) {
             float arc=length(q.xz*vec2(1.0,0.43));
-            depth=q.y+0.142-0.36*(1.0-exp(-4.37*arc))-0.11*q.z;
-            depth+=0.12*(flaw.r-0.5)+0.029*(flaw.g-0.5);
-            float width=0.093+0.14*arc;
+            depth=q.y+0.146-0.34*(1.0-exp(-4.37*arc))-0.11*q.z;
+            depth+=0.164*(flaw.r-0.5)+0.024*(flaw.g-0.5);
+            float width=0.072+0.15*arc;
             band=exp(-depth*depth/(width*width));
             u=arc*0.28+0.19*q.z;
             reach=exp(-1.75*r)*(0.91+0.31*cos(6.283*age-1.6*r));
         } else {
-            float wave=fract(age+0.063);
+            float wave=since_impact(i);
             float lag=r-0.89*wave;
             depth=r+0.49*(q.y+vents[i].w)+0.053*(flaw.g-0.5);
-            band=(0.44+0.38*cos(39.0*lag+0.38)+0.18*flaw.r);
-            reach=0.79*exp(-3.52*r)+exp(-18.0*lag*lag)*smoothstep(0.0,0.09,wave)*
-                    (1.0-smoothstep(0.65,1.0,wave));
+            band=0.26+0.18*flaw.r;
+            float shock=smoothstep(0.0,0.078,wave)*(1.0-smoothstep(0.65,1.0,wave));
+            band+=0.47*shock*cos(39.0*lag+0.38);
+            reach=0.57*exp(-3.52*r)+exp(-18.0*lag*lag)*shock;
             u=0.32*q.x+0.27*q.z;
         }
         vec4 seam=texture(melt,vec2(u,depth*2.35)+shift);
-        float glow=0.47+0.31*cos(95.0*depth+4.0*flaw.r+0.56*seam.b);
-        float silk=smoothstep(0.28,0.84,0.51*seam.g+0.26*seam.r+0.23*seam.b+0.31*(glow-0.5));
-        vec3 bronze=mix(vec3(0.197,0.067,0.014),vec3(1.04,0.63,0.24),silk);
+        float glow=0.48+0.16*cos(64.0*depth+5.0*flaw.r+2.7*seam.r);
+        float silk=smoothstep(0.26,0.83,0.43*seam.g+0.39*seam.r+0.18*seam.b+0.34*(glow-0.5));
+        vec3 bronze=metal_tint(silk);
         float sheen=0.57+0.43*sin(5.3*depth+1.6*d.x+flaw.r*2.2);
-        color+=bronze*band*reach*weight*sheen*silk*(0.47+glow);
+        color+=bronze*max(0.0,band)*reach*weight*sheen*silk*(0.68+glow);
     }
     return color*exp(-t*tau*0.62)*(1.0-exp(-len*tau.y*0.77));
 }

@@ -23,9 +23,9 @@ float section(float axial,vec4 dims,vec4 neck) {
         float q4=q*q*q*q;
         float u4=u*u*u*u;
         float q8=q4*q4;
-        float tip=neck.x+0.135*neck.w*(1.0-neck.y);
-        float r=mix(tip,neck.w,q*q*(0.62+0.38*q));
-        return r*r*(1.0-q8*q8)*(1.0-(1.0-neck.y)*u4*u4*u4);
+        float r=mix(neck.x,neck.w,q*q*(0.62+0.38*q));
+        float residual=0.019*neck.w*neck.w*(1.0-neck.y)*(1.0-u4*u4*u4);
+        return (r*r+residual)*(1.0-q8*q8);
     }
     float y=clamp((dims.y-axial)/dims.z,-1.0,1.0);
     float q=0.5+0.5*y;
@@ -115,16 +115,19 @@ void fragment() {
     vec3 body=through*exp(-density*path*(1.0+0.35*bounce));
     // The compressed strata bend into threads within the liquid lip.
     vec3 point=(local+d*min(0.46*path,0.06))/rhythm[slot].x;
-    float u=length(point.xz)+0.23*point.x;
-    vec2 uv=vec2(0.44*u,0.079*point.y+cycle(slot));
+    float carried=(shape.y-shape.z-shape.x)/rhythm[slot].x;
+    if (bead) point.y+=carried;
+    float u=0.87*point.x+0.32*point.z+0.17*sin(2.6*point.y+cores[2].w);
+    vec2 uv=vec2(0.42*u,0.097*point.y+cycle(slot));
     vec4 stria=texture(melt,uv+cores[2].w*0.153);
     vec3 deep=(local+0.68*path*d)/rhythm[slot].x;
+    if (bead) deep.y+=carried;
     float a=deep.x-0.58*deep.z+0.13*sin(3.4*deep.y+cores[2].w);
     vec4 lamina=texture(melt,vec2(0.48*a,0.045*deep.y+cycle(slot))-cores[2].w*0.051);
     float sheen=smoothstep(0.4,0.83,0.53*stria.r+0.35*stria.g+0.12*stria.b);
     float thread=smoothstep(0.42,0.84,0.41*lamina.r+0.38*lamina.g+0.21*lamina.b);
-    vec3 silk=vec3(0.53,0.253,0.064)*sheen*exp(-min(path,0.23)*9.0);
-    silk+=vec3(0.91,0.622,0.27)*thread*exp(-density*path*0.46)*(0.46+0.45*stria.g);
+    vec3 silk=metal_tint(0.43)*sheen*exp(-min(path,0.23)*10.0);
+    silk+=metal_tint(0.89)*thread*exp(-density*path*0.52)*(0.41+0.4*stria.g);
     body+=silk*(1.0-exp(-path*38.0));
     vec3 spec=studio(mirror,0.027)*fresnel;
     spec=spec/(1.0+0.89*spec);
