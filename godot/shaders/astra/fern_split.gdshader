@@ -1,0 +1,72 @@
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+
+// Both the centimetre-scale spalls and the fine parting carry bedding.
+// The fossil lies on the single split surface selected by COLOR.g.
+uniform sampler2D silt : filter_linear_mipmap, repeat_enable;
+uniform sampler2D grit : filter_linear_mipmap, repeat_enable;
+uniform sampler2D negative : filter_linear_mipmap, repeat_disable;
+uniform vec4 frame;
+uniform vec2 shift;
+uniform vec3 shale : source_color;
+uniform vec3 rind : source_color;
+uniform vec3 seam : source_color;
+uniform float angle;
+uniform float wear;
+
+varying vec3 local;
+varying vec3 bx;
+varying vec3 by;
+varying vec3 bz;
+
+void vertex() {
+    local = VERTEX;
+    bx = normalize(MODELVIEW_MATRIX[0].xyz);
+    by = normalize(MODELVIEW_MATRIX[1].xyz);
+    bz = normalize(MODELVIEW_MATRIX[2].xyz);
+}
+
+void fragment() {
+    vec3 n = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+    n *= dot(n, VIEW) > 0.0 ? 1.0 : -1.0;
+    float front = smoothstep(0.30, 0.98, COLOR.g);
+    float sides = 1.0 - front;
+    float depth = UV2.x;
+    vec2 p = local.xy + vec2(0.63, -1.15)*depth;
+    mat2 rot = mat2(vec2(cos(angle), sin(angle)), vec2(-sin(angle), cos(angle)));
+    vec2 q = rot*p*0.387 + shift;
+    vec4 plate = texture(silt, q);
+    vec4 dust = texture(silt, q.yx*2.83 + vec2(0.0, depth*1.2));
+    vec3 scan = texture(grit, q*1.43).rgb;
+    float value = (dot(scan,vec3(0.40,0.44,0.16)) - 0.43)*3.65;
+    float oxide = plate.b + 0.31*(dust.b-0.5) + 0.14*value;
+    float flake = plate.a - 0.5 + (dust.a-0.5)*0.43;
+    float wall = clamp(1.0-abs(dot(n,bz)), 0.0, 1.0);
+    float zone = UV.x * (0.44 + 0.56*COLOR.r) + (oxide-0.43)*0.46;
+    float weather = smoothstep(0.30,0.78,zone)*wear;
+    float strike = depth*31.0 + 0.40*plate.b + 0.28*dust.b + 0.19*flake;
+    float line = 1.0 - smoothstep(0.027,0.16,abs(fract(strike)-0.5));
+    float layer = (0.5 + 0.5*sin(strike*1.81))*sides;
+    float parting = line * (0.23 + 0.77*wall) * sides;
+    float patina = smoothstep(0.80, 1.16, oxide + 0.10*COLOR.r);
+    vec3 stone = mix(shale, rind, weather);
+    stone = mix(stone, seam, 0.18*patina + 0.06*layer);
+    stone *= max(0.24, 0.97 + value*(0.62+0.27*sides) + flake*(0.63+0.46*sides) + layer*0.12);
+    stone *= (1.0-0.29*parting)*UV.y*UV2.y;
+    vec2 uv = (local.xy - frame.xy)*frame.zw;
+    vec2 offset = vec2(-0.005,0.008)*frame.zw;
+    float cast = textureLod(negative,uv+offset,1.35).r;
+    float contact = textureLod(negative,uv,1.5).r;
+    float stain = textureLod(negative,uv+2.6*offset,3.8).r;
+    float ao = max(0.10, 1.0 - (0.49*cast + 0.34*contact + 0.23*stain)*front);
+    vec2 slope = (plate.rg-0.5) + (dust.gr-0.5)*0.54;
+    slope = slope*rot;
+    vec3 bump = bx*slope.x + by*slope.y + bz*(0.56*slope.x-0.97*slope.y);
+    bump *= 0.28 + sides*0.52 + weather*0.12;
+    NORMAL = normalize(n - bump + n*dot(n,bump));
+    ALBEDO = stone * ao;
+    ROUGHNESS = clamp(0.82 + 0.12*weather - flake*0.18, 0.67, 0.98);
+    METALLIC = 0.0;
+    SPECULAR = 0.19 * ao;
+    AO = UV.y * ao;
+}
