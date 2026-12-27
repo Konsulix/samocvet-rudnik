@@ -32,7 +32,7 @@ def review(file, meshcheck):
     parts={}
     with file.open('rb') as f:
         for _ in range(uint(f)):
-            label=('rock', 'glass', 'pitch')[uint(f)]
+            label=('rock', 'glass', 'pitch', 'druzy')[uint(f)]
             vc, ic=uint(f),uint(f)
             points=array(f,vc,3)
             cells=array(f,vc,2)[:,0].round().astype(int)
@@ -73,8 +73,13 @@ def review(file, meshcheck):
     covered=set()
     for name,(pt,normal) in pins.items():
         p=Vector(pt)+Vector(normal)*0.0004
-        err=min(info[0].find_nearest(Vector(pt))[3] for k,info in parts.items() if k.startswith('glass'))
-        assert err<0.00001,(file,name,err)
+        surface={'druzy':'druzy','sprout':'rock'}.get(name,'glass')
+        err=min(info[0].find_nearest(Vector(pt))[3] for k,info in parts.items() if k.startswith(surface))
+        # A sprout socket is a TriangleMesh ray hit on the rock. Godot
+        # snaps that query's vertices to a 0.0001 grid. Other anchors
+        # come directly from the unsnapped mesh.
+        limit=0.0001 if name=="sprout" else 0.00001
+        assert err<limit,(file,name,err)
         v=p+direction*0.004
         for tree,*_ in parts.values():
             if tree.ray_cast(v,direction)[0] is not None:

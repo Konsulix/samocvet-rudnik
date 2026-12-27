@@ -21,7 +21,10 @@ func _test(node: Node3D, sd: int, save: bool) -> int:
     var expected: Dictionary=_gen.genes(sd)
     _check(labels==expected and labels.size()<=5 and marks.size()==labels.size(),"bad labels %s"%sd)
     _check(node.has_node("Pitch")==labels.has("obsidian_fall"),"missing fall %s"%sd)
-    var parts := node.get_children()
+    # Export permanent shells and coatings. GrowthLight, its ring and
+    # the normally hidden blades are checked by iter2_life.gd separately.
+    var parts := node.get_children().filter(func(n: Node) -> bool:
+        return n is MeshInstance3D and not n.has_meta("sprout"))
     var total := 0
     var sig := hash([labels,marks,node.get_meta("glow")])
     var out: FileAccess
@@ -34,8 +37,13 @@ func _test(node: Node3D, sd: int, save: bool) -> int:
         var v: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
         var n: PackedVector3Array=arrays[Mesh.ARRAY_NORMAL]
         var uv: PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV]
-        var indices: PackedInt32Array=arrays[Mesh.ARRAY_INDEX]
-        var mat := mesh.surface_get_material(0) as ShaderMaterial
+        var indices := PackedInt32Array()
+        if arrays[Mesh.ARRAY_INDEX]!=null:
+            indices=arrays[Mesh.ARRAY_INDEX]
+        else:
+            indices.resize(v.size())
+            for i in v.size(): indices[i]=i
+        var mat := child.get_active_material(0) as ShaderMaterial
         _check(mat!=null and mat.shader!=null,"missing shader %s"%sd)
         _check(indices.size()%3==0 and v.size()==uv.size() and v.size()==n.size(),"bad arrays %s"%sd)
         for i in v.size():
@@ -55,7 +63,8 @@ func _test(node: Node3D, sd: int, save: bool) -> int:
                 rhythm==basin.get_shader_parameter("rhythm"),"unsynchronised fall %s"%sd)
             sig=hash([sig,vents,rhythm])
         if save:
-            out.store_32(2 if child.name=="Pitch" else int(child.has_meta("crystal")))
+            var group := 2 if child.name=="Pitch" else int(child.has_meta("crystal"))
+            out.store_32(3 if child.name=="Druzy" else group)
             out.store_32(v.size())
             out.store_32(indices.size())
             out.store_buffer(v.to_byte_array())
