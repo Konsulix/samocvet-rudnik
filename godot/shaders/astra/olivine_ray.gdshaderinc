@@ -2,6 +2,7 @@
 // faces. Project four slab pairs together and recover the exit normal only
 // once, at the winning family. p and d here are in specimen-length units.
 uniform vec4 fracture[128];
+uniform vec4 wounds[24];
 uniform vec3 scar_axis;
 uniform vec3 folds;
 uniform vec4 incline;
@@ -73,6 +74,14 @@ vec4 prism_bound(vec3 start,vec3 ray,int id,bool damage) {
             float m=(cut.w-dot(cut.xyz,p))/v;
             if (m<t) { t=m; n=cut.xyz; }
         }
+    }
+    if (damage && id<8) for (int j=0;j<3;j++) {
+        vec4 cut=wounds[id*3+j];
+        if (cut.w<=0.0) break;
+        float speed=dot(cut.xyz,d);
+        if (speed<=0.000001) continue;
+        float hit=(cut.w-dot(cut.xyz,p))/speed;
+        if (hit<t) { t=hit; n=cut.xyz; }
     }
     return vec4(normalize(n*inv+vec3(1e-8)),t);
 }

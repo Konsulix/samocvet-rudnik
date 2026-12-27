@@ -5,6 +5,7 @@ extends RefCounted
 
 const Solid := preload("res://scripts/astra/olivine_solid.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
+const MAJOR := 8
 const MAX_GEMS := 64 # Matches the uniform arrays in olivine_bed.gdshaderinc.
 const VIEW := Vector3(0,0.154,0.988)
 
@@ -15,6 +16,7 @@ var size: Vector3
 var pitch: Vector4
 var stops: Vector4
 var cuts := PackedVector4Array()
+var wounds := PackedVector4Array()
 var crest: int
 var surface: float
 var fleck: float
@@ -70,6 +72,25 @@ func cleave(n: Vector3, d: float) -> void:
     solid.slice(n,d)
     cuts.append(Vector4(n.x,n.y,n.z,d))
 
+# A second stream governs the missing material. Old terminations and
+# the sites of daughter crystals are identical in all four conditions.
+func weather(r: RandomNumberGenerator, damage: int, side: float, limit: float) -> void:
+    if damage==0: return
+    var hand := -1.0 if r.randf()<0.5 else 1.0
+    var a := Vector3(hand*r.randf_range(0.55,0.87),side,r.randf_range(0.45,0.91)).normalized()
+    var b := Vector3(-hand*r.randf_range(0.71,1.22),side*0.68,r.randf_range(0.23,0.71)).normalized()
+    var c := Vector3(hand*r.randf_range(0.12,0.42),side,r.randf_range(0.21,0.44)).normalized()
+    var loss := [0.0,0.13,0.49,0.64]
+    _break(a,maxf(limit,solid.support(a)-float(loss[damage])))
+    _break(b,maxf(limit,solid.support(b)-0.084*damage))
+    if damage==3: _break(c,maxf(limit,r.randf_range(0.08,0.25)))
+    age=minf(1.0,age+0.094*damage)
+    width+=0.008*damage
+
+func _break(n: Vector3,d: float) -> void:
+    solid.slice(n,d)
+    wounds.append(Vector4(n.x,n.y,n.z,d))
+
 func world(p: Vector3) -> Vector3:
     return centre+axes*(p*size)
 
@@ -79,7 +100,13 @@ func to_unit(p: Vector3) -> Vector3:
 func pin(at := Vector3.ZERO) -> Array:
     var sight := axes.transposed()*VIEW/size
     var t := solid.entry(at+sight*4.0,-sight)
-    if not is_finite(t): return [world(at),VIEW.normalized()]
+    if not is_finite(t):
+        # The old tip can be entirely missing. Project the intended
+        # callout towards the nearest surviving part of the crystal.
+        var centre := Solid.mean(solid.faces[solid.faces.find_custom(func(poly): return not poly.is_empty())])
+        at=centre.lerp(at,0.32)
+        t=solid.entry(at+sight*4.0,-sight)
+        if not is_finite(t): return [world(centre),VIEW.normalized()]
     var sample := at+sight*(4.0-t)
     var face := VIEW
     var nearest := INF

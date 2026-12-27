@@ -24,8 +24,8 @@ static func genes(seed_v: int) -> Dictionary:
 static func rock_share(seed_v: int) -> Dictionary:
     return Plan.new(seed_v).share
 
-static func build(seed_v: int) -> Node3D:
-    var plan := Plan.new(seed_v)
+static func build(seed_v: int, opts := {}) -> Node3D:
+    var plan := Plan.new(seed_v,opts)
     var root := Node3D.new()
     root.name=TITLE
     var grown := {}
@@ -196,6 +196,8 @@ static func _material(plan: Plan, gems: Array[Crystal], host: ShaderMaterial) ->
     var pitch := PackedVector4Array()
     var stop := PackedVector4Array()
     var breaks := PackedVector4Array()
+    var scars := PackedVector4Array()
+    scars.resize(3*Crystal.MAJOR)
     var centres := PackedVector4Array()
     var spins := PackedVector4Array()
     centres.resize(Crystal.MAX_GEMS)
@@ -212,6 +214,7 @@ static func _material(plan: Plan, gems: Array[Crystal], host: ShaderMaterial) ->
         pitch[i]=gem.pitch
         stop[i]=gem.stops
         for j in gem.cuts.size(): breaks[2*i+j]=gem.cuts[j]
+        for j in gem.wounds.size(): scars[3*i+j]=gem.wounds[j]
         var c := gem.centre
         var q := gem.axes.transposed().get_rotation_quaternion()
         centres[i]=Vector4(c.x,c.y,c.z,gem.size.length())
@@ -237,5 +240,6 @@ static func _material(plan: Plan, gems: Array[Crystal], host: ShaderMaterial) ->
         m.set_shader_parameter("anchors",centres)
         m.set_shader_parameter("reverse_spin",spins)
     mat.set_shader_parameter("fracture",breaks)
+    mat.set_shader_parameter("wounds",scars)
     mat.set_shader_parameter("nearby",neighbours)
     return mat

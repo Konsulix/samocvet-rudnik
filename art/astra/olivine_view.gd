@@ -1,6 +1,6 @@
 ## Development only. Render the adapter's public show_spec() at several
 ## sizes/angles, in one small window. Arguments after -- are:
-## destination size seed[:yaw[:pitch]],... [columns].
+## destination size seed[:yaw[:pitch[:integ]]],... [columns].
 extends SceneTree
 
 func _init() -> void:
@@ -25,7 +25,8 @@ func run() -> void:
         v.size = Vector2(px,px)
         v.still = true
         root.add_child(v)
-        await v.show_spec({astra="olivine",seed=sd,sid="olivine",kind="crystal",gi=2,traits=[],integ=100})
+        var grade := int(spec[3]) if spec.size()>3 else 100
+        await v.show_spec({astra="olivine",seed=sd,sid="olivine",kind="crystal",gi=2,traits=[],integ=grade})
         if not is_instance_valid(v.live):
             quit(2)
             return

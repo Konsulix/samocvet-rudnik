@@ -37,6 +37,7 @@ var guest := ""
 var heart := ""
 var capped := false
 var tide := false
+var damage := 0
 var gilded := false
 var share := {"kind":"none","open":0.0}
 
@@ -48,8 +49,10 @@ func stream(salt: int) -> RandomNumberGenerator:
     r.seed = sd ^ salt
     return r
 
-func _init(seed_v: int) -> void:
+func _init(seed_v: int, opts := {}) -> void:
     sd=seed_v
+    var condition := clampi(int(opts.get("integ",100)),0,100)
+    damage=0 if condition>=88 else (1 if condition>=70 else (2 if condition>=50 else 3))
     var colors := stream(0xb10f1)
     var tone := colors.randf()
     palette=0 if tone<0.37 else (1 if tone<0.61 else (2 if tone<0.78 else 3))

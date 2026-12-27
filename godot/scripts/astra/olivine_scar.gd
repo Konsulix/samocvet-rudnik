@@ -51,6 +51,8 @@ func emit(gem: Crystal, id: int, dst: Batch) -> void:
             piece.slice(plane.normal,plane.d)
         var smooth_count := piece.faces.size()
         piece.slice(Vector3(corner.x,corner.y,corner.z),corner.w)
+        for chip in gem.wounds:
+            piece.slice(Vector3(chip.x,chip.y,chip.z),chip.w)
         piece.slice(normal+side*incline[k]*axis,joint.w-side*rise[k])
         var exposed := piece.faces.size()
         if k>0: piece.slice(-axis,-knots[k-1])

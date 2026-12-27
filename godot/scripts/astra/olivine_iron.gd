@@ -50,6 +50,15 @@ func _init(recipe: Plan) -> void:
     glass.rotation=frame.get_rotation_quaternion()
     _outline()
     _nuclei()
+    if plan.damage:
+        # Keep the scored cut in the saw plane. The same clipped
+        # polygon drives the web, caps, fresh rim and back-face atlas.
+        var edge := plan.stream(0x7d025b)
+        var n := Vector2(edge.randf_range(-0.74,0.74),1.0).normalized()
+        var crown := -INF
+        for p in rim: crown=maxf(crown,n.dot(p))
+        var loss := [0.0,0.089,0.29,0.59]
+        rim=_clip(rim,n,crown*(1.0-float(loss[plan.damage])))
     _mosaic()
 
 func _mosaic() -> void:
@@ -135,6 +144,8 @@ func _on_border(a: Vector2,b: Vector2) -> bool:
     return false
 
 func _melt(cell: PackedVector2Array, id: int) -> void:
+    # Clipping an adjacent cell must not re-roll this grain's colour.
+    r=plan.stream(0x319c7+7919*id)
     var centre := Vector2.ZERO
     var area := 0.0
     for j in cell.size():
