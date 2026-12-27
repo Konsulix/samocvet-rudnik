@@ -10,7 +10,7 @@ uniform sampler2D lava : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D lava_bump : repeat_enable, filter_linear_mipmap;
 uniform float uv_scale;
 uniform float phase;
-uniform float depth;
+uniform float section_depth;
 uniform float horizon;
 uniform float vug;
 uniform float wear;
@@ -32,6 +32,10 @@ uniform vec4 nodule_2;
 uniform vec3 botryoid : source_color;
 uniform vec3 bench;
 uniform vec2 carnelian;
+uniform vec4 colony;
+uniform vec3 pool_hue : source_color;
+uniform vec2 dendrite_axis;
+uniform vec4 lake;
 
 varying vec3 site;
 varying flat mat3 frame;
@@ -39,6 +43,10 @@ varying flat vec4 spin;
 
 #include "res://shaders/astra/common/optics.gdshaderinc"
 #include "res://shaders/astra/common/zoned.gdshaderinc"
+#include "res://shaders/astra/common/dendrite.gdshaderinc"
+#define veils grain
+#include "res://shaders/astra/common/enhydro.gdshaderinc"
+#undef veils
 
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX) * frame_basis;
@@ -144,9 +152,25 @@ vec4 rime(vec3 q, vec3 d, float pixel, int plane, float clock) {
     return vec4(ice,mask * edge);
 }
 
-vec3 chalcedony(vec3 p, vec3 d, float pixel, vec4 surface, float fog, float clock) {
+// The common seam is centred at 0.53 of its host height. Use section
+// coordinates so the direction of growth stays fixed as the card turns.
+vec4 branches(vec3 p, vec3 d, float pixel, out float at) {
+    at = (colony.z-p.z)/d.z;
+    if (at <= 0.0) { return vec4(0.0); }
+    vec3 side = vec3(dendrite_axis,0.0);
+    vec3 up = vec3(-dendrite_axis.y,dendrite_axis.x,0.0);
+    mat3 axes = transpose(mat3(side,up,vec3(0,0,1)));
+    vec3 start = axes * (p-colony.xyz) / colony.w;
+    vec3 ray = axes * d;
+    float reach = (at + 1.56*colony.w) / colony.w;
+    return dendrite(start + vec3(0,1.908,0),ray,reach,vec3(1,0,0),3.6,pixel/colony.w);
+}
+
+vec3 chalcedony(vec3 start, vec3 ray, float pixel, vec4 surface, float fog, float clock) {
     // Stratified sampling of extinction and backscatter. Resolve the
     // finest milk lines at entry, and let clear layers see the rock bed.
+    vec3 p = start;
+    vec3 d = ray;
     vec3 sum = vec3(0);
     vec3 transmission = vec3(1);
     float step_len = 0.008;
@@ -155,6 +179,24 @@ vec3 chalcedony(vec3 p, vec3 d, float pixel, vec4 surface, float fog, float cloc
     vec4 wall = surface;
     vec3 q = p;
     int plane = (winter && d.z < -0.08 && surface.r > 0.67 * horizon) ? 0 : 3;
+    bool included = colony.w > 0.0 || lake.w > 0.0;
+    bool dark = colony.w > 0.0 && dendrite_tint.w > 0.7;
+    float at = 100.0;
+    float gas = 0.0;
+    float gain = 1.0;
+    vec4 seam = vec4(0);
+    vec3 bent = d;
+    if (included && surface.r > horizon*0.62 && d.z < -0.08) {
+        if (lake.w > 0.0) {
+            // fluid() takes the sight line of its host. The entrance
+            // face has already refracted that line into chalcedony.
+            seam = fluid((p-lake.xyz)/lake.w,-d,phase,core.rgb,bent,gain,at,gas);
+            at *= lake.w;
+        } else {
+            seam = branches(p,d,pixel,at);
+        }
+    }
+    bool pending = seam.a > 0.001 && at > 0.0;
     for (int i = 0; i < 12; i++) {
         float delta = step_len;
         bool hit = false;
@@ -163,6 +205,8 @@ vec3 chalcedony(vec3 p, vec3 d, float pixel, vec4 surface, float fog, float cloc
             hit = dist <= t + step_len;
             if (hit) { delta = max(0.00001,dist - t); }
         }
+        bool encounter = pending && at <= t+delta;
+        if (encounter) { delta = max(0.00001,at-t); }
         q = p + d * (t + 0.42 * delta);
         wall = relief(q.xy);
         float margin = wall.a - inset(q);
@@ -195,12 +239,12 @@ vec3 chalcedony(vec3 p, vec3 d, float pixel, vec4 surface, float fog, float cloc
                        smoothstep(0.001,0.046,q.z - dot(bench.xy,q.xy) - bench.z));
         }
         if (levels.w > 0.0) {
-            float lake = (dot(q.xy,levels.xy) - levels.z + 0.043 * (q.z - 0.17)) / levels.w;
+            float height_lake = (dot(q.xy,levels.xy) - levels.z + 0.043 * (q.z - 0.17)) / levels.w;
             // The liquid level races the slower deposits on the sides.
             // Where they meet the horizontal layers bend into the walls.
-            lake += (cloud.g - 0.5) * 0.009 + (cloud.r - 0.5) * 0.021;
+            height_lake += (cloud.g - 0.5) * 0.009 + (cloud.r - 0.5) * 0.021;
             float old = k + 0.19 * smoothstep(0.16,0.53,k);
-            float sediment = 0.186 + 0.548 * max(lake,0.0) + 1.18 * max(0.0,lake-1.0);
+            float sediment = 0.186 + 0.548 * max(height_lake,0.0) + 1.18 * max(0.0,height_lake-1.0);
             k = earlier(old,sediment,0.156);
         } else if (pipe_0.z > 0.0) {
             vec2 radial = q.xy - bore * (q.z - 0.17) + 0.028 * (cloud.gr - 0.5);
@@ -268,6 +312,25 @@ vec3 chalcedony(vec3 p, vec3 d, float pixel, vec4 surface, float fog, float cloc
             scatter = mix(scatter,2.4 + 0.94 * cloud.g,clear);
             absorption = mix(absorption,vec3(3.54,1.65,1.01),clear);
         }
+        float clear = 0.0;
+        if (included) {
+            // A late clear pool is bounded by the same growth fronts
+            // as its enclosing agate. The far side is milkier, so an
+            // oxide colony casts a silhouette against the last fill.
+            float age = wall.r/horizon + 0.066*(cloud.g-0.5);
+            clear = lake.w > 0.0 ? smoothstep(0.84,1.04,age) : smoothstep(0.93,1.16,age);
+            float z = lake.w > 0.0 ? lake.z : colony.z;
+            float width = lake.w > 0.0 ? lake.w : colony.w;
+            float back = smoothstep(0.0,0.34,(z - q.z)/width);
+            vec3 tint = dark ? vec3(0.013,0.049,0.083) : mix(vec3(0.66,0.73,0.77),pool_hue,0.47);
+            if (lake.w > 0.0) {
+                tint = (0.09 + 0.87*pool_hue) * (0.48 + 0.92*cloud.r);
+            }
+            tint = mix(tint, core.rgb, 0.21) * (0.53 + 0.76*cloud.g + 0.25*cloud.r);
+            stage.rgb = mix(stage.rgb,tint,clear);
+            scatter = mix(scatter,1.18+0.74*cloud.g+back*16.0,clear);
+            absorption = mix(absorption,vec3(1.71,0.92,0.69),clear);
+        }
         vec3 atten = exp2(-(absorption + scatter) * delta);
         float light = (0.34 + cloud.r * 0.79 + 0.29 * cloud.b) * exp2(-t * 5.2);
         vec3 source = stage.rgb * light + vec3(0.078,0.092,0.106) * cloud.a;
@@ -275,7 +338,22 @@ vec3 chalcedony(vec3 p, vec3 d, float pixel, vec4 surface, float fog, float cloc
         transmission *= atten;
         if (hi(transmission) < 0.012) { break; }
         t += delta;
-        if (hit) {
+        if (encounter) {
+            // Attenuate the returning light by exactly the path already
+            // travelled. Only the continuation sees the liquid deflection.
+            float a = clear * seam.a;
+            if (lake.w > 0.0) {
+                sum += transmission * water_color * gas * clear * 2.26;
+                sum += transmission * seam.rgb * a * 0.83;
+                transmission *= (1.0 - 0.95*a) * mix(1.0,gain,a);
+                p += t * (d-bent);
+                d = bent;
+            } else {
+                sum += transmission * seam.rgb * a * (dark ? 0.57 : 0.9);
+                transmission *= 1.0 - a;
+            }
+            pending = false;
+        } else if (hit) {
             if (k > 0.965 && p.z > 0.062 - 0.14 * float(plane)) {
                 vec4 frost = rime(p+d*t,d,pixel,plane,clock);
                 frost.a *= smoothstep(0.965,1.12,k);
@@ -304,7 +382,7 @@ void fragment() {
     vec4 f = relief(p.xy);
     float cut = f.a - inset(p) + 0.021 * (fine.g - 0.5) + 0.023 * (mist.g - 0.5);
     float edge = smoothstep(-0.012,0.054,cut);
-    float pocket = smoothstep(vug - 0.003,vug + 0.17 * depth, f.r);
+    float pocket = smoothstep(vug - 0.003,vug + 0.17 * section_depth, f.r);
     vec3 perturbed = frame * vec3(mist.b - 0.5, fine.b - 0.5, fine.g - 0.5);
     if (!loose && (UV.x < 0.0 || cut < -0.006)) {
         vec3 w = n*n;
@@ -353,6 +431,7 @@ void fragment() {
         if (nodule_0.w > 0.0) {
             float skin = smoothstep(-0.012,0.034,p.z - dot(bench.xy,p.xy) - bench.z);
             float sky = smoothstep(-0.48,1.0,r.y - 0.39*r.x);
+            skin = max(skin,1.0-smoothstep(0.71,0.96,dot(NORMAL,VIEW)));
             reflection = mix(reflection,(0.35+botryoid)*sky*min(0.064,fresnel),skin);
         }
         float polish = 1.0;

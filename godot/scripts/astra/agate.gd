@@ -12,6 +12,7 @@ const Floater := preload("res://scripts/astra/common/floater.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const LifeSurvey := preload("res://scripts/astra/life_survey.gd")
 const Sites := preload("res://scripts/astra/agate_sites.gd")
+const Inclusions := preload("res://scripts/astra/agate_inclusions.gd")
 const MIST := preload("res://assets/astra/agate_mist.png")
 const STONE := preload("res://assets/textures/rock_04/rock_04_diff_1k.jpg")
 const BUMP := preload("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg")
@@ -69,6 +70,8 @@ static func traits(seed_v: int) -> Dictionary:
         chips["agate_crown"] = "Botryoidal"
     if hollow < 1.0:
         chips["agate_cave"] = "Quartz cave"
+    elif not eyes and not water and not woven and not winter and shape not in ["vent", "crown"]:
+        Inclusions.draw(seed_v, chips)
     if iron:
         chips["zoned"] = "Zoned"
     if palette in [1, 2]:
@@ -113,16 +116,22 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     mat.set_shader_parameter("loose", plan.loose)
     mat.set_shader_parameter("wear", body.polish)
     mat.set_shader_parameter("phase", plan.phase)
-    mat.set_shader_parameter("depth", section.depth)
+    mat.set_shader_parameter("section_depth", section.depth)
     mat.set_shader_parameter("vug", body.cavity)
     var horizon := minf(0.87 * section.depth, body.cavity)
     if plan.winter:
         horizon = 0.384 * section.depth
+    if plan.chips.has("inkspots") or plan.chips.has("enhydro"):
+        horizon = (0.50 if plan.chips.has("enhydro") else 0.43) * section.depth
+        mat.set_shader_parameter("pool_hue", Color(Bands.RAMPS[plan.palette][3]))
     if section.crown:
         horizon = 0.41
     mat.set_shader_parameter("horizon", horizon)
     body.add(root, mat)
     var grown := {}
+    for key in ["inkspots", "enhydro"]:
+        if plan.chips.has(key):
+            grown[key] = [Inclusions.bind(root, seed_v, body, mat, key == "enhydro")]
     if plan.shape == "vent":
         var lip := section.mouth + section.offset - Vector2(0.0, section.throat_size.y)
         grown[Atypical.KEY] = [_sample(body, 0.091, lip)]
