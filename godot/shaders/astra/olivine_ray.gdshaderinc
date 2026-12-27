@@ -90,9 +90,11 @@ vec4 liquid_exit(vec3 p,vec3 d,vec4 k,vec4 x,vec4 z) {
     vec4 disc=sqrt(max(det,vec4(0.0)));
     vec4 fall=step(b,vec4(0));
     vec4 allowed=max(fall,step(a,vec4(-1e-8)))*step(vec4(0.0),det);
-    vec4 direct=(disc+b)/max(vec4(1e-8),-2.0*a);
-    vec4 stable=2.0*c/max(vec4(1e-8),disc-b);
-    return mix(vec4(32.0),mix(direct,stable,fall),allowed);
+    // Select before division. Interpolating a useful root with an
+    // unbounded one can cancel every significant bit on mobile GPUs.
+    vec4 numerator=mix(disc+b,2.0*c,fall);
+    vec4 divisor=mix(-2.0*a,disc-b,fall);
+    return mix(vec4(32.0),numerator,allowed)/mix(vec4(1.0),max(divisor,vec4(1e-7)),allowed);
 }
 
 vec4 draw_bound(vec3 start,vec3 ray,int id) {
