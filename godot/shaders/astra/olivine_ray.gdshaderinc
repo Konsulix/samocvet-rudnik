@@ -33,9 +33,14 @@ vec4 cross_scar(vec3 p,vec3 d,vec4 cut,float side) {
     return vec4(cut.xyz+pitch*scar_axis,near_t);
 }
 
+#ifndef OL_TIDE
+#ifdef OL_TWIN
 // A signed bound also gives the entrance of a miniature when queried
 // in the opposite direction from a point outside the convex prism.
 vec4 prism_bound(vec3 start, vec3 ray, int id) {
+#else
+vec4 depart(vec3 start, vec3 ray, int id) {
+#endif
     vec3 inv = 1.0/radius[id].xyz;
     vec4 k = slopes[id];
     vec4 c = corner[id];
@@ -74,51 +79,16 @@ vec4 prism_bound(vec3 start, vec3 ray, int id) {
             if (m<t) { t=m; n=cut.xyz; }
         }
     }
+#ifdef OL_TWIN
     return vec4(normalize(n*inv+vec3(1e-8)),t);
 }
 
-// Exit a drawn octagonal section. For four normals at once solve
-// C+B*t+A*t*t >= 0. Choose the root with a negative derivative and use
-// the conjugate form where subtracting similar numbers would lose it.
-vec4 liquid_exit(vec3 p,vec3 d,vec4 k,vec4 x,vec4 z) {
-    vec4 shift=k.z*x+k.w*z;
-    vec4 bend=1.0-k.x-shift;
-    vec4 a=bend*d.y*d.y;
-    vec4 b=(2.0*bend*p.y+k.y)*d.y-x*d.x-z*d.z;
-    vec4 c=max(vec4(1e-6),k.x+shift+bend*p.y*p.y+k.y*p.y-x*p.x-z*p.z);
-    vec4 det=b*b-4.0*a*c;
-    vec4 disc=sqrt(max(det,vec4(0.0)));
-    vec4 fall=step(b,vec4(0));
-    vec4 allowed=max(fall,step(a,vec4(-1e-8)))*step(vec4(0.0),det);
-    // Select before division. Interpolating a useful root with an
-    // unbounded one can cancel every significant bit on mobile GPUs.
-    vec4 numerator=mix(disc+b,2.0*c,fall);
-    vec4 divisor=mix(-2.0*a,disc-b,fall);
-    return mix(vec4(32.0),numerator,allowed)/mix(vec4(1.0),max(divisor,vec4(1e-7)),allowed);
-}
-
-vec4 draw_bound(vec3 start,vec3 ray,int id) {
-    vec3 inv=1.0/radius[id].xyz;
-    vec3 p=start*inv;
-    vec3 d=ray*inv;
-    vec4 k=slopes[id];
-    float slope=1.0/corner[id].x;
-    vec4 x=vec4(1,0,slope,slope);
-    vec4 z=vec4(0,1,slope,-slope);
-    vec4 a=liquid_exit(p,d,k,x,z);
-    vec4 b=liquid_exit(p,d,k,-x,-z);
-    float t=first4(min(a,b));
-    float cap=(1.0-p.y*sign(d.y))/max(1e-6,abs(d.y));
-    if (cap<t) return vec4(0,sign(d.y),0,max(0.,cap));
-    vec4 lead=step(a,vec4(t))-step(b,vec4(t));
-    vec2 h=vec2(dot(lead,x),dot(lead,z));
-    float dy=2.0*(p.y+t*d.y)*(1.0-k.x-dot(h,k.zw))+k.y;
-    return vec4(normalize(vec3(h.x,-dy,h.y)*inv+vec3(1e-8)),max(0.,t));
-}
-
-vec4 depart(vec3 start, vec3 ray, int id) {
-    if (tide) return draw_bound(start,ray,id);
+vec4 depart(vec3 start,vec3 ray,int id) {
     vec4 wall=prism_bound(start,ray,id);
     wall.w=max(0.0,wall.w);
     return wall;
+#else
+    return vec4(normalize(n*inv+vec3(1e-8)),max(0.0,t));
+#endif
 }
+#endif

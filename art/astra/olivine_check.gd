@@ -97,6 +97,8 @@ func examine(sd: int,stone: Node3D,detail: bool) -> int:
             if array!=null: signature.append(hash(array))
         var mat := mesh.surface_get_material(0) as ShaderMaterial
         verify(mat and mat.shader!=null,sd,"material")
+        if detail and part.name in [&"Peridot",&"DrawnGlass"]:
+            check_variant(sd,mat,badges)
         signature.append(mat.shader.resource_path)
         for uniform in mat.shader.get_shader_uniform_list():
             var arg: Variant=mat.get_shader_parameter(uniform.name)
@@ -117,6 +119,23 @@ func examine(sd: int,stone: Node3D,detail: bool) -> int:
     worst=maxi(worst,total)
     if detail and sd in EXAMPLES: print("GEOMETRY ",sd," ",total," triangles")
     return hash(signature)
+
+func check_variant(sd: int,mat: ShaderMaterial,badges: Dictionary) -> void:
+    var file := "olivine"
+    for kind in ["bloom","twin","tide"]:
+        if badges.has("ol_"+kind): file+="_"+kind
+    verify(mat.shader.resource_path.get_file()==file+".gdshader",sd,"glass variant")
+    if badges.has("ol_twin"):
+        var replica: Vector4=mat.get_shader_parameter("replica")
+        verify(replica.is_finite() and replica.w>0.0,sd,"miniature scale")
+    if badges.has("ol_bloom"):
+        var shells: PackedVector4Array=mat.get_shader_parameter("film_shell")
+        var films: int=mat.get_shader_parameter("film_count")
+        verify(films>=10 and films<=15 and shells.size()==15,sd,"fracture count")
+        for i in films:
+            var s := shells[i]
+            var r := Vector3(s.x,s.y,s.z).length()
+            verify(r>0.0 and is_equal_approx(r,s.w),sd,"fracture misses chromite")
 
 # Sufficient test for physical contact. At least one earlier crystal
 # must overlap this one on the line joining their two centres, even
@@ -167,6 +186,12 @@ func check_wonders(limit: int) -> void:
         var sheet := Generator.Tide.new(plan)
         tides+=1
         verify(not sheet.gems.is_empty() and sheet.gems.size()<=64,sd,"bridge count")
+        var pigments := {}
+        for j in range(0,sheet.glass.positions.size(),3):
+            var cell := (int(sheet.glass.optical[4*j+3])-1)>>1
+            var shade := sheet.glass.tints[j].r
+            verify(pigments.get(cell,shade)==shade,sd,"split grain tint")
+            pigments[cell]=shade
         for gem in sheet.gems:
             pulled+=1
             for sign_y: float in [-1.0,1.0]:

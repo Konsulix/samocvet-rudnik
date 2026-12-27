@@ -11,7 +11,12 @@ const Guest := preload("res://scripts/astra/olivine_guest.gd")
 const Crystal := preload("res://scripts/astra/olivine_crystal.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const GROWTH := preload("res://assets/astra/olivine_growth.png")
+# Compile each rare path separately. Plain finds keep the original
+# program and never pay for inclusion arrays or curved-ray tests.
 static var _glass: Shader = load("res://shaders/astra/olivine.gdshader")
+static var _bloom_glass: Shader = load("res://shaders/astra/olivine_bloom.gdshader")
+static var _twin_glass: Shader = load("res://shaders/astra/olivine_twin.gdshader")
+static var _tide_glass: Shader = load("res://shaders/astra/olivine_tide.gdshader")
 
 static func genes(seed_v: int) -> Dictionary:
     return Plan.new(seed_v).badges
@@ -26,7 +31,6 @@ static func build(seed_v: int) -> Node3D:
         if plan.tide:
             var stretched := Tide.new(plan)
             var fluid := _material(plan,stretched.gems,null)
-            fluid.set_shader_parameter("tide",true)
             stretched.bridges.finish(root,"DrawnGlass",fluid,"crystal")
             grown.ol_tide=[stretched.bridge_pin]
             space=stretched
@@ -91,7 +95,6 @@ static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
             basis=lead.axes.transposed()*Basis(u,v,w.normalized())*Basis(Vector3.BACK,tilt*0.095)
             offset=Vector3(0,0.043,0.0)
         elif plan.heart=="ol_bloom":
-            mat.set_shader_parameter("heart_mode",4)
             basis=Basis(Vector3.BACK,tilt)*Basis(Vector3.RIGHT,0.29*plan.hand)
             basis*=Basis(Vector3.UP,(plan.tint-0.5)*0.63)
             offset=Vector3(0.048*plan.hand,0.13,0.094)
@@ -161,7 +164,6 @@ static func _miniature(group: Group,mat: ShaderMaterial) -> void:
         for j in 3:
             var index := (i>>2)*3+j
             cuts[index][i%4]=plane[j]
-    mat.set_shader_parameter("heart_mode",5)
     mat.set_shader_parameter("replica",Vector4(middle.x,middle.y,middle.z,fit[fit.min_axis_index()]))
     mat.set_shader_parameter("strata",cuts)
     mat.set_shader_parameter("shear",Vector2(0.23*group.bed.yaw,0.06))
@@ -199,7 +201,10 @@ static func _bloom(plan: Plan, mat: ShaderMaterial) -> void:
 
 static func _material(plan: Plan, gems: Array[Crystal], host: ShaderMaterial) -> ShaderMaterial:
     var mat := ShaderMaterial.new()
-    mat.shader=_glass
+    if plan.tide: mat.shader=_tide_glass
+    elif plan.form==Plan.Form.TWIN: mat.shader=_twin_glass
+    elif plan.heart=="ol_bloom": mat.shader=_bloom_glass
+    else: mat.shader=_glass
     mat.set_shader_parameter("pair",plan.form==Plan.Form.FAULT)
     mat.set_shader_parameter("coil",plan.form==Plan.Form.VOLUTE)
     mat.set_shader_parameter("phase",plan.tint)
