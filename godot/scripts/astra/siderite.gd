@@ -288,6 +288,28 @@ func _comb() -> void:
     outcrop = Vector3(_f(.92,1.119),_f(.301,.495),_f(.54,.71))
     inclination = Vector2(hand*_f(.01,.152),_f(-.22,-.02))
 
+func _bed_comb() -> void:
+    # A thin, inclined blade at the front can clear a deep seam.
+    # Keep every blade that already enters the wall where it grew.
+    for j in large:
+        var body := crystals[j]
+        var first := starts[j]
+        var stop := starts[j+1] if j+1<large else bodies.positions.size()
+        var bottom := INF
+        var gap := INF
+        for i in range(first,stop):
+            var p := bodies.positions[i]
+            if p.y>=bottom: continue
+            var hit := rock.sample_at(p.x,p.z)
+            if hit.is_empty(): continue
+            bottom = p.y
+            gap = minf(gap,p.y-hit.position.y)
+            if gap<-.003: break
+        if gap==INF or gap<-.003: continue
+        var move := Vector3.DOWN*(gap+.017)
+        body.center += move
+        for i in range(first,stop): bodies.positions[i] += move
+
 func _nodule(seed_v: int) -> void:
     var frame := _tilt(-_f(48.,78.),hand*_f(7.,32.),_f(-49.,51.))
     var width := _f(.962,1.298)
@@ -570,6 +592,7 @@ func _make(seed_v: int) -> Node3D:
     if not rock and composition!="floater":
         rock = Host.new(seed_v,outcrop*_margin(),inclination)
         large = crystals.size()
+        if composition=="comb": _bed_comb()
         if composition=="saddles":
             _offsets(crystals[0],hand)
             if rng.randf()<.73: _offsets(crystals[1],-hand)
