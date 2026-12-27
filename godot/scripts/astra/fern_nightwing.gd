@@ -39,12 +39,20 @@ func _forewing(side: float, teeth: int) -> void:
         _ray(start, tip, side, r(0.064, 0.084), f, 0.24)
     for j in teeth + 2:
         var t := (j + 0.69) / (teeth + 2)
-        var a := axis.at(t)
-        var tangent := axis.direction(t)
-        var length := (0.05 + 0.203 * sin(t * PI)) * r(0.85, 1.16)
-        var first := tangent.rotated(side * r(1.01, 1.32))
-        var tip := a + tangent.rotated(side * (0.96 - 0.62 * t)) * length
-        var leaf := Axis.new(a, a + first * length * 0.38, tip - tangent * length * 0.35, tip)
+        var size := r(0.85, 1.16)
+        var angle := side * r(1.01, 1.32)
+        var leaf: Axis
+        if j == teeth + 1:
+            # A terminal pinna encloses the end of the costa.
+            leaf = Axis.new(axis.at(0.926), axis.at(0.951), axis.d,
+                axis.d + axis.direction(1.0).rotated(0.12*angle) * (0.042*size))
+        else:
+            var a := axis.at(t)
+            var tangent := axis.direction(t)
+            var length := (0.05 + 0.203 * sin(t * PI)) * size
+            var first := tangent.rotated(angle)
+            var tip := a + tangent.rotated(side * (0.96 - 0.62 * t)) * length
+            leaf = Axis.new(a, a + first * length * 0.38, tip - tangent * length * 0.35, tip)
         blade(leaf, r(0.045, 0.063) * (1.0 - t * 0.39), t, 6, 0.63, 0.36)
     stipe(axis, 0.022, 0.0031, 1.8)
     var ocellus := _at(0.784, 0.378, side)

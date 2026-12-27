@@ -67,28 +67,30 @@ func _link(step: int, n: int, left: Vector2, right: Vector2) -> void:
     var b := cast.points[start + n - 1]
     bed.impression(Vector2(a.x, a.y), Vector2(b.x, b.y), left, right)
 
+func _stipe_row(i: int, center: Vector2, along: Vector2, radius: float,
+        t: float, color: Color, order: float, lift: float) -> void:
+    var params := Vector2(STIPE, order)
+    var side := along.orthogonal()
+    for u: float in STEM:
+        var p := center + side * (u * radius)
+        var high := radius * (1.0 - u * u) * 0.64 + 0.0021 + order * 0.0021
+        high += radius * (0.036 * sin(61.0*t+u*5.2) + 0.045*sin(t*19.1))
+        high += lift + lower
+        if embedded and absf(u) > 0.98:
+            high = -0.0016
+        if embedded and i == 0:
+            p += along * (radius * (0.32*u + 0.26*u*u))
+            high = minf(high, 0.001)
+        cast.point(bed.at(p, high), Vector2(u, t), params, color)
+    _link(i, STEM.size(), center - side * radius, center + side * radius)
+
 func stipe(line: Axis, start: float, end: float, order: float, lift := 0.0) -> void:
     var steps := maxi(9, ceili(line.length() * 40.0))
     var hue := r(0.31, 0.7)
-    var params := Vector2(STIPE, order)
     for i in steps + 1:
         var t := float(i) / steps
-        var center := line.at(t)
-        var side := line.direction(t).orthogonal()
         var radius := lerpf(start, end, t) * (1.0 + 0.024 * sin(t * 38.0)) * r(0.954, 1.054)
-        var color := Color(t, hue, 0.5, 1.0)
-        for u: float in STEM:
-            var p := center + side * (u * radius)
-            var high := radius * (1.0 - u * u) * 0.64 + 0.0021 + order * 0.0021
-            high += radius * (0.036 * sin(61.0*t+u*5.2) + 0.045*sin(t*19.1))
-            high += lift + lower
-            if embedded and absf(u) > 0.98:
-                high = -0.0016
-            if embedded and i == 0:
-                p += line.direction(0.0) * (radius * (0.32*u + 0.26*u*u))
-                high = minf(high, 0.001)
-            cast.point(bed.at(p, high), Vector2(u, t), params, color)
-        _link(i, STEM.size(), center - side * radius, center + side * radius)
+        _stipe_row(i, line.at(t), line.direction(t), radius, t, Color(t, hue, 0.5, 1.0), order, lift)
 
 ## Ruffled margins and slightly offset veins, with unequal laminae on
 ## the advancing and trailing edges. A lobed pinnule ends in a blunt tip.
@@ -270,10 +272,24 @@ func _curl_at(center: Vector2, radius: float, hand: float, turn: float, t: float
     var ray := Vector2(hand * (cos(angle) - 0.135 * sin(angle)), 0.93 * sin(angle))
     return center + ray * (radius * (1.0 - 0.896 * t) * (1.0 + 0.047 * sin(3.0 * angle)))
 
-func _curl(center: Vector2, radius: float, hand: float, width: float) -> void:
+func _curl(line: Axis, center: Vector2, radius: float, hand: float, width: float) -> void:
+    stipe(line, width * 1.28, width, 2.0, 0.002)
     var turn := TAU * r(1.33, 1.74)
     var spacing := r(0.157, 0.205)
     var count := roundi(turn / spacing)
+    # Continue directly from the last row of the arch. Only the cut foot
+    # enters the bed. The fibre direction follows the whole curling tip.
+    var hue := cast.dye[-1].g
+    var steps := ceili(turn * 18.0)
+    for i in range(1, steps + 1):
+        var t := float(i) / steps
+        var p := _curl_at(center, radius, hand, turn, t)
+        var before := _curl_at(center, radius, hand, turn, t - 0.0005)
+        var after := _curl_at(center, radius, hand, turn, t + 0.0005)
+        var scale := (1.0 - 0.42*t) * (1.0 + 0.037*sin(turn*t*6.1))
+        scale *= 1.0 - 0.86 * smoothstep(0.973, 1.0, t)
+        var color := Color(1.0 - 0.55*t, hue, 0.5, 1.0)
+        _stipe_row(i, p, before.direction_to(after), width * scale, 1.0 + t, color, 2.0, 0.002)
     for i in count:
         var t := (i + r(0.21, 0.54)) / count
         var start := _curl_at(center, radius, hand, turn, t)
@@ -287,15 +303,6 @@ func _curl(center: Vector2, radius: float, hand: float, width: float) -> void:
             tip - along * (0.16 * length), tip)
         var size := radius * (0.114 - t * 0.078) * r(0.79, 1.19)
         blade(leaf, size, t, 5 if t < 0.46 else 2, 0.18, 0.39 - t * 0.25, hand * 0.16)
-    for i in 16:
-        var t := float(i) / 16.0
-        var a := _curl_at(center, radius, hand, turn, t)
-        var b := _curl_at(center, radius, hand, turn, t + 0.0625)
-        var u := (_curl_at(center, radius, hand, turn, t + 0.0001) - a).normalized()
-        var v := (b - _curl_at(center, radius, hand, turn, t + 0.0624)).normalized()
-        var length := a.distance_to(b) * 0.343
-        var pipe := Axis.new(a, a + u * length, b - v * length, b)
-        stipe(pipe, width * (1.0 - 0.35 * t), width * (1.0 - 0.35 * (t + 0.0625)), 2.0, 0.002)
     pins["habit"] = bed.at(_curl_at(center, radius, hand, turn, 0.25), 0.026)
 
 func fiddlehead() -> void:
@@ -324,8 +331,7 @@ func fiddlehead() -> void:
             var leaf := Axis.new(start, start + ray * size * 0.48,
                 tip - dir * (size * 0.19), tip)
             blade(leaf, minf(size * 0.29, r(0.036, 0.051)), t, 6, 0.34, 0.36, sign_f * 0.16)
-    stipe(line, width * 1.28, width, 2.0, 0.002)
-    _curl(center, radius, hand, width)
+    _curl(line, center, radius, hand, width)
     pins["mineral"] = bed.at(line.at(0.53), 0.031)
 
 ## Maidenhair. Sweep rays, not straight crossbars: each point on the edge
