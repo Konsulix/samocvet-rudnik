@@ -8,6 +8,7 @@ const Petals = preload("res://scripts/astra/rhodo_petals.gd")
 const Lace = preload("res://scripts/astra/rhodo_lace.gd")
 const Crystals = preload("res://scripts/astra/rhodo_crystals.gd")
 
+const Floater = preload("res://scripts/astra/common/floater.gd")
 const Gangue = preload("res://scripts/astra/rhodo_gangue.gd")
 
 var plan: Plan
@@ -18,22 +19,30 @@ var druse := Gangue.new()
 var slice: Lace
 var plates: Petals
 var root := Node3D.new()
-var genes := {}
+var damage := 0
 var grown := {}
 var grade := 0.0
 var hand := 1.0
 
-static func build(seed_v: int) -> Node3D:
-    return new().grow(seed_v)
+static func genes(seed_v: int) -> Dictionary:
+    return Plan.new(seed_v).badges
 
-func grow(seed_v: int) -> Node3D:
+static func rock_share(seed_v: int) -> Dictionary:
+    return Plan.new(seed_v).share
+
+static func build(seed_v: int, opts := {}) -> Node3D:
+    return new().grow(seed_v,opts)
+
+func grow(seed_v: int, opts := {}) -> Node3D:
     plan = Plan.new(seed_v)
+    damage = Plan.damage(int(opts.get("integ",100)))
     root.name = TITLE
     hand = plan.hand
     grade = plan.grade
     rng.seed = plan.shape_seed
     crystals.start(plan.crystal_seed,grade)
     crystals.record = plan.zoning
+    crystals.damage = damage
     var width := rng.randf_range(0.99,1.13)
     var depth := rng.randf_range(0.64,0.83)
     var thick := rng.randf_range(0.55,0.73)
@@ -56,44 +65,54 @@ func grow(seed_v: int) -> Node3D:
         width *= 0.94
         thick *= 0.87
         tilt *= 0.68
-    bed.create(plan.site_seed,width,depth,thick,tilt)
+    if plan.form!=Plan.Form.FREE:
+        if plan.share.kind=="wide":
+            width *= 1.17
+            depth *= 1.28
+        elif plan.share.kind=="compact":
+            width *= 0.943
+            depth *= 0.957
+        else:
+            width *= 1.044
+            depth *= 1.09
+        bed.create(plan.site_seed,width,depth,thick,tilt)
     match plan.form:
         Plan.Form.LEDGE: ledge()
         Plan.Form.FANGS: fangs()
         Plan.Form.LACE: polished()
         Plan.Form.ROSE: bloom()
         Plan.Form.WINGS: pinions()
+        Plan.Form.FREE: free_growth()
+        Plan.Form.SADDLE: saddle()
         _: cabinet()
+    var signature: String = Plan.KEYS[plan.form]
+    if not signature.is_empty():
+        if slice: grown[signature] = [[slice.anchor,slice.normal]]
+        elif plates: grown[signature] = [[plates.anchor,plates.normal]]
+        else: grown[signature] = [[crystals.anchors[0],crystals.normals[0]]]
     if plan.zoning!=Plan.Record.NONE:
-        var id: String = ["","rhodo_snow","rhodo_plume","rhodo_heart"][plan.zoning]
-        genes[id] = ["","Milk bands","Ink plume","Cherry heart"][plan.zoning]
+        var id: String = Plan.TRACE[plan.zoning]
         grown[id] = [[crystals.record_point,crystals.record_normal]]
-    bed.chart.stamp(crystals.glass,3)
-    druse.grow(plan.vein_seed,bed,plan.quartz,-hand)
-    if druse.reach>0.0:
-        genes["rhodo_quartz"] = "Quartz"
-        grown["rhodo_quartz"] = [[druse.anchor,Vector3.UP]]
+    if plan.form==Plan.Form.FREE:
+        Floater.publish(root)
+    else:
+        bed.chart.stamp(crystals.glass,3)
+        druse.grow(plan.vein_seed,bed,plan.quartz,-hand)
+        if plan.quartz:
+            grown["rhodo_quartz"] = [[druse.anchor,Vector3.UP]]
     var atlas := bed.chart.texture()
-    bed.finish(root,atlas)
-    druse.finish(root,atlas)
+    if plan.form!=Plan.Form.FREE:
+        bed.finish(root,atlas)
+        druse.finish(root,atlas)
     crystals.finish(root,bed,atlas)
-    crystals.glass.set_mass(root,bed.ore,0.85,3.7)
-    if slice or plates:
-        var volume := 0.0
-        if slice:
-            slice.finish(root,atlas,grade)
-            volume = slice.rock.volume()
-        if plates:
-            plates.finish(root,atlas,grade)
-            volume = plates.layers.volume()
-        var mass: Dictionary = root.get_meta("mass")
-        mass.min += volume
-        mass.units += volume*3.7
-        var bounds := AABB()
-        for item: MeshInstance3D in root.get_children():
-            bounds = bounds.merge(item.get_aabb())
-        mass.span = bounds.get_longest_axis_size()
-    root.set_meta("astra_genes",genes)
+    if slice: slice.finish(root,atlas,grade)
+    if plates: plates.finish(root,atlas,grade)
+    weigh()
+    root.set_meta("rock_share",plan.share)
+    root.set_meta("palette",plan.palette)
+    root.set_meta("astra_palette",plan.palette.capitalize())
+    root.set_meta("composition",Plan.LAYOUT[plan.form])
+    root.set_meta("astra_genes",plan.badges)
     root.set_meta("grown",grown)
     var tint := [Color("58335a"),Color("354975"),Color("763554")]
     var glow: Color = tint[bed.kind].lerp(Color("87435f"),0.36*grade)
@@ -103,9 +122,52 @@ func grow(seed_v: int) -> Node3D:
     root.set_meta("glow",glow)
     return root
 
-func pin(id: String, label: String, i: int) -> void:
-    genes[id] = label
-    grown[id] = [[crystals.anchors[i],crystals.normals[i]]]
+# Sum signed tetrahedra of closed deposits before any card effects.
+# Unscaled mineral and rock volumes are kept separate for valuation.
+func weigh() -> void:
+    var spar := crystals.glass.volume()+druse.grains.volume()
+    if slice: spar += slice.rock.volume()
+    if plates: spar += plates.layers.volume()
+    var host := bed.ore.volume()
+    var bounds := AABB()
+    for part: MeshInstance3D in root.get_children():
+        var box := part.transform*part.get_aabb()
+        bounds = bounds.merge(box) if bounds.has_volume() else box
+    root.set_meta("mass",{rock=host*1.47,min=spar*0.85,span=bounds.get_longest_axis_size(),
+            units=host*1.47*2.7+spar*0.85*3.7})
+
+# A carbonate saddle. Successive thin tablets split along two directions
+# of the same inclined spine, each exposing a lip beyond the previous one.
+func saddle() -> void:
+    var angle := hand*rng.randf_range(0.27,0.51)
+    var basis := Basis.from_euler(Vector3(-0.19,hand*0.36,angle))
+    var size := rng.randf_range(0.477,0.569)
+    var seat := Vector3.ZERO
+    seat.y = bed.bed_at(0,0)+0.01
+    var count := rng.randi_range(8,10)
+    for k in count:
+        var i := count-1-k
+        var t := float(i)/(count-1.0)
+        var sweep := 2.0*t-1.0
+        var tilt := Vector3(0.32*sweep,hand*(t-0.31)*1.48,-angle*sweep*0.68)
+        var aspect := Vector3(1.0,0.204+0.04*cos(t*PI),0.84+0.13*sweep)
+        var hull := crystals.rhomb(0.145,aspect)
+        var p := Vector3(0.19*hand*sweep*sweep,0.13*i,-0.047*cos(t*PI))
+        crystals.add(hull,seat+basis*p,basis*Basis.from_euler(tilt),size*(0.89+0.11*cos(5.1*t)))
+    for i in 3:
+        var x := hand*(0.26+0.164*i)
+        planted(x,0.21,0.159-0.023*i,Vector3(-0.29,0.53,0.32),Vector3.ONE,0.48)
+
+func free_growth() -> void:
+    var breadth := rng.randf_range(0.417,0.539)
+    Floater.grow(rng,free_body,1.94,breadth,rng.randi_range(1,4))
+
+func free_body(foot: Vector3, axis: Vector3, length_v: float, radius: float,
+        roll: float, _two_ends: bool) -> void:
+    var orient := Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,roll)
+    var aspect := Vector3(1.0,length_v/(2.0*radius),0.86)
+    var h := crystals.rhomb(0.136,aspect)
+    crystals.add(h,foot+axis*length_v*0.5,orient,radius)
 
 func planted(x: float, z: float, size: float, rotation: Vector3, aspect: Vector3, sink: float) -> int:
     var h := crystals.rhomb(rng.randf_range(0.122,0.16),aspect)
@@ -119,9 +181,8 @@ func cabinet() -> void:
     var x := -hand*rng.randf_range(0.13,0.24)
     var angle := Vector3(rng.randf_range(-0.47,0.26),hand*rng.randf_range(-0.91,-0.12),
             hand*rng.randf_range(-0.85,-0.31))
-    var hero := planted(x,-0.069,rng.randf_range(0.485,0.567),angle,
+    planted(x,-0.069,rng.randf_range(0.485,0.567),angle,
             Vector3(1.0,rng.randf_range(0.94,1.11),rng.randf_range(0.78,1.04)),0.45)
-    pin("rhodo_rhomb","Grand rhomb",hero)
     var x2 := hand*rng.randf_range(0.41,0.57)
     planted(x2,0.17,rng.randf_range(0.218,0.344),Vector3(-0.48,hand*0.65,hand*0.37),
             Vector3(1.0,1.0,0.93),0.50)
@@ -134,9 +195,8 @@ func cabinet() -> void:
 
 func pinions() -> void:
     plates = Petals.new(rng.randi(),true)
+    plates.damage = damage
     plates.wings(hand)
-    genes["rhodo_wings"] = "Glass wings"
-    grown["rhodo_wings"] = [[plates.anchor,plates.normal]]
     bed.chart.stamp(plates.layers,3)
     var center := Vector3(rng.randf_range(-0.34,0.197),hand*rng.randf_range(0.29,0.64),hand*rng.randf_range(0.407,0.821))
     planted(0,0.065,rng.randf_range(0.351,0.413),center,Vector3(0.91,1.083,0.862),0.404)
@@ -147,9 +207,8 @@ func pinions() -> void:
 
 func bloom() -> void:
     plates = Petals.new(rng.randi())
+    plates.damage = damage
     plates.rose(rng.randf_range(0.857,1.009),hand)
-    genes["rhodo_rose"] = "Stone rose"
-    grown["rhodo_rose"] = [[plates.anchor,plates.normal]]
     bed.chart.stamp(plates.layers,3)
     planted(0,-0.13,0.349,Vector3(-0.25,0.62,hand*0.39),Vector3.ONE,0.48)
     for i in 3:
@@ -159,9 +218,8 @@ func bloom() -> void:
 
 func polished() -> void:
     slice = Lace.new()
+    slice.damage = damage
     slice.build(rng.randi(),hand,bed)
-    genes["rhodo_lace"] = "Rose lace"
-    grown["rhodo_lace"] = [[slice.anchor,slice.normal]]
     # Transparent daughter crystals cluster against the cloudy cut.
     var x := hand*rng.randf_range(0.39,0.61)
     var z := rng.randf_range(0.25,0.39)
@@ -187,8 +245,7 @@ func ledge() -> void:
         var s := float(sizes[i])
         var angle := Vector3(pitch+rng.randf_range(-0.238,0.234),
                 hand*(azimuth+rng.randf_range(-0.234,0.27)),hand*(fall+rng.randf_range(-0.19,0.17)))
-        var crystal := planted(x,z,s,angle,Vector3(1.0,rng.randf_range(0.95,1.31),0.88-0.043*i),0.402+0.038*i)
-        if i==0: pin("rhodo_ledge","High vein",crystal)
+        planted(x,z,s,angle,Vector3(1.0,rng.randf_range(0.95,1.31),0.88-0.043*i),0.402+0.038*i)
     var counter := Vector3(-0.33,hand*rng.randf_range(-0.68,-0.23),-hand*rng.randf_range(0.43,0.75))
     for k in rng.randi_range(2,4):
         var x := hand*(0.33-k*0.215+rng.randf_range(-0.04,0.093))
@@ -211,8 +268,7 @@ func fangs() -> void:
     var rake := rng.randf_range(0.077,0.26)
     var focus := Vector3(hand*rng.randf_range(-0.17,0.04),0,-0.093)
     var height := rng.randf_range(1.46,1.84)
-    var leader := lance(focus,Vector3(hand*rake,1,-0.035),height,rng.randf_range(0.272,0.357))
-    pin("rhodo_fangs","Dogtooth",leader)
+    lance(focus,Vector3(hand*rake,1,-0.035),height,rng.randf_range(0.272,0.357))
     for i in 4:
         var side := hand if i%2==0 else -hand
         var outward := rng.randf_range(0.39,0.68)+(0.55 if i>=2 else 0.0)

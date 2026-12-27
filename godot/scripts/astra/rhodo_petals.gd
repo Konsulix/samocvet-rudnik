@@ -10,6 +10,8 @@ var layers := Batch.new()
 var rng := RandomNumberGenerator.new()
 var samples := PackedByteArray()
 var wing := false
+var damage := 0
+var limit := 1.0
 var anchor := Vector3.ZERO
 var normal := Vector3.ZERO
 var curvature := Vector3(0.43,-0.239,0.127)
@@ -99,6 +101,7 @@ func wings(hand: float) -> void:
                 if row==0 and i==2 and k==1: mark(0.04)
 
 func mark(t: float) -> void:
+    t = minf(t,limit-0.06)
     var dims := layers.coords[-1]
     anchor = layers.origin+layers.frame*grid(0.0,t,1.0,dims)*layers.scale
     var u := -curvature.z*t/dims.x
@@ -134,6 +137,14 @@ func plate(start: Vector3, tip: Vector3, tangent: Vector3, roll: float, width: f
     side.a = 1.0
     var rows := [-1.0,-0.74,-0.49,-0.21,0.0,0.233,0.4321,0.621,0.7907,0.87556,1.0]
     if wing: rows = [-1.0,-0.64,-0.3,0.0,0.06731,0.42,0.59848,0.775,1.0]
+    # Keep the shaft and truncate the outer edge of the same plate.
+    limit = 1.0
+    if damage>0 and tint.r<0.24+0.157*damage:
+        var chip: float = [0.0,0.17,0.53,1.16][damage]
+        limit -= chip*(0.61+0.43*tint.g)
+        while rows[-1]>limit: rows.pop_back()
+        rows.append(limit)
+    var first := layers.positions.size()
     var cols := 6 if wing else 10
     var last := PackedVector3Array()
     for j in rows.size():
@@ -155,6 +166,9 @@ func plate(start: Vector3, tip: Vector3, tangent: Vector3, roll: float, width: f
                 var n := Vector3.DOWN if j==0 else Vector3.UP
                 quad(ring[k-2],ring[k],ring[k+1],ring[k-1],n,side,dims)
         last = ring
+    if damage>0:
+        layers.film.resize(layers.positions.size())
+        for i in range(first,layers.positions.size()): layers.film[i]=Vector2(limit,1)
     stamp(dims,tint)
 
 # One filterable, 64³ impression of the layers. A transmitted ray can
@@ -163,7 +177,7 @@ func stamp(dims: Vector2, tint: Color) -> void:
     var ny := ceili(layers.scale*58.0)
     var shade := clampf(0.51+layers.frame.z.y*0.26-layers.frame.z.x*0.21,0.0,1.0)
     for j in range(ny+1):
-        var v := j*2.0/ny-1.0
+        var v := j*(1.0+limit)/ny-1.0
         var r := breadth(v)
         var nx := maxi(2,ceili(ny*r*dims.x))
         for i in range(nx+1):

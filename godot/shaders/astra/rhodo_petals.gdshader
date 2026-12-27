@@ -65,7 +65,7 @@ void sector(vec3 p, vec3 d, float k, float r, inout vec4 hit) {
     if (low<hit.w) hit = vec4(t.x<t.y ? 1.0 : -1.0,-k,0.0,low);
 }
 
-vec4 boundary(vec3 p, vec3 d, vec2 dimensions, out float vein) {
+vec4 boundary(vec3 p, vec3 d, vec2 dimensions, float top_y, out float vein) {
     float taper = 0.18*dimensions.y;
     float a = -fold(d.xy);
     float b = d.z-dot(slope(p.xy),d.xy);
@@ -77,7 +77,7 @@ vec4 boundary(vec3 p, vec3 d, vec2 dimensions, out float vein) {
     float t = min(top,bottom);
     vec2 grad = slope(p.xy+t*d.xy);
     vec4 hit = vec4(-s*grad.x,taper-s*grad.y,s,t);
-    float end = (1.0-p.y*sign(d.y))/max(abs(d.y),0.00001);
+    float end = ((d.y>0.0 ? top_y : 1.0)-p.y*sign(d.y))/max(abs(d.y),0.00001);
     if (end<hit.w) hit = vec4(0.0,sign(d.y),0.0,end);
     if (wing) {
         sector(p,d,0.65,0.91,hit);
@@ -141,7 +141,7 @@ void fragment() {
     vec3 d = refract(-v,n,1.0/ior);
     vec3 step_v = d*scale;
     float at;
-    vec4 hit = boundary(p,step_v,UV,at);
+    vec4 hit = boundary(p,step_v,UV,UV2.y>0.5 ? UV2.x : 1.0,at);
     vec3 last = p+step_v*hit.w;
     vec3 mid = 0.5*(last+p);
     vec3 end = site+rotate_by(spin,d)*(cell.w*hit.w);

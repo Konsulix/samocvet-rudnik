@@ -144,7 +144,7 @@ vec3 carbonate(vec3 v, vec3 n, float wear, float salt, float lod, vec2 id) {
         vec3 crack = fissure(p,d,first,a[0]+0.28*a[2],0.56-0.7*salt,salt,lod);
         vec3 split = fissure(p,d,first,a[1]+a[2]*0.55,0.77*salt-0.41,1.0-salt,lod);
         vec3 wedge = fissure(p,d,first,a[2]-0.36*a[0],0.32+0.24*salt,0.19+0.64*salt,lod);
-        float flaws = smoothstep(0.07,0.23,size)*(0.22+0.87*wear);
+        float flaws = smoothstep(0.11,0.32,size)*(0.22+0.87*wear);
         body *= 1.0-min(0.84,flaws*(crack.y+split.y+wedge.y));
         vec3 dye = absorption*(scale*0.76);
         body += pearl*flaws*(crack.x*exp2(-dye*crack.z)+split.x*exp2(-dye*split.z)+wedge.x*exp2(-dye*wedge.z));
@@ -192,6 +192,10 @@ void fragment() {
     float pixel = max(length(dFdx(cell.xyz)),length(dFdy(cell.xyz)));
     float lod = clamp(log2(188.0*pixel),0.0,3.8);
     vec3 inside_v = carbonate(v,n,wear,salt,lod,UV);
+    if (break_v>0.5) {
+        float scars = smoothstep(0.23,0.81,0.68*grain.b+0.65*hills.b);
+        inside_v = mix(inside_v,vec3(0.58,0.28,0.249)*(0.35+0.63*grain.b),0.11+0.38*scars);
+    }
     vec3 r = frame*reflect(-v,n);
     vec3 catch_dir = normalize(r+studio_normal(site-vec3(0.0,0.51,0.0))*0.78);
     vec3 bank = rhodo_light(catch_dir,0.7*wear+0.3*chalk);

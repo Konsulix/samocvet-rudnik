@@ -17,6 +17,7 @@ var anchors := PackedVector3Array()
 var normals := PackedVector3Array()
 var shade := 0.0
 var wear := 0.0
+var damage := 0
 var density := 1.0
 var record := Plan.Record.NONE
 var inclusion_center := Vector3.ZERO
@@ -61,6 +62,7 @@ func add(hull: RefCounted, center: Vector3, orient: Basis, size: float, key := 0
     assert(i<LIMIT)
     var spin := orient.get_rotation_quaternion()
     var weather := clampf(wear+rng.randf_range(-0.15,0.20),0.03,1.0)
+    weather = minf(1.0,weather+0.095*damage)
     var seed_value := rng.randf_range(0.1,0.94)
     var variation := Color(seed_value,weather,key,rng.randf())
     var edge := rng.randf_range(0.008,0.021)*(1.12+0.59*weather)
@@ -79,9 +81,15 @@ func add(hull: RefCounted, center: Vector3, orient: Basis, size: float, key := 0
         # Prefer chipping prominent upper points. A nearly perfect
         # specimen has vestigial breaks in place of large scars.
         var v := Vector3(rng.randf_range(-1,1),rng.randf_range(-0.63,1.0),rng.randf_range(-0.39,1.0))
+        # Reuse the two planes rather than drawing new random numbers.
+        # The blow always lands above the attachment to the matrix.
+        v.y = 0.84+0.31*v.y
+        v.z = 0.51+0.48*v.z
         v = (orient.transposed()*v).normalized()
         var how := rng.randf_range(0.017,0.267)*weather
         if rng.randf()<0.18: how *= 0.13
+        var loss: float = [0.0,0.104,0.39,0.785][damage]
+        how = minf(0.91,how+loss*(1.0 if k==0 else 0.55)*(1.0 if i==0 else 0.49+0.39*seed_value))
         var distance: float = hull.support(v)*(1.0-how)
         hull.cut(v,distance)
         planes.append(Vector4(v.x,v.y,v.z,distance))
@@ -113,7 +121,7 @@ func add(hull: RefCounted, center: Vector3, orient: Basis, size: float, key := 0
         for p in patch:
             var at := center+orient*p*size
             if at.y>highest.y: highest = at
-        if record==Plan.Record.SNOW:
+        if record==Plan.Record.ZONED:
             for p in patch:
                 var at := center+orient*p*size
                 if at.y<highest.y: highest = at
@@ -138,7 +146,7 @@ func retain_record(hull: RefCounted, poly: PackedVector3Array, k: int, mid: Vect
     var n: Vector3 = hull.cuts[k].normal
     record_normal = orient*n
     record_point = base+orient*mid*size
-    if record==Plan.Record.SNOW:
+    if record==Plan.Record.ZONED:
         var y := ceiling*0.39
         var best := -INF
         for i in hull.faces.size():
@@ -157,7 +165,7 @@ func retain_record(hull: RefCounted, poly: PackedVector3Array, k: int, mid: Vect
                 record_normal = normal
                 record_point = base+orient*section[0].lerp(section[1],0.5)*size
         return
-    if record!=Plan.Record.PLUME: return
+    if record not in [Plan.Record.DENDRITE,Plan.Record.IRIS]: return
     var axis := orient.transposed()*Vector3.UP
     var u := axis.cross(n).normalized()
     var v := n.cross(u)
@@ -186,7 +194,7 @@ func finish(root: Node3D, bed: RefCounted, atlas: Texture2D) -> void:
     mat.set_shader_parameter("sites",sites)
     mat.set_shader_parameter("spins",spins)
     mat.set_shader_parameter("record_kind",int(record))
-    if record==Plan.Record.PLUME:
+    if record==Plan.Record.DENDRITE:
         mat.set_shader_parameter("oxide",load(ASSETS+"vessels.png"))
         mat.set_shader_parameter("inclusion_center",inclusion_center)
         mat.set_shader_parameter("plume_plane",plume_plane)

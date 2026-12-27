@@ -16,6 +16,7 @@ var anchor := Vector3.ZERO
 var normal := Vector3.BACK
 var tilt := Vector2.ZERO
 var thickness := 0.0
+var damage := 0
 var offset := Vector2.ZERO
 
 func build(number: int, hand: float, bed: RefCounted) -> void:
@@ -49,7 +50,12 @@ func build(number: int, hand: float, bed: RefCounted) -> void:
             r = maxf(r,half_c+sqrt(disc))
         r += 0.043*sin(5*a+offset.x*TAU)+0.029*sin(11*a+offset.y*TAU)+0.014*sin(21*a+offset.x*24)
         r += 0.009*grit.get_noise_2dv(dir)+0.002*sin(38*a)
-        profile.append(r)
+        # A chipped arc cuts across all growth rings without moving the
+        # undamaged disk. Centre height is tied to the original foot.
+        var dent: float = [0.0,0.042,0.189,0.405][damage]
+        var bite := absf(wrapf(a-1.09-0.62*offset.x,-PI,PI))
+        var broken := 1.0-smoothstep(0.03,0.115+0.132*damage,bite)
+        profile.append(r-dent*broken*(1.0+0.124*sin(23.0*a)))
         var point := Vector3(dir.x*r,dir.y*r,FRONT)
         min_y = minf(min_y,(spin*point).y)
     base.y = (-min_y-0.234)*radius+bed.bed_at(base.x,base.z)
