@@ -586,7 +586,12 @@ func negative() -> void:
         if rng.randf()<0.57: fork_cut(a,Vector2(0.634,0.301),0.038,5)
     var mouth := pt(-1.112,1.29,0.518,0.328,0.054)
     var elbow := pt(-0.902,1.021,0.222,0.233,0.053)
-    path([mouth,elbow,pt(-0.575,1.036,0.108,0.186,0.031),child(a,0.158)],
+    var throat := pt(-0.575,1.036,0.108,0.186,0.031)
+    # Bury the lip in the glass at the head of the cut. A full-radius
+    # tube ending on its centreline would occlude the first opening.
+    var seat := a.lerp(throat,0.54)
+    seat.z *= 0.32
+    path([mouth,elbow,throat,child(seat,0.092)],
             Vector3(0.19,1.21,1.21),true)
     var low := pt(0.571,-1.021,0.115,0.102)
     path([child(f,0.137),low,pt(1.105,-1.146,0.096,0.073),pt(1.061,-1.562,0.11,0.003)],

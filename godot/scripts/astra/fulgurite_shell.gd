@@ -244,7 +244,8 @@ func sweep(bolt: Stroke.Bolt) -> void:
             # The openings follow the outside of the ball around the
             # back too. Unwrap the angle across the atlas seam.
             var angle := atan2(side.dot(c),front.dot(c))
-            azimuth += wrapf(angle-azimuth,-PI,PI)
+            var turn := wrapf(angle-azimuth,-PI,PI)
+            azimuth += turn if i==0 else clampf(turn,-0.28,0.28)
             seam += azimuth
         if hollow:
             opening = maxf(opening,1.59*fused)

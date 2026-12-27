@@ -27,7 +27,15 @@ func _init(sd: int, strike: Stroke, glass: Shell) -> void:
     lip = rng.randf_range(0.97,1.27)
     for i in 4:
         var k := i+2
-        var center := path[k].lerp(path[k+1],rng.randf_range(0.41,0.59))
+        var u := rng.randf_range(0.41,0.59)
+        var center := path[k].lerp(path[k+1],u)
+        # Wire routes are biased towards the opening. The foot of a
+        # pressure shell belongs on the actual axis of the glass.
+        var knots := strike.bolts[0].knots
+        var a: Vector3 = shell.joints[shell.xyz(knots[k])][0]
+        var b: Vector3 = shell.joints[shell.xyz(knots[k+1])][0]
+        var seat := a.lerp(b,u)
+        center = Vector4(seat.x,seat.y,seat.z,center.w)
         var up := axis.rotated(Vector3.BACK,skew*float(i-1))
         var seam := sweep+rng.randf_range(-0.18,0.18)
         var pin := front(center,up,0.43+float(i)*0.265,seam)
@@ -57,10 +65,10 @@ func front(center: Vector4, up: Vector3, reach: float, seam: float) -> Vector3:
         for k in COLS:
             var x := float(k)/(COLS-1)
             var delta := 0.042*shell.noise.get_noise_2d(v*5.0,k*0.14+s)
-            var arc := split*(0.49+0.54*smoothstep(0.0,0.65,v))+0.09*sin(v*9.0+s)
+            var arc := lerpf(1.09,split*1.03,smoothstep(0.0,0.65,v))+0.089*sin(v*9.0+s)
             var a := seam+arc+(TAU-2.0*arc)*x+delta
             var radial := near_side*cos(a)+side*sin(a)
-            var u := lerpf(center.w*0.74/reach,rim[k],v)
+            var u := lerpf(center.w*0.79/reach,rim[k],v)
             var r := reach*sin(u)
             var ripple := shell.noise.get_noise_3d(cos(a)*1.83,sin(a)*1.83,u*1.6+s)
             var scar := shell.noise.get_noise_3d(cos(a)*7.0,sin(a)*7.0,3.0*u+s)
@@ -78,6 +86,7 @@ func front(center: Vector4, up: Vector3, reach: float, seam: float) -> Vector3:
             var crust := clampf(0.46+0.61*ripple+0.31*scar+0.52*pow(v,8.0)+0.48*pow(1.0-v,3.0),0.0,1.0)
             shell.vertex(low,Color(crust,0.46+0.45*v,0.0,0.5+ripple*0.47),
                     low-out*radius,radius,axis,radius-thickness)
+            shell.section[-1].y = -2.0
             hollow.append(p-out*thickness*0.5)
             if j==ROWS-1 and r+0.38*p.z>score:
                 apex = p
@@ -89,7 +98,9 @@ func front(center: Vector4, up: Vector3, reach: float, seam: float) -> Vector3:
         var pivot := Vector3(shell.centers[b],shell.centers[b+1],shell.centers[b+2])
         var axis := Vector3(shell.axes[b],shell.axes[b+1],shell.axes[b+2])
         var light := lerpf(0.38,1.0,smoothstep(0.0,0.67,float(i)/AREA))
-        shell.vertex(hollow[i],Color(0,light,0.0,0.5),pivot,shell.centers[b+3],axis,shell.axes[b+3])
+        var frost := 0.39*smoothstep(0.82,1.0,float(i)/AREA)
+        shell.vertex(hollow[i],Color(frost,light,0.0,0.5),pivot,shell.centers[b+3],axis,shell.axes[b+3])
+        shell.section[-1].y = -2.0
     shell.grid(start+AREA,COLS,ROWS,true)
     for edge in 4:
         var count := COLS if edge<2 else ROWS
@@ -105,9 +116,13 @@ func front(center: Vector4, up: Vector3, reach: float, seam: float) -> Vector3:
                 var axis := Vector3(shell.axes[b],shell.axes[b+1],shell.axes[b+2])
                 var p := shell.verts[i+AREA].lerp(shell.verts[i],q)
                 var chip := shell.noise.get_noise_2d(float(k)*0.26,s+j)
-                p += axis*(0.017+0.011*chip)*sin(PI*q)
-                var dust := shell.pigment[i].r*q*q
+                var radial := (shell.verts[i]-pivot).normalized()
+                var facet := axis if edge<2 else axis.cross(radial)
+                if edge==0 or edge==2: facet = -facet
+                p += facet*(0.013+0.027*chip)*sin(PI*q)
+                var dust := clampf(shell.pigment[i].r*q+0.29*chip*sin(PI*q),0.0,1.0)
                 shell.vertex(p,Color(dust,0.89,1.0,0.54+0.31*chip),pivot,shell.centers[b+3],axis,shell.axes[b+3])
+                shell.section[-1].y = -2.0
         shell.grid(offset,count,4,edge==1 or edge==2)
     shell.seed_grains(start,COLS,ROWS)
     return apex
