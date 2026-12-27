@@ -92,7 +92,7 @@ func _outline() -> void:
     var step_a := _profile(8, 0.175, 0.048)
     var step_b := _profile(37, 0.046, 0.0)
     var cleavage := _profile(5, 0.2, 0.44)
-    var lip := _profile(8, 0.75, 0.31 if host == 1 else 0.18)
+    var lip := _profile(8, 0.86, 0.21 if host == 1 else 0.105)
     var chip := _profile(33, 0.22, 0.0)
     for i in rim.size():
         var offset := maxf(-0.058, ledges[i] + crush[i] + rng.randf_range(-0.009, 0.009))
@@ -100,7 +100,7 @@ func _outline() -> void:
         rim[i] += (rim[i] - center).normalized() * offset * breadth * rough
         depth.append(breadth * maxf(0.15, heel[i] + bottom[i] + rng.randf_range(-0.02, 0.02)))
         rust.append(clampf(seam[i] + grit[i], 0.0, 1.0))
-        var lip_height := clampf(lip[i] + chip[i], 0.0, 1.0)
+        var lip_height := smoothstep(0.055, 0.971, lip[i] + chip[i])
         skin.append(lip_height)
         var terrace := step_a[i] + step_b[i]
         if host == 1:
@@ -144,15 +144,15 @@ func _edge() -> PackedVector2Array:
             var dir := (rim[i] - center).normalized()
             var k := skin[i]
             var width := 0.002 + 0.017*k if band == 0 else 0.007 + 0.071*k
-            var drop := 0.004 - 0.037*k if band == 0 else 0.014 - 0.042*k
+            var drop := 0.002 - 0.027*k if band == 0 else 0.009 - 0.034*k
             var p := rim[i] + dir * (width + rng.randf_range(-0.002,0.002)) * breadth
-            var value := 0.64 if band == 0 else 0.98
+            var value := 0.89 - 0.22*k if band == 0 else 0.98
             _point(p, breadth*drop, 0.45+0.44*k, 0.95-0.18*k, 0.0, rust[i], value)
         rock.join(n, true)
-    var num := rng.randi_range(2, 4) if host == 0 else rng.randi_range(1, 2)
+    var num := rng.randi_range(2, 3) if host == 0 else rng.randi_range(1, 2)
     var bands := [0.0]
     for j in num:
-        var t := float(j + 1) / (num + 1)
+        var t := float(j + 1 + rng.randf_range(-0.141,0.141)) / (num + 1)
         bands.append(t - 0.073)
         bands.append(t)
         bands.append(t + 0.064)
@@ -165,7 +165,7 @@ func _edge() -> PackedVector2Array:
         for i in n:
             var dir := (rim[i] - center).normalized()
             var level := t + (step_size[i] - 0.44) * sin(t * PI) * 0.72
-            var active := clampf(scuff[i] + 0.46, 0.0, 1.0)
+            var active := clampf(scuff[i] + 0.28 + 7.0*broken[i], 0.0, 1.0)
             var inset := 0.0
             var shade := 1.0
             if crevice:

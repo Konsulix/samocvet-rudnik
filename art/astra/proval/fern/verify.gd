@@ -81,6 +81,8 @@ func _run() -> void:
         trials += 2
     var more := int(args[1]) if args.size() > 1 else 0
     for sd in range(1, more + 1):
+        if sd % 5 == 0:
+            await process_frame
         var start := Time.get_ticks_usec()
         var stone := construct(sd)
         slowest = maxi(slowest, int((Time.get_ticks_usec()-start)*0.001))

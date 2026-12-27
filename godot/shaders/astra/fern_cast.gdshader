@@ -139,9 +139,9 @@ void fragment() {
         float pixel = min(1.0,0.42*fwidth(d));
         float fertile = smoothstep(0.10,0.22,t) * (1.0-smoothstep(0.75,0.88,t));
         float mark = (1.0-smoothstep(0.83-pixel,1.08+pixel,d))*fertile;
-        vec3 rim = metal < 0.30 ? vec3(0.82,0.43,0.12) : vec3(0.096,0.028,0.010);
-        shell = mix(shell,rim,mark*0.91);
-        shell = mix(shell,vein,mark*0.77*(1.0-smoothstep(0.12,0.54,d)));
+        vec3 rim = metal < 0.30 ? vec3(0.30,0.125,0.039) : vec3(0.104,0.036,0.013);
+        shell = mix(shell,rim,mark*(0.66+0.29*leaf.b));
+        shell = mix(shell,vein,mark*0.53*(1.0-smoothstep(0.12,0.48,d)));
         bump.xy -= 0.17 * mark * vec2(dFdx(d),-dFdy(d));
     }
     NORMAL = normalize(n - bump + n*dot(bump,n));
