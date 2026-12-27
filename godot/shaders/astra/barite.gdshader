@@ -4,6 +4,7 @@ render_mode unshaded, cull_back;
 uniform sampler2D shape_map : filter_nearest, repeat_disable;
 uniform sampler2D satin : filter_linear_mipmap, repeat_enable;
 uniform vec3 dye;
+uniform vec3 other_dye;
 uniform float phase;
 uniform sampler2D scan : filter_linear_mipmap, repeat_enable;
 uniform sampler2D rock_map : filter_linear_mipmap, repeat_disable;
@@ -81,7 +82,7 @@ float margin(vec2 uv) {
 
 // An older lamina cuts the refracted chord. Its patches move at their
 // own depth, most visibly through the edge of a thick crystal.
-vec3 silk(vec3 p, vec3 d, vec3 plane, float level, float len, float seed, float lod) {
+vec3 silk(vec3 p, vec3 d, vec3 plane, float level, float len, float seed, float lod, vec3 colorant) {
     float divisor = dot(plane,d);
     float t = (level-dot(plane,p))/(divisor+0.00001);
     if (t<=0.0 || t>=len) return vec3(0.0);
@@ -94,7 +95,7 @@ vec3 silk(vec3 p, vec3 d, vec3 plane, float level, float len, float seed, float 
     float reach = smoothstep(0.0,0.028,min(t,len-t));
     vec3 lit = in_view(reflect(d,normalize(plane)));
     float gleam = 0.18+0.79*smoothstep(-0.15,0.86,lit.y-0.35*lit.x);
-    return exp2(-dye*t)*airy*PEARL*reach*gleam;
+    return exp2(-colorant*t)*airy*PEARL*reach*gleam;
 }
 
 void fragment() {
@@ -144,7 +145,9 @@ void fragment() {
     float contact = 0.0;
     vec4 behind = vec4(0.0);
     bool young = UV.y>1.5;
-    if (!young) behind = through(exit_site,spin_by(spin,outside),id,contact);
+    float polarity = 1.0-2.0*COLOR.a;
+    vec3 colorant = mix(dye,other_dye,COLOR.a);
+    if (!young) behind = through(exit_site,spin_by(spin,outside),id,polarity,contact);
     vec3 sky = normalize(in_view(outside)+0.34*pose*exit_site);
     vec3 inward = normalize(in_view(reflection)+0.32*pose*site);
     vec3 wall = in_view(hit.xyz);
@@ -161,7 +164,7 @@ void fragment() {
     float zone = margin(mid.xy)/radii.x+0.061*(cloud.b-0.48);
     float layer_step = smoothstep(0.01,0.12,zone)*(1.0-smoothstep(0.18,0.39,zone));
     float scale = young ? 3.75 : (UV.y>0.5 ? 2.13 : 1.0);
-    vec3 absorption = dye*(1.19+0.35*frost+0.43*foot+0.65*layer_step)*scale;
+    vec3 absorption = colorant*(1.19+0.35*frost+0.43*foot+0.65*layer_step)*scale;
     vec3 pass = exp2(-absorption*path);
     float flash = (0.25+0.75*light)*pow(max(0.0,1.0-abs(hit.z)),2.0);
     float bank = clamp(0.52+0.41*sky.y-0.19*sky.x+0.22*wall.y-0.16*wall.x,0.0,1.0);
@@ -180,8 +183,8 @@ void fragment() {
     float seam = exp2(-abs(rear-0.028*radii.x)/(0.00083+pixel*0.38));
     body += sqrt(pass)*PEARL*(0.25+0.61*light)*(0.54*ridge+0.13*seam)*(0.21+0.86*veil.b);
     if (!young) {
-        body += silk(p,d,vec3(-0.18,0.043,1.0),(seed-0.52)*radii.z,hit.w,seed,lod)*(0.22+haze);
-        body += silk(p,d,vec3(0.05,0.78,1.0),(phase-0.47)*radii.y,hit.w,phase+seed,lod+0.5)*haze;
+        body += silk(p,d,vec3(-0.18,0.043,1.0),(seed-0.52)*radii.z,hit.w,seed,lod,colorant)*(0.22+haze);
+        body += silk(p,d,vec3(0.05,0.78,1.0),(phase-0.47)*radii.y,hit.w,phase+seed,lod+0.5,colorant)*haze;
     }
     body /= 1.0+0.36*big3(body);
 
@@ -194,8 +197,10 @@ void fragment() {
     body = mix(body,PEARL*(0.052+0.36*light+0.21*skin.b),chalk);
     float socket = 0.0;
     if (rock_span.x>0.0) {
-        float top = textureLod(rock_map,0.5+site.xz/rock_span,0.0).r;
-        float gap = site.y - 2.5*(top-0.5);
+        vec4 strata = textureLod(rock_map,0.5+site.xz/rock_span,0.0);
+        float top = polarity<0.0 ? strata.a : strata.r;
+        float gap = polarity*(site.y-2.5*(top-0.5));
+        if (strata.r<0.03) gap = 2.0;
         socket = 1.0-smoothstep(-0.032,young ? 0.14 : 0.28,gap+0.044*(skin.b-0.48));
     }
     body = mix(body,(0.041+0.19*veil.b+0.073*skin.a)*mix(sqrt(pass),PEARL,0.31),socket*0.64);

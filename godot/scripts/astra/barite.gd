@@ -26,10 +26,11 @@ static func build(seed_v: int) -> Node3D:
     var rock: Bed
     if plan.form != Plan.Form.ROSE:
         rock = Bed.new(plan)
-        rock.seat(group)
+        if plan.form != Plan.Form.ANTIPODES:
+            rock.seat(group)
     var overgrowth := Growth.new(group)
     overgrowth.lamellae()
-    if rock:
+    if rock and plan.form != Plan.Form.ANTIPODES:
         overgrowth.teeth(rock)
     var mat := _material(group,spar)
     if rock:
@@ -76,5 +77,6 @@ static func _material(group: Habit, spar: Batch) -> ShaderMaterial:
     mat.set_shader_parameter("profiles",profiles)
     mat.set_shader_parameter("nearby",mini(NEIGHBORS,group.plates.size()))
     mat.set_shader_parameter("dye",plan.dye)
+    mat.set_shader_parameter("other_dye",plan.other)
     mat.set_shader_parameter("phase",plan.phase)
     return mat

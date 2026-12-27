@@ -1,13 +1,14 @@
 ## Independent dice for habit, chemistry, surface and arrangement.
 extends RefCounted
 
-enum Form { TABLET, CREST, ROSE }
+enum Form { TABLET, CREST, ROSE, ANTIPODES }
 enum Rock { SANDSTONE, SLATE, LIMESTONE }
 
-const HABITS := ["barite_tablet","barite_crest","barite_rose"]
+const HABITS := ["barite_tablet","barite_crest","barite_rose","barite_antipodes"]
 const COLORS := ["barite_blue","barite_honey","barite_pearl","barite_pink","barite_teal"]
 const LABELS := {
     "barite_tablet":"High table", "barite_crest":"Cockscomb", "barite_rose":"Spar rose",
+    "barite_antipodes":"Antipodes",
     "barite_blue":"Cornflower", "barite_honey":"Wild honey", "barite_pearl":"Nacre",
     "barite_pink":"Tea rose", "barite_teal":"Glacial lake",
 }
@@ -23,6 +24,8 @@ var form: Form
 var color: int
 var rock: Rock
 var dye: Vector3
+var other: Vector3
+var joint := Basis.IDENTITY
 var glow: Color
 var haze: float
 var erosion: float
@@ -42,8 +45,17 @@ func _init(seed_v: int) -> void:
     var r := dice(0x10ba41e)
     var roll := r.randf()
     form = Form.TABLET if roll < 0.39 else (Form.CREST if roll < 0.73 else Form.ROSE)
+    var wonders := dice(0x71a44ef)
+    var rare := wonders.randf()
+    if rare<0.09:
+        form = Form.ANTIPODES
     var tint := r.randf()
     color = 0 if tint < 0.27 else (1 if tint < 0.53 else (2 if tint < 0.73 else (3 if tint < 0.90 else 4)))
+    if form == Form.ANTIPODES:
+        var pair := [0,1] if wonders.randf()<0.72 else [4,3]
+        var facing := wonders.randi_range(0,1)
+        color = pair[facing]
+        other = DYES[pair[1-facing]]*wonders.randf_range(1.05,1.45)
     dye = DYES[color]*Vector3(r.randf_range(0.85,1.18),r.randf_range(0.78,1.18),
         r.randf_range(0.80,1.20))*r.randf_range(0.83,1.35)
     glow = GLOWS[color]
@@ -58,5 +70,11 @@ func _init(seed_v: int) -> void:
     erosion = 0.06+0.90*sqrt(r.randf())*r.randf_range(0.5,1.0)
     phase = r.randf()
     mirror = 1.0 if r.randf() < 0.5 else -1.0
+    if form == Form.ANTIPODES:
+        dye *= 1.21
+        haze *= 0.73
+        glow = glow.lerp(GLOWS[1 if color==0 else 0],0.33)
+        joint = Basis(Vector3.BACK,mirror*wonders.randf_range(0.17,0.44)) \
+            *Basis(Vector3.RIGHT,wonders.randf_range(-0.26,-0.062))
     for key in [HABITS[form],COLORS[color]]:
         badges[key] = LABELS[key]

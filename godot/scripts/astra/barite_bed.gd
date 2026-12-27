@@ -31,6 +31,7 @@ var fresh: Color
 var rind: Color
 var warp_cache := {}
 var stone_uv := Vector2.ZERO
+var split := false
 
 
 func _init(plan: Plan) -> void:
@@ -49,10 +50,46 @@ func _init(plan: Plan) -> void:
     offset = rng.randf()*7.0
     fresh = FRESH[plan.rock].srgb_to_linear()*rng.randf_range(0.77,1.21)
     rind = OXIDE[plan.rock].srgb_to_linear()*rng.randf_range(0.75,1.28)
-    _block()
-    _ledges()
+    split = plan.form == Plan.Form.ANTIPODES
+    if split:
+        _vein(plan.joint)
+    else:
+        _block()
+        _ledges()
     warp_cache.clear()
     survey.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*RAY_SCALE)*batch.positions)
+
+
+func _vein(joint: Basis) -> void:
+    width = rng.randf_range(0.82,1.08)
+    depth = rng.randf_range(0.45,0.61)
+    height = rng.randf_range(0.104,0.145)
+    dip = -Vector2(joint.y.x,joint.y.z)/joint.y.y
+    fault = dip
+    level = height*rng.randf_range(-0.49,0.31)
+    var vein := Solid.new(Vector3(width*1.25,height*1.48,depth*1.27))
+    var slope := rng.randf_range(-0.073,0.079)
+    vein.cut(Vector3(slope,1.0,rng.randf_range(-0.09,0.085)),height)
+    vein.cut(Vector3(slope,-1.0,rng.randf_range(-0.10,0.13)),height*0.94)
+    for j in 12:
+        var a := Vector2.from_angle(TAU*j/12+rng.randf_range(-0.15,0.15))
+        var n := Vector3(a.x/width,0,a.y/depth)
+        vein.cut(n+rng.randf_range(-0.16,0.16)*Vector3.UP/height,rng.randf_range(0.84,1.13))
+        vein.cut(n+rng.randf_range(0.21,0.42)*Vector3.UP/height,rng.randf_range(0.96,1.27))
+        vein.cut(n-rng.randf_range(0.26,0.47)*Vector3.UP/height,rng.randf_range(0.97,1.27))
+    _erode(vein,joint,Vector3.ZERO,STEP*0.73)
+    var flank := 1.0 if rng.randf()<0.5 else -1.0
+    for i in rng.randi_range(1,3):
+        var ledge := Solid.new(Vector3(rng.randf_range(0.18,0.36),
+            height*rng.randf_range(0.60,1.29),rng.randf_range(0.16,0.29)))
+        for j in 8:
+            var a := Vector2.from_angle(0.72*j+0.29)
+            ledge.cut(Vector3(a.x,rng.randf_range(-1,1),a.y),rng.randf_range(0.13,0.32))
+        var at := Vector3(flank*rng.randf_range(0.37,0.68)*width,0.0,
+            rng.randf_range(0.57,0.73)*depth)
+        var b := Basis(Vector3.UP,rng.randf_range(-0.46,0.63))*Basis(Vector3.RIGHT,slope*3.4)
+        _erode(ledge,joint*b,joint*at,STEP*0.65)
+        flank = -flank
 
 
 func _block() -> void:
@@ -164,6 +201,8 @@ func _warp(v: Vector3) -> Vector3:
     var u := v + radial*(0.060*a+0.022*b+0.009*c-0.052*rift)
     u += (lip-0.5)*Vector3(0.067,0.014,-0.064)
     u += Vector3(b,c,a)*0.009
+    if split:
+        u = v.lerp(u,0.58)
     warp_cache[key] = u
     return u
 
@@ -199,6 +238,9 @@ func _map(crystals: PackedVector3Array) -> ImageTexture:
     var cast := TriangleMesh.new()
     cast.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*RAY_SCALE)*crystals)
     var image := Image.create(ROWS.x,ROWS.y,false,Image.FORMAT_RGBA8)
+    # Opposite sentinels keep both relief channels outside the host at
+    # a filtered edge, especially when looking through the lower fan.
+    image.fill(Color(0,0,0,1))
     var v := Vector3.UP*RAY_SCALE*2.7
     var lamps := [Vector3(-0.74,0.83,0.56),Vector3(-0.35,0.95,-0.27),
             Vector3(0.65,0.79,0.32),Vector3(0.18,0.78,-0.58)]
@@ -210,6 +252,11 @@ func _map(crystals: PackedVector3Array) -> ImageTexture:
             if hit.is_empty():
                 continue
             var y: float = hit.position.y/RAY_SCALE
+            var base := 1.0
+            if split:
+                var lower := survey.intersect_segment(p-v,p+v)
+                if not lower.is_empty():
+                    base = 0.50+0.40*lower.position.y/RAY_SCALE
             var other := cast.intersect_segment(p-v,p+v)
             var shadow := 0.0
             if not other.is_empty():
@@ -221,7 +268,7 @@ func _map(crystals: PackedVector3Array) -> ImageTexture:
                 if not block.is_empty():
                     var gap := point.distance_to(block.position)/RAY_SCALE
                     dim += (1.0-smoothstep(0.09,1.08,gap))*0.25
-            image.set_pixel(i,j,Color(0.5+0.40*y,shadow,dim,1))
+            image.set_pixel(i,j,Color(0.5+0.40*y,shadow,dim,base))
     image.generate_mipmaps()
     return ImageTexture.create_from_image(image)
 
@@ -231,6 +278,7 @@ func attach(parent: Node3D, gem: ShaderMaterial, crystals: PackedVector3Array) -
     bed.shader = _surface
     var relief := _map(crystals)
     bed.set_shader_parameter("bump",RELIEF)
+    bed.set_shader_parameter("split",split)
     bed.set_shader_parameter("fault",Vector3(fault.x,fault.y,level))
     for mat: ShaderMaterial in [bed,gem]:
         mat.set_shader_parameter("rock_map",relief)

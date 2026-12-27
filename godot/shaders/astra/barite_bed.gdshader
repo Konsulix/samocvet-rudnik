@@ -9,6 +9,7 @@ uniform vec3 crust;
 uniform vec3 fault;
 uniform vec2 rock_span;
 uniform float shift;
+uniform bool split;
 
 varying vec3 site;
 varying vec3 wall;
@@ -40,21 +41,26 @@ void fragment() {
     pigment *= 0.69+0.33*UV.x;
     pigment = mix(pigment,vec3(0.40,0.24,0.12),smoothstep(0.15,0.37,local.r-local.b)*0.52);
     float cut = seam + 0.103*(field.g-0.46) + 0.12*(local.g-0.42);
+    if (split) cut += 0.31*(local.b-0.37)+0.12*(field.r-0.49);
     float crack = smoothstep(0.009,0.040,abs(cut));
     float rib = 1.0-smoothstep(0.002,0.020,abs(cut-0.046));
-    pigment = mix(pigment,fresh*1.64,rib*(0.39+0.39*field.r));
+    pigment = mix(pigment,fresh*1.42,rib*(0.39+0.39*field.r));
     pigment *= (0.42+0.58*crack)*(0.29+0.84*grain)*speck*1.61;
 
     vec2 uv = 0.5+site.xz/rock_span;
     vec2 top = textureLod(rock_map,uv,0.0).rg;
     float lower = (top.x-0.50)*2.5-site.y;
+    if (split) {
+        float bottom = textureLod(rock_map,uv,0.0).a;
+        lower = min(lower,site.y-(bottom-0.50)*2.5);
+    }
     vec2 soft = textureLod(rock_map,uv,1.15).gb;
     vec2 fill = textureLod(rock_map,uv,2.78).gb;
     float shadow = top.g*0.37+soft.x*0.29+fill.x*0.34;
     float blocked = 0.63*soft.y+0.37*fill.y;
     shadow = (1.0-(1.0-shadow)*(1.0-1.09*blocked))*(1.0-smoothstep(0.02,0.41,lower));
     shadow = clamp(shadow,0.0,1.0);
-    pigment *= 0.70+0.33*smoothstep(-0.54,0.04,site.y);
+    pigment *= split ? 1.17 : 0.70+0.33*smoothstep(-0.54,0.04,site.y);
     vec2 dx = texture(bump,uvw.zy).xy-0.5;
     vec2 dy = texture(bump,uvw.xz).xy-0.5;
     vec2 dz = texture(bump,uvw.xy).xy-0.5;

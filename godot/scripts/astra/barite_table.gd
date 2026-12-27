@@ -72,6 +72,17 @@ func shape(rng: RandomNumberGenerator) -> void:
         breaks.append(Vector4(n.x,n.y,n.z,d))
 
 
+# Keep a right-handed local frame on the other side of a mirror
+# plane. The outer transform flips Z, so the cuts must also flip Z.
+func flip_back() -> void:
+    for f in outline.faces:
+        f.n.z = -f.n.z
+        for i in f.loop.size():
+            f.loop[i].z = -f.loop[i].z
+    for i in breaks.size():
+        breaks[i].z = -breaks[i].z
+
+
 func pin(x: float, y: float) -> Array:
     var hit := outline.surface(Vector3(x*half.x,y*half.y,0), Vector3.BACK)
     return [center+axes*hit[0], axes*hit[1]]

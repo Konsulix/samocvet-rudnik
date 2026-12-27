@@ -20,12 +20,15 @@ func _init(recipe: Plan) -> void:
         Plan.Form.TABLET: _tablet()
         Plan.Form.CREST: _crest()
         Plan.Form.ROSE: _rose()
+        Plan.Form.ANTIPODES: _antipodes()
     place_pins()
 
 
 func place_pins() -> void:
     grown[Plan.HABITS[plan.form]] = [plates[0].pin(0.0,0.87)]
     grown[Plan.COLORS[plan.color]] = [plates[0].pin(-0.15,0.27)]
+    if plan.form == Plan.Form.ANTIPODES:
+        grown[Plan.HABITS[plan.form]] = [plates[1].pin(0.0,0.64)]
 
 
 func _range(a: float,b: float) -> float:
@@ -43,6 +46,56 @@ func _blade(foot: Vector3, axes: Basis, size: Vector3, shape: float, angle: floa
         plan.haze + milk, plan.erosion)
     plates.append(p)
     return p
+
+
+# One structure with two chemistries. The replication includes the
+# nicks of each crystal, even on the surface hidden from the camera.
+func _pair(foot: Vector3, axes: Basis, size: Vector3, cut: float, angle: float) -> void:
+    var snapshot := cuts.state
+    var p := _blade(plan.joint*foot,plan.joint*axes,size,cut,angle)
+    var normal := plan.joint.y
+    var other := Basis(p.axes.x.bounce(normal),p.axes.y.bounce(normal),-p.axes.z.bounce(normal))
+    cuts.state = snapshot
+    var q := Table.new(p.center.bounce(normal),other,size,cuts,cut,angle,plan.haze,plan.erosion)
+    q.flip_back()
+    q.tint = 1.0
+    plates.append(q)
+
+
+func _antipodes() -> void:
+    var n := rng.randi_range(5,8)
+    var wide := _range(0.16,0.46)
+    var swing := _range(28.0,46.0)
+    var cut := _range(0.47,0.88)
+    var angle := _range(33.0,54.0)
+    var center := _range(-0.45,0.34)
+    var drift := _range(-10.0,10.0)
+    var swivel := _range(24.0,56.0)*plan.mirror
+    var peak := 0
+    var highest := 0.0
+    for i in n:
+        var t := 2.0*i/(n-1)-1.0
+        var strength := exp(-2.11*(t-center)*(t-center))
+        var h := (0.32+0.29*strength)*_range(0.84,1.15)
+        var r := Vector3(h*_range(0.37,0.68),h,_range(0.067,0.116))
+        var axes := frame(t*swing+drift+_range(-7.0,7.0),_range(-11.0,11.0),
+                swivel+_range(-17.0,20.0))
+        var foot := Vector3(t*wide,0.0,t*_range(-0.12,0.13)-0.055)
+        if h*axes.y.y>highest:
+            highest = h*axes.y.y
+            peak = plates.size()
+        _pair(foot,axes,r,cut,angle)
+    for i in 2:
+        var first := plates[i]
+        plates[i] = plates[peak+i]
+        plates[peak+i] = first
+    var count := rng.randi_range(4,8)
+    for i in count:
+        var t := 2.0*i/(count-1)-1.0
+        var h := _range(0.12,0.28)
+        _pair(Vector3(0.49*t,0.0,_range(0.12,0.22)),
+            frame(39.0*t+_range(-21.0,9.0),_range(4.0,22.0),-swivel+_range(-12.0,12.0)),
+            Vector3(h*_range(0.41,0.83),h,h*_range(0.19,0.35)),cut,angle)
 
 
 # A long, heavy table and its shorter, later generation. The second
