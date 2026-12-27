@@ -462,45 +462,48 @@ func seed_grains(start: int, cols: int, rows: int) -> void:
             var cross_vec := x.cross(y)
             var area := cross_vec.length()
             if rng.randf()>area*1340.0: continue
-            var a := rng.randf()
-            var b := rng.randf()
-            if a+b>1.0:
-                a = 1.0-a
-                b = 1.0-b
-            p += a*x+b*y
-            var n := -cross_vec.normalized()
-            var r := minf(centers[4*i+3]*0.26,0.0045+0.017*pow(rng.randf(),2.13))
-            if r<0.002: continue
-            var u := x.normalized().rotated(n,rng.randf()*TAU)
-            var v := n.cross(u)
-            p -= r*0.14*n
-            var key := verts.size()
-            var shade := clampf((0.42+pigment[i].g*0.6)*rng.randf_range(0.73,1.17),0.28,1.0)
-            var tone := rng.randf()
-            var coat := Color(1.0,shade,0.41,tone)
-            var scale_u := u*r*rng.randf_range(0.78,1.43)
-            var scale_v := v*r*rng.randf_range(0.52,1.03)
-            var scale_n := n*r*rng.randf_range(0.48,1.2)
-            var shift := u*r*rng.randf_range(-0.49,0.49)
-            vertex(p+scale_n+shift,coat,p,r,n,0)
-            norms[key] = n
-            vertex(p-scale_n,coat,p,r,n,0)
-            norms[key+1] = -n
-            for j in 4:
-                var delta: Vector3 = [scale_u,scale_v,-scale_u,-scale_v][j]
-                var arm := delta+rng.randf_range(-0.24,0.38)*scale_n+shift*float(j%2)
-                vertex(p+arm,Color(1.0,shade*0.8,0.41,tone),p,r,n,0)
-                norms[key+2+j] = arm.normalized()
-                var k := key+2+j
-                var l := key+2+(j+1)%4
-                indices.append(key)
-                indices.append(l)
-                indices.append(k)
-                indices.append(key+1)
-                indices.append(k)
-                indices.append(l)
-            pigment[i].g *= 0.86
-            stones += 1
+            grain(i,p,x,y,cross_vec)
+
+func grain(i: int, p: Vector3, x: Vector3, y: Vector3, cross_vec: Vector3) -> void:
+    var a := rng.randf()
+    var b := rng.randf()
+    if a+b>1.0:
+        a = 1.0-a
+        b = 1.0-b
+    p += a*x+b*y
+    var n := -cross_vec.normalized()
+    var r := minf(centers[4*i+3]*0.26,0.0045+0.017*pow(rng.randf(),2.13))
+    if r<0.002: return
+    var u := x.normalized().rotated(n,rng.randf()*TAU)
+    var v := n.cross(u)
+    p -= r*0.14*n
+    var key := verts.size()
+    var shade := clampf((0.42+pigment[i].g*0.6)*rng.randf_range(0.73,1.17),0.28,1.0)
+    var tone := rng.randf()
+    var coat := Color(1.0,shade,0.41,tone)
+    var scale_u := u*r*rng.randf_range(0.78,1.43)
+    var scale_v := v*r*rng.randf_range(0.52,1.03)
+    var scale_n := n*r*rng.randf_range(0.48,1.2)
+    var shift := u*r*rng.randf_range(-0.49,0.49)
+    vertex(p+scale_n+shift,coat,p,r,n,0)
+    norms[key] = n
+    vertex(p-scale_n,coat,p,r,n,0)
+    norms[key+1] = -n
+    for j in 4:
+        var delta: Vector3 = [scale_u,scale_v,-scale_u,-scale_v][j]
+        var arm := delta+rng.randf_range(-0.24,0.38)*scale_n+shift*float(j%2)
+        vertex(p+arm,Color(1.0,shade*0.8,0.41,tone),p,r,n,0)
+        norms[key+2+j] = arm.normalized()
+        var k := key+2+j
+        var l := key+2+(j+1)%4
+        indices.append(key)
+        indices.append(l)
+        indices.append(k)
+        indices.append(key+1)
+        indices.append(k)
+        indices.append(l)
+    pigment[i].g *= 0.86
+    stones += 1
 
 # The moving front of the shock has stopped. These are sectors of the
 # same vitrified annulus as the parent, with a matching return surface.

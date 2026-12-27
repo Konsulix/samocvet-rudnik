@@ -6,6 +6,7 @@ const Stroke := preload("res://scripts/astra/fulgurite_stroke.gd")
 const Shell := preload("res://scripts/astra/fulgurite_shell.gd")
 const SIZE := 145
 const CELLS := SIZE*SIZE
+const DEPTH := 5
 var shell: Shell
 var base := Vector2.ZERO
 var step := 0.02
@@ -33,6 +34,14 @@ func _init(strike: Stroke, glass: Shell) -> void:
     front.fill(-1)
     for line in strike.voids:
         for i in range(1,line.size()): channel(line[i-1],line[i])
+    # Large break planes take bites out of the apron of unmelted sand.
+    var edges := PackedVector3Array()
+    for k in 10:
+        var normal := Vector2.from_angle(phase+TAU*(k+shell.rng.randf_range(-0.25,0.25))/10)
+        var limit := -INF
+        for line in strike.voids:
+            for v in line: limit = maxf(limit,Vector2(v.x,v.y).dot(normal)+v.w)
+        edges.append(Vector3(normal.x,normal.y,limit+shell.rng.randf_range(0.13,0.31)))
     var start := shell.verts.size()
     var begin := shell.indices.size()
     for y in SIZE:
@@ -41,8 +50,9 @@ func _init(strike: Stroke, glass: Shell) -> void:
             var p := base+Vector2(x,y)*step
             var broad := shell.noise.get_noise_2dv(p*3.1)
             var grain := shell.noise.get_noise_2dv(p*17.0)
-            gap[i] += broad*0.022+grain*0.011
-            span[i] += broad*0.153+grain*0.046
+            for e in edges: span[i] = minf(span[i],e.z-e.x*p.x-e.y*p.y)
+            gap[i] += broad*0.018+grain*0.008
+            span[i] += broad*0.082+grain*0.029
             field[i] = minf(gap[i],span[i])
             if field[i]>0.0: front[i] = pair(p,gap[i],span[i])
     for y in SIZE-1:
@@ -70,7 +80,7 @@ func channel(a: Vector4, b: Vector4) -> void:
             var d := (v-delta*t).length()-width
             var i := y*SIZE+x
             gap[i] = minf(gap[i],d)
-            span[i] = maxf(span[i],0.234+1.12*width-d)
+            span[i] = maxf(span[i],0.395+0.69*width-d)
 
 # Two irregular faces. The turned-in lip is clear, and at its outer
 # edge the unmolten grains still adhere to the glass.
@@ -79,18 +89,19 @@ func pair(p: Vector2, inside: float, outer: float) -> int:
     var broad := shell.noise.get_noise_2dv(p*2.7+Vector2(phase,0.0))
     var crag := shell.noise.get_noise_2dv(p*6.67)
     var rough := shell.noise.get_noise_2dv(p*21.1)
-    var crust := smoothstep(0.071,0.228,inside+0.091*broad+0.053*crag+0.021*rough)
-    var rim := smoothstep(0.0,0.071,minf(inside,outer))
+    var crust := smoothstep(0.103,0.239,inside+0.136*broad+0.054*crag+0.039*rough)
+    var rim := smoothstep(0.0,0.082,minf(inside,outer))
     var lip := 1.0-smoothstep(0.0,0.096,absf(inside-0.059))
-    var half := 0.078+0.071*rim+0.047*lip+0.047*broad+0.014*crag
-    half += crust*(0.038*crag+0.026*rough)
+    var half := 0.058+0.056*rim+0.046*lip+0.038*broad+0.014*crag
+    half += crust*(0.039+0.057*crag+0.049*rough)
     half = maxf(half,0.041)
     var plane := Vector3(p.x,p.y,0.053*broad+0.017*crag-0.145*p.y)
     var shade := clampf(0.67+0.25*rim+crag*0.21+rough*crust*0.42,0.32,1.0)
     var tint := Color(crust,shade,0.0,0.5+crag*0.43)
-    var radius := 0.28+half
-    shell.vertex(plane+Vector3.BACK*half,tint,plane-Vector3.BACK*0.28,radius,Vector3.UP,radius-half*1.41)
-    shell.vertex(plane-Vector3.BACK*half,tint,plane+Vector3.BACK*0.28,radius,Vector3.UP,radius-half*1.41)
+    var radius := 0.36+half
+    var thickness := half*(0.56+0.23*crust)
+    shell.vertex(plane+Vector3.BACK*half,tint,plane,radius,Vector3.UP,radius-thickness)
+    shell.vertex(plane-Vector3.BACK*half,tint,plane,radius,Vector3.UP,radius-thickness)
     return i
 
 func position(i: int) -> Vector2:
@@ -102,6 +113,20 @@ func crossing(a: int, b: int) -> int:
     var t := clampf(field[a]/(field[a]-field[b]),0.012,0.988)
     var p := position(a).lerp(position(b),t)
     var i := pair(p,lerpf(gap[a],gap[b],t),lerpf(span[a],span[b],t))
+    var r := shell.centers[4*i+3]
+    var h := shell.axes[4*i+3]
+    var tint := shell.pigment[i]
+    # Work in specimen coordinates so adjacent fragments of the same
+    # wall meet, even where clipping has produced very short edges.
+    for j in range(1,DEPTH):
+        var w := float(j)/DEPTH
+        var site := shell.verts[i].lerp(shell.verts[i+1],w)
+        var size := sin(PI*w)*(0.036+0.062*tint.r)
+        var x := shell.noise.get_noise_3dv(site*6.6)
+        var y := shell.noise.get_noise_3dv(site*7.7+Vector3.RIGHT)
+        site += Vector3(x,y,0.0)*size
+        var color := Color(tint.r,tint.g*(0.78+0.17*y),1.0,0.48+x*0.29)
+        shell.vertex(site,color,site,r,Vector3.UP,h)
     cuts[key] = i
     return i
 
@@ -135,27 +160,41 @@ func boundary(a: int, b: int, c: int) -> void:
     var n := crossing(a,c)
     if front[a]>=0:
         cap(front[a],m,n)
-        triangle(n,m,m+1)
-        triangle(n,m+1,n+1)
+        wall(n,m)
     else:
         cap(m,front[b],front[c])
         cap(front[c],n,m)
-        triangle(m,n,n+1)
-        triangle(m,n+1,m+1)
+        wall(m,n)
+
+func wall(m: int, n: int) -> void:
+    var previous := 0
+    for j in range(1,DEPTH+1):
+        var next := 1 if j==DEPTH else j+1
+        triangle(m+previous,n+previous,n+next)
+        triangle(m+previous,n+next,m+next)
+        previous = next
 
 func frames(start: int, begin: int) -> void:
-    for j in range(begin,shell.indices.size(),3):
+    var last := shell.verts.size()
+    var stop := shell.indices.size()
+    for j in range(begin,stop,3):
         var a := shell.indices[j]
         var b := shell.indices[j+1]
         var c := shell.indices[j+2]
-        var n := (shell.verts[c]-shell.verts[a]).cross(shell.verts[b]-shell.verts[a])
+        var p := shell.verts[a]
+        var u := shell.verts[b]-p
+        var v := shell.verts[c]-p
+        var n := v.cross(u)
         shell.norms[a] += n
         shell.norms[b] += n
         shell.norms[c] += n
-    for i in range(start,shell.verts.size()):
+        if shell.stones<4250 and shell.pigment[a].r>0.72 and shell.rng.randf()<n.length()*815.0:
+            shell.grain(a,p,u,v,-n)
+    for i in range(start,last):
         var n := shell.norms[i].normalized()
         if n.length_squared()<0.5: n = Vector3.BACK
         shell.norms[i] = n
+        shell.section[i].y = -2.0
         # Local meridian for the same refraction solver as the tube.
         var axis := Vector3.UP if absf(n.y)<0.92 else Vector3.RIGHT
         axis = axis.slide(n).normalized()
