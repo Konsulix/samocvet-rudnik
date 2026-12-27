@@ -3,10 +3,10 @@ render_mode unshaded, cull_back;
 
 // The prism is a chain of convex intervals. Passing a joint changes the
 // local axes, not the refractive index. Only the outside faces reflect.
-uniform vec4 side_axis[13];
-uniform vec4 deep_axis[13];
-uniform vec4 joints[14];
-uniform vec4 runs[13];
+uniform vec4 side_axis[25];
+uniform vec4 deep_axis[25];
+uniform vec4 joints[26];
+uniform vec4 runs[25];
 uniform vec4 crowns[18];
 uniform int last_run;
 uniform float bevel;
@@ -85,7 +85,7 @@ float fraction(float a,float b,float start,float size) {
 vec4 traverse(vec3 p,vec3 ray,inout int id,inout vec3 depth) {
     float t=0.0;
     vec3 n=vec3(0,1,0);
-    for (int k=0;k<13;k++) {
+    for (int k=0;k<25;k++) {
         vec2 xz=xz_at(p,id);
         vec2 d=vec2(dot(ray,side_axis[id].xyz),dot(ray,deep_axis[id].xyz));
         vec4 wall=walls(p,ray,id,xz,d);

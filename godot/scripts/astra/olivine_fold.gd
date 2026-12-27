@@ -9,7 +9,7 @@ const Solid := preload("res://scripts/astra/olivine_solid.gd")
 const Crystal := preload("res://scripts/astra/olivine_crystal.gd")
 const GROWTH := preload("res://assets/astra/olivine_growth.png")
 static var _fold: Shader=load("res://shaders/astra/olivine_fold.gdshader")
-const MAX_RUNS := 13 # three limbs + two bends of up to five facets
+const MAX_RUNS := 25 # five limbs + four bends of up to five facets
 const CAP_PLANES := 9
 
 var plan: Plan
@@ -30,15 +30,15 @@ var bevel: float
 var hinge_pin := []
 var body_pin := []
 var _first_knee: int
-var _middle: int
+var _limbs := PackedInt32Array([0])
 var _span := 0.0
 var _across: Vector3
 
 func _init(recipe: Plan) -> void:
     plan=recipe
     r=plan.stream(0x66ac35)
-    width=r.randf_range(0.25,0.34)
-    thick=width*r.randf_range(1.02,1.54)
+    width=r.randf_range(0.18,0.25)
+    thick=width*r.randf_range(1.26,1.84)
     bevel=r.randf_range(1.34,1.69)
     _path()
     _frames()
@@ -48,8 +48,8 @@ func _init(recipe: Plan) -> void:
     body_pin=_pin(axes.size()-1)
 
 func _arc(dir: Vector3,pivot: Vector3,angle: float) -> Vector3:
-    var count := r.randi_range(3,5)
-    var radius := width*r.randf_range(1.36,1.52)
+    var count := r.randi_range(4,5)
+    var radius := width*r.randf_range(1.21,1.36)
     for j in count:
         var da := angle/count
         var mid := dir.rotated(pivot,(j+0.5)*da)
@@ -60,16 +60,19 @@ func _path() -> void:
     var hand := plan.hand
     var dir := Vector3.UP
     var axis := Vector3.BACK
-    points.append(dir*r.randf_range(1.04,1.37))
-    dir=_arc(dir,axis,-hand*r.randf_range(2.85,3.16))
-    _first_knee=floori(points.size()*0.5)
-    _middle=points.size()-1
-    points.append(points[-1]+dir*r.randf_range(0.94,1.71))
-    axis=axis.rotated(dir,r.randf_range(-0.14,0.14))
-    dir=_arc(dir,axis,hand*r.randf_range(2.58,3.14))
-    points.append(points[-1]+dir*r.randf_range(1.74,2.61))
-    var tilt := Basis(Vector3.BACK,hand*r.randf_range(-1.36,0.83))
-    tilt*=Basis(Vector3.RIGHT,r.randf_range(-0.52,0.57))*Basis(Vector3.UP,r.randf_range(-0.63,0.52))
+    var count := r.randi_range(3,4)
+    var span := r.randf_range(1.06,1.49)
+    points.append(dir*span*r.randf_range(0.79,1.16))
+    for j in count:
+        var bend := r.randf_range(3.026,3.152)
+        dir=_arc(dir,axis,-hand*bend)
+        if j==0: _first_knee=floori(points.size()*0.5)
+        _limbs.append(points.size()-1)
+        var length := r.randf_range(0.67,1.29) if j+1<count else r.randf_range(1.27,1.79)
+        points.append(points[-1]+dir*length*span)
+        hand= -hand
+    var tilt := Basis(Vector3.BACK,plan.hand*r.randf_range(-1.38,1.48))
+    tilt*=Basis(Vector3.RIGHT,r.randf_range(-0.49,0.55))*Basis(Vector3.UP,r.randf_range(-0.77,0.65))
     _across=tilt.x
     var centre := Solid.mean(points)
     for i in points.size(): points[i]=tilt*(points[i]-centre)
@@ -81,7 +84,7 @@ static func _normal(plane: Vector4) -> Vector3:
     return Vector3(plane.x,plane.y,plane.z)
 
 func _frames() -> void:
-    var roll := r.randf_range(-0.12,0.12)
+    var roll := r.randf_range(-0.07,0.07)
     for i in points.size()-1:
         var v := points[i+1]-points[i]
         var dir := v.normalized()
@@ -189,21 +192,23 @@ func _growth() -> void:
         var stem := axes[i].y*toward
         var foot := points[1] if i==0 else points[-2]
         var outward := axes[i].x*toward*plan.hand
+        if i!=0 and _limbs.size()==4: outward= -outward
         var front := axes[i].z
-        var group := r.randi_range(6,11) if i==0 else r.randi_range(3,6)
+        var group := r.randi_range(7,11) if i==0 else r.randi_range(4,7)
         for j in group:
             var phi := r.randf_range(-1.64,1.71)
             var side_dir := outward*cos(phi)+front*sin(phi)
             var offset := outward*width*cos(phi)+front*thick*sin(phi)
             var root := foot+stem*sections[i].y*r.randf_range(0.16,0.58)+offset*0.81
-            var b := width*r.randf_range(0.24,0.71)
-            var h := b*r.randf_range(1.36,2.85)
-            _bud(root,stem+side_dir*r.randf_range(0.15,0.84),h,b)
+            var b := width*r.randf_range(0.29,0.94)
+            var h := b*r.randf_range(1.56,3.17)
+            _bud(root,stem+side_dir*r.randf_range(0.07,0.51),h,b)
     # Crust at the two hinge lines, denser on the shorter return.
     for i in range(1,axes.size()-1):
-        if i==_middle: continue
-        var outward := axes[i].x*plan.hand*(-1.0 if i<_middle else 1.0)
-        var group := r.randi_range(2,5) if i<_middle else r.randi_range(0,3)
+        if _limbs.has(i): continue
+        var arc := _limbs.bsearch(i)
+        var outward := axes[i].x*plan.hand*(-1.0 if arc%2==1 else 1.0)
+        var group := r.randi_range(1,4) if arc==1 else r.randi_range(-1,1)
         var m := (points[i]+points[i+1])*0.5
         for j in group:
             var u := r.randf_range(-0.69,0.69)
