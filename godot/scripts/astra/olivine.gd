@@ -121,10 +121,28 @@ static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
                     mark=gems[i].pin()
         Plan.Form.VOLUTE: mark=gems[8].pin()
         Plan.Form.TWIN:
-            mark=gems[1].pin(Vector3.UP*0.49)
-            swatch=gems[0].pin(Vector3.DOWN*0.18)
+            _miniature(gems,mat)
+            mark=gems[0].pin(Vector3.UP*0.09)
+            swatch=gems[1].pin()
     grown[Plan.FORM_TAG[plan.form]]=[mark]
     grown[Plan.PALETTE[plan.palette]]=[swatch]
+
+# Fit the entire family inside its mother in her own reference frame.
+# The shader reuses the 31 measured centres, orientations and extents.
+static func _miniature(gems: Array[Crystal],mat: ShaderMaterial) -> void:
+    var stem := gems[0]
+    var bounds := AABB()
+    for i in 31:
+        var m := gems[i]
+        var at := stem.axes.transposed()*(m.centre-stem.centre)
+        var basis := stem.axes.transposed()*m.axes
+        for j in 3:
+            var delta := basis[j]*m.size[j]
+            bounds=bounds.expand(at+delta).expand(at-delta)
+    var fit := 2.0*stem.size*Vector3(0.76,0.62,0.80)/bounds.size
+    var middle := stem.centre+stem.axes*bounds.get_center()
+    mat.set_shader_parameter("heart_mode",5)
+    mat.set_shader_parameter("replica",Vector4(middle.x,middle.y,middle.z,fit[fit.min_axis_index()]))
 
 # All the fractures are parts of spheres through the same chrome inclusion.
 # A second, steeper crown opens towards the observer. Their edges overlap

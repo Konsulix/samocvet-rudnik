@@ -233,3 +233,51 @@ vec3 buried_dawn(vec3 body,vec3 at,vec3 d,float distance_max,vec3 dye_local,floa
     body=escarpment(body,p,ray,limit,sigma,sun,vec3(0.063,-0.129,1),0.098,-0.127,0.59,pixel);
     return escarpment(body,p,ray,limit,sigma,sun,vec3(0.19,0.09,1),0.269,-0.23,0.97,pixel);
 }
+
+// The whole three-dimensional tree recurs as faceted iron inside the stem.
+// Magnify the refracted ray into specimen space, where the orientation and
+// dimensions of each member are already available to the glass shader.
+uniform vec4 replica;
+
+vec3 future_growth(vec3 body,vec3 p,vec3 ray,float limit,vec3 sigma,float pixel,int id) {
+    vec4 inv=reverse_spin[0];
+    vec4 to_world=vec4(-inv.xyz,inv.w);
+    float scale=replica.w*radius[id].x/radius[0].x;
+    vec3 origin=rotate_by(to_world,p-vec3(0,0.07,0.16)*radius[id].xyz)/scale+replica.xyz;
+    vec3 d=rotate_by(to_world,ray);
+    float best=limit/scale;
+    int winner=-1;
+    vec3 face=vec3(0);
+    vec3 address=vec3(0);
+    vec4 x=vec4(1,1,-1,-1);
+    vec4 y=vec4(1,-1,1,-1);
+    for (int i=0;i<31;i++) {
+        vec3 delta=origin-anchors[i].xyz;
+        vec3 b=delta+d*clamp(-dot(d,delta),0.0,best);
+        if (dot(b,b)>radius[i].w*radius[i].w) continue;
+        vec3 size=radius[i].xyz;
+        vec3 o=rotate_by(reverse_spin[i],delta)/size;
+        vec3 v=rotate_by(reverse_spin[i],d)/size;
+        vec4 a=o.z+o.x*x+o.y*y;
+        vec4 speed=v.z+v.x*x+v.y*y;
+        float start=-first4(slabs(vec4(1),a,-speed));
+        float end=first4(slabs(vec4(1),a,speed));
+        if (start<=0.0 || start>=min(best,end)) continue;
+        best=start;
+        winner=i;
+        address=o+v*best;
+        face=sign(address)/size;
+    }
+    if (winner<0) return body;
+    vec4 spin_local=reverse_spin[winner];
+    vec3 n=rotate_by(inv,rotate_by(vec4(-spin_local.xyz,spin_local.w),normalize(face)));
+    vec3 reflect_dir=frame*reflect(ray,n);
+    float sky=smoothstep(-0.74,0.85,reflect_dir.y-0.64*reflect_dir.x);
+    float lod=clamp(log2(1176.0*pixel),0.0,6.0);
+    vec4 fleck=textureLod(growth,address.xy*0.25+float(winner)*0.43+phase,lod);
+    vec3 bronze=mix(vec3(0.028,0.014,0.007),vec3(1.09,0.54,0.13),sky*sky);
+    bronze*=0.21+1.12*fleck.b+0.38*fleck.a;
+    bronze+=studio(reflect_dir,0.103)*0.18;
+    vec3 ore=exp2(-sigma*(best*scale))*bronze;
+    return mix(body,ore,0.96);
+}
