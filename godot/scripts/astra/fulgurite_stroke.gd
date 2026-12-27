@@ -18,7 +18,7 @@ var pins := {}
 var dye := Vector3(3.6,0.46,0.72)
 var sand := Vector3(0.52,0.34,0.19)
 var glow := Color("548384")
-enum Form { ROOT, FLUTE, FORK, TRACE, RETURN, STILL }
+enum Form { ROOT, FLUTE, FORK, TRACE, RETURN, STILL, PEAL }
 var form: Form
 var phase: float
 var polish: float
@@ -40,6 +40,12 @@ func _init(sd: int) -> void:
     var dice := rng.randf()
     form = Form.ROOT if dice<0.24 else Form.FLUTE if dice<0.43 else Form.FORK if dice<0.63 \
             else Form.TRACE if dice<0.78 else Form.RETURN if dice<0.90 else Form.STILL
+    # Roll separately. Even consuming one more number from rng here
+    # would change every old channel, including its glass and crust.
+    var rare := RandomNumberGenerator.new()
+    rare.seed = sd ^ 0x5ca4b
+    var draw := rare.randf()
+    if draw<0.03: form = Form.PEAL
     var tone := rng.randf()
     hue = 0 if tone<0.29 else 1 if tone<0.52 else 2 if tone<0.70 else 3 if tone<0.89 else 4
     match hue:
@@ -68,6 +74,7 @@ func _init(sd: int) -> void:
         Form.TRACE: trace()
         Form.RETURN: return_stroke()
         Form.STILL: stillfall()
+        Form.PEAL: peal()
         _: root()
     deform(sd)
     if form==Form.FORK or form==Form.TRACE:
@@ -417,3 +424,24 @@ func stillfall() -> void:
             Vector3(0.025,0.88,1.047))
     spur(foot,Vector3(-0.53,-0.19,0.07),0.058,true)
     if rng.randf()<0.61: spur(j,Vector3(-0.17,-0.44,0.14),0.044)
+
+# The actual bends locate three successive pressure fronts. A stem of
+# exposed glass is visible between them, all the way down to the forks.
+func peal() -> void:
+    var lean := rng.randf_range(-0.14,0.16)
+    var a := pt(-0.53,1.16,0.29,0.321)
+    var b := pt(-0.42,0.82,-0.065,0.211,0.04)
+    var c := pt(0.054+lean,0.65,-0.097,0.164,0.048)
+    var d := pt(-0.176,0.256,0.049,0.145,0.035)
+    var e := pt(0.153,0.085,0.083,0.151,0.035)
+    var f := pt(-0.023-lean,-0.298,0.027,0.127,0.035)
+    var g := pt(0.363,-0.485,-0.053,0.104,0.038)
+    var h := pt(0.186,-0.97,0.097,0.069)
+    var toe := pt(0.619,-1.23,0.065,0.038)
+    path([a,b,c,d,e,f,g,h,toe,pt(0.54,-1.48,0.029,0.003)],
+            Vector3(0.115,0.94,1.21),true)
+    badge("fulgurite_peal","Peal",e)
+    spur(b,Vector3(-0.77,-0.24,-0.12),0.091,true)
+    spur(g,Vector3(0.81,-0.47,0.14),0.073,true)
+    spur(h,Vector3(-0.65,-0.39,-0.091),0.059,true)
+    if rng.randf()<0.63: spur(toe,Vector3(0.56,-0.19,-0.08),0.039)

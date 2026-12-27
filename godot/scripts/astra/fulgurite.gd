@@ -7,6 +7,7 @@ const Stroke := preload("res://scripts/astra/fulgurite_stroke.gd")
 const Shell := preload("res://scripts/astra/fulgurite_shell.gd")
 const Bed := preload("res://scripts/astra/fulgurite_bed.gd")
 const Echo := preload("res://scripts/astra/fulgurite_echo.gd")
+const Peal := preload("res://scripts/astra/fulgurite_peal.gd")
 const Impact := preload("res://scripts/astra/fulgurite_impact.gd")
 const Sand := preload("res://assets/astra/fulgurite_grit.png")
 const Relief := preload("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg")
@@ -18,6 +19,8 @@ static func build(seed_v: int) -> Node3D:
     var shell := Shell.new(seed_v,strike)
     for bolt: Stroke.Bolt in strike.bolts:
         shell.sweep(bolt)
+    if strike.form==Stroke.Form.PEAL:
+        Peal.new(seed_v,strike,shell)
     shell.burst(strike)
     var root := Node3D.new()
     root.name = TITLE
