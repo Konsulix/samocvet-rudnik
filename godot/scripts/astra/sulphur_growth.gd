@@ -4,6 +4,9 @@ extends RefCounted
 
 const Habit := preload("res://scripts/astra/sulphur_habit.gd")
 const Bed := preload("res://scripts/astra/sulphur_bed.gd")
+const Iris := preload("res://scripts/astra/common/iris_veil.gd")
+const FILM_CHANCE := 0.17
+const FULL_FILM := 0.055
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
@@ -11,14 +14,14 @@ const COMPANIONS := false
 const FREE_CHANCE := 0.076
 
 enum Form { MONARCH, TWINS, VENT, COMB, COIL, STILLFALL, CATENA, POISE, DUCTILE, FLOATER, FROND }
-enum Interior { CLEAR, PHANTOM, ZONED }
+enum Interior { CLEAR, PHANTOM, ZONED, IRIS }
 enum Guest { NONE, CELESTINE, ARAGONITE }
 const ID := ["monarch","twins","vent","comb","coil","stillfall","catena","poise","ductile","floater","frond"]
 const LABEL := ["Monarch","Split peak","Fumarole","Sawtooth","Suncoil","Stillfall","Catena","Poise","Ductile","Floater",Atypical.LABEL]
 const FORM_KEYS := ["","","","","sulphur_coil","stillfall","sulphur_catena","sulphur_poise",
         "sulphur_ductile","floater",Atypical.KEY]
-const INTERIOR_KEYS := ["","phantom","zoned"]
-const INTERIOR_LABELS := ["","Phantom","Zoned"]
+const INTERIOR_KEYS := ["","phantom","zoned",Iris.KEY]
+const INTERIOR_LABELS := ["","Phantom","Zoned",Iris.LABEL]
 const SHADES := ["primrose","lemon","golden","honey"]
 const PALETTE := ["Primrose","Lemon","Golden","Honey"]
 
@@ -63,8 +66,10 @@ func _init(seed_v: int, integ := 100) -> void:
     palette = rng.randi_range(0,2)
     flip = -1.0 if rng.randf()<0.5 else 1.0
     damage = pow(rng.randf(),0.53)*0.84
-    mist = rng.randf_range(0.042,0.44)
-    honey = pow(rng.randf(),1.72)*0.42
+    # Most finds transmit the matrix. Only the last part of the range
+    # retains dense sulphur vapour, in isolated pockets of the body.
+    mist = 0.007+0.31*pow(rng.randf(),3.15)
+    honey = pow(rng.randf(),1.69)*0.57
     plump = rng.randf_range(0.043,0.39)
     aspect = rng.randf_range(1.0,1.52)
     glow = [Color("866530"),Color("364859"),Color("683e48")][palette]
@@ -95,6 +100,9 @@ func _init(seed_v: int, integ := 100) -> void:
     if form<Form.COIL and not hopper:
         form = Atypical.choose(habit_roll,0.30,0.09,[Form.FROND],form)
     guest = companion if COMPANIONS and form!=Form.FLOATER else Guest.NONE
+    if interior==Interior.CLEAR and variants.randf()<0.186 and form!=Form.COIL:
+        interior = Interior.IRIS
+    if interior!=Interior.CLEAR: mist *= 0.44
     if interior==Interior.PHANTOM:
         honey *= 0.46
         glow = glow.lerp(Color("70362a"),0.51)
@@ -106,6 +114,10 @@ func _init(seed_v: int, integ := 100) -> void:
     if FORM_KEYS[form]!="": badges[FORM_KEYS[form]] = LABEL[form]
     if hopper: badges["hopper"] = "Hopper"
     if interior!=Interior.CLEAR: badges[INTERIOR_KEYS[interior]] = INTERIOR_LABELS[interior]
+    # Same first draw as Rainbow.coat. Only the percentage requires faces.
+    var film := RandomNumberGenerator.new()
+    film.seed = order_seed ^ 0x7f491ad
+    if film.randf()<FILM_CHANCE: badges["irid"] = "Rainbow film"
     if guest==Guest.CELESTINE: badges["sulphur_celestine"] = "Celestine"
     if guest==Guest.ARAGONITE: badges["sulphur_aragonite"] = "Aragonite"
 
@@ -162,7 +174,7 @@ func grow() -> void:
         mark(INTERIOR_KEYS[interior],face)
 
 func intensity(gem: Habit) -> float:
-    if interior==Interior.CLEAR: return 0.0
+    if interior==Interior.CLEAR or interior==Interior.IRIS: return 0.0
     var strength := (0.25+0.69*smoothstep(0.073,0.31,gem.radius))*(0.62+0.38*gem.phase)
     if gem==hero or gem.radius>hero.radius*0.68: strength = 1.0
     return strength if interior==Interior.PHANTOM else -strength
@@ -263,7 +275,7 @@ func _add(at: Vector3, r: float, axis: Vector3, yaw: float, elongation := 1.0) -
         # Reserve the first optical scar for the wet fracture plane.
         var toward := flip if crystals.is_empty() else -flip
         gem.cuts.append(Vector3(toward/0.18,0,0))
-    gem.haze = clampf(mist*cut_rng.randf_range(0.72,1.53),0.025,1)
+    gem.haze = clampf(mist*cut_rng.randf_range(0.52,1.42),0.005,0.45)
     gem.honey = clampf(honey*cut_rng.randf_range(0.68,1.34),0,1)
     gem.finish(cut_rng,damage*0.43 if window or bearing or torn else damage)
     if window: gem.open_hopper()

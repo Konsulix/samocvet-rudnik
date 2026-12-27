@@ -271,7 +271,7 @@ func signature(node: Node3D) -> Array:
         result.append(hash(mesh.surface_get_arrays(0)))
         var mat: ShaderMaterial = mesh.surface_get_material(0)
         for key in ["habit","trims","inclusions","centers","scars","aperture","neighbours",
-                "drift","offset_uv","axes","path_frame","cycle","terrace_widths","terrace_floors",
+                "pit_drift","offset_uv","axes","path_frame","cycle","terrace_widths","terrace_floors",
                 "melt_grid","bubbles","count"]:
             result.append(hash(mat.get_shader_parameter(key)))
     return result

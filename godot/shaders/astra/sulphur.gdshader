@@ -1,6 +1,9 @@
 shader_type spatial;
 render_mode unshaded, cull_back, depth_draw_opaque;
 
+uniform float iris_radius;
+uniform sampler2D iris_cloud : repeat_enable, filter_linear_mipmap;
+uniform sampler2D iris_detail : repeat_enable, filter_linear_mipmap;
 uniform sampler2D fields : repeat_enable, filter_linear_mipmap;
 uniform vec4 habit[48];
 uniform vec4 trims[48];
@@ -15,7 +18,7 @@ uniform bool free_growth;
 uniform vec4 aperture;
 uniform vec4 terrace_widths;
 uniform vec4 terrace_floors;
-uniform vec2 drift;
+uniform vec2 pit_drift;
 uniform sampler2D melt : repeat_disable, filter_linear;
 uniform vec4 melt_grid;
 
@@ -24,11 +27,15 @@ varying vec3 cell;
 varying flat vec4 spin;
 varying flat mat3 frame;
 varying float contact;
-varying flat vec4 path;
-varying flat float front;
+varying flat vec4 coil_path;
+varying flat float coil_front;
 
 #include "res://shaders/astra/common/optics.gdshaderinc"
 #include "res://shaders/astra/sulphur_wall.gdshaderinc"
+#include "res://shaders/astra/common/phantom.gdshaderinc"
+#include "res://shaders/astra/common/zoned.gdshaderinc"
+#include "res://shaders/astra/common/iris_veil.gdshaderinc"
+#include "res://shaders/astra/common/rainbow.gdshaderinc"
 #include "res://shaders/astra/sulphur_ray.gdshaderinc"
 
 void vertex() {
@@ -40,8 +47,8 @@ void vertex() {
     cell = CUSTOM0.xyz;
     spin = CUSTOM1;
     int owner = int(round(UV.x));
-    path = path_frame[owner];
-    front = 0.502-0.437*cos(0.6283185*TIME+cycle);
+    coil_path = path_frame[owner];
+    coil_front = 0.502-0.437*cos(0.6283185*TIME+cycle);
     contact = 1.0;
     for (int k=0; k<4; ++k) {
         int j = int(neighbours[owner][k]);
@@ -143,44 +150,55 @@ vec3 outside(vec3 p, vec3 dir, vec3 exit_normal, int owner) {
 // the outer solution and the old growth add even across a reflection.
 vec3 infuse(vec3 p, vec3 d, float span, vec4 h, vec4 trait, float lod, float phase,
            vec3 far_light, float illumination, float radius) {
+    if (span<=0.00015) return far_light;
     vec3 mid = p+d*span*0.5;
     vec2 shift = vec2(phase,trait.z);
-    vec4 cloud = textureLod(fields,(mid.xy+mid.z*vec2(0.46,-0.43))*0.29+shift,lod+0.34);
-    vec2 core = fossil((p-vec3(0.02,0.09,0.03))*h.xyz,d*h.xyz,0.57+0.08*trait.z,span);
-    float inside = max(0.0,core.y-core.x);
-    float fog = trait.y*(0.23+1.47*cloud.b);
+    // A clear chord has no noise painted across it. Turbidity is
+    // restricted to late pockets, strongly dependent on the find.
     float syrup = trait.x;
-    float length_mm = (span+0.62*inside)*(0.54+0.68*sqrt(radius))*(0.81+0.42*cloud.b);
-    vec3 density = vec3(0.34,0.405,5.36)+vec3(0.018,0.91,1.13)*syrup;
+    float fog = 0.0;
+    float cloud = 0.5;
+    if (trait.y>0.042 || coil_path.w>0.0) {
+        vec2 sample_uv = (mid.xy+mid.z*vec2(0.46,-0.43))*0.22+shift;
+        cloud = textureLod(fields,sample_uv,lod+1.23).b;
+        fog = trait.y*smoothstep(0.26,0.87,cloud+0.12*mid.y);
+    }
+    vec2 core = vec2(0.0);
+    if (coil_path.w>0.0 || radius>0.18) {
+        core = fossil((p-vec3(0.02,0.09,0.03))*h.xyz,d*h.xyz,0.57+0.08*trait.z,span);
+    }
+    float inside = chord_length(core);
+    float length_mm = (span+0.41*inside)*(0.42+0.79*sqrt(radius));
+    vec3 density = vec3(0.176,0.227,4.76)+vec3(0.096,1.14,1.23)*syrup;
     if (trait.w<0.0) density.z *= 0.73;
     vec3 drop = exp(-density*length_mm);
-    float top = smoothstep(-0.86,0.94,(frame*mid).y);
-    vec3 sun = mix(vec3(0.86,0.48,0.005),vec3(1.25,1.28,0.014),top);
-    sun.g *= 1.0-syrup*0.39;
-    sun *= illumination*(0.44+1.05*cloud.b);
-    float scatter = 1.0-exp(-(0.12+0.91*fog)*span);
+    float top = smoothstep(-0.88,0.82,(frame*mid).y);
+    vec3 sun = mix(vec3(0.94,0.52,0.003),vec3(1.37,1.31,0.012),top);
+    sun.g *= 1.0-syrup*0.43;
+    sun *= illumination;
+    float scatter = 1.0-exp(-(0.094+1.26*fog)*span-0.085*inside);
     vec3 body = mix(far_light*drop,sun*sqrt(drop),scatter);
     if (trait.w!=0.0) {
         body = deposit(p,d,h.xyz,span,lod,trait,density,shift,body,illumination);
     }
-    if (path.w>0.0 && inside>0.0) {
-        // The liquid front moves through an unbroken *solid* whorl.
+    if (coil_path.w>0.0 && inside>0.0) {
+        // The liquid coil_front moves through an unbroken *solid* whorl.
         // Integrate only the old core, with absorption through the
         // overlying glass. The external reflection remains colourless.
         vec3 sample_at = p+d*(core.x+core.y)*0.5;
-        float distance_along = dot(path.xyz,sample_at)+path.w;
-        float delta = abs(front-distance_along);
+        float distance_along = dot(coil_path.xyz,sample_at)+coil_path.w;
+        float delta = abs(coil_front-distance_along);
         float heat = 1.0-smoothstep(0.013,0.171,delta);
         float molten = heat*(1.0-exp(-3.3*inside));
         vec3 light = vec3(1.23,0.31,0.022)*heat;
-        light *= exp(-density*core.x)*(0.51+0.74*cloud.b);
+        light *= exp(-density*core.x)*(0.51+0.74*cloud);
         vec3 warmth = body*vec3(1.04,0.34,0.07)+light;
         body = mix(body,warmth,molten);
     }
-    if (path.w<0.0) {
+    if (coil_path.w<0.0) {
         // A bruised volume between two brittle poles. Clip two incipient
         // cleavages to the stressed part of this refracted segment.
-        vec3 rel = p-path.xyz;
+        vec3 rel = p-coil_path.xyz;
         float nearest = -dot(rel,d);
         vec3 off = rel+nearest*d;
         float half_span = sqrt(max(0.0,0.31-dot(off,off)));
@@ -201,10 +219,15 @@ vec3 infuse(vec3 p, vec3 d, float span, vec4 h, vec4 trait, float lod, float pha
             body += vec3(1.14,0.92,0.41)*powder*exp(-density*zone.x);
         }
     }
-    vec2 dust = feather(p,d,normalize(vec3(0.32,0.38,1.0)),trait.z*0.29-0.21,span,1.0,shift,lod);
-    vec2 trail = feather(p,d,normalize(vec3(-0.55,0.92,-0.62)),phase-0.49,span,1.45,shift.yx,lod+0.16);
-    vec3 particles = dust.x*exp(-density*dust.y)+trail.x*exp(-density*trail.y);
-    body += vec3(1.19,1.08,0.58)*particles*(0.059+1.21*trait.y)*illumination;
+    if (trait.y>0.028 && radius>0.11) {
+        vec2 dust = feather(p,d,normalize(vec3(0.32,0.38,1.0)),trait.z*0.29-0.21,span,1.0,shift,lod);
+        vec3 particles = dust.x*exp(-density*dust.y);
+        if (trait.y>0.18) {
+            vec2 trail = feather(p,d,normalize(vec3(-0.55,0.92,-0.62)),phase-0.49,span,1.45,shift.yx,lod+0.16);
+            particles += trail.x*exp(-density*trail.y);
+        }
+        body += vec3(1.12,0.95,0.41)*particles*trait.y*illumination;
+    }
     return body;
 }
 
@@ -226,7 +249,7 @@ void fragment() {
     vec2 shift = COLOR.ar;
     vec4 marks = texture(fields,uv*vec2(0.44,0.36)+shift);
     vec4 pits = texture(fields,uv*vec2(0.23,0.16)-shift.yx);
-    float rough = clamp(0.76*wear+0.42*scar+0.41*pits.a,0.0,1.0);
+    float rough = clamp(0.68*wear+0.49*scar+0.21*pits.a,0.0,1.0);
     vec2 bend = (marks.rg-0.5)*(0.027+0.14*rough*rough) + (pits.rg-0.5)*(0.013+0.064*rough);
     bend += uv*(0.48-COLOR.r)*(0.019+wear*0.078);
     vec3 normal = normalize(face + (u*bend.x+w*bend.y)*smoothstep(0.02,0.28,dot(face,eye)));
@@ -236,7 +259,7 @@ void fragment() {
     bool hollow = id==0 && aperture.z>0.0;
     vec3 start = hollow ? cell-0.002*face : cell*0.992;
     vec4 end = boundary(start,ray,h,s,chips);
-    if (hollow) end = recess(start,ray,s.z,aperture,terrace_widths,terrace_floors,drift,end);
+    if (hollow) end = recess(start,ray,s.z,aperture,terrace_widths,terrace_floors,pit_drift,end);
     vec3 next = start+end.w*ray;
     vec3 out_dir = refract(ray,-end.xyz,1.825);
     float total_reflection = 1.0-step(0.1,dot(out_dir,out_dir));
@@ -261,7 +284,7 @@ void fragment() {
         vec3 inner = reflect(ray,end.xyz);
         vec3 from = next-end.xyz*0.001;
         vec4 second = boundary(from,inner,h,s,chips);
-        if (hollow) second = recess(from,inner,s.z,aperture,terrace_widths,terrace_floors,drift,second);
+        if (hollow) second = recess(from,inner,s.z,aperture,terrace_widths,terrace_floors,pit_drift,second);
         vec3 last = refract(inner,-second.xyz,1.825);
         bool stuck = dot(last,last)<0.1;
         if (stuck) last = reflect(inner,second.xyz);
@@ -273,14 +296,29 @@ void fragment() {
         lamp = outside(centers[id].xyz+rotate_by(spin,next*UV.y),out_dir,end.xyz,id);
     }
     vec3 body = infuse(start,ray,end.w,h,trait,lod,COLOR.a,lamp,light,UV.y);
+    if (iris_radius>0.0 && UV.y>=iris_radius && end.w>0.035) {
+        // A healed feather hung across the older dipyramid. Only the
+        // part encountered before the first exit can diffract light.
+        vec3 across = normalize(vec3(1,0,trait.z*0.54-0.27));
+        float pole = 1.0/s.y;
+        vec4 veil = iris_veil(iris_cloud,iris_detail,pole*2.0,vec3(1,0.95,0.59),1.49,
+                start+vec3(0,pole,0),ray,end.w,across,trait.z,true,lod+0.49);
+        float depth = clamp(-dot(start,ray),0.0,end.w);
+        vec3 cover = exp(-vec3(0.18,0.27+trait.x,1.38)*depth);
+        body = mix(body,body*0.48+veil.rgb*cover,veil.a*0.93);
+    }
     vec3 r = normalize(frame*reflect(-eye,normal)+0.48*studio_normal(site-vec3(0,0.46,0)));
     float fresnel = pow(1.0-clamp(dot(eye,normal),0.0,1.0),5.0);
     vec3 gloss = reflection(r)*(0.052+0.18*fresnel)*(1.0-0.52*rough);
     gloss += vec3(0.86,0.93,1.0)*(0.088*fresnel+ridge*(0.012+0.098*max(0.0,r.y)));
-    gloss += (marks.a+0.5*pits.a)*rough*vec3(0.16,0.13,0.11)*(1.0+0.6*r.y);
+    gloss += (marks.a+0.5*pits.a)*rough*vec3(0.085,0.071,0.06)*(1.0+0.6*r.y);
+    if (irid_area>0.0 && (UV2.y>0.0 || irid_area>=0.9999)) {
+        float cosine = clamp(dot(eye,normal),0.0,1.0);
+        gloss += rainbow(UV2,uv,cosine,vec3(marks.b,pits.b,marks.a),COLOR.r,0.92);
+    }
     float depth = free_growth ? 3.0 : site.y-column(site.xz).x;
     float ao = contact*(0.24+0.76*smoothstep(-0.011,min(0.19,UV.y*0.52),depth));
-    if (path.w<0.0) ao *= 0.61+0.39*smoothstep(0.0,0.18,length(cell-path.xyz));
+    if (coil_path.w<0.0) ao *= 0.61+0.39*smoothstep(0.0,0.18,length(cell-coil_path.xyz));
     if (hollow && cell.z*s.z> -0.15) {
         vec2 pit = abs((cell.xy-aperture.xy)/aperture.zw);
         float deep = 1.0-smoothstep(-0.21,1.0,cell.z*s.z);

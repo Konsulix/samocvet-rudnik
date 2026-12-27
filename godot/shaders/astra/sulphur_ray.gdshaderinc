@@ -107,13 +107,19 @@ vec3 deposit(vec3 p, vec3 d, vec3 h, float span, float lod, vec4 trait, vec3 den
     if (hot) {
         float inner = chord_length(fossil(u,v,r-0.09,span));
         float ore = inner*(0.74+0.74*cloud);
-        float shell = through-inner;
+        vec3 rear = u+outer.y*v;
+        vec3 grain = vec3(cloud,bedded.b,bedded.a);
+        vec3 amber = vec3(0.94,0.273,0.009);
+        vec4 early = phantom_layer(r-at.y,abs(r-sum3(abs(at))),min(abs(at.x),abs(at.z)),grain,amber,r);
+        vec4 late = phantom_layer(r-rear.y,abs(r-sum3(abs(rear))),min(abs(rear.x),abs(rear.z)),grain.brg,amber,r);
+        vec4 shell = phantom_pair(early,late,through);
         vec3 dye = exp(-vec3(1.87,8.91,12.0)*ore);
         colour = mix(vec3(0.78,0.22,0.004),vec3(0.18,0.019,0.003),1.0-exp(-4.2*ore));
         colour += vec3(0.43,0.094,0.001)*(bedded.a+0.17*cloud);
         colour *= (sun*0.47+0.52)*(0.62+0.38*light);
         colour += body*dye*vec3(0.68,0.13,0.01);
-        amount = 1.0-exp(-4.8*ore-2.45*shell);
+        colour = mix(colour,shell.rgb*sun,0.48*shell.a*exp(-5.4*ore));
+        amount = 1.0-exp(-4.8*ore-2.45*(through-inner)*shell.a);
     } else {
         vec3 axis = vec3(0.11-0.18*trait.z,1.0,0.21*shift.x-0.12);
         vec2 altitude = vec2(dot(axis,u),dot(axis,v));
@@ -124,8 +130,13 @@ vec3 deposit(vec3 p, vec3 d, vec3 h, float span, float lod, vec4 trait, vec3 den
         float halo = chord_length(stratum(outer,altitude,y,0.159));
         if (milk<=0.0) return body;
         outer.x = min(one.x<one.y ? one.x : span,two.x<two.y ? two.x : span);
-        colour = vec3(0.67,0.69,0.64)*(0.33+0.57*sun)*(0.77+0.43*cloud)*(0.56+0.51*light);
-        amount = 0.86*(1.0-exp(-3.85*(milk+0.18*halo)*(0.31+1.18*cloud)));
+        // Use the common pair of growth bands on a tilted axis. The
+        // actual overlap above keeps even a grazing view in the body.
+        float level = (altitude.x+altitude.y*(outer.x+0.5*milk)-y)*0.57+0.47;
+        vec3 smoke = vec3(0.0);
+        float pale = growth_zones(level,cloud,trait.z,vec3(0.12,0.17,0.29),vec3(0.04,0.14,0.22),smoke);
+        colour = mix(vec3(0.71,0.71,0.63)*exp(-smoke),vec3(0.79,0.77,0.59),0.51*pale)*(0.33+0.57*sun)*(0.77+0.43*cloud)*(0.56+0.51*light);
+        amount = 0.81*(1.0-exp(-3.78*(milk+0.11*halo)*(0.44+0.85*cloud)));
     }
     vec3 cover = exp(-density*outer.x*(hot ? 1.0 : 0.56));
     return mix(body,colour*cover,amount*abs(trait.w));
@@ -147,6 +158,7 @@ vec2 feather(vec3 p, vec3 d, vec3 n, float w, float span, float pitch, vec2 offs
     float q = dot(d,n);
     float t = (w-dot(p,n))*sign(q)/max(0.001,abs(q));
     float fade = smoothstep(0.0,0.054,min(t,span-t))*smoothstep(0.012,0.082,abs(q));
+    if (fade<=0.0) return vec2(0.0);
     vec3 v = p+d*clamp(t,0.0,span);
     vec2 uv = vec2(v.x+v.z*0.49,v.y-0.46*v.z);
     vec4 ink = textureLod(fields,uv*vec2(0.24,0.39)*pitch+offset,lod);

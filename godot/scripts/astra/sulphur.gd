@@ -2,6 +2,7 @@
 extends RefCounted
 
 const TITLE := "Sulphur"
+const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const Habit := preload("res://scripts/astra/sulphur_habit.gd")
 const Growth := preload("res://scripts/astra/sulphur_growth.gd")
@@ -89,6 +90,7 @@ func _weigh(root: Node3D) -> void:
 func _invert(root: Node3D) -> void:
     upper = new()
     upper.growth = cap
+    cap.badges.clear()
     var first := root.get_child_count()
     upper.seeds.make(cap,root)
     cap.bed.finish_map()
@@ -190,11 +192,21 @@ func _glass(root: Node3D, opposite: Habit = null, relative := Transform3D.IDENTI
     mat.set_shader_parameter("aperture",growth.hero.aperture)
     mat.set_shader_parameter("terrace_widths",growth.hero.widths)
     mat.set_shader_parameter("terrace_floors",growth.hero.floors)
-    mat.set_shader_parameter("drift",growth.hero.drift)
+    mat.set_shader_parameter("pit_drift",growth.hero.drift)
     if melt: melt.bind(mat)
     if bed:
         bed.bind(mat)
         bed.finish(root,centers)
     else:
         mat.set_shader_parameter("free_growth",true)
+    if growth.interior==Growth.Interior.IRIS:
+        Growth.Iris.bind(mat,"iris_cloud","iris_detail")
+        mat.set_shader_parameter("iris_radius",growth.hero.radius*0.52)
+    if growth.badges.has("irid"):
+        var film := Rainbow.new()
+        film.coat(growth.order_seed,brass,Growth.FILM_CHANCE,Growth.FULL_FILM)
+        mat.set_shader_parameter("irid_area",film.area)
+        root.set_meta("irid_area",film.area)
+        growth.badges.irid = film.label()
+        growth.mark("irid",film.pin)
     brass.finish(root,"Sulphur",mat,"crystal")

@@ -282,8 +282,8 @@ func emit(mesh: Batch, idx: int, bevel := true) -> void:
             _terraces(mesh,poly,color,key)
             continue
         if not bevel:
-            for k in range(2,poly.size()):
-                mesh.local_tri(poly[0],poly[k-1],poly[k],n,color,key)
+            for k in poly.size():
+                mesh.local_tri(mid,poly[k-1],poly[k],n,color,key)
             continue
         # The outer seam is shared by adjacent faces. Lift an inset polygon
         # off it, leaving a narrow sliver that catches the lamps in motion.
@@ -300,4 +300,4 @@ func emit(mesh: Batch, idx: int, bevel := true) -> void:
         for k in poly.size():
             mesh.local_tri(poly[k-1],poly[k],inside[k],n,rim,key)
             mesh.local_tri(poly[k-1],inside[k],inside[k-1],n,rim,key)
-            if k>1: mesh.local_tri(inside[0],inside[k-1],inside[k],n,color,key)
+            mesh.local_tri(mid+n*lift,inside[k-1],inside[k],n,color,key)
