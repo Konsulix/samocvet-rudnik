@@ -79,6 +79,10 @@ func _test(node: Node3D, sd: int, save: bool) -> int:
 func run() -> void:
     _gen=load("res://scripts/astra/obsidian.gd")
     var args := OS.get_cmdline_user_args()
+    if args.size()<2 or args[1].strip_edges().is_empty():
+        push_error("Provide a destination and a list of obsidian seeds.")
+        quit(2)
+        return
     _dir=args[0]
     DirAccess.make_dir_recursive_absolute(_dir)
     var seeds := PackedInt64Array()

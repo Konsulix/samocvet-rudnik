@@ -204,6 +204,27 @@ func _material() -> ShaderMaterial:
         mat.set_shader_parameter("deposits",load("res://assets/astra/obsidian_deposits.png"))
     return mat
 
+func _echo_pin(part: Dictionary) -> Array:
+    # Undo the rotation in aftershock(). Aim a little inside the struck
+    # edge, where the main branches meet even between passing fronts.
+    var phase := _centers[0].w
+    var axes: Vector3=part.size
+    var angle := 0.71*minf(1.0,axes.x/axes.y)*sin(2.18*phase)
+    if axes.x>1.17*axes.y: angle+=1.57*signf(sin(1.47*phase))
+    var origin := Vector2(-0.23*sin(phase*2.7),-0.67-0.087*cos(phase*1.09))
+    var branch := (origin+Vector2(0,0.26)).rotated(-angle)
+    var target: Vector3=part.at+part.pose*(axes*Vector3(branch.x,branch.y,0.31))
+    var pin := _glass.pin(target)
+    if not _bed.mesh.cuts.is_empty():
+        # A high tuff ledge can hide the heel of a blade. Trace back
+        # from the card camera and follow the fracture up if necessary.
+        var sight := Vector3(0.06,0.12,1.0).normalized()
+        var point: Vector3=pin[0]
+        var hit := _bed.mesh.surface().intersect_ray(point+3.0*sight,-sight)
+        if not hit.is_empty() and sight.dot(hit.position-point)>0.0:
+            pin=_glass.pin(part.at+part.pose.y*axes.y*0.15)
+    return pin
+
 func _make(seed_v: int) -> Node3D:
     _rng.seed=seed_v ^ 0x5EBC7A5
     var root := Node3D.new()
@@ -241,6 +262,9 @@ func _make(seed_v: int) -> Node3D:
             "obsidian_rose": target=layout.glass[8].at
             "obsidian_moon": target+=Vector3.UP*0.19
             "obsidian_oracle": target+=Vector3.UP*0.09
+            "obsidian_echo":
+                marks[gene]=[_echo_pin(layout.glass[0])]
+                continue
             "obsidian_fall":
                 if not _fall.vents.is_empty():
                     var vent := _fall.vents[0]
