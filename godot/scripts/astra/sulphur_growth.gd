@@ -4,11 +4,11 @@ extends RefCounted
 
 const Habit := preload("res://scripts/astra/sulphur_habit.gd")
 const Bed := preload("res://scripts/astra/sulphur_bed.gd")
-enum Form { MONARCH, TWINS, VENT, COMB, COIL, UPFALL, CATENA }
+enum Form { MONARCH, TWINS, VENT, COMB, COIL, UPFALL, CATENA, POISE }
 enum Interior { CLEAR, EMBER, MILK }
 enum Guest { NONE, CELESTINE, ARAGONITE }
-const ID := ["monarch","twins","vent","comb","coil","upfall","catena"]
-const LABEL := ["Monarch","Split peak","Fumarole","Sawtooth","Suncoil","Upfall","Catena"]
+const ID := ["monarch","twins","vent","comb","coil","upfall","catena","poise"]
+const LABEL := ["Monarch","Split peak","Fumarole","Sawtooth","Suncoil","Upfall","Catena","Poise"]
 const WEIGHTS := [27,22,20,15,9,7]
 
 var rng := RandomNumberGenerator.new()
@@ -58,7 +58,9 @@ func _init(seed_v: int) -> void:
         var wonders := RandomNumberGenerator.new()
         wonders.seed = seed_v ^ 0x73386372
         var roll := wonders.randi_range(0,99)
-        if roll<15 and roll%3==0: form = Form.CATENA
+        if roll<15:
+            if roll%3==0: form = Form.CATENA
+            if roll%3==1: form = Form.POISE
     if interior==Interior.EMBER:
         honey *= 0.46
         glow = glow.lerp(Color("70362a"),0.51)
@@ -83,7 +85,10 @@ func grow() -> void:
             _upfall()
             direction = Vector3(0,0.17,1.0)
         Form.CATENA: _catena()
-    mark(ID[form],LABEL[form],_point(hero,direction+Vector3(flip*0.52,0.64,0)))
+        Form.POISE: _poise(false)
+    var aim := direction+Vector3(flip*0.52,0.64,0)
+    if form==Form.POISE: aim = hero.frame.y+Vector3.BACK*0.13
+    mark(ID[form],LABEL[form],_point(hero,aim))
     if hopper:
         mark("hopper","Hopper",_lip())
     if interior!=Interior.CLEAR:
@@ -192,13 +197,19 @@ func _add(at: Vector3, r: float, axis: Vector3, yaw: float, elongation := 1.0) -
     var width := cut_rng.randf_range(0.78,1.02)
     var front := thick*cut_rng.randf_range(0.63,0.99)
     var shoulder := cut_rng.randf_range(1.02,1.21)
+    var bearing := form==Form.POISE and crystals.is_empty()
+    if bearing:
+        # A narrowly truncated pole gives the two crystals a real
+        # contact patch, still only a few pixels wide on the card.
+        shoulder = 1.046
+        end = (rise+waist)*cut_rng.randf_range(0.90,0.933)
     if window:
         front = thick*(0.296+0.135*(width-0.78))
         shoulder = 1.055
     gem.shape(rise,waist,thick,end,width,front,shoulder)
     gem.haze = clampf(mist*cut_rng.randf_range(0.72,1.53),0.025,1)
     gem.honey = clampf(honey*cut_rng.randf_range(0.68,1.34),0,1)
-    gem.finish(cut_rng,damage*0.43 if window else damage)
+    gem.finish(cut_rng,damage*0.43 if window or bearing else damage)
     if window: gem.open_hopper()
     crystals.append(gem)
     return gem
@@ -458,3 +469,35 @@ func _catena() -> void:
     aspect = 1.27
     _train(Vector2(-0.61,0.16),Vector2(0.61,0.29),10,0.157,0.25)
     _train(Vector2(-0.57,-0.24),Vector2(0.63,-0.17),7,0.144,-0.38)
+
+# Two independent outcrops, each grown in its own local gravity.
+# The entire weight of the inverted one rests on two fragile points.
+func _poise(upper: bool) -> void:
+    var s := _r(0.72,0.92) if upper else 1.0
+    var slope := _r(-0.44,0.34) if upper else _r(-0.18,0.18)
+    var pitch := _r(0.21,0.41) if upper else _r(-0.31,-0.11)
+    _rock(s*_r(0.84,0.98),s*_r(0.19,0.27),s*_r(0.52,0.64),slope,pitch)
+    aspect = _r(1.15,1.47)
+    plump = _r(0.061,0.24)
+    var yaw := _r(-1.28,1.27)
+    var axis := Vector3(_r(0.08,0.48),1,_r(-0.26,0.071))
+    var r := s*_r(0.356,0.46)
+    hero = _plant(-s*_r(0.02,0.21),-0.052,r,axis,yaw,1.0,0.63)
+    for i in 2:
+        var side := -1.0 if i==0 else 1.0
+        var out := Vector3(side*_r(0.59,1.41),1,_r(-0.36,0.42))
+        var z := _r(-0.19,0.11)
+        _plant(s*side*_r(0.26,0.45),s*z,r*_r(0.38,0.65),out,yaw+side*0.68,0.93)
+    _train(Vector2(-0.67,0.23)*s,Vector2(0.58,0.12)*s,8,0.185*s,0.31)
+    _train(Vector2(-0.51,-0.23)*s,Vector2(0.57,-0.21)*s,6,0.142*s,-0.49)
+
+func counterweight(lower: RefCounted) -> Transform3D:
+    form = Form.POISE
+    hopper = false
+    interior = lower.interior
+    palette = lower.palette
+    _poise(true)
+    var turn := Basis(Vector3.UP,_r(-0.46,0.46))*Basis(Vector3.RIGHT,PI)
+    var tip: Vector3 = lower.hero.surface(lower.hero.frame.y)[0]
+    var opposite: Vector3 = hero.surface(hero.frame.y)[0]
+    return Transform3D(turn,tip-turn*opposite-Vector3.UP*0.027)

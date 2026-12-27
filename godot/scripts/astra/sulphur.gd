@@ -10,6 +10,8 @@ const Guest := preload("res://scripts/astra/sulphur_guest.gd")
 
 var brass := Batch.new()
 var growth: Growth
+var cap: Growth
+var joint: Transform3D
 
 static func build(seed_v: int) -> Node3D:
     return new()._make(seed_v)
@@ -26,10 +28,27 @@ func _make(seed_v: int) -> Node3D:
     guest.finish(root)
     _glass(root)
     _seat_pins()
+    if growth.form==Growth.Form.POISE:
+        _invert(root,seed_v)
     root.set_meta("astra_genes",growth.badges)
     root.set_meta("grown",growth.anchors)
     root.set_meta("glow",growth.glow)
     return root
+
+# Local coordinates are shared by the mesh, its optical hull, its host
+# profile and the contact shadows. Turn these together at the very end.
+func _invert(root: Node3D, seed_v: int) -> void:
+    cap = Growth.new(seed_v ^ 0x746970)
+    joint = cap.counterweight(growth)
+    var upper := new()
+    upper.growth = cap
+    var first := root.get_child_count()
+    Seeds.new().make(cap,root)
+    cap.bed.finish_map()
+    upper._glass(root)
+    for i in range(first,root.get_child_count()):
+        var part := root.get_child(i) as MeshInstance3D
+        part.transform = joint
 
 func _seat_pins() -> void:
     # The envelope used to choose a label precedes the raised facets
