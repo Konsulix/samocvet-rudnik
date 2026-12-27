@@ -108,6 +108,7 @@ static func _front(parts: Array, target: Vector3, normal: Vector3, name: String)
         for i in range(0,v.size(),3):
             # Cull using triangle winding, as the rendered faces do.
             # The interpolated optical normal can lean away at the rim.
+            if v[i].z<from.z and v[i+1].z<from.z and v[i+2].z<from.z: continue
             if (v[i+2]-v[i]).cross(v[i+1]-v[i]).dot(ray)<=0.0: continue
             var p: Variant = Geometry3D.ray_intersects_triangle(from,ray,v[i],v[i+1],v[i+2])
             if p==null or p.dot(ray)<=depth: continue

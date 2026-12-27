@@ -50,12 +50,17 @@ vec3 neighbour(vec3 light, vec3 n, vec3 ray, mat3 view, float blur, out float op
     vec4 near = vec4(0.0);
     float pass = 1.0;
     for (int i=0; i<9; i++) {
+        if (pass<0.028) break;
         float t = float(i);
-        vec4 tap = textureLod(field,start+d*(1.02+t*(0.91+0.094*t)),0.0);
+        vec3 q = start+d*(1.02+t*(0.91+0.094*t));
+        if (max(max(abs(q.x-0.5),abs(q.y-0.5)),abs(q.z-0.5))>0.49) break;
+        vec4 tap = textureLod(field,q,0.0);
         float weight = pass*(1.0-t*0.066);
         near += tap*weight;
         pass *= 1.0-tap.a;
     }
+    open_ray = 1.0;
+    if (near.a<0.008) return light;
     vec3 sum = near.rgb-vec3(0.5)*near.a;
     vec3 other = sum*inversesqrt(max(0.00001,dot(sum,sum)));
     vec3 bounce = light_field(view*(reflect(ray,other)+site*0.29),blur+1.14,0.91);
@@ -148,7 +153,7 @@ void fragment() {
     flow += 0.024*step_edge*normalize(UV+vec2(0.00007));
     flow.y += side*0.061*flutes;
     flow += bow+vec2(0.031,0.053)*(stain.a-0.5)*worn;
-    if (dome) flow = slope*(0.056+0.074*worn)+0.043*(stain.ba-0.5);
+    if (dome) flow = slope*(0.047+0.041*worn)+0.025*(stain.ba-0.5);
     if (section) flow = slope*vec2(0.29,0.078);
     vec3 n = normalize(NORMAL+t*flow.x+b*flow.y);
     vec3 local_n = transpose(view)*NORMAL;
@@ -163,27 +168,27 @@ void fragment() {
     if (section) lod = 4.81;
     vec3 sky = light_field(ray+view*site*(dome?0.48:0.58),lod,dome?0.49:0.91);
     float open_ray;
-    sky = neighbour(sky,local_n,local_ray,view,lod,open_ray);
+    if (!section) sky = neighbour(sky,local_n,local_ray,view,lod,open_ray);
     vec3 graphite = mix(vec3(0.077,0.083,0.104),vec3(0.272,0.293,0.337),
         clamp(steel*0.54+salt*0.32+0.23*(1.0-cloud)+0.095*bevel,0.0,1.0));
     graphite *= mix(vec3(0.872,0.962,1.098),vec3(1.09,1.01,0.955),layer*0.92);
     float oxide = smoothstep(0.57,0.815,cloud+0.096*shell+0.036*worn);
     graphite = mix(graphite,vec3(0.224,0.121,0.073),oxide*0.54);
-    if (habit.w>0.0) {
+    if (habit.w>0.0 && !section) {
         float bath = 0.51*radius+0.27*layer+0.23*salt+0.84*(cloud-0.51)+0.24*(1.0-nv);
         if (dome) bath += 0.16-0.49*radius+0.23*sin(site.y*6.0+phase*6.28)+0.18*site.x;
         float mask = habit.w*smoothstep(0.25,0.625,cloud+0.18*radius);
         // The broad blue-green heat bloom belongs to hematite. The
         // shared interference colours shimmer through its thin edges.
         vec3 first_order = rainbow(vec2(0.,1.),xy,nv,growth.rgb,layer,0.075);
-        graphite = mix(graphite,tarnish(bath)+first_order,mask);
+        graphite = mix(graphite,tarnish(bath)+first_order,mask*(dome?0.79:1.0));
     }
     float trace = clamp(1.0+0.69*(growth.b-0.52)+0.23*(fine.b-0.49)-0.15*pits+0.077*flutes*side+0.12*step_edge,0.33,1.38);
     float red = clamp(leaf*(0.43+0.74*radius+0.68*(growth.a-0.5)),0.0,1.0);
     graphite = mix(graphite,vec3(0.093,0.031,0.024),red);
     vec3 metal = mix(graphite,vec3(0.84,0.88,0.96),fresnel);
     if (dome) {
-        metal *= vec3(0.338,0.357,0.39)*mix(0.78,1.23,salt);
+        metal *= vec3(0.281,0.307,0.34)*mix(0.78,1.15,salt);
         trace = clamp(0.81+0.97*(fine.b-0.46)+0.45*(stain.a-0.43)+0.54*(growth.b-0.49),0.38,1.37);
     }
     vec3 light = sky*metal*trace;
@@ -230,8 +235,8 @@ void fragment() {
     if (powder>0.0) ALBEDO *= clamp(0.4+0.54*cloud+0.84*fine.b,0.34,1.48);
     if (dome) ALBEDO *= 0.16;
     if (section) ALBEDO *= 0.19;
-    ROUGHNESS = mix(clamp(0.22+lod*0.055,0.19,0.54),0.94,powder);
-    METALLIC = 1.0-powder;
+    ROUGHNESS = section ? 0.74 : mix(clamp(0.22+lod*0.055,0.19,0.54),0.94,powder);
+    METALLIC = section ? 0.46 : 1.0-powder;
 #ifdef HEM_PULSE
     if (section) {
         ROUGHNESS = 0.79;

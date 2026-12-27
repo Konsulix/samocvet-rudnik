@@ -68,7 +68,7 @@ static func build(seed_v: int) -> Node3D:
             spar = Spar.new(seed_v,cut,bed)
             spar.grow(plan.form==Roll.Form.FIELD)
         parts.append(bed.rock)
-    var field := Shadow.new(parts)
+    var field := Shadow.new(parts,not plan.badges.is_empty())
     var mat := ShaderMaterial.new()
     if pulse: pulse.bind(mat)
     elif mirror: mirror.bind(mat)

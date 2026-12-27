@@ -1,8 +1,8 @@
-// A 72^3 volume of surface normals, reconstructed in local space.
+// A 60^3 volume of surface normals, reconstructed in local space.
 // Never depends on a screen copy, the scene tree or the camera's depth pass.
 uniform sampler3D field : filter_linear, repeat_disable;
 uniform vec4 voxel;
-const float HEM_STEP = 1.0 / 72.0;
+const float HEM_STEP = 1.0 / 60.0;
 
 float occupancy(vec3 pos) {
     return textureLod(field, pos, 0.0).a;

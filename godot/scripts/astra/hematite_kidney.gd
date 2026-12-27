@@ -51,16 +51,22 @@ func grow() -> void:
 # rather than sitting like an independent sphere on the older surface.
 func _rise(at: Vector2, width: Vector2, lift: float, reach: float, lean: float) -> void:
     var soften := clampf(0.33*lift,0.041,0.135)
-    for k in roof.size():
-        var d := outline[k]-at
-        var q := Vector2(d.x+lean*d.y,d.y)/width
-        var r2 := q.length_squared()
-        if r2>1.17: continue
-        var cap := sqrt(maxf(0.04,1.0-r2))-0.2
-        if r2>0.96: cap -= 2.5*(r2-0.96)
-        var h := lift+reach*(cap-0.8)
-        var join := maxf(0.0,soften-absf(h-roof[k]))
-        roof[k] = maxf(h,roof[k])+0.25*join*join/soften
+    # Each row has a smaller y span near the rounded corners.
+    var low := at.y-1.09*width.y
+    var high := at.y+1.09*width.y
+    var start := maxi(0,floori((1.0+low*(1.60 if low<0.0 else 0.88))*ny*0.5))
+    var end := mini(ny,ceili((1.0+high*(1.60 if high>0.0 else 0.88))*ny*0.5))
+    for j in range(start,end+1):
+        for k in range(j*stride,(j+1)*stride):
+            var d := outline[k]-at
+            var q := Vector2(d.x+lean*d.y,d.y)/width
+            var r2 := q.length_squared()
+            if r2>1.17: continue
+            var cap := sqrt(maxf(0.04,1.0-r2))-0.2
+            if r2>0.96: cap -= 2.5*(r2-0.96)
+            var h := lift+reach*(cap-0.8)
+            var join := maxf(0.0,soften-absf(h-roof[k]))
+            roof[k] = maxf(h,roof[k])+0.25*join*join/soften
 
 func _mantle() -> void:
     var hand := cut.roll.hand
@@ -98,8 +104,8 @@ func slab(p: Vector3, frame: Basis, size: Vector3, film: float, moving: bool) ->
     extent = size
     origin = p
     shift = Vector3(f(-7,7),f(-9,9),f(-5,5))
-    nx = 54 if pulse else 102
-    ny = 64 if pulse else 76
+    nx = 36 if pulse else 86
+    ny = 46 if pulse else 62
     stride = nx+1
     var count := stride*(ny+1)
     roof.resize(count)
@@ -109,7 +115,7 @@ func slab(p: Vector3, frame: Basis, size: Vector3, film: float, moving: bool) ->
     var shear := f(-0.27,0.23)
     var tilt := Vector2(f(-0.19,0.24),f(-0.29,0.23))
     var slip := f(-0.29,0.4)
-    var thickness := f(0.55,0.81)
+    var thickness := f(0.45,0.68)
     var square := 0.493 if pulse else f(0.36,0.49)
     for j in ny+1:
         var v := 2.0*j/ny-1.0
@@ -124,11 +130,11 @@ func slab(p: Vector3, frame: Basis, size: Vector3, film: float, moving: bool) ->
             var shelf := smoothstep(-0.053,0.042,fracture)
             var edge := 1.0-smoothstep(0.65,1.0,maxf(absf(u),absf(v)))
             # The two sides of the break have different inclinations.
-            outline[k] = q*(1.0+ridge*(0.054 if pulse else 0.123))
+            outline[k] = q*(1.0+ridge*(0.043 if pulse else 0.077))
             relief[k] = 0.022*ridge+0.004*chips
-            var heel := thickness+q.dot(tilt)+0.13*(shelf-0.5)+0.095*ridge+0.039*chips
-            heel -= 0.17*absf(fracture)+0.071*(1.0-edge)
-            section[k] = maxf(0.19,heel) if not pulse else 0.19+0.052*ridge+0.032*chips
+            var heel := thickness+q.dot(tilt)+0.19*(shelf-0.5)+0.12*ridge+0.052*chips
+            heel -= 0.13*absf(fracture)+0.055*(1.0-edge)
+            section[k] = maxf(0.16,heel) if not pulse else 0.136+0.09*ridge+0.034*chips
             roof[k] = 0.11+0.34*sqrt(maxf(0.0,1.0-q.length_squared()))+0.054*ridge
     _mantle()
     var tops := PackedVector3Array()
@@ -145,11 +151,14 @@ func slab(p: Vector3, frame: Basis, size: Vector3, film: float, moving: bool) ->
         var q := outline[k]
         var h := roof[k]+relief[k]
         var edge := maxf(absf(2.0*(k%stride)/nx-1.0),absf(2.0*floorf(float(k)/stride)/ny-1.0))
-        var rolloff := 1.0-smoothstep(0.76,1.0,edge)
-        h = lerpf(minf(0.21,h*0.35),h,0.36+0.64*sqrt(rolloff))
+        var rolloff := 1.0-smoothstep(0.69,1.0,edge)
+        var skirt := 0.12*sin(shift.y+4.6*q.x+q.y)+0.11*cos(5.2*q.y-2.0*q.x)
+        h = lerpf(0.24*h-skirt,h,0.14+0.86*sqrt(rolloff))
+        if pulse: h = lerpf(-0.02-skirt*0.33,h,0.34+0.66*rolloff)
+        h = maxf(h,0.032-section[k]*0.26)
         var top := p+axis*(Vector3(q.x,q.y,-h)*extent)
         tops.append(top)
-        var foot := q*(0.91 if not pulse else 0.99)
+        var foot := q*(0.83 if not pulse else 0.99)
         if not pulse: foot += tilt*0.29+Vector2(0.0,0.041)
         soles.append(p+axis*(Vector3(foot.x,foot.y,section[k])*extent))
         sheen.append(0.22+0.31*h)
@@ -210,7 +219,7 @@ func _tri(v: PackedVector3Array, n: PackedVector3Array, uv: PackedVector2Array, 
 func _break(tops: PackedVector3Array, bottoms: PackedVector3Array, edge: PackedInt32Array) -> void:
     var side := PackedVector3Array()
     var band := PackedFloat32Array()
-    var layers := 6 if pulse else 15
+    var layers := 4 if pulse else 11
     var waviness := PackedFloat32Array()
     rim.clear()
     for k in edge:
@@ -224,7 +233,7 @@ func _break(tops: PackedVector3Array, bottoms: PackedVector3Array, edge: PackedI
             var q := outline[k]
             if j>0 and j<layers:
                 var run := sin(PI*r)
-                var offset := (0.025+waviness[i]+0.024*grain.get_noise_3dv(p+shift))*run
+                var offset := (0.012+waviness[i]+0.024*grain.get_noise_3dv(p+shift))*run
                 p += axis*Vector3(q.x,q.y,0)*offset
             var belt := 0.18*sin(4*q.x+shift.y)+0.065*grain.get_noise_3dv(p)
             side.append(p)

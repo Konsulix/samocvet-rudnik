@@ -3,7 +3,7 @@
 extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
-const N := 72
+const N := 60
 const SLICE := N*N
 var cells := PackedInt32Array()
 var offset := Vector3.ZERO
@@ -11,7 +11,7 @@ var scale := 1.0
 var tex: ImageTexture3D
 var front := PackedByteArray()
 
-func _init(parts: Array) -> void:
+func _init(parts: Array, pins: bool) -> void:
     var bounds := AABB()
     for part: Batch in parts:
         if part.positions.is_empty(): continue
@@ -24,7 +24,7 @@ func _init(parts: Array) -> void:
     for i in parts.size():
         _stamp(parts[i],i)
         if i==0 and parts.size()>1: _overhang(parts[1])
-    _project()
+    if pins: _project()
     var bytes := cells.to_byte_array()
     var layers: Array[Image] = []
     for z in N:
@@ -60,7 +60,7 @@ func visible(point: Vector3) -> float:
 func _overhang(rock: Batch) -> void:
     var ceiling := PackedFloat32Array()
     ceiling.resize(SLICE)
-    var shifts := PackedInt32Array([-2*N,-N-1,-N+1,-2,0,2,N-1,N+1,2*N])
+    var shifts := PackedInt32Array([-N-1,-N+1,0,N-1,N+1])
     for z in N:
         for x in N:
             for y in range(1,N-1):
@@ -76,7 +76,7 @@ func _overhang(rock: Batch) -> void:
             var roof := ceiling[k+shift]
             if roof<=0.0: continue
             cover += smoothstep(-8.0,0.0,roof-q.y)*(1.0-smoothstep(3.0,17.0,roof-q.y))
-        visibility -= 0.096*cover*smoothstep(-0.67,0.71,rock.normals[i].y)
+        visibility -= 0.163*cover*smoothstep(-0.67,0.71,rock.normals[i].y)
         rock.tints[i].a *= visibility
 
 func bind(mat: ShaderMaterial) -> void:
@@ -99,6 +99,11 @@ func _stamp(batch: Batch, part: int) -> void:
         var ab := a.distance_squared_to(b)
         var bc := b.distance_squared_to(c)
         var ca := c.distance_squared_to(a)
+        if maxf(ab,maxf(bc,ca))<1.53:
+            var mid := (a+b+c)*0.33333333
+            cells[int(mid.x)+N*int(mid.y)+SLICE*int(mid.z)] = code
+            cells[int(a.x)+N*int(a.y)+SLICE*int(a.z)] = code
+            continue
         if ab < bc and ab < ca:
             var swap := c
             c = a
