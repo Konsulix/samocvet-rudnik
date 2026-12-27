@@ -18,6 +18,7 @@ const Finds := preload("res://scripts/screens/cabinet_finds.gd")
 const Weather := preload("res://scripts/screens/cabinet_weather.gd")
 const Life := preload("res://scripts/screens/cabinet_life.gd")
 const Places := preload("res://scripts/screens/cabinet_places.gd")
+const Wheel := preload("res://scripts/screens/cabinet_wheel.gd")
 const TAP := 12.0          # a finger that moved less than this, for less than TAP_US, is a tap
 const TAP_US := 400000
 # Map, material kind, grain contrast, relief, reflection, highlight focus.
@@ -54,6 +55,7 @@ var _speed := Vector2.ZERO
 var _pointer := IDLE
 var places := Places.new()
 var life := Life.new()
+var wheel := Wheel.new()
 var book := CabinetBook.new()
 var _over := 0.0          # 0 - in the middle of the room, 1 - bent over the book
 var _reading := false
@@ -128,6 +130,9 @@ func _ready() -> void:
 	book.open(_night)
 	life.shone.append_array(book.materials)
 	_dress()
+	wheel.mount(house.get_node("place_bench/machine") as MeshInstance3D)
+	life.lit.append(wheel.metal)
+	life.shone.append(wheel.metal)
 	life.setup(house)
 	_pose()
 	_bars()

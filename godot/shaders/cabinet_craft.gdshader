@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled, shadows_disabled;
 #include "res://shaders/cabinet.gdshaderinc"
+#include "res://shaders/cabinet_drive.gdshaderinc"
 
 // One draw for a whole object, including its hardware. The light is
 // baked at its place, only the reflections and fire pulse need the eye.
@@ -19,6 +20,7 @@ varying flat int finish;
 varying float across;
 
 void vertex() {
+	if (driven) drive(VERTEX_ID, VERTEX, NORMAL, TANGENT, BINORMAL, UV);
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
 	float packed = floor(COLOR.a * 255.+.5);
 	finish = int(floor(packed/16.));
@@ -70,7 +72,7 @@ void fragment() {
 		depth = wool ? .689 : .17;
 		polish = .018;
 	} else {
-		vec4 relief = texture(hide,UV*1.37);
+		vec4 relief = texture(hide,UV*(driven ? 1. : 1.37));
 		map = relief.rgb;
 		if (finish == 3) {
 			polish = .31;
