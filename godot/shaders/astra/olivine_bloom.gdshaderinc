@@ -5,7 +5,7 @@ uniform vec4 film_axes[15];  // growth direction, length, half-width
 uniform vec4 film_shell[15]; // sphere centre and radius
 
 // Intersect the actual octahedron first; it occludes the films behind it.
-vec3 bloom_seed(vec3 body,vec3 p,vec3 ray,inout float stop_at,vec3 sigma) {
+vec3 bloom_seed(vec3 body,vec3 p,vec3 ray,inout float stop_at,vec3 sigma,float pixel) {
     vec3 scale=vec3(0.208,0.146,0.166);
     vec3 o=p/scale;
     vec3 d=ray/scale;
@@ -13,15 +13,28 @@ vec3 bloom_seed(vec3 body,vec3 p,vec3 ray,inout float stop_at,vec3 sigma) {
     vec4 y=vec4(1,-1,1,-1);
     vec4 a=o.z+o.x*x+o.y*y;
     vec4 b=d.z+d.x*x+d.y*y;
-    float t=-first4(slabs(vec4(1),a,-b));
-    float far_t=first4(slabs(vec4(1),a,b));
+    // Narrow truncations on the six tips expose a second set of facets.
+    vec3 cap=vec3(0.71,0.82,0.68);
+    vec3 speed=max(abs(d),vec3(1e-6));
+    vec3 ends=(cap-o*sign(d))/speed;
+    vec3 starts=-(cap+o*sign(d))/speed;
+    float t=max(hi(starts),-first4(slabs(vec4(1),a,-b)));
+    float far_t=min(lo(ends),first4(slabs(vec4(1),a,b)));
     if (t<=0.0 || t>=min(stop_at,far_t)) return body;
     stop_at=t;
-    vec3 n=normalize(sign(o+t*d)/scale);
+    vec3 q=o+t*d;
+    vec3 bevel=smoothstep(cap-0.052,cap-0.002,abs(q));
+    vec3 plane=sign(q)/scale;
+    vec3 n=normalize(plane*mix(smoothstep(vec3(0.),vec3(0.062),abs(q)),bevel,hi(bevel)));
+    float lod=clamp(log2(826.0*pixel),0.0,6.0);
+    vec4 chip=textureLod(growth,0.28*(q.xy+vec2(0.42,-0.83)*q.z)+phase,lod);
+    n=normalize(n+vec3(chip.rg-0.5,chip.b-0.46)*(0.23+0.46*chip.a));
     vec3 r=frame*heart_frame*reflect(ray,n);
     float sky=smoothstep(-0.74,0.96,r.y-0.64*r.x);
-    vec3 ore=vec3(0.013,0.007,0.006)+vec3(0.239,0.118,0.057)*sky*sky;
-    return exp2(-sigma*t)*(ore+studio(r,0.12)*0.18);
+    vec3 ore=vec3(0.026,0.018,0.014)+vec3(0.205,0.127,0.076)*sky*sky;
+    ore*=0.36+1.29*chip.b+0.82*chip.a;
+    ore+=vec3(0.67,0.48,0.21)*chip.a*smoothstep(0.41,0.89,chip.b);
+    return exp2(-sigma*t)*(ore+studio(normalize(r+0.23*q),0.12)*0.16);
 }
 
 // t, radial and transverse coordinates on a patch, patch index.
@@ -92,7 +105,7 @@ vec3 pressure_bloom(vec3 body,vec3 at,vec3 d,float distance_max,vec3 dye_local,f
     float reach=distance_max/width;
     vec3 sigma=dye_local*width;
     float limit=reach;
-    body=bloom_seed(body,p,ray,limit,sigma);
+    body=bloom_seed(body,p,ray,limit,sigma,pixel);
     vec4 first=vec4(limit,0,0,0);
     vec4 second=first;
     // Keep the nearest two interfaces in depth order even on the back.
