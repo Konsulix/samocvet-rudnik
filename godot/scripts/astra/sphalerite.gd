@@ -7,6 +7,7 @@ const Grain := preload("res://scripts/astra/sphalerite_grain.gd")
 const Host := preload("res://scripts/astra/sphalerite_host.gd")
 const Harp := preload("res://scripts/astra/sphalerite_harp.gd")
 const Growth := preload("res://scripts/astra/sphalerite_growth.gd")
+const Associate := preload("res://scripts/astra/sphalerite_associate.gd")
 const STONE := "res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"
 const MARBLE := "res://assets/textures/marble_rock_03/marble_rock_03_diff_1k.jpg"
 const NAMES := ["Ruby blende","Wild honey","Resin fire","Black jack","Cleiophane"]
@@ -42,6 +43,7 @@ var spindle: Vector3
 var harp: Harp
 var bands: Vector4
 var layer_count := 0
+var guest: Associate
 
 static func build(seed_v: int) -> Node3D:
     return new().generate(seed_v)
@@ -255,6 +257,12 @@ func _finish_rock() -> void:
     _ground(mat)
     rock.mesh.finish(root,"Gangue",mat,"base")
     root.set_meta("matrix",rock_kind)
+    if guest:
+        var accessory := ShaderMaterial.new()
+        accessory.shader=load("res://shaders/astra/sphalerite_associate.gdshader")
+        accessory.set_shader_parameter("skin",load("res://assets/astra/sphalerite_faces.png"))
+        _ground(accessory)
+        guest.finish(root,accessory)
 
 func _secondary(seed_v: int) -> void:
     var growth := Growth.new(seed_v)
@@ -279,6 +287,12 @@ func _secondary(seed_v: int) -> void:
         growth.shoulder(gems[1],Vector3(hand,.18,.27),.69,_f(.12,.17),11)
     elif form==3 or rng.randf()<.56:
         growth.shoulder(gems[0],Vector3(-hand,.14,.41),_f(.46,.93),_f(.081,.201),rng.randi_range(6,15))
+    if with_spar or with_lead:
+        guest=Associate.new()
+        guest.build(seed_v,rock,gems,with_lead)
+        growth.avoid=guest.foot
+        _badge("sph_galena" if with_lead else "sph_dolomite",
+                "Galena" if with_lead else "Saddle spar",guest.pin)
     if rock: growth.pockets(rock,gems)
     buds=growth.young
 

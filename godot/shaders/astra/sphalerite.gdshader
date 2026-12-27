@@ -100,11 +100,13 @@ void fragment() {
         vec4 wall=mix(vec4(1.31),vec4(2.42),step(vec4(0.),v));
         float distance_v=min4((wall-tetra(q)*sign(v))/max(abs(v),vec4(.00001)));
         float glint=.33+.47*raw.b+.31*faced.y;
-        body=exp2(-dye*(.38+.78*max(0.,distance_v)))*max(.09,glint);
+        body=exp2(-dye*(.36+.63*max(0.,distance_v)))*max(.09,glint);
+        body+=exp2(-dye*.62)*(.027+.128*raw.b);
     }
     float polish=(.115+.031*f+.017*edge);
     polish=mix(polish,.77,fresnel)*(1.-.49*bloom-.19*scar);
     vec3 reflection=light*polish*(.81+.37*raw.b+.53*edge+.41*stripes);
+    if (id>=24) reflection*=.32+.36*salt;
     reflection/=1.+.95*max(0.,hi(reflection)-.26)*(1.-edge);
     vec3 color=body*(1.-polish)*(.88+.21*grain.b)+reflection;
     float contact=bed.x>0. ? mix(.14,1.,smoothstep(-.02,.108,site.y-floor_data(site.xz).x)) : 1.;

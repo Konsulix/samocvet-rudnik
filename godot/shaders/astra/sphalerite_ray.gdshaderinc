@@ -5,8 +5,8 @@ uniform vec4 section;
 // Zn-rich boundaries scatter through the overlying thickness of blende.
 vec3 iron_seam(vec3 body, vec3 dye, vec3 p, vec3 ray, float reach, float unit,
                float vein, float grain) {
-    float start=dot(section.xyz,p)-section.w+.019*(vein-.5);
-    float rate=dot(section.xyz,ray);
+    float start=(dot(section.xyz,p)-section.w+.022*(vein-.5))*1.28;
+    float rate=dot(section.xyz,ray)*1.28;
     float stop=start+rate*reach;
     float span=max(.00001,abs(rate));
     float a=min(start,stop);
@@ -15,7 +15,7 @@ vec3 iron_seam(vec3 body, vec3 dye, vec3 p, vec3 ray, float reach, float unit,
     ore+=.56*(clamp(b,.148,.194)-clamp(a,.148,.194));
     ore+=.64*(clamp(b,-.205,-.177)-clamp(a,-.205,-.177));
     float soot=ore/(unit*span);
-    vec3 dark=exp2(-vec3(4.3,4.9,5.3)*soot);
+    vec3 dark=exp2(-vec3(2.89,3.8,4.3)*soot);
     vec3 seam=body*dark+vec3(.009,.005,.009)*(1.-dark);
     vec4 depth=(vec4(-.161,-.091,.119,.205)-start)*sign(rate)/span;
     vec4 glow=exp2(-7.*abs(depth)/unit);
@@ -25,8 +25,9 @@ vec3 iron_seam(vec3 body, vec3 dye, vec3 p, vec3 ray, float reach, float unit,
     float pale=clamp(b,.108,.146)-clamp(a,.108,.146);
     pale+=clamp(b,-.175,-.14)-clamp(a,-.175,-.14);
     float foil=1.-exp2(-7.3*pale/(unit*span));
-    vec3 gold=vec3(.83,.319,.058)*(.38+.93*grain);
-    return seam+gold*(foil*.51+glint*1.14)*exp2(-.058*dye);
+    vec3 gold=vec3(.77,.337,.078)*(.33+.95*grain);
+    float bury=exp2(-3.55*max(0.,abs(start)-.19)/span/unit);
+    return seam+gold*(foil*(.068+.26*bury)+glint*.93)*exp2(-.064*dye);
 }
 
 // Chord in the undeformed lattice, returned in units of physical length.

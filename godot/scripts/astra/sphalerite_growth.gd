@@ -10,6 +10,7 @@ var rng := RandomNumberGenerator.new()
 var young: Array[Grain] = []
 var pin: Array
 var layers := 0
+var avoid := Vector3(0.,-9.,0.)
 
 func _init(seed_v: int) -> void:
     rng.seed=seed_v ^ 0x574ac03
@@ -54,18 +55,18 @@ func terraces(gems: Array[Grain]) -> void:
                 anchor=p
                 outward=n
                 maximum=score
-    var steps := rng.randi_range(4,6)
+    var steps := rng.randi_range(3,5)
     var tangent := outward.cross(Vector3.UP).normalized()
     var height := 0.
     var unit := clampf(sqrt(maximum),.31,1.35)
-    var shift := tangent*_f(-.137,.137)*unit
+    var shift := (tangent*_f(-.187,.187)+outward.cross(tangent)*_f(-.156,.136))*unit
     for i in steps:
         var k := float(i+1)/steps
-        var fraction := 1.-k*.753+_f(-.016,.016)
-        height+=unit*_f(.016,.029)
+        var fraction := 1.-k*.69+_f(-.045,.044)
+        height+=unit*_f(.008,.021)
         var center := mother.center.lerp(anchor+shift,1.-fraction)+outward*height
         var child := Grain.new(mother.source,center,mother.frame,mother.scale*1.48*fraction,
-                mother.stretch,mother.habit,mother.age,_f(.18,.95))
+                mother.stretch,mother.habit,mother.age,_f(.32,.68))
         child.salt=fmod(mother.salt+k*.24,1.)
         gems.append(child)
         layers+=1
@@ -99,6 +100,7 @@ func pockets(rock: Host, gems: Array[Grain]) -> void:
             var a := _f(-1.39,1.39) if group<2 else _f(.0,TAU)
             var xz := Vector2(sin(a),cos(a))*rock.size*_f(.55,.893)
             var p := rock.footing(xz)
+            if p.distance_to(avoid)<.32: continue
             if p.y<-.148 or not _exposed(p,gems,null): continue
             start=p
             accepted=true
@@ -113,6 +115,7 @@ func pockets(rock: Host, gems: Array[Grain]) -> void:
             var xz := Vector2(start.x,start.z)+drift*k*.25
             xz+=Vector2(_f(-.078,.078),_f(-.068,.068))
             var p := rock.footing(xz)
+            if p.distance_to(avoid)<.239: continue
             if p.y<-.167 or absf(p.y-start.y)>.19: continue
             var r := maxf(.024,radius*_f(.28,1.21)*(1.-.63*absf(k)))
             if i==0:

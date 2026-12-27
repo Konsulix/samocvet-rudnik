@@ -1,0 +1,171 @@
+## One quieter accessory mineral in a pocket on the front lip.
+## Galena cleaves into stepped cubes. Saddle dolomite warps its rhombs.
+extends RefCounted
+
+const Batch := preload("res://scripts/astra/batch.gd")
+const Grain := preload("res://scripts/astra/sphalerite_grain.gd")
+const Host := preload("res://scripts/astra/sphalerite_host.gd")
+const Poly := preload("res://scripts/astra/alex_poly.gd")
+
+var rng := RandomNumberGenerator.new()
+var mesh := Batch.new()
+var lead: bool
+var foot: Vector3
+var pin: Array
+var main_radius: float
+var basis: Basis
+var at: Vector3
+var size: float
+var bend: float
+var aspect: Vector3
+var target := -INF
+var main := true
+var texture_seed: float
+
+func _f(low: float,high: float) -> float:
+    return rng.randf_range(low,high)
+
+func _seat(host: Host, gems: Array[Grain]) -> Vector3:
+    var best := -INF
+    var chosen := host.footing(Vector2(0.,host.size.y*.61))
+    var flank := -1. if rng.randf()<.5 else 1.
+    for i in 106:
+        var theta := _f(-1.32,1.32)
+        var v := Vector2(sin(theta),cos(theta))
+        var p := host.footing(v*host.size*_f(.56,.881))
+        if p.y<-.172: continue
+        var near := INF
+        var cover := INF
+        var center := p+Vector3.UP*main_radius*.62
+        for g in gems:
+            near=minf(near,g.gap(center))
+            cover=minf(cover,g.gap(center+Vector3.BACK*main_radius*1.42))
+        var exposed := smoothstep(-.075,.07,near)*smoothstep(-.04,.102,cover)
+        var close := 1.-smoothstep(.078,.39,absf(near-.122))
+        var side := .46*absf(v.x)+.31*v.x*flank+.36*v.y
+        var score := exposed*1.73+close*.48+side+p.y*.47+_f(-.055,.055)
+        if score>best:
+            chosen=p
+            best=score
+    return chosen
+
+func _warp(v: Vector3) -> Vector3:
+    if lead: return v*aspect
+    # A saddle raises one diagonal while depressing the other. The
+    # opposite face follows it, keeping a solid thickness at the rim.
+    return Vector3(v.x+.327*v.y+.254*v.z,
+        v.y+bend*v.x*v.z+.09*(v.x*v.x-v.z*v.z),
+        v.z+.23*v.y-.112*v.x)*aspect
+
+func _vertex(p: Vector3, n: Vector3, tint: Color, uv: Vector2, edge: float) -> void:
+    mesh.vertex(p,n,tint,uv)
+    mesh.film.append(Vector2(edge,texture_seed))
+
+func _tri(a: Vector3,b: Vector3,c: Vector3,normal: Vector3,
+        u: Vector3,v: Vector3,center: Vector3,tint: Color,margin: Vector3) -> void:
+    var x := at+basis*_warp(a)*size
+    var y := at+basis*_warp(b)*size
+    var z := at+basis*_warp(c)*size
+    var n := (y-x).cross(z-x)
+    if n.length_squared()<1.e-17: return
+    n=n.normalized()
+    if n.dot(basis*normal)>0.:
+        var swap := y
+        y=z
+        z=swap
+        swap=b
+        b=c
+        c=swap
+        margin=Vector3(margin.x,margin.z,margin.y)
+    else:
+        n=-n
+    var q := (x+y+z)/3.
+    if main:
+        var score := (q-at).dot(Grain.EYE)/size+.37*n.dot(Grain.EYE)-.38*q.distance_to(at)/size
+        if score>target:
+            target=score
+            pin=[q,n]
+    _vertex(x,n,tint,Vector2(u.dot(a-center),v.dot(a-center)),margin.x)
+    _vertex(y,n,tint,Vector2(u.dot(b-center),v.dot(b-center)),margin.y)
+    _vertex(z,n,tint,Vector2(u.dot(c-center),v.dot(c-center)),margin.z)
+
+func _piece(host: Host, pos: Vector3, frame: Basis, r: float) -> void:
+    at=pos
+    size=r
+    basis=frame
+    texture_seed=rng.randf()
+    var shape := Poly.new()
+    if lead:
+        bend=0.
+        aspect=Vector3(_f(.92,1.09),_f(.77,1.13),_f(.91,1.08))
+        for axis in Grain.PAIR:
+            shape.cut(axis,_f(1.87,1.98))
+            shape.cut(-axis,_f(1.848,1.973))
+    else:
+        bend=_f(.24,.53)
+        aspect=Vector3(1.,_f(.39,.72),_f(.73,.97))
+    for axis in Grain.FACE:
+        shape.cut(axis,_f(2.19,2.77))
+        shape.cut(-axis,_f(2.24,2.91))
+    host.shadow(pos,r*1.47)
+    var steps := 1 if lead else 5 if r>.09 else 3
+    for i in shape.faces.size():
+        var poly := shape.faces[i]
+        if poly.size()<3: continue
+        var n := shape.planes[i].normal
+        var u := n.cross(Vector3.UP if absf(n.y)<.8 else Vector3.RIGHT).normalized()
+        var v := n.cross(u)
+        var center := Poly.mean(poly)
+        var tint := Color(rng.randf(),1. if i>=6 else 0.,_f(.16,.79),1. if main else .41)
+        for k in poly.size():
+            var a := poly[k-1]
+            var b := poly[k]
+            var width := (a-center).cross(b-center).length()/maxf(.0001,a.distance_to(b))
+            for j in steps:
+                var lower := float(j)/steps
+                var upper := float(j+1)/steps
+                var e := a.lerp(center,lower)
+                var f := b.lerp(center,lower)
+                var g := b.lerp(center,upper)
+                var h := a.lerp(center,upper)
+                _tri(e,f,g,n,u,v,center,tint,Vector3(lower,lower,upper)*width)
+                if j+1<steps: _tri(e,g,h,n,u,v,center,tint,Vector3(lower,upper,upper)*width)
+
+func build(seed_v: int, host: Host, gems: Array[Grain], galena: bool) -> void:
+    rng.seed=seed_v ^ 0x65239cf
+    lead=galena
+    main_radius=_f(.128,.165) if lead else _f(.159,.196)
+    foot=_seat(host,gems)
+    var flip := -1. if foot.x<0. else 1.
+    var yaw := _f(.25,.79)*flip
+    var frame := Basis(Vector3.UP,yaw)*Basis(Vector3.RIGHT,_f(-.51,-.14))*Basis(Vector3.BACK,_f(-.34,.34))
+    var hub := foot+Vector3.UP*main_radius*(.43 if lead else .24)
+    if not lead: frame=Basis(Vector3.BACK,-.44*flip)*frame
+    _piece(host,hub,frame,main_radius)
+    main=false
+    if lead:
+        for i in rng.randi_range(2,5):
+            var direction := Vector3.RIGHT if i%2 else Vector3.UP
+            var center := hub+frame*(direction*.87+Vector3.BACK*_f(.22,1.03))*main_radius
+            _piece(host,center,frame.rotated(Vector3.UP,_f(-.044,.07)),main_radius*_f(.236,.56))
+    else:
+        var count := rng.randi_range(4,8)
+        for i in count:
+            var turn := TAU*float(i)/count
+            var direction := Vector3(.74*cos(turn),_f(.09,.47),.66*sin(turn))
+            var petal := Basis(Vector3.UP,turn)*Basis(Vector3.BACK,_f(.42,1.18))
+            _piece(host,hub+direction*main_radius,petal,main_radius*_f(.47,.911))
+    var trend := Vector2(-flip,.13)
+    for i in rng.randi_range(6,14):
+        var t := _f(-.58,1.)
+        var xz := Vector2(foot.x,foot.z)+main_radius*(trend*(t*2.77)+Vector2(_f(-.53,.39),_f(-.74,.65)))
+        var p := host.footing(xz)
+        if p.y<-.173 or absf(p.y-foot.y)>.164: continue
+        var r := main_radius*_f(.227,.72)*(1.-.39*absf(t))
+        var tilt := frame.rotated(Vector3.RIGHT,_f(-.4,.74)).rotated(Vector3.UP,_f(-1.12,1.29))
+        _piece(host,p+Vector3.UP*.233*r,tilt,r)
+
+func finish(parent: Node3D, mat: ShaderMaterial) -> void:
+    mat.set_shader_parameter("galena",lead)
+    mat.set_shader_parameter("pocket",foot)
+    mesh.finish(parent,"Galena" if lead else "Dolomite",mat,"sph_galena" if lead else "sph_dolomite")
