@@ -15,10 +15,13 @@ var rust := PackedFloat32Array()
 var shelf := PackedFloat32Array()
 var step_size := PackedFloat32Array()
 var breadth := 1.0
+var host: int
+var skin := PackedFloat32Array()
 
-func _init(strata: Bedding, random: RandomNumberGenerator) -> void:
+func _init(strata: Bedding, random: RandomNumberGenerator, stone: int) -> void:
     bed = strata
     rng = random
+    host = stone
 
 func _cut(poly: PackedVector2Array, n: Vector2, d: float) -> PackedVector2Array:
     var result := PackedVector2Array()
@@ -53,17 +56,22 @@ func _outline() -> void:
         bounds = bounds.expand(p)
     breadth = 0.5 * maxf(bounds.size.x, bounds.size.y)
     var poly := PackedVector2Array([Vector2(-6, -6), Vector2(6, -6), Vector2(6, 6), Vector2(-6, 6)])
-    var cuts := rng.randi_range(7, 12)
+    var cuts := rng.randi_range(7, 10)
+    if host == 1: cuts += 5
+    if host == 2: cuts += 2
     var turn := rng.randf_range(0, TAU)
     for i in cuts:
         var angle := turn + TAU * (i + rng.randf_range(-0.25, 0.25)) / cuts
+        if host == 0:
+            # The long opposed planes tend to part in the same family.
+            angle = lerpf(angle, turn + PI*0.25*roundf((angle-turn)*4.0/PI), 0.44)
         var n := Vector2.from_angle(angle)
         var support := -INF
         for p in hull:
             support = maxf(support, p.dot(n))
-        var margin := rng.randf_range(0.071, 0.161)
-        if rng.randf() < 0.18:
-            margin += rng.randf_range(0.0, 0.125)
+        var margin := rng.randf_range(0.068, 0.142)
+        if rng.randf() < 0.18 and host != 1:
+            margin += rng.randf_range(0.0, 0.102)
         poly = _cut(poly, n, support + margin * breadth)
     for i in poly.size():
         var a := poly[i - 1]
@@ -75,21 +83,29 @@ func _outline() -> void:
             rim.append(point)
             center += point
     center /= rim.size()
-    var ledges := _profile(16, 0.055, 0.0)
-    var crush := _profile(47, 0.019, 0.0)
-    var heel := _profile(7, 0.15, rng.randf_range(0.29, 0.41))
+    var ledges := _profile(16, 0.048, 0.0)
+    var crush := _profile(47, 0.021, 0.0)
+    var heel := _profile(7, 0.15, rng.randf_range(0.31, 0.45))
     var bottom := _profile(24, 0.061, 0.0)
     var seam := _profile(6, 0.56, 0.49)
     var grit := _profile(22, 0.32, 0.0)
     var step_a := _profile(8, 0.175, 0.048)
     var step_b := _profile(37, 0.046, 0.0)
     var cleavage := _profile(5, 0.2, 0.44)
+    var lip := _profile(8, 0.75, 0.31 if host == 1 else 0.18)
+    var chip := _profile(33, 0.22, 0.0)
     for i in rim.size():
         var offset := maxf(-0.058, ledges[i] + crush[i] + rng.randf_range(-0.009, 0.009))
-        rim[i] += (rim[i] - center).normalized() * offset * breadth
+        var rough := 0.61 if host == 1 else 1.0
+        rim[i] += (rim[i] - center).normalized() * offset * breadth * rough
         depth.append(breadth * maxf(0.15, heel[i] + bottom[i] + rng.randf_range(-0.02, 0.02)))
         rust.append(clampf(seam[i] + grit[i], 0.0, 1.0))
-        shelf.append((step_a[i] + step_b[i]) * breadth)
+        var lip_height := clampf(lip[i] + chip[i], 0.0, 1.0)
+        skin.append(lip_height)
+        var terrace := step_a[i] + step_b[i]
+        if host == 1:
+            terrace = 0.065 + terrace * 0.41
+        shelf.append((terrace + 0.054*lip_height) * breadth)
         step_size.append(cleavage[i] + rng.randf_range(-0.036, 0.036))
 
 func _point(p: Vector2, sink: float, rind: float, occlusion: float, face: float,
@@ -105,7 +121,7 @@ func _split() -> void:
         for i in n:
             var t := (j + (rng.randf_range(-0.32, 0.32) if j != rings else 0.0)) / rings
             var p := center.lerp(rim[i], t)
-            var weather := smoothstep(0.78, 1.08, t) * (0.23 + 0.67 * rust[i])
+            var weather := smoothstep(0.80, 1.08, t) * (0.26 + 0.62 * rust[i] + 0.24 * skin[i])
             _point(p, 0.0, weather, 1.0, 1.0, rust[i] * t, 1.0)
         if j > 1:
             rock.join(n, true)
@@ -121,7 +137,19 @@ func _edge() -> PackedVector2Array:
     var shear := _profile(10, 0.12, -0.035)
     var scuff := _profile(23, 0.47, 0.40)
     var extra := _profile(14, 0.075, 0.0)
-    var num := rng.randi_range(1, 3)
+    # A thin remaining step on the split side. Islands of rind turn up
+    # to meet the light, then break into a wider exposed shelf beneath.
+    for band in 2:
+        for i in n:
+            var dir := (rim[i] - center).normalized()
+            var k := skin[i]
+            var width := 0.002 + 0.017*k if band == 0 else 0.007 + 0.071*k
+            var drop := 0.004 - 0.037*k if band == 0 else 0.014 - 0.042*k
+            var p := rim[i] + dir * (width + rng.randf_range(-0.002,0.002)) * breadth
+            var value := 0.64 if band == 0 else 0.98
+            _point(p, breadth*drop, 0.45+0.44*k, 0.95-0.18*k, 0.0, rust[i], value)
+        rock.join(n, true)
+    var num := rng.randi_range(2, 4) if host == 0 else rng.randi_range(1, 2)
     var bands := [0.0]
     for j in num:
         var t := float(j + 1) / (num + 1)
@@ -144,12 +172,14 @@ func _edge() -> PackedVector2Array:
                 inset -= 0.049 * active
                 shade -= 0.66 * active
             if j == 0:
-                level = clampf(hinge[i] * 0.58 + 0.082, 0.016, 0.17)
-                inset += maxf(0, hinge[i]) * 0.65
+                level = clampf(hinge[i] * 0.58 + 0.082, 0.072, 0.17)
+                inset += maxf(0, hinge[i]) * 0.54 + 0.060*skin[i]
             else:
                 level = 0.16 + level * 0.84
                 inset += shear[i] * level + extra[i] * (1.0 - level)
-            inset += broken[i] * (0.49 if j == 0 else 1.0) + rng.randf_range(-0.012, 0.012)
+            inset += broken[i] * (0.52 if j == 0 else 1.0) + rng.randf_range(-0.012, 0.012)
+            if host == 1:
+                inset = inset * 0.58 + 0.051 * sin(PI * level)
             var step_out := shelf[i] * sin(level * PI * 0.76)
             var p := rim[i] + dir * (inset * breadth + step_out)
             var h := depth[i] * level

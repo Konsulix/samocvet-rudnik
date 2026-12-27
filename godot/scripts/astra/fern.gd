@@ -101,7 +101,7 @@ static func build(seed_v: int) -> Node3D:
         if recipe.w == 1: guest.damselfly()
         else: guest.pocket()
     bed.bake()
-    var strata := Strata.new(bed, rock_rng)
+    var strata := Strata.new(bed, rock_rng, host)
     strata.build()
     var shift := Vector2(dice.randf(), dice.randf())
     var silt := load("res://assets/astra/fern_silt.png") as Texture2D
@@ -113,6 +113,7 @@ static func build(seed_v: int) -> Node3D:
     matrix.set_shader_parameter("frame", bed.frame)
     matrix.set_shader_parameter("shift", shift)
     matrix.set_shader_parameter("shale", Color(HOSTS[host][0]))
+    matrix.set_shader_parameter("host", host)
     matrix.set_shader_parameter("rind", Color(HOSTS[host][1]))
     matrix.set_shader_parameter("seam", Color(HOSTS[host][2]))
     var angle := dice.randf() * TAU
