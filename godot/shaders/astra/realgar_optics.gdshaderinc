@@ -100,7 +100,13 @@ void fragment() {
     vec3 loc = vec3(p.x+p.z*cell.z,2.0*level-1.0,p.z/cell.w);
     float edge = smoothstep(0.69,0.99,corner(loc));
     float worn = smoothstep(0.42,0.94,growth.a+0.24*(growth.b-0.5));
-    vec2 slope = slopes*(0.013+0.117*scuff+wear*edge*(0.041+0.37*worn)+0.29*broken)+bow;
+    vec2 slope = slopes*(0.064+0.097*scuff+wear*edge*(0.041+0.37*worn)+0.29*broken)+bow;
+    // Growth striae interrupt the window instead of varnishing an entire face.
+    vec4 step_grain = texture(fields,face*vec2(1.52,0.23)+roll*0.71);
+    float ledge = smoothstep(0.28,0.73,step_grain.b+0.28*growth.a);
+    slope.x += (step_grain.r-0.5)*(0.057+0.25*ledge);
+    float cap = smoothstep(0.44,0.94,abs(facet.y));
+    slope += (step_grain.rg-0.5)*cap*0.16;
     vec3 n = normalize(facet+u*slope.x+v*slope.y);
     vec3 nview = to_view*rotate_q(spin,n);
     float nv = clamp(dot(nview,VIEW),0.0,1.0);
@@ -142,9 +148,15 @@ void fragment() {
     float fold = old+0.138*(cloudy.b-0.5)+0.024*(mottled.b-0.5);
     float band = smoothstep(0.19,0.28,fold)*(1.0-smoothstep(0.64,0.94,fold));
     float hot = clamp(heat+(fog-0.5)*0.59+0.19*(band-0.49),0.0,1.0);
-    float scale = (0.61+1.08*radius)*(0.85+0.35*wear);
-    vec3 dye = mix(vec3(0.91,5.83,4.59),vec3(0.29,2.53,5.12),hot*hot);
-    vec3 sigma = scale*dye*(0.56+0.76*fog+0.25*(1.0-band));
+    // Denser, sulphide-rich layers alternate with clear red windows.
+    // The sample follows the ray, so neighbouring faces see the same band.
+    vec2 slip_uv = vec2(mid.x+0.39*mid.z,mid.y+dot(cell.xy,mid.xz));
+    vec4 seam_grain = textureLod(fields,slip_uv*vec2(0.18,0.32)+roll,2.1);
+    float lode = smoothstep(0.33,0.89,seam_grain.b+0.34*mottled.a+0.28*(fog-0.5));
+    float scale = (0.68+0.98*radius)*(0.97+0.16*wear);
+    vec3 dye = mix(vec3(1.09,5.34,4.22),vec3(0.56,2.93,5.16),hot*hot);
+    vec3 sigma = scale*dye*(0.51+0.79*fog+0.24*(1.0-band));
+    sigma += vec3(1.58,1.27,0.61)*lode*lode;
     float top = textureLod(bed_map,0.5+site.xz/cover,0.0).r;
     float contact = mix(0.29,1.0,smoothstep(-0.025,0.05+radius*0.49,site.y-top));
     vec3 lamp1 = backlight(to_view*out1);
@@ -182,13 +194,15 @@ void fragment() {
     // Reddish return from the absorbing, cloudy body and flecks
     // caught on a slanted cleavage sheet inside this path.
     float lit = smoothstep(-0.81,0.94,dot(to_view*rotate_q(spin,rear.xyz),vec3(-0.33,0.68,-0.65)));
-    vec3 resin = mix(vec3(0.074,0.0007,0.0058),vec3(0.427,0.019,0.0009),hot*hot);
+    vec3 resin = mix(vec3(0.067,0.0016,0.0045),vec3(0.275,0.016,0.0021),hot*hot);
 #ifdef ONE_BLOOD
     resin = mix(resin,mix(vec3(0.063,0.048,0.051),resin,0.39*wet),liquid.x);
 #endif
     float density = 1.0-exp(-2.2*dist*scale);
     float scattering = (0.24+lit*0.71)*(0.38+fog+0.28*band+0.39*cloudy.a)*density;
-    body += resin*scattering*(0.78+0.22*t.r);
+    body += resin*scattering*(0.76+0.24*t.r)*(1.02-0.71*lode);
+    float cut_light = cap*(0.18+0.82*lit)*(0.21+0.79*seam_grain.b);
+    body += vec3(0.28,0.018,0.002)*cut_light*density*(1.0-0.72*lode);
 #ifdef ONE_BLOOD
     if (liquid.z>0.0)
         body = interface_light(body,p,ray,liquid,vertical,clear_dye,red_dye,roll);
@@ -215,7 +229,7 @@ void fragment() {
     vec3 vein = p + ray*clamp(mid_t,0.0,dist);
     vec4 flakes = textureLod(fields,vein.xy*vec2(0.45,0.31)+roll*3.0,1.2);
     float split = smoothstep(0.0,0.12,min(mid_t,dist-mid_t));
-    float veil = split*flakes.a*(0.14+0.77*wear);
+    float veil = split*flakes.a*(0.39+0.57*wear);
     body += veil*exp(-sigma*clamp(mid_t,0.0,dist))*vec3(0.71,0.32,0.096);
     // A partly healed cleavage crosses the first sheet at an angle.
     // Sample only the intersection of its finite lens with this ray.
@@ -228,7 +242,7 @@ void fragment() {
     float fringe = 0.39*feathers.b+0.89*feathers.a+0.52*feathers.g;
     float mica = smoothstep(0.48,1.04,fringe)*smoothstep(0.0,0.064,min(s,dist-s));
     float reflectance = smoothstep(0.09,0.85,dot(to_view*rotate_q(spin,reflect(ray,cleave)),vec3(-0.49,0.61,0.62)));
-    mica *= wear*(0.11+0.59*reflectance)*(1.0-smoothstep(0.46,0.99,length(seam.xz)));
+    mica *= (0.51+0.49*wear)*(0.16+0.82*reflectance)*(1.0-smoothstep(0.46,0.99,length(seam.xz)));
     body = body*(1.0-0.36*mica)+mica*vec3(0.73,0.38,0.13)*exp(-sigma*clamp(s,0.0,dist));
     vec2 cut_uv = vec2(hit.x-0.63*hit.z,hit.y+0.48*hit.z)*vec2(0.37,0.24)+roll;
     vec4 far_side = textureLod(fields,cut_uv,1.27);
@@ -266,11 +280,18 @@ void fragment() {
     }
     float fresnel = pow(1.0-nv,3.5);
     vec3 refl = reflection(reflect(-VIEW,nview),scuff);
-    vec3 spec = refl*(0.183+1.14*fresnel+chip*0.55)*(1.0-0.92*dust);
+    // The studio's punctual lamps used to add a second, unbounded
+    // white GGX response. Keep a single strip reflection with a soft
+    // shoulder. Only very narrow edges can catch its brightest part.
+    float flash = (0.19+0.91*fresnel+chip*0.64)*(0.56+0.61*ledge+0.34*growth.a);
+    vec3 spec = refl*flash;
+    spec *= mix(vec3(1.0,0.72,0.59),vec3(1.0,0.95,0.9),max(chip,edge));
+    spec /= 1.0+spec*mix(2.12,0.49,max(chip,edge));
+    spec *= 1.0-0.87*dust;
     float shade = contact*(0.71+0.29*smoothstep(-0.17,0.29,bed_y(site)));
     NORMAL = nview;
-    ALBEDO = mix(resin*(0.073+0.09*wear),sulfur,dust)*shade;
+    ALBEDO = mix(resin*(0.051+0.072*wear)*(0.68+0.52*growth.b),sulfur,dust)*shade;
     EMISSION = (body*(1.0-0.63*fresnel)*(1.0-dust)+spec)*shade;
     ROUGHNESS = 0.207+0.208*scuff+0.46*dust;
-    SPECULAR = (0.229-0.16*dust)*shade;
+    SPECULAR = 0.0;
 }
