@@ -124,6 +124,10 @@ func _init(sd: int) -> void:
         sprout = pulse>=0.745 and pulse<0.82
     if share.kind=="wide":
         scale *= Vector3(1.24,1.0,1.23)
+        # A vent or a saddle otherwise hides the entire near shelf behind
+        # its lead grain. Leave room for the stems at the front of the card.
+        if sprout and form in [Form.VENT,Form.SADDLE]:
+            scale *= Vector3(1.10,1.0,1.26)
     elif share.kind=="compact":
         scale *= Vector3(0.883,1.0,0.87)
     axes = Basis.from_euler(Vector3(pitch,yaw,roll))

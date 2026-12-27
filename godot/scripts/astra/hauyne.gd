@@ -91,7 +91,8 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     if pins.has("zoned") and not sites.exposed(pins.zoned[0][0]):
         pins.zoned = [batch.exposed(cluster[0].pin(Vector3(-0.15*plan.hand,0.30,1)))]
     if plan.sprout:
-        var anchor := Sprout.grow(root,seed_v,_bud,root.get_meta("mass").span*0.048,Color(0.056,0.26,0.72))
+        var size: float = root.get_meta("mass").span*0.048
+        var anchor := Sprout.grow(root,seed_v,_bud,size,Color(0.056,0.26,0.72))
         if anchor.is_empty():
             badges.erase("sprout")
         else:
