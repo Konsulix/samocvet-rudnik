@@ -72,6 +72,28 @@ func _run() -> void:
         var delay := key.get_slice("_",3) if key.count("_")>=3 else ""
         var wait := delay.to_float() if delay.is_valid_float() else (2.39 if i>0 else 3.08)
         await create_timer(wait).timeout
+        if stone.has_meta("sprout"):
+            # A real tap in the card viewport starts the game's pulse.
+            for down in [true,false]:
+                var tap := InputEventMouseButton.new()
+                tap.button_index=MOUSE_BUTTON_LEFT
+                tap.position=Vector2(193,361)
+                tap.global_position=tap.position
+                tap.pressed=down
+                root.push_input(tap,true)
+            await create_timer(5.58).timeout
+            var heights := PackedFloat32Array()
+            for item in stone.get_children():
+                if item.has_meta("sprout"):
+                    heights.append(item.material_override.get_shader_parameter("grow_h"))
+            print("BUD ",key," ",heights)
+        if key.ends_with("_land"):
+            for pilot in stone.get_children():
+                if not pilot.has_method("update_pose") or pilot.sites.is_empty(): continue
+                pilot.set_process(false)
+                for step in 1800:
+                    pilot.update_pose(1./60.)
+                    if pilot.fly.state==pilot.fly.SIT and pilot.fly.position.z>0.: break
         for frame in 4: await RenderingServer.frame_post_draw
         var picture := root.get_texture().get_image()
         var path := dest.path_join("%s_%s_0.png" % [tag,key])

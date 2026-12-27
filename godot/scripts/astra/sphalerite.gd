@@ -15,6 +15,7 @@ const Floater := preload("res://scripts/astra/common/floater.gd")
 const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 const Iris := preload("res://scripts/astra/common/iris_veil.gd")
 const Life := preload("res://scripts/astra/sphalerite_life.gd")
+const Deposits := preload("res://scripts/astra/sphalerite_deposits.gd")
 const STONE := "res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"
 const MARBLE := "res://assets/textures/marble_rock_03/marble_rock_03_diff_1k.jpg"
 const NAMES := ["Ruby blende","","","Black jack","Cleiophane"]
@@ -531,6 +532,12 @@ func roll(seed_v: int) -> void:
                 _badge(inclusion,Iris.LABEL,[])
         traits.seed=seed_v ^ 0x7f491ad
         if traits.randf()<.122 and labels.size()<5: _badge("irid","Rainbow film",[])
+        traits.seed=seed_v ^ 0x18ad911c
+        var growth := traits.randf()
+        if form<4 and share.kind=="wide" and growth<.065 and labels.size()<5:
+            _badge("sprout","Living druse",[])
+        elif growth>.876 and labels.size()<5 and not with_ribs:
+            _badge("druzy","Druzy",[])
 
 func generate(seed_v: int) -> Node3D:
     root=Node3D.new()
@@ -574,6 +581,10 @@ func generate(seed_v: int) -> Node3D:
     if not inclusion.is_empty():
         var focus := sites.window(pins,inclusion)
         mat.set_shader_parameter("phantom_id" if inclusion=="phantom" else "veil_id",focus)
+    var deposits: Deposits
+    if labels.has("druzy"):
+        deposits=Deposits.new()
+        pins["druzy"]=[deposits.deposit(root,seed_v,gems,batch,pins,sites.camera,GLOW[colour])]
     var bounds := AABB()
     for child: MeshInstance3D in root.get_children():
         var box := child.get_aabb()
@@ -592,7 +603,11 @@ func generate(seed_v: int) -> Node3D:
         survey.crystals(buds)
         if guest: survey.obstacle(guest.mesh.positions)
         if harp: survey.obstacle(harp.threads.positions)
+    if deposits: survey.obstacle(deposits.dust.positions,72*8)
     survey.publish(root,batch.positions)
+    if labels.has("sprout"):
+        deposits=Deposits.new()
+        pins["sprout"]=[deposits.grow(root,seed_v,DYE[colour],GLOW[colour])]
     root.name=TITLE
     root.set_meta("astra_genes",labels)
     root.set_meta("grown",pins)

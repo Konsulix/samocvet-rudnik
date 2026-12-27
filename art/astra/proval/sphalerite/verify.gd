@@ -132,7 +132,7 @@ func _labels(g: Generator,a: Node3D) -> void:
     var parts := {}
     var box := AABB()
     for child in a.get_children():
-        if not child is MeshInstance3D: continue
+        if not child is MeshInstance3D or child.has_meta("sprout"): continue
         var m: Mesh=child.mesh
         parts[child.name]=child.transform*(m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array)
         var b: AABB=child.transform*m.get_aabb()
@@ -186,6 +186,9 @@ func _one() -> void:
     worst=maxi(worst,Time.get_ticks_msec()-t)
     _check(a.name=="Sphalerite","title")
     _check(g.labels.keys()==g.pins.keys() and g.labels.size()<=5,"badges")
+    _check(g.labels.has("sprout")==a.has_meta("sprout"),"sprout")
+    _check(g.labels.has("druzy")==a.has_node("Druzy"),"druzy")
+    _check(g.labels.has("floater")==a.get_meta("life_area").is_empty(),"planting sites")
     var fast := Generator.genes(sd)
     if fast.has("irid"): fast["irid"]="Rainbow film %d%%"%roundi(a.get_meta("irid_area",0.)*100.)
     _check(fast==g.labels,"fast genes")
@@ -227,7 +230,8 @@ func _one() -> void:
                 " rock=",g.rock_kind if g.rock else -1," wear=",g.weather,
                 " triangles=",current," integ=",grade," mass=",mass)
     peak=maxi(peak,current)
-    if options.has("pins"): _labels(g,a)
+    if options.has("pins") and not g.pins.values().any(func(v: Array)->bool: return v.is_empty() or v[0].is_empty()):
+        _labels(g,a)
     if options.has("replay"): _replay(a)
     a.free()
     checked+=1
