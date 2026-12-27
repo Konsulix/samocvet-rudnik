@@ -65,24 +65,13 @@ func _vertex(p: Vector3, n: Vector3, tint: Color, uv: Vector2, edge: float) -> v
     mesh.vertex(p,n,tint,uv)
     mesh.film.append(Vector2(edge,texture_seed))
 
-func _tri(a: Vector3,b: Vector3,c: Vector3,normal: Vector3,
+func _tri(a: Vector3,b: Vector3,c: Vector3,
         u: Vector3,v: Vector3,center: Vector3,tint: Color,margin: Vector3) -> void:
     var x := at+basis*_warp(a)*size
     var y := at+basis*_warp(b)*size
     var z := at+basis*_warp(c)*size
     var n := (y-x).cross(z-x)
-    if n.length_squared()<1.e-17: return
     n=n.normalized()
-    if n.dot(basis*normal)>0.:
-        var swap := y
-        y=z
-        z=swap
-        swap=b
-        b=c
-        c=swap
-        margin=Vector3(margin.x,margin.z,margin.y)
-    else:
-        n=-n
     var q := (x+y+z)/3.
     if main:
         var score := (q-at).dot(Grain.EYE)/size+.37*n.dot(Grain.EYE)-.38*q.distance_to(at)/size
@@ -90,8 +79,8 @@ func _tri(a: Vector3,b: Vector3,c: Vector3,normal: Vector3,
             target=score
             pin=[q,n]
     _vertex(x,n,tint,Vector2(u.dot(a-center),v.dot(a-center)),margin.x)
-    _vertex(y,n,tint,Vector2(u.dot(b-center),v.dot(b-center)),margin.y)
     _vertex(z,n,tint,Vector2(u.dot(c-center),v.dot(c-center)),margin.z)
+    _vertex(y,n,tint,Vector2(u.dot(b-center),v.dot(b-center)),margin.y)
 
 func _piece(host: Host, pos: Vector3, frame: Basis, r: float) -> void:
     at=pos
@@ -112,7 +101,7 @@ func _piece(host: Host, pos: Vector3, frame: Basis, r: float) -> void:
         shape.cut(axis,_f(2.19,2.77))
         shape.cut(-axis,_f(2.24,2.91))
     host.shadow(pos,r*1.47)
-    var steps := 1 if lead else 5 if r>.09 else 3
+    var steps := 1 if lead else 4 if r>.09 else 2
     for i in shape.faces.size():
         var poly := shape.faces[i]
         if poly.size()<3: continue
@@ -125,15 +114,29 @@ func _piece(host: Host, pos: Vector3, frame: Basis, r: float) -> void:
             var a := poly[k-1]
             var b := poly[k]
             var width := (a-center).cross(b-center).length()/maxf(.0001,a.distance_to(b))
-            for j in steps:
-                var lower := float(j)/steps
-                var upper := float(j+1)/steps
-                var e := a.lerp(center,lower)
-                var f := b.lerp(center,lower)
-                var g := b.lerp(center,upper)
-                var h := a.lerp(center,upper)
-                _tri(e,f,g,n,u,v,center,tint,Vector3(lower,lower,upper)*width)
-                if j+1<steps: _tri(e,g,h,n,u,v,center,tint,Vector3(lower,upper,upper)*width)
+            if steps==1:
+                _tri(a,b,center,u,v,center,tint,Vector3(0.,0.,width))
+                continue
+            # The bent rhombs need samples along the shared edges as well.
+            # Integer barycentric weights give identical boundary positions
+            # even if the neighbouring face runs in the opposite direction.
+            var points := PackedVector3Array()
+            for row in range(steps+1):
+                for col in range(steps+1-row):
+                    points.append((a*(steps-row-col)+b*col+center*row)/steps)
+            var k0 := 0
+            for row in steps:
+                var lower := width*row/steps
+                var upper := width*(row+1)/steps
+                var next := k0+steps-row+1
+                for j in range(steps-row):
+                    var x := points[k0+j]
+                    var y := points[k0+j+1]
+                    var z := points[next+j]
+                    _tri(x,y,z,u,v,center,tint,Vector3(lower,lower,upper))
+                    if j+1<steps-row:
+                        _tri(y,points[next+j+1],z,u,v,center,tint,Vector3(lower,upper,upper))
+                k0=next
 
 func build(seed_v: int, host: Host, gems: Array[Grain], galena: bool) -> void:
     rng.seed=seed_v ^ 0x65239cf

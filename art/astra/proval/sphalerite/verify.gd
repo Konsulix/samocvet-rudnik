@@ -1,5 +1,5 @@
 ## Headless mechanical check. Pass "1-48,66,75,154" and optionally
-## "edges" (full edge balance) and "replay" (second worker-thread build).
+## "edges" (rock), "closed" (all shells) and "replay" (worker build).
 extends SceneTree
 
 const Generator := preload("res://scripts/astra/sphalerite.gd")
@@ -96,7 +96,7 @@ func _joined(g: Generator) -> void:
         for j in g.harp.anchors.size():
             _check(g.gems[j%2].gap(g.harp.anchors[j])<.0,"thread "+str(j))
 
-# For each oriented edge in the closed host, find its exact reverse.
+# For each oriented edge in a closed shell, find its exact reverse.
 # Intern coordinates first to avoid hashing large arrays of triangles.
 func _surface(points: PackedVector3Array,label: String) -> void:
     var ids := {}
@@ -158,7 +158,7 @@ func _one() -> void:
         var points: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
         _check(child.get_aabb().is_finite(),"bounds")
         current+=points.size()/3
-        if options.has("edges") and child.name=="Gangue":
+        if options.has("closed") or (options.has("edges") and child.name=="Gangue"):
             _surface(points,child.name)
     _check(current<200000,"triangles")
     peak=maxi(peak,current)

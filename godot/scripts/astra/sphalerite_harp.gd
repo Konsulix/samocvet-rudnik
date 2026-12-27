@@ -68,6 +68,20 @@ func _string(a: Vector3, b: Vector3, gauge: float, sag: float, note: float,
             _add(points[a0],normals[a0],tints[a0],lo)
             _add(points[b1],normals[b1],tints[b1],hi)
             _add(points[a1],normals[a1],tints[a1],lo)
+    # Close both flared roots, even though their centres lie in the walls.
+    var last := SECTIONS*SIDES
+    var u0 := Vector2(0.,note)
+    var u1 := Vector2(1.,note)
+    var n0 := -(d+4.*sag_v).normalized()
+    var n1 := (d-4.*sag_v).normalized()
+    for j in SIDES:
+        var k := (j+1)%SIDES
+        _add(a,n0,tints[0],u0)
+        _add(points[j],n0,tints[0],u0)
+        _add(points[k],n0,tints[0],u0)
+        _add(b,n1,tints[last],u1)
+        _add(points[last+k],n1,tints[last],u1)
+        _add(points[last+j],n1,tints[last],u1)
 
 func build(seed_v: int, root: Node3D, left: Grain, right: Grain) -> void:
     rng.seed=seed_v

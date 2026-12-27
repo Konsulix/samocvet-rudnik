@@ -144,37 +144,45 @@ func emit(batch: Batch, index: int, small := false) -> void:
         if i>=original: kind=1.0
         var color := Color(rng.randf(),wear,kind,1.0)
         var rim := Color(color.r,wear,kind,0.0)
+        # Store a single rolled corner per vertex. A per-edge inset makes
+        # two different points on the same spoke, which can crack on zoom.
+        var verts := PackedVector3Array()
+        var depth := PackedFloat32Array()
+        var ring := PackedVector3Array()
+        var margin := PackedFloat32Array()
+        for v in poly: verts.append(deform(v))
         for j in poly.size():
-            var va := poly[j-1]
-            var vb := poly[j]
-            var a := deform(va)
-            var b := deform(vb)
-            var cross_v := (b-a).cross(mid-a)
-            if cross_v.length_squared()<1e-14: continue
-            if cross_v.dot(n)>0.0:
-                a=deform(vb)
-                b=deform(va)
-                va=poly[j]
-                vb=poly[j-1]
-            var depth := cross_v.length()/maxf(a.distance_to(b),0.00001)
+            var a := verts[j]
+            var b := verts[j-1]
+            depth.append((b-a).cross(mid-a).length()/maxf(a.distance_to(b),0.00001))
+        if not small:
+            for j in poly.size():
+                var width := .5*(depth[j]+depth[(j+1)%poly.size()])
+                var inset := clampf(bevel/maxf(width,.001),.012,.43)
+                ring.append(verts[j].lerp(mid,inset))
+                margin.append(width*inset)
+        # Clipping walks every face outwards. Reverse every edge together
+        # for Godot's clockwise fronts, including the very short cuts.
+        for j in poly.size():
+            var a := verts[j]
+            var b := verts[j-1]
             if small:
                 _push(batch,a,n,color,uv,0.0)
                 _push(batch,b,n,color,uv,0.0)
-                _push(batch,mid,n,color,uv,depth)
+                _push(batch,mid,n,color,uv,depth[j])
                 continue
-            var k := clampf(bevel/maxf(depth,0.001),0.012,0.43)
-            var aa := a.lerp(mid,k)
-            var bb := b.lerp(mid,k)
-            var na: Vector3 = blends[Vector3i((va*32768.0).round())]
-            var nb: Vector3 = blends[Vector3i((vb*32768.0).round())]
+            var aa := ring[j]
+            var bb := ring[j-1]
+            var na: Vector3 = blends[Vector3i((poly[j]*32768.0).round())]
+            var nb: Vector3 = blends[Vector3i((poly[j-1]*32768.0).round())]
             na=n.lerp(na.normalized(),0.87).normalized()
             nb=n.lerp(nb.normalized(),0.87).normalized()
             _push(batch,a,na,rim,uv,0.0)
             _push(batch,b,nb,rim,uv,0.0)
-            _push(batch,bb,n,color,uv,k*depth)
+            _push(batch,bb,n,color,uv,margin[j-1])
             _push(batch,a,na,rim,uv,0.0)
-            _push(batch,bb,n,color,uv,k*depth)
-            _push(batch,aa,n,color,uv,k*depth)
-            _push(batch,aa,n,color,uv,k*depth)
-            _push(batch,bb,n,color,uv,k*depth)
-            _push(batch,mid,n,color,uv,depth)
+            _push(batch,bb,n,color,uv,margin[j-1])
+            _push(batch,aa,n,color,uv,margin[j])
+            _push(batch,aa,n,color,uv,margin[j])
+            _push(batch,bb,n,color,uv,margin[j-1])
+            _push(batch,mid,n,color,uv,depth[j])
