@@ -29,8 +29,13 @@ func _init(sd: int, strike: Stroke, shell: Shell, bed: Bed) -> void:
     if broken:
         body.append_array(shell.routes[1])
         body.append_array(shell.routes[2])
+    elif strike.form==Stroke.Form.NEGATIVE:
+        var cut := strike.voids[0]
+        for i in range(1,cut.size()-1): body.append(cut[i])
+        body.append_array(shell.routes[1])
     path = discharge(body,1.0,true)
     var start := 3 if broken else 1
+    if strike.form==Stroke.Form.NEGATIVE: start = 2
     for j in range(start,shell.routes.size()):
         var bolt := strike.bolts[j]
         if bolt.size<0.09 or bolt.cleft.z<=0.0: continue

@@ -14,12 +14,13 @@ class Bolt:
 
 var rng := RandomNumberGenerator.new()
 var bolts: Array[Bolt] = []
+var voids: Array[PackedVector4Array] = []
 var badges := {}
 var pins := {}
 var dye := Vector3(3.6,0.46,0.72)
 var sand := Vector3(0.52,0.34,0.19)
 var glow := Color("548384")
-enum Form { ROOT, FLUTE, FORK, TRACE, RETURN, STILL, PEAL, BALL }
+enum Form { ROOT, FLUTE, FORK, TRACE, RETURN, STILL, PEAL, BALL, NEGATIVE }
 var form: Form
 var phase: float
 var polish: float
@@ -48,6 +49,7 @@ func _init(sd: int) -> void:
     var draw := rare.randf()
     if draw<0.03: form = Form.PEAL
     elif draw<0.06: form = Form.BALL
+    elif draw<0.09: form = Form.NEGATIVE
     var tone := rng.randf()
     hue = 0 if tone<0.29 else 1 if tone<0.52 else 2 if tone<0.70 else 3 if tone<0.89 else 4
     match hue:
@@ -78,6 +80,7 @@ func _init(sd: int) -> void:
         Form.STILL: stillfall()
         Form.PEAL: peal()
         Form.BALL: ball()
+        Form.NEGATIVE: negative()
         _: root()
     deform(sd)
     if form==Form.FORK or form==Form.TRACE:
@@ -111,6 +114,7 @@ func warp(p: Vector3, lean: float, spin: float, length_v: float, wave: Vector2) 
     else:
         u = u.rotated(spin)
         p.z += wave.y*sin(2.6*p.x+1.37*p.y+wave.x)
+        if form==Form.NEGATIVE: p.z -= 0.145*u.y
     return Vector3(u.x,u.y,p.z)
 
 func deform(sd: int) -> void:
@@ -137,6 +141,14 @@ func deform(sd: int) -> void:
         lean *= 0.28
         length_v = g.randf_range(0.89,1.06)
         wave.y *= 0.47
+    if form==Form.NEGATIVE:
+        wave.y *= 0.26
+        length_v = g.randf_range(0.94,1.11)
+        for line in voids:
+            for i in line.size():
+                var v := line[i]
+                var loc := warp(Vector3(v.x,v.y,v.z),lean,spin,length_v,wave)
+                line[i] = Vector4(loc.x,loc.y,loc.z,v.w)
     if form==Form.STILL:
         length_v = g.randf_range(0.93,1.21)
         spin *= 1.37
@@ -172,6 +184,7 @@ func strata(sd: int) -> void:
         Form.FORK: b = points[0]
         Form.RETURN,Form.FLUTE: b = points[4]
         Form.STILL: b = points[1]
+        Form.NEGATIVE: b = voids[0][-1]
     var gradient := Vector3(b.x-a.x,b.y-a.y,0.12*(b.z-a.z)).normalized()
     if form==Form.FORK: gradient = Vector3(-flip,0.27,0.006).normalized()
     var layer := a.lerp(b,rng.randf_range(0.53 if form==Form.FLUTE else 0.42,0.71))
@@ -527,3 +540,39 @@ func bridge(a: Vector4, b: Vector4) -> void:
         nodes.append(Vector4(point.x,point.y,point.z,width*rng.randf_range(0.53,0.94)))
     nodes.append(child(b,width*0.81))
     path(nodes,Vector3(0.053,0.94,1.08)).ribs = 10
+
+# The strike vanishes into its own negative, then becomes a glass tube
+# again at the far end. The missing tree has width at every junction.
+func hollow(x: float, y: float, width: float) -> Vector4:
+    var p := pt(x,y,0.0,width,0.046)
+    p.z = 0.0
+    return p
+
+func negative() -> void:
+    var a := hollow(-0.31,0.698,0.159)
+    var b := hollow(0.19,0.462,0.141)
+    var c := hollow(-0.129,0.125,0.122)
+    var d := hollow(0.285,-0.099,0.11)
+    var e := hollow(0.061,-0.487,0.083)
+    var f := hollow(0.398,-0.733,0.054)
+    voids.append(PackedVector4Array([a,b,c,d,e,f]))
+    var g := hollow(-0.527,0.233,0.073)
+    var h := hollow(-0.583,-0.122,0.051)
+    var j := hollow(0.634,0.121,0.061)
+    voids.append(PackedVector4Array([child(c,0.089),g,h,hollow(-0.97,-0.31,0.014)]))
+    voids.append(PackedVector4Array([child(g,0.052),hollow(-0.818,0.462,0.041),hollow(-1.138,0.36,0.009)]))
+    voids.append(PackedVector4Array([child(b,0.092),hollow(0.559,0.657,0.072),hollow(0.932,0.46,0.017)]))
+    voids.append(PackedVector4Array([child(d,0.078),j,hollow(0.74,-0.204,0.048),hollow(1.079,-0.318,0.011)]))
+    voids.append(PackedVector4Array([child(e,0.061),hollow(-0.321,-0.516,0.039),hollow(-0.521,-0.815,0.011)]))
+    if rng.randf()<0.76:
+        voids.append(PackedVector4Array([child(h,0.036),hollow(-0.61,-0.497,0.008)]))
+    var mouth := pt(-0.67,1.332,0.454,0.304,0.054)
+    var elbow := pt(-0.46,1.078,0.153,0.233,0.053)
+    path([mouth,elbow,pt(-0.161,0.962,0.112,0.204,0.031),child(a,0.162)],
+            Vector3(0.19,1.21,1.21),true)
+    var low := pt(0.34,-1.045,0.082,0.085)
+    path([child(f,0.108),low,pt(0.761,-1.26,0.15,0.068),pt(0.684,-1.563,0.11,0.003)],
+            Vector3(-0.21,0.91,1.11))
+    spur(low,Vector3(-0.65,-0.32,-0.058),0.065,true)
+    spur(elbow,Vector3(-0.791,-0.19,-0.17),0.078,rng.randf()<0.57)
+    badge("fulgurite_negative","Negative",d)
