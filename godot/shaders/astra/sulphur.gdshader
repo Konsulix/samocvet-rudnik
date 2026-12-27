@@ -15,6 +15,8 @@ uniform vec4 aperture;
 uniform vec4 terrace_widths;
 uniform vec4 terrace_floors;
 uniform vec2 drift;
+uniform sampler2D melt : repeat_disable, filter_linear;
+uniform vec4 melt_grid;
 
 varying vec3 site;
 varying vec3 cell;
@@ -216,9 +218,19 @@ void fragment() {
     vec3 lamp;
     vec3 step_root = rotate_by(spin,ray);
     float floor_t = rock_depth(site,step_root,end.w*UV.y);
+    float weld = 0.0;
+    if (melt_grid.z>0.0 && id<2) {
+        // A wetted fracture has no crystal/air interface. Use the actual
+        // ray exit in the same thickness field that encloses the melt.
+        vec3 hit = centers[id].xyz+rotate_by(spin,next*UV.y);
+        vec2 wet = textureLod(melt,(hit.xy-melt_grid.xy)*melt_grid.zw,0.0).rg;
+        weld = wet.g-(hit.z-wet.r)*(hit.z-wet.r);
+    }
     if (floor_t<4.0) {
         lamp = floor_light(site+floor_t*step_root);
         end.w = floor_t/UV.y;
+    } else if (weld>0.0) {
+        lamp = mix(vec3(1.0,0.55,0.018),vec3(0.42,0.038,0.002),smoothstep(0.0,0.013,weld));
     } else if (total_reflection>0.5) {
         vec3 inner = reflect(ray,end.xyz);
         vec3 from = next-end.xyz*0.001;

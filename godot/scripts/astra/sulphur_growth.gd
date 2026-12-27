@@ -4,11 +4,11 @@ extends RefCounted
 
 const Habit := preload("res://scripts/astra/sulphur_habit.gd")
 const Bed := preload("res://scripts/astra/sulphur_bed.gd")
-enum Form { MONARCH, TWINS, VENT, COMB, COIL, UPFALL, CATENA, POISE }
+enum Form { MONARCH, TWINS, VENT, COMB, COIL, UPFALL, CATENA, POISE, DUCTILE }
 enum Interior { CLEAR, EMBER, MILK }
 enum Guest { NONE, CELESTINE, ARAGONITE }
-const ID := ["monarch","twins","vent","comb","coil","upfall","catena","poise"]
-const LABEL := ["Monarch","Split peak","Fumarole","Sawtooth","Suncoil","Upfall","Catena","Poise"]
+const ID := ["monarch","twins","vent","comb","coil","upfall","catena","poise","ductile"]
+const LABEL := ["Monarch","Split peak","Fumarole","Sawtooth","Suncoil","Upfall","Catena","Poise","Ductile"]
 const WEIGHTS := [27,22,20,15,9,7]
 
 var rng := RandomNumberGenerator.new()
@@ -58,9 +58,7 @@ func _init(seed_v: int) -> void:
         var wonders := RandomNumberGenerator.new()
         wonders.seed = seed_v ^ 0x73386372
         var roll := wonders.randi_range(0,99)
-        if roll<15:
-            if roll%3==0: form = Form.CATENA
-            if roll%3==1: form = Form.POISE
+        if roll<15: form = Form.CATENA+roll%3
     if interior==Interior.EMBER:
         honey *= 0.46
         glow = glow.lerp(Color("70362a"),0.51)
@@ -86,6 +84,7 @@ func grow() -> void:
             direction = Vector3(0,0.17,1.0)
         Form.CATENA: _catena()
         Form.POISE: _poise(false)
+        Form.DUCTILE: _ductile()
     var aim := direction+Vector3(flip*0.52,0.64,0)
     if form==Form.POISE: aim = hero.frame.y+Vector3.BACK*0.13
     mark(ID[form],LABEL[form],_point(hero,aim))
@@ -207,9 +206,14 @@ func _add(at: Vector3, r: float, axis: Vector3, yaw: float, elongation := 1.0) -
         front = thick*(0.296+0.135*(width-0.78))
         shoulder = 1.055
     gem.shape(rise,waist,thick,end,width,front,shoulder)
+    var torn := form==Form.DUCTILE and crystals.size()<2
+    if torn:
+        # Reserve the first optical scar for the wet fracture plane.
+        var toward := flip if crystals.is_empty() else -flip
+        gem.cuts.append(Vector3(toward/0.18,0,0))
     gem.haze = clampf(mist*cut_rng.randf_range(0.72,1.53),0.025,1)
     gem.honey = clampf(honey*cut_rng.randf_range(0.68,1.34),0,1)
-    gem.finish(cut_rng,damage*0.43 if window or bearing else damage)
+    gem.finish(cut_rng,damage*0.43 if window or bearing or torn else damage)
     if window: gem.open_hopper()
     crystals.append(gem)
     return gem
@@ -501,3 +505,19 @@ func counterweight(lower: RefCounted) -> Transform3D:
     var tip: Vector3 = lower.hero.surface(lower.hero.frame.y)[0]
     var opposite: Vector3 = hero.surface(hero.frame.y)[0]
     return Transform3D(turn,tip-turn*opposite-Vector3.UP*0.027)
+
+# The freshly exposed sides of the two rooted halves are still wet.
+# Their oblique cut planes are the boundaries used by sulphur_melt.gd.
+func _ductile() -> void:
+    _rock(_r(1.0,1.12),_r(0.23,0.33),_r(0.57,0.71),_r(-0.15,0.12),-0.18)
+    aspect = _r(1.34,1.54)
+    plump = _r(0.12,0.28)
+    var lean := _r(0.12,0.42)
+    var reach := _r(0.486,0.593)
+    var r := _r(0.55,0.636)
+    hero = _plant(-reach,-0.076,r,Vector3(-lean,1,0),0,1.13,0.45)
+    _plant(reach,0.028,r*_r(0.82,1.01),Vector3(_r(0.12,0.56),1,0),0,1.0,0.43)
+    _plant(-0.69,0.19,0.216,Vector3(-0.84,1,0.36),_r(-1,1))
+    _plant(0.64,0.23,0.172,Vector3(0.321,1,0.05),_r(-1,1))
+    _train(Vector2(-0.78,0.29),Vector2(0.72,0.32),9,0.148,0.06)
+    _train(Vector2(-0.63,-0.28),Vector2(0.81,-0.33),7,0.163,-0.39)

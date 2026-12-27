@@ -7,11 +7,13 @@ const Habit := preload("res://scripts/astra/sulphur_habit.gd")
 const Growth := preload("res://scripts/astra/sulphur_growth.gd")
 const Seeds := preload("res://scripts/astra/sulphur_seeds.gd")
 const Guest := preload("res://scripts/astra/sulphur_guest.gd")
+const Melt := preload("res://scripts/astra/sulphur_melt.gd")
 
 var brass := Batch.new()
 var growth: Growth
 var cap: Growth
 var joint: Transform3D
+var melt: Melt
 
 static func build(seed_v: int) -> Node3D:
     return new()._make(seed_v)
@@ -26,8 +28,12 @@ func _make(seed_v: int) -> Node3D:
     guest.grow(growth)
     growth.bed.finish_map()
     guest.finish(root)
+    if growth.form==Growth.Form.DUCTILE:
+        melt = Melt.new()
+        melt.build(growth,root)
     _glass(root)
     _seat_pins()
+    if melt: growth.anchors["sulphur_ductile"] = [melt.pin]
     if growth.form==Growth.Form.POISE:
         _invert(root,seed_v)
     root.set_meta("astra_genes",growth.badges)
@@ -128,6 +134,7 @@ func _glass(root: Node3D) -> void:
     mat.set_shader_parameter("terrace_widths",growth.hero.widths)
     mat.set_shader_parameter("terrace_floors",growth.hero.floors)
     mat.set_shader_parameter("drift",growth.hero.drift)
+    if melt: melt.bind(mat)
     bed.bind(mat)
     bed.finish(root,centers)
     brass.finish(root,"Sulphur",mat,"crystal")
