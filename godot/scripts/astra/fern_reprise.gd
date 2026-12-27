@@ -22,11 +22,12 @@ func _rise(p: Vector2) -> Vector3:
     var rel := p - anchor
     var u := clampf(rel.dot(tangent) / length_v, 0.0, 1.0)
     var across := side * rel.dot(tangent.orthogonal())
-    var free := smoothstep(0.018, 0.29, u)
-    var twist := angle * (0.32 + 0.79 * smoothstep(0.0, 0.89, u)) * free
+    var free := smoothstep(0.025, 0.255, u)
+    var twist := angle * (0.61 + 0.57 * smoothstep(0.0, 0.85, u)) * free
     var q := anchor + rel.rotated(-side * twist)
-    var fold := (0.18 + arch * sin(u*2.35) + 0.23 * across
-        + 0.055 * sin(u*TAU) + 0.08 * sin(across*6.2 + u*2.7))
+    var fold := (0.12 + arch * sin(u*2.57) + 0.25 * across
+        + 0.038 * sin(u*TAU) + 0.091 * sin(across*6.2 + u*2.7)
+        + 0.23 * smoothstep(0.79, 1.0, u))
     return bed.at(q, maxf(0.041, fold) * free)
 
 func _lift(pin: Vector3) -> Vector3:
@@ -47,7 +48,7 @@ func _peel() -> void:
         # The mould retains low rims but has the midrib pressed inward.
         negative.points.append(Vector3(p.x, p.y, h + 0.007 - minf(0.0058, 0.41 * relief)))
         var lifted := _rise(p)
-        var thick := 0.0062 if cast.params[i].x == STIPE else 0.0024
+        var thick := 0.0066 if cast.params[i].x == STIPE else 0.0031
         cast.points[i] = lifted + Vector3.BACK * (thick + relief * 1.14)
         cast.point(lifted - Vector3.BACK * (thick + 0.41 * relief),
             cast.coord[i], cast.params[i], cast.dye[i])
@@ -82,7 +83,7 @@ func _peel() -> void:
 
 func grow() -> void:
     side = -1.0 if rng.randi() & 1 else 1.0
-    angle = r(0.54, 0.75)
+    angle = r(0.57, 0.77)
     arch = r(0.35, 0.514)
     anchor = Vector2(side * r(0.04, 0.26), -1.03)
     var apex := Vector2(side * r(-0.74, -0.46), 0.92)
@@ -90,6 +91,6 @@ func grow() -> void:
     length_v = anchor.distance_to(apex)
     var line := Axis.new(anchor, anchor + Vector2(-0.19 * side, 0.61),
         apex + Vector2(0.34 * side, -0.68), apex)
-    feather(line, rng.randi_range(6, 8), r(0.404, 0.547), r(0.24, 0.64), 0.025)
+    feather(line, rng.randi_range(7, 8), r(0.478, 0.565), r(0.18, 0.56), 0.023)
     pins["habit"] = bed.at(line.at(0.71), 0.019)
     _peel()

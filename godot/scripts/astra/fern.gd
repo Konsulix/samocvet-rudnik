@@ -129,6 +129,8 @@ static func build(seed_v: int) -> Node3D:
         imprint.set_shader_parameter("negative", bed.contact)
         imprint.set_shader_parameter("frame", bed.frame)
         (plant as Reprise).negative.attach(root, "Counterpart", imprint)
+        press.set_shader_parameter("rising", true)
+        press.set_shader_parameter("bed_slope", bed.tilt)
     plant.cast.attach(root, "Frond", press)
     var habit: String = HABITS[growth][0]
     var mineral: String = BADGES[style][0]

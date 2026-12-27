@@ -19,6 +19,8 @@ uniform bool iridescent;
 uniform bool winged;
 uniform vec4 ocelli[4];
 uniform bool mould;
+uniform bool rising;
+uniform vec2 bed_slope;
 uniform vec3 ground : source_color;
 uniform sampler2D negative : filter_linear_mipmap, repeat_disable;
 uniform vec4 frame;
@@ -111,6 +113,12 @@ void fragment() {
         shell = mix(shell,light,1.0-smoothstep(0.19,0.41,eye));
     }
     shell = mix(shell, vein, relief*(1.0 - 0.61*chips));
+    if (rising && metal < 0.3) {
+        // Goethite replaces the exposed edges of a carbon counter-cast.
+        float rise = smoothstep(0.08,0.41,local.z-dot(local.xy,bed_slope));
+        float ore = clamp(0.38 + 0.5*leaf.b + 0.61*edge + 0.26*stem,0.0,1.0);
+        shell = mix(shell,vec3(0.38,0.126,0.038)+vein*0.49,ore*rise*0.83);
+    }
     shell *= (1.0 - 0.32*groove*(1.0-stem)) * (1.0 - (0.46+0.18*stem)*edge);
     shell *= max(0.16, 0.97 + 0.84*grain + 0.24*(part.a-0.5) + 0.15*stem);
     vec2 slopes = (leaf.rg-0.5) + 0.49*(dust.rg-0.5);
@@ -124,10 +132,10 @@ void fragment() {
     if (mould) {
         vec2 uv = (local.xy - frame.xy)*frame.zw;
         float shade = textureLod(negative,uv,3.8).g;
-        vec3 print_color = mix(ground*0.49, vec3(0.23,0.22,0.17),0.54+grain*0.72);
+        vec3 print_color = mix(ground*0.56, vec3(0.18,0.182,0.157),0.47+grain*0.78);
         if (metal < 0.3) { print_color = vec3(0.135,0.064,0.039)*(0.71+grain*0.79); }
-        ALBEDO = mix(print_color,shell,0.22+0.12*part.b)*(1.0-0.64*shade);
-        ALBEDO *= 1.0-0.51*fault.x-0.52*relief;
+        ALBEDO = mix(print_color,shell,0.135+0.106*part.b)*(1.0-0.72*shade);
+        ALBEDO *= max(0.17,1.0-0.52*fault.x-0.78*relief-0.22*rib+0.26*edge);
         METALLIC = 0.10;
         ROUGHNESS = 0.71;
         SPECULAR = 0.24;
