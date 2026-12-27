@@ -12,6 +12,8 @@ func make(sd: int) -> Array:
     var slots: Array=obj.get_meta("life_spots")
     var width: float=obj.get_meta("mass").span
     if obj.has_node("Gangue")==pool.is_empty(): errors+=1
+    var parts: Array=obj.get_meta("life_geometry",[])
+    if parts.size()>1 and (not parts[1].is_empty())!=obj.has_node("Gangue"): errors+=1
     if bridge: bridge.call("grow",obj,sd)
     var end := Time.get_ticks_usec()
     print("SITES ",sd," ",slots.size()," ",pool.size()," span=",width,

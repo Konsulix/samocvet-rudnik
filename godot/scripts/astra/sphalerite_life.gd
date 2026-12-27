@@ -38,6 +38,9 @@ func obstacle(vertices: PackedVector3Array, stride := 0) -> void:
         field.add(points)
 
 func publish(root: Node3D, glass: PackedVector3Array) -> void:
+    # Perches reserve part 1 for rock. On a free crystal the first
+    # obstacle can be Druzy, which must never become a rock landing.
+    if not host and not rest.is_empty(): rest.push_front(PackedVector3Array())
     Survey.publish(root,glass,rest)
     if not host: return
     if Survey.crowns: root.set_meta("life_field",{outlines=field.outlines})
