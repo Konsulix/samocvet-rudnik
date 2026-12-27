@@ -6,11 +6,11 @@ const LEN := 1024
 const PALETTE_NAMES := ["Blue ice", "Soundings", "Polar dusk", "Sea smoke"]
 const GLOW := ["365d86", "286b73", "514c79", "526275"]
 const RAMPS := [
-    ["101d3c", "164173", "4487b6", "90c4dd", "c6e4ee", "fffaf0"],
-    ["071d2c", "094659", "247f89", "75c5be", "c3e4d8", "faf3e6"],
-    ["150f2a", "323263", "666094", "9c99c5", "d7cde0", "fff6f1"],
-    ["18202c", "293c50", "5a798e", "95b2bd", "d7dadb", "fff8e9"],
-    ["2e1a21", "71372e", "af5130", "dc8751", "efc78c", "ffe7c6"]
+    ["0a142d", "122948", "285989", "6eafcb", "badceb", "fff8ed"],
+    ["031320", "073643", "146266", "60ada3", "b7dacf", "fbf2df"],
+    ["100d23", "242241", "443b69", "887da6", "cfc3d6", "fff6ed"],
+    ["111321", "1f2c39", "405667", "7c9daa", "c4cbd0", "fff6e8"],
+    ["2e161b", "602220", "963821", "c4642e", "e9ad67", "ffe7c6"]
 ]
 
 var rng := RandomNumberGenerator.new()
@@ -25,7 +25,7 @@ func _init(seed_v: int, palette: int, iron: bool, n: int) -> void:
     var flux := PackedFloat32Array([0.0])
     var total := 0.0
     for i in n:
-        total += rng.randf_range(0.52, 1.65)
+        total += rng.randf_range(0.50, 1.91)
         flux.append(total)
     for i in n + 1:
         flux[i] /= total
@@ -36,36 +36,52 @@ func _init(seed_v: int, palette: int, iron: bool, n: int) -> void:
     var image := Image.create_empty(LEN, 1, false, Image.FORMAT_RGBA8)
     for i in n:
         var width := flux[i + 1] - flux[i]
-        var dark := rng.randf_range(0.01, 0.37)
-        var milk := rng.randf_range(0.51, 0.91)
+        var dark := rng.randf_range(0.02, 0.29)
+        var milk := rng.randf_range(0.34, 0.64)
         var lace := rng.randi_range(2, 8)
         var stop := rng.randf_range(0.43, 0.75)
-        var stripe := rng.randf_range(0.072, 0.156)
-        var clear := rng.randf_range(0.10, 0.34)
+        var stripe := rng.randf_range(0.046, 0.148)
+        var clear := rng.randf_range(0.065, 0.29)
         var haze := rng.randf_range(0.21, 0.59)
+        var fog := rng.randf_range(0.46, 0.94)
+        var fold := rng.randf_range(0.49, 2.2)
+        var reverse := rng.randf() < 0.37
+        var quiet := rng.randf() < 0.28
         if i == white:
-            milk = 0.97
-            stripe = 0.21
-            pearl = flux[i] + width * 0.87
+            fog = 0.99
+            stripe = 0.178
+            quiet = false
+            pearl = flux[i] + width * (0.17 if reverse else 0.83)
         if ochre == i:
             iron_middle = flux[i] + width * 0.47
+            milk = 0.74
+            dark = 0.15
+            quiet = false
+        if i == n - 1:
+            reverse = false
         for j in range(roundi(flux[i] * LEN), roundi(flux[i + 1] * LEN)):
             var t := (float(j) / LEN - flux[i]) / width
-            var f := pow(clampf(0.5 + 0.5 * cos(TAU * (lace * t + 0.15 * sin(7.0 * t))), 0.0, 1.0), 3.0)
-            var throb := smoothstep(0.0, stop, t)
-            var c := lerpf(dark, milk, 0.69 * throb)
-            c += 0.14 * f * throb
-            c -= 0.27 * smoothstep(stop, 0.82, t)
-            var a := lerpf(clear, haze, throb) + 0.22 * f * throb
-            var cap := smoothstep(0.92 - stripe, 0.94 - stripe, t) * (1.0 - smoothstep(0.918, 0.94, t))
-            c = lerpf(c, maxf(0.83, milk) + 0.08 * f, cap)
+            if reverse:
+                t = 1.0 - t
+            var wave := TAU * (lace * t + 0.17 * sin(7.0 * t))
+            var f := pow(clampf(0.5 + 0.5 * cos(wave), 0.0, 1.0), 3.0)
+            var silk := pow(0.5 + 0.5 * cos(2.84 * wave + sin(t * 41.0)), 4.0)
+            var throb := pow(smoothstep(0.04, stop, t), fold)
+            var c := lerpf(dark, milk, 0.79 * throb)
+            c += (0.148 * f + 0.077 * silk) * throb
+            c -= 0.216 * smoothstep(stop, 0.81, t)
+            var a := lerpf(clear, haze, throb) + 0.25 * f * throb
+            var cap := smoothstep(0.91 - stripe, 0.94 - stripe, t) * (1.0 - smoothstep(0.9, 0.932, t))
+            if quiet:
+                cap *= 0.27
+            c = lerpf(c, fog + 0.065 * f - 0.091 * silk, cap)
             a = lerpf(a, 0.94, cap)
-            if t > 0.96 and t < 0.987:
-                c = 0.99
-                a = 0.89
+            if t > 0.953 and t < 0.976 and not quiet:
+                c = minf(0.99, fog + 0.14)
+                a = 0.92
             var tab := 4 if i == ochre else palette
             if tab == 4:
-                c = 0.69 * c + 0.13
+                c = 0.79 * c + 0.12
             var value := _sample(tab, c)
             value.a = a
             image.set_pixel(j, 0, value)

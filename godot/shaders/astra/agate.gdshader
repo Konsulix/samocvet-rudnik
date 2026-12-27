@@ -61,8 +61,9 @@ vec3 stone(vec3 p, vec3 w, float chip, vec4 mist, vec4 fine, vec3 grit) {
 float clock_at(vec3 p, vec4 f, vec4 cloud) {
     float z = p.z - 0.17;
     float shift = z * (0.045 + 0.058 * p.x) - z * z * 0.71;
-    float veins = 0.011 * (cloud.g - 0.5) + 0.006 * (cloud.r - 0.5);
-    return (f.r + shift + veins) / horizon;
+    float veins = 0.008 * (cloud.g - 0.5) + 0.006 * (cloud.r - 0.5);
+    float k = (f.r + shift + veins) / horizon;
+    return k + sin(9.0 * k + phase) * 0.042 * (cloud.r - 0.5);
 }
 
 vec3 chalcedony(vec3 p, vec3 d, float pixel, vec4 surface, float fog) {
@@ -72,7 +73,7 @@ vec3 chalcedony(vec3 p, vec3 d, float pixel, vec4 surface, float fog) {
     vec3 transmission = vec3(1);
     float step_len = 0.008;
     float t = 0.0;
-    float lod = clamp(log2(max(pixel * 610.0 / horizon, 1.0)),0.0,5.25);
+    float lod = clamp(log2(max(pixel * 460.0 / horizon, 1.0)),0.0,4.75);
     vec4 wall = surface;
     vec3 q = p;
     for (int i = 0; i < 9; i++) {
@@ -85,15 +86,15 @@ vec3 chalcedony(vec3 p, vec3 d, float pixel, vec4 surface, float fog) {
         float k = clock_at(q, wall, cloud);
         vec4 stage = textureLod(years, vec2(k, 0.5), lod);
         float milk = smoothstep(0.991, 1.058, k);
-        vec3 ice = mix(vec3(0.047,0.11,0.16), vec3(0.81,0.89,0.86), cloud.r * cloud.g);
+        vec3 ice = mix(vec3(0.016,0.042,0.075), vec3(0.75,0.87,0.83), cloud.r * cloud.g);
         stage.rgb = mix(stage.rgb, ice, milk);
         stage.a = mix(stage.a, 0.34 + 0.32 * cloud.g, milk);
-        float scatter = (6.0 + 181.0 * stage.a * stage.a) * fog;
-        scatter *= 0.72 + 0.59 * cloud.g + 0.75 * cloud.a;
-        vec3 absorption = (vec3(1.0) - sqrt(stage.rgb)) * vec3(16.0,12.0,10.0);
+        float scatter = (4.6 + 149.0 * stage.a * stage.a) * fog;
+        scatter *= 0.52 + 0.75 * cloud.g + 0.87 * cloud.a;
+        vec3 absorption = (vec3(1.0) - sqrt(stage.rgb)) * vec3(17.0,14.0,12.0);
         vec3 atten = exp2(-(absorption + scatter) * step_len);
-        float light = (0.65 + cloud.r * 0.61 + 0.19 * cloud.b) * exp2(-t * 5.2);
-        vec3 source = stage.rgb * light + vec3(0.013,0.018,0.024) * cloud.a;
+        float light = (0.34 + cloud.r * 0.79 + 0.29 * cloud.b) * exp2(-t * 5.2);
+        vec3 source = stage.rgb * light + vec3(0.078,0.092,0.106) * cloud.a;
         sum += transmission * source * (1.0 - atten) * scatter / (scatter + absorption);
         transmission *= atten;
         if (hi(transmission) < 0.012) { break; }
@@ -133,19 +134,21 @@ void fragment() {
         SPECULAR = 0.12;
     } else {
         float chip = max(UV.y, pocket);
-        float salt = (0.025 + 0.18 * chip) * (0.52 + wear * 0.68);
+        float salt = (0.014 + 0.18 * chip) * (0.52 + wear * 0.68);
         NORMAL = normalize(mix(NORMAL,facet,0.42 * chip) + perturbed * salt);
         vec3 d = transpose(frame) * refract(-VIEW,NORMAL,0.651);
-        float fog = (0.68 + 0.39 * wear) * (0.71 + 0.45 * mist.r + 0.21 * mist.g);
+        float fog = (0.66 + 0.52 * wear) * (0.42 + 0.86 * mist.r + 0.36 * mist.g);
         vec3 light = chalcedony(p,d,pixel,f,fog);
         float dry = 0.45 * chip + 0.36 * wear + 0.34 * fine.a;
-        float ao = (0.55 + 0.45 * edge) * (1.0 - pocket * 0.82);
+        float ao = (0.58 + 0.42 * edge) * (1.0 - pocket * 0.9);
         float fresnel = 0.035 + 0.95 * pow(1.0 - max(0.0,dot(NORMAL,VIEW)),5.0);
         vec3 r = reflect(-VIEW,NORMAL);
         vec3 reflection = bank_light(r) * fresnel * (0.99 - 0.59 * dry);
-        ALBEDO = light * ao * 0.82;
-        EMISSION = (light * vec3(0.32,0.37,0.44) + reflection) * ao;
-        ROUGHNESS = 0.15 + dry * 0.37;
-        SPECULAR = 0.43 - 0.16 * dry;
+        float window = panel(r,vec3(-0.41,0.54,0.735),vec3(0.873,0,0.487),vec2(0.21,0.034),0.032);
+        reflection += vec3(0.84,0.92,1.0) * fresnel * window * (4.7 - 3.2 * dry);
+        ALBEDO = light * ao * 0.53;
+        EMISSION = (light * vec3(0.20,0.24,0.29) + reflection) * ao;
+        ROUGHNESS = 0.126 + dry * 0.32;
+        SPECULAR = 0.31 - 0.14 * dry;
     }
 }
