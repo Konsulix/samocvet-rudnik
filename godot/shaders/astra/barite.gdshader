@@ -180,7 +180,7 @@ void fragment() {
     float path = min(3.0,distance_in)*(0.91+0.54*seed+0.32*(cloud.b-0.52));
     float zone = margin(mid.xy)/radii.x+0.061*(cloud.b-0.48);
     float layer_step = smoothstep(0.01,0.12,zone)*(1.0-smoothstep(0.18,0.39,zone));
-    float scale = young ? 3.75 : (UV.y>0.5 ? 2.13 : 1.0);
+    float scale = young ? 6.10 : (UV.y>0.5 ? 2.13 : 1.0);
     if (UV.y>2.5) scale = 1.83;
     vec3 absorption = colorant*(1.19+0.35*frost+0.43*foot+0.65*layer_step)*scale;
     vec2 strata_length = strata(p,d,hit.w,back,reflection,distance_in-hit.w,seed,cloud,veil);
@@ -252,6 +252,12 @@ void fragment() {
         socket = 1.0-smoothstep(-0.032,young ? 0.14 : 0.28,gap+0.044*(skin.b-0.48));
     }
     body = mix(body,(0.041+0.19*veil.b+0.073*skin.a)*mix(sqrt(pass),PEARL,0.31),socket*0.64);
+    if (young) {
+        float crown = smoothstep(-0.64,0.92,layer);
+        body = mix(body,(crust+vec3(0.087))*pass,0.49-0.31*crown);
+        body *= 0.47+0.36*crown;
+        spec *= 0.16+0.42*crown;
+    }
     float shade = (1.0-0.72*contact)*(1.0-0.72*socket)*guest_shadow(site);
     ALBEDO = body*shade+spec*(1.0-0.53*chalk)*(0.33+0.67*shade);
 }
