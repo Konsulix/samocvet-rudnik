@@ -71,7 +71,7 @@ static func build(seed_v: int) -> Node3D:
         Foot.new(seed_v,cut,bed).grow()
         if plan.siderite:
             spar = Spar.new(seed_v,cut,bed)
-            spar.grow()
+            spar.grow(plan.form==Roll.Form.FIELD)
         parts.append(bed.rock)
     var field := Shadow.new(parts)
     var mat := ShaderMaterial.new()

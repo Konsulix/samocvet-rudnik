@@ -41,6 +41,22 @@ static func facing(normal: Vector3, vertical := Vector3.UP) -> Basis:
     var x := across.normalized()
     return Basis(x, n.cross(x), n)
 
+# Seat a small overgrowth on the actual parent, including its chipped
+# corners. The range excludes earlier crystals and other overgrowths.
+func surface_point(first: int, end: int, origin: Vector3, direction: Vector3) -> Vector3:
+    var v := body.positions
+    var ray := direction.normalized()
+    var reach := INF
+    var found := origin
+    for i in range(first,end,3):
+        var q: Variant = Geometry3D.ray_intersects_triangle(origin,ray,v[i],v[i+1],v[i+2])
+        if q==null: continue
+        var dist := origin.distance_squared_to(q)
+        if dist<reach:
+            found = q
+            reach = dist
+    return found
+
 func _outline(shape: Shape, detail: int) -> PackedVector2Array:
     breaks.clear()
     var flat := f(0.31, 0.63)

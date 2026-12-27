@@ -85,7 +85,7 @@ func _ledge() -> Array:
             found = place
     return found
 
-func grow() -> void:
+func grow(seat_twins := false) -> void:
     var place := _ledge()
     var p: Vector3 = place[0]
     var n: Vector3 = place[1]
@@ -109,11 +109,14 @@ func grow() -> void:
         var r := radius*f(0.36,0.88)*(1.0-0.49*k)
         var q: Vector3 = site[0]+drift*r*f(-0.13,0.43)
         end = -end
+        var first := cut.body.positions.size()
         _rhomb(q,(axis+drift*f(0.14,0.88)+x*end*f(0.06,0.62)).normalized(),direction,r)
+        var last := cut.body.positions.size()
         if i%2==0:
             for j in rng.randi_range(2,4):
                 var outward := (drift+axis*f(-0.9,0.94)+x*f(-1.5,1.43)).normalized()
-                _rhomb(q+r*outward*0.79,axis,direction,r*f(0.29,0.53))
+                var at := cut.surface_point(first,last,q,outward) if seat_twins else q+r*outward*0.79
+                _rhomb(at,axis,direction,r*f(0.29,0.53))
 
 func _rhomb(p: Vector3, n: Vector3, direction: Vector3, r: float) -> void:
     var x := (direction-n*direction.dot(n)).normalized().rotated(n,f(-0.38,0.27))

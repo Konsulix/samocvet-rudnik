@@ -110,7 +110,9 @@ func _line(up: Vector3, height: float, size: float, spacing: float, large: bool,
     for i in range(1,path.size()-1):
         var t := i/float(path.size()-1)
         var p := _site(path[i],up)
-        var along := (_site(path[i+1],up)-_site(path[i-1],up)).normalized()
+        var a := _site(path[i-1],up)
+        var b := _site(path[i+1],up)
+        var along := (b-a).normalized()
         var radial := front.cross(along)
         var tilt := rake+0.23*sin(8.7*t+phase)+f(-0.12,0.12)
         var lean := 0.23*sin(12.1*t-phase)+f(-0.077,0.11)
@@ -120,17 +122,21 @@ func _line(up: Vector3, height: float, size: float, spacing: float, large: bool,
         var vein := 1.0-smoothstep(0.026,0.23,absf(t-crest))
         var strength := smoothstep(0.04,0.46,absf(t-0.5))
         var r := size*(0.216+0.88*strength+0.078*cos(15.0*t+phase)+0.48*vein)*f(0.777,1.19)
+        # Slipping a stack apart changes the distance between successive
+        # nuclei. The bent basal planes must still overlap at the midpoint.
+        var step := maxf(p.distance_to(a),p.distance_to(b))
+        r = maxf(r,step*0.89)
         var w := r*f(0.77,1.27)
         var h := r*f(0.98,1.49)
-        var d := spacing*f(0.56,0.72)
+        var d := step*f(0.56,0.72)
         var pigment := 1.0-smoothstep(0.11,0.38,absf(t-(0.5+0.13*hand)))
         var red := f(0.72,1.0)*pigment if mica else 0.0
         var tint := f(0.75,1.0)*(0.49+0.5*vein+0.19*strength) if cut.roll.peacock and not mica else 0.0
         var detail := 1 if large and strength>0.38 else 0
-        var point := p+frame.y*f(-0.21,0.27)*r
+        var point := p+frame.y*f(-0.15,0.19)*r
         cut.plate(point,frame,w,h,d,Cut.Shape.TABULAR,detail,red,tint)
         if rng.randf()<0.24+0.66*strength:
-            var corner := frame.x*f(-0.51,0.51)+frame.y*f(0.36,0.79)
+            var corner := frame.x*f(-0.41,0.41)+frame.y*f(0.36,0.73)
             var outer := point+corner*r
             var twin := frame.rotated(frame.x,f(-0.28,0.29)).rotated(frame.y,f(-0.16,0.17))
             cut.plate(outer,twin,w*0.36,h*f(0.69,1.36),d*0.46,Cut.Shape.LANCE,0,red,tint,0.87)
@@ -143,12 +149,16 @@ func _whiskers(up: Vector3, height: float, size: float) -> void:
     for i in range(1,path.size()-1):
         var t := i/float(path.size()-1)
         var p := _site(path[i],up)
-        var along := (_site(path[i+1],up)-_site(path[i-1],up)).normalized()
+        var a := _site(path[i-1],up)
+        var b := _site(path[i+1],up)
+        var along := (b-a).normalized()
         var radial := front.cross(along)
         if t>0.5: along = -along
-        var rise := 0.21*sin(11*t+phase)+f(-0.163,0.29)
+        var rise := 0.13*sin(11*t+phase)+f(-0.102,0.166)
         var x := radial.rotated(along,0.68*cos(12*t+phase)+f(-0.62,0.54))
         var frame := Basis(x,along,x.cross(along)).rotated(x,rise)
         var w := size*f(0.67,1.22)*(0.58+1.23*absf(2.0*t-1.0))
         var tint := f(0.26,0.69) if cut.roll.peacock else 0.0
-        cut.plate(p,frame,w,f(0.055,0.098),maxf(0.009,w*0.43),Cut.Shape.LANCE,0,0,tint)
+        var step := maxf(p.distance_to(a),p.distance_to(b))
+        var thick := maxf(0.011+step*absf(rise)*0.41,w*0.43)
+        cut.plate(p,frame,w,maxf(step,f(0.055,0.098)),thick,Cut.Shape.LANCE,0,0,tint)
