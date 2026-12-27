@@ -7,8 +7,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import share
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))))
 sp = sys.argv[1]; o = dict(a.split('=', 1) for a in sys.argv[2:])
-cap = float(o.get('cap', 4)); task = o.get('task', f'TASK_{sp}.md'); week_cap = float(o.get('week', 60))
+cap = min(2.0, float(o.get('cap', 2)))  # the owner, 27.12: a second iteration takes 2% at most
+task = o.get('task', f'TASK_{sp}.md'); week_cap = float(o.get('week', 60))
 W = o.get('worktree') or os.path.join(ROOT, f'astra-fire-{sp}'); C = os.path.join(W, 'art', 'astra', 'fire')
+_t = os.path.join(C, task); _x = open(_t, encoding='utf8').read(); open(_t, 'w', encoding='utf8', newline='\n').write(_x.replace('at most 4% of the owner', 'at most 2% of the owner'))
 tag = task[5:-3]; log = os.path.join(C, f'{tag}_log.txt')
 end = T.datetime.now().replace(hour=int(o.get('until', 9)), minute=0, second=0)
 if end <= T.datetime.now(): end += T.timedelta(days=1)
