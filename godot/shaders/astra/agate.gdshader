@@ -14,8 +14,11 @@ uniform float horizon;
 uniform float vug;
 uniform float wear;
 uniform int rock;
-uniform sampler2D twin_path : repeat_disable, filter_linear;
+uniform sampler2D internal : repeat_disable, filter_linear_mipmap;
 uniform bool woven = false;
+uniform bool winter = false;
+uniform vec4 frond;
+uniform float snow_span;
 
 varying vec3 site;
 varying flat mat3 frame;
@@ -68,7 +71,32 @@ float clock_at(vec3 p, vec4 f, vec4 cloud) {
     return k + sin(9.0 * k + phase) * 0.042 * (cloud.r - 0.5);
 }
 
-vec3 chalcedony(vec3 p, vec3 d, float pixel, vec4 surface, float fog) {
+// A needle is intersected between two intervals of silica. Its growth
+// front advances along its own branch, independently of the observer.
+vec4 rime(vec3 q, vec3 d, float pixel, int plane, float clock) {
+    vec2 axis = frond.zw;
+    vec2 up = vec2(-axis.y,axis.x);
+    vec2 xy = q.xy - frond.xy;
+    vec2 uv = vec2(dot(xy,axis),dot(xy,up)) / snow_span + 0.5;
+    vec2 tile = plane == 0 ? vec2(0) : (plane == 1 ? vec2(1,0) : vec2(0,1));
+    float lod = clamp(log2(max(pixel * 394.0 / snow_span,1.0)),0.0,4.0);
+    vec4 leaf = textureLod(internal,0.5 * (tile + clamp(uv,vec2(0.002),vec2(0.998))),lod);
+    float reach = max(abs(uv.x - 0.5),abs(uv.y - 0.5));
+    if (leaf.r < 0.007 || reach > 0.498) { return vec4(0); }
+    vec3 part = leaf.gba / leaf.r;
+    vec2 slope = 2.0 * part.yz - 1.0;
+    vec2 n = slope.x * axis + slope.y * up;
+    vec3 face_n = normalize(vec3(n * 0.88,1.0));
+    vec3 glint = bank_light(frame * reflect(d,face_n));
+    float life = 0.758 + 0.245 * cos(0.72 * clock + phase + 1.71 * float(plane));
+    float edge = 1.0 - smoothstep(life - 0.07, life + 0.048,part.x);
+    float mask = 1.0 - exp2(-leaf.r * (2.42 + 0.54 * lod));
+    float frost = smoothstep(-0.39,0.88,dot(face_n,vec3(-0.63,0.71,0.31)));
+    vec3 ice = mix(vec3(0.091,0.25,0.39),vec3(0.96,1.01,0.98),frost) + 0.17 * glint;
+    return vec4(ice,mask * edge);
+}
+
+vec3 chalcedony(vec3 p, vec3 d, float pixel, vec4 surface, float fog, float clock) {
     // Stratified sampling of extinction and backscatter. Resolve the
     // finest milk lines at entry, and let clear layers see the rock bed.
     vec3 sum = vec3(0);
@@ -78,8 +106,16 @@ vec3 chalcedony(vec3 p, vec3 d, float pixel, vec4 surface, float fog) {
     float lod = clamp(log2(max(pixel * 460.0 / horizon, 1.0)),0.0,4.75);
     vec4 wall = surface;
     vec3 q = p;
-    for (int i = 0; i < 9; i++) {
-        q = p + d * (t + 0.42 * step_len);
+    int plane = (winter && d.z < -0.08 && surface.r > 0.67 * horizon) ? 0 : 3;
+    for (int i = 0; i < 12; i++) {
+        float delta = step_len;
+        bool hit = false;
+        if (plane < 3) {
+            float dist = (0.062 - 0.14 * float(plane) - p.z) / d.z;
+            hit = dist <= t + step_len;
+            if (hit) { delta = max(0.00001,dist - t); }
+        }
+        q = p + d * (t + 0.42 * delta);
         wall = relief(q.xy);
         float free = min(wall.g - q.z, min(q.z - wall.b - 0.062, wall.a + 0.026));
         if (free < -0.003 && i > 0) { break; }
@@ -88,7 +124,7 @@ vec3 chalcedony(vec3 p, vec3 d, float pixel, vec4 surface, float fog) {
         float k = clock_at(q, wall, cloud);
         vec4 stage = textureLod(years, vec2(k, 0.5), lod);
         if (woven) {
-            vec4 lane = textureLod(twin_path, q.xy * uv_scale + 0.5, 0.0);
+            vec4 lane = textureLod(internal, q.xy * uv_scale + 0.5, 0.0);
             vec2 z = (vec2(q.z - 0.129) - lane.zw) * 9.0;
             vec2 dist = sqrt(lane.xy * lane.xy + z * z);
             float radius = min(dist.x,dist.y) + 0.063 * (cloud.g - 0.5) + 0.09 * (cloud.r - 0.5);
@@ -108,14 +144,30 @@ vec3 chalcedony(vec3 p, vec3 d, float pixel, vec4 surface, float fog) {
         float scatter = (4.6 + 149.0 * stage.a * stage.a) * fog;
         scatter *= 0.52 + 0.75 * cloud.g + 0.87 * cloud.a;
         vec3 absorption = (vec3(1.0) - sqrt(stage.rgb)) * vec3(17.0,14.0,12.0);
-        vec3 atten = exp2(-(absorption + scatter) * step_len);
+        if (winter) {
+            float core = smoothstep(0.985,1.15,k);
+            stage.rgb = mix(stage.rgb, vec3(0.009,0.082,0.173) * (0.32 + cloud.g + 0.56 * cloud.r), core);
+            scatter = mix(scatter,2.4 + 0.94 * cloud.g,core);
+            absorption = mix(absorption,vec3(3.54,1.65,1.01),core);
+        }
+        vec3 atten = exp2(-(absorption + scatter) * delta);
         float light = (0.34 + cloud.r * 0.79 + 0.29 * cloud.b) * exp2(-t * 5.2);
         vec3 source = stage.rgb * light + vec3(0.078,0.092,0.106) * cloud.a;
         sum += transmission * source * (1.0 - atten) * scatter / (scatter + absorption);
         transmission *= atten;
         if (hi(transmission) < 0.012) { break; }
-        t += step_len;
-        step_len *= 1.68;
+        t += delta;
+        if (hit) {
+            if (k > 0.965 && p.z > 0.062 - 0.14 * float(plane)) {
+                vec4 frost = rime(p+d*t,d,pixel,plane,clock);
+                frost.a *= smoothstep(0.965,1.12,k);
+                sum += transmission * frost.rgb * frost.a * 1.28;
+                transmission *= 1.0 - frost.a;
+            }
+            plane++;
+        } else {
+            step_len *= 1.68;
+        }
     }
     vec3 bed = texture(lava, q.xy * 0.64 + phase).rgb;
     sum += transmission * (0.17 + 0.67 * bed) * vec3(0.55,0.77,0.84);
@@ -154,7 +206,7 @@ void fragment() {
         NORMAL = normalize(mix(NORMAL,facet,0.42 * chip) + perturbed * salt);
         vec3 d = transpose(frame) * refract(-VIEW,NORMAL,0.651);
         float fog = (0.66 + 0.52 * wear) * (0.42 + 0.86 * mist.r + 0.36 * mist.g);
-        vec3 light = chalcedony(p,d,pixel,f,fog);
+        vec3 light = chalcedony(p,d,pixel,f,fog,TIME);
         float dry = 0.45 * chip + 0.36 * wear + 0.34 * fine.a;
         float ao = (0.58 + 0.42 * edge) * (1.0 - pocket * 0.9);
         float fresnel = 0.035 + 0.95 * pow(1.0 - max(0.0,dot(NORMAL,VIEW)),5.0);
