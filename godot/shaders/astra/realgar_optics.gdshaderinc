@@ -5,6 +5,7 @@ uniform int sections;
 
 #ifdef ONE_BLOOD
 uniform float tide;
+uniform vec2 slosh;
 varying flat vec3 up;
 #endif
 
@@ -26,7 +27,7 @@ float corner(vec3 p) {
 
 void vertex() {
 #ifdef ONE_BLOOD
-    up = normalize(vec3(MODEL_MATRIX[0].y,MODEL_MATRIX[1].y,MODEL_MATRIX[2].y));
+    up = normalize(vec3(MODEL_MATRIX[0].y+slosh.x,MODEL_MATRIX[1].y,MODEL_MATRIX[2].y+slosh.y));
 #endif
     mat3 m = mat3(MODELVIEW_MATRIX);
     to_view = mat3(normalize(m[0]),normalize(m[1]),normalize(m[2]));
@@ -231,8 +232,8 @@ void fragment() {
     float altitude = dot(site-vec3(0,tide,0),up)/radius+0.24;
     vec3 vertical = to_axes(spin,up);
     vec2 side = section_at(mid);
-    float wet = smoothstep(0.65,1.06,high3(vec3(abs(side),0.0))+0.12*(fog-0.5));
-    vec3 clear_dye = vec3(0.42,0.66,1.29)*scale*(0.62+fog)+sigma*0.37*wet;
+    float wet = smoothstep(0.54,1.04,max(abs(side.x),abs(side.y))+0.21*(fog-0.5)+0.08*cloudy.a);
+    vec3 clear_dye = vec3(0.42,0.66,1.29)*scale*(0.62+fog)+sigma*0.56*wet;
     vec3 red_dye = sigma;
     vec3 rebound = sigma;
     if (return_path>0.0) {
@@ -265,11 +266,16 @@ void fragment() {
 #ifdef ONE_BLOOD
     if (liquid.z>0.0)
         body = interface_light(body,p,ray,liquid,vertical,clear_dye,red_dye,roll);
-    if (liquid.x>0.0 && id<major && radius>0.15) {
-        vec3 center = vec3((roll-0.5)*0.82,h*(0.712+0.097*roll),0.13*cell.w);
-        float size = min(0.33,cell.w*0.46)*(0.79+0.36*roll);
+    if (liquid.x>0.0 && id<major && radius>0.15 && (id==0 || roll>0.39)) {
+        float side_sign = (roll>0.5 ? -1.0 : 1.0);
+        vec3 center = vec3((roll-0.5)*0.83,h*(0.651+0.109*roll),0.13*cell.w);
+        float size = min(0.346,cell.w*0.46)*(id==0 ? 0.87+0.27*roll : 0.79*roll-0.15);
         clot(body,center,size,p,ray,dist,altitude,vertical,clear_dye);
-        clot(body,center+vec3(0.28,-0.23,0.19),0.33*size,p,ray,dist,altitude,vertical,clear_dye);
+        vec3 small = center+vec3(side_sign*1.13,-0.77,0.61)*size;
+        clot(body,small,0.33*size,p,ray,dist,altitude,vertical,clear_dye);
+        if (id==0)
+            clot(body,small+vec3(0.31*side_sign,0.44,0.25)*size,0.142*size,
+                    p,ray,dist,altitude,vertical,clear_dye);
     }
 #endif
     vec3 sheet = vec3(0.39,-0.14,1.0);

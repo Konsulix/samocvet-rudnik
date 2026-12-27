@@ -137,6 +137,14 @@ vec3 scene_light(int id, vec3 entry, vec3 p, vec3 d, vec3 sky, inout float conta
         float depth = width*(0.69+0.68*seeds.b);
         vec3 through = exp(-depth*mix(vec3(3.21,17.4,19.5),vec3(1.47,9.1,14.4),hot));
         vec3 red = vec3(0.096+0.16*hot,0.001+0.012*hot,0.003);
+#ifdef ONE_BLOOD
+        // Approximate the neighbouring prism with a chord through
+        // the same reservoir instead of a uniformly red obstacle.
+        vec3 meniscus = p+d*(nearest+0.5*width)-vec3(0,tide,0);
+        float pale = smoothstep(-0.06,0.09,dot(meniscus,up));
+        through = mix(through,exp(-depth*vec3(1.7,2.4,4.7)),pale);
+        red = mix(red,vec3(0.046,0.034,0.028),pale);
+#endif
         vec3 behind = sky*through+(1.0-through)*red*(0.4+0.79*seeds.b+0.4*seeds.a);
         return behind+vec3(0.21,0.093,0.072)*glint*smoothstep(0.0,0.019,width);
     }

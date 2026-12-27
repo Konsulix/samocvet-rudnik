@@ -16,17 +16,53 @@ static var pigment: Shader = load("res://shaders/astra/realgar_blood.gdshader")
 static var stone: Shader = load("res://shaders/astra/realgar_bed.gdshader")
 static var companion: Shader = load("res://shaders/astra/realgar_guest.gdshader")
 
+# The still level comes from gravity in the shader. Only acceleration
+# excites the common surface. A steady card turn should let it settle.
+class Reservoir extends Node3D:
+    var liquid: ShaderMaterial
+    var previous := Basis.IDENTITY
+    var primed := false
+    var rate := Vector2.ZERO
+    var slope := Vector2.ZERO
+    var velocity := Vector2.ZERO
+
+    func _process(delta: float) -> void:
+        var current := global_basis.orthonormalized()
+        var step := previous.transposed()*current
+        previous = current
+        if not primed or delta < 0.00001:
+            primed = true
+            return
+        var speed := Vector2(step.z.x-step.x.z,step.y.z-step.z.y)*(0.5/delta)
+        # A discontinuous change of pose is not a continuous gesture.
+        if delta>0.14 or step.x.x+step.y.y+step.z.z<2.82:
+            slope = Vector2.ZERO
+            velocity = Vector2.ZERO
+            rate = Vector2.ZERO
+        else:
+            speed = speed.limit_length(5.3)
+            velocity += (rate-speed)*0.58
+            rate = speed
+            var dt := minf(0.04,delta)
+            velocity -= (slope*112.0+velocity*7.1)*dt
+            slope = (slope+velocity*dt).limit_length(0.218)
+        liquid.set_shader_parameter("slosh",slope)
+
 static func build(seed_v: int) -> Node3D:
     var plan := Group.new(seed_v)
-    var root := Node3D.new()
-    root.name = TITLE
+    var root: Node3D
     var glass := Batch.new()
     var mat := ShaderMaterial.new()
     if plan.shape == Group.Form.TIDE:
+        var vessel := Reservoir.new()
+        vessel.liquid = mat
+        root = vessel
         mat.shader = pigment
         mat.set_shader_parameter("tide", plan.tide)
     else:
+        root = Node3D.new()
         mat.shader = resin
+    root.name = TITLE
     var wall := Bed.new(plan)
     var guest: Guest
     if plan.guest:
