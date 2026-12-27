@@ -24,7 +24,7 @@ func _ray(a: Vector2, d: Vector2, side: float, width: float, node: float, sharp:
     if dist < 0.202:
         blade(path, minf(width * 0.62, dist * 0.24), node, 5, sharp, 0.34)
     else:
-        _pinna(path, dist, width, node, sharp)
+        _pinna(path, dist, width, node, sharp, true)
 
 func _forewing(side: float, teeth: int) -> void:
     var axis := Axis.new(_at(0.0, 0.092, side), _at(0.32, 0.32, side),
@@ -96,7 +96,7 @@ func grow() -> void:
     uneven = r(-0.084, 0.082)
     sweep = r(-0.096, 0.093)
     tails = r(0.168, 0.39)
-    var teeth := rng.randi_range(8, 10)
+    var teeth := rng.randi_range(8, 9)
     for direction in [-1, 1]:
         var side := float(direction)
         _hindwing(side)

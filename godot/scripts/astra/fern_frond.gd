@@ -113,8 +113,9 @@ func blade(line: Axis, width: float, node: float, lobes: int, point: float,
             cast.point(bed.at(p, lower + high), Vector2(u, t), params, tint)
         _link(i, FINGERS.size(), center - side * left, center + side * right)
 
-func _pinna(line: Axis, reach: float, span: float, node: float, sharp: float) -> void:
-    var count := clampi(roundi(reach / (0.060 + 0.016 * node)), 2, 13)
+func _pinna(line: Axis, reach: float, span: float, node: float, sharp: float, wing := false) -> void:
+    var pitch := 0.049 if wing else 0.060 + 0.016 * node
+    var count := clampi(roundi(reach / pitch), 2, 14)
     var gap := reach / count
     var start_width := clampf(0.005 + reach * 0.007, 0.0042, 0.011)
     var lean := r(-0.085, 0.10)
@@ -125,21 +126,24 @@ func _pinna(line: Axis, reach: float, span: float, node: float, sharp: float) ->
             var t := (j + (0.31 if side == 1 else 0.62) + r(-0.065, 0.065)) / count
             if t > 0.86:
                 break
-            var start := line.at(t)
-            var tangent := line.direction(t)
+            var start := line.at(line.station(t))
+            var tangent := line.direction(line.station(t))
             var extent := minf(span, reach * 0.41) * r(0.88, 1.11) * (1.0 - 0.52 * t)
             extent *= 0.70 + 0.30 * sin(t * PI + 0.53)
+            if wing:
+                extent *= 1.24 + 0.28 * t
             var angle := lerpf(1.34, 0.55, pow(t, 1.44)) + lean + r(-0.09, 0.09)
             var first := tangent.rotated(angle * hand)
             var last := tangent.rotated((angle - r(0.12, 0.44)) * hand)
             var tip := start + last * extent
             var sprig := Axis.new(start, start + first * extent * 0.46, tip - last * extent * 0.31, tip)
-            var w := minf(extent * 0.41, gap * (0.493 - t * 0.122)) * r(0.86, 1.12)
+            var w := minf(extent * 0.38, gap * (0.493 - t * 0.122)) * r(0.86, 1.12)
             blade(sprig, w, node, clampi(roundi(extent * 38.0), 2, 6), sharp, r(0.10, 0.33),
                 0.12 * hand, clampf(hue + r(-0.2, 0.2), 0.0, 1.0))
-    var terminal := Axis.new(line.at(0.78), line.at(0.88), line.at(0.97),
-        line.d + line.direction(1.0) * gap * 0.63)
-    blade(terminal, minf(span * 0.46, gap * 0.37), node, 4, 0.66, 0.19)
+    var last_t := 0.815 if wing else 0.78
+    var terminal := Axis.new(line.at(last_t), line.at(0.89), line.at(0.97),
+        line.d + line.direction(1.0) * gap * (r(0.18, 0.42) if wing else 0.58))
+    blade(terminal, minf(span * 0.46, gap * 0.435), node, 4, r(0.08, 0.63) if wing else 0.58, 0.24)
     stipe(line, start_width, 0.0018, 1.0)
 
 func feather(line: Axis, pairs: int, breadth: float, sharp: float, width: float) -> void:
@@ -169,7 +173,7 @@ func feather(line: Axis, pairs: int, breadth: float, sharp: float, width: float)
                 _pinna(twig, reach, span, t, sharp)
             if sign_i == 1 and i == floori(pairs * 0.5):
                 pins["mineral"] = bed.at(twig.at(0.55), 0.014)
-    var terminal := Axis.new(line.at(0.905), line.at(0.933), line.at(0.977),
+    var terminal := Axis.new(line.at(line.station(0.85)), line.at(line.station(0.905)), line.at(line.station(0.96)),
         line.d + line.direction(1.0) * gap * 0.33)
     blade(terminal, gap * 0.185, 0.98, 7, 0.68, 0.39)
     stipe(line, width, 0.0022, 2.0, 0.0014)
