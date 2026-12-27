@@ -138,7 +138,7 @@ vec4 bed_ray(vec3 start, vec3 ray, float polarity, inout float nearest) {
 
 // Only the first unobstructed neighbour is shaded. The actual glass
 // batch writes depth, so there is no transparency sorting or screen copy.
-vec4 through(vec3 start, vec3 v, int id, float polarity, out float occlusion) {
+vec4 through(vec3 start, vec3 v, float polarity, out float occlusion) {
     float nearest = 6.0;
     vec4 other = bed_ray(start,v,polarity,nearest);
     float separation = 1.0;
@@ -148,8 +148,8 @@ vec4 through(vec3 start, vec3 v, int id, float polarity, out float occlusion) {
     float thickness = 0.0;
     float frost = 0.0;
     float alternate = 0.0;
-    for (int i=0; i<nearby; i++) {
-        if (i==id) continue;
+    for (int slot=0; slot<nearby; slot++) {
+        int i = (neighbours[slot>>2]>>((slot&3)*6))&63;
         vec4 pivot = pivots[i];
         vec4 q = spins[i];
         vec3 h = bounds[i].xyz;

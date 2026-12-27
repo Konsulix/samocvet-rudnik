@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_back;
 
-uniform sampler2D shape_map : filter_nearest, repeat_disable;
+uniform highp sampler2D shape_map : filter_nearest, repeat_disable;
 uniform sampler2D satin : filter_linear_mipmap, repeat_enable;
 uniform sampler2D seams : filter_linear_mipmap, repeat_enable;
 uniform vec3 dye;
@@ -14,10 +14,10 @@ uniform vec3 fresh;
 uniform vec3 crust;
 uniform float shift;
 uniform int nearby;
-uniform vec4 pivots[12];
-uniform vec4 spins[12];
-uniform vec4 bounds[12];
-uniform vec4 profiles[12];
+uniform vec4 pivots[48];
+uniform vec4 spins[48];
+uniform vec4 bounds[48];
+uniform vec4 profiles[48];
 uniform bool loom = false;
 uniform vec4 folds[3];
 uniform vec4 knots[24];
@@ -26,6 +26,7 @@ varying flat vec3 radii;
 varying flat vec4 cuts;
 varying flat vec4 profile;
 varying flat vec4 spin;
+varying flat ivec3 neighbours;
 varying flat mat3 pose;
 varying flat vec4 scar0;
 varying flat vec4 scar1;
@@ -44,6 +45,7 @@ void vertex() {
     radii = texelFetch(shape_map,ivec2(0,id),0).xyz;
     cuts = texelFetch(shape_map,ivec2(1,id),0);
     profile = texelFetch(shape_map,ivec2(2,id),0);
+    neighbours = ivec3(texelFetch(shape_map,ivec2(3,id),0).xyz);
     scar0 = texelFetch(shape_map,ivec2(5,id),0);
     scar1 = texelFetch(shape_map,ivec2(6,id),0);
     scar2 = texelFetch(shape_map,ivec2(7,id),0);
@@ -164,7 +166,7 @@ void fragment() {
     float polarity = 1.0-2.0*COLOR.a;
     vec3 colorant = mix(dye,other_dye,COLOR.a);
     if (UV.y>3.5) colorant = mix(dye,vec3(0.74,0.66,0.39),0.36);
-    if (!young) behind = through(exit_site,spin_by(spin,outside),id,polarity,contact);
+    if (!young) behind = through(exit_site,spin_by(spin,outside),polarity,contact);
     vec3 sky = normalize(in_view(outside)+0.34*pose*exit_site);
     vec3 inward = normalize(in_view(reflection)+0.32*pose*site);
     vec3 wall = in_view(hit.xyz);

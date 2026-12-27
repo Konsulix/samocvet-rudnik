@@ -12,6 +12,7 @@ const Guest := preload("res://scripts/astra/barite_guest.gd")
 const SATIN := preload("res://assets/astra/barite_satin.png")
 const SEAMS := preload("res://assets/astra/barite_seams.png")
 const NEIGHBORS := 12
+const MAX_TABLES := 48
 static var _glass: Shader = load("res://shaders/astra/barite.gdshader")
 
 
@@ -59,6 +60,35 @@ static func build(seed_v: int) -> Node3D:
     return root
 
 
+# The visible surface of a petal is closer to its tip than to the
+# intergrown roots. Rank its neighbours there as well as at the centre.
+# Four six-bit indices per RGB channel use exactly 24 mantissa bits.
+static func _neighbours(group: Habit, id: int, n: int) -> Color:
+    var source := group.plates[id]
+    var tip := source.center+source.axes.y*source.half.y*0.68
+    var candidates: Array[int] = []
+    var rank := PackedFloat32Array()
+    rank.resize(n)
+    for i in n:
+        if i==id: continue
+        candidates.append(i)
+        if n<=NEIGHBORS+1: continue
+        var q := group.plates[i]
+        var local := q.axes.transposed()
+        var a := ((local*(source.center-q.center)).abs()-q.half).max(Vector3.ZERO)
+        var b := ((local*(tip-q.center)).abs()-q.half).max(Vector3.ZERO)
+        var distance := 0.39*a.length_squared()+0.61*b.length_squared()
+        if q.tint!=source.tint: distance += 1.6
+        rank[i] = distance-0.037*q.half.y-0.026*q.half.x
+    if candidates.size()>NEIGHBORS:
+        candidates.sort_custom(func(a: int,b: int) -> bool:
+            return rank[a]<rank[b] or (rank[a]==rank[b] and a<b))
+    var packed := Color(0,0,0,0)
+    for j in mini(candidates.size(),NEIGHBORS):
+        packed[j>>2] += candidates[j]<<((j&3)*6)
+    return packed
+
+
 static func _material(group: Habit, spar: Batch) -> ShaderMaterial:
     var plan := group.plan
     var data := Image.create(8,group.plates.size(),false,Image.FORMAT_RGBAF)
@@ -70,10 +100,13 @@ static func _material(group: Habit, spar: Batch) -> ShaderMaterial:
     folds.resize(3)
     var knots := PackedVector4Array()
     knots.resize(24)
-    pivots.resize(NEIGHBORS)
-    spins.resize(NEIGHBORS)
-    bounds.resize(NEIGHBORS)
-    profiles.resize(NEIGHBORS)
+    pivots.resize(MAX_TABLES)
+    spins.resize(MAX_TABLES)
+    bounds.resize(MAX_TABLES)
+    profiles.resize(MAX_TABLES)
+    var n := 0
+    while n<mini(MAX_TABLES,group.plates.size()) and group.plates[n].role!=2.0:
+        n += 1
     for i in group.plates.size():
         var p := group.plates[i]
         p.record(data,i)
@@ -82,7 +115,9 @@ static func _material(group: Habit, spar: Batch) -> ShaderMaterial:
             folds[i] = p.bend
             for j in p.links.size():
                 knots[int(p.bend.w)+j] = p.links[j]
-        if i < NEIGHBORS:
+        if p.role!=2.0:
+            data.set_pixel(3,i,_neighbours(group,i,n))
+        if i < n:
             var q := p.axes.get_rotation_quaternion().inverse()
             pivots[i] = Vector4(p.center.x,p.center.y,p.center.z,p.phase)
             spins[i] = Vector4(q.x,q.y,q.z,q.w)
@@ -100,7 +135,7 @@ static func _material(group: Habit, spar: Batch) -> ShaderMaterial:
     mat.set_shader_parameter("spins",spins)
     mat.set_shader_parameter("bounds",bounds)
     mat.set_shader_parameter("profiles",profiles)
-    mat.set_shader_parameter("nearby",mini(NEIGHBORS,group.plates.size()))
+    mat.set_shader_parameter("nearby",mini(NEIGHBORS,n-1))
     mat.set_shader_parameter("dye",plan.dye)
     mat.set_shader_parameter("other_dye",plan.other)
     mat.set_shader_parameter("phase",plan.phase)

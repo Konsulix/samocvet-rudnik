@@ -117,12 +117,10 @@ func emit(dst: Batch, id: int) -> void:
 # The same planes describe the mesh and the path of light inside it.
 # No viewport or scene nodes are needed on the build thread.
 func record(table: Image, id: int) -> void:
-    var q := axes.get_rotation_quaternion()
     table.set_pixel(0,id, Color(half.x,half.y,half.z,tint))
     table.set_pixel(1,id, Color(cuts.x,cuts.y,cuts.z,cuts.w))
     table.set_pixel(2,id, Color(slope.x,slope.y,bevel.x,bevel.y))
-    table.set_pixel(3,id, Color(center.x,center.y,center.z,phase))
-    table.set_pixel(4,id, Color(q.x,q.y,q.z,q.w))
+    # Column three holds the optical neighbour list, filled by Barite.
     for j in 3:
         var v := breaks[j] if j < breaks.size() else Vector4(0,0,0,100)
         table.set_pixel(5+j,id, Color(v.x,v.y,v.z,v.w))
