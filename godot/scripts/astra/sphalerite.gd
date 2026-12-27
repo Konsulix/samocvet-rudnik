@@ -1,4 +1,4 @@
-## Seeded ZnS. All random streams, hulls and resources belong to this build.
+## Seeded ZnS. Random streams, hulls and material instances belong to this build.
 extends RefCounted
 
 const TITLE := "Sphalerite"
@@ -18,6 +18,7 @@ const Life := preload("res://scripts/astra/sphalerite_life.gd")
 const Deposits := preload("res://scripts/astra/sphalerite_deposits.gd")
 const STONE := "res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"
 const MARBLE := "res://assets/textures/marble_rock_03/marble_rock_03_diff_1k.jpg"
+
 const NAMES := ["Ruby blende","","","Black jack","Cleiophane"]
 const COLOURS := ["ruby","honey","orange","black","green"]
 const DYE := [Vector3(1.18,5.34,6.93),Vector3(0.82,2.08,6.71),
@@ -60,6 +61,18 @@ var bands: Vector4
 var layer_count := 0
 var guest: Associate
 var bud_roots := PackedVector4Array()
+
+# Closing a card drops its last material. Keep just the immutable programs
+# alive for ResourceLoader's cache, without loading anything on a gene roll.
+static var _programs: Dictionary[String,Shader] = {}
+static var _program_lock := Mutex.new()
+
+static func _program(path: String) -> Shader:
+    var shader: Shader=load(path)
+    _program_lock.lock()
+    _programs[path]=shader
+    _program_lock.unlock()
+    return shader
 
 static func build(seed_v: int, opts := {}) -> Node3D:
     var specimen := new()
@@ -369,13 +382,13 @@ func _finish_rock() -> void:
     if not rock: return
     surface=rock.texture_map()
     var mat := ShaderMaterial.new()
-    mat.shader=load("res://shaders/astra/sphalerite_host.gdshader")
+    mat.shader=_program("res://shaders/astra/sphalerite_host.gdshader")
     _ground(mat)
     rock.mesh.finish(root,"Gangue",mat,"base")
     root.set_meta("matrix",rock_kind)
     if guest:
         var accessory := ShaderMaterial.new()
-        accessory.shader=load("res://shaders/astra/sphalerite_associate.gdshader")
+        accessory.shader=_program("res://shaders/astra/sphalerite_associate.gdshader")
         accessory.set_shader_parameter("skin",load("res://assets/astra/sphalerite_faces.png"))
         _ground(accessory)
         guest.finish(root,accessory)
@@ -432,7 +445,7 @@ func _secondary(seed_v: int) -> void:
 
 func _material() -> ShaderMaterial:
     var mat := ShaderMaterial.new()
-    mat.shader=load("res://shaders/astra/sphalerite.gdshader")
+    mat.shader=_program("res://shaders/astra/sphalerite.gdshader")
     mat.set_shader_parameter("skin",load("res://assets/astra/sphalerite_faces.png"))
     mat.set_shader_parameter("flux",load("res://assets/astra/sphalerite_flux.png"))
     mat.set_shader_parameter("colour",colour)
