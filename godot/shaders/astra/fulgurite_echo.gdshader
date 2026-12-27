@@ -25,8 +25,8 @@ void fragment() {
     float pale = clamp(0.31*COLOR.r+0.46*(1.0-COLOR.b)+0.23*wear.g,0.0,1.0);
     vec3 alloy = mix(tint,vec3(1.0,0.91,0.73),pale*pale);
     vec3 patina = mix(vec3(0.23,0.09,0.027),tint,0.71)*tint;
-    float base = 0.085+0.14*UV.x+0.10*COLOR.g+0.06*UV.y;
+    float base = 0.11+0.21*UV.x+0.14*COLOR.g+0.08*UV.y;
     vec3 facet = mix(patina,alloy,0.19+0.71*UV.x);
-    ALBEDO = facet*base + alloy*(0.023+flash*(0.075+0.425*UV.x+0.081*wear.g))
-            + vec3(1.0,0.9,0.71)*(0.13*fire+0.12*key+0.07*bar);
+    ALBEDO = facet*base + alloy*(0.068+flash*(0.105+0.437*UV.x+0.081*wear.g))
+            + vec3(1.0,0.9,0.71)*(0.16*fire+0.15*key+0.085*bar);
 }

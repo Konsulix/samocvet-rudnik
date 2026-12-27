@@ -34,7 +34,7 @@ func _init(sd: int, strike: Stroke, shell: Shell, bed: Bed) -> void:
         var cut := strike.voids[0]
         for i in range(cut.size()-1): body.append(cut[i])
         body.append_array(shell.routes[1])
-    path = leader(body,1.0,true)
+    path = leader(body,1.0,true,broken)
     var start := 3 if broken else 1
     if strike.form==Stroke.Form.NEGATIVE: start = 2
     for j in range(start,shell.routes.size()):
@@ -70,7 +70,7 @@ func _init(sd: int, strike: Stroke, shell: Shell, bed: Bed) -> void:
             pin = here
     strike.pins["fulgurite_echo"] = Shell.anchor(metal.positions,metal.normals,pin,view,0,metal.positions.size())
 
-func leader(knots: PackedVector4Array, scale: float, mouth: bool) -> PackedVector4Array:
+func leader(knots: PackedVector4Array, scale: float, mouth: bool, gaps := false) -> PackedVector4Array:
     var points := PackedVector4Array()
     for i in knots.size():
         var node := knots[i]
@@ -79,7 +79,7 @@ func leader(knots: PackedVector4Array, scale: float, mouth: bool) -> PackedVecto
         var normal := side.cross(dir)
         var r := node.w
         var target := xyz(node)+r*(side*rng.randf_range(-0.25,0.25)+normal*rng.randf_range(-0.08,0.17))
-        var width := minf(0.022,r*0.103)*scale
+        var width := minf(0.024,r*0.111)*scale
         if i==0 and mouth:
             var pivot := xyz(node)+dir*r*0.28
             target = pivot+side*r*0.079
@@ -102,9 +102,23 @@ func leader(knots: PackedVector4Array, scale: float, mouth: bool) -> PackedVecto
             if r>0.045 and budget>750:
                 var shoot := -offset*rng.randf_range(1.36,2.4)+delta*rng.randf_range(0.12,0.53)
                 shoot.z += rng.randf_range(-0.21,0.37)*r
-                spray(knee,shoot,across,swell*0.71,rng.randi_range(2,5))
+                spray(knee,shoot,across,swell*0.88,rng.randi_range(2,5))
                 if r>0.12:
                     spray(knee,0.83*offset-delta*0.35,-across,swell*0.44,2)
+                # The leading edge spreads into a second, stepped tree
+                # in open air. Keep the primary path independent of it.
+                var open_gap := gaps and i in [3,6]
+                if scale==1.0 and (open_gap or (r>0.12 and i in [2,4])) and budget>1650:
+                    var state := rng.state
+                    var reach := (1.42 if open_gap else 0.79)*r
+                    var spur := (across*sign_p+dir*0.52+normal*0.27).normalized()*reach
+                    var fork := knee+spur*0.57+dir*0.27*reach
+                    var ray := dir*0.75-across*sign_p*0.63+normal*0.23
+                    spray(knee,spur,dir,swell*0.85,4)
+                    blade(PackedVector4Array([flake(knee,swell*0.55),flake(fork,swell*0.76),
+                            flake(fork+ray*reach*0.77,0.0003)]),0.61)
+                    spray(fork,ray*reach,normal,swell*0.51,3)
+                    rng.state = state
         points.append(flake(target,width*(0.059 if i==knots.size()-1 else rng.randf_range(0.38,0.72))))
     blade(points,1.0)
     return points
@@ -127,10 +141,10 @@ func spray(base: Vector3, delta: Vector3, guide: Vector3, width: float, count: i
         points.append(flake(a,r))
         var sign_p := -1.0 if i%2 else 1.0
         var reach := (0.32+0.25*rng.randf())*(1.0-u)*delta.length()
-        var arm := (dir*0.53+side*(sign_p+bias)*0.82+cross_v*rng.randf_range(-0.48,0.37))*reach
+        var arm := (dir*0.53+side*(sign_p+bias)*0.99+cross_v*rng.randf_range(-0.48,0.37))*reach
         var elbow := a+arm*0.54+dir*0.37*reach
         var tip := elbow+0.43*arm
-        blade(PackedVector4Array([flake(a,0.29*r),flake(elbow,0.73*r),flake(tip,0.00016)]),0.28)
+        blade(PackedVector4Array([flake(a,0.41*r),flake(elbow,0.86*r),flake(tip,0.00016)]),0.28)
         if r>0.0045 and i<3 and budget>500:
             blade(PackedVector4Array([flake(elbow,0.37*r),flake(elbow+delta*0.15,0.00012)]),0.13)
     points.append(flake(base+delta,0.00016))

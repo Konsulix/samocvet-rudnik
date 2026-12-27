@@ -138,9 +138,11 @@ func _init(sd: int, recipe_only := false, integrity := 100) -> void:
     if form==Form.FORK or form==Form.TRACE:
         rock = rng.randi_range(0,2)
     if form!=Form.PEAL: tips(sd)
-    if damage>=2: sever()
     if badges.has(PALETTE[hue]): aim(PALETTE[hue],bolts[0].knots[0])
     if badges.has("zoned"): strata(sd)
+    if damage>=2:
+        sever()
+        if badges.has(PALETTE[hue]): aim(PALETTE[hue],bolts[0].knots[0])
     if form==Form.ROOT or form==Form.FLUTE or form==Form.RETURN:
         rng.seed = sd ^ 0x571839
         if rng.randf()<0.32:

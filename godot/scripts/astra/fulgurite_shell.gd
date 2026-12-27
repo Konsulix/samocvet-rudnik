@@ -271,6 +271,15 @@ func channel(bolt: Stroke.Bolt) -> void:
             opening = ends.z*sqrt(smoothstep(0.0,1.0,width))
             opening *= 1.0+0.28*noise.get_noise_1d(3.2*run+s)+0.097*noise.get_noise_1d(16.0*run+s)
         var seam := bolt.azimuth+0.68*offset+0.073*noise.get_noise_1d(twist*3.1)
+        if damage>0 and bolt.mouth and run<bolt.size:
+            # A missing wedge at the near lip, with its own inner wall
+            # and exposed sides. The atlas records the same opening.
+            var depth := 0.27 if damage==1 else 0.86 if damage==2 else 1.0
+            var width := 0.21 if damage==1 else 0.81 if damage==2 else 1.32
+            var notch := 1.0-smoothstep(0.0,depth,run/bolt.size)
+            var side_v := -1.0 if bolt.seed_v%2 else 1.0
+            seam += side_v*notch*(0.50+0.14*noise.get_noise_1d(33.0*run+s))
+            opening = maxf(opening,width*sqrt(notch))
         if bolt.ribs:
             # The openings follow the outside of the ball around the
             # back too. Unwrap the angle across the atlas seam.
