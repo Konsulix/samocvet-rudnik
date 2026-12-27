@@ -25,16 +25,21 @@ void fragment() {
     float ribs = (1.-smoothstep(.0,.32,ragged))*(1.-smoothstep(.7,3.2,fwidth(position)));
     if (metal) {
         float tooth = abs(cell.x)*.69+cell.y+.023*cloud.r;
-        float split = .5+.5*cos(tooth*152.+3.18*cloud.g);
+        float crest = tooth*142.+2.13*cloud.g+1.056*flecks.g;
+        float detail = 1.-smoothstep(1.34,4.27,fwidth(crest));
+        float split = .5+.5*cos(crest)*detail;
+        float patina = smoothstep(.542,.79,cloud.r+.29*flecks.g+.13*cloud.b);
         float sky = clamp(.52+.49*r.y-.37*r.x,0.,1.);
         float key = smoothstep(.61,.74,r.y-.32*r.x)*smoothstep(-.26,.42,r.z);
         float bar = 1.-smoothstep(.037,.129,abs(.74*r.x+.32*r.y-.48));
         vec3 brass = mix(vec3(.412,.257,.081),vec3(.763,.571,.251),COLOR.r);
+        brass = mix(brass,vec3(.334,.181,.074),patina*.61);
         vec3 light = brass*(.029+.158*sky*sky+.44*key)+vec3(.426,.398,.296)*bar;
-        float etched = (.64+.251*split+.071*ribs)*(.67+.39*flecks.r+.19*cloud.g);
+        float etched = (.66+.195*split+.082*ribs)*(.62+.41*flecks.r+.226*cloud.g);
+        NORMAL = normalize(n+.048*vec3(flecks.g-.34,cloud.g-.32,cloud.r-.5));
         ALBEDO = brass*shade*etched;
-        EMISSION = light*shade*etched;
-        ROUGHNESS = .214+.15*cloud.r+.083*split;
+        EMISSION = light*shade*etched*(1.-.41*patina);
+        ROUGHNESS = .203+.126*cloud.r+.071*split+.138*patina;
         METALLIC = .772;
         SPECULAR = .39;
     } else {

@@ -201,12 +201,24 @@ vec3 folded_body(vec3 v, vec3 n, float iron, float etch, float seed, float lod) 
     float depth = path*(.415+.84*salt.r+.547*dust.r)*(1.46-.56*smoothstep(.57,.74,border));
     vec3 k = mix(vec3(1.11,2.18,5.16),vec3(3.94,6.09,11.38),iron);
     k.g += red*.67;
+    k *= 1.-.118*iron;
     vec3 amber = exp(-k*depth*richness);
     vec3 sky = axes*mix(d,bounce,total);
     float radiance = clamp(.64+.46*sky.y-.43*sky.x+.31*salt.r,.17,1.6);
     vec3 back_light = vec3(.83,.667,.536)*(.31+.86*radiance*radiance);
     back_light += .071*studio(axes*bounce,.38);
-    vec3 core = mix(vec3(.285,.109,.024),vec3(.046,.012,.004),iron);
+    // Where a thin part of the bent plate opens onto the wall or
+    // the lower saddles, transmit their distorted silhouettes as well.
+    if (amber.r>.045 && total<.999) {
+        vec3 air = refract(d,-side,1.69);
+        if (dot(air,air)>.01) {
+            vec3 probe = site+rotate_axis(spin,d*reach);
+            vec4 wall = beyond(probe,rotate_axis(spin,air),-1);
+            float weight = .74*wall.a*(1.-total)*smoothstep(.045,.15,amber.r);
+            back_light = mix(back_light,wall.rgb,weight);
+        }
+    }
+    vec3 core = mix(vec3(.285,.109,.024),vec3(.069,.019,.005),iron);
     float light = clamp(.5+.47*n.y-.31*n.x,.05,1.);
     vec3 fog = core*(.139+.654*light*light)*(.16+.96*dust.r+.51*salt.g);
     vec3 result = back_light*amber + fog*(1.-exp(-3.7*depth));

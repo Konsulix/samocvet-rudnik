@@ -20,13 +20,19 @@ vec4 needles(vec3 start, vec3 ray, float reach, vec3 plane, vec2 root_v,
     float cross_v = (fract(arc)-.24-.52*hash.z)*length_v/13.2;
     float aa = .00163*exp2(lod);
     float fillet = 1.-smoothstep(width-aa,width+aa,abs(cross_v));
-    float alpha = fillet*smoothstep(-.003,aa,height-length_v)*(1.-smoothstep(.674,.956,abs(theta)));
-    alpha *= smoothstep(.0,.032,min(t,reach-t))*mix(.53,1.,hash.x);
+    float sector = (1.-smoothstep(.674,.956,abs(theta)))*smoothstep(.0,.032,min(t,reach-t));
+    float alpha = fillet*smoothstep(-.003,aa,height-length_v)*mix(.53,1.,hash.x);
     float glint = smoothstep(.67,.971,.55*hash.y+.35*light.y+.48*light.z-.21*light.x);
     float glancing = smoothstep(-aa,aa,cross_v);
     vec3 oxide = vec3(.033,.014,.006)*(.43+hash.z);
     oxide += vec3(.87,.488,.144)*(.047+.94*glint)*glancing;
-    return vec4(oxide*exp(-k*t*density),alpha);
+    // At the root several needles project to the same pixel. Use a
+    // single half-lit tuft there instead of flickering angular hashes.
+    float limit = clamp(10.2*aa,.042,.163);
+    float separate = smoothstep(.19*limit,limit,length_v);
+    vec3 root_v2 = vec3(.057,.023,.009)+vec3(.17,.088,.023)*smoothstep(-.67,.91,light.z);
+    oxide = mix(root_v2,oxide,separate);
+    return vec4(oxide*exp(-k*t*density),sector*mix(.784,alpha,separate));
 }
 
 vec3 iron_fan(vec3 body, vec3 p, vec3 r, float travel, float seed, float lod,
