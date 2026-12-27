@@ -1,6 +1,7 @@
 // Six opposite pairs and two chip planes in the crystal's true frame.
 // Plane normals are scaled by inverse support in the paired sets.
 uniform int site_count;
+uniform bool free_crystal = false;
 uniform vec4 sites[64];
 uniform vec4 spins[64];
 uniform vec4 planes[512];
@@ -55,7 +56,7 @@ float inside(vec2 span, float t) {
 // the horizontal raster's facet value on the transmitted image.
 vec2 floor_hit(vec3 p, vec3 d, float limit) {
     vec2 miss = vec2(8.0,0.0);
-    if (d.y>=-0.0001 || p.y+d.y*limit>0.64) return miss;
+    if (free_crystal || d.y>=-0.0001 || p.y+d.y*limit>0.64) return miss;
     float t = clamp(-p.y/d.y,0.0,limit);
     vec4 bed = terrain(p.xz+d.xz*t);
     if (bed.y< -1.32) return miss;

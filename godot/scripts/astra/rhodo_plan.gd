@@ -63,6 +63,10 @@ func _init(number: int) -> void:
     vein_seed = r.randi()
     quartz = form!=Form.FREE and r.randf()<0.185
     if quartz: badges["rhodo_quartz"] = "Quartz"
+    # Thin-film colour competes with the full-spectrum internal veil.
+    r.seed = number ^ 0x7f491ad
+    if form not in [Form.LACE,Form.WINGS,Form.ROSE] and zoning!=Record.IRIS and r.randf()<0.159:
+        badges["irid"] = "Rainbow film"
 
 static func damage(condition: int) -> int:
     if condition>=88: return 0

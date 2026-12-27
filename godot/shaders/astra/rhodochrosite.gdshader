@@ -128,7 +128,7 @@ vec3 carbonate(vec3 v, vec3 n, float wear, float salt, float lod, vec2 id) {
         vec3 heart = vec3(1.35,6.7,5.1);
         filter_v = exp2(-scale*(rim_v*(length_v-inner)+heart*inner));
     }
-    if (record_kind==2 && owner==0) filter_v = sqrt(filter_v);
+    if ((record_kind==2 || record_kind==4) && owner==0) filter_v = sqrt(filter_v);
     float scatter = (1.0-exp2(-travel*1.19))*(0.92-0.47*through.a);
     vec3 body = back*filter_v;
     float fill = 0.047+0.36*key*key+0.084*sky+0.079*(cloud.g-0.46);
@@ -151,23 +151,35 @@ vec3 carbonate(vec3 v, vec3 n, float wear, float salt, float lod, vec2 id) {
     }
     body += vec3(0.94,0.61,0.67)*(0.091*cloud.b+0.06*dust.b)*wear*scatter;
     if (record_kind==1 && size>0.119) {
-        vec4 band = snow(p,d,first,planes[j+1].w,absorption*scale*0.61,cloud.g,0.237*(salt-0.51));
+        vec4 band = bands(p,d,first,planes[j+1].w,absorption*scale*0.61,cloud.g,0.237*(salt-0.51));
         body = mix(body,band.rgb*(0.51+0.39*key)+0.13*body,band.a*smoothstep(0.081,0.222,size));
-    } else if (record_kind==2 && owner==0) {
-        vec4 stain = black_oxide(p,d,first,absorption*scale*0.49,lod);
-        if (second>0.0) {
-            vec4 echo = black_oxide(x,bounce,second,absorption*scale*0.49,lod);
-            body = mix(body,echo.rgb,0.64*echo.a);
+    } else if ((record_kind==2 || record_kind==4) && owner==0) {
+        vec3 dye = absorption*scale*(record_kind==2 ? 0.48 : 0.26);
+        vec4 stain = inclusion(p,d,first,dye,salt,lod);
+        if (second>0.0 && stain.a<0.92) {
+            vec4 echo = inclusion(x,bounce,second,dye,salt,lod+0.54);
+            body = mix(body,echo.rgb*exp2(-dye*first),0.64*echo.a);
         }
         body = mix(body,stain.rgb,stain.a);
-        body += 0.079*stain.a*pearl*(dust.b+cloud.b)*wear;
-    } else if (record_kind==3) {
-        float core = smoothstep(0.01,0.39,inner);
-        vec3 glaze = vec3(1.0,0.42,0.56)*(0.56+0.44*cloud.r);
-        body += (1.0-core)*glaze*scatter*(0.089+0.149*key);
-        vec3 wine_v = vec3(0.102,0.0016,0.011)*(0.29+0.59*key+cloud.g*0.52);
-        body = mix(body,body*vec3(0.33,0.17,0.29)+wine_v,core*0.92);
-        body += glaze*min(0.32,shell)*(0.32+0.56*key+0.36*cloud.r);
+        body += 0.044*stain.a*pearl*(dust.b+cloud.b)*wear;
+    } else if (record_kind==3 && size>0.104) {
+        float core = smoothstep(0.01,0.31,inner);
+        vec3 glaze = vec3(1.0,0.48,0.51)*(0.65+0.35*cloud.r);
+        body += (1.0-core)*glaze*scatter*(0.12+0.21*key);
+        vec3 deep_wine = vec3(0.072,0.001,0.008)*(0.29+0.59*key+cloud.g*0.52);
+        body = mix(body,body*vec3(0.29,0.12,0.19)+deep_wine,core*0.95);
+        float chord = inside(span,first);
+        if (chord>0.0) {
+            vec3 near = p-seed_pos+d*max(0.0,span.x);
+            vec3 rear = p-seed_pos+d*min(first,span.y);
+            vec4 facing = cherry_shell(near,a,b,radius,cloud);
+            vec4 away = cherry_shell(rear,a,b,radius,dust);
+            away.rgb *= exp2(-chord*scale*vec3(1.35,6.7,5.1));
+            vec4 coat = phantom_pair(facing,away,chord);
+            float frost = 0.024+0.245*(1.0-smoothstep(0.01,0.48,chord));
+            body += coat.rgb*coat.a*frost*exp2(-absorption*scale*max(span.x,0.0)*0.23);
+        }
+        body += glaze*min(0.38,shell)*(0.49+0.57*key+0.34*cloud.r);
     }
     return body;
 }
@@ -204,7 +216,11 @@ void fragment() {
     vec3 shine = bank*(0.048+0.13*rim)*(1.0-0.52*chalk-0.32*wear-0.13*break_v);
     shine += vec3(0.72,0.83,1.0)*(0.104*rim+edge*(0.011+0.071*max(0.0,r.y)));
     shine += vec3(0.96,0.78,0.76)*(0.057*chalk+0.016*break_v+0.087*length(bend))*(0.63+0.34*r.y);
-    float h = site.y-terrain(site.xz).y;
+    if (irid_area>0.0) {
+        vec3 film = rainbow(UV2,xy*2.39,dot(n,v),vec3(grain.b,hills.b,grain.g),salt,0.465);
+        shine += film*vec3(1.0,0.75,0.88)*(0.91+0.31*r.y);
+    }
+    float h = free_crystal ? 1.0 : site.y-terrain(site.xz).y;
     float contact = 0.35+0.65*smoothstep(-0.01,0.14,h);
     ALBEDO = inside_v*contact+shine*(0.57+0.43*contact);
 }

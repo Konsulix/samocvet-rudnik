@@ -1,5 +1,5 @@
 """Parametric extinction masks at the *interior* cleavage of a lamella.
-R: curling venation. G: split barbs. B: manganese oxide plume.
+R: curling venation. G: split barbs.
 All coordinates are relative to the crystal, root at v = 0.
 """
 from pathlib import Path
@@ -75,29 +75,8 @@ def plumage():
     course(1,[.5,0],[.5,.992],6.,.94,0.,.0009,29)
 
 
-def tree(at, angle, reach, size, depth):
-    count = 19 if depth >= 3 else 10
-    for i in range(count):
-        turn = angle+rng.normal(0,.27)
-        advance = np.array([math.cos(turn),math.sin(turn)])*reach/count
-        here = at+advance
-        width = size*unit(.48,1.12)*(1-.63*i/count)
-        stroke(2,at,here,width,unit(.84,1.18))
-        if depth and (i%2==1 or (depth>1 and unit()<.47)):
-            side = -1 if rng.integers(2) else 1
-            if depth==4:
-                side = -1 if i%2 else 1
-            length = reach*unit(.23,.52)*(1-.54*i/count)
-            direction = angle+side*unit(.54,1.39)
-            tree(here,direction,length,size*.53,depth-1)
-        at = here
-
-
 if __name__ == "__main__":
     petal()
     plumage()
-    tree(np.array([.50,.053]),math.pi/2+.11,.81,6.6,4)
-    tree(np.array([.51,.036]),math.pi/2-.65,.58,5.3,3)
-    tree(np.array([.50,.045]),math.pi/2+.83,.44,4.,3)
     path = Path(__file__).resolve().parents[2]/"godot/assets/astra/rhodo_vessels.png"
     Image.fromarray(np.minimum(255,data*255).astype(np.uint8)).save(path)

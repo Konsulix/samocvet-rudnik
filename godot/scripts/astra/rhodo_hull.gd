@@ -87,8 +87,12 @@ func emit(batch: RefCounted, radius: float, key: Vector2, variation: Color, chip
         var patina := variation
         patina.a = fposmod(variation.a+0.381966*i,1.0)
         if i>=chip_index: patina.b = 0.55
-        for k in range(2,face.size()):
-            batch.local_tri(face[0]+delta,face[k-1]+delta,face[k]+delta,n,patina,key)
+        # The common film measures area from a fan with one shared hub.
+        var hub := Vector3.ZERO
+        for p in face: hub += p
+        hub = hub/face.size()+delta
+        for k in face.size():
+            batch.local_tri(hub,face[k-1]+delta,face[k]+delta,n,patina,key)
         if radius<=0.0: continue
         var ring := loops[i]
         for j in ring.size():

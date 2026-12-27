@@ -4,6 +4,8 @@
 extends RefCounted
 
 const Plan = preload("res://scripts/astra/rhodo_plan.gd")
+const Dendrite = preload("res://scripts/astra/common/dendrite.gd")
+const Iris = preload("res://scripts/astra/common/iris_veil.gd")
 const Hull = preload("res://scripts/astra/rhodo_hull.gd")
 const Batch = preload("res://scripts/astra/batch.gd")
 const LIMIT := 64
@@ -21,12 +23,14 @@ var damage := 0
 var density := 1.0
 var record := Plan.Record.NONE
 var inclusion_center := Vector3.ZERO
-var plume_plane := Basis.IDENTITY
+var window := Basis.IDENTITY
 var span := Vector2.ONE
+var inclusion_seed := 0
 var record_point := Vector3.ZERO
 var record_normal := Vector3.UP
 
 func start(number: int, manganese: float) -> void:
+    inclusion_seed = number
     rng.seed = number
     shade = manganese
     wear = rng.randf_range(0.18,0.82)
@@ -169,10 +173,10 @@ func retain_record(hull: RefCounted, poly: PackedVector3Array, k: int, mid: Vect
     var axis := orient.transposed()*Vector3.UP
     var u := axis.cross(n).normalized()
     var v := n.cross(u)
-    plume_plane = Basis(u,v,n)*Basis.from_euler(Vector3(0.13,-0.19,0.076))
+    window = Basis(u,v,n)*Basis.from_euler(Vector3(0.13,-0.19,0.076))
     # Centre it a little closer to the seed than the glazing. The
     # longest diagonal of the patch defines the size of the old plate.
-    inclusion_center = mid*0.51
+    inclusion_center = mid*0.49
     var ext := Vector2.ZERO
     for p in poly:
         ext = ext.max(Vector2(absf((p-mid).dot(u)),absf((p-mid).dot(v))))
@@ -194,11 +198,19 @@ func finish(root: Node3D, bed: RefCounted, atlas: Texture2D) -> void:
     mat.set_shader_parameter("sites",sites)
     mat.set_shader_parameter("spins",spins)
     mat.set_shader_parameter("record_kind",int(record))
-    if record==Plan.Record.DENDRITE:
-        mat.set_shader_parameter("oxide",load(ASSETS+"vessels.png"))
+    mat.set_shader_parameter("free_crystal",bed.ore.positions.is_empty())
+    mat.set_shader_parameter("irid_area",root.get_meta("irid_area",0.0))
+    if record in [Plan.Record.DENDRITE,Plan.Record.IRIS]:
         mat.set_shader_parameter("inclusion_center",inclusion_center)
-        mat.set_shader_parameter("plume_plane",plume_plane)
-        mat.set_shader_parameter("oxide_span",span)
+        mat.set_shader_parameter("window_axes",window)
+        mat.set_shader_parameter("window_span",span)
+        if record==Plan.Record.DENDRITE:
+            Dendrite.bind(mat,inclusion_seed,{
+                tones=[Dendrite.Tone.MANGANESE,Dendrite.Tone.BLACK,Dendrite.Tone.MANGANESE],
+                habits=[Dendrite.Habit.PLUME,Dendrite.Habit.FRACTURE,Dendrite.Habit.LACE,Dendrite.Habit.CORAL],
+                scale=Vector2(span.x*1.46,1.06)})
+        else:
+            Iris.bind(mat,&"veil_clouds",&"veil_scratches")
     mat.set_shader_parameter("grade",shade)
     mat.set_shader_parameter("density",density)
     glass.finish(root,"Carbonate",mat,"crystal")

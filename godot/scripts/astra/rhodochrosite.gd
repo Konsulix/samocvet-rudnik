@@ -8,6 +8,7 @@ const Petals = preload("res://scripts/astra/rhodo_petals.gd")
 const Lace = preload("res://scripts/astra/rhodo_lace.gd")
 const Crystals = preload("res://scripts/astra/rhodo_crystals.gd")
 
+const Rainbow = preload("res://scripts/astra/common/rainbow.gd")
 const Floater = preload("res://scripts/astra/common/floater.gd")
 const Gangue = preload("res://scripts/astra/rhodo_gangue.gd")
 
@@ -93,6 +94,11 @@ func grow(seed_v: int, opts := {}) -> Node3D:
     if plan.zoning!=Plan.Record.NONE:
         var id: String = Plan.TRACE[plan.zoning]
         grown[id] = [[crystals.record_point,crystals.record_normal]]
+    if plan.badges.has("irid"):
+        var film := Rainbow.new()
+        film.coat(seed_v,crystals.glass,1.0,0.041)
+        root.set_meta("irid_area",film.area)
+        grown["irid"] = [film.pin]
     if plan.form==Plan.Form.FREE:
         Floater.publish(root)
     else:
@@ -153,7 +159,9 @@ func saddle() -> void:
         var aspect := Vector3(1.0,0.204+0.04*cos(t*PI),0.84+0.13*sweep)
         var hull := crystals.rhomb(0.145,aspect)
         var p := Vector3(0.19*hand*sweep*sweep,0.13*i,-0.047*cos(t*PI))
-        crystals.add(hull,seat+basis*p,basis*Basis.from_euler(tilt),size*(0.89+0.11*cos(5.1*t)))
+        var breadth := size*(0.88+0.12*cos(5.1*t))*rng.randf_range(0.86,1.122)
+        p.z += rng.randf_range(-0.071,0.073)
+        crystals.add(hull,seat+basis*p,basis*Basis.from_euler(tilt),breadth)
     for i in 3:
         var x := hand*(0.26+0.164*i)
         planted(x,0.21,0.159-0.023*i,Vector3(-0.29,0.53,0.32),Vector3.ONE,0.48)
