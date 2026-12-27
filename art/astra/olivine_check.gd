@@ -10,6 +10,8 @@ var ids := {}
 var failures := 0
 var worst := 0
 var count := 0
+var slowest := 0
+const EXAMPLES := [365,63,33,170,81,561,84,315,207,431,554,740]
 
 func _init() -> void:
     run.call_deferred()
@@ -21,6 +23,7 @@ func verify(ok: bool, sd: int, reason: String) -> void:
 
 func run() -> void:
     check_coils(3072)
+    check_wonders(3072)
     var seeds := range(1,49)
     seeds.append_array([0,-1,2147483647,4294967297])
     var picks := {}
@@ -29,29 +32,36 @@ func run() -> void:
             var sd := int(label)
             if not seeds.has(sd): seeds.append(sd)
             picks.merge(Generator.genes(sd))
-    if not picks.is_empty():
-        print("PICKS ",picks.size(),"/",Plan.LABEL.size()," ",picks.keys())
-        verify(picks.size()==Plan.LABEL.size(),0,"incomplete selection")
+    for sd in EXAMPLES:
+        if not seeds.has(sd): seeds.append(sd)
+        picks.merge(Generator.genes(sd))
+    print("PICKS ",picks.size(),"/",Plan.LABEL.size()," ",picks.keys())
+    verify(picks.size()==Plan.LABEL.size(),0,"incomplete selection")
     var results := {}
     for pass_id in 2:
         for sd in seeds:
             var worker := Thread.new()
+            var start := Time.get_ticks_msec()
             if worker.start(Generator.build.bind(sd))!=OK:
                 quit(2)
                 return
             var stone := worker.wait_to_finish() as Node3D
+            var elapsed := Time.get_ticks_msec()-start
+            slowest=maxi(slowest,elapsed)
             count+=1
             if not stone:
                 verify(false,sd,"null root")
                 continue
             var key := examine(sd,stone,pass_id==0)
+            if pass_id==0 and sd in EXAMPLES:
+                print("TIMED ",sd," ",elapsed," ms")
             if pass_id==0: results[sd]=key
             else: verify(results.get(sd)==key,sd,"mesh, parameter or metadata mismatch")
             stone.free()
         seeds.reverse()
     verify(ids.size()==Plan.LABEL.size(),0,"not all badges tested")
     print("CHECK ",count," builds, ",ids.size()," badges, max ",worst,
-            " triangles, ",failures," failures")
+            " triangles, ",slowest," ms, ",failures," failures")
     quit(1 if failures>0 else 0)
 
 func examine(sd: int,stone: Node3D,detail: bool) -> int:
@@ -105,6 +115,7 @@ func examine(sd: int,stone: Node3D,detail: bool) -> int:
     verify(mass.min>0 and mass.rock>=0 and mass.units>0 and
             is_equal_approx(mass.span,bounds.get_longest_axis_size()),sd,"mass")
     worst=maxi(worst,total)
+    if detail and sd in EXAMPLES: print("GEOMETRY ",sd," ",total," triangles")
     return hash(signature)
 
 # Sufficient test for physical contact. At least one earlier crystal
@@ -133,3 +144,48 @@ func check_coils(limit: int) -> void:
             verify(joined,sd,"detached terrace or bud "+str(i))
             links+=1
     print("COILS ",families," families, ",links," links")
+
+# Prove attachment at the actual shared point, even when a crystal has
+# a chip. For the torn sheet, project the buried ends onto its two-sided
+# iron and glass caps. The mid-plane is solid under each of those caps.
+func check_wonders(limit: int) -> void:
+    var twins := 0
+    var tides := 0
+    var pulled := 0
+    for sd in range(1,limit+1):
+        var plan := Plan.new(sd)
+        if plan.form==Plan.Form.TWIN:
+            var group := Generator.Group.new(plan)
+            twins+=1
+            for i in range(1,31):
+                var child := group.gems[i]
+                var parent := group.gems[(i-1)>>1]
+                var joint := child.world(Vector3.DOWN*0.54)
+                verify(child.solid.inside(child.to_unit(joint)) and
+                        parent.solid.inside(parent.to_unit(joint)),sd,"detached pair "+str(i))
+        if not plan.tide: continue
+        var sheet := Generator.Tide.new(plan)
+        tides+=1
+        verify(not sheet.gems.is_empty() and sheet.gems.size()<=64,sd,"bridge count")
+        for gem in sheet.gems:
+            pulled+=1
+            for sign_y: float in [-1.0,1.0]:
+                var p := gem.world(Vector3.UP*sign_y*0.97)
+                var local := sheet.frame.transposed()*p
+                var v := Vector2(local.x,local.y)
+                verify(absf(local.z)<sheet.depth*0.94 and
+                        (_covered(sheet.iron,sheet.frame,v) or _covered(sheet.glass,sheet.frame,v)),
+                        sd,"glass outside the lip "+str(v))
+    print("WONDERS ",twins," trees, ",twins*30," joints, ",tides," meteorites, ",pulled*2," ends")
+
+func _covered(batch: Generator.Batch,axes: Basis,v: Vector2) -> bool:
+    var inverse := axes.transposed()
+    var points := batch.positions
+    for j in range(0,points.size(),3):
+        if axes.z.dot(batch.normals[j])<0.24: continue
+        var a := inverse*points[j]
+        var b := inverse*points[j+1]
+        var c := inverse*points[j+2]
+        if Geometry2D.point_is_inside_triangle(v,Vector2(a.x,a.y),Vector2(b.x,b.y),Vector2(c.x,c.y)):
+            return true
+    return false

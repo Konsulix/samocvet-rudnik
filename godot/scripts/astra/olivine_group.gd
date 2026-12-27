@@ -287,7 +287,11 @@ func _twin() -> void:
                 child=Basis(Quaternion(child.y,dir))*child
                 var child_size := parent.size*factor*reach
                 if idx==0: child_size*=Vector3(0.84,1.0,0.91)
-                var joint := parent.world(Vector3(-0.37*sign_x,0.68,0))
+                var socket := Vector3(-0.37*sign_x,0.68,0)
+                # A chip can remove the nominal shoulder. Stay a little
+                # inside the surviving face, including its narrow bevel.
+                var edge := -parent.solid.entry(Vector3.ZERO,-socket)
+                var joint := parent.world(socket*minf(1.0,0.94*edge))
                 var centre := joint+child.y*child_size.y*0.54
                 var gem := Crystal.new(key,centre,child,child_size,plan.wear,habit)
                 var parent_shade := parent.fleck if idx>0 else 0.53
