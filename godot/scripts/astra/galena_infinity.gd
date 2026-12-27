@@ -5,6 +5,7 @@ extends RefCounted
 
 const Surface := preload("res://scripts/astra/galena_mesh.gd")
 const Crystal := preload("res://scripts/astra/galena_crystal.gd")
+const Section := preload("res://scripts/astra/galena_section.gd")
 const AXIS := [Vector3.RIGHT,Vector3.UP,Vector3.BACK]
 const N := 27
 const ROW := N+2
@@ -18,6 +19,7 @@ var mesh: Surface
 var crystal: Crystal
 var marks: Array[PackedFloat32Array] = []
 var solid := PackedByteArray()
+var bevels: Array[Plane] = []
 
 func f(a: float,b: float) -> float:
     return rng.randf_range(a,b)
@@ -28,7 +30,7 @@ func _grid() -> void:
         for depth in 3:
             var split := PackedFloat32Array()
             for j in range(1,cut.size()):
-                var size := f(.33,.455) if depth==0 else f(.177,.517)
+                var size := f(.308,.404) if depth==0 else f(.203,.475)
                 var offset := .5 + f(-.21,.21)*(1.-size)
                 split.append(cut[j-1])
                 split.append(lerpf(cut[j-1],cut[j],offset-size*.5))
@@ -61,10 +63,10 @@ func _windows(axis: int) -> void:
     _cut(axis,9,9,9,9,0,N)
     for i in 2:
         for j in 4:
-            var depth := rng.randi_range(3,10)
+            var depth := rng.randi_range(2,7)
             var lo := rng.randi_range(6,10)
             var hi := rng.randi_range(15,21)
-            var thick := rng.randi_range(1,4)
+            var thick := rng.randi_range(1,3)
             for k in thick:
                 var edge := 8-k if j<2 else 18+k
                 var start := 0 if i==0 else N-depth
@@ -79,20 +81,20 @@ func _windows(axis: int) -> void:
     for row in 3:
         for col in 3:
             if row==1 and col==1: continue
-            if rng.randf()<.19: continue
+            if rng.randf()<.14: continue
             var x := 9*col+rng.randi_range(2,4)
             var y := 9*row+rng.randi_range(2,4)
-            var w := rng.randi_range(2,5)
-            var h := rng.randi_range(2,5)
+            var w := rng.randi_range(2,4)
+            var h := rng.randi_range(2,4)
             _cut(axis,x,y,w,h,0,N)
             for i in 2:
-                var lip := rng.randi_range(1,5)
+                var lip := rng.randi_range(1,3)
                 _cut(axis,x-rng.randi_range(0,1),y-rng.randi_range(0,2),
-                    w+rng.randi_range(1,3),h+rng.randi_range(1,3),
+                    w+rng.randi_range(0,2),h+rng.randi_range(0,2),
                     0 if i==0 else N-lip,lip if i==0 else N)
     # The smallest tunnels concentrate in families on one side of a ledge.
     for j in 9:
-        var chance := f(.07,.53)
+        var chance := f(.04,.31)
         for i in 9:
             if rng.randf()>chance: continue
             var dx := 3*i+1
@@ -102,8 +104,8 @@ func _windows(axis: int) -> void:
     # Let neighbouring blocks end at different levels. These are cuts
     # in the volume, so a shelf broken off carries its small windows away.
     for i in 2:
-        for k in rng.randi_range(7,15):
-            var depth := rng.randi_range(1,3)
+        for k in rng.randi_range(5,11):
+            var depth := rng.randi_range(1,2)
             _cut(axis,rng.randi_range(-5,24),rng.randi_range(-5,24),
                 rng.randi_range(3,15),rng.randi_range(3,13),
                 0 if i==0 else N-depth,depth if i==0 else N)
@@ -147,11 +149,44 @@ func _pane(axis: int, side: int, depth: int, left: int, low: int, width: int, he
     var v: Vector3 = AXIS[k]*(marks[k][low+height]-p[k])
     var n: Vector3 = AXIS[axis]*side
     var outer := p[axis]*side
-    var exposure := .57+.43*smoothstep(-.16,.85,outer)
+    var exposure := .71+.29*smoothstep(-.16,.85,outer)
     var phase := fposmod(crystal.phase+n.dot(Vector3(.19,.26,.45))+outer*1.86,1.)
     var kind := .0 if outer>.87 else (.34 if outer>.62 else .725)
     var tint := Color(phase,crystal.wear,kind,exposure)
-    mesh.patch(PackedVector3Array([p,p+u,p+u+v,p+v]),n,tint)
+    var face := PackedVector3Array([p,p+u,p+u+v,p+v])
+    var middle := p+.5*(u+v)
+    var radius := .5*(u[j]+v[k])
+    for cut in bevels:
+        if cut.normal.dot(middle)+radius<=cut.d: continue
+        face = Section.clip(face,cut.normal,cut.d)
+        if face.size()<3: return
+    mesh.patch(face,n,tint)
+
+# Dissolution cuts the corner along {111}, exposing a single triangular
+# mirror. Clip that mirror to occupied cells so even the fine passages
+# continue through the bevel. The eight cuts are mutually disjoint.
+func _bevel(n: Vector3, width: float) -> void:
+    var cut := PackedVector3Array([n-n*Vector3.RIGHT*width,n-n*Vector3.UP*width,n-n*Vector3.BACK*width])
+    var phase := fposmod(crystal.phase+n.dot(Vector3(.19,.26,.45)),1.)
+    var tint := Color(phase,crystal.wear,.104,1.)
+    var limit := 3.-width
+    bevels.append(Plane(n,limit))
+    for x in N:
+        var end_x := marks[0][x+int(n.x>0)]*n.x
+        if end_x+2.<=limit: continue
+        var px := Section.clip(cut,Vector3.RIGHT,marks[0][x+1])
+        px = Section.clip(px,Vector3.LEFT,-marks[0][x])
+        for y in N:
+            var end_y := marks[1][y+int(n.y>0)]*n.y
+            if end_x+end_y+1.<=limit: continue
+            var py := Section.clip(px,Vector3.UP,marks[1][y+1])
+            py = Section.clip(py,Vector3.DOWN,-marks[1][y])
+            for z in N:
+                if not solid[START+x+y*ROW+z*PLANE]: continue
+                if end_x+end_y+marks[2][z+int(n.z>0)]*n.z<=limit: continue
+                var polygon := Section.clip(py,Vector3.BACK,marks[2][z+1])
+                polygon = Section.clip(polygon,Vector3.FORWARD,-marks[2][z])
+                if polygon.size()>=3: mesh.patch(polygon,n,tint)
 
 func _shell(axis: int) -> void:
     # A rectangle may span many cells. Coplanar parts share their
@@ -197,9 +232,12 @@ func grow(seed_v: int, shape: Crystal, surface: Surface) -> void:
     _grid()
     for k in 3: _windows(k)
     var broken := rng.randi_range(6,7)
-    _fracture(broken,rng.randi_range(6,12),rng.randi_range(6,10),rng.randi_range(5,11))
+    _fracture(broken,rng.randi_range(5,10),rng.randi_range(5,8),rng.randi_range(4,9))
     for corner in 8:
         if corner==broken or rng.randf()<.41: continue
         _fracture(corner,rng.randi_range(1,7),rng.randi_range(2,5),rng.randi_range(2,7))
     _connected()
+    for i in 8:
+        var n := Vector3(1 if i&1 else -1,1 if i&2 else -1,1 if i&4 else -1)
+        _bevel(n,f(.211,.82))
     for k in 3: _shell(k)

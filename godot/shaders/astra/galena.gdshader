@@ -221,7 +221,7 @@ void fragment() {
     float exposure = 1.;
     if (perforated && abs(owner)<.2) {
         vec3 p0 = abs(unspin(spins[0],site-centers[0].xyz)/spans[0].xyz);
-        exposure = .18+.82*smoothstep(.35,1.02,max(p0.x,max(p0.y,p0.z)));
+        exposure = .38+.62*smoothstep(.28,1.02,max(p0.x,max(p0.y,p0.z)));
     }
     if (fault>.5) incident = self_mirror(incident,d,view,blur,exposure);
     vec3 lead = mix(vec3(.497,.527,.591),vec3(.293,.413,.59),metal_tone);
