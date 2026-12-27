@@ -7,6 +7,9 @@ const Stone = preload("res://scripts/astra/rhodochrosite.gd")
 var issues := 0
 var max_tri := 0
 var count := 0
+var slowest := Vector2i.ZERO
+var occupancy := {}
+var frequency := {}
 
 func fault(sd: int, what: String) -> void:
     issues += 1
@@ -148,16 +151,22 @@ func curved(sd: int, gen: RefCounted) -> void:
 
 func verify(sd: int, again: bool) -> void:
     var gen := Stone.new()
+    var start := Time.get_ticks_usec()
     var made := gen.grow(sd)
+    var ms := roundi((Time.get_ticks_usec()-start)*0.001)
+    if ms>slowest.x: slowest = Vector2i(ms,sd)
     var pins: Dictionary = made.get_meta("grown")
     var names: Dictionary = made.get_meta("astra_genes")
-    if made.name!=Stone.TITLE or names.size()>5 or names.keys()!=pins.keys():
+    if made.name!=Stone.TITLE or names.size()>5 or names!=Stone.genes(sd) or pins.size()!=names.size() or not pins.has_all(names.keys()):
         fault(sd,"inconsistent names")
     var total := 0
     var bounds := AABB()
-    for part: MeshInstance3D in made.get_children():
+    var has_base := false
+    for part in made.get_children():
+        if not part is MeshInstance3D: continue
+        if part.has_meta("base"): has_base=true
         var shape := part.mesh as ArrayMesh
-        var box := shape.get_aabb()
+        var box: AABB = part.transform*shape.get_aabb()
         if not box.is_finite() or not box.has_volume(): fault(sd,"invalid bounds "+str(part.name))
         bounds = bounds.merge(box)
         var size := shape.surface_get_array_len(0)
@@ -166,13 +175,38 @@ func verify(sd: int, again: bool) -> void:
     if total>=200000: fault(sd,"triangle budget")
     max_tri = maxi(max_tri,total)
     for k: String in pins:
+        frequency[k] = frequency.get(k,0)+1
+        if pins[k].is_empty() or pins[k][0].size()!=2:
+            fault(sd,"empty pin "+k)
+            continue
         var pair: Array = pins[k][0]
         if not bounds.grow(0.01).has_point(pair[0]) or not pair[1].is_normalized():
             fault(sd,"invalid pin "+k)
     var mass: Dictionary = made.get_meta("mass")
     if mass.units<=0.0 or not is_finite(mass.units): fault(sd,"invalid mass")
-    attachments(sd,gen)
-    if gen.plates: curved(sd,gen)
+    if made.get_meta("rock_share")!=Stone.rock_share(sd): fault(sd,"incorrect rock share")
+    if made.get_meta("palette")!=gen.plan.palette: fault(sd,"palette key")
+    if names.has("irid") and made.get_meta("irid_area",0.0)<=0: fault(sd,"empty film")
+    if names.has("druzy") and gen.late.grains.positions.is_empty(): fault(sd,"missing druzy")
+    if names.has("sprout") and not made.has_meta("sprout"): fault(sd,"missing sprout")
+    if not made.has_meta("life_geometry"): fault(sd,"missing survey")
+    if names.has("floater"):
+        if has_base or mass.rock!=0.0 or not made.get_meta("life_area").is_empty():
+            fault(sd,"floater with rock")
+    else:
+        attachments(sd,gen)
+        if not has_base or mass.rock<=0.0: fault(sd,"missing host")
+        var kind: String = gen.plan.share.kind
+        var entry: Array = occupancy.get_or_add(kind,[0,0,0,0,0])
+        entry[0] += 1
+        entry[1] += made.get_meta("life_spots").size()
+        if made.get_meta("life_spots").is_empty(): entry[2] += 1
+        var data: PackedFloat32Array = gen.bed.chart.data
+        for j in range(0,data.size(),4):
+            if data[j]< -1.32: continue
+            entry[3] += 1
+            if data[j+3]>2.5 and data[j+1]<=data[j]+0.001: entry[4] += 1
+    if gen.plates and not gen.plates.wing: curved(sd,gen)
     if gen.plan.quartz and not names.has("rhodo_quartz"): fault(sd,"missing quartz")
     if again:
         var duplicate := Stone.new()
@@ -196,6 +230,8 @@ func _init() -> void:
     var started := Time.get_ticks_msec()
     for sd in range(int(args[0]),int(args[1])+1):
         verify(sd,args.has("repeat"))
+        if count%100==0: print("PROGRESS ",count," problems ",issues," worst ",slowest," max ",max_tri)
+    print("SITES ",occupancy,"\nGENES ",frequency,"\nMAX MS/SEED ",slowest)
     print("RESULT ",count," seeds, ",issues," checks to inspect, peak ",max_tri," triangles, ",
             Time.get_ticks_msec()-started," ms")
     quit(1 if issues else 0)

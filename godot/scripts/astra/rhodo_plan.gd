@@ -67,6 +67,12 @@ func _init(number: int) -> void:
     r.seed = number ^ 0x7f491ad
     if form not in [Form.LACE,Form.WINGS,Form.ROSE] and zoning!=Record.IRIS and r.randf()<0.159:
         badges["irid"] = "Rainbow film"
+    r.seed = number ^ 0x4ea2775d
+    var late := r.randf()
+    if form<=Form.FANGS and share.kind=="wide" and not quartz and late<0.091:
+        badges["sprout"] = "Living druse"
+    elif (form<=Form.FANGS or form==Form.FREE) and late>=0.15 and late<0.301:
+        badges["druzy"] = "Druzy"
 
 static func damage(condition: int) -> int:
     if condition>=88: return 0

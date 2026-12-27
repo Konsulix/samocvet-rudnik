@@ -8,6 +8,7 @@ const Petals = preload("res://scripts/astra/rhodo_petals.gd")
 const Lace = preload("res://scripts/astra/rhodo_lace.gd")
 const Crystals = preload("res://scripts/astra/rhodo_crystals.gd")
 
+const Late = preload("res://scripts/astra/rhodo_growth.gd")
 const Sites = preload("res://scripts/astra/rhodo_sites.gd")
 const Life = preload("res://scripts/astra/life_survey.gd")
 const Rainbow = preload("res://scripts/astra/common/rainbow.gd")
@@ -20,6 +21,7 @@ var bed := Bed.new()
 var crystals := Crystals.new()
 var druse := Gangue.new()
 var sites: Sites
+var late := Late.new()
 var slice: Lace
 var plates: Petals
 var root := Node3D.new()
@@ -48,6 +50,7 @@ func grow(seed_v: int, opts := {}) -> Node3D:
     crystals.start(plan.crystal_seed,grade)
     crystals.record = plan.zoning
     crystals.damage = damage
+    crystals.coat = plan.badges.has("druzy")
     var width := rng.randf_range(0.99,1.13)
     var depth := rng.randf_range(0.64,0.83)
     var thick := rng.randf_range(0.55,0.73)
@@ -103,15 +106,19 @@ func grow(seed_v: int, opts := {}) -> Node3D:
         film.coat(seed_v,crystals.glass,1.0,0.041)
         root.set_meta("irid_area",film.area)
         grown["irid"] = [film.pin]
+    var solids := []
+    if crystals.coat:
+        var deposit := late.frost(seed_v,crystals,bed,grown)
+        grown["druzy"] = [deposit]
+        solids.append(late.grains.positions)
     if plan.form==Plan.Form.FREE:
         Floater.publish(root)
-        Life.publish(root,crystals.glass.positions,[bed.ore.positions])
+        Life.publish(root,crystals.glass.positions,[bed.ore.positions]+solids)
     else:
         bed.chart.stamp(crystals.glass,3)
         sites = Sites.new()
-        sites.survey(bed,crystals.glass,slice,plates)
+        sites.survey(bed,crystals.glass,slice,plates,crystals.coat)
         druse.grow(plan.vein_seed,bed,plan.quartz,-hand,sites)
-        var solids := []
         if not druse.grains.positions.is_empty(): solids.append(druse.grains.positions)
         if slice: solids.append(slice.rock.positions)
         if plates: solids.append(plates.layers.positions)
@@ -128,7 +135,10 @@ func grow(seed_v: int, opts := {}) -> Node3D:
     crystals.finish(root,bed,atlas)
     if slice: slice.finish(root,atlas,grade)
     if plates: plates.finish(root,atlas,grade)
+    if crystals.coat: late.finish(root,bed,grade)
     weigh()
+    if plan.badges.has("sprout"):
+        grown["sprout"] = [late.live(root,seed_v,sites,bed,atlas,grade)]
     root.set_meta("rock_share",plan.share)
     root.set_meta("palette",plan.palette)
     root.set_meta("astra_palette",plan.palette.capitalize())
@@ -146,7 +156,7 @@ func grow(seed_v: int, opts := {}) -> Node3D:
 # Sum signed tetrahedra of closed deposits before any card effects.
 # Unscaled mineral and rock volumes are kept separate for valuation.
 func weigh() -> void:
-    var spar := crystals.glass.volume()+druse.grains.volume()
+    var spar := crystals.glass.volume()+druse.grains.volume()+late.grains.volume()
     if slice: spar += slice.rock.volume()
     if plates: spar += plates.layers.volume()
     var quartz := druse.young.batch.volume() if druse.young else 0.0

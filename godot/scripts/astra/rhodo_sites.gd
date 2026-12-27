@@ -49,10 +49,10 @@ func pin(q: Vector2) -> Dictionary:
     if not hit.is_empty(): hit.position /= MAG
     return hit
 
-func survey(bed: RefCounted, glass: RefCounted, slice: RefCounted, plates: RefCounted) -> void:
+func survey(bed: RefCounted, glass: RefCounted, slice: RefCounted, plates: RefCounted, coated: bool) -> void:
     rock = bed
     ground.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*MAG)*bed.ore.positions)
-    bodies(glass)
+    bodies(glass,0.073 if coated else 0.0)
     if slice: add_body(slice.rock.positions)
     if plates:
         # The long primaries swing at the ends. Cover their entire travel.

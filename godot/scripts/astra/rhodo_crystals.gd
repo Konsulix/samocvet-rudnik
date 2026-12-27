@@ -4,6 +4,7 @@
 extends RefCounted
 
 const Plan = preload("res://scripts/astra/rhodo_plan.gd")
+const Facets = preload("res://scripts/astra/common/facets.gd")
 const Dendrite = preload("res://scripts/astra/common/dendrite.gd")
 const Iris = preload("res://scripts/astra/common/iris_veil.gd")
 const Hull = preload("res://scripts/astra/rhodo_hull.gd")
@@ -12,6 +13,8 @@ const LIMIT := 64
 const ASSETS := "res://assets/astra/rhodo_"
 var glass := Batch.new()
 var rng := RandomNumberGenerator.new()
+var growth_faces: Array[Facets] = []
+var coat := false
 var planes := PackedVector4Array()
 var sites := PackedVector4Array()
 var spins := PackedVector4Array()
@@ -115,6 +118,14 @@ func add(hull: RefCounted, center: Vector3, orient: Basis, size: float, key := 0
             best_score = score
             best_normal = normal
             front = k
+    if coat:
+        var facet := Facets.new(center,orient,size)
+        for k in hull.faces.size():
+            var n: Vector3 = hull.cuts[k].normal
+            var patch: PackedVector3Array = hull.faces[k]
+            if patch.size()<3: continue
+            facet.add(Transform3D(Basis.IDENTITY,n*edge)*patch,n)
+        growth_faces.append(facet)
     var ceiling: float = hull.support(Vector3.UP)
     planes[8*i+1].w = 1.0/maxf(0.01,ceiling)
     if i==0 and record!=Plan.Record.NONE:

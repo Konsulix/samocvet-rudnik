@@ -53,6 +53,7 @@ func run() -> void:
             quit(2)
             return
         await create_timer(4.5).timeout
+        if stone.has_meta("sprout"): await wake()
         await RenderingServer.frame_post_draw
         var img := root.get_texture().get_image()
         var path := dest.replace("@",seeds[i])
@@ -63,3 +64,22 @@ func run() -> void:
             quit(3)
             return
     quit()
+
+# The in-game tap starts the shared growth sequence. Wait for the crown
+# of the druse, keeping both the card and the actual time of flight live.
+func wake() -> void:
+    for pressed: bool in [true,false]:
+        var event := InputEventMouseButton.new()
+        event.button_index = MOUSE_BUTTON_LEFT
+        event.position = Vector2(193,361)
+        event.global_position = event.position
+        event.pressed = pressed
+        root.push_input(event,true)
+    await create_timer(5.65).timeout
+    var visible := 0
+    var total := 0
+    for part in stone.get_children():
+        if not part.has_meta("sprout"): continue
+        total += 1
+        if part.material_override.get_shader_parameter("grow_h")> -999.0: visible += 1
+    print("BUDS ",visible,"/",total)

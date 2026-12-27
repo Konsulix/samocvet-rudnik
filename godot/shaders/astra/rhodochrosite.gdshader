@@ -9,6 +9,7 @@ varying vec4 cell;
 varying flat vec4 spin;
 varying flat mat3 frame;
 #include "res://shaders/astra/common/optics.gdshaderinc"
+#include "res://shaders/astra/common/sprout.gdshaderinc"
 #include "res://shaders/astra/rhodo_light.gdshaderinc"
 #include "res://shaders/astra/rhodo_ground.gdshaderinc"
 #include "res://shaders/astra/rhodo_ray.gdshaderinc"
@@ -185,6 +186,7 @@ vec3 carbonate(vec3 v, vec3 n, float wear, float salt, float lod, vec2 id) {
 }
 
 void fragment() {
+    if (grow_on>0.5 && grow_h< -999.0) discard;
     vec3 v = normalize(VIEW*frame);
     vec3 n = normalize(NORMAL*frame);
     vec3 tangent = normalize(cross(n,abs(n.y)>0.97 ? vec3(1,0,0) : vec3(0,1,0)));
@@ -223,4 +225,5 @@ void fragment() {
     float h = free_crystal ? 1.0 : site.y-terrain(site.xz).y;
     float contact = 0.35+0.65*smoothstep(-0.01,0.14,h);
     ALBEDO = inside_v*contact+shine*(0.57+0.43*contact);
+    if (grow_on>0.5) ALBEDO += sprout_light(site,rim,rotate_by(spin,v));
 }
