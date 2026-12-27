@@ -313,7 +313,7 @@ func surface() -> TriangleMesh:
     _surface=query
     return query
 
-func finish(root: Node3D, label: String, mat: Material, tag: String) -> void:
+func finish(root: Node3D, label: String, mat: Material, tag: String) -> MeshInstance3D:
     var data := []
     data.resize(Mesh.ARRAY_MAX)
     data[Mesh.ARRAY_VERTEX] = _positions
@@ -329,3 +329,4 @@ func finish(root: Node3D, label: String, mat: Material, tag: String) -> void:
     instance.mesh=mesh
     instance.set_meta(tag,true)
     root.add_child(instance)
+    return instance

@@ -76,6 +76,17 @@ func _run() -> void:
         var pitch := float(item[2]) if item.size()>2 else 7.0
         _view.live.rotation=Vector3(deg_to_rad(pitch),deg_to_rad(yaw),0)
         await create_timer(1.43).timeout
+        if _stone.has_meta("sprout"):
+            for down: bool in [true,false]:
+                var tap := InputEventMouseButton.new()
+                tap.button_index=MOUSE_BUTTON_LEFT
+                tap.pressed=down
+                tap.position=_view.get_global_rect().get_center()
+                tap.global_position=tap.position
+                root.push_input(tap,true)
+                await process_frame
+            await create_timer(1.62).timeout
+            print("GROW ",sd," ",_stone.get_node("GrowthLight").elapsed)
         # A series lets us select a phase without changing the shader
         # clock or rebuilding the stone. The original one-shot mode is
         # unchanged, including its filenames.

@@ -3,6 +3,10 @@ uniform int fractures = 0;
 uniform vec4 cuts[288];
 #include "res://shaders/astra/obsidian_contact.gdshaderinc"
 uniform sampler2D melt : filter_linear_mipmap,repeat_enable;
+#ifdef OBSIDIAN_BUD
+#include "res://shaders/astra/common/sprout.gdshaderinc"
+varying vec3 shoot;
+#endif
 #ifdef OBSIDIAN_FALL
 uniform int variety;
 #include "res://shaders/astra/obsidian_fall.gdshaderinc"
@@ -21,6 +25,9 @@ varying float occlusion;
 varying float clearance;
 
 void vertex() {
+#ifdef OBSIDIAN_BUD
+    shoot=VERTEX;
+#endif
     int id=int(UV.x+0.5);
     vec4 q=spins[id];
     local=unwind(curls[id],to_frame(q,VERTEX-cores[id].xyz)/spans[id].xyz);
@@ -79,6 +86,9 @@ vec4 traverse(int id, vec3 point, vec3 ray) {
 #endif
 
 void fragment() {
+#ifdef OBSIDIAN_BUD
+    if (grow_on>0.5 && (grow_h < -999.0 || shoot.y>grow_h)) discard;
+#endif
     int id=int(UV.x+0.5);
     int facet=int(UV.y+0.5);
     int count=CUTS+fractures;
@@ -161,6 +171,14 @@ void fragment() {
         through=beyond(through,start,rotate_q(spins[id],travel*frame),id);
     }
     vec3 body=mix(vec3(0.00088,0.00068,0.00092),through,trans);
+#ifdef OBSIDIAN_BUD
+    // Sample the incandescent core inside the growing glass. The thin
+    // tip transmits the studio, not an opaque luminous coating.
+    float depth=min(0.36*path,0.69/density.g);
+    vec3 incoming=refr*frame;
+    body+=sprout_light(shoot+incoming*depth,1.0-incidence,-incoming)*
+        exp(-density*depth)*(1.0-trans)*0.81;
+#endif
 #ifdef OBSIDIAN_FALL
     if (id==2 || id==0) {
         vec3 source=p;

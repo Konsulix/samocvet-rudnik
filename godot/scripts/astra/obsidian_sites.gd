@@ -4,6 +4,7 @@ extends RefCounted
 
 const Survey := preload("res://scripts/astra/life_survey.gd")
 const Shell := preload("res://scripts/astra/obsidian_shell.gd")
+const Ground := preload("res://scripts/astra/common/rock_growth.gd")
 const SIDE := 52
 
 var outlines: Array[PackedVector2Array] = []
@@ -18,6 +19,7 @@ func outline(vertices: PackedVector3Array) -> void:
 
 func publish(root: Node3D, glass: Shell, rock: Shell, extra: Array, sprout: bool) -> void:
     Survey.publish(root,glass.faces,[rock.faces]+extra)
+    if sprout and not root.has_meta("life_geometry"): root.set_meta("life_geometry",[])
     if rock.faces.is_empty(): return
     root.set_meta("companion_slot",{})
     if not Survey.crowns and not Survey.ground and not sprout: return
@@ -62,3 +64,44 @@ func publish(root: Node3D, glass: Shell, rock: Shell, extra: Array, sprout: bool
     root.set_meta("life_spots",spots)
     root.set_meta("life_area",dense)
     if Survey.crowns: root.set_meta("life_field",{outlines=outlines})
+
+# The common grower deliberately flares a bud above its narrow socket.
+# Pull its shoulders in on tight ledges. The transform keeps the point
+# where the stem breaks the tuff fixed, including during the growth pulse.
+func fit_buds(root: Node3D) -> void:
+    var bodies: Array=root.get_node("GrowthLight").buds
+    var geometry: Array=root.get_meta("life_geometry")
+    var sockets := PackedVector3Array()
+    var radii := PackedFloat32Array()
+    for bud: MeshInstance3D in bodies:
+        var size: Vector2=bud.material_override.get_shader_parameter("bud_extent")
+        sockets.append(bud.position+bud.basis.y*size.x*0.77)
+        radii.append(size.x)
+    for i in bodies.size():
+        var bud: MeshInstance3D=bodies[i]
+        var p := sockets[i]
+        var q := Vector2(p.x,p.z)
+        var safe := INF
+        for poly in outlines:
+            for j in range(1,poly.size()):
+                safe=minf(safe,q.distance_to(Geometry2D.get_closest_point_to_segment(q,poly[j-1],poly[j])))
+        for j in sockets.size():
+            if j==i: continue
+            var gap := q.distance_to(Vector2(sockets[j].x,sockets[j].z))
+            safe=minf(safe,gap*radii[i]/(radii[i]+radii[j]))
+        var radius := 0.0
+        var index := geometry.size()-bodies.size()+i
+        var triangles: PackedVector3Array=geometry[index]
+        for point in triangles:
+            var d := point-p
+            radius=maxf(radius,d.x*d.x+d.z*d.z)
+        radius=sqrt(radius)
+        var fit := minf(1.0,0.96*safe/radius)
+        var scale_v := Vector3(fit,1,fit)
+        var xf := Transform3D(Basis.from_scale(scale_v),p-p*scale_v)
+        bud.transform=xf*bud.transform
+        bud.set_meta("sprout",bud.basis)
+        Ground.reserve(root,p,radius*fit)
+        geometry[index]=xf*triangles
+        outline(geometry[index])
+    if not Survey.enabled and not Survey.crowns: root.remove_meta("life_geometry")

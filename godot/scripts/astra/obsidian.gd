@@ -9,6 +9,7 @@ const Fall := preload("res://scripts/astra/obsidian_fall.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const Sites := preload("res://scripts/astra/obsidian_sites.gd")
 const Survey := preload("res://scripts/astra/life_survey.gd")
+const Sprout := preload("res://scripts/astra/common/sprout.gd")
 const N_CUTS := 21
 const DENSITY := 2.40
 
@@ -109,6 +110,7 @@ static func genes(seed_v: int) -> Dictionary:
         Layout.Form.ROSE: labels["obsidian_rose"]="Night rose"
     var kind := _roll(seed_v)
     if kind>Body.PITCH: labels[VARIETIES[kind]]=NAMES[kind]
+    if kind==SPROUT: labels["sprout"]="Living druse"
     return labels
 
 static func rock_share(seed_v: int) -> Dictionary:
@@ -258,9 +260,11 @@ func _contacts(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("curls",_curls)
     if not _bed.mesh.cuts.is_empty(): _bed.contact(mat)
 
-func _material() -> ShaderMaterial:
+func _material(bud := false) -> ShaderMaterial:
     var mat := ShaderMaterial.new()
-    if _fall:
+    if bud:
+        mat.shader=load("res://shaders/astra/obsidian_sprout.gdshader")
+    elif _fall:
         mat.shader=load("res://shaders/astra/obsidian_basin.gdshader")
         _fall.bind(mat)
     elif _body in [Body.ORACLE,Body.ECHO]:
@@ -279,6 +283,21 @@ func _material() -> ShaderMaterial:
     elif _body not in [Body.PITCH,Body.MOON,Body.FALL]:
         mat.set_shader_parameter("deposits",load("res://assets/astra/obsidian_deposits.png"))
     return mat
+
+# The shared animation grows each body along local +Y. Use the same
+# knapping and glass as a full blade, at the resolution of a small spall.
+static func _bud(root: Node3D, rng: RandomNumberGenerator, radius: float, length: float) -> MeshInstance3D:
+    var bud=new()
+    bud._rng.seed=rng.randi()
+    bud._patina=rng.randf_range(0.05,0.27)
+    var size := Vector3(radius*0.83,length*0.657,radius*0.54)
+    bud._flake(Vector3.UP*length*0.47,Basis.IDENTITY,size,8,Layout.Shape.KNIFE)
+    bud._glass.measure()
+    var mat: ShaderMaterial=bud._material(true)
+    var part: MeshInstance3D=bud._glass.finish(root,"Vitrified",mat,"crystal")
+    part.material_override=mat
+    part.set_meta("sprout_faces",bud._glass.faces)
+    return part
 
 func _echo_pin(part: Dictionary) -> Array:
     # Undo the rotation in aftershock(). Aim a little inside the struck
@@ -355,15 +374,24 @@ func _make(seed_v: int, integrity: int) -> Node3D:
     if layout.bed.is_empty(): Layout.Floater.publish(root)
     var obstacles := []
     if _fall: obstacles.append(_fall.faces())
-    Sites.new().publish(root,_glass,_bed.mesh,obstacles,false)
+    var sites := Sites.new()
+    var labels := genes(seed_v)
+    sites.publish(root,_glass,_bed.mesh,obstacles,labels.has("sprout"))
     if _body==Body.RAINBOW: root.set_meta("irid_area",1.0)
     root.set_meta("color_key",VARIETIES[_body] if _body in [Body.MAHOGANY,Body.SNOW,Body.GOLD] else "pitch")
     root.set_meta("composition","glassfall" if _body==Body.FALL else Layout.FORMS[layout.form])
-    var labels := genes(seed_v)
     var marks := {}
     for gene in labels:
         var target: Vector3=layout.glass[0].at
         match gene:
+            "sprout":
+                var span: float=root.get_meta("mass").span
+                var tint := Color(0.98,0.415,0.145) if _bed.kind!=1 else Color(0.53,0.73,0.94)
+                var seat := Sprout.grow(root,seed_v,_bud,span*0.045,tint)
+                if not seat.is_empty():
+                    marks[gene]=[seat]
+                    sites.fit_buds(root)
+                continue
             "atypical": target=layout.glass[-1].at
             "floater": target+=layout.glass[0].pose.y*layout.glass[0].size.y*0.68
             "obsidian_tears": target=layout.glass[1].at
