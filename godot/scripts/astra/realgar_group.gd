@@ -163,14 +163,16 @@ func _fracture() -> void:
         var exposed := i==hero or i<2 or fault.randf()<0.66
         var cut := condition if exposed else maxi(0,condition-1)
         if support: cut = mini(2,cut)
-        if cut==0: continue
+        # A spared crystal must not change the fault of the next one.
         var loss := fault.randf_range(0.25,0.52)
+        var swing := fault.randf_range(-0.74,0.74)
+        if cut==0: continue
         if shape==Form.CAGE or shape==Form.STILLFALL: loss *= 0.71
         if shape==Form.TIDE: loss *= 0.72
         if shape==Form.FREE or shape==Form.FEATHER:
             if i==0: cut = mini(2,cut)
             loss *= 0.66
-        body.break_tip(cut,loss,fault.randf_range(-0.74,0.74),support)
+        body.break_tip(cut,loss,swing,support)
 
 func seat(x: float, z: float) -> Vector3:
     return Vector3(x, dip.dot(Vector2(x, z)), z)

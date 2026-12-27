@@ -37,6 +37,17 @@ func _check() -> void:
             var m: Dictionary = root_v.get_meta("mass")
             var share := Stone.rock_share(int(sd))
             var okay: bool = genes==root_v.get_meta("astra_genes") and genes.size()==pins.size()
+            if genes.has("floater") and int(cond)<88:
+                # Damage at the tip used to restore volume at the opposite end.
+                var whole := Stone.Group.new(int(sd),true,100)
+                var worn := Stone.Group.new(int(sd),true,int(cond))
+                for j in whole.major:
+                    var hull := whole.bodies[j].planes
+                    if hull.size()<17: continue
+                    for k in [15,16]:
+                        if not hull[k].is_equal_approx(worn.bodies[j].planes[k]):
+                            print("LOST TERMINATION ",sd," ",cond," ",j," ",k)
+                            okay = false
             for id in genes:
                 if not pins.has(id) or pins[id].is_empty():
                     print("MISSING ",sd," ",cond," ",id)

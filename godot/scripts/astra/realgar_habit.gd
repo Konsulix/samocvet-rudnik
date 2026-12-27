@@ -92,8 +92,9 @@ func grow(rng: RandomNumberGenerator, lattice: Vector3, damage: float, dye: floa
         var chip := minf(0.21 * (high - foot), rng.randf_range(0.04, 0.36) * (0.38 + wear))
         cut(facet, reach - chip)
 
-# Two fresh cleavage planes replace the small end chips. Use the same
-# 16-plane record for geometry, silhouette, inspection and light transport.
+# Geometry, inspection and light transport share the same plane record.
+# The two lower bevels of a doubly terminated crystal must survive a
+# break at the opposite end. They occupy slots 15 and 16.
 func break_tip(stage: int, loss: float, swing: float, support: bool) -> void:
     fracture = stage
     var u := Vector3(1,0,lines.z)
@@ -111,12 +112,13 @@ func break_tip(stage: int, loss: float, swing: float, support: bool) -> void:
     if support: margin = maxf(margin,0.58)
     var a := slope*v+side*u+front*w*(0.39+0.38*loss)
     var b := v-side*u*0.32+front*w*0.73
-    if stage==1:
+    if stage==1 or planes.size()>16:
         # A nick must meet the real, already bevelled corner.
         var reach := -INF
         for p in Geometry3D.compute_convex_mesh_points(planes):
             reach = maxf(reach,p.dot(a))
-        planes[14] = Plane(a.normalized(),(reach-shoulder*0.24)/a.length())
+        var nick := 0.24 if stage==1 else 0.84
+        planes[14] = Plane(a.normalized(),(reach-shoulder*nick)/a.length())
     else:
         planes[14] = Plane(a.normalized(),(slope*end+1.0-(1.0-margin)*shoulder)/a.length())
         planes[15] = Plane(b.normalized(),(end+depth*(margin-0.18)*0.91)/b.length())
