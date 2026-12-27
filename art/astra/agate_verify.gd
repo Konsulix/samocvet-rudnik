@@ -4,7 +4,7 @@
 ## on the caller, outside the build and outside its timing measurement.
 extends SceneTree
 
-const CASES := [17, 37, 106, 16, 15, 178, 33, 13, 69, 3, 10, 87]
+const CASES := [17, 37, 106, 16, 15, 178, 33, 13, 69, 3, 10, 87, 21, 34, 74, 182, 43, 325]
 var failures := 0
 var checks := 0
 var threads := 0
@@ -132,8 +132,27 @@ func inspect(piece: Node3D, sd: int, detailed: bool) -> void:
             shell.append_array(v)
     check(faces > 0 and faces < 200000, sd, "triangle limit")
     check(is_equal_approx(mass.span, bounds.get_longest_axis_size()), sd, "span")
+    if names.has("irid"):
+        var area: float = piece.get_meta("irid_area")
+        check(area > 0.0 and area <= 1.0, sd, "iridescence area")
     if detailed:
         seats(piece, sd)
+        if names.has("enhydro"):
+            var water = piece.get_node("Water")
+            var extremes := PackedVector3Array()
+            for sign_v in [-1, 1]:
+                var up: Vector3 = water.pocket.transposed() * Vector3(sign_v*0.88, 0.23, -0.37)
+                var end: Vector3 = water._ceiling(up)
+                extremes.append(end)
+                for side: Plane in water.channel:
+                    check(side.distance_to(end) < 0.00005, sd, "gas position")
+            check(extremes[0].distance_to(extremes[1]) > water.radius, sd, "gas travel")
+        if names.has("sprout"):
+            var tip: Array = points.sprout[0]
+            var bed: Array = piece.get_meta("life_top")
+            var origin: Vector3 = tip[0]
+            var hit: Dictionary = bed[0].intersect_segment((origin+Vector3.UP*3.0)*bed[1],(origin-Vector3.UP)*bed[1])
+            check(not hit.is_empty() and origin.distance_to(hit.position/bed[1])<0.0002, sd, "sprout anchor")
         var body := volume(shell, order)
         check(closed(shell, order), sd, "body closure")
         check(absf(body + quartz - mass.rock/1.47 - mass.units) < 0.00002, sd, "volume")
@@ -188,7 +207,7 @@ func run() -> void:
         if piece:
             inspect(piece, sd, i < CASES.size())
             piece.free()
-    check(forms.size() == 7, 0, "form coverage")
+    check(forms.size() == 7 and kinds.size() == 13, 0, "form and gene coverage")
     print("CHECKS ", checks, " builds on ", threads, " workers, ", labels,
             " anchors, ", landings, " landings, ", forms.size(), " forms, ", kinds.size(), " genes, failures ", failures)
     quit(int(failures != 0 or checks != seeds.size()))
