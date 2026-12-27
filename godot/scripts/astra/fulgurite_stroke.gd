@@ -560,8 +560,8 @@ func fork_cut(at: Vector4, span: Vector2, width: float, steps: int, branch := Ve
     var side := -1.0 if rng.randf()<0.5 else 1.0
     for j in range(1,steps+1):
         var t := (j+rng.randf_range(-0.19,0.19))/steps if j<steps else 1.0
-        var step := span*t+across*rng.randf_range(0.23,0.63)*side
-        side *= -1.0
+        var step := span*t+across*rng.randf_range(0.067,0.63)*side
+        if rng.randf()<0.83: side *= -1.0
         nodes.append(Vector4(at.x+step.x,at.y+step.y,0.0,width*pow(1.0-t,1.14)+0.006))
     voids.append(nodes)
     if branch!=Vector2.ZERO: fork_cut(nodes[2],branch,width*0.49,3)
@@ -569,30 +569,30 @@ func fork_cut(at: Vector4, span: Vector2, width: float, steps: int, branch := Ve
 func negative() -> void:
     var tilt := rng.randf_range(-0.14,0.11)
     var bend := 0.09*sin(phase*1.46)
-    var a := hollow(-0.341,0.806,0.154)
-    var b := hollow(0.198+bend,0.567+tilt,0.122)
-    var c := hollow(-0.212+bend,0.194,0.107)
-    var d := hollow(0.310-bend,0.016+tilt,0.089)
-    var e := hollow(0.032,-0.426,0.076)
-    var f := hollow(0.429,-0.817,0.058)
+    var a := hollow(-0.682,0.721,0.157)
+    var b := hollow(-0.143+bend,0.541+tilt,0.125)
+    var c := hollow(-0.331+bend,0.098,0.093)
+    var d := hollow(0.304-bend,0.101+tilt,0.081)
+    var e := hollow(0.139,-0.343,0.063)
+    var f := hollow(0.651,-0.66,0.045)
     voids.append(PackedVector4Array([a,b,c,d,e,f]))
     if rng.randf()<0.5:
-        fork_cut(a,Vector2(-0.79,-0.74),0.077,5,Vector2(-0.54,0.06))
-        fork_cut(c,Vector2(-0.524,-1.057),0.081,6,Vector2(-0.62,-0.142))
-        fork_cut(b,Vector2(0.736,-0.52+tilt),0.056,4)
-        fork_cut(d,Vector2(0.499,-0.92),0.052,5)
+        fork_cut(a,Vector2(-0.461,-0.895),0.057,5)
+        fork_cut(c,Vector2(-0.115,-1.136),0.067,6,Vector2(-0.617,-0.287))
+        fork_cut(b,Vector2(1.235,0.014+tilt),0.056,6,Vector2(0.41,0.418))
+        fork_cut(d,Vector2(0.836,-0.436),0.049,5)
     else:
-        fork_cut(b,Vector2(1.064,-0.513),0.091,5,Vector2(0.578,0.231))
-        fork_cut(d,Vector2(0.814,-0.59+tilt),0.069,5,Vector2(0.083,-0.529))
-        fork_cut(c,Vector2(-0.719,-0.474),0.069,4,Vector2(-0.391,0.314))
-    if rng.randf()<0.84: fork_cut(e,Vector2(-0.352,-0.662),0.047,4)
-    var mouth := pt(-0.711,1.528,0.538,0.349,0.054)
-    var elbow := pt(-0.457,1.23,0.197,0.246,0.053)
-    path([mouth,elbow,pt(-0.144,1.097,0.115,0.197,0.031),child(a,0.155)],
+        fork_cut(b,Vector2(0.871,0.331),0.071,5,Vector2(0.676,-0.229))
+        fork_cut(d,Vector2(0.771,-0.489+tilt),0.056,5,Vector2(0.499,-0.024))
+        fork_cut(c,Vector2(-0.721,-0.648),0.059,5,Vector2(-0.563,0.173))
+    if rng.randf()<0.81: fork_cut(e,Vector2(-0.126,-0.731),0.044,5)
+    var mouth := pt(-1.112,1.29,0.518,0.328,0.054)
+    var elbow := pt(-0.902,1.021,0.222,0.233,0.053)
+    path([mouth,elbow,pt(-0.575,1.036,0.108,0.186,0.031),child(a,0.158)],
             Vector3(0.19,1.21,1.21),true)
-    var low := pt(0.19,-1.18,0.115,0.103)
-    path([child(f,0.124),low,pt(0.717,-1.352,0.15,0.073),pt(0.568,-1.713,0.11,0.003)],
+    var low := pt(0.571,-1.021,0.115,0.102)
+    path([child(f,0.137),low,pt(1.105,-1.146,0.096,0.073),pt(1.061,-1.562,0.11,0.003)],
             Vector3(-0.21,0.91,1.11))
-    spur(low,Vector3(-0.785,-0.316,-0.077),0.076,true)
-    spur(elbow,Vector3(-0.769,-0.272,-0.191),0.086,rng.randf()<0.57)
+    spur(low,Vector3(-0.359,-0.53,-0.079),0.058,true)
+    spur(elbow,Vector3(-0.573,-0.449,-0.117),0.071,rng.randf()<0.57)
     badge("fulgurite_negative","Negative",d)

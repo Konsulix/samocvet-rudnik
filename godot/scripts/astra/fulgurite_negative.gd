@@ -95,8 +95,8 @@ func channel(a: Vector4, b: Vector4) -> void:
             var d := (v-delta*t).length()-width
             var i := y*SIZE+x
             gap[i] = minf(gap[i],d)
-            span[i] = maxf(span[i],0.364+0.83*width-d)
-            front_heat[i] = maxf(front_heat[i],0.082+width*0.792-d)
+            span[i] = maxf(span[i],0.324+1.16*width-d)
+            front_heat[i] = maxf(front_heat[i],0.049+width*1.126-d)
 
 # Two irregular faces. The turned-in lip is clear, and at its outer
 # edge the unmolten grains still adhere to the glass.
