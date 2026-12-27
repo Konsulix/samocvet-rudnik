@@ -3,17 +3,21 @@ extends RefCounted
 
 const Habit := preload("res://scripts/astra/realgar_habit.gd")
 
-enum Form { THRONE, TWINS, COMB, ROSE, ECLIPSE, TIME, CAGE, TIDE, MOLT }
-const FORM := ["throne", "scissors", "comb", "rosette", "eclipse", "still", "cage", "tide", "molt"]
-const FORM_NAME := ["Throne", "Scissor twin", "Comb", "Rosette", "Eclipse", "Stopped time",
-        "First bond", "One blood", "Day molt"]
+enum Form { THRONE, TWINS, COMB, ROSE, WREATH, STILLFALL, CAGE, TIDE }
+const FORM := ["throne", "scissors", "comb", "rosette", "realgar_wreath", "stillfall",
+        "realgar_cage", "realgar_tide"]
+const FORM_NAME := ["Throne", "Scissor twin", "Comb", "Rosette", "Cinder wreath", "Stillfall",
+        "First bond", "One blood"]
+# Retain the yellow books for a future companion species. Until then
+# this interval produces no companion, leaving the calcite roll alone.
+const ORPIMENT_ENABLED := false
 const TONE := ["poppy", "carmine", "persimmon"]
 const TONE_NAME := ["Poppy red", "Carmine", "Persimmon"]
 const LIGHT := [Color("c13b21"), Color("a92744"), Color("db5b19")]
 const GUEST := ["", "orpiment", "calcite"]
 const GUEST_NAME := ["", "Orpiment", "Calcite"]
-const MARK := ["", "sunburn", "phantom"]
-const MARK_NAME := ["", "Sun dust", "Fire phantom"]
+const MARK := ["", "realgar_sunburn", "phantom"]
+const MARK_NAME := ["", "Sun dust", "Phantom"]
 
 var sd: int
 var rng := RandomNumberGenerator.new()
@@ -44,57 +48,63 @@ var pins := {}
 func r(a: float, b: float) -> float:
     return rng.randf_range(a, b)
 
-func _init(seed_v: int) -> void:
+func _init(seed_v: int, make_bodies := true) -> void:
     sd = seed_v
     rng.seed = hash([sd, "Realgar"])
-    facets.seed = hash([sd, "As4S4"])
+    var layout := rng.randf()
     var t := rng.randf()
-    shape = 0 if t < 0.24 else (1 if t < 0.44 else (2 if t < 0.63 else (
-            3 if t < 0.82 else (4 if t < 0.92 else 5))))
-    t = rng.randf()
     palette = 0 if t < 0.45 else (1 if t < 0.68 else 2)
     t = rng.randf()
     matrix = 0 if t < 0.44 else (1 if t < 0.76 else 2)
     t = rng.randf()
-    guest = 1 if t < 0.30 else (2 if t < 0.54 else 0)
+    guest = (1 if ORPIMENT_ENABLED else 0) if t < 0.30 else (2 if t < 0.54 else 0)
     t = rng.randf()
     mark = 1 if t < 0.20 else (2 if t < 0.42 else 0)
+
+    # Narrow the old rare intervals from within. No new rare outcome
+    # takes a discarded wonder's place. Excess goes to the ordinary mix.
+    var wonders := RandomNumberGenerator.new()
+    wonders.seed = hash([sd,"pararealgar"])
+    var draw := wonders.randf()
+    var roll := layout if layout < 0.82 else wonders.randf()*0.82
+    shape = Form.THRONE if roll < 0.24 else (Form.TWINS if roll < 0.44 else (
+            Form.COMB if roll < 0.63 else Form.ROSE))
+    if layout >= 0.904 and layout < 0.92:
+        shape = Form.WREATH
+    elif layout >= 0.981:
+        shape = Form.STILLFALL
+    elif layout < 0.82:
+        if draw >= 0.027 and draw < 0.05:
+            shape = Form.CAGE
+        elif draw >= 0.112 and draw < 0.131:
+            shape = Form.TIDE
+    if shape >= Form.WREATH:
+        badges[FORM[shape]] = FORM_NAME[shape]
+    if guest:
+        badges[GUEST[guest]] = GUEST_NAME[guest]
+    if mark:
+        badges[MARK[mark]] = MARK_NAME[mark]
+    if not make_bodies:
+        return
+    facets.seed = hash([sd, "As4S4"])
     hand = -1.0 if rng.randf() < 0.5 else 1.0
     wear = 0.04 + 0.93 * pow(rng.randf(), 0.76)
     heat = [0.57, 0.116, 0.872][palette] + r(-0.086, 0.076)
     lattice = Vector3(hand*r(0.13, 0.47), r(-0.08, 0.35), hand*r(0.08, 0.25))
     dip = Vector2(r(-0.24, 0.24), r(-0.28, 0.06))
-    # Keep both earlier wonders and the exact positions of the old
-    # random streams. Each new interval is 5% of the other 82%.
-    if shape < Form.ECLIPSE:
-        var wonders := RandomNumberGenerator.new()
-        wonders.seed = hash([sd,"pararealgar"])
-        var draw := wonders.randf()
-        if draw < 0.05:
-            shape = Form.CAGE
-        elif draw < 0.10:
-            shape = Form.MOLT
-        elif draw < 0.15:
-            shape = Form.TIDE
     match shape:
         Form.THRONE: _throne()
         Form.TWINS: _scissors()
         Form.COMB: _comb()
         Form.ROSE: _rosette()
-        Form.ECLIPSE: _eclipse()
-        Form.TIME: _stopped()
+        Form.WREATH: _wreath()
+        Form.STILLFALL: _stillfall()
         Form.CAGE: _cage()
         Form.TIDE: _one_blood()
-        Form.MOLT: _day_molt()
     major = bodies.size()
     _terraces()
     rooted = bodies.size()
     _sprouts()
-
-func badge(key: String, label: String, pin: Array) -> void:
-    var gene := "realgar_" + key
-    badges[gene] = label
-    pins[gene] = [pin]
 
 func seat(x: float, z: float) -> Vector3:
     return Vector3(x, dip.dot(Vector2(x, z)), z)
@@ -226,7 +236,7 @@ func _rosette() -> void:
         _foot(0.21*cos(a),0.073+0.17*sin(a),sweep+0.36*cos(a),0.22+0.42*sin(a),
                 a*1.1,r(0.119,0.237),len*r(0.27,0.64),0.64)
 
-func _eclipse() -> void:
+func _wreath() -> void:
     spread = Vector3(r(0.76, 1.02), r(0.39, 0.57), r(0.46, 0.66))
     var count := rng.randi_range(12, 16)
     var rx := r(0.646, 0.891)
@@ -253,7 +263,7 @@ func _eclipse() -> void:
             var lance := (axis + radial*r(0.41, 1.39) + Vector3.BACK*r(-0.45, 0.55)).normalized()
             _place(center+radial*size*0.42-axis*0.16, Habit.frame(lance, r(-0.6, 0.52)),
                     size*r(0.42, 0.73), minf(len*r(0.51, 0.97),size*3.59), 0.87)
-    # A spray of eclipsing prominences follows the heavy side of
+    # A spray of secondary growths follows the heavy side of
     # the loop into depth. Leave the opposite rim narrow and bare.
     var knuckle := bodies[hero]
     var outer := (knuckle.spot(Vector3.UP*knuckle.high*0.5)-anchor).normalized()
@@ -266,7 +276,7 @@ func _eclipse() -> void:
         _place(root,Habit.frame(ray,r(-0.76,0.54)),size,size*r(2.8,5.08),r(0.54,0.89))
     focus = 0.54
 
-func _stopped() -> void:
+func _stillfall() -> void:
     spread = Vector3(r(0.73, 1.02), r(0.48, 0.62), r(0.55, 0.74))
     var lean := hand*r(0.21, 0.59)
     var y := Vector3(sin(lean), cos(lean), r(-0.19, -0.046)).normalized()
@@ -477,36 +487,6 @@ func _one_blood() -> void:
         _foot(x,r(0.18,0.34),x+r(-0.19,0.27),r(0.14,0.48),r(-1,1),
                 r(0.103,0.213),tide*r(0.29,0.68),r(0.53,0.93))
 
-# A broad prism opens along the side pinacoids while the central
-# spine and its two ends remain intact.
-func _day_molt() -> void:
-    spread = Vector3(r(0.91,1.15),r(0.47,0.65),r(0.57,0.78))
-    var len := r(1.94,2.33)
-    var lean := -hand*r(0.065,0.57)
-    var turn := hand*r(1.35,1.79)
-    var lead := _foot(0.21*hand,-0.057,lean,r(-0.155,0.07),turn,
-            r(0.369,0.494),len,r(0.44,0.71),r(0.89,1.32))
-    for i in rng.randi_range(2,4):
-        var tilt := lean-hand*r(0.07,0.49)
-        var radius := r(0.133,0.24)
-        _foot(-hand*r(0.26,0.48),r(-0.29,0.21),tilt,r(-0.38,0.34),
-                turn+r(-0.43,0.32),radius,len*r(0.19,0.47),r(0.62,0.93))
-    for i in 3:
-        var bud := lead.spot(Vector3(-hand*r(0.56,0.94),0.19,-0.19))
-        var axis := lead.axes.rotated(lead.axes.z,hand*r(0.06,0.31))
-        _place(bud,axis,r(0.097,0.178),len*r(0.28,0.49),r(0.64,0.93))
-    _foot(hand*0.44,-0.14,hand*r(0.46,0.94),-0.27,0.33,0.169,r(0.36,0.59),0.76)
-    # Stepped tips where the laminae are still locked together.
-    for i in rng.randi_range(4,8):
-        var x := r(-0.56,0.56)
-        var y := lead.high*r(0.69,0.85)
-        var side := -1.0 if i%2 else 1.0
-        var bud := lead.spot(Vector3(x,y,side*lead.depth*r(0.41,0.86)))
-        var axis := lead.axes.rotated(lead.axes.x,side*r(0.04,0.39))
-        var width := r(0.071,0.144)
-        _place(bud,axis,width,width*r(2.14,4.76),r(0.4,0.81))
-    focus = 0.67
-
 # Thin parallel overgrowths share the parent's lattice. They advance
 # along the prism rather than fanning out from the matrix. Each new
 # lamella hides part of the one before it but leaves its step exposed.
@@ -520,18 +500,16 @@ func _terraces() -> void:
         var host := bodies[i]
         if shape == Form.CAGE and i>=10:
             continue
-        if shape == Form.MOLT and (i==hero or i>8):
-            continue
         if host.radius < 0.136 or host.high < 2.19:
             continue
-        if shape == Form.TIME and i != 0:
+        if shape == Form.STILLFALL and i != 0:
             continue
         if i != hero and pattern.randf() > density:
             continue
         var patches := 2 if host.radius>0.26 and pattern.randf()<0.83 else 1
         var where := -1.0 if pattern.randf()<0.5 else 1.0
         for side in patches:
-            var broad := side == 0 and pattern.randf() < 0.41 and shape != Form.ECLIPSE and shape != Form.TIDE
+            var broad := side == 0 and pattern.randf() < 0.41 and shape != Form.WREATH and shape != Form.TIDE
             var spin := 0.0 if broad else PI*0.5*where
             var frame := host.axes.rotated(host.axes.y, spin)
             var inward := host.depth if broad else 1.0
@@ -539,7 +517,7 @@ func _terraces() -> void:
             var bias := pattern.randf_range(0.46,0.7)*width*where
             var start := pattern.randf_range(0.011,0.17)
             var top := pattern.randf_range(0.48,0.86)
-            if shape == Form.TIME:
+            if shape == Form.STILLFALL:
                 top = 0.56
             var turn := pattern.randf_range(-0.038,0.048)
             var step := pattern.randf_range(0.13,0.27)*minf(1.0,width+0.21)

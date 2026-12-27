@@ -4,7 +4,6 @@ extends "res://scripts/astra/batch.gd"
 
 var indices := PackedInt32Array()
 var corners: Dictionary[Vector3,int] = {}
-var rind_volume := 0.0
 
 # Only called within one facet. The adjoining facet resets the cache
 # because it has a different normal, and may be a bevel or a break.
@@ -23,7 +22,7 @@ func volume() -> float:
         var b := positions[indices[i+1]]
         var c := positions[indices[i+2]]
         six += a.dot(b.cross(c))
-    return absf(six)/6.0 + rind_volume
+    return absf(six)/6.0
 
 func finish(parent: Node3D, label: String, mat: Material, tag := "") -> void:
     if indices.is_empty():

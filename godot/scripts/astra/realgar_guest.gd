@@ -4,6 +4,11 @@ extends RefCounted
 
 const Group := preload("res://scripts/astra/realgar_group.gd")
 const Habit := preload("res://scripts/astra/realgar_habit.gd")
+const Calcite := preload("res://scripts/astra/calcite.gd")
+# Keep the companion's material dependency resident. A first load from
+# the worker cannot wait on the main thread during a dummy mesh upload.
+const SPAR_SHADER := preload("res://shaders/astra/calcite.gdshader")
+const Piece := preload("res://scripts/astra/copper_piece.gd")
 const Batch := preload("res://scripts/astra/realgar_mesh.gd")
 const Relief := preload("res://scripts/astra/realgar_relief.gd")
 
@@ -11,8 +16,9 @@ var rng := RandomNumberGenerator.new()
 var batch := Batch.new()
 var plan: Group
 var profile: Relief
-var golden := false
-var bodies: Array[Habit] = []
+var spar: Piece
+var ledge: Vector3
+var spread: float
 
 func r(a: float, b: float) -> float:
     return rng.randf_range(a,b)
@@ -21,15 +27,26 @@ func _init(group: Group, bed: Relief) -> void:
     plan = group
     profile = bed
     rng.seed = hash([group.sd,"intergrowth"])
-    golden = group.guest == 1
     var hand := -1.0 if rng.randf()<0.5 else 1.0
     var here := _ledge(hand, Vector3.ZERO)
     var scale := r(0.79,1.07)
+    if group.guest == 2:
+        ledge = here
+        spread = scale*0.244
+        profile.ground_shadow(here,spread*0.68,0.0)
+        return
     _patch(here, scale)
     if rng.randf() < 0.63:
         var there := _ledge(-signf(here.x),here)
         if here.distance_to(there) > 0.4:
             _patch(there, scale*r(0.48,0.72))
+
+# The game exposes its dogtooth fan via Calcite.companion_piece.
+# Piece preserves that optical frame and transforms the same CPU triangles.
+func grow_calcite() -> void:
+    var axis := Vector3(ledge.x*0.23,1.0,0.27).normalized()
+    var frame := Basis(Quaternion(Vector3.UP,axis)).rotated(axis,r(-1.3,1.3))
+    spar = Piece.new(Calcite,plan.sd,spread,Transform3D(frame,ledge-axis*0.047))
 
 # Test the proposed crown and points along the line of sight against
 # the already tilted bodies. Leave clear space around the leader.
@@ -83,7 +100,7 @@ func _patch(p: Vector3, scale: float) -> void:
     var hand := signf(p.x)
     var lean := r(0.1, 0.44)*hand
     var depth := r(0.12,0.43)
-    var count := rng.randi_range(13,21) if golden else rng.randi_range(8,15)
+    var count := rng.randi_range(13,21)
     for i in count:
         var f := i/float(count)
         var x := 0.0 if i==0 else r(-1,1)*sqrt(f)
@@ -99,23 +116,19 @@ func _patch(p: Vector3, scale: float) -> void:
             pitch += 0.29
         var y := Vector3(sin(angle)*cos(pitch), cos(angle)*cos(pitch), sin(pitch))
         var size := scale*(1.0 if i==0 else r(0.72,1.08)*(1.0-0.62*f))
-        var long := size*(0.283 if golden else 0.34)
-        var width := size*(r(0.043,0.093) if golden else r(0.056,0.108))
-        var turn := r(-0.74,0.68) if golden else r(-1.3,1.3)
+        var long := size*0.283
+        var width := size*r(0.043,0.093)
+        var turn := r(-0.74,0.68)
         var basis := Habit.frame(y, turn)
         var stem := width*0.61+0.032
-        var gem := Habit.new(base-y*stem, basis, width, long+stem, 0.22 if golden else 0.86)
+        var gem := Habit.new(base-y*stem, basis, width, long+stem, 0.22)
         gem.roll = rng.randf()
         gem.wear = r(0.14,0.85)
         gem.heat = r(0.21,0.98)
         gem.rim = r(0.015,0.044)
-        if golden:
-            _orpiment(gem)
-        else:
-            _spar(gem)
+        _orpiment(gem)
         gem.emit(batch, 0, i < 6)
-        profile.ground_shadow(base,width,0.49 if golden else 0.0)
-        bodies.append(gem)
+        profile.ground_shadow(base,width,0.49)
 
 # Orpiment books open at the tip, pinched and embedded at the root.
 func _orpiment(gem: Habit) -> void:
@@ -136,25 +149,3 @@ func _orpiment(gem: Habit) -> void:
     gem.cut(-a-b*1.6,1.04)
     gem.cut(b+c*0.26,gem.depth*0.47+0.26*h)
     gem.cut(-b+c*0.41,gem.depth*0.61+0.41*h)
-
-# Three asymmetric rhombohedral terminal faces over a narrow prism.
-func _spar(gem: Habit) -> void:
-    var x := Vector3.RIGHT
-    var z := Vector3.BACK
-    var y := Vector3.UP
-    var h := gem.high
-    var k := r(0.38,0.82)
-    gem.cut(x,0.88)
-    gem.cut(-x,0.88)
-    gem.cut(z,gem.depth)
-    gem.cut(-z,gem.depth)
-    gem.cut(y,h)
-    gem.cut(-y,0)
-    for side: float in [-1.0,1.0]:
-        for front: float in [-1.0,1.0]:
-            gem.cut(side*x*0.5+front*z*0.866025,0.84)
-    for i in 3:
-        var a := TAU*i/3.0
-        var n := Vector3(cos(a),0,sin(a))
-        gem.cut(n+k*y,k*h+r(-0.07,0.22))
-        gem.cut(-n+y*0.54,0.54*h+0.19)

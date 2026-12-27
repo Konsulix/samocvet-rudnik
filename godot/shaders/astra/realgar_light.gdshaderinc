@@ -27,7 +27,6 @@ vec3 backlight(vec3 r) {
     return hall*vec3(1.0,0.82,0.71);
 }
 
-#ifndef REALGAR_LEAF
 void clip_roof(inout vec2 span, vec3 origin, vec3 ray, vec3 axis, float top) {
     float v = dot(ray,axis);
     float t = (top-dot(origin,axis))/(v<0.0 ? min(v,-0.00001) : max(v,0.00001));
@@ -101,7 +100,6 @@ vec3 sun_dust(vec3 body, vec3 p, vec3 ray, float reach, float h,
     sand *= (0.63+0.56*grain.g+points*(0.54+2.6*glint))*exp(-sigma*t*0.47);
     return mix(body,sand,min(0.96,flakes*fade*strength));
 }
-#endif
 
 // Even when a facet approaches total internal reflection, preserve
 // the tangent limit of its outgoing ray and blend reflected energy.

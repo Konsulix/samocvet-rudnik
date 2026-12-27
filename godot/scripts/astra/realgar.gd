@@ -7,7 +7,6 @@ const Habit := preload("res://scripts/astra/realgar_habit.gd")
 const Batch := preload("res://scripts/astra/realgar_mesh.gd")
 const Bed := preload("res://scripts/astra/realgar_bed.gd")
 const Guest := preload("res://scripts/astra/realgar_guest.gd")
-const Molt := preload("res://scripts/astra/realgar_molt.gd")
 const Sites := preload("res://scripts/astra/realgar_sites.gd")
 const FIELDS := preload("res://assets/astra/realgar_fields.png")
 const SEATS := 16
@@ -53,6 +52,9 @@ class Reservoir extends Node3D:
             slope = (slope+velocity*dt).limit_length(0.218)
         liquid.set_shader_parameter("slosh",slope)
 
+static func genes(seed_v: int) -> Dictionary:
+    return Group.new(seed_v,false).badges
+
 static func build(seed_v: int) -> Node3D:
     var plan := Group.new(seed_v)
     var glass := Batch.new()
@@ -60,10 +62,6 @@ static func build(seed_v: int) -> Node3D:
     var guest: Guest
     if plan.guest:
         guest = Guest.new(plan,wall.profile)
-    var rind: Molt
-    if plan.shape == Group.Form.MOLT:
-        rind = Molt.new(plan)
-        glass.rind_volume = rind.batch.volume()
     for i in plan.bodies.size():
         var prism := plan.bodies[i]
         var divisions := 0
@@ -72,17 +70,39 @@ static func build(seed_v: int) -> Node3D:
         prism.emit(glass, i, i < plan.major or prism.radius > 0.099, divisions)
     if _dummy_upload:
         _dummy_upload.lock()
-    var root := _assemble(plan,wall,guest,rind,glass)
+    if guest and plan.guest == 2:
+        guest.grow_calcite()
+    var root := _assemble(plan,wall,guest,glass)
     if _dummy_upload:
         _dummy_upload.unlock()
-    glass.set_mass(root, wall.batch, 1.47, 3.56)
-    Sites.new().locate(plan,guest,rind)
+    _weigh(root,wall,guest,glass)
+    Sites.new().locate(plan,guest)
+    root.set_meta("palette", Group.TONE[plan.palette])
+    root.set_meta("astra_palette", Group.TONE_NAME[plan.palette])
+    root.set_meta("composition", Group.FORM_NAME[plan.shape])
     root.set_meta("astra_genes", plan.badges)
     root.set_meta("grown", plan.pins)
     root.set_meta("glow", Group.LIGHT[plan.palette])
     return root
 
-static func _assemble(plan: Group, wall: Bed, guest: Guest, rind: Molt, glass: Batch) -> Node3D:
+# Closed shells are already in root space on the CPU. The spar uses a
+# separate instance transform, both for its extent and its actual volume.
+static func _weigh(root: Node3D, wall: Bed, guest: Guest, glass: Batch) -> void:
+    var bounds := AABB()
+    for part in root.get_children():
+        if part is MeshInstance3D:
+            var box: AABB = part.transform*part.get_aabb()
+            bounds = bounds.merge(box) if bounds.has_volume() else box
+    var host := wall.batch.volume() if wall else 0.0
+    var volume := glass.volume()
+    var other := 0.0
+    if guest:
+        other = guest.spar.batch.volume() if guest.spar else guest.batch.volume()
+    var density := 2.71 if guest and guest.spar else 3.49
+    root.set_meta("mass",{rock=host*1.47, min=volume*3.56+other*density,
+            span=bounds.get_longest_axis_size(), units=volume+other})
+
+static func _assemble(plan: Group, wall: Bed, guest: Guest, glass: Batch) -> Node3D:
     var root: Node3D
     var mat := ShaderMaterial.new()
     if plan.shape == Group.Form.TIDE:
@@ -114,22 +134,16 @@ static func _assemble(plan: Group, wall: Bed, guest: Guest, rind: Molt, glass: B
     mat.set_shader_parameter("fields", FIELDS)
     mat.set_shader_parameter("hulls", _hulls(plan.bodies))
     glass.finish(root, "Realgar", mat, "crystal")
-    if rind:
-        var coat := ShaderMaterial.new()
-        coat.shader = Molt.crust
-        _set_common(coat,plan,seats)
-        coat.set_shader_parameter("bed_map",depth)
-        coat.set_shader_parameter("cover",wall.profile.extent)
-        coat.set_shader_parameter("fields",FIELDS)
-        rind.batch.finish(root,"Pararealgar",coat,"realgar_molt")
     if guest:
-        var mineral := ShaderMaterial.new()
-        mineral.shader = companion
-        mineral.set_shader_parameter("bed_map", depth)
-        mineral.set_shader_parameter("cover", wall.profile.extent)
-        mineral.set_shader_parameter("gold", guest.golden)
-        mineral.set_shader_parameter("fields", FIELDS)
-        guest.batch.finish(root, Group.GUEST_NAME[plan.guest], mineral, "realgar_"+Group.GUEST[plan.guest])
+        if guest.spar:
+            guest.spar.finish(root,"Calcite","calcite")
+        else:
+            var mineral := ShaderMaterial.new()
+            mineral.shader = companion
+            mineral.set_shader_parameter("bed_map", depth)
+            mineral.set_shader_parameter("cover", wall.profile.extent)
+            mineral.set_shader_parameter("fields", FIELDS)
+            guest.batch.finish(root, "Orpiment", mineral, "orpiment")
     return root
 
 static func _seats(plan: Group) -> Array[PackedVector4Array]:

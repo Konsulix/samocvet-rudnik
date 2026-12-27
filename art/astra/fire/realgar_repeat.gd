@@ -35,18 +35,19 @@ func _check() -> void:
             var genes: Dictionary = first.get_meta("astra_genes")
             var pins: Dictionary = first.get_meta("grown")
             badges.merge(genes)
-            good = good and genes.size()>=2 and genes.size()<=4 and genes.keys()==pins.keys()
+            good = good and genes == Stone.genes(sd) and genes.size()==pins.size()
+            for id in genes:
+                good = good and pins.has(id)
             for id in pins:
                 var pin: Array = pins[id][0]
                 good = good and pin[0].is_finite() and pin[1].is_normalized()
-            var n_meshes := 2+int(genes.has("realgar_molt"))
-            n_meshes += int(genes.has("realgar_calcite") or genes.has("realgar_orpiment"))
-            good = good and first.get_child_count()==n_meshes
             good = good and first.get_child_count()==second.get_child_count()
         if good:
-            for i in first.get_child_count():
-                var a := first.get_child(i) as MeshInstance3D
-                var b := second.get_child(i) as MeshInstance3D
+            var am := first.find_children("*","MeshInstance3D",true,false)
+            var bm := second.find_children("*","MeshInstance3D",true,false)
+            for i in am.size():
+                var a := am[i] as MeshInstance3D
+                var b := bm[i] as MeshInstance3D
                 good = good and a.name==b.name and a.mesh.get_surface_count()==1 and b.mesh.get_surface_count()==1
                 if not good:
                     break
