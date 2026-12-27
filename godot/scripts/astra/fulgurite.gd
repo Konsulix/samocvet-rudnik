@@ -62,6 +62,7 @@ static func build(seed_v: int, opts := {}) -> Node3D:
                 var p := shell.pores[i]
                 shell.pores[i].z += bed.height(p.x,-p.y)
     shell.pin_glass(strike,bed)
+    shell.coat(strike,mat)
     shell.finish(root,mat)
     var metal := PackedVector3Array()
     if strike.echo:
@@ -76,6 +77,7 @@ static func build(seed_v: int, opts := {}) -> Node3D:
     root.set_meta("astra_palette",Stroke.COLOUR[strike.hue])
     root.set_meta("glow",strike.glow)
     root.set_meta("rock_share",strike.share)
+    root.set_meta("irid_area",strike.film)
     var bounds := AABB()
     for item: MeshInstance3D in root.get_children():
         var box := item.transform*item.mesh.get_aabb()

@@ -4,6 +4,7 @@ extends RefCounted
 
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
+const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 
 class Bolt:
     var knots: PackedVector4Array
@@ -47,6 +48,7 @@ var break_axes := PackedVector3Array()
 var band := Vector4.ZERO
 var alloy := Vector3.ZERO
 var echo := false
+var film := 0.0
 const BODIES := [Vector3(2.94,0.46,0.81),Vector3(0.309,1.08,3.98),
         Vector3(1.13,0.72,3.36),Vector3(2.06,0.92,0.49),Vector3(1.34,2.26,0.73)]
 var flip: float
@@ -88,6 +90,14 @@ func _init(sd: int, recipe_only := false, integrity := 100) -> void:
     rare.seed = sd ^ 0x2167f78
     echo = rare.randf()<(0.32 if form==Form.STILL or badges.has("bubbles") else 0.006)
     if echo: badges["fulgurite_echo"] = "Afterbolt"
+    rare.seed = sd ^ 0x7f491ad
+    if not echo and form!=Form.PEAL and rare.randf()<0.16:
+        var full := rare.randf()<0.032
+        film = rare.randf_range(0.10,0.27) if rare.randf()<0.79 else rare.randf_range(0.34,0.79)
+        if full: film = 1.0
+        var rainbow := Rainbow.new()
+        rainbow.area = film
+        badges["irid"] = rainbow.label()
     if recipe_only: return
     damage = 0 if integrity>=88 else 1 if integrity>=70 else 2 if integrity>=50 else 3
     match hue:
@@ -133,6 +143,10 @@ func _init(sd: int, recipe_only := false, integrity := 100) -> void:
         if rng.randf()<0.32:
             bolts[0].flange = rng.randf_range(0.78,1.14)*(-1.0 if rng.randf()<0.5 else 1.0)
     if echo: aim("fulgurite_echo",bolts[0].knots[1])
+    if film>0.0:
+        var k := bolts[0].knots
+        var idx := 2 if k.size()>4 else 1
+        aim("irid",k[idx].lerp(k[idx-1],0.44))
 
 # Apply the same strain to all controls, including shared joints.
 # Keep the stone's up direction obvious on a bed. On the fallen pieces

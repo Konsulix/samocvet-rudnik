@@ -1,4 +1,6 @@
 #include "res://shaders/astra/common/zoned.gdshaderinc"
+#include "res://shaders/astra/common/rainbow.gdshaderinc"
+uniform vec4 film_plane;
 uniform sampler2D fields : filter_linear_mipmap, repeat_enable;
 uniform sampler2D sand_map : filter_linear_mipmap, repeat_enable;
 uniform sampler2D rough_map : filter_linear_mipmap, repeat_enable;
@@ -413,7 +415,16 @@ void fragment() {
     float lod = clamp(log2(max(1.0,pixel*912.0)),0.0,4.0);
     if (coat<0.999) {
         vec3 clean = normalize(n+(grain-0.5)*(0.012+0.057*etch+0.041*COLOR.b)+0.052*(broad-0.5));
-        EMISSION = glass(clean,view,COLOR.g,COLOR.b,lod,pixel)*(1.0-coat);
+        vec3 body = glass(clean,view,COLOR.g,COLOR.b,lod,pixel);
+        if (irid_area>0.0) {
+            float radius = abs(dot(film_plane.xyz,site)+film_plane.w);
+            if (radius<1.53 || irid_area>=0.9999) {
+                vec3 oxide = rainbow(vec2(radius,1.0),uv*2.7,abs(dot(clean,view)),
+                        broad,fract(phase),0.83);
+                body += oxide*(0.39+0.65*COLOR.g);
+            }
+        }
+        EMISSION = body*(1.0-coat);
     } else {
         EMISSION = vec3(0.0);
     }

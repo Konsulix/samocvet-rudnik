@@ -661,6 +661,39 @@ func pin_glass(strike: Stroke, plate: RefCounted) -> void:
         strike.pins[key] = anchor(verts,norms,aim,view,
                 shards if shard else 0,verts.size() if shard else shards,pigment)
 
+# A flat face fan cannot parameterise a torn tube. Use the actual exposed
+# glass area to find the required width of a continuous weathering zone.
+# The common rainbow shader feathers the nominal edge in the reflection.
+func coat(strike: Stroke, mat: ShaderMaterial) -> void:
+    if strike.film<=0.0: return
+    mat.set_shader_parameter("irid_area",strike.film)
+    if strike.film>=1.0: return
+    var center: Vector3 = strike.pins["irid"][0][0]
+    var dir := (xyz(routes[0][1])-xyz(routes[0][0])).normalized()
+    dir = dir.rotated(Vector3.BACK,0.54*sin(strike.phase))
+    var offset := -dir.dot(center)
+    const BINS := 1024
+    var area := PackedFloat32Array()
+    area.resize(BINS)
+    var sum := 0.0
+    for i in range(0,indices.size(),3):
+        var index := indices[i]
+        if pigment[index].r>0.64: continue
+        var p := verts[index]
+        var q := verts[indices[i+1]]
+        var r := verts[indices[i+2]]
+        var weight := (q-p).cross(r-p).length()
+        var distance := absf(dir.dot((p+q+r)/3.0)+offset)
+        area[mini(BINS-1,floori(distance*192.0))] += weight
+        sum += weight
+    var need := sum*strike.film
+    for j in BINS:
+        if area[j]>0.0 and area[j]>=need:
+            var width := maxf(0.008,(j+need/area[j])/192.0)
+            mat.set_shader_parameter("film_plane",Vector4(dir.x,dir.y,dir.z,offset)/width)
+            break
+        need -= area[j]
+
 func volume() -> float:
     # Oriented tetrahedra. The return down the bore subtracts the air.
     var six := 0.0
