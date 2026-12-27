@@ -43,11 +43,14 @@ void fragment() {
 		vec4 c = mix(a,b,w);
 		// The lamp goes out under the rock. Leave its face and cut
 		// unchanged, including the highlights of the card's studio.
-		float contact = smoothstep(.91,1.,UV.y);
-		vec3 lit = c.rgb * (1.-.43*contact);
+		float contact = smoothstep(.85,1.,UV.y);
+		float top = 1.-smoothstep(.0,.68,UV.y);
+		vec3 lit = c.rgb * (1.-.59*contact);
+		lit *= vec3(1.,.992,.951)+vec3(.21,.158,.092)*top;
+		lit += vec3(.058,.034,.011)*top*top;
 		// A trace of reflected colour on the boards just behind it.
 		vec2 q = UV-vec2(.5,.53);
-		float halo = .083*(1.-smoothstep(.01,.25,dot(q,q)));
+		float halo = .048*(1.-smoothstep(.01,.25,dot(q,q)));
 		ALBEDO = mix(glint,lit,min(1.,c.a*12.));
 		ALPHA = (c.a+(1.-c.a)*halo)*presence;
 	}

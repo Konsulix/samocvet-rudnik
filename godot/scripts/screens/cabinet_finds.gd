@@ -5,7 +5,7 @@ extends RefCounted
 ## No second world or specimen geometry survives the last exposure.
 
 const PHOTO := preload("res://shaders/cabinet_find.gdshader")
-const PX := 384
+const PX := 448
 const HALF := 7
 const STEP := .028
 const VIEWS := HALF * 2 + 1
@@ -35,26 +35,28 @@ static func select(collection: Array) -> Array[Dictionary]:
 	return best
 
 
-func display(room: Control, seats: Array[Node3D], collection: Array) -> void:
+func display(room: Control, seats: Array[Node3D], collection: Array, moving: Callable) -> void:
 	_start = Time.get_ticks_usec()
 	var best := select(collection)
 	if best.is_empty():
 		complete = true
 		return
 	var tree := room.get_tree()
-	# The house and Chrome have already reached the display when we start.
+	# Allocate the render buffers in a separate frame, before the worker
+	# has delivered the first (and potentially very complex) specimen.
+	var studio := SpecStudio.make(PX,Viewport.MSAA_4X,true)
+	studio.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	studio.vp.name = "Photographs"
+	room.add_child(studio.vp)
+	# Don't start even the first geometry build until the room is visible.
 	await RenderingServer.frame_post_draw
 	await tree.process_frame
 	if not _here(room): return
-	var studio := SpecStudio.make(PX,Viewport.MSAA_4X,true)
-	studio.vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	studio.vp.name = "Photographs"
-	room.add_child(studio.vp)
 	for i in best.size():
 		var seat := seats[SLOTS[i]]
 		var st := best[i]
 		var o := Spec.of_stone(st)
-		var pivot := await studio.show_async(o)
+		var pivot := await _prepare(studio,o,room,moving)
 		if not _here(room): return
 		if pivot == null: continue
 		_pose(pivot,o)
@@ -69,7 +71,10 @@ func display(room: Control, seats: Array[Node3D], collection: Array) -> void:
 		if not _here(room): return
 		studio.clear()
 		if pictures.is_empty(): continue
-		if not _mount(seat,st,pictures,glow,i == 0): continue
+		var exposure := await _develop(pictures,tree)
+		if not _here(room): return
+		if exposure.is_empty(): continue
+		_mount(seat,st,exposure,glow,i == 0)
 		shown += 1
 		Diag.note("Cabinet3D slot %d, %s #%d at %.0f ms" % [
 			SLOTS[i],st.sid,int(st.id),(Time.get_ticks_usec()-_start)*.001])
@@ -79,8 +84,29 @@ func display(room: Control, seats: Array[Node3D], collection: Array) -> void:
 	complete = true
 
 
-static func _here(room: Control) -> bool:
-	return is_instance_valid(room) and room.is_inside_tree() and not room.is_queued_for_deletion()
+static func _here(candidate: Variant) -> bool:
+	# A freed Control is no longer a valid typed Control argument.
+	if not is_instance_valid(candidate): return false
+	var room := candidate as Control
+	return room.is_inside_tree() and not room.is_queued_for_deletion()
+
+
+static func _prepare(studio: SpecStudio, o: Dictionary, room: Control, moving: Callable) -> Node3D:
+	# A *static* owner for the job. The player can leave while the mesh
+	# is being built: even if the room and this display are gone, someone
+	# must receive and dispose of the unattached nodes from the worker.
+	var tree := room.get_tree()
+	var p := await SpecStudio.build_async(o)
+	if p == null: return null
+	# Avoid inserting a new scene into the renderer under a moving finger.
+	while _here(room) and moving.call():
+		await tree.process_frame
+	if not _here(room):
+		p.free()
+		return null
+	studio.stage.add_child(p)
+	studio.set_glow(p.get_meta("glow"))
+	return p
 
 
 static func _pose(pivot: Node3D, o: Dictionary) -> void:
@@ -93,7 +119,8 @@ static func _pose(pivot: Node3D, o: Dictionary) -> void:
 			var cuts := root.find_children("*","MeshInstance3D",true,false)
 			if cuts.size() == 1:
 				var turn := SpecUtil.rel_xform(cuts[0] as Node3D,pivot).basis.orthonormalized()
-				pivot.basis = Basis(Vector3.RIGHT,.15)*Basis(Vector3.UP,.23)*turn.inverse()
+				var tilt := .41 if o.get("cut","") == "cab" else .123
+				pivot.basis = Basis(Vector3.RIGHT,tilt)*Basis(Vector3.UP,.563)*turn.inverse()
 	elif o.sid == "ammonite":
 		for n: Node in pivot.find_children("*","MeshInstance3D",true,false):
 			var m := (n as MeshInstance3D).material_override as ShaderMaterial
@@ -142,14 +169,32 @@ static func _quad(parent: Node3D, title: String, size: Vector2, position: Vector
 	return mesh
 
 
-static func _mount(seat: Node3D, stone: Dictionary, photos: Array[Image], glow: Color, middle: bool) -> bool:
+static func _develop(photos: Array[Image], tree: SceneTree) -> Dictionary:
+	# Boundary search and copying all fifteen plates used to spend up
+	# to a frame on the main thread. The worker sees only private Images,
+	# never a Viewport, Texture, room or save. Reap it even on early exit.
+	var result: Array[Dictionary] = [{}]
+	var id := WorkerThreadPool.add_task(func() -> void: result[0] = _pack(photos))
+	while not WorkerThreadPool.is_task_completed(id):
+		await tree.process_frame
+	WorkerThreadPool.wait_for_task_completion(id)
+	return result[0]
+
+
+static func _pack(photos: Array[Image]) -> Dictionary:
 	var box := photos[HALF].get_used_rect()
 	for im in photos: box = box.merge(im.get_used_rect())
-	if box.size.x < 2 or box.size.y < 2: return false
+	if box.size.x < 2 or box.size.y < 2: return {}
 	var crop := box.grow(3).intersection(Rect2i(0,0,PX,PX))
 	var atlas := Image.create_empty(crop.size.x*5,crop.size.y*3,false,Image.FORMAT_RGBA8)
 	for i in photos.size():
 		atlas.blit_rect(photos[i],crop,Vector2i(i%5,i/5)*crop.size)
+	return {box=box,crop=crop,atlas=atlas}
+
+
+static func _mount(seat: Node3D, stone: Dictionary, exposure: Dictionary, glow: Color, middle: bool) -> void:
+	var box: Rect2i = exposure.box
+	var crop: Rect2i = exposure.crop
 	var find := Node3D.new()
 	find.name = "find"
 	find.set_meta(&"id",int(stone.id))
@@ -167,7 +212,7 @@ static func _mount(seat: Node3D, stone: Dictionary, photos: Array[Image], glow: 
 	var foot := (box.end.y-crop.position.y)*unit
 	var m := ShaderMaterial.new()
 	m.shader = PHOTO
-	m.set_shader_parameter("plates",ImageTexture.create_from_image(atlas))
+	m.set_shader_parameter("plates",ImageTexture.create_from_image(exposure.atlas))
 	m.set_shader_parameter("angle_step",STEP)
 	m.set_shader_parameter("glint",glow)
 	m.render_priority = 2
@@ -182,4 +227,3 @@ static func _mount(seat: Node3D, stone: Dictionary, photos: Array[Image], glow: 
 	fade.tween_method(func(t: float) -> void:
 		m.set_shader_parameter("presence",t)
 		contact.set_shader_parameter("presence",t), 0., 1., .34)
-	return true

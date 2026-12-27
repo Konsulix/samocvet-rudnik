@@ -25,7 +25,7 @@ static func measure(host: Node, stones: Array) -> void:
 		print("FIND ", stone.id, " ", stone.sid, " ", stone.get("kind"), " ", stone.get("cut", ""),
 			" ", stone.get("astra",""), " ", stone.value, " ", stone.get("fav",false))
 	for i in mini(list.size(),3):
-		var s := SpecStudio.make(384, Viewport.MSAA_4X, true)
+		var s := SpecStudio.make(Cabinet3D.Finds.PX, Viewport.MSAA_4X, true)
 		host.add_child(s.vp)
 		studios.append(s)
 		RenderingServer.viewport_set_measure_render_time(s.vp.get_viewport_rid(),true)
