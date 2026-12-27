@@ -56,3 +56,36 @@ CHECK galena (metal), seeds 1–200, 50 s: OK
   common: irid 25%, druzy 10%, floater 9%, atypical 8%, sprout 6%
   its own: calcite 23%, hopper 17%, galena_infinity 3%
   slowest build 568 ms
+
+art/astra/proval/galena_audit.gd -- 1-2000 life
+DONE 2000 2000 records in 488.678 s
+COUNT atypical 133 6.65% [1, 5, 8, 21, 35, 69, 71, 91, 111, 130, 147, 155]
+COUNT split 371 18.55% [2, 6, 15, 24, 37, 55, 61, 65, 67, 89, 94, 95]
+COUNT citadel 509 25.45% [2, 3, 9, 25, 28, 29, 32, 36, 37, 49, 50, 54]
+COUNT ordinary 635 31.75% [2, 3, 4, 7, 10, 16, 19, 25, 29, 32, 33, 34]
+COUNT interlock 489 24.45% [4, 7, 11, 15, 19, 27, 34, 40, 41, 46, 52, 53]
+COUNT calcite 419 20.95% [5, 12, 15, 20, 22, 23, 28, 47, 50, 54, 58, 69]
+COUNT floater 159 7.95% [6, 13, 17, 24, 26, 38, 39, 44, 63, 77, 79, 97]
+COUNT irid 583 29.15% [6, 11, 12, 14, 20, 27, 30, 35, 36, 40, 48, 52]
+COUNT free 159 7.95% [6, 13, 17, 24, 26, 38, 39, 44, 63, 77, 79, 97]
+COUNT druzy 224 11.20% [9, 40, 65, 72, 90, 93, 122, 128, 131, 146, 156, 160]
+COUNT octahedra 375 18.75% [10, 14, 16, 20, 22, 23, 30, 33, 43, 51, 64, 75]
+COUNT hopper 304 15.20% [12, 18, 26, 31, 38, 42, 45, 47, 48, 57, 60, 62]
+COUNT sprout 101 5.05% [27, 58, 66, 105, 109, 115, 126, 136, 156, 162, 174, 187]
+COUNT galena_infinity 56 2.80% [58, 102, 104, 138, 184, 204, 218, 278, 305, 371, 473, 481]
+RESULT 2000 records, rock { "wide": 819, "medium": 673, "compact": 349, "none": 159 } slowest (ms,seed) (805, 528) largest (tris,seed) (54430, 1881) seats 900133 failures 0
+
+art/astra/proval/galena_check.gd
+RESULT 32 seeds, 8 genes, max 7 maps, 683480 triangles in total. Failures 0
+
+art/astra/proval/galena_contacts.gd -- 1 200 all
+CONTACTS 1-200 tested 200 integ 100 unattached 0
+
+art/astra/proval/galena_contacts.gd -- 1 2000 all seam
+CONTACTS 1-2000 tested 57 integ 100 unattached 0
+
+art/astra/proval/galena_contacts.gd -- 1 2000 all gene=galena_infinity integ=100
+CONTACTS 1-2000 tested 56 integ 100 unattached 0
+
+art/astra/proval/galena_contacts.gd -- 1 2000 all gene=galena_infinity integ=27
+CONTACTS 1-2000 tested 56 integ 27 unattached 0
