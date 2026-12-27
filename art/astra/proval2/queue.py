@@ -1,8 +1,8 @@
-# Second iteration of Proval (the owner's yes 27.12.2026; the fern waits for its photographs). Several workers share one queue, so no species starts twice.
+# Second iteration of Proval (the owner's yes 27.12.2026). Several workers share one queue, so no species starts twice.
 #   py art/astra/proval2/queue.py <worker> [after=<Fire Horizon's worker that must be over>] [until=12] [week=92]
 import datetime as T, os, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(HERE))))
-Q = ['rhodochrosite', 'barite', 'siderite', 'galena', 'sphalerite', 'agate']
+Q = ['rhodochrosite', 'barite', 'siderite', 'galena', 'sphalerite', 'agate', 'fern']
 SRC = '29ff2d16'   # the texts the owner agreed to, branch claude/proval-mother-60866f
 o = dict(a.split('=', 1) for a in sys.argv[2:])
 def note(t):
@@ -16,7 +16,8 @@ for sp in Q:
     try: os.close(os.open(os.path.join(HERE, f'taken_{sp}'), os.O_CREAT | os.O_EXCL))
     except FileExistsError: continue
     w = os.path.join(ROOT, f'astra-proval-{sp}'); rel = f'art/astra/proval/TASK_iter2_{sp}.md'
-    text = git(w, 'show', f'{SRC}:art/astra/proval2/TASK2_{sp}.md')
+    mine = os.path.join(HERE, f'TASK2_{sp}.md')   # the fern: our own scans instead of photographs (the owner, 27.12)
+    text = open(mine, 'rb').read() if os.path.isfile(mine) else git(w, 'show', f'{SRC}:art/astra/proval2/TASK2_{sp}.md')
     open(os.path.join(w, rel), 'wb').write(text); git(w, 'add', rel)
     git(w, 'commit', '-q', '-m', f'Задание Астре: вторая итерация, {sp}\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>', '--', rel)
     note(f'start {sp}')
