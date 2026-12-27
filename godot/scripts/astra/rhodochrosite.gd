@@ -4,6 +4,7 @@ extends RefCounted
 const TITLE := "Rhodochrosite"
 const Plan = preload("res://scripts/astra/rhodo_plan.gd")
 const Bed = preload("res://scripts/astra/rhodo_bed.gd")
+const Lace = preload("res://scripts/astra/rhodo_lace.gd")
 const Crystals = preload("res://scripts/astra/rhodo_crystals.gd")
 
 const Gangue = preload("res://scripts/astra/rhodo_gangue.gd")
@@ -13,6 +14,7 @@ var rng := RandomNumberGenerator.new()
 var bed := Bed.new()
 var crystals := Crystals.new()
 var druse := Gangue.new()
+var slice: Lace
 var root := Node3D.new()
 var genes := {}
 var grown := {}
@@ -40,10 +42,14 @@ func grow(seed_v: int) -> Node3D:
     elif plan.form==Plan.Form.FANGS:
         width *= 0.97
         thick *= 0.95
+    elif plan.form==Plan.Form.LACE:
+        width *= 0.96
+        tilt *= 0.54
     bed.create(plan.site_seed,width,depth,thick,tilt)
     match plan.form:
         Plan.Form.LEDGE: ledge()
         Plan.Form.FANGS: fangs()
+        Plan.Form.LACE: polished()
         _: cabinet()
     bed.chart.stamp(crystals.glass,3)
     druse.grow(plan.vein_seed,bed,plan.quartz,-hand)
@@ -55,6 +61,16 @@ func grow(seed_v: int) -> Node3D:
     druse.finish(root,atlas)
     crystals.finish(root,bed,atlas)
     crystals.glass.set_mass(root,bed.ore,0.85,3.7)
+    if slice:
+        slice.finish(root,atlas,grade)
+        var mass: Dictionary = root.get_meta("mass")
+        var volume := slice.rock.volume()
+        mass.min += volume
+        mass.units += volume*3.7
+        var bounds := AABB()
+        for item: MeshInstance3D in root.get_children():
+            bounds = bounds.merge(item.get_aabb())
+        mass.span = bounds.get_longest_axis_size()
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",grown)
     root.set_meta("glow",Color("874260").lerp(Color("652d50"),grade))
@@ -88,6 +104,22 @@ func cabinet() -> void:
         if bed.bed_at(px,pz)< -0.29: continue
         planted(px,pz,rng.randf_range(0.074,0.171),
                 Vector3(rng.randf_range(-0.26,0.4),rng.randf(),rng.randf()),Vector3.ONE,0.56)
+
+func polished() -> void:
+    slice = Lace.new()
+    slice.build(rng.randi(),hand,bed)
+    genes["rhodo_lace"] = "Rose lace"
+    grown["rhodo_lace"] = [[slice.anchor,slice.normal]]
+    # Transparent daughter crystals cluster against the cloudy cut.
+    var x := hand*rng.randf_range(0.39,0.61)
+    var z := rng.randf_range(0.25,0.39)
+    planted(x,z,rng.randf_range(0.19,0.278),Vector3(-0.15,hand*0.52,0.64),Vector3.ONE,0.42)
+    for i in rng.randi_range(2,5):
+        var px := x+rng.randf_range(-0.31,0.28)
+        var pz := z+rng.randf_range(-0.17,0.18)
+        if bed.bed_at(px,pz)< -0.21: continue
+        planted(px,pz,rng.randf_range(0.083,0.146),
+                Vector3(-0.39,rng.randf(),-hand*0.65),Vector3.ONE,0.56)
 
 # An inclined fissure exposing a staircase of intergrown rhombs. Most
 # inherit a common lattice, a cross-cutting vein sits on the low side.
