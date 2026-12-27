@@ -26,6 +26,7 @@ var peacock: bool
 var sanguine: bool
 var siderite: bool
 var druzy: bool
+var sprout: bool
 var badges := {}
 
 func _init(sd: int) -> void:
@@ -52,11 +53,11 @@ func _init(sd: int) -> void:
     peacock = dice.randf() < (0.50 if form==Form.PLUME else 0.16)
     sanguine = dice.randf() < 0.27
     var spare := dice.randf()
-    # Two slots in the original 86-way draw per wonder. Restrict their
-    # common domain to keep room for the late growth on the matrix.
-    if u<0.71:
+    # Keep the original wonder intervals in the 86-way draw. Narrow
+    # their ranges so late growth also fits within the shared ceiling.
+    if u<0.86:
         match dice.randi_range(1,86):
-            78, 80 when u>=0.064:
+            78, 79, 80 when u>=0.40:
                 form = Form.PULSE
                 peacock = dice.randf()<0.16
             81, 82 when u<0.66:
@@ -65,7 +66,7 @@ func _init(sd: int) -> void:
                 host = dice.randi_range(0,2)
                 sanguine = dice.randf()<0.27
                 spare = dice.randf()
-            84, 86:
+            84, 86 when u<0.71:
                 form = Form.FALSE_MIRROR
                 peacock = false
     if form in [Form.TABLES,Form.PLUME]:
@@ -73,14 +74,19 @@ func _init(sd: int) -> void:
         if form!=Form.HOPPER and Floater.occurs(sd,0.139): form = Form.FREE
     if form in [Form.KIDNEY,Form.PULSE,Form.FALSE_MIRROR,Form.FREE]: host = -1
     if host<0: rock = {kind="none",open=0.0}
-    else: rock = RockShare.roll(sd^0x71254da3,Vector3(0.25,0.44,0.62))
+    else: rock = RockShare.roll(sd^0x71254da3,Vector3(0.10,0.34,0.46))
     if form in [Form.KIDNEY,Form.PULSE,Form.FALSE_MIRROR,Form.ASCENT]: sanguine = false
     siderite = SIDERITE_ENABLED and host>=0 and spare<0.26
     var late := RandomNumberGenerator.new()
     late.seed = sd^0x547241b5
     druzy = form in [Form.TABLES,Form.PLUME,Form.ROSE,Form.FREE] and late.randf()<0.206
+    # Give the first burst a clear shoulder, away from moving ore and
+    # field lines. Keep this roll independent of the coating.
+    late.seed = sd^0x716ec093
+    sprout = rock.kind=="wide" and form in [Form.TABLES,Form.PLUME,Form.ROSE,Form.HOPPER] and late.randf()<0.059
     if not KEYS[form].is_empty(): badges[KEYS[form]] = NAMES[form]
     if peacock: badges["irid"] = "Rainbow film"
     if sanguine: badges["hematite_red"] = "Blood mica"
     if druzy: badges["druzy"] = "Druzy"
+    if sprout: badges["sprout"] = "Living druse"
     if siderite: badges["hematite_spar"] = "Siderite"

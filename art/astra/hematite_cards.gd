@@ -2,7 +2,7 @@
 ## --path godot --resolution 390x844 -s <absolute>/hematite_cards.gd --
 ## save=astra_hematite_gallery quiet area=0 reveal=7 astra=hematite
 ## dest=<directory> cards=7,18:12,labels99,labels34:-9:6 prefix=card [sheet=<path>]
-## Entries are seed[_integ][:yaw[:pitch]] in degrees. "labels" opens
+## Entries are seed[_integ][:yaw[:pitch[:seconds]]] in degrees. "labels" opens
 ## the callouts and "life" shows the natural game roll in a bare series.
 extends SceneTree
 
@@ -88,10 +88,26 @@ func _run() -> void:
             quit(2)
             return
         var hold := 3.1 if labels else 1.92
-        if stone.has_meta("sprout"): hold = 6.7
+        var tap := stone.has_meta("sprout")
+        if tap:
+            await create_timer(hold).timeout
+            for down: bool in [true,false]:
+                var event := InputEventMouseButton.new()
+                event.button_index = MOUSE_BUTTON_LEFT
+                event.pressed = down
+                event.position = Vector2(193,361)
+                event.global_position = event.position
+                root.push_input(event,true)
+            hold = 5.65
         if fields.size()>3: hold = float(fields[3])
         await create_timer(hold).timeout
         for j in 3: await RenderingServer.frame_post_draw
+        if tap:
+            var stages := []
+            for part in stone.get_children():
+                if part.has_meta("sprout"):
+                    stages.append(part.material_override.get_shader_parameter("grow_h"))
+            print("GROWTH ",sd," ",stages)
         var expected: Dictionary = mineral.call("genes",sd)
         var actual: Dictionary = stone.get_meta("astra_genes")
         # A normal reveal can append independent fauna after generation.

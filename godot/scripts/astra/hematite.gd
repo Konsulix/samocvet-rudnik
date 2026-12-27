@@ -5,6 +5,7 @@ const TITLE := "Hematite"
 const Roll := preload("res://scripts/astra/hematite_plan.gd")
 const Druzy := preload("res://scripts/astra/hematite_druzy.gd")
 const Ground := preload("res://scripts/astra/hematite_ground.gd")
+const Sprout := preload("res://scripts/astra/hematite_sprout.gd")
 const Wear := preload("res://scripts/astra/hematite_wear.gd")
 const Cut := preload("res://scripts/astra/hematite_cut.gd")
 const Habit := preload("res://scripts/astra/hematite_habit.gd")
@@ -115,7 +116,8 @@ static func build(seed_v: int, opts := {}) -> Node3D:
         sugar = Druzy.new()
         sugar.grow(root,seed_v,cut,parts,field,points)
     Ground.new().publish(root,cut.body,bed.rock if bed else null,
-            sugar.crust if sugar else null,ascent.motes.body if ascent else null,false)
+            sugar.crust if sugar else null,ascent.motes.body if ascent else null,plan.sprout)
+    if plan.sprout: Sprout.new().grow(root,seed_v,plan,points)
     root.set_meta("astra_genes",plan.badges)
     root.set_meta("grown",points)
     root.set_meta("composition",Roll.NAMES[plan.form])

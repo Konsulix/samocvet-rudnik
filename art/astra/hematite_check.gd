@@ -58,7 +58,7 @@ func _inspect(n: Node3D, sd: int, report: bool) -> int:
     _require(n.name=="Hematite",sd,"title")
     _require(names==Generator.genes(sd),sd,"gene list")
     _require(points.size()==names.size() and points.has_all(names.keys()),sd,"pins "+str(points.keys()))
-    var code := hash([names,points,n.get_meta("glow"),n.get_meta("composition")])
+    var code := hash([names,points,n.get_meta("glow"),n.get_meta("composition"),n.get_meta("mass"),n.get_meta("palette"),n.get_meta("rock_share"),n.get_meta("life_spots")])
     var parts := 0
     var tris := 0
     var output: FileAccess
@@ -88,8 +88,8 @@ func _inspect(n: Node3D, sd: int, report: bool) -> int:
             output.store_pascal_string(item.name)
             output.store_32(v.size())
             output.store_buffer(v.to_byte_array())
-        code = hash([code,item.name,data])
-    _require(parts<=3 and tris<200000,sd,"mobile limits")
+        code = hash([code,item.name,item.transform,data])
+    _require(parts<=12 and tris<200000,sd,"mobile limits")
     if report:
         print("HEMATITE OK ",sd," ",plan.form," ",plan.host," ",tris," ",names.keys()," ",code)
     return code
