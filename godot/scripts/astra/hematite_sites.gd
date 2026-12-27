@@ -48,6 +48,7 @@ static func locate(cut: Cut, field: Shadow, parts: Array, end: int, focus: Vecto
                 if cut.roll.form==Roll.Form.ASCENT and p.y<0.23: continue
                 # The midplane of a pulsing ligament hardly moves with the banks.
                 if cut.roll.form==Roll.Form.PULSE and (mica<0.5 or batch.rotations[4*i]<0.984): continue
+                if cut.roll.form==Roll.Form.FALSE_MIRROR and role!=Cut.Face.MIRROR: continue
             var area := (b-a).cross(c-a).length()
             var breadth := minf(1.0,6.1*sqrt(area))
             var score := 0.67*breadth+0.73*facing+0.41*p.z
@@ -127,5 +128,6 @@ static func _front(parts: Array, target: Vector3, normal: Vector3, name: String)
                 "hematite_peacock": match_tag = coat>=0.26 and red<0.48 and face!=Cut.Face.SECTION
                 "hematite_spar": match_tag = face==Cut.Face.SPAR
                 "hematite_pulse": match_tag = red>=0.5 and batch.rotations[i*4]>0.95
+                "hematite_false_mirror": match_tag = face==Cut.Face.MIRROR
                 _: match_tag = face!=Cut.Face.SPAR
     return surface if match_tag else []

@@ -13,6 +13,7 @@ const Orbit := preload("res://scripts/astra/hematite_orbit.gd")
 const Ascent := preload("res://scripts/astra/hematite_ascent.gd")
 const Pulse := preload("res://scripts/astra/hematite_pulse.gd")
 const Flux := preload("res://scripts/astra/hematite_field.gd")
+const Mirror := preload("res://scripts/astra/hematite_false_mirror.gd")
 const Spar := preload("res://scripts/astra/hematite_spar.gd")
 const Sites := preload("res://scripts/astra/hematite_sites.gd")
 const LIGHT := preload("res://assets/astra/hematite_light.png")
@@ -28,6 +29,7 @@ static func build(seed_v: int) -> Node3D:
     var group := Growth.new(seed_v,cut)
     var ascent: Ascent
     var pulse: Pulse
+    var mirror: Mirror
     match plan.form:
         Roll.Form.TABLES: group.tables()
         Roll.Form.PLUME: group.plume()
@@ -49,6 +51,10 @@ static func build(seed_v: int) -> Node3D:
             pulse.grow()
             group.main_position = pulse.focus
         Roll.Form.FIELD: group.bed_height = -0.48
+        Roll.Form.FALSE_MIRROR:
+            mirror = Mirror.new(seed_v,cut)
+            mirror.grow()
+            group.main_position = mirror.focus
         Roll.Form.ROSE: group.rose()
     var root := Node3D.new()
     root.name = TITLE
@@ -71,6 +77,7 @@ static func build(seed_v: int) -> Node3D:
     var mat := ShaderMaterial.new()
     mat.shader = metal
     if pulse: pulse.bind(mat)
+    if mirror: mirror.bind(mat)
     mat.set_shader_parameter("tent",LIGHT)
     mat.set_shader_parameter("steps",STEPS)
     mat.set_shader_parameter("phase",plan.phase)

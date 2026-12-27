@@ -37,6 +37,10 @@ vec3 light_field(vec3 direction, float lod, float flag) {
     return lamp*lamp*8.0*(1.0-flag*blade)*silk;
 }
 
+#ifdef HEM_MIRROR
+#include "res://shaders/astra/hematite_false_mirror.gdshaderinc"
+#endif
+
 // Gradually exchange the environment for light returned by another face.
 // Alpha coverage and distance soften the silhouette of the secondary ray.
 vec3 neighbour(vec3 light, vec3 n, vec3 ray, mat3 view, float blur) {
@@ -194,6 +198,13 @@ void fragment() {
     vec3 silk = mix(vec3(0.006,0.0075,0.011),vec3(0.015,0.002,0.0007),red);
     light += vec3(0.004,0.0045,0.0054)+silk*fill*(dome?0.17:1.0);
     if (section) light = radial_ore(UV,radius,layer,growth,fine,n,sky,VIEW);
+#ifdef HEM_MIRROR
+    if (role < -0.5) {
+        vec3 face_normal = transpose(view)*normalize(mix(NORMAL,n,0.11));
+        vec3 outgoing = reflect(transpose(view)*(-VIEW),face_normal);
+        light = lost_vein(site,outgoing,face_normal,view,light,fresnel,trace);
+    }
+#endif
 #ifdef HEM_PULSE
     if (section) {
         vec4 grit = texture(steps,site.xy*1.73+site.z*0.67);
