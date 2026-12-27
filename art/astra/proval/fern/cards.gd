@@ -1,6 +1,6 @@
 ## A single short game window for a series of unaltered reward cards.
 ## --path godot --resolution 390x844 -s <absolute path> -- save=astra_fern
-## quiet area=0 cards=5,31,pins45 dest=<absolute path with @ for seed>
+## quiet area=0 cards=5,31,pins45,11_35,live54 dest=<absolute path with @ for seed>
 extends SceneTree
 
 var stone: Node3D
@@ -25,12 +25,13 @@ func _run() -> void:
     var adapter := load(folder.path_join("reveal.gd")) as GDScript
     var life := load("res://scripts/astra/our_life.gd") as GDScript
     for job in jobs:
-        var key := job.trim_prefix("pins")
+        var key := job.trim_prefix("pins").trim_prefix("live")
         var sd := int(key.get_slice("_",0))
         var integ := int(key.get_slice("_",1)) if key.contains("_") else 100
-        life.forced = not job.begins_with("live")
-        life.kinds = [] if life.forced else life.ROLL.keys()
-        if job.begins_with("live"): sd = int(key.trim_prefix("live"))
+        var bare := not job.begins_with("live")
+        if job==jobs[0] or life.forced!=bare:
+            life.forced = bare
+            life.kinds = [] if bare else life.ROLL.keys()
         stone = null
         var opened := Time.get_ticks_msec()
         adapter.call("show", sd, job.begins_with("pins"), integ)
@@ -40,7 +41,7 @@ func _run() -> void:
                 quit(2)
                 return
             await process_frame
-        await create_timer(2.50).timeout
+        await create_timer(3.20).timeout
         for attempt in 42:
             await RenderingServer.frame_post_draw
             var pic := root.get_texture().get_image()
@@ -52,11 +53,13 @@ func _run() -> void:
             if hits > 72 and stone.global_basis.orthonormalized().z.z > 0.78:
                 break
             if attempt == 41:
+                pic.save_png(dest.replace("@","miss_"+job))
+                print("FRAME ",hits," ",stone.global_basis.orthonormalized().z.z)
                 push_error("No open card for " + job)
                 quit(3)
                 return
             await create_timer(0.28).timeout
-        await create_timer(1.13 if job.begins_with("pins") else 0.55).timeout
+        await create_timer(1.28 if job.begins_with("pins") else 0.82).timeout
         await RenderingServer.frame_post_draw
         var shot := root.get_texture().get_image()
         var path := dest.replace("@", job)

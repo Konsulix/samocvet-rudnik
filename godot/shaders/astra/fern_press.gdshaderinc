@@ -40,7 +40,7 @@ vec3 mosaic(vec2 p) {
             } else { second = min(second,d); }
         }
     }
-    return vec3(id,smoothstep(0.012,0.086,sqrt(second)-sqrt(near)));
+    return vec3(id,smoothstep(0.020,0.122,sqrt(second)-sqrt(near)));
 }
 
 vec3 replace_film(vec2 p, vec3 grain, float detail, float ridge, float cosine,
@@ -63,19 +63,21 @@ vec3 replace_film(vec2 p, vec3 grain, float detail, float ridge, float cosine,
     if (irid_area>0.0) {
         vec3 plate = vec3(0.5,0.5,1.0);
         if (ammolite) {
-            plate = mosaic(p*vec2(11.7,13.8)+0.87*grain.rg+vec2(detail*0.37));
+            plate = mosaic(p*vec2(10.3,12.4)+0.38*grain.rg+vec2(detail*0.22));
         }
         vec3 fire = rainbow(vec2(0,1),p*2.7,cosine,grain,shift.x+plate.x*0.97,1.0);
         if (ammolite) {
             vec3 coal = vec3(0.059,0.021,0.018);
-            vec3 ember = mix(vec3(0.56,0.070,0.019),vec3(0.98,0.43,0.04),plate.y);
-            vec3 tile = mix(ember,vec3(0.016,0.35,0.26),smoothstep(0.54,0.88,plate.x));
-            shell = mix(coal,0.69*tile + fire*vec3(0.98,0.49,0.28),plate.z);
+            vec3 ember = mix(vec3(0.42,0.049,0.013),vec3(0.82,0.32,0.038),plate.y);
+            vec3 tile = mix(ember,vec3(0.018,0.23,0.19),smoothstep(0.54,0.88,plate.x));
+            float flash = smoothstep(0.25,0.91,plate.y*0.76+grain.r*0.52+detail*0.39);
+            shell = mix(coal,0.71*tile+fire*vec3(0.93,0.54,0.37),plate.z);
+            shell *= 0.62+0.63*flash;
             shine = 0.37 + 0.31*plate.z;
             rough = 0.23 + 0.22*plate.y;
         } else {
             // Oxidised peacock ore, still legible as a metallic leaf.
-            shell = shell*0.76 + fire*vec3(0.58,0.68,0.65) + vein*0.08*rust;
+            shell = shell*0.74 + fire*vec3(0.47,0.54,0.48) + vein*0.08*rust;
         }
     }
     return shell*max(0.24,0.89+0.56*detail+0.12*(grain.y-0.5));

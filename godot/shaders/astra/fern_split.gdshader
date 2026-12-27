@@ -66,15 +66,15 @@ vec3 manganese(vec2 p, vec3 stone, float pixel, float grain, float flake) {
     vec2 d = p-ink.xy;
     vec2 xy = vec2(dot(d,vec2(ink.w,-ink.z)),dot(d,ink.zw))/r2;
     float radius = length(xy);
-    if (radius>1.16) return stone;
+    if (radius>1.61) return stone;
     xy.x -= 0.13*xy.y*dendrite_form.w;
     xy.y += 0.76;
     vec3 mn = dendrite_seam(vec3(xy,0.071),vec3(0,0,-1),0.17,vec3(1,0,0),vec3(0,1,0),
                             dendrite_form.xy,dendrite_tile.y,pixel*inversesqrt(r2));
-    float halo = radius + flake*0.65 + (grain-0.5)*0.79;
-    float fringe = 1.0-smoothstep(0.31,1.23,halo);
-    fringe *= 1.0-smoothstep(1.01,1.16,radius);
-    vec3 clay = mix(stone,vec3(0.48,0.35,0.20)*(0.65+0.71*grain),host==1?0.08:0.49);
+    float halo = radius + flake*1.04 + (grain-0.5)*1.48 + 0.24*xy.x;
+    float fringe = 1.0-smoothstep(0.16,1.41,halo);
+    fringe *= 1.0-smoothstep(1.09,1.61,radius);
+    vec3 clay = mix(stone,vec3(0.37,0.28,0.155)*(0.70+0.67*grain),host==1?0.08:0.49);
     vec3 bed = mix(stone,clay,fringe);
     float solid = smoothstep(0.028,0.56,mn.x+0.14*mn.y);
     return mix(bed,dendrite_tint.rgb*(0.25+0.49*grain),solid*(0.94+0.06*fringe));
@@ -186,7 +186,11 @@ void fragment() {
             float patch = 0.51*plate.b + 0.31*dust.b + 0.22*fleck.a + 0.18*flake;
             float scab = smoothstep(0.66,0.87,patch+0.12*weather+0.17*fault.y+0.095*loss);
             float torn = smoothstep(0.56,0.89,plate.a*0.68+0.39*fleck.b+0.19*value);
-            float lost = clamp((scab+0.34*torn)*loss+0.91*fresh+0.76*fault.x+0.24*weather,0.0,1.0);
+            float lost = clamp((scab+0.34*torn)*loss+0.91*fresh+0.76*fault.x+0.28*weather,0.0,1.0);
+            // Silt survives in some of the broader, formerly living
+            // blades. Its broken contact has the same grain as the bed.
+            float shale_chip = smoothstep(0.76,0.94,torn*0.38+patch*0.70+plate.a*0.29);
+            lost = clamp(lost+0.70*shale_chip*(0.62+0.4*loss),0.0,1.0);
             float cover = smoothstep(0.041,0.81,fossil.r)*front*(1.0-lost);
             if (fan) cover = max(cover,smoothstep(0.045,0.69,fossil.r)*front*(1.0-0.73*lost));
             if (shoot) cover *= 1.0-0.16*scab;
@@ -215,7 +219,7 @@ void fragment() {
             }
             if (fly>0.03) {
                 vec3 insect_ore = host==1 ? vec3(0.088,0.039,0.015) : vec3(0.91,0.62,0.24);
-                float cell = clamp(0.44+3.2*detail+1.12*relief,0.08,1.02);
+                float cell = clamp(0.55+3.2*detail+1.12*relief,0.10,1.02);
                 if (host==1) cell = max(0.14,cell*1.3);
                 ore = mix(ore,insect_ore*cell,0.89);
                 shine = 0.34;

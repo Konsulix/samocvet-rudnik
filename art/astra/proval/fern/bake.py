@@ -103,7 +103,14 @@ def fossil(name, shape, reference=750):
         # Pick up the penumbra of missing laminae in the stone around
         # the two dark fans. Leave the holes in the carbon itself.
         residual = sat((blur(density, 33)-.16)*2.4)*sat((.645-val)*5.2)
-        density = np.maximum(density, (.50*residual + .08*blur(density, 13))*a)
+        # A subdued, locally closed silhouette gives the surviving
+        # carbon islands a common mould. No outline is drawn by hand.
+        mask = Image.fromarray(u8(density)).resize((256,194),Image.Resampling.BOX)
+        closed = mask.filter(ImageFilter.MaxFilter(13)).filter(ImageFilter.MinFilter(13))
+        mould = np.asarray(closed.resize((a.shape[1],a.shape[0]),Image.Resampling.BILINEAR),np.float32)/255
+        ghost = sat(.28*residual+.42*mould+.045*blur(density,13))
+        density = np.maximum(density,ghost*a)
+        relief += (mould-blur(mould,11))*.28*a
     if name in ("calamites", "lepido"):
         # The joints and leaf scars register best in relative albedo on
         # these two moulds. Carry both their light and their shadow side.

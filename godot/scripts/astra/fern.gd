@@ -212,7 +212,8 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
         life.solids.append_array(leaf.cast.facets())
         grown["fern_reprise"] = [leaf.pin]
     if spec.odd:
-        var at := bed.guide*0.31-bed.hinge*0.12
+        var at := bed.hinge.orthogonal()*0.32
+        at -= bed.hinge*(0.10+0.085*sin(at.dot(bed.guide)*2.1+bed.phase.y))
         grown[Atypical.KEY] = [[bed.at(at),bed.normal(at)]]
     if style!=1: grown[BADGES[style][0]] = [pin]
     for guest in guests:

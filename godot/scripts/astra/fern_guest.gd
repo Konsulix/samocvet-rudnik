@@ -22,6 +22,8 @@ var towards: Vector2
 var kind: int
 var insect: Frond
 var seed_v: int
+var bend: float
+var width: float
 
 func _init(strata: Bedding, random: RandomNumberGenerator) -> void:
     bed = strata
@@ -63,6 +65,8 @@ func reserve(which: int, sd: int) -> void:
     if kind==1:
         var axis := towards.orthogonal().rotated(r(-0.56,0.56))
         insect = Frond.new("dfly",site,axis,2.0*size,-1.16)
+    bend = r(-0.41,0.38)
+    width = r(0.34,0.54)
     bed.reserve(site,size*1.04)
 
 func _frame() -> Basis:
@@ -97,10 +101,10 @@ func _outside(p: Vector3, _radius: float) -> bool:
     var q := Vector2(p.x,p.y)-site
     var x := q.dot(towards.orthogonal())/size
     var y := q.dot(towards)/size
-    return absf(y-0.21*x*x+0.08*sin(x*5.0))>0.43-0.26*absf(x)
+    return absf(y-bend*x*x+0.12*sin(x*5.0))>width-0.29*absf(x)
 
-func _exposed(_p: Vector3) -> bool:
-    return true
+func _exposed(p: Vector3) -> bool:
+    return Vector2(p.x,p.y).distance_squared_to(site)<size*size
 
 func _druzy(root: Node3D, solids: PackedVector3Array) -> Array:
     var batch := Batch.new()
