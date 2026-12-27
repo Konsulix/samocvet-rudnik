@@ -1,9 +1,11 @@
 ## Photograph real Reveal cards in a single short session. Each list item
 ## is seed[:yaw_degrees[:pitch_degrees]]. Prefix + to open the callouts.
+## Add frames=N to sample the animation every six frames from the first shot.
 extends SceneTree
 
 var _dest := ""
 var _queue := PackedStringArray()
+var _frames := 1
 var _stone: Node3D
 var _view: Control
 
@@ -11,6 +13,7 @@ func _init() -> void:
     for arg in OS.get_cmdline_user_args():
         if arg.begins_with("dest="): _dest=arg.trim_prefix("dest=")
         if arg.begins_with("list="): _queue=arg.trim_prefix("list=").split(",",false)
+        if arg.begins_with("frames="): _frames=maxi(1,int(arg.trim_prefix("frames=")))
     node_added.connect(_observe)
     _run.call_deferred()
 
@@ -67,12 +70,20 @@ func _run() -> void:
         var pitch := float(item[2]) if item.size()>2 else 7.0
         _view.live.rotation=Vector3(deg_to_rad(pitch),deg_to_rad(yaw),0)
         await create_timer(1.43).timeout
-        await RenderingServer.frame_post_draw
-        var shot := root.get_texture().get_image()
-        var path := _dest.path_join(tag.replace(":","_")+".png")
-        var err := shot.save_png(path)
-        print("OBSIDIAN CARD ",tag," ",shot.get_size()," ",_stone.get_meta("astra_genes")," ",error_string(err))
-        if err!=OK or shot.get_size()!=Vector2i(390,844):
-            quit(2)
-            return
+        # A series lets us select a phase without changing the shader
+        # clock or rebuilding the stone. The original one-shot mode is
+        # unchanged, including its filenames.
+        for i in _frames:
+            if i>0:
+                for step in 6: await process_frame
+            await RenderingServer.frame_post_draw
+            var shot := root.get_texture().get_image()
+            var suffix := "_%02d"%i if _frames>1 else ""
+            var path := _dest.path_join(tag.replace(":","_")+suffix+".png")
+            var err := shot.save_png(path)
+            if err!=OK or shot.get_size()!=Vector2i(390,844):
+                push_error("Could not save card "+path+" "+error_string(err))
+                quit(2)
+                return
+            if i==0: print("OBSIDIAN CARD ",tag," ",shot.get_size()," ",_stone.get_meta("astra_genes")," OK")
     quit()
