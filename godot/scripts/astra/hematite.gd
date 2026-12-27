@@ -11,6 +11,7 @@ const Foot := preload("res://scripts/astra/hematite_foot.gd")
 const Kidney := preload("res://scripts/astra/hematite_kidney.gd")
 const Orbit := preload("res://scripts/astra/hematite_orbit.gd")
 const Ascent := preload("res://scripts/astra/hematite_ascent.gd")
+const Pulse := preload("res://scripts/astra/hematite_pulse.gd")
 const Spar := preload("res://scripts/astra/hematite_spar.gd")
 const Sites := preload("res://scripts/astra/hematite_sites.gd")
 const LIGHT := preload("res://assets/astra/hematite_light.png")
@@ -25,6 +26,7 @@ static func build(seed_v: int) -> Node3D:
     var cut := Cut.new(seed_v,plan)
     var group := Growth.new(seed_v,cut)
     var ascent: Ascent
+    var pulse: Pulse
     match plan.form:
         Roll.Form.TABLES: group.tables()
         Roll.Form.PLUME: group.plume()
@@ -41,6 +43,10 @@ static func build(seed_v: int) -> Node3D:
             ascent.grow()
             group.main_position = ascent.focus
             group.bed_height = ascent.level
+        Roll.Form.PULSE:
+            pulse = Pulse.new(seed_v,cut)
+            pulse.grow()
+            group.main_position = pulse.focus
         Roll.Form.ROSE: group.rose()
     var root := Node3D.new()
     root.name = TITLE
@@ -60,6 +66,7 @@ static func build(seed_v: int) -> Node3D:
     var field := Shadow.new(parts)
     var mat := ShaderMaterial.new()
     mat.shader = metal
+    if pulse: pulse.bind(mat)
     mat.set_shader_parameter("tent",LIGHT)
     mat.set_shader_parameter("steps",STEPS)
     mat.set_shader_parameter("phase",plan.phase)
@@ -75,7 +82,7 @@ static func build(seed_v: int) -> Node3D:
     root.set_meta("astra_genes",plan.badges)
     root.set_meta("grown",points)
     root.set_meta("composition",Roll.NAMES[plan.form])
-    root.set_meta("glow",Color("694035") if plan.sanguine else Color("374961"))
+    root.set_meta("glow",Color("694035") if plan.sanguine or pulse else Color("374961"))
     root.set_meta("face",true)
     root.set_meta("face_at",0.0)
     root.set_meta("sway",0.46)

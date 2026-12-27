@@ -1,10 +1,11 @@
 ## One immutable roll. Geometry and lighting have independent random streams.
 extends RefCounted
 
-enum Form { ROSE, TABLES, PLUME, KIDNEY, ORBIT, ASCENT }
-const NAMES := ["Iron rose", "Specular iron", "Blade fan", "Kidney ore", "Still orbit", "Rising ore"]
+enum Form { ROSE, TABLES, PLUME, KIDNEY, ORBIT, ASCENT, PULSE }
+const NAMES := ["Iron rose", "Specular iron", "Blade fan", "Kidney ore", "Still orbit",
+        "Rising ore", "Blood pulse"]
 const KEYS := ["hematite_rose", "hematite_mirror", "hematite_plume", "hematite_kidney",
-        "hematite_orbit", "hematite_ascent"]
+        "hematite_orbit", "hematite_ascent", "hematite_pulse"]
 const ROCKS := ["Ochre breccia", "Green schist", "Rose jasper"]
 
 var form: Form
@@ -44,6 +45,16 @@ func _init(sd: int) -> void:
     peacock = dice.randf() < (0.50 if form == Form.PLUME else 0.16)
     sanguine = dice.randf() < 0.27 and form != Form.KIDNEY and form != Form.ASCENT
     siderite = dice.randf() < 0.26 and host >= 0
+    # Draw only after every original decision. Keep both old wonders intact.
+    # The natural habits occupy 86% of all seeds, so 3 slots here are 3% overall.
+    if form <= Form.KIDNEY:
+        var lot := dice.randi_range(1,86)
+        if lot >= 78 and lot <= 80:
+            form = Form.PULSE
+            host = -1
+            peacock = dice.randf() < 0.16
+            sanguine = false
+            siderite = false
     badges[KEYS[form]] = NAMES[form]
     if peacock:
         badges["hematite_peacock"] = "Peacock film"
