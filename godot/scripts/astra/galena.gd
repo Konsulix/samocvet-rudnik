@@ -5,10 +5,11 @@ const TITLE := "Galena"
 const Surface := preload("res://scripts/astra/galena_mesh.gd")
 const Bed := preload("res://scripts/astra/galena_bed.gd")
 const Accretion := preload("res://scripts/astra/galena_accretion.gd")
+const InfinityOre := preload("res://scripts/astra/galena_infinity.gd")
 const Crystal := preload("res://scripts/astra/galena_crystal.gd")
 const Habit := Crystal.Habit
-const Layout := ["interlock","citadel","octahedra","hoppers"]
-const Labels := ["Intergrowth","Citadel","Octahedra","Hoppers"]
+const Layout := ["interlock","citadel","octahedra","hoppers","infinity"]
+const Labels := ["Intergrowth","Citadel","Octahedra","Hoppers","Infinity"]
 
 var rng := RandomNumberGenerator.new()
 var stones: Array[Crystal] = []
@@ -85,6 +86,14 @@ func _hoppers() -> void:
     _block(Vector3(.433*side,.165,.25),a,r*_f(.39,.55))
     _block(Vector3(-.433*side,.139,-.226),a,r*_f(.37,.56))
 
+func _infinity() -> void:
+    var a := _tilt(_f(-12,3),side*_f(8,19),side*_f(12,31))
+    var r := _f(.552,.63)
+    var main := _block(Vector3(-.071*side,r*.93,-.068),a,r)
+    main.cut = 3.0
+    _block(Vector3(.492*side,.1,.132),a*_tilt(22,-8,-21),r*_f(.33,.51))
+    _block(Vector3(-.491*side,.064,.212),a*_tilt(12,-12,7),r*_f(.23,.365))
+
 func _register() -> void:
     centers.resize(8)
     spans.resize(8)
@@ -111,14 +120,21 @@ func _tag(id: String, label: String, p: Vector3, n: Vector3) -> void:
     genes[id] = label
     pins[id] = [[p,n]]
 
-func _make(seed_v: int) -> Node3D:
+func roll_find(seed_v: int) -> void:
     rng.seed = seed_v ^ 0x4c79ac21
     var roll := rng.randf()
-    layout = 0 if roll<.27 else (1 if roll<.51 else (2 if roll<.69 else 3))
+    if roll < .27: layout = 0
+    elif roll < .51: layout = 1
+    elif roll < .69: layout = 2
+    elif roll < .85: layout = 3
+    else: layout = 4
     blue = rng.randf() < .235
     temper = rng.randf()
     age = _f(.034,.12) if rng.randf()<.055 else _f(.26,.914)
     side = -1.0 if rng.randf()<.5 else 1.0
+
+func _make(seed_v: int) -> Node3D:
+    roll_find(seed_v)
     var root := Node3D.new()
     root.name = TITLE
     match layout:
@@ -126,11 +142,16 @@ func _make(seed_v: int) -> Node3D:
         1: _citadel()
         2: _octahedra()
         3: _hoppers()
+        4: _infinity()
     _register()
     var hero := stones[0]
     _tag("galena_"+Layout[layout],Labels[layout],hero.world(Vector3(.1,.2,1.0)),hero.axes.z)
     if blue: _tag("galena_indigo","Indigo",hero.world(Vector3(-.52,.62,1.0)),hero.axes.z)
-    for c in stones: c.grow(metal)
+    for c in stones:
+        if layout == 4 and c == hero:
+            InfinityOre.new().grow(seed_v,c,metal)
+        else:
+            c.grow(metal)
     var breadth := _f(.932,1.121)
     var dx := .0
     if layout == 1:

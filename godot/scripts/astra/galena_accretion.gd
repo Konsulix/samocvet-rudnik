@@ -64,7 +64,7 @@ func _group(at: Vector3, n: Vector3, basis: Basis, r: float, count: int, flat: b
     var j := (i+rng.randi_range(1,2))%3
     var k := 3-i-j
     var way := -1.0 if rng.randf() < .5 else 1.0
-    var p := at + n*r*f(.03,.33)
+    var p := at + n*r*f(-.09,.21)
     var size := Vector3.ONE*r
     if flat: size[i] *= f(.39,.73)
     var turn := basis*_skew(f(.007,.088))
@@ -73,11 +73,11 @@ func _group(at: Vector3, n: Vector3, basis: Basis, r: float, count: int, flat: b
     roots.append(Vector4(p.x,p.y,p.z,r))
     for step in count:
         var d := Vector3.ZERO
-        d[j] = way*f(.64,1.059)
-        d[k] = f(-.68,.74)
-        d[i] = f(-.32,.56) * signf(direction[i])
+        d[j] = way*f(.51,.89)
+        d[k] = f(-.64,.71)
+        d[i] = f(-.55,.22) * signf(direction[i])
         p += turn*(d*size)
-        size *= f(.62,.96)
+        size *= f(.59,.87)
         if size[j] < .012: break
         turn = turn*_skew(.027)
         _bud(p,turn,size,f(.61,.93),trim*f(.49,1.27))
@@ -133,7 +133,7 @@ func _surface_sites() -> void:
 func _shoulders() -> void:
     _surface_sites()
     if tip_positions.is_empty(): return
-    var count := rng.randi_range(3,6)
+    var count := rng.randi_range(2,5)
     for pick in count:
         var best := -1
         var score := -INF
@@ -150,8 +150,8 @@ func _shoulders() -> void:
                 score = rank
         if best < 0: continue
         var crystal := primaries[tip_ids[best]]
-        var r := minf(.139,crystal.extent.y*f(.105,.314))
-        _group(tip_positions[best],tip_normals[best],crystal.axes,r,rng.randi_range(2,5),rng.randf()<.46)
+        var r := minf(.101,crystal.extent.y*f(.092,.251))
+        _group(tip_positions[best],tip_normals[best],crystal.axes,r,rng.randi_range(1,4),rng.randf()<.57)
 
 func _understory() -> void:
     if bed.samples.is_empty(): return
@@ -159,7 +159,7 @@ func _understory() -> void:
     for i in patches:
         var at := -1
         var high := -INF
-        var r := f(.061,.154)
+        var r := f(.045,.127)
         for trial in 52:
             var index := rng.randi_range(0,bed.samples.size()-1)
             var q := bed.samples[index]
