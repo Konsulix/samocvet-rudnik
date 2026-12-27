@@ -9,6 +9,7 @@ varying flat vec4 spin;
 varying flat mat3 frame;
 
 #include "res://shaders/astra/common/optics.gdshaderinc"
+#include "res://shaders/astra/common/rainbow.gdshaderinc"
 
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
@@ -47,4 +48,7 @@ void fragment() {
     resin = mix(resin,vec3(0.72,0.61,0.25),COLOR.g*COLOR.g*0.42);
     vec3 lamp = bank_light(normalize(edge+0.53*studio_normal(site)));
     ALBEDO = light*(resin*face+lamp*0.055+vec3(0.86,0.73,0.36)*speck.a);
+    if (irid_area>=0.9999) {
+        ALBEDO += rainbow(vec2(0),in_cell.xy,clamp(dot(n,VIEW),0.0,1.0),speck.bgr,COLOR.b,0.35)*light;
+    }
 }

@@ -65,6 +65,12 @@ func _run() -> void:
                 await process_frame
         await create_timer(8.7 if i==0 else 3.78).timeout
         if stone.has_meta("sprout"): await _bloom()
+        # On an empty card there is no label mode to arrest auto-spin.
+        # Record the front view on that same game turntable.
+        if OS.get_cmdline_user_args().has("front") and stone.get_parent() is Node3D:
+            var pivot := stone.get_parent() as Node3D
+            print("POSE ",seeds[i]," ",pivot.name," ",pivot.rotation," model ",stone.rotation)
+            pivot.rotation = Vector3.ZERO
         await RenderingServer.frame_post_draw
         var pic := root.get_texture().get_image()
         if pic.get_size()!=Vector2i(390,844):

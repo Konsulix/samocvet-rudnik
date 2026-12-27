@@ -13,6 +13,7 @@ const Guest := preload("res://scripts/astra/sulphur_guest.gd")
 const Melt := preload("res://scripts/astra/sulphur_melt.gd")
 
 var brass := Batch.new()
+var glass_material := ShaderMaterial.new()
 var growth: Growth
 var cap: Growth
 var joint: Transform3D
@@ -101,13 +102,31 @@ func _invert(root: Node3D) -> void:
     var first := root.get_child_count()
     upper.seeds.make(cap,root)
     cap.bed.finish_map()
-    upper._glass(root,growth.hero,joint.inverse())
+    var film := Rainbow.new() if growth.badges.has("irid") else null
+    upper._glass(root,growth.hero,joint.inverse(),film,growth.order_seed)
+    if film:
+        # One display value for the two druses. Coat the upper one in
+        # its own axes, but weight the two masks by actual face area.
+        var a := _area(brass.positions)
+        var b := _area(upper.brass.positions)
+        film.area = (root.get_meta("irid_area")*a+film.area*b)/(a+b)
+        growth.badges.irid = film.label()
+        root.set_meta("irid_area",film.area)
+        glass_material.set_shader_parameter("irid_area",film.area)
+        upper.glass_material.set_shader_parameter("irid_area",film.area)
+        if film.area>=0.9999: upper.seeds.mat.set_shader_parameter("irid_area",1.0)
     for i in range(first,root.get_child_count()):
         var part := root.get_child(i) as MeshInstance3D
         part.transform = joint
         if part.has_meta("base"):
             var mat := part.mesh.surface_get_material(0) as ShaderMaterial
             mat.set_shader_parameter("overhang",true)
+
+static func _area(p: PackedVector3Array) -> float:
+    var area := 0.0
+    for i in range(0,p.size(),3):
+        area += (p[i+1]-p[i]).cross(p[i+2]-p[i]).length()
+    return area*0.5
 
 # Keep the callout inside a coated face instead of a shared corner.
 # A small inward displacement also avoids hitting the seam of a fan.
@@ -168,10 +187,11 @@ func _neighbours(gem: Habit) -> Vector4:
         metric[i] = 0.0
     return ids
 
-func _glass(root: Node3D, opposite: Habit = null, relative := Transform3D.IDENTITY) -> void:
+func _glass(root: Node3D, opposite: Habit = null, relative := Transform3D.IDENTITY,
+        top_film: Rainbow = null, top_film_seed := 0) -> void:
     var crystals := growth.crystals
     var bed := growth.bed
-    var mat := ShaderMaterial.new()
+    var mat := glass_material
     mat.shader = load("res://shaders/astra/sulphur.gdshader")
     mat.set_shader_parameter("fields",load("res://assets/astra/sulphur_fields.png"))
     var habit := PackedVector4Array()
@@ -232,12 +252,15 @@ func _glass(root: Node3D, opposite: Habit = null, relative := Transform3D.IDENTI
     if growth.interior==Growth.Interior.IRIS:
         Growth.Iris.bind(mat,"iris_cloud","iris_detail")
         mat.set_shader_parameter("iris_radius",growth.hero.radius*0.72)
+    if top_film:
+        top_film.coat(top_film_seed,brass,Growth.FILM_CHANCE,Growth.FULL_FILM)
     if growth.badges.has("irid"):
         var film := Rainbow.new()
         film.coat(growth.order_seed,brass,Growth.FILM_CHANCE,Growth.FULL_FILM)
         mat.set_shader_parameter("irid_area",film.area)
         root.set_meta("irid_area",film.area)
         growth.badges.irid = film.label()
+        if film.area>=0.9999: seeds.mat.set_shader_parameter("irid_area",1.0)
         growth.mark("irid",_film_pin(film))
     brass.finish(root,"Sulphur",mat,"crystal")
     if growth.badges.has("druzy"): late.coat_faces(root,growth,centers)

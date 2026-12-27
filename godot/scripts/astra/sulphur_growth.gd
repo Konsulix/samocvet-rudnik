@@ -705,7 +705,7 @@ func _weather() -> void:
         if torn:
             normal.x = -signf(gem.cuts[gem.plane_count].x)*0.86
             normal.y = 0.61
-        var loss := 0.058 if condition==1 else (0.263 if condition==2 else 0.635)
+        var loss := 0.081 if condition==1 else (0.263 if condition==2 else 0.635)
         loss *= (0.61 if preserve_axis or torn or (hopper and gem==hero) else 1.0)
         gem.break_face(normal.normalized(),loss,condition)
         if hopper and gem==hero: gem.open_hopper()

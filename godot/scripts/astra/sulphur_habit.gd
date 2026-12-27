@@ -12,6 +12,7 @@ var stops: Vector4
 var cuts := PackedVector3Array()
 var faces: Array[PackedVector3Array] = []
 var wear: float
+var edge_lift: float
 var phase: float
 var haze: float
 var honey: float
@@ -100,12 +101,16 @@ func finish(rng: RandomNumberGenerator, damage: float) -> void:
             var depth_cut := rng.randf_range(0.12,0.38)*wear
             if k==0: cuts.append(n/(h*(1.0-depth_cut*0.47)))
     wear *= 0.54
+    edge_lift = 0.00155+0.0039*wear
     for i in cuts.size():
         faces.append(section(cuts,i))
 
 # Reclip the same growth polygons against the fresh break. Keep at most
 # three asymmetrical cuts, shared with the entry and reflection rays.
 func break_face(axis: Vector3, loss: float, condition: int) -> void:
+    # A scuffed face is optically rougher but its ridge loses material.
+    # Linking bevel height to roughness would add mass to a slight chip.
+    edge_lift *= 0.76-0.18*condition
     wear = minf(1.0,wear+0.19*condition)
     var tilt := Vector3(0.29+phase*0.31,0.07,0.25-phase*0.46)
     for i in mini(2,3-(cuts.size()-plane_count)):
@@ -292,7 +297,7 @@ func emit(mesh: Batch, idx: int, bevel := true) -> void:
             var edge := poly[k]-poly[k-1]
             if edge.length_squared()>0.0000001:
                 span = minf(span,edge.normalized().cross(mid-poly[k]).length())
-        var lift := minf(0.00155+0.0039*wear,0.13*span)
+        var lift := minf(edge_lift,0.13*span)
         var inward := minf(0.17,lift*1.43/maxf(0.0001,span))
         var rim := Color(color.r,wear,1.0,phase)
         var inside := PackedVector3Array()
