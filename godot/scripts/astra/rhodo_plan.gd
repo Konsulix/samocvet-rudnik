@@ -69,7 +69,7 @@ func _init(number: int) -> void:
         badges["irid"] = "Rainbow film"
     r.seed = number ^ 0x4ea2775d
     var late := r.randf()
-    if form<=Form.FANGS and share.kind=="wide" and not quartz and late<0.091:
+    if form<=Form.FANGS and share.kind=="wide" and not quartz and (late<0.15 or late>=0.964):
         badges["sprout"] = "Living druse"
     elif (form<=Form.FANGS or form==Form.FREE) and late>=0.15 and late<0.301:
         badges["druzy"] = "Druzy"
