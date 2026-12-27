@@ -7,13 +7,14 @@ const Layout := preload("res://scripts/astra/obsidian_layout.gd")
 const Tuff := preload("res://scripts/astra/obsidian_tuff.gd")
 const N_CUTS := 21
 
-enum Body { PITCH, MAHOGANY, SNOW, GOLD, RAINBOW, MOON, BACKFLOW, ORACLE, ECHO }
+enum Body { PITCH, MAHOGANY, SNOW, GOLD, RAINBOW, MOON, BACKFLOW, ORACLE, ECHO, FALL }
 const VARIETIES := ["","obsidian_mahogany","obsidian_snow","obsidian_sheen",
-    "obsidian_rainbow","obsidian_moon","obsidian_backflow","obsidian_oracle","obsidian_echo"]
+    "obsidian_rainbow","obsidian_moon","obsidian_backflow","obsidian_oracle","obsidian_echo",
+    "obsidian_fall"]
 const NAMES := ["","Mahogany","Snowflake","Gold sheen","Rainbow","Moonwake","Backflow",
-    "Oracle","Aftershock"]
+    "Oracle","Aftershock","Glassfall"]
 const GLOW := [Color("405064"),Color("68483e"),Color("475d74"),Color("675236"),
-    Color("374c62"),Color("365276"),Color("694032"),Color("645038"),Color("325569")]
+    Color("374c62"),Color("365276"),Color("694032"),Color("645038"),Color("325569"),Color("625243")]
 
 var _rng := RandomNumberGenerator.new()
 var _glass := Shell.new()
@@ -39,6 +40,8 @@ static func variety(seed_v: int) -> int:
     if u<0.79: return Body.RAINBOW
     # Only use the unlabelled part of the old pitch-black distribution.
     var form := Layout.choose(seed_v)
+    if u<0.855 and form in [Layout.Form.CLEFT,Layout.Form.FLOW]:
+        return Body.FALL
     if u>=0.855 and u<0.90 and form in [Layout.Form.FLAKE,Layout.Form.CLEFT,Layout.Form.FLOW]:
         return Body.ECHO
     if u>=0.90 and u<0.96 and form in [Layout.Form.FLAKE,Layout.Form.FLOW]:
@@ -73,7 +76,11 @@ func _flake(at: Vector3, pose: Basis, size: Vector3, steps: int, shape: int) -> 
     var wear := 0.016+0.031*_patina
     var scars := roundi(steps*(0.62+0.87*_patina))
     _glass.curl=Vector4.ZERO
-    if shape==Layout.Shape.NODULE:
+    if shape==Layout.Shape.BASIN:
+        _basin()
+        scars=roundi(0.65*steps)
+        wear=0.011
+    elif shape==Layout.Shape.NODULE:
         # A rounded residual skin with a few new scars where perlite spalled.
         _glass.cut(Vector3.BACK,1.0,1.0)
         var spot := _f(0,TAU)
@@ -101,6 +108,16 @@ func _flake(at: Vector3, pose: Basis, size: Vector3, steps: int, shape: int) -> 
     _glass.chip(_rng,scars,wear)
     _glass.shell(id,at,pose,size,steps)
     assert(_glass.cuts.size()==N_CUTS*(id+1))
+
+func _basin() -> void:
+    # Glass lapped smooth on top, freshly broken below the meniscus.
+    _glass.cut(Vector3.BACK,0.78,0.0)
+    _glass.cut(Vector3(_f(-0.15,0.15),0.11,-1),0.93,0.03)
+    var start := _f(0.0,TAU)
+    for i in N_CUTS-2:
+        var a := start+2.39996*i
+        var dip := _f(-0.42,0.27) if i<9 else _f(0.32,0.85)
+        _glass.cut(Vector3(cos(a),sin(a),dip),_f(0.88,1.08),_f(-0.6,0.17))
 
 func _petal() -> void:
     _glass.cut(Vector3(_f(-0.11,0.13),0.17,1),_f(0.52,0.74),_f(-0.71,-0.14))
@@ -178,7 +195,7 @@ func _material() -> ShaderMaterial:
     mat.set_shader_parameter("variety",_body)
     if _body==Body.ECHO:
         mat.set_shader_parameter("deposits",load("res://assets/astra/obsidian_hackle.png"))
-    elif _body!=Body.PITCH and _body!=Body.MOON:
+    elif _body not in [Body.PITCH,Body.MOON,Body.FALL]:
         mat.set_shader_parameter("deposits",load("res://assets/astra/obsidian_deposits.png"))
     return mat
 
@@ -186,8 +203,8 @@ func _make(seed_v: int) -> Node3D:
     _rng.seed=seed_v ^ 0x5EBC7A5
     var root := Node3D.new()
     root.name=TITLE
-    var layout := Layout.new(seed_v)
     _body=variety(seed_v)
+    var layout := Layout.new(seed_v,_body==Body.FALL)
     if not layout.bed.is_empty():
         _bed.build(seed_v,layout.bed)
         if layout.form==Layout.Form.TEARS: _bed.enclose(layout.glass)
@@ -200,7 +217,7 @@ func _make(seed_v: int) -> Node3D:
         rock.set_shader_parameter("embers",_body==Body.BACKFLOW)
         _bed.mesh.finish(root,"Matrix",rock,"base")
     _glass.finish(root,"Glass",_material(),"crystal")
-    root.set_meta("composition",Layout.FORMS[layout.form])
+    root.set_meta("composition","glassfall" if _body==Body.FALL else Layout.FORMS[layout.form])
     var labels := genes(seed_v)
     var marks := {}
     for gene in labels:
@@ -211,6 +228,7 @@ func _make(seed_v: int) -> Node3D:
             "obsidian_rose": target=layout.glass[8].at
             "obsidian_moon": target+=Vector3.UP*0.19
             "obsidian_oracle": target+=Vector3.UP*0.09
+            "obsidian_fall": target=layout.glass[2].at
             _:
                 if layout.form==Layout.Form.FAN: target=layout.glass[-2].at
                 elif layout.form==Layout.Form.ROSE: target=layout.glass[6].at

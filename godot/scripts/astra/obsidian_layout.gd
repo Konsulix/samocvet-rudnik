@@ -3,7 +3,7 @@
 extends RefCounted
 
 enum Form { FLAKE, CLEFT, FAN, TEARS, FLOW, ROSE }
-enum Shape { BLOCK, KNIFE, NODULE, PETAL, SLICE }
+enum Shape { BLOCK, KNIFE, NODULE, PETAL, SLICE, BASIN }
 const FORMS := ["flake","cleft","fan","tears","flow","rose"]
 
 var form: int
@@ -26,13 +26,16 @@ static func choose(seed_v: int) -> int:
 func _f(low: float, high: float) -> float:
     return _rng.randf_range(low,high)
 
-func _init(seed_v: int) -> void:
+func _init(seed_v: int,fall := false) -> void:
     form=choose(seed_v)
     _rng.seed=seed_v ^ 0x3B78933
     var flip := 1.0 if _rng.randf()<0.5 else -1.0
     var slope := _f(-0.15,0.15)
     var swing := _f(-0.22,0.22)
     _pose=Basis.from_euler(Vector3(_f(0.01,0.19),swing,slope))
+    if fall:
+        _overhang(flip,swing)
+        return
     match form:
         Form.FLAKE:
             _pose=Basis.IDENTITY
@@ -56,6 +59,28 @@ func _add(at: Vector3, pose: Basis, size: Vector3, steps: int, shape := Shape.BL
 func _host(width: float, thickness: float, depth: float, offset := 0.0) -> void:
     bed={at=_pose*Vector3(offset,-thickness*0.81,0), pose=_pose,
         size=Vector3(width,thickness,depth)}
+
+func _overhang(s: float, yaw: float) -> void:
+    # Preserve vertical gravity. One end of the broken plate is buried
+    # in the heel, the other projects out over a shallow glass pool.
+    _pose=Basis(Vector3.UP,yaw)
+    _host(_f(1.02,1.17),_f(0.27,0.35),_f(0.69,0.81))
+    _add(Vector3(s*0.26,0.034,0.068),Basis(Vector3.RIGHT,-0.5*PI),
+        Vector3(_f(0.71,0.8),_f(0.53,0.61),0.165),39,Shape.BASIN)
+    var tall := form==Form.CLEFT
+    var lean := _f(-0.13,0.18)
+    var a := _f(0.18,0.46) if tall else _f(-0.31,0.09)
+    var height := _f(1.12,1.32) if tall else _f(1.28,1.54)
+    var brace := Basis.from_euler(Vector3(_f(-0.12,0.07),_f(-0.26,0.34),-s*lean))
+    _add(Vector3(-s*0.51,0.45*height,-0.127),brace,
+        Vector3(_f(0.36,0.49),height*0.82,_f(0.34,0.44)),34)
+    var rake := Basis.from_euler(Vector3(_f(0.04,0.19),_f(-0.25,0.24),s*(a-0.5*PI)),EULER_ORDER_ZXY)
+    var shape := Shape.KNIFE if tall else Shape.BLOCK
+    _add(Vector3(-s*0.033,height+0.38*a,0.016),rake,
+        Vector3(_f(0.39,0.53),_f(0.91,1.04),_f(0.28,0.42)),36,shape)
+    if _rng.randf()<0.72:
+        _blade(Vector3(-s*0.41,-0.02,0.197),_f(0.39,0.67),_f(0.17,0.26),_f(0.135,0.21),
+            Vector3(_f(0.07,0.28),_f(-0.37,0.52),s*_f(0.24,0.65)),21)
 
 func _blade(foot: Vector3, rise: float, width: float, thick: float, turn: Vector3, steps: int, shape := Shape.KNIFE) -> void:
     var pose := Basis.from_euler(turn,EULER_ORDER_ZXY)
