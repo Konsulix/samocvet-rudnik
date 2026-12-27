@@ -21,6 +21,20 @@ func f(a: float,b: float) -> float:
 func _world(q: Vector3) -> Vector3:
     return shoulder+frame*(q*span)
 
+func _fold(a: Vector3,b: Vector3,c: Vector3,uv_a: Vector2,uv_b: Vector2,uv_c: Vector2,
+        along: Vector3,light: Color) -> void:
+    var n := (b-a).cross(c-a)
+    if n.length_squared()<1e-18: return
+    n = n.normalized()
+    var u := along.slide(n).normalized()
+    var start := mesh.pos.size()
+    mesh.vertex(a,n,u,uv_a,light)
+    mesh.vertex(b,n,u,uv_b,light)
+    mesh.vertex(c,n,u,uv_c,light)
+    mesh.indices.append(start)
+    mesh.indices.append(start+2)
+    mesh.indices.append(start+1)
+
 ## The root-to-tip coordinate runs through all facets of a quill. Give
 ## each strip its own optical normal, but do not reset the etch pattern
 ## at each change of slope.
@@ -33,14 +47,24 @@ func _strip(a: PackedVector3Array,b: PackedVector3Array,j: int,light: Color,ends
     var start := mesh.pos.size()
     var s: float = RIBS[j]*width
     var t: float = RIBS[i]*width
+    # At a split the projected quad can be concave. Use its interior
+    # diagonal or, on a twisted rim, two different optical normals.
+    var diag := b[i]-a[j]
+    var other := (a[i]-a[j]).cross(diag).dot(n)<=0. or diag.cross(b[j]-a[j]).dot(n)<=0.
+    if other and ((a[i]-a[j]).cross(b[j]-a[j]).dot(n)<=0. or (b[i]-a[i]).cross(b[j]-a[i]).dot(n)<=0.):
+        var q := Vector2(ends.x,s)
+        var v := Vector2(ends.y,t)
+        _fold(a[j],a[i],b[i],q,Vector2(ends.x,t),v,lengthwise,light)
+        _fold(a[j],b[i],b[j],q,v,Vector2(ends.y,s),lengthwise,light)
+        return
     mesh.vertex(a[j],n,lengthwise,Vector2(ends.x,s),light)
     mesh.vertex(a[i],n,lengthwise,Vector2(ends.x,t),light)
     mesh.vertex(b[i],n,lengthwise,Vector2(ends.y,t),light)
     mesh.vertex(b[j],n,lengthwise,Vector2(ends.y,s),light)
     mesh.indices.append(start)
-    mesh.indices.append(start+2)
+    mesh.indices.append(start+3 if other else start+2)
     mesh.indices.append(start+1)
-    mesh.indices.append(start)
+    mesh.indices.append(start+1 if other else start)
     mesh.indices.append(start+3)
     mesh.indices.append(start+2)
 
