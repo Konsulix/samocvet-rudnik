@@ -118,7 +118,8 @@ static func genes(seed_v: int) -> Dictionary:
 static func rock_share(seed_v: int) -> Dictionary:
     if Layout.choose(seed_v) in [Layout.Form.FLAKE,Layout.Form.FLOAT]: return {kind="none",open=0.0}
     # This stream leaves the original twelve gallery footprints at medium.
-    return RockShare.roll(seed_v ^ 0x70753B,Vector3(0.35,0.47,0.61))
+    # Mean exposed area measured on a 28 x 28 grid over finds 1..300.
+    return RockShare.roll(seed_v ^ 0x70753B,Vector3(0.42,0.45,0.54))
 
 static func build(seed_v: int, opts := {}) -> Node3D:
     return new()._make(seed_v,clampi(int(opts.get("integ",100)),0,100))
