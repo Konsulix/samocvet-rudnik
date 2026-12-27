@@ -5,6 +5,7 @@ const TITLE := "Olivine"
 const Plan := preload("res://scripts/astra/olivine_plan.gd")
 const Group := preload("res://scripts/astra/olivine_group.gd")
 const Iron := preload("res://scripts/astra/olivine_iron.gd")
+const Tide := preload("res://scripts/astra/olivine_tide.gd")
 const Fern := preload("res://scripts/astra/olivine_fern.gd")
 const Guest := preload("res://scripts/astra/olivine_guest.gd")
 const Crystal := preload("res://scripts/astra/olivine_crystal.gd")
@@ -21,7 +22,14 @@ static func build(seed_v: int) -> Node3D:
     root.name=TITLE
     var grown := {}
     if plan.form==Plan.Form.PALLASITE:
-        var space := Iron.new(plan)
+        var space: Iron
+        if plan.tide:
+            var stretched := Tide.new(plan)
+            stretched.bridges.finish(root,"DrawnGlass",_material(plan,stretched.gems,null),"crystal")
+            grown.ol_tide=[stretched.bridge_pin]
+            space=stretched
+        else:
+            space=Iron.new(plan)
         space.finish(root)
         grown[Plan.FORM_TAG[plan.form]]=[space.metal_pin]
         grown[Plan.PALETTE[plan.palette]]=[space.pin]

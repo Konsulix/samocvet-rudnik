@@ -11,6 +11,7 @@ static var _alloy: Shader=load("res://shaders/astra/olivine_iron.gdshader")
 static var _window: Shader=load("res://shaders/astra/olivine_pallasite.gdshader")
 const RES := 512
 const SPAN := 3.64
+var atlas_span := SPAN
 
 var iron := Batch.new()
 var glass := Batch.new()
@@ -49,6 +50,9 @@ func _init(recipe: Plan) -> void:
     glass.rotation=frame.get_rotation_quaternion()
     _outline()
     _nuclei()
+    _mosaic()
+
+func _mosaic() -> void:
     for i in seeds.size():
         var cell := _territory(i)
         if cell.size()>=3: _melt(cell,i)
@@ -258,9 +262,9 @@ func _seal(a: Vector2,b: Vector2,key: float,shade: Color) -> void:
 # A ray can identify the far facet and intersect its plane from either side.
 func _facet(a: Vector3,b: Vector3,c: Vector3,outward: Vector3,shade: Color,centre: Vector2) -> void:
     glass.local_tri(a,b,c,outward,shade,centre)
-    var m := (Vector2(a.x,a.y)/SPAN+Vector2(0.5,0.5))*RES-Vector2(0.5,0.5)
-    var u := Vector2(b.x-a.x,b.y-a.y)*RES/SPAN
-    var v := Vector2(c.x-a.x,c.y-a.y)*RES/SPAN
+    var m := (Vector2(a.x,a.y)/atlas_span+Vector2(0.5,0.5))*RES-Vector2(0.5,0.5)
+    var u := Vector2(b.x-a.x,b.y-a.y)*RES/atlas_span
+    var v := Vector2(c.x-a.x,c.y-a.y)*RES/atlas_span
     var det := u.cross(v)
     if absf(det)<0.00001: return
     var first_row := 0 if outward.z>0 else RES
@@ -296,7 +300,7 @@ func finish(root: Node3D) -> void:
     gem.shader=_window
     gem.set_shader_parameter("growth",GROWTH)
     gem.set_shader_parameter("cells",ImageTexture.create_from_image(img))
-    gem.set_shader_parameter("span",SPAN)
+    gem.set_shader_parameter("span",atlas_span)
     gem.set_shader_parameter("depth",depth)
     gem.set_shader_parameter("dye",Plan.DYE[plan.palette])
     glass.finish(root,"Windows",gem,"crystal")

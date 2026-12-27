@@ -13,7 +13,7 @@ const LABEL := {
     "ol_pallasite":"Pallasite", "ol_stillfall":"Stillfall", "ol_volute":"Endless whorl",
     "ol_lily":"Lily pads", "ol_honey":"Honey cap", "ol_fern":"Iron fern",
     "ol_dawn":"Buried dawn", "ol_spinel":"Wine spinel", "ol_enstatite":"Enstatite",
-    "ol_bloom":"Pressure bloom", "ol_twin":"Double sight"
+    "ol_bloom":"Pressure bloom", "ol_twin":"Double sight", "ol_tide":"Tidal glass"
 }
 const DYE := [Vector3(1.76,0.88,5.51),Vector3(2.48,1.62,5.50),
         Vector3(1.25,0.92,6.21),Vector3(2.39,0.99,4.91)]
@@ -30,6 +30,7 @@ var host: int
 var guest := ""
 var heart := ""
 var capped := false
+var tide := false
 
 func stream(salt: int) -> RandomNumberGenerator:
     var r := RandomNumberGenerator.new()
@@ -68,6 +69,9 @@ func _init(seed_v: int) -> void:
     if form==Form.SHEAF and heart.is_empty() and not capped and guest.is_empty():
         if stream(0xd0c71).randf()<0.47: form=Form.TWIN
     _badge(FORM_TAG[form])
+    if form==Form.PALLASITE and stream(0x71da1).randf()<0.22:
+        tide=true
+        _badge("ol_tide")
     _badge(heart)
     if capped: _badge("ol_honey")
     _badge(guest)
