@@ -123,7 +123,7 @@ vec3 carbonate(vec3 v, vec3 n, float iron, float etch, float seed, float lod, in
     vec3 dust = coating(mid,seed);
     vec3 underside = coating(last,seed+.19);
     vec3 threads = coating(at_length(p,r,far.w*.23),seed+.37);
-    vec2 fault = silt_fault(p,r,far.w,seed,lod);
+    vec3 fault = silt_fault(p,r,far.w,seed,lod);
     float mist = .56*dust.r+.29*threads.r+.15*underside.g;
     float depth = far.w+.79*turn;
     float radix = 1.0/(.111+.911*max(habit.x,habit.y));
@@ -162,8 +162,12 @@ vec3 carbonate(vec3 v, vec3 n, float iron, float etch, float seed, float lod, in
     float limb = max(.0,min(breadth.x,breadth.y));
     vec3 honey = exp(-k*(.025+limb*1.98)*density);
     body += vec3(.75,.386,.092)*honey*(.28+.47*dust.r)*inside;
-    vec3 silt_color = vec3(.49,.206,.047)*exp(-fault.y*density*k);
+    vec3 attenuation = exp(-fault.y*density*k);
+    vec3 silt_color = vec3(.49,.206,.047)*attenuation;
     body = mix(body,silt_color*(.15+1.64*threads.r),.87*fault.x);
+    vec2 normal_xy = vec2(-.67,-.15)/habit.xy;
+    vec3 plane = normalize(vec3(normal_xy,1./habit.z-dot(normal_xy,vec2(.31,-.29))));
+    body = parting(body,attenuation,fault.z,ray,axes*plane,etch);
     if (deposit==2 && habit.y>.145) {
         body = banded(body,p,r,far.w,seed,density,mist,light);
     } else if (plume) {
@@ -175,7 +179,7 @@ vec3 carbonate(vec3 v, vec3 n, float iron, float etch, float seed, float lod, in
 // A bent plate is locally a skew slab. At the two edges a ray can
 // leave early or be internally reflected across the thickness. The
 // long axis follows the transported frame of each individual station.
-vec3 folded_body(vec3 v, vec3 n, float iron, float etch, float seed) {
+vec3 folded_body(vec3 v, vec3 n, float iron, float etch, float seed, float lod) {
     vec3 incoming = refract(-v,n,.5917);
     vec3 d = incoming*axes;
     vec2 rate = vec2((d.x-.237*d.z)/habit.x,d.z/habit.z);
@@ -207,7 +211,17 @@ vec3 folded_body(vec3 v, vec3 n, float iron, float etch, float seed) {
     vec3 fog = core*(.139+.654*light*light)*(.16+.96*dust.r+.51*salt.g);
     vec3 result = back_light*amber + fog*(1.-exp(-3.7*depth));
     result += vec3(.64,.319,.082)*exp(-k*(.109+3.68*(1.-abs(cell.x))))*light;
-    result += vec3(.273,.172,.074)*salt.b*etch;
+    // Intersect a tilted sheet in the plate. The second coordinate
+    // is transported along the bend, so a change of view gives parallax.
+    float speed = rate.y+.31*rate.x;
+    float t = (.53*(seed-.5)-cell.z-.31*cell.x)*sign(speed)/max(abs(speed),.0001);
+    vec2 sheet = cell.xy+vec2(rate.x,1.76*d.y)*t;
+    float hit = smoothstep(.0,.072,min(t,reach-t)/habit.z);
+    vec4 print_v = textureLod(silt,vec2(sheet.x*habit.x*1.52,sheet.y*.93)+seed,lod);
+    vec3 beer = exp(-k*(t*hit*richness)/(.063+.693*habit.x));
+    result += vec3(.273,.172,.074)*print_v.b*etch*hit*beer;
+    vec3 plane = normalize(vec3(.31/habit.x,.0,1./habit.z-.07347/habit.x));
+    result = parting(result,beer,hit*2.*(print_v.a-.50196),incoming,axes*plane,etch);
     if (deposit==2) {
         float cut = .572+.04*seed;
         float band = 1.-smoothstep(.027,.064,abs(border-cut));
@@ -247,7 +261,8 @@ void fragment() {
     vec3 refraction_normal = normalize(n+.17*(surface-n));
     vec3 body;
     if (folded) {
-        body = folded_body(v,refraction_normal,iron,etch,seed);
+        float scale_v = max(length(dFdx(uv)),length(dFdy(uv)));
+        body = folded_body(v,refraction_normal,iron,etch,seed,clamp(log2(1024.*scale_v),.0,4.7));
     } else {
         body = carbonate(v,refraction_normal,iron,etch,seed,lod,int(round(COLOR.a*255.))-1);
     }

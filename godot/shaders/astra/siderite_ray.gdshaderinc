@@ -63,16 +63,27 @@ vec3 coating(vec3 p, float seed) {
 
 // A thin buried plane of goethite specks. Intersect the actual
 // refracted chord. Looking across an edge changes the apparent depth.
-vec2 silt_fault(vec3 p, vec3 r, float travel, float seed, float lod) {
+vec3 silt_fault(vec3 p, vec3 r, float travel, float seed, float lod) {
     vec2 tangent = vec2(.41,-.26);
     float z = p.z + habit.w*bend(p.xy);
     float rate = r.z-dot(tangent,r.xy);
     float left = .65*(seed-.5)+dot(tangent,p.xy)-z;
     float d = left*sign(rate)/max(abs(rate),.00001);
     vec2 uv = p.xy + r.xy*d;
-    vec3 grain = textureLod(silt, .46*uv + vec2(seed, .47*seed),lod).rgb;
+    vec4 grain = textureLod(silt, .46*uv + vec2(seed, .47*seed),lod);
     float weight = smoothstep(0.0,.047,min(d,travel-d)/habit.z);
-    return vec2(grain.b*weight,clamp(d,0.0,travel));
+    return vec3(grain.b*weight,clamp(d,0.0,travel),(grain.a-.50196)*2.*weight);
+}
+
+// Thin healed plates alternate between a dark oxide seam and a pale
+// reflecting lip. The same ray parameter governs depth and attenuation.
+vec3 parting(vec3 body, vec3 beer, float layers, vec3 ray, vec3 plane, float etch) {
+    vec3 direction = reflect(ray,plane);
+    float light = smoothstep(-.43,.88,dot(direction,vec3(-.72,.59,.403)));
+    vec3 flash = vec3(.919,.761,.499)*(.133+.83*light*light);
+    float weight = (.41+.67*etch)*abs(layers);
+    vec3 tone = layers>.0 ? beer*flash : body*.073;
+    return mix(body,tone,weight);
 }
 
 float central_layer(vec3 p, vec3 r, float radius, float distance_v) {
