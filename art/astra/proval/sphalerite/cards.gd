@@ -54,7 +54,7 @@ func _run() -> void:
     for i in specs.size():
         var key := specs[i]
         hold=false
-        angle=deg_to_rad(float(key.get_slice("_",1))) if "_" in key else 0.
+        angle=deg_to_rad(key.get_slice("_",1).to_float()) if "_" in key else 0.
         if i>0:
             reveal.call("close")
             await create_timer(.61).timeout

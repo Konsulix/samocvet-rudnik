@@ -46,7 +46,8 @@ func _string(a: Vector3, b: Vector3, gauge: float, sag: float, note: float,
         var r := gauge*(1.+2.33*knot+rng.randf_range(-.092,.133))
         var tint := Color(salt,knot,rng.randf_range(.24,.86),1.)
         if focus and i==SECTIONS/2:
-            pin=[p+v*r,v]
+            var front := v if v.z>0. else -v
+            pin=[p+front*r,front]
         for j in SIDES:
             var azimuth := TAU*float(j)/SIDES+.2*sin(t*9.+note)
             var radial := u*cos(azimuth)+v*sin(azimuth)

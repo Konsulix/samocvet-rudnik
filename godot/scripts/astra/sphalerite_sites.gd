@@ -1,0 +1,146 @@
+## Resolve card threads on the surviving, front-facing polygons. All
+## points and normals are in the same coordinates as the batched meshes.
+extends RefCounted
+
+const Grain := preload("res://scripts/astra/sphalerite_grain.gd")
+const Host := preload("res://scripts/astra/sphalerite_host.gd")
+const Associate := preload("res://scripts/astra/sphalerite_associate.gd")
+const Poly := preload("res://scripts/astra/alex_poly.gd")
+const LOOK := Vector3(0.,.20082,.97963)
+enum Role { IRON, STEPS, HABIT, COLOUR }
+
+var grains: Array[Grain]
+var young: Array[Grain]
+var bed: Host
+var points := PackedVector3Array()
+var normals := PackedVector3Array()
+var sizes := PackedFloat32Array()
+var owners := PackedInt32Array()
+var marked := PackedVector3Array()
+var section: Plane
+var first_layer: int
+
+func _init(crystals: Array[Grain], buds: Array[Grain], host: Host) -> void:
+    grains=crystals
+    young=buds
+    bed=host
+
+static func _distance(a: Vector3,b: Vector3) -> float:
+    return (a-b).cross(LOOK).length()
+
+func _add(p: Vector3,n: Vector3,area: float,index: int) -> void:
+    if bed and p.y<.319 and bed.footing(Vector2(p.x,p.z)).y>p.y-.014: return
+    points.append(p)
+    normals.append(n)
+    sizes.append(minf(.91,sqrt(area)))
+    owners.append(index)
+
+func _faces(g: Grain,index: int,bands: bool) -> void:
+    for k in g.crystal.faces.size():
+        var poly := g.crystal.faces[k]
+        if poly.size()<3: continue
+        var n := (g.frame*g.inverse(g.crystal.planes[k].normal)).normalized()
+        var angle := n.dot(LOOK)
+        if angle<.144: continue
+        var center := g.world(Poly.mean(poly))
+        var area := 0.
+        var cuts := PackedVector3Array()
+        for i in poly.size():
+            var a := g.world(poly[i-1])
+            var b := g.world(poly[i])
+            area+=(a-center).cross(b-center).length()*.5*angle
+            if bands:
+                var da := section.distance_to(a)
+                var db := section.distance_to(b)
+                if (da>0.)!=(db>0.):
+                    cuts.append(a.lerp(b,da/(da-db)))
+        if area<.002: continue
+        _add(center,n,area,index)
+        if cuts.size()==2:
+            _add(cuts[0].lerp(cuts[1],.5),n,area,index)
+            if cuts[0].distance_to(cuts[1])>.27:
+                for t in [.25,.75]: _add(cuts[0].lerp(cuts[1],t),n,area*.8,index)
+        if area>.034:
+            for a in poly:
+                _add(center.lerp(g.world(a),.624),n,area*.73,index)
+
+# A convex ray interval in the neighbouring crystal's lattice.
+static func _hidden(p: Vector3,g: Grain) -> bool:
+    var r := 1.8*maxf(1.,g.stretch)*g.scale
+    var d := g.center-p
+    if d.dot(LOOK)<-r or d.cross(LOOK).length_squared()>r*r: return false
+    var start := g.local(p)
+    var direction := g.inverse(g.frame.transposed()*LOOK)
+    var lo := .002
+    var hi := INF
+    for plane in g.crystal.planes:
+        var slope := plane.normal.dot(direction)
+        var gap := -plane.distance_to(start)
+        if slope>.00001: hi=minf(hi,gap/slope)
+        elif slope<-.00001: lo=maxf(lo,gap/slope)
+        elif gap<0.: return false
+        if lo>hi: return false
+    return true
+
+func _visible(i: int) -> bool:
+    for k in grains.size():
+        if k!=owners[i] and _hidden(points[i],grains[k]): return false
+    for g in young:
+        if _hidden(points[i],g): return false
+    return true
+
+func _pick(pins: Dictionary,key: String,role: Role) -> void:
+    var fallback: Vector3=pins[key][0][0]
+    var best := -INF
+    var selected := -1
+    for i in points.size():
+        var p := points[i]
+        var separation := .79
+        for other in marked:
+            separation=minf(separation,_distance(p,other))
+        var value := .36*normals[i].dot(LOOK)+.41*sizes[i]
+        value+=.87*smoothstep(.091,.437,separation)+.47*separation
+        value+=.19*p.dot(LOOK)
+        match role:
+            Role.STEPS:
+                value+=1.75 if owners[i]>=first_layer else .0
+                value-=2.3*_distance(p,fallback)
+            Role.IRON:
+                value-=6.*absf(section.distance_to(p))
+                value-=.35*_distance(p,fallback)
+            Role.HABIT:
+                value-=.62*_distance(p,fallback)
+                value+=.23*p.y
+            Role.COLOUR:
+                value-=.16*_distance(p,fallback)
+        if value>best and _visible(i):
+            best=value
+            selected=i
+    if selected>=0: pins[key]=[[points[selected],normals[selected]]]
+    marked.append(pins[key][0][0])
+
+func _guest(pins: Dictionary, guest: Associate) -> void:
+    var p: Vector3=guest.pin[0]
+    var n: Vector3=guest.pin[1]
+    var verts := guest.mesh.positions
+    for i in range(0,verts.size(),3):
+        var other := guest.mesh.normals[i]
+        if other.dot(LOOK)<.08: continue
+        var hit = Geometry3D.ray_intersects_triangle(p,LOOK,verts[i],verts[i+1],verts[i+2])
+        if hit!=null:
+            p=hit
+            n=other
+    pins["sph_galena" if guest.lead else "sph_dolomite"]=[[p,n]]
+    marked.append(p)
+
+func resolve(pins: Dictionary, colour: String, habit: String, layers: int, zone: Vector4,
+        guest: Associate) -> void:
+    first_layer=grains.size()-layers
+    if pins.has("sph_iron"): section=Plane(Vector3(zone.x,zone.y,zone.z),zone.w)
+    if guest: _guest(pins,guest)
+    for i in grains.size(): _faces(grains[i],i,pins.has("sph_iron"))
+    if layers>0: _pick(pins,"sph_steps",Role.STEPS)
+    if pins.has("sph_iron"): _pick(pins,"sph_iron",Role.IRON)
+    if habit in ["sph_harp","sph_hourglass"]: marked.append(pins[habit][0][0])
+    else: _pick(pins,habit,Role.HABIT)
+    _pick(pins,colour,Role.COLOUR)

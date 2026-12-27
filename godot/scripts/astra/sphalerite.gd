@@ -8,6 +8,7 @@ const Host := preload("res://scripts/astra/sphalerite_host.gd")
 const Harp := preload("res://scripts/astra/sphalerite_harp.gd")
 const Growth := preload("res://scripts/astra/sphalerite_growth.gd")
 const Associate := preload("res://scripts/astra/sphalerite_associate.gd")
+const Sites := preload("res://scripts/astra/sphalerite_sites.gd")
 const STONE := "res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"
 const MARBLE := "res://assets/textures/marble_rock_03/marble_rock_03_diff_1k.jpg"
 const NAMES := ["Ruby blende","Wild honey","Resin fire","Black jack","Cleiophane"]
@@ -345,9 +346,9 @@ func roll(seed_v: int) -> void:
     traits.seed=seed_v ^ 0x37b90a21
     var chance := traits.randf()
     rock_kind=0 if chance<.41 else 1 if chance<.74 else 2
-    var guest := traits.randf()
-    with_spar=form!=3 and guest<.36
-    with_lead=form!=3 and guest>=.36 and guest<.62
+    var association := traits.randf()
+    with_spar=form!=3 and association<.36
+    with_lead=form!=3 and association>=.36 and association<.62
     with_bands=form<4 and traits.randf()<.24
     with_ribs=form<4 and traits.randf()<.34
 
@@ -375,6 +376,8 @@ func generate(seed_v: int) -> Node3D:
     _badge("sph_"+COLOURS[colour],NAMES[colour],tint_grain.pin())
     _badge("sph_"+FORMS[form],HABITS[form],focal)
     _secondary(seed_v)
+    var sites := Sites.new(gems,buds,rock)
+    sites.resolve(pins,"sph_"+COLOURS[colour],"sph_"+FORMS[form],layer_count,bands,guest)
     _finish_rock()
     var batch := Batch.new()
     for i in gems.size():
