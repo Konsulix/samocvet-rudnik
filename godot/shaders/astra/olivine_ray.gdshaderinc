@@ -33,7 +33,9 @@ vec4 cross_scar(vec3 p,vec3 d,vec4 cut,float side) {
     return vec4(cut.xyz+pitch*scar_axis,near_t);
 }
 
-vec4 depart(vec3 start, vec3 ray, int id) {
+// A signed bound also gives the entrance of a miniature when queried
+// in the opposite direction from a point outside the convex prism.
+vec4 prism_bound(vec3 start, vec3 ray, int id) {
     vec3 inv = 1.0/radius[id].xyz;
     vec4 k = slopes[id];
     vec4 c = corner[id];
@@ -72,5 +74,11 @@ vec4 depart(vec3 start, vec3 ray, int id) {
             if (m<t) { t=m; n=cut.xyz; }
         }
     }
-    return vec4(normalize(n*inv+vec3(1e-8)),max(0.0,t));
+    return vec4(normalize(n*inv+vec3(1e-8)),t);
+}
+
+vec4 depart(vec3 start, vec3 ray, int id) {
+    vec4 wall=prism_bound(start,ray,id);
+    wall.w=max(0.0,wall.w);
+    return wall;
 }

@@ -121,7 +121,7 @@ static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
                     mark=gems[i].pin()
         Plan.Form.VOLUTE: mark=gems[8].pin()
         Plan.Form.TWIN:
-            _miniature(gems,mat)
+            _miniature(group,mat)
             mark=gems[0].pin(Vector3.UP*0.09)
             swatch=gems[1].pin()
     grown[Plan.FORM_TAG[plan.form]]=[mark]
@@ -129,7 +129,8 @@ static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
 
 # Fit the entire family inside its mother in her own reference frame.
 # The shader reuses the 31 measured centres, orientations and extents.
-static func _miniature(gems: Array[Crystal],mat: ShaderMaterial) -> void:
+static func _miniature(group: Group,mat: ShaderMaterial) -> void:
+    var gems := group.gems
     var stem := gems[0]
     var bounds := AABB()
     for i in 31:
@@ -139,10 +140,21 @@ static func _miniature(gems: Array[Crystal],mat: ShaderMaterial) -> void:
         for j in 3:
             var delta := basis[j]*m.size[j]
             bounds=bounds.expand(at+delta).expand(at-delta)
-    var fit := 2.0*stem.size*Vector3(0.76,0.62,0.80)/bounds.size
+    for v in group.bed.slab.positions:
+        bounds=bounds.expand(stem.axes.transposed()*(v-stem.centre))
+    var fit := 2.0*stem.size*Vector3(0.81,0.65,0.76)/bounds.size
     var middle := stem.centre+stem.axes*bounds.get_center()
+    var cuts := PackedVector4Array()
+    cuts.resize(24)
+    for i in group.bed.breaks.size():
+        var plane := group.bed.breaks[i]
+        for j in 3:
+            var index := (i>>2)*3+j
+            cuts[index][i%4]=plane[j]
     mat.set_shader_parameter("heart_mode",5)
     mat.set_shader_parameter("replica",Vector4(middle.x,middle.y,middle.z,fit[fit.min_axis_index()]))
+    mat.set_shader_parameter("strata",cuts)
+    mat.set_shader_parameter("shear",Vector2(0.23*group.bed.yaw,0.06))
 
 # All the fractures are parts of spheres through the same chrome inclusion.
 # A second, steeper crown opens towards the observer. Their edges overlap

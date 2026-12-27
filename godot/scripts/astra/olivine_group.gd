@@ -253,8 +253,8 @@ func _volute() -> void:
 # In a clear peridot an edge appears twice. Here both images are solid.
 # Each pair inherits the cut, wear and chips of the same mother crystal.
 func _twin() -> void:
-    var angle := r.randf_range(0.74,0.99)
-    var spin := r.randf_range(0.28,0.89)*hand
+    var angle := r.randf_range(0.59,0.94)
+    var spin := r.randf_range(0.23,1.08)*hand
     var bed_axes := Basis(Vector3.BACK,hand*r.randf_range(-0.17,0.29))*Basis(Vector3.RIGHT,0.21)
     bed=Lava.new(plan,Vector3(r.randf_range(1.13,1.51),r.randf_range(0.37,0.56),0.79),bed_axes)
     var frame := _habit(r.randf_range(-0.33,0.31),r.randf_range(-0.13,0.13),r.randf_range(-0.19,0.18))
@@ -264,10 +264,10 @@ func _twin() -> void:
     var root := bed.root_at(-0.19*hand,0.0)
     var at := bed.axes*root+frame.y*size.y*0.49
     gems.append(Crystal.new(sd,at,frame,size,plan.wear,style))
-    var factor := r.randf_range(0.59,0.68)
+    var factor := r.randf_range(0.62,0.71)
     var family := [0]
     var upward := r.randf_range(0.07,0.22)
-    var skew := r.randf_range(-0.19,0.18)
+    var skew := r.randf_range(-0.27,0.25)
     for generation in 4:
         var next := []
         var split := angle*r.randf_range(0.83,1.15)
@@ -280,7 +280,7 @@ func _twin() -> void:
                 var dir := (child.y+upward*frame.y).normalized()
                 child=Basis(Quaternion(child.y,dir))*child
                 var child_size := parent.size*factor
-                if idx==0: child_size*=Vector3(0.82,1.0,0.84)
+                if idx==0: child_size*=Vector3(0.88,1.0,0.91)
                 var joint := parent.world(Vector3(-0.37*sign_x,0.68,0))
                 var centre := joint+child.y*child_size.y*0.54
                 var gem := Crystal.new(sd,centre,child,child_size,plan.wear,0)
