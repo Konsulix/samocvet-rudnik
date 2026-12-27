@@ -27,6 +27,7 @@ func _run() -> void:
     var args := OS.get_cmdline_user_args()
     var seeds := PackedInt64Array()
     for arg in args:
+        if arg=="sprouts": continue
         if arg=="condition":
             condition = true
         elif arg=="repeat":
@@ -36,6 +37,9 @@ func _run() -> void:
                 seeds.append(sd)
         else:
             for sd in arg.split(",",false): seeds.append(int(sd))
+    if args.has("sprouts"):
+        for sd in range(1,2001):
+            if generator.genes(sd).has("sprout"): seeds.append(sd)
     for sd in seeds:
         var start := Time.get_ticks_usec()
         var worker := Thread.new()

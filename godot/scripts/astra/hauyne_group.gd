@@ -32,6 +32,13 @@ func _init(sd: int, blueprint: Plan, level: int) -> void:
     for stone in stones:
         var severity := 1.0 if stone.index==0 else 0.67
         if plan.form==Plan.Form.HOPPER: severity = 0.28
+        if level>0 and plan.form==Plan.Form.FREE and stone.index>0:
+            # Follow a newly exposed host face without changing the roll
+            # or count of the daughter crystals on a damaged floater.
+            var out := stone.attachment.normalized()
+            var contact := stones[0].shoulder(out)
+            stone.center += contact-stone.attachment
+            stone.attachment = contact
         stone.damage(sd,level,severity)
     if plan.overgrown:
         _second_growth()

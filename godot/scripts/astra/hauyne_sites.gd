@@ -12,6 +12,8 @@ var hulls: Array[PackedVector2Array] = []
 var bounds: AABB
 var mineral := 0.0
 var rock := 0.0
+var surface_index: TriangleMesh
+var gem_index: TriangleMesh
 
 static func volume(faces: PackedVector3Array) -> float:
     var six := 0.0
@@ -33,7 +35,7 @@ func extra(faces: PackedVector3Array, stride := 0) -> void:
     for i in range(0,faces.size(),stride):
         _outline(faces,i,mini(i+stride,faces.size()))
 
-func publish(root: Node3D, gems: Batch, host: Batch) -> void:
+func publish(root: Node3D, gems: Batch, host: Batch, living: bool) -> void:
     var faces := gems.faces()
     var ground := host.faces() if host else PackedVector3Array()
     mineral = volume(faces)
@@ -58,6 +60,10 @@ func publish(root: Node3D, gems: Batch, host: Batch) -> void:
     _outline(gems.positions,first,gems.positions.size())
     root.set_meta("life_field",{outlines=hulls})
     var top := TriangleMesh.new()
+    surface_index = top
+    if living:
+        gem_index = TriangleMesh.new()
+        gem_index.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*SCALE)*faces)
     top.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*SCALE)*ground)
     root.set_meta("life_top",[top,SCALE])
     _seats(root,top,host.box)
@@ -105,3 +111,27 @@ func _seats(root: Node3D, top: TriangleMesh, box: AABB) -> void:
     root.set_meta("life_area",area)
     root.set_meta("life_spots",spaced)
     root.set_meta("rock_open",float(open)/maxi(1,surface))
+
+# Only the visual callout changes. All original sites stay reserved by
+# the bridge, even if a different shoot is easier to see from the front.
+func exposed(p: Vector3) -> bool:
+    if not surface_index: return true
+    var eye := bounds.get_center()+Vector3(0,0.085,1).normalized()*5.7
+    var start := (p+(eye-p).normalized()*0.017)*SCALE
+    if not surface_index.intersect_segment(start,eye*SCALE).is_empty(): return false
+    return not gem_index or gem_index.intersect_segment(start,eye*SCALE).is_empty()
+
+func sprout_pin(root: Node3D, original: Array) -> Array:
+    var best := -INF
+    var answer := original
+    for part in root.get_children():
+        if not part.has_meta("sprout"): continue
+        var radius: float = part.get_meta("socket_radius")
+        part.remove_meta("socket_radius")
+        var up: Vector3 = part.basis.y
+        var p: Vector3 = part.position+up*radius*0.77
+        var score := radius*(1.0+0.38*p.z)
+        if score>best and exposed(p):
+            best = score
+            answer = [p,up]
+    return answer

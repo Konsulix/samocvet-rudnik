@@ -7,7 +7,6 @@ enum Heart { BLUE, ZONED, PHANTOM }
 enum Guest { NONE, SANIDINE, MICA }
 
 const FORMS := ["Vent","Saddle","Fault","Chimney","Caldera","Vent","Hopper","Floater"]
-const HUES := ["Ultramarine","Zoned","Phantom"]
 const AURAS := [Color("334f89"),Color("236684"),Color("4a6093")]
 
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
@@ -115,7 +114,9 @@ func _init(sd: int) -> void:
         Form.RAIN:
             scale = Vector3(0.96,0.43,0.64)
     scale *= Vector3(rng.randf_range(0.92,1.1),rng.randf_range(0.81,1.21),rng.randf_range(0.91,1.15))
-    share = RockShare.roll(sd ^ 0x2fee84,Vector3(0.33,0.46,0.61))
+    # Mean exposed vertical columns on the first 200 finds. The same
+    # footprint test is used below by the planting survey.
+    share = RockShare.roll(sd ^ 0x2fee84,Vector3(0.22,0.30,0.38))
     if share.kind=="wide" and not broad and form in [Form.VENT,Form.SADDLE,Form.VEIN,Form.CALDERA]:
         var young := RandomNumberGenerator.new()
         young.seed = sd ^ 0xaefd5b

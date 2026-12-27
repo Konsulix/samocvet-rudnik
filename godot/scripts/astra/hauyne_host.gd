@@ -4,8 +4,8 @@ extends RefCounted
 
 const Batch := preload("res://scripts/astra/hauyne_mesh.gd")
 const Habit := preload("res://scripts/astra/hauyne_habit.gd")
-const LAVA := "res://assets/textures/rock_04/rock_04_"
-const BLOCK := "res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"
+const LAVA := preload("res://assets/textures/rock_04/rock_04_diff_1k.jpg")
+const BLOCK := preload("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg")
 const STEPS := 40
 const EDGE := STEPS+1
 const WIDTH := 3*EDGE
@@ -232,8 +232,8 @@ func bind(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("stone_size",extent)
     mat.set_shader_parameter("etch_offset",Vector4(offset.x,offset.y,offset.z,size_factor))
     mat.set_shader_parameter("matrix_id",rock_type)
-    mat.set_shader_parameter("basalt",load(LAVA+"diff_1k.jpg"))
-    mat.set_shader_parameter("scarp",load(BLOCK))
+    mat.set_shader_parameter("basalt",LAVA)
+    mat.set_shader_parameter("scarp",BLOCK)
 
 func finish(parent: Node3D) -> void:
     var mat := ShaderMaterial.new()

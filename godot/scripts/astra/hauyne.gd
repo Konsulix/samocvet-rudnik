@@ -13,6 +13,8 @@ const Druzy := preload("res://scripts/astra/hauyne_druzy.gd")
 const Sprout := preload("res://scripts/astra/common/sprout.gd")
 const Sites := preload("res://scripts/astra/hauyne_sites.gd")
 const LIMIT := 32
+const FIELD := preload("res://assets/astra/hauyne_growth.png")
+const ASH := preload("res://assets/astra/hauyne_pores.png")
 
 static func genes(seed_v: int) -> Dictionary:
     return Plan.new(seed_v).badges()
@@ -85,10 +87,15 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
         pins.druzy = [batch.exposed(crust.pin)]
     guests.finish(root,badges,pins)
     if guests.pin: sites.extra(guests.batch.faces())
-    sites.publish(root,batch,bed.rock if bed else null)
+    sites.publish(root,batch,bed.rock if bed else null,plan.sprout)
+    if pins.has("zoned") and not sites.exposed(pins.zoned[0][0]):
+        pins.zoned = [batch.exposed(cluster[0].pin(Vector3(-0.15*plan.hand,0.30,1)))]
     if plan.sprout:
         var anchor := Sprout.grow(root,seed_v,_bud,root.get_meta("mass").span*0.048,Color(0.056,0.26,0.72))
-        if not anchor.is_empty(): pins.sprout = [anchor]
+        if anchor.is_empty():
+            badges.erase("sprout")
+        else:
+            pins.sprout = [sites.sprout_pin(root,anchor)]
     root.set_meta("rock_share",plan.share)
     root.set_meta("palette","ultramarine")
     root.set_meta("astra_palette","Ultramarine")
@@ -119,14 +126,15 @@ static func _bud(root: Node3D, rng: RandomNumberGenerator, r: float, length: flo
         mat.set_shader_parameter("irid_area",1.0)
     var body := batch.finish(root,"Bud%d"%root.get_child_count(),mat)
     body.material_override = mat
+    body.set_meta("socket_radius",r)
     body.set_meta("sprout_faces",batch.faces())
     return body
 
 static func _glass(stones: Array[Habit], bud := false) -> ShaderMaterial:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/hauyne_bud.gdshader") if bud else load("res://shaders/astra/hauyne.gdshader")
-    mat.set_shader_parameter("field",load("res://assets/astra/hauyne_growth.png"))
-    mat.set_shader_parameter("ash_field",load("res://assets/astra/hauyne_pores.png"))
+    mat.set_shader_parameter("field",FIELD)
+    mat.set_shader_parameter("ash_field",ASH)
     var data := {}
     if not stones[0].breaks.is_empty():
         mat.set_shader_parameter("damaged",true)
