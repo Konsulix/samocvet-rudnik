@@ -7,6 +7,7 @@ const Bedding = preload("res://scripts/astra/fern_bedding.gd")
 const Strata = preload("res://scripts/astra/fern_strata.gd")
 const Frond = preload("res://scripts/astra/fern_frond.gd")
 const Nightwing = preload("res://scripts/astra/fern_nightwing.gd")
+const Reprise = preload("res://scripts/astra/fern_reprise.gd")
 
 # Fresh split, old rind, healed seam, background tint.
 const HOSTS := [
@@ -38,6 +39,7 @@ const HABITS := [
     ["fern_crozier", "Crozier"],
     ["fern_fans", "Maidenhair"],
     ["fern_nightwing", "Nightwing"],
+    ["fern_reprise", "Reprise"],
 ]
 
 ## Separate rolls so changing the number of segments in a leaf does not
@@ -63,7 +65,7 @@ static func build(seed_v: int) -> Node3D:
     var dice := RandomNumberGenerator.new()
     dice.seed = seed_v ^ 0xD5C2138B03
     var recipe := plan(seed_v)
-    var growth := recipe.x % HABITS.size()
+    var growth := recipe.x
     var style := recipe.y
     var host := recipe.z
     var rock_rng := RandomNumberGenerator.new()
@@ -71,13 +73,18 @@ static func build(seed_v: int) -> Node3D:
     var botany := RandomNumberGenerator.new()
     botany.seed = dice.randi()
     var bed := Bedding.new(rock_rng)
-    var plant: Frond = Nightwing.new(bed, botany) if growth == 4 else Frond.new(bed, botany)
+    var plant: Frond
+    match growth:
+        4: plant = Nightwing.new(bed, botany)
+        5: plant = Reprise.new(bed, botany)
+        _: plant = Frond.new(bed, botany)
     match growth:
         0: plant.plume()
         1: plant.thicket()
         2: plant.fiddlehead()
         3: plant.maidenhair()
         4: (plant as Nightwing).grow()
+        5: (plant as Reprise).grow()
     bed.bake()
     var strata := Strata.new(bed, rock_rng)
     strata.build()
@@ -115,6 +122,13 @@ static func build(seed_v: int) -> Node3D:
         press.set_shader_parameter("winged", true)
         press.set_shader_parameter("ocelli", (plant as Nightwing).marks)
     press.set_shader_parameter("loss", dice.randf_range(0.49, 1.2))
+    if growth == 5:
+        var imprint := press.duplicate() as ShaderMaterial
+        imprint.set_shader_parameter("mould", true)
+        imprint.set_shader_parameter("ground", Color(HOSTS[host][0]))
+        imprint.set_shader_parameter("negative", bed.contact)
+        imprint.set_shader_parameter("frame", bed.frame)
+        (plant as Reprise).negative.attach(root, "Counterpart", imprint)
     plant.cast.attach(root, "Frond", press)
     var habit: String = HABITS[growth][0]
     var mineral: String = BADGES[style][0]

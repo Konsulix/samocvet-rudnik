@@ -18,6 +18,10 @@ uniform float loss;
 uniform bool iridescent;
 uniform bool winged;
 uniform vec4 ocelli[4];
+uniform bool mould;
+uniform vec3 ground : source_color;
+uniform sampler2D negative : filter_linear_mipmap, repeat_disable;
+uniform vec4 frame;
 
 varying vec3 local;
 varying vec3 bx;
@@ -117,4 +121,15 @@ void fragment() {
     ROUGHNESS = clamp(0.46 - metal*0.148 + 0.21*tarnish - 0.24*grain + 0.04*edge, 0.18, 0.83);
     SPECULAR = 0.43;
     AO = 1.0 - 0.42*edge;
+    if (mould) {
+        vec2 uv = (local.xy - frame.xy)*frame.zw;
+        float shade = textureLod(negative,uv,3.8).g;
+        vec3 print_color = mix(ground*0.49, vec3(0.23,0.22,0.17),0.54+grain*0.72);
+        if (metal < 0.3) { print_color = vec3(0.135,0.064,0.039)*(0.71+grain*0.79); }
+        ALBEDO = mix(print_color,shell,0.22+0.12*part.b)*(1.0-0.64*shade);
+        ALBEDO *= 1.0-0.51*fault.x-0.52*relief;
+        METALLIC = 0.10;
+        ROUGHNESS = 0.71;
+        SPECULAR = 0.24;
+    }
 }

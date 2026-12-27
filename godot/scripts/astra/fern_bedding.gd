@@ -6,6 +6,7 @@ var tilt: Vector2
 var fault: Vector2
 var phase: Vector2
 var widths := PackedVector2Array()
+var lifted := PackedVector2Array()
 var frame := Vector4()
 var contact: ImageTexture
 
@@ -35,16 +36,29 @@ func bake() -> void:
     var rect := Rect2(widths[0], Vector2.ZERO)
     for p in widths:
         rect = rect.expand(p)
+    for p in lifted:
+        rect = rect.expand(p)
     rect = rect.grow(0.13)
     var scale := float(SIZE) / maxf(rect.size.x, rect.size.y)
     frame = Vector4(rect.position.x, rect.position.y, scale / SIZE, scale / SIZE)
     var data := PackedByteArray()
-    data.resize(SIZE * SIZE)
-    for i in range(0, widths.size(), 4):
-        var a := (widths[i] - rect.position) * scale
-        var b := (widths[i + 1] - rect.position) * scale
-        var c := (widths[i + 2] - rect.position) * scale
-        var d := (widths[i + 3] - rect.position) * scale
+    var channels := 1 if lifted.is_empty() else 2
+    data.resize(SIZE * SIZE * channels)
+    _trace(data, widths, rect.position, scale, channels, 0)
+    if not lifted.is_empty():
+        _trace(data, lifted, rect.position, scale, channels, 1)
+    var format := Image.FORMAT_R8 if channels == 1 else Image.FORMAT_RG8
+    var mask := Image.create_from_data(SIZE, SIZE, false, format, data)
+    mask.generate_mipmaps()
+    contact = ImageTexture.create_from_image(mask)
+
+func _trace(data: PackedByteArray, points: PackedVector2Array, origin: Vector2,
+        scale: float, stride: int, channel: int) -> void:
+    for i in range(0, points.size(), 4):
+        var a := (points[i] - origin) * scale
+        var b := (points[i + 1] - origin) * scale
+        var c := (points[i + 2] - origin) * scale
+        var d := (points[i + 3] - origin) * scale
         var steps := maxi(1, ceili(maxf(a.distance_to(c), b.distance_to(d)) * 1.25))
         for j in steps:
             var f := float(j) / steps
@@ -53,8 +67,5 @@ func bake() -> void:
             var count := maxi(1, ceili(across.length() * 1.2))
             var delta := across / count
             for k in count + 1:
-                data[int(start.y) * SIZE + int(start.x)] = 255
+                data[(int(start.y) * SIZE + int(start.x)) * stride + channel] = 255
                 start += delta
-    var mask := Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_R8, data)
-    mask.generate_mipmaps()
-    contact = ImageTexture.create_from_image(mask)

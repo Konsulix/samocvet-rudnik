@@ -60,8 +60,8 @@ void fragment() {
     vec2 offset = vec2(-0.005,0.008)*frame.zw;
     float cast = textureLod(negative,uv+offset,1.35).r;
     float contact = textureLod(negative,uv,1.5).r;
-    float stain = textureLod(negative,uv+2.6*offset,3.8).r;
-    float ao = max(0.10, 1.0 - (0.49*cast + 0.34*contact + 0.23*stain)*front);
+    vec2 stain = textureLod(negative,uv+2.6*offset,3.8).rg;
+    float ao = max(0.10, 1.0 - (0.49*cast + 0.34*contact + 0.23*stain.r + 0.65*stain.g)*front);
     vec2 slope = (plate.rg-0.5) + (dust.gr-0.5)*0.54;
     slope = slope*rot;
     vec3 bump = bx*slope.x + by*slope.y + bz*(0.56*slope.x-0.97*slope.y);
