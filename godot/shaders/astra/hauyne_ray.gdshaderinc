@@ -6,14 +6,38 @@ uniform vec4 stretch[32];    // xyz scales, {111} support
 uniform vec4 positive[32];   // {110} supports, rounding
 uniform vec4 negative[32];   // {1-10} supports, optical depth
 uniform vec4 cut[32];        // late fracture
+uniform vec4 mates[32];      // indices of the two strongest neighbours
 uniform float density = 1.0;
 uniform sampler2D field : repeat_enable, filter_linear_mipmap;
+uniform sampler2D ash_field : repeat_enable, filter_linear_mipmap;
 
 const float INDEX = 1.495;
 const float CRITICAL = 0.74336;
 
 vec3 turn(vec4 q, vec3 p) {
     return p + 2.0 * cross(q.xyz,cross(q.xyz,p)+q.w*p);
+}
+
+float greatest(vec3 x) {
+    return max(x.x,max(x.y,x.z));
+}
+
+// Use the full slab description for the narrow contact on the skin and
+// a soft circular proxy for the extra blue seen behind another grain.
+vec2 overlap(vec3 position, vec3 travel, float span, int j) {
+    if (j<0) return vec2(1.0,0.0);
+    vec4 next = origin[j];
+    vec3 delta = position-next.xyz;
+    float t = clamp(-dot(travel,delta),0.0,span+0.38*next.w);
+    float occlusion = 1.0-smoothstep(0.57,0.97,length(delta+travel*t)/next.w);
+    if (dot(delta,delta)>next.w*next.w*2.9) return vec2(1.0,occlusion);
+    vec4 q = rotation_q[j];
+    vec3 a = turn(vec4(-q.xyz,q.w),delta)/(next.w*stretch[j].xyz);
+    float r = max(greatest(abs(a)),dot(abs(a),vec3(1))/stretch[j].w);
+    r = max(r,greatest(abs(a+a.yzx)/positive[j].xyz));
+    r = max(r,greatest(abs(a-a.yzx)/negative[j].xyz));
+    r = max(r,dot(a,cut[j].xyz)/cut[j].w);
+    return vec2(smoothstep(0.96,1.19,r),occlusion);
 }
 
 vec3 slabs(vec3 p, vec3 d, vec3 limit) {

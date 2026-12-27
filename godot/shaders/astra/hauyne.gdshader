@@ -36,7 +36,26 @@ vec3 fractures(vec3 p, vec3 d, float length_in, vec3 axis, float level, float we
     float crack = vein.a*(0.43+0.76*vein.b)*smoothstep(0.0,0.08,min(t,length_in-t));
     float spec = 1.2-abs(dot(d,axis));
     vec3 transmission = exp(-t*absorb);
-    return vec3(0.49,0.74,0.89)*crack*wear*transmission*(0.35+0.93*spec*spec);
+    return vec3(0.49,0.74,0.89)*crack*wear*transmission*(0.38+1.23*spec*spec);
+}
+
+// A sparse veil of volcanic particles, clipped by the actual ray. A
+// trapped ash flake shields the colour behind it and has a tiny oxide rim.
+vec3 cinders(vec3 body_color, vec3 p, vec3 d, float length_in, float roll, float age, vec3 absorb) {
+    vec3 axis = normalize(vec3(0.41*cos(roll),0.79,0.64+0.32*sin(roll)));
+    float speed = dot(d,axis);
+    if (abs(speed)<0.001) return body_color;
+    float t = (-0.12+0.28*sin(roll*1.74)-dot(p,axis))/speed;
+    if (t<=0.012 || t>=length_in-0.01) return body_color;
+    vec3 q = p+t*d;
+    vec3 u = normalize(cross(axis,vec3(0,0,1)));
+    vec2 h = vec2(dot(q,u),dot(q,cross(axis,u)));
+    vec4 grit = texture(ash_field,h*vec2(0.49,0.71)+roll);
+    float spot = 1.0-smoothstep(0.17,0.61,grit.a);
+    float edge = smoothstep(0.54,0.93,grit.g);
+    float dust = spot*smoothstep(0.0,0.08,min(t,length_in-t))*(0.22+age*0.79);
+    vec3 flake = vec3(0.12,0.061,0.029)*edge*exp(-absorb*t);
+    return mix(body_color,flake,dust);
 }
 
 // Portion of the ray above a sloping boundary, within the given interval.
@@ -54,11 +73,11 @@ vec3 frost(vec3 color, vec3 point, vec3 ray, float reach, vec3 normal, vec3 abso
     vec2 band = slice_layer(h,rate,0.19,reach);
     vec3 a = point+ray*(band.x+band.y)*0.5;
     vec4 ice = texture(field,vec2(a.x+0.23*a.y,a.z-a.y*0.36)*0.63+roll);
-    float tip = 0.12+0.37*(ice.b-0.44)+0.058*ice.a+0.14*cos(roll);
+    float tip = (id==0 ? 0.21 : 0.33)+0.49*(ice.b-0.44)+0.092*ice.a+0.13*cos(roll);
     band = slice_layer(h,rate,tip,reach);
     // Clip the interval on BOTH sides to an earlier growth front. Even
     // in the whale-blue cap, a thin rim of clear glass surrounds the milk.
-    float phantom = 0.83+0.13*(ice.b-0.43)+0.047*sin(roll);
+    float phantom = 0.80+0.16*(ice.b-0.43)+0.065*sin(roll);
     float last = phantom*boundary(p/phantom,d,id).w;
     float start = reach-phantom*boundary((p+reach*d)/phantom,-d,id).w;
     float entry = max(start,band.x);
@@ -66,7 +85,8 @@ vec3 frost(vec3 color, vec3 point, vec3 ray, float reach, vec3 normal, vec3 abso
     float cloud = 1.0-exp(-span*(1.9+5.6*ice.b));
     float milk = 0.18+0.32*ice.b+0.17*ice.a+0.09*h;
     vec3 fog = vec3(0.99,1.07,1.13)*milk*exp(-absorb*entry*0.81);
-    return mix(color,fog,cloud*(0.78+0.15*sin(roll*1.25)));
+    float depth = id==0 ? 0.81 : 0.59+0.24*sin(roll*1.25);
+    return mix(color,fog,cloud*depth);
 }
 
 void fragment() {
@@ -86,12 +106,14 @@ void fragment() {
     if (zone==3 && i==0) scratches *= 0.32;
     vec3 tangent = normalize(cross(n,abs(n.y)<0.89 ? vec3(0,1,0) : vec3(1,0,0)));
     float trim = 1.0-smoothstep(0.0,0.066,UV2.y);
+    float nick = smoothstep(0.48,0.77,curls.b*0.72+etch.a*0.31+etch.b*0.28+trim*0.12);
+    scratches += (etch.rg-0.5)*nick*age*0.41;
     float pit = (0.28+0.72*etch.b)*(0.23+COLOR.r*0.72+trim*0.46);
     n = normalize(n + tangent*scratches.x + cross(n,tangent)*scratches.y
         + pit*(0.018+age*0.048)*turn(q,p));
     float nv = max(dot(n,v),0.002);
     float glint = 0.041+0.87*pow(1.0-nv,5.0);
-    float haze = 0.013 + 0.087*age*pit + 0.079*wash;
+    float haze = 0.013 + 0.087*age*pit + 0.079*wash+0.09*nick*age;
     vec3 front = light_field(basis*reflect(-v,n),haze);
     vec3 d = turn(inv,refract(-v,n,1.0/INDEX));
     vec4 wall = boundary(p,d,i);
@@ -142,6 +164,11 @@ void fragment() {
     vec3 axis = normalize(vec3(0.39*slope,0.96,0.12+0.19*sin(roll)));
     vec3 first = turn(q,p);
     vec3 ray = turn(q,d);
+    vec2 pair = mates[i].xy;
+    vec2 one = overlap(place,ray,wall.w*origin[i].w,int(pair.x));
+    vec2 two = overlap(place,ray,wall.w*origin[i].w,int(pair.y));
+    float touching = min(one.x,two.x);
+    source *= mix(vec3(1.0),vec3(0.16,0.29,0.69),max(one.y,two.y));
     vec3 mid = first+ray*(0.47*wall.w);
     vec4 cloud = texture(field,mid.xy*0.46+mid.z*vec2(0.17,0.26)+roll);
     float blue = (1.0+0.93*(cloud.b-0.48)*age)*density*negative[i].w;
@@ -169,7 +196,7 @@ void fragment() {
     float f = dot(throat,throat);
     vec4 vapor = texture(field,throat.yz*vec2(0.39,0.63)+throat.x*vec2(0.32,-0.51)-roll);
     float gather = exp(-3.9*f)*(0.12+vapor.b*cloud.b*1.52+0.35*vapor.a);
-    gather *= smoothstep(0.0,0.51,wall.w)*(0.47+0.38*age)*(1.0-0.36*green);
+    gather *= smoothstep(0.0,0.51,wall.w)*(0.36+0.45*age)*(1.0-0.36*green);
     body_light += blue_light*gather*exp(-absorb*inner_t);
     vec3 slant = normalize(vec3(0.67+0.31*cos(roll),0.55*sin(roll),0.58));
     body_light += fractures(p,d,wall.w,slant,0.28*sin(roll),age,roll,absorb);
@@ -179,7 +206,10 @@ void fragment() {
         body_light *= vec3(0.71,0.41,0.39);
         body_light += burn(first,ray,wall.w,absorb,roll,slope);
     }
+    if (age>0.17) body_light = cinders(body_light,first,ray,wall.w,roll,age,absorb);
     front *= 1.0-wash*0.36;
     body_light += wash*vec3(0.026,0.068,0.16)*(0.14+etch.b*0.47);
-    ALBEDO = mix(body_light,front,glint)*(0.17+0.83*shadow);
+    float etched = nick*age*(0.18+0.64*trim);
+    body_light += vec3(0.042,0.067,0.091)*etched*(0.6+etch.a);
+    ALBEDO = mix(body_light,front,glint)*(0.17+0.83*shadow)*(0.36+0.64*touching);
 }

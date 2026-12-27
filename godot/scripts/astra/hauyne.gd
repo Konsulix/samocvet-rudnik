@@ -66,8 +66,9 @@ static func _glass(stones: Array[Habit]) -> ShaderMaterial:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/hauyne.gdshader")
     mat.set_shader_parameter("field",load("res://assets/astra/hauyne_growth.png"))
+    mat.set_shader_parameter("ash_field",load("res://assets/astra/hauyne_pores.png"))
     var data := {}
-    for key in ["origin","rotation_q","stretch","positive","negative","cut"]:
+    for key in ["origin","rotation_q","stretch","positive","negative","cut","mates"]:
         var row := PackedVector4Array()
         row.resize(LIMIT)
         data[key] = row
@@ -80,6 +81,25 @@ static func _glass(stones: Array[Habit]) -> ShaderMaterial:
         data.positive[i] = Vector4(s.plus.x,s.plus.y,s.plus.z,s.wear)
         data.negative[i] = Vector4(s.minus.x,s.minus.y,s.minus.z,s.strength)
         data.cut[i] = s.cleavage
+        # Two largest neighbouring silhouettes for contact shading, taking
+        # the apparent angle from this grain into account.
+        var link := Vector4(-1,-1,0,0)
+        var first := 0.0
+        var second := 0.0
+        for other in stones:
+            if other==s: continue
+            var gap := s.clearance(other.center)-0.84*other.size
+            if gap>0.63*maxf(s.size,other.size): continue
+            var angle := other.size/(0.18*other.size+maxf(0.0,gap)+s.size*0.31)
+            if angle>first:
+                second = first
+                first = angle
+                link.y = link.x
+                link.x = other.index
+            elif angle>second:
+                second = angle
+                link.y = other.index
+        data.mates[i] = link
     for key in data:
         mat.set_shader_parameter(key,data[key])
     return mat

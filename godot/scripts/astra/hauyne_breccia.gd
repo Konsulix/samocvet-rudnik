@@ -17,7 +17,7 @@ func _init(sd: int, group: Group) -> void:
     body = bed.rock
     var covered := {}
     var budget := rng.randi_range(27,48)
-    var limit := rng.randf_range(0.048,0.082)
+    var limit := rng.randf_range(0.043,0.068)
     var scatter := rng.randf_range(0.062,0.17)
     for attempt in 2100:
         var k := rng.randi_range(0,bed.ranges.size()-1)
