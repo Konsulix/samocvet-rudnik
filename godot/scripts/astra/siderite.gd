@@ -12,6 +12,8 @@ const Rutile := preload("res://scripts/astra/common/rutile.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
+const Sites := preload("res://scripts/astra/siderite_sites.gd")
+const Survey := preload("res://scripts/astra/life_survey.gd")
 const ENABLE_MARCASITE := false
 const FORMS := {
     rose=["siderite_rose","Iron rose"], septaria=["septaria","Septaria"],
@@ -28,6 +30,7 @@ var rng := RandomNumberGenerator.new()
 var cutter := RandomNumberGenerator.new()
 var specimen := Node3D.new()
 var bodies := Batch.new()
+var starts := PackedInt32Array()
 var crystals: Array[Habit] = []
 var sites := {}
 var labels_by_id := {}
@@ -102,9 +105,18 @@ static func _labels(choice: Dictionary) -> Dictionary:
 
 static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     var integ := clampi(int(opts.get("integ",100)),0,100)
+    # The card rolls its own life after build. A requested test pack
+    # may also run the same bridge directly, once autoloads are ready.
+    var kinds: Array = opts.get("astra_life",[])
+    var bridge: GDScript
+    if not kinds.is_empty():
+        bridge = load("res://scripts/astra/our_life.gd")
+        if bridge.get("kinds")!=kinds: bridge.set("kinds",kinds)
     var builder := new()
     builder.damage = 0 if integ>=88 else (1 if integ>=70 else (2 if integ>=50 else 3))
-    return builder._make(seed_v)
+    var root := builder._make(seed_v)
+    if bridge: bridge.call("grow",root,seed_v,kinds)
+    return root
 
 func _f(low: float, high: float) -> float:
     return rng.randf_range(low,high)
@@ -124,6 +136,7 @@ func _grow(at: Vector3, axes: Basis, size: Vector3, bend: float, shade: float,
         elif not crystals.is_empty(): stage=maxi(0,stage-1)
         if stage: body.fracture(stage)
     crystals.append(body)
+    starts.append(bodies.positions.size())
     body.emit(bodies,cutter,minf(222.,crystals.size())/255.)
     return body
 
@@ -513,6 +526,7 @@ func _make(seed_v: int) -> Node3D:
     cutter.seed = seed_v ^ 0x16916d45
     specimen.name = TITLE
     share = rock_share(seed_v)
+    if share.kind!="none" and Survey.prefetch.is_valid(): Survey.prefetch.call(seed_v)
     phase = _f(0,1)
     hand = -1.0 if rng.randf()<.5 else 1.0
     var choice := recipe(seed_v)
@@ -585,6 +599,8 @@ func _make(seed_v: int) -> Node3D:
     bodies.finish(specimen,"Saddles",mat,"crystal")
     if guest: guest.finish(specimen,SILT)
     _weigh(guest)
+    Sites.new().publish(specimen,rock,bodies,starts,guest.mesh.positions if guest else PackedVector3Array(),
+            PackedVector3Array(),composition=="mobius")
     specimen.set_meta("rock_share",share)
     specimen.set_meta("astra_genes",labels_by_id)
     specimen.set_meta("grown",sites)
