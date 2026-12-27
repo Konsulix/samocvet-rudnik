@@ -125,7 +125,10 @@ vec4 rime(vec3 q, vec3 d, float pixel, int plane, float clock) {
     vec2 n = slope.x * axis + slope.y * up;
     vec3 face_n = normalize(vec3(n * 1.23,1.0));
     vec3 glint = bank_light(frame * reflect(d,face_n));
-    float life = 0.758 + 0.245 * cos(0.72 * clock + phase + 1.71 * float(plane));
+    // A thick central vein survives thawing longer than the fine shoots
+    // behind it. Several junctions stay visible even at minimum growth.
+    float cycle = 0.5 + 0.5 * cos(0.72 * clock + phase + 1.71 * float(plane));
+    float life = mix(plane == 0 ? 0.646 : 0.513,1.003,cycle);
     float edge = 1.0 - smoothstep(life - 0.07, life + 0.048,part.x);
     float mask = 1.0 - exp2(-leaf.r * (2.42 + 0.54 * lod));
     float frost = smoothstep(-0.32,0.91,dot(face_n,vec3(-0.63,0.71,0.31)));
