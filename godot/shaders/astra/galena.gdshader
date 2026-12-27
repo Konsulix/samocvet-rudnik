@@ -10,7 +10,7 @@ uniform vec4 axes_to_tips[4];
 uniform float metal_tone = 0.5;
 uniform bool has_split = false;
 uniform vec4 clefts[9]; // lower corners of the missing {100} plates
-uniform float bloom_extent = 0.0;
+#include "res://shaders/astra/common/rainbow.gdshaderinc"
 uniform float seed_shift;
 
 varying vec3 site;
@@ -194,17 +194,12 @@ void fragment() {
     vec2 p = UV*(.62 + .18*phase) + offset;
     vec4 field = texture(slip,p);
     vec4 broad = texture(slip,p*.387+offset.yx);
-    vec2 fine_uv = p*3.1+phase;
-    if (owner< -1.5) {
-        vec2 barbs = vec2(UV.x-.82*abs(UV.y),UV.y);
-        fine_uv = barbs*vec2(2.81,.238)+offset;
-    }
-    vec4 fine = texture(slip,fine_uv);
+    vec4 fine = texture(slip,p*3.1+phase);
     // The terrace map is a small perturbation of a single optical plane.
     // Keep broad reflections coherent even on the oldest cubic faces.
     float film = .67*broad.b+.43*field.b+.19*fine.b-.11;
     float age = worn*(1.0-.82*fresh)*(1.0-.5*bevel);
-    float patina = smoothstep(.19,.68,film+phase*.14)*bloom_extent*(1.0-.93*fresh);
+    float patina = irid_area>0.0 && (UV2.y>0.0 || irid_area>=.9999) ? 1. : 0.;
     vec2 slope = .27*(broad.rg-.5)+.72*(field.rg-.5)+.12*(fine.rg-.5);
     float scratch = (.42*field.a+.42*broad.a+.16*fine.a)-.46;
     vec2 warp = UV*(.006+.026*age) + (broad.ba-.5)*(.004+.012*age);
@@ -227,10 +222,16 @@ void fragment() {
     vec3 lead = mix(vec3(.497,.527,.591),vec3(.293,.413,.59),metal_tone);
     lead = mix(lead,vec3(.744,.782,.85),fresh*.88);
     vec3 f0 = lead*(1.-age*.156);
-    float depth = film + .19*(1.0-cosine)+.12*scratch+.079*(seed_shift-.5);
-    vec3 oxide = mix(vec3(.32,.147,.45),vec3(.087,.22,.59),smoothstep(.42,.646,depth));
-    oxide = mix(oxide,vec3(.072,.406,.562),smoothstep(.711,.971,depth));
-    f0 = mix(f0,oxide,patina*.95);
+    if (patina>.5) {
+        vec3 wave = rainbow(UV2,UV*1.94+offset,cosine,field.bag,seed_shift,1.);
+        float full = step(.9999,irid_area);
+        float mask = mix(smoothstep(-.13,.14,UV2.y-UV2.x+.19*(field.b-.5)),1.,full);
+        float path = film+.17*(1.-cosine)+.12*scratch+.079*(seed_shift-.5);
+        vec3 oxide = mix(vec3(.183,.092,.331),vec3(.057,.133,.411),smoothstep(.36,.659,path));
+        oxide = mix(oxide,vec3(.065,.306,.41),smoothstep(.702,.903,path));
+        oxide += wave*vec3(.075,.098,.117)+wave.b*vec3(.043,.021,.054);
+        f0 = mix(f0,oxide,mask*(.78+.153*smoothstep(.12,.72,film))*(1.0-.92*fresh));
+    }
     f0 *= 1.0-.192*cleave*(1.-fresh);
     vec3 spec = mix(f0,vec3(.87),fresnel);
     float fold = clamp(1.0+(.18+.21*age)*scratch+.073*(broad.b-.46),.85,1.13);

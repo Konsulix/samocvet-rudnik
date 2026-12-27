@@ -11,7 +11,7 @@ func _init() -> void:
     for sd in range(1,total+1):
         g.roll_find(sd)
         var label: String = Galena.Layout[g.layout]
-        if g.blue: label += " indigo"
+        if g.blue: label += " irid"
         if g.split: label += " split"
         if g.guest>0: label += " "+Galena.Company.TYPES[g.guest]
         if args.has("qualities"):

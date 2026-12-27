@@ -6,13 +6,15 @@ const Surface := preload("res://scripts/astra/galena_mesh.gd")
 const Bed := preload("res://scripts/astra/galena_bed.gd")
 const Accretion := preload("res://scripts/astra/galena_accretion.gd")
 const InfinityOre := preload("res://scripts/astra/galena_infinity.gd")
-const Wing := preload("res://scripts/astra/galena_wing.gd")
+const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 const Company := preload("res://scripts/astra/galena_company.gd")
 const Sites := preload("res://scripts/astra/galena_sites.gd")
 const Crystal := preload("res://scripts/astra/galena_crystal.gd")
 const Habit := Crystal.Habit
-const Layout := ["interlock","citadel","octahedra","hoppers","infinity","leadwing"]
-const Labels := ["Intergrowth","Citadel","Octahedra","Hoppers","Infinity","Leadwing"]
+const Layout := ["interlock","citadel","octahedra","hopper","infinity"]
+const ENABLE_SPHALERITE := false
+const MASS_K := 7.5
+const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 
 var rng := RandomNumberGenerator.new()
 var stones: Array[Crystal] = []
@@ -22,7 +24,7 @@ var growth: Accretion
 var company: Company
 var guest: int
 var contact_map: ImageTexture
-var genes := {}
+var badges := {}
 var pins := {}
 var hidden: Array[String] = []
 var centers := PackedVector4Array()
@@ -35,8 +37,18 @@ var blue: bool
 var split: bool
 var side: float
 
-static func build(seed_v: int) -> Node3D:
-    return new()._make(seed_v)
+static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
+    return new()._make(seed_v,clampi(int(opts.get("integ",100)),0,100))
+
+# The same draw serves the inventory and the renderer. No meshes, shader
+# resources, images or placement searches in the inventory path.
+static func genes(seed_v: int) -> Dictionary:
+    var plan := new()
+    plan.roll_find(seed_v)
+    return plan.badges
+
+static func rock_share(seed_v: int) -> Dictionary:
+    return RockShare.roll(seed_v ^ 0x45b7e11,Vector3(.19,.36,.52))
 
 func _f(low: float, high: float) -> float:
     return rng.randf_range(low,high)
@@ -115,13 +127,6 @@ func _infinity() -> void:
     _block(Vector3(.517*side,.08,.189),a*_tilt(22,-8,-21),r*_f(.294,.411))
     _block(Vector3(-.487*side,.071,.282),a*_tilt(12,-12,7),r*_f(.24,.374))
 
-func _shoulder() -> void:
-    var a := _tilt(_f(7,21),-side*_f(19,38),side*_f(12,21))
-    var r := _f(.363,.432)
-    _block(Vector3(-.276*side,r*.71,.045),a,r)
-    _block(Vector3(.242*side,.171,-.08),a*_tilt(-8,9,24),r*.728)
-    _block(Vector3(-.07*side,.116,.371),a,r*.48)
-
 func _register() -> void:
     centers.resize(8)
     spans.resize(8)
@@ -152,10 +157,6 @@ func _backdrop(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("shift",bed.shift)
     mat.set_shader_parameter("slip",load("res://assets/astra/galena_slip.png"))
 
-func _tag(id: String, label: String, p: Vector3, n: Vector3) -> void:
-    genes[id] = label
-    pins[id] = [[p,n]]
-
 func roll_find(seed_v: int) -> void:
     rng.seed = seed_v ^ 0x4c79ac21
     var roll := rng.randf()
@@ -163,19 +164,28 @@ func roll_find(seed_v: int) -> void:
     elif roll < .51: layout = 1
     elif roll < .69: layout = 2
     elif roll < .85: layout = 3
+    elif roll < .905: layout = 0
     elif roll < .93: layout = 4
-    else: layout = 5
-    blue = rng.randf() < .235
+    elif roll < .97: layout = 1
+    else: layout = 2
+    blue = rng.randf() < .295
     temper = rng.randf()
     age = _f(.034,.12) if rng.randf()<.055 else _f(.26,.914)
     side = -1.0 if rng.randf()<.5 else 1.0
     var district := RandomNumberGenerator.new()
     district.seed = seed_v ^ 0x137ac1de
     var mineral := district.randf()
-    guest = 1 if mineral<.29 else (2 if mineral<.53 else 0)
+    guest = 2 if mineral>=.29 and mineral<.53 else 0
+    if ENABLE_SPHALERITE and mineral<.29: guest = 1
     split = layout<2 and district.randf()<.35
 
-func _make(seed_v: int) -> Node3D:
+    badges = {}
+    if layout==3: badges["hopper"] = "Hopper"
+    if layout==4: badges["galena_infinity"] = "Infinity"
+    if blue: badges["irid"] = "Rainbow film"
+    if guest>0: badges[Company.TYPES[guest]] = Company.LABELS[guest]
+
+func _make(seed_v: int, integ := 100) -> Node3D:
     roll_find(seed_v)
     var root := Node3D.new()
     root.name = TITLE
@@ -185,32 +195,34 @@ func _make(seed_v: int) -> Node3D:
         2: _octahedra()
         3: _hoppers()
         4: _infinity()
-        5: _shoulder()
     _register()
     var hero := stones[0]
     hero.split = split
     if split: hero.wear = maxf(.74,hero.wear)
-    _tag("galena_"+Layout[layout],Labels[layout],hero.world(Vector3(.1,.2,1.0)),hero.axes.z)
-    if blue: _tag("galena_indigo","Indigo",hero.world(Vector3(-.52,.62,1.0)),hero.axes.z)
-    if split: _tag("galena_cleavage","Fresh split",hero.world(Vector3(.31,.41,.81)),hero.axes.z)
+    if layout==3: pins["hopper"] = [[hero.world(Vector3(.097,.616,.77)),hero.axes.z]]
+    if layout==4: pins["galena_infinity"] = [[hero.world(Vector3(.131,.443,.972)),hero.axes.z]]
+    metal.fan = blue
     for c in stones:
         if layout == 4 and c == hero:
             InfinityOre.new().grow(seed_v,c,metal)
         else:
             c.grow(metal)
+    var film := Rainbow.new()
+    if blue:
+        metal.oxidize(film,seed_v)
+        pins["irid"] = [film.pin]
+    root.set_meta("irid_area",film.area)
     var breadth := _f(.932,1.121)
     var dx := .0
-    if layout == 5:
-        breadth = .88
-        dx = -.118*side
-        var wing := Wing.new()
-        wing.grow(seed_v,hero.origin+Vector3(0,.086,-.171),side,metal,age)
-        _tag("galena_leadwing","Leadwing",wing.mark,wing.mark_normal)
     if layout == 1:
         breadth = _f(.887,1.047)
         dx = -.045*side
     if layout == 2: breadth = _f(.869,1.031)
-    bed = Bed.new(seed_v,breadth,_f(.295,.435),_f(.674,.809),dx)
+    var share := rock_share(seed_v)
+    var margin := Vector2(1.09,1.12)
+    if share.kind=="compact": margin = Vector2(.958,.952)
+    elif share.kind=="wide": margin = Vector2(1.223,1.31)
+    bed = Bed.new(seed_v,breadth*margin.x,_f(.295,.435),_f(.674,.809)*margin.y,dx)
     growth = Accretion.new(seed_v,stones,metal,bed,age)
     growth.grow()
     company = Company.new(seed_v,guest,growth)
@@ -221,7 +233,7 @@ func _make(seed_v: int) -> Node3D:
         _light(clear)
         _backdrop(clear)
         company.finish(root,clear)
-        _tag(Company.TYPES[guest],Company.LABELS[guest],company.mark,company.normal)
+        pins[Company.TYPES[guest]] = [[company.mark,company.normal]]
     var gangue := ShaderMaterial.new()
     gangue.shader = load("res://shaders/astra/galena_bed.gdshader")
     _light(gangue)
@@ -232,23 +244,30 @@ func _make(seed_v: int) -> Node3D:
     _backdrop(mat)
     mat.set_shader_parameter("axes_to_tips",company.axes_to_tips)
     mat.set_shader_parameter("metal_tone",temper)
-    mat.set_shader_parameter("bloom_extent",1.0 if blue else 0.0)
+    mat.set_shader_parameter("irid_area",film.area)
     mat.set_shader_parameter("has_split",split)
     if split: mat.set_shader_parameter("clefts",hero.clefts)
     mat.set_shader_parameter("seed_shift",rng.randf())
     metal.finish(root,"Lead",mat,"crystal")
     var bounds := AABB()
-    for item: MeshInstance3D in root.get_children(): bounds = bounds.merge(item.get_aabb())
+    for item: MeshInstance3D in root.get_children(): bounds = bounds.merge(item.transform*item.get_aabb())
+    var volume := metal.volume()
+    root.set_meta("mass",{rock=bed.mesh.volume()*1.47,min=volume*MASS_K,
+        units=volume,span=bounds.get_longest_axis_size()})
+    root.set_meta("rock_share",share)
+    root.set_meta("palette","lead")
+    root.set_meta("astra_palette","Lead")
+    root.set_meta("integ",integ)
     var sites := Sites.new(metal,company.mesh.positions,bed.mesh.positions,bounds)
     sites.place(pins,hero)
     hidden = sites.misses
     root.set_meta("composition",Layout[layout])
     root.set_meta("matrix",Bed.NAMES[bed.tone])
-    # Keep the mouths and the fan in view during the idle motion. The
+    # Keep the mouths in view during the idle motion. The
     # player can still turn the specimen all the way around with a drag.
     root.set_meta("face",true)
     var angle := .0
-    var sway := .324 if layout==5 else .411
+    var sway := .411
     if layout==4:
         # A view straight down a shaft hides both side walls. Keep a
         # second face in view, allowing for the lean of this actual cube.
@@ -258,7 +277,7 @@ func _make(seed_v: int) -> Node3D:
         sway = .26
     root.set_meta("face_at",angle)
     root.set_meta("sway",sway)
-    root.set_meta("astra_genes",genes)
+    root.set_meta("astra_genes",badges)
     root.set_meta("grown",pins)
     root.set_meta("glow",Color("3c416c") if blue else Color("374e65"))
     return root

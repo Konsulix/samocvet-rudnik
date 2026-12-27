@@ -10,7 +10,7 @@ class Tracker extends "res://scripts/astra/galena_mesh.gd":
 
     func place(p: Vector3, axes: Basis, size: Vector3, number: int) -> void:
         starts.append(indices.size())
-        var key := "block"+str(number) if number>=0 else ("pinion" if number==-2 else "grain")+str(starts.size())
+        var key := "block"+str(number) if number>=0 else "grain"+str(starts.size())
         names.append(key)
         super.place(p,axes,size,number)
 

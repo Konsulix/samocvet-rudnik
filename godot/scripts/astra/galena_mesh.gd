@@ -9,6 +9,11 @@ var colors := PackedColorArray()
 var along := PackedFloat32Array()
 var indices := PackedInt32Array()
 
+const Batch := preload("res://scripts/astra/batch.gd")
+const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
+var fan := false
+var film := PackedVector2Array()
+
 var origin := Vector3.ZERO
 var frame := Basis.IDENTITY
 var half := Vector3.ONE
@@ -42,6 +47,15 @@ func patch(points: PackedVector3Array, outward: Vector3, shade: Color) -> void:
     var normal := frame * n
     var tangent := frame * u
     var start := pos.size()
+    if fan and body>=0 and shade.b<.83:
+        # The common coating measures and shades each triangle radially.
+        # Add a common centre to this face, leaving its boundary intact.
+        var centre := Vector3.ZERO
+        for p in points: centre += p
+        var f := PackedVector3Array([centre/points.size()])
+        f.append_array(points)
+        f.append(points[0])
+        points = f
     for p in points:
         var w := p * half
         vertex(origin + frame * w, normal, tangent, Vector2(w.dot(u), w.dot(v)), shade)
@@ -59,6 +73,22 @@ func facet(a: Vector3, b: Vector3, c: Vector3, d: Vector3, facing: Vector3, shad
     if n.dot(facing) < 0.0: n = -n
     patch(PackedVector3Array([a,b,c,d]),n,shade)
 
+func volume() -> float:
+    var six := 0.0
+    for i in range(0,indices.size(),3):
+        six += pos[indices[i]].dot(pos[indices[i+1]].cross(pos[indices[i+2]]))
+    return absf(six)/6.0
+
+func oxidize(layer: Rainbow, sd: int) -> void:
+    var triangles := Batch.new()
+    for i in indices:
+        triangles.vertex(pos[i],normals[i],colors[i],Vector2(along[4*i+3],0))
+    layer.coat(sd,triangles,1.0,.37)
+    if not triangles.film.is_empty():
+        film.resize(pos.size())
+        for i in indices.size(): film[indices[i]] = triangles.film[i]
+    fan = false
+
 func finish(parent: Node3D, label: String, mat: Material, tag: String) -> void:
     if indices.is_empty(): return
     var data := []
@@ -67,6 +97,10 @@ func finish(parent: Node3D, label: String, mat: Material, tag: String) -> void:
     data[Mesh.ARRAY_NORMAL] = normals
     data[Mesh.ARRAY_COLOR] = colors
     data[Mesh.ARRAY_TEX_UV] = uv
+    if not film.is_empty():
+        # The young cubes are added after the old faces were coated.
+        film.resize(pos.size())
+        data[Mesh.ARRAY_TEX_UV2] = film
     data[Mesh.ARRAY_CUSTOM0] = along
     data[Mesh.ARRAY_INDEX] = indices
     var mesh := ArrayMesh.new()

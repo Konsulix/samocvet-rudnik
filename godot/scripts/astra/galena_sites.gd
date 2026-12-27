@@ -29,25 +29,21 @@ func _init(ore: Surface, guest: PackedVector3Array, rock: PackedVector3Array, bo
 
 func _quality(key: String, k: int) -> float:
     if k>=end_guest: return -1.0
-    var guest := not key.begins_with("galena_")
+    var guest := key=="calcite" or key=="sphalerite"
     if k>=metal.indices.size(): return 1.0 if guest else -1.0
     if guest: return -1.0
     var id := metal.indices[k]
     var body := int(metal.along[id*4+3])
     var c := metal.colors[id]
     match key:
-        "galena_leadwing": return 1.0 if body==-2 else -1.0
-        "galena_indigo":
-            if body==-1 or (c.b>.16 and c.b<.51) or c.b>.86: return -1.0
+        "irid":
+            if body<0 or c.b>.8: return -1.0
+            if not metal.film.is_empty() and metal.film[id].y<=0.: return -1.0
             return .68+.32*c.r
-        "galena_cleavage": return 1.0 if body==0 and absf(c.b-.218)<.01 else -1.0
-        "galena_hoppers": return 1.0 if body==0 and c.b>=.59 else -1.0
+        "hopper": return 1.0 if body==0 and c.b>=.59 and c.b<.8 else -1.0
         "galena_infinity":
             if body!=0: return -1.0
             return 1.0 if c.b>.3 and c.b<.62 else .65
-        "galena_octahedra":
-            if body!=0: return -1.0
-            return 1.0 if absf(c.b-.104)<.01 else .59
     if body!=0 or absf(c.b-.218)<.01: return -1.0
     return .97 if c.b<.3 else .49
 
@@ -81,17 +77,13 @@ func _locate(key: String, target: Vector3) -> Array:
             mark = [[p,n]]
     return mark
 
-func place(pins: Dictionary, primary: Crystal) -> void:
+func place(pins: Dictionary, _primary: Crystal) -> void:
     var order: Array = pins.keys()
-    if order.has("galena_indigo"):
-        order.erase("galena_indigo")
-        order.append("galena_indigo")
+    if order.has("irid"):
+        order.erase("irid")
+        order.append("irid")
     for key: String in order:
         var aim: Vector3 = pins[key][0][0]
-        if key=="galena_cleavage":
-            aim = primary.world(Vector3(.58*primary.clefts[0].w,.56,.71))
-        if key=="galena_infinity": aim = primary.world(Vector3(.131,.443,.972))
-        if key=="galena_hoppers": aim = primary.world(Vector3(.097,.616,.77))
         var site := _locate(key,aim)
         if site.is_empty():
             misses.append(key)
