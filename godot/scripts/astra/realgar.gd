@@ -20,8 +20,9 @@ static var companion: Shader = load("res://shaders/astra/realgar_guest.gdshader"
 # builds submit meshes at once. Keep geometry generation independent.
 static var _dummy_upload: Mutex = Mutex.new() if DisplayServer.get_name() == "headless" else null
 
-# The still level comes from gravity in the shader. Only acceleration
-# excites the common surface. A steady card turn should let it settle.
+# Track gravity in specimen space, independent of the card's scale.
+# A viscous tilt lags behind the hand. A small, critically damped
+# impulse at the start and end of a turn never becomes a standing wave.
 class Reservoir extends Node3D:
     var liquid: ShaderMaterial
     var previous := Basis.IDENTITY
@@ -29,28 +30,41 @@ class Reservoir extends Node3D:
     var rate := Vector2.ZERO
     var slope := Vector2.ZERO
     var velocity := Vector2.ZERO
+    var level := Vector3.UP
 
     func _process(delta: float) -> void:
+        if delta < 0.00001: return
         var current := global_basis.orthonormalized()
         var step := previous.transposed()*current
         previous = current
-        if not primed or delta < 0.00001:
+        var gravity := current.transposed()*Vector3.UP
+        if not primed or delta>0.25:
             primed = true
-            return
-        var speed := Vector2(step.z.x-step.x.z,step.y.z-step.z.y)*(0.5/delta)
-        # A discontinuous change of pose is not a continuous gesture.
-        if delta>0.14 or step.x.x+step.y.y+step.z.z<2.82:
             slope = Vector2.ZERO
             velocity = Vector2.ZERO
             rate = Vector2.ZERO
+            level = gravity
         else:
-            speed = speed.limit_length(5.3)
-            velocity += (rate-speed)*0.58
+            var speed := Vector2(step.z.x-step.x.z,step.y.z-step.z.y)*(0.5/delta)
+            speed = speed.limit_length(3.6)
+            velocity += (rate-speed)*0.134
             rate = speed
-            var dt := minf(0.04,delta)
-            velocity -= (slope*112.0+velocity*7.1)*dt
-            slope = (slope+velocity*dt).limit_length(0.218)
-        liquid.set_shader_parameter("slosh",slope)
+            const OMEGA := 6.4
+            var decay := exp(-OMEGA*delta)
+            var force := velocity+OMEGA*slope
+            slope = ((slope+force*delta)*decay).limit_length(0.038)
+            velocity = (velocity-force*(OMEGA*delta))*decay
+            var angle := level.angle_to(gravity)
+            if angle < 0.00002:
+                level = gravity
+            else:
+                var axis := level.cross(gravity)
+                if axis.length_squared()<1e-10:
+                    axis = level.cross(Vector3.RIGHT if absf(level.x)<0.9 else Vector3.BACK)
+                var turn := minf(1.63*delta,angle*(1.0-exp(-3.45*delta)))
+                level = level.rotated(axis.normalized(),turn).normalized()
+        var up := (level+Vector3(slope.x,0.0,slope.y)).normalized()
+        liquid.set_shader_parameter("surface_up",up)
 
 static func genes(seed_v: int) -> Dictionary:
     return Group.new(seed_v,false).badges
@@ -130,6 +144,8 @@ static func _assemble(plan: Group, wall: Bed, guest: Guest, glass: Batch) -> Nod
     mat.set_shader_parameter("cover", wall.profile.extent)
     mat.set_shader_parameter("mark", plan.mark)
     mat.set_shader_parameter("sections",plan.sections)
+    if plan.sections:
+        mat.set_shader_parameter("shards_from",plan.shards[0])
     mat.set_shader_parameter("major", plan.major)
     mat.set_shader_parameter("fields", FIELDS)
     mat.set_shader_parameter("hulls", _hulls(plan.bodies))

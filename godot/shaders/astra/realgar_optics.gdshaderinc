@@ -2,11 +2,11 @@ uniform sampler2D fields : filter_linear_mipmap, repeat_enable;
 uniform int mark;
 uniform int major;
 uniform int sections;
+uniform int shards_from;
 
 #ifdef ONE_BLOOD
 uniform float tide;
-uniform vec2 slosh;
-varying flat vec3 up;
+uniform vec3 surface_up = vec3(0,1,0);
 #endif
 
 #include "res://shaders/astra/realgar_ray.gdshaderinc"
@@ -26,9 +26,6 @@ float corner(vec3 p) {
 }
 
 void vertex() {
-#ifdef ONE_BLOOD
-    up = normalize(vec3(MODEL_MATRIX[0].y+slosh.x,MODEL_MATRIX[1].y,MODEL_MATRIX[2].y+slosh.y));
-#endif
     mat3 m = mat3(MODELVIEW_MATRIX);
     to_view = mat3(normalize(m[0]),normalize(m[1]),normalize(m[2]));
     local_point = CUSTOM0;
@@ -67,6 +64,13 @@ void vertex() {
             appetite = max(appetite,0.78);
         }
         VERTEX += rotate_q(spin,offset)*UV.y*appetite;
+    }
+    // A whole slice drifts as one solid. No vertex-dependent phase,
+    // and no movement at the planted heel or the surrounding shoots.
+    if (sections>0 && id>0 && (id<sections || (id>=shards_from && id<major))) {
+        float size = id<sections ? 0.011+0.002*float(id) : 0.021;
+        float phase = TIME*(0.78+0.22*COLOR.r)+float(id)*1.69;
+        VERTEX += size*vec3(sin(phase),0.51*cos(phase*1.21),0.67*cos(phase));
     }
     site = VERTEX;
 }
@@ -167,8 +171,8 @@ void fragment() {
 #ifdef ONE_BLOOD
     // Both legs can cross the surface, even when the entrance face
     // is dry. Keep the two optical depths independent.
-    float altitude = dot(site-vec3(0,tide,0),up)/radius+0.24;
-    vec3 vertical = to_axes(spin,up);
+    float altitude = dot(site-vec3(0,tide,0),surface_up)/radius+0.24;
+    vec3 vertical = to_axes(spin,surface_up);
     vec2 side = section_at(mid);
     float wet = smoothstep(0.54,1.04,max(abs(side.x),abs(side.y))+0.21*(fog-0.5)+0.08*cloudy.a);
     vec3 clear_dye = vec3(0.42,0.66,1.29)*scale*(0.62+fog)+sigma*0.56*wet;

@@ -141,7 +141,7 @@ vec3 scene_light(int id, vec3 entry, vec3 p, vec3 d, vec3 sky, inout float conta
         // Approximate the neighbouring prism with a chord through
         // the same reservoir instead of a uniformly red obstacle.
         vec3 meniscus = p+d*(nearest+0.5*width)-vec3(0,tide,0);
-        float pale = smoothstep(-0.06,0.09,dot(meniscus,up));
+        float pale = smoothstep(-0.06,0.09,dot(meniscus,surface_up));
         through = mix(through,exp(-depth*vec3(1.7,2.4,4.7)),pale);
         red = mix(red,vec3(0.046,0.034,0.028),pale);
 #endif
