@@ -87,8 +87,8 @@ void fragment() {
     vec3 k=mix(dye,vec3(1.12,1.57,5.13),smoothstep(0.43,0.93,key));
     k=mix(k,vec3(2.56,1.39,4.61),0.76*(1.0-smoothstep(0.03,0.26,key)));
     k=mix(k,vec3(2.09,1.34,4.79),0.18);
-    float scale=(0.71+COLOR.g*0.75+0.81*(haze-0.45))*(1.06-0.14*edge);
-    vec3 sigma=k*scale*4.83;
+    float scale=(0.82+COLOR.g*0.79+1.12*(haze-0.45))*(1.06-0.14*edge);
+    vec3 sigma=k*vec3(1.0,1.08,0.88)*scale*4.91;
     vec3 tint=exp2(-k*0.99);
     vec3 trans=exp2(-sigma*t);
     vec3 normal=normalize(back_normal(hit,-hand)+vec3(rear.xy-UV,0)*0.38);
@@ -122,5 +122,5 @@ void fragment() {
     vec3 mirror=normalize(frame*(reflect(-eye,n)+p*0.68));
     vec3 gloss=studio(mirror,0.043+wear*0.087+edge*0.05)*f*0.74;
     float joint=0.33+0.67*smoothstep(0.,0.57,joint_distance);
-    ALBEDO=((1.0-f)*body+gloss*(0.76-0.36*edge))*joint;
+    ALBEDO=shoulder((1.0-f)*body+shoulder(gloss,0.091,0.20)*(0.76-0.36*edge),0.46,0.41)*joint;
 }

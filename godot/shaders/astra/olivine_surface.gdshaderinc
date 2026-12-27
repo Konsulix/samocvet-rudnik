@@ -164,8 +164,10 @@ void fragment() {
     float pixel=clamp(min(length(dFdx(p)),length(dFdy(p)))*scale,0.0001,0.13);
     float lod=clamp(log2(262.*pixel),0.0,5.0);
     float matte=clamp(wear*(0.36+etch.b*0.59+etch.a*0.68)+chip*0.91,0.0,1.0);
-    float streak=sin(pos.x*176.+3.7*etch.b+key*19.)*(1.0-smoothstep(0.009,0.019,fwidth(pos.x)));
-    vec3 rough=(u*(etch.r-0.5)+v*(etch.g-0.5))*(0.012+0.109*matte+0.38*chip);
+    vec4 terrace=texture(growth,pos*vec2(0.94,0.115)+vec2(UV.x,key));
+    float growth_steps=0.56*terrace.b+0.44*etch.b;
+    float streak=(terrace.r-0.5)*smoothstep(0.22,0.62,growth_steps);
+    vec3 rough=(u*(etch.r-0.5)+v*(etch.g-0.5))*(0.037+0.126*matte+0.31*chip);
 #ifdef OL_TIDE
     float r=mix(k.x,1.0,q.y*q.y)+k.y*q.y;
     vec2 at=(q.xz-k.zw*(1.0-q.y*q.y))/r;
@@ -173,7 +175,7 @@ void fragment() {
     rough+=u*(lines.r-0.5)*(0.071+0.18*matte);
     matte+=0.19*lines.b;
 #endif
-    rough+=u*streak*(0.002+0.006*wear)*(1.0-abs(n.y));
+    rough+=u*streak*(0.16+0.23*wear)*(1.0-abs(n.y));
     rough+=q*(0.014+0.035*wear);
     n=normalize(n+rough*smoothstep(0.016,0.28,cosine));
     vec3 ray=refract(-eye,n,0.5988);
@@ -209,7 +211,10 @@ void fragment() {
     vec4 dust=textureLod(growth,(rear.yz+rear.x*vec2(-0.32,0.65))*0.41*scale+UV.x,lod);
     float haze=0.67*fog.b+0.33*dust.b;
     float milk=clamp((0.03+wear*0.76)*smoothstep(0.23,0.91,haze+0.13*wear),0.0,1.0);
-    float density=0.97+0.23*(key-0.5)+0.63*(haze-0.44)+0.14*(wear-0.41);
+    // Fe-rich swirls and partially healed partings interrupt the broad
+    // windows. Sample them at depth, not in the surface's UV frame.
+    float density=1.09+0.29*(key-0.5)+1.16*(haze-0.44)+0.19*(wear-0.41);
+    float enriched=smoothstep(0.37,0.79,0.63*dust.b+0.37*fog.b);
     vec3 mineral=dye;
     if (heart_mode==3 && id==0) mineral=mix(mineral,vec3(2.31,1.11,4.92),0.37);
     if (coil) {
@@ -237,6 +242,7 @@ void fragment() {
     float fold=size.x/(size.z*max(0.19,breadth));
     sigma*=clamp(pow(fold,0.81),1.0,5.7);
 #endif
+    sigma*=vec3(1.0-0.087*enriched,1.0+0.24*enriched,0.84+0.13*enriched);
     float thickness=wall.w+length2;
     vec3 transmission=exp2(-sigma*thickness);
     vec3 tint=exp2(-mineral*0.97);
@@ -286,15 +292,15 @@ void fragment() {
         body=mix(body,fresh,scale_frost);
     }
     float graze=pow(1.0-cosine,5.0);
-    float f=0.063+0.63*graze;
+    float f=0.056+0.43*graze;
     vec3 mirror=normalize(frame*(reflect(-eye,n)+p*0.54));
-    vec3 glass=studio(mirror,0.027+matte*0.084+chip*0.093)*f*(1.0-0.32*matte);
-#if defined(OL_TIDE) || defined(OL_TWIN)
-    // Keep the glint moving across a daughter prism or a curved neck
-    // without bleaching the iron visible below a grazing reflection.
-    glass/=1.0+0.83*max(0.0,hi(glass)-0.16);
-#endif
-    glass+=vec3(0.84,0.91,1.0)*(0.047*graze+lip*0.052+chip*0.027);
+    // A wide, dull return from the etched terraces, sharp glints on
+    // the ridges only. Keep the lamp from erasing an entire side face.
+    float polish=clamp(0.93-0.44*matte-0.66*growth_steps+0.27*lip,0.19,1.0);
+    vec3 glass=studio(mirror,0.023+matte*0.091+chip*0.093)*f*polish;
+    glass=shoulder(glass,0.064,0.143+0.13*lip);
+    glass*=mix(vec3(0.90,0.90,0.78),vec3(1.0),lip);
+    glass+=vec3(0.84,0.91,1.0)*(0.022*graze+lip*0.057+chip*0.019);
     float foot=1.0;
     if (host>=0) {
         vec3 bp=bed_inv*site;
@@ -323,5 +329,5 @@ void fragment() {
         glass*=0.35+0.47*ore;
         body*=vec3(0.51,0.47,0.42)+ore*0.39;
     }
-    ALBEDO=((1.0-f)*body+glass)*foot;
+    ALBEDO=shoulder((1.0-f)*body+glass,0.44,0.42)*foot;
 }
