@@ -10,7 +10,7 @@ def machine(top):
     # distinctive printed surfaces in their exact original coordinates.
     g = top.at((-.638,.0,0),.748)
     enamel = ("Iron",(.171,.20,.193))
-    palette = {"iron":enamel, "wood":RUSSET, "gold":GOLD, "Worn brass":COPPER,
+    palette = {"iron":enamel, "wood":RUSSET, "gold":BLUED, "Worn brass":COPPER,
                "belt":tint(SADDLE,.89), "plate":PRINT, "lap":PRINT}
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=str(prints.MACHINE))
@@ -100,9 +100,9 @@ def stool(f):
         lathe(f,[(.469,.196),(.478,.234),(.509,.241),(.55,.24),(.581,.231),
                  (.602,.206),(.615,.167),(.622,.073)],CORDOVAN,26,density=1.41)
         circle(f,(0,0,.576),.233,.0058,tint(CORDOVAN,1.28),24,6)
-        circle(f,(0,0,.483),.237,.005,GOLD,24,5)
+        circle(f,(0,0,.483),.237,.005,BLUED,24,5)
         for j in range(34):
-            bead(f.at((0,0,0),tau*j/34),(0,-.239,.498),.0085,GOLD,6)
+            bead(f.at((0,0,0),tau*j/34),(0,-.239,.498),.0085,BLUED,6)
         for j in range(4):
             q = f.at((0,0,0),j*pi/2+.781)
             beam(q,(0,-.245,.01),(0,-.153,.453),.041,.043,IRON,.006)
@@ -118,25 +118,25 @@ def lamp(top):
     f = top.at((1.208,.182,0),.374)
     with thing("task_light",f):
         lathe(f,[(0,.127),(.012,.139),(.029,.136),(.039,.124),(.057,.12),
-                 (.073,.084),(.084,.041),(.115,.029)],GOLD,20)
+                 (.073,.084),(.084,.041),(.115,.029)],BLUED,20)
         for r,z in [(.133,.027),(.113,.06),(.041,.093)]:
             circle(f,(0,0,z),r,.005,BRONZE,16,5)
         joints = [(0,0,.132),(.092,0,.392),(-.205,0,.554)]
         for p in joints:
             rod(f,V(p)-Y*.04,V(p)+Y*.04,.036,PATINA,16)
-            bead(f,V(p)-Y*.042,.03,GOLD,12)
+            bead(f,V(p)-Y*.042,.03,BLUED,12)
             bead(f,V(p)-Y*.057,.014,BRONZE,8)
-            box(f,(p[0]-.008,p[0]+.008),(-.07,-.064),(p[2]-.0015,p[2]+.0015),GILT,.001)
+            box(f,(p[0]-.008,p[0]+.008),(-.07,-.064),(p[2]-.0015,p[2]+.0015),STEEL,.001)
         for a,b in zip(joints,joints[1:]):
             n = (V(a)-V(b)).cross(Y).normalized()
             for s in (-1,1):
                 d = n*(s*.016)
-                rod(f,V(a)+d,V(b)+d,.012,GOLD,10)
+                rod(f,V(a)+d,V(b)+d,.012,BLUED,10)
         g = lean(f,joints[-1],.46)
         lathe(g,[(-.203,.104),(-.194,.108),(-.176,.099),(-.139,.093),(-.114,.078),
                  (-.088,.046),(-.082,.04),(-.071,.041),(-.054,.031),(-.018,.021)],
-              GOLD,20)
-        circle(g,(0,0,-.201),.108,.008,GILT,20,6)
+              BLUED,20)
+        circle(g,(0,0,-.201),.108,.008,STEEL,20,6)
         circle(g,(0,0,-.072),.04,.005,COPPER,16,5)
         disc(g,-.207,.006,.102,LIT,20)
         lathe(g,[(-.228,.03),(-.219,.049),(-.206,.061)],LIT,16)
@@ -149,15 +149,15 @@ def magnifier(top):
     f = top.at((.658,.129,0),-.421)
     with thing("magnifier",f):
         lathe(f,[(0,.073),(.015,.083),(.024,.068),(.029,.044),(.044,.022),
-                 (.123,.014),(.14,.02),(.164,.016),(.173,.025)],GOLD,16)
+                 (.123,.014),(.14,.02),(.164,.016),(.173,.025)],BLUED,16)
         for z,r in [(.026,.06),(.057,.019),(.148,.021)]:
             disc(f,z,.011,r,COPPER,12)
-        ball(f,(0,0,.182),.025,GOLD,9)
-        rod(f,(-.038,0,.182),(.062,0,.182),.01,GOLD,9)
+        ball(f,(0,0,.182),.025,BLUED,9)
+        rod(f,(-.038,0,.182),(.062,0,.182),.01,BLUED,9)
         rod(f,(-.051,0,.182),(-.021,0,.226),.011,PATINA,8)
-        ball(f,(.054,0,.182),.015,GOLD,9)
+        ball(f,(.054,0,.182),.015,BLUED,9)
         g = pitched(f,(-.113,0,.249),.97)
-        circle(g,(0,0,0),.089,.012,GOLD,25,7)
+        circle(g,(0,0,0),.089,.012,BLUED,25,7)
         circle(g,(0,0,-.007),.084,.005,PATINA,25,5)
         with thing("glass_lens",g):
             a = [(cos(j*tau/25),sin(j*tau/25)) for j in range(25)]
@@ -182,8 +182,8 @@ def tools(top):
     with thing("graver_pot",f):
         lathe(f,[(0,.071),(.016,.076),(.023,.064),(.145,.065),(.156,.072),
                  (.169,.068),(.167,.06),(.06,.054)],COPPER,16)
-        circle(f,(0,0,.157),.07,.006,GILT,16,5)
-        circle(f,(0,0,.018),.071,.005,GOLD,16,5)
+        circle(f,(0,0,.157),.07,.006,STEEL,16,5)
+        circle(f,(0,0,.018),.071,.005,BLUED,16,5)
         for i in range(9):
             b = lean(f.at((0,0,0),tau*i/9),(0,0,.077),rng.uniform(.16,.47))
             z = rng.uniform(.162,.287)
@@ -197,14 +197,14 @@ def tools(top):
             tube(g,curve(path,7),.011,SADDLE,7,caps=True,cast=True)
             turned(g,path[-1],(-s*.003,.143,.0),[(0,.018),(.47,.013),(1,.006)],IRON,7)
         disc(g,-.017,.041,.021,IRON,9)
-        disc(g,.024,.004,.012,GOLD,8)
+        disc(g,.024,.004,.012,BLUED,8)
     with thing("tweezers",m.at((.04,-.107,.018),-.263)) as g:
         for s in (-1,1):
             beam(g,(s*.003,-.141,0),(s*.021,.111,.008),.012,.011,SILVER,.002)
     with thing("scribe",m.at((.273,-.086,.034),-.306)) as g:
         a = pitched(g,(0,-.152,0),-pi*.5)
         lathe(a,[(0,.019),(.026,.032),(.134,.018),(.161,.022),(.19,.012)],RUSSET,10)
-        disc(a,.141,.029,.023,GOLD,12)
+        disc(a,.141,.029,.023,BLUED,12)
         lathe(a,[(.17,.009),(.27,.005),(.299,.001)],SILVER,8)
 
 

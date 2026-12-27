@@ -2,8 +2,10 @@
 from craft import *
 from mantel import quartz
 
-PORT = ("Velvet",(.323,.04,.074))
-PLUSH = ("Velvet",(.477,.089,.129))
+PORT = ("Velvet",(.107,.123,.160))
+PLUSH = ("Velvet",(.208,.224,.269))
+GOLD = ("Brass",(.702,.526,.338))
+GILT = ("Brass",(.894,.755,.502))
 EMERALD = ("Jewel",(.032,.547,.347))
 RUBELLITE = ("Jewel",(.773,.034,.116))
 SAPPHIRE = ("Jewel",(.079,.189,.642))
@@ -172,7 +174,7 @@ def drawer_case(g):
                          (s*.281,-.008,-.049)],5,.023,LIGHT,.003,.004,(-s,))
     box(g,(-.013,.013),(-.229,-.185),(.183,.464),OAK,.004)
     lip(g,1.566,.412,.45,OAK,[(.002,.021),(.018,.021),(.003,.029)])
-    box(g,(-.76,.76),(-.234,-.225),(.478,.489),GOLD,.002)
+    box(g,(-.76,.76),(-.234,-.225),(.478,.489),BLUED,.002)
     # Crimson upholstery over the shelf. There is a second, sloping
     # row, with a removable raised pad under each of the four pieces.
     box(g,(-.746,.746),(-.031,.157),(.52,.872),PORT,.002)
@@ -223,10 +225,10 @@ def build(wall):
                 rect(g,.128,.116,z,.098,OAK,.005)
                 rect(g,.133,.122,z+.087,.01,COPPER,.003)
                 if z in (.18,1.773):
-                    bead(g,(0,-.057,z+.047),.023,GOLD,9)
+                    bead(g,(0,-.057,z+.047),.023,BLUED,9)
             rect(g,.138,.119,.497,.034,PATINA,.005)
             for z in (.645,1.748):
-                disc(g,z,.023,.067,GOLD,16)
+                disc(g,z,.023,.067,BLUED,16)
             for y in (.16,-.198):
                 box(f,(s*.768-.031,s*.768+.031),(y-.028,y+.028),(.156,1.985),OAK,.005)
             h = f.at((s*.726,-.277,.52),pi if s==1 else 0)
@@ -237,29 +239,29 @@ def build(wall):
                 # The opaque fittings follow their own pane around the hinge.
                 x = s*.027
                 with thing("jewel_pull_"+side,f.at((x,-.286,.562))):
-                    bead(f,(x,-.286,.562),.021,GOLD,9)
+                    bead(f,(x,-.286,.562),.021,BLUED,9)
                     for z in (.628,1.597):
-                        box(f,tuple(sorted((.675*s,.732*s))),(-.281,-.264),(z,z+.027),GOLD,.003)
+                        box(f,tuple(sorted((.675*s,.732*s))),(-.281,-.264),(z,z+.027),BLUED,.003)
         # A low segmental brow leaves the necks and pendants clear.
         pts = [(-.756+1.512*i/30,1.861-.205*(2.*i/30-1.)**2) for i in range(31)]
         profile(f,pts+[(.756,1.982),(-.756,1.982)],(-.272,-.143),HEART,.006,grain=X)
         for z,r,depth,mat in [(0,.039,(-.294,-.248),OAK),(.024,.012,(-.301,-.283),LIGHT),
-                             (-.018,.008,(-.297,-.28),GOLD)]:
+                             (-.018,.008,(-.297,-.28),BLUED)]:
             sweep(f,[(x,y+z) for x,y in pts],r,depth,mat,density=1.16)
         for s in (-1,1):
             spray(f,[(s*.726,-.282,1.753),(s*.598,-.289,1.932),
                      (s*.361,-.285,1.88),(s*.149,-.283,1.928)],13,.061,
                   tint(COPPER,1.33),.006,.009)
             spray(f,[(s*.688,-.282,1.795),(s*.708,-.289,1.924),
-                     (s*.563,-.289,1.937)],6,.041,GOLD,.004)
-            quartz(f,(s*.054,-.323,1.867),s*.474,.129,.027,GOLD)
+                     (s*.563,-.289,1.937)],6,.041,BLUED,.004)
+            quartz(f,(s*.054,-.323,1.867),s*.474,.129,.027,BLUED)
             rect(f.at((s*.345,-.096,0)),.154,.186,1.806,.173,HEART,.008)
             downlight(f.at((s*.345,-.096,1.811)),"gem"+("l" if s<0 else "r"),
                       (.483,.295,.144),1.43,.051)
-        quartz(f,(0,-.329,1.859),0,.193,.038,GILT)
+        quartz(f,(0,-.329,1.859),0,.193,.038,STEEL)
         lip(f.at((0,-.047,0)),1.677,.446,1.962,OAK,[(.018,.037),(.033,.035),
                                                         (.043,.02),(.062,.04)])
-        box(f,(-.895,.895),(-.336,-.309),(2.056,2.067),GOLD,.003)
+        box(f,(-.895,.895),(-.336,-.309),(2.056,2.067),BLUED,.003)
         box(f,(-.84,.84),(-.286,-.275),(1.969,1.982),LIGHT,.003)
         # Small pools of light where the brooches lie.
         for j in range(2):
@@ -279,22 +281,22 @@ def casket(f):
     with thing("cedar_box",f):
         rect(f,.425,.24,0,.022,COPPER,.004)
         rect(f,.409,.227,.018,.104,HEART,.009)
-        rect(f,.415,.239,.116,.008,GOLD,.002)
+        rect(f,.415,.239,.116,.008,BLUED,.002)
         rect(f,.39,.228,.124,.006,tint(PORT,.74),.002)
         for s in (-1,1):
             box(f,(s*.143-.015,s*.143+.015),(-.119,-.107),(.021,.116),PATINA,.002)
             for z in (.032,.107):
-                bead(f,(s*.143,-.119,z),.006,GILT,6)
+                bead(f,(s*.143,-.119,z),.006,STEEL,6)
             spray(f,[(.046*s,-.116,.061),(.107*s,-.12,.032),
                      (.131*s,-.119,.092)],4,.018,COPPER,.002,.003)
-        box(f,(-.034,.034),(-.124,-.109),(.04,.124),GOLD,.006)
+        box(f,(-.034,.034),(-.124,-.109),(.04,.124),BLUED,.006)
         bead(f,(0,-.124,.086),.012,BLACK,8)
         rod(f,(0,-.124,.082),(0,-.124,.061),.006,BLACK,6)
         g = pitched(f,(0,.11,.128),-.28)
         with thing("cedar_lid",g):
             box(g,(-.208,.208),(-.23,.005),(0,.036),RUSSET,.006)
             box(g,(-.185,.185),(-.21,-.004),(.033,.057),HEART,.007)
-            box(g,(-.21,.21),(-.232,-.226),(.008,.015),GILT,.002)
+            box(g,(-.21,.21),(-.232,-.226),(.008,.015),STEEL,.002)
             for s in (-1,1):
                 box(g,(s*.144-.014,s*.144+.014),(-.234,.0),(.012,.053),PATINA,.005)
         with thing("pearl_strand",f.at((-.025,-.111,.136))):
@@ -318,7 +320,7 @@ def casket(f):
 def stole(f):
     """The end of the polishing cloth folds over the right-hand corner."""
     with thing("silk",f):
-        red = ("Velvet",(.458,.058,.118))
+        linen = ("Wool",(.416,.392,.343))
         def point(u,v):
             y = .155*(2*u-1)+.027*v
             disp = cos(15*u+1.37*v)+.73*sin(23*u-1.6*v)
@@ -332,7 +334,7 @@ def stole(f):
         for j in range(10):
             for i in range(N):
                 panel(f,[point(u/N,v/10) for u,v in
-                         [(i,j),(i,j+1),(i+1,j+1),(i+1,j)]],red,X,density=1.3)
+                         [(i,j),(i,j+1),(i+1,j+1),(i+1,j)]],linen,X,density=1.3)
         for u in (0,1):
             tube(f,[point(u,i/10) for i in range(11)],.006,SILK,5,side=Y)
         for v in (.948,.971,1.):
@@ -349,11 +351,11 @@ def flacon(f,title,h,mat):
             lathe(g,[(h*z,h*r) for z,r in pts],m,sides,False,phase=.5,density=.88)
         section([(0,.186),(.078,.212),(.13,.239),(.377,.274),
                  (.525,.239),(.632,.13),(.67,.069),(.78,.069)],mat)
-        section([(.029,.199),(.063,.213)],GOLD)
-        section([(.358,.281),(.394,.281)],GOLD)
-        section([(.682,.083),(.735,.092),(.763,.089),(.784,.068)],GILT)
+        section([(.029,.199),(.063,.213)],BLUED)
+        section([(.358,.281),(.394,.281)],BLUED)
+        section([(.682,.083),(.735,.092),(.763,.089),(.784,.068)],STEEL)
         section([(.775,.042),(.862,.136),(1.,.026)],PEARL,8)
-        circle(f,(0,0,.786*h),.076*h,.0033,GILT,10)
+        circle(f,(0,0,.786*h),.076*h,.0033,STEEL,10)
 
 
 def brushes(f):
@@ -361,12 +363,12 @@ def brushes(f):
         lathe(f,[(0,.063),(.028,.057),(.152,.069),(.174,.078),
                  (.177,.072),(.156,.063),(.075,.054)],BRONZE,16)
         for z,r in ((.021,.062),(.151,.069),(.172,.076)):
-            circle(f,(0,0,z),r,.005,GOLD,14)
+            circle(f,(0,0,z),r,.005,BLUED,14)
         for i in range(5):
             p = V(((i-2)*.012,rng.uniform(-.027,.034),.091))
             q = V(((i-2)*.056,rng.uniform(-.061,.062),rng.uniform(.276,.387)))
             g,h = axis_frame(f,p,q,Y)
             with thing("brush_"+str(i),g):
                 lathe(g,[(0,.006),(h,.011)],RUSSET if i%2 else BLACK,7)
-                disc(g,h-.031,.043,.012,GOLD,7)
+                disc(g,h-.031,.043,.012,BLUED,7)
                 lathe(g,[(h,.011),(h+.027,.014),(h+.072,.002)],PUTTY,7)

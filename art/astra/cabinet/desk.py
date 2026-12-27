@@ -4,7 +4,7 @@ top. Hinges and the centre fold of the open field guide have local axes.
 from craft import *
 from prints import uv
 
-GREEN = ("Enamel",(.081,.336,.116))
+AMBER = ("Enamel",(.454,.282,.122))
 WAX = ("Enamel",(.577,.037,.057))
 
 
@@ -24,7 +24,7 @@ def taper(f,x,y,h,a,b):
 def pedestal(g):
     rect(g,1.90,.75,.739,.051,OAK,.014,density=1.77,segments=2)
     rect(g,1.872,.723,.725,.018,HEART,.005)
-    welt(g,1.845,.704,.789,.023,.0055,GOLD,4)
+    welt(g,1.845,.704,.789,.023,.0055,BLUED,4)
     for y in (-.287,.287):
         taper(g,-.852,y,.573,.101,.054)
         box(g,(-.905,-.799),(y-.054,y+.054),(.504,.738),OAK,.007)
@@ -86,7 +86,7 @@ def chair(wall):
         for j in range(4):
             q = g.at((0,0,.473),j*pi/2)
             for i in range(-6,7):
-                bead(q,(i*.027,-.267 if j%2 else -.249,0),.009,GOLD,6)
+                bead(q,(i*.027,-.267 if j%2 else -.249,0),.009,BLUED,6)
         crest = [(x,-.27,1.02+.047*exp(-x*x/.013)) for x in
                  [-.242+i*.484/16 for i in range(17)]]
         tube(g,crest,.035,OAK,9,side=Y,caps=True,smooth=False,cast=True,density=1.07)
@@ -115,36 +115,35 @@ def lamp(top):
     with thing("banker",f):
         lathe(f,[(0,.119),(.012,.122),(.043,.122),(.052,.109),(.055,.087),
                  (.071,.083),(.079,.058),(.091,.054),(.129,.031),(.185,.021),
-                 (.195,.044),(.212,.043),(.225,.028),(.25,.023)],GOLD,24)
+                 (.195,.044),(.212,.043),(.225,.028),(.25,.023)],BLUED,24)
         for h,r in [(.012,.123),(.053,.102),(.092,.055),(.195,.043),(.222,.039)]:
-            circle(f,(0,0,h),r,.0057,GILT,18,6)
-        ball(f,(0,0,.253),.039,GOLD,16)
+            circle(f,(0,0,h),r,.0057,STEEL,18,6)
+        ball(f,(0,0,.253),.039,BLUED,16)
         bend = curve([(0,0,.246),(.178,0,.248),(.191,0,.43),(.061,0,.438)],13)
-        tube(f,bend,.015,GOLD,8,side=Y,cast=True)
+        tube(f,bend,.015,BLUED,8,side=Y,cast=True)
         a = f.at((-.149,0,.431))
         b = pitched(a,(0,0,0),-.106)
         rod(b,(-.194,0,0),(.227,0,0),.01,PATINA,10,cast=False)
-        # A half barrel of dark green glass, rounded and closed at
-        # either end, with a turned brass pivot through each end plate.
+        # Blown amber glass with an iron cap and pivot at each end.
         for s in (-1,1):
-            ball(b,(s*.186,0,0),.029,GOLD,14)
+            ball(b,(s*.186,0,0),.029,BLUED,14)
             q,l = axis_frame(b,(s*.148,0,0),(s*.189,0,0),Z)
             lathe(q,[(0,.039),(.013,.041),(.017,.03),(.029,.031)],PATINA,14)
         body,_ = axis_frame(b,(-.16,0,0),(.16,0,0),Y)
         rings = []
         for x,r in [(0,.069),(.011,.084),(.035,.097),(.285,.097),(.309,.084),(.32,.069)]:
             rings.append([(r*cos(i*pi/14),r*sin(i*pi/14)-.036,x) for i in range(15)])
-        join_rings(body,rings,GREEN,1.36,cast=False)
+        join_rings(body,rings,AMBER,1.36,cast=False)
         for j in (0,-1):
             tube(body,rings[j],.004,PATINA,5,side=Z)
         box(b,(-.144,.144),(-.087,.087),(-.043,-.035),LIT,.002,cast=False)
         for y in (-.094,.094):
-            rod(b,(-.146,y,-.036),(.146,y,-.036),.006,GOLD,8,cast=False)
+            rod(b,(-.146,y,-.036),(.146,y,-.036),.006,BLUED,8,cast=False)
         source("reading_lamp",b((0,0,-.06)),(.846,.551,.257),.088,.332,1,2.13)
         source("reading_return",b((-.17,-.146,-.147)),(.213,.12,.038),.142,.347,0,1.766)
         # Pull chain and the tiny counterweight hanging from the shade.
-        rod(b,(.108,-.038,-.039),(.108,-.038,-.178),.0025,GILT,5,cast=False)
-        ball(b,(.108,-.038,-.178),.011,GOLD,9,False)
+        rod(b,(.108,-.038,-.039),(.108,-.038,-.178),.0025,STEEL,5,cast=False)
+        ball(b,(.108,-.038,-.178),.011,BLUED,9,False)
 
 
 def guide(top):
@@ -161,7 +160,7 @@ def guide(top):
         box(h,(-.27,.27),(-.012,.002),(.0,.034),RUSSET,.005)
     with thing("field_guide",h):
         box(h,(-.389,.389),(.002,.469),(.006,.019),CORDOVAN,.005)
-        box(h,(-.379,.379),(.014,.019),(.018,.021),GOLD,.001,cast=False)
+        box(h,(-.379,.379),(.014,.019),(.018,.021),BLUED,.001,cast=False)
         for side in (-1,1):
             a = h.at((0,0,0))
             def p(u,v,t=1.):
@@ -193,8 +192,8 @@ def guide(top):
                        (.021,-.078,-.091)],6)[1:]
         for a,b in zip(path,path[1:]):
             w = X*.011
-            panel(f,[a-w,b-w,b+w,a+w],tint(RUBY,1.4),Y,density=.82)
-        rod(f,path[-1]-X*.012,path[-1]+X*.012,.004,GILT,6,cast=False)
+            panel(f,[a-w,b-w,b+w,a+w],tint(VELVET,1.4),Y,density=.82)
+        rod(f,path[-1]-X*.012,path[-1]+X*.012,.004,STEEL,6,cast=False)
 
 
 def letter(f,seal):
@@ -221,21 +220,10 @@ def inkwell(top):
                  (.102,.037),(.123,.038)],ink,8,False,phase=.5)
         disc(g,.106,.019,.042,PATINA,12)
         disc(g,.121,.005,.033,BLACK,14)
-        circle(g,(0,0,.063),.071,.005,GOLD,8,5)
-    b = g.at((0,0,.121))
-    with thing("quill",b):
-        plume = curve([(0,0,0),(-.086,0,.233),(-.228,.044,.349),
-                       (-.289,.067,.482)],18)
-        tube(b,plume,[.005-i*.00018 for i in range(19)],HORN,5,side=Y)
-        for s in (-1,1):
-            for i in range(5,18):
-                p,q = plume[i-1:i+1]
-                width = .047*(.3+.7*sin(pi*(i-4)/14))*(.92 if s>0 else 1.12)
-                if i in (9,14): width *= .57
-                d = (q-p).normalized()
-                side = V((d.z,-.13,-d.x))*s
-                verts = [p,q,q+(side+d)*width,p+(side+d)*width]
-                panel(b,verts[::-s],tint(VELLUM,rng.uniform(.72,.97)),d,cast=False)
+        circle(g,(0,0,.063),.071,.005,BLUED,8,5)
+    # Keep the attachment name and pivot for existing interaction paths.
+    with thing("quill", g.at((0,0,.121))):
+        pass
 
 
 def build(wall):

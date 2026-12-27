@@ -12,7 +12,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from carpenter import (Frame, V, X, Y, Z, WORLD, box, solid, beam, panel, bridge,
                        rivet, tint, socket, export, section, rng, OAK, RUSSET, IRON, BRONZE,
-                       NIGHT, HEART, BROWN, COPPER, FLOOR, LIME, MORTAR, PANE)
+                       NIGHT, HEART, BROWN, TIMBER, COPPER, FLOOR, LIME, MORTAR, PANE)
 import fittings
 import hearth
 import cases
@@ -161,9 +161,9 @@ def wall_finish(k):
             lime(-1.02, 1.02, 2.22, H+.016)
         else:
             lime(a, b, .84, H+.016)
-    box(f, (a,b), (-.106,.151), (H,EAVES), OAK, .012)
-    box(f, (a,b), (-.094,.055), (H-.032,H+.028), HEART, .006)
-    box(f, (a,b), (-.114,-.065), (H+.021,H+.044), RUSSET, .004)
+    box(f, (a,b), (-.106,.151), (H,EAVES), TIMBER, .012)
+    box(f, (a,b), (-.094,.055), (H-.032,H+.028), tint(TIMBER,.71), .006)
+    box(f, (a,b), (-.114,-.065), (H+.021,H+.044), tint(TIMBER,.92), .004)
     for s in (-1, 1):
         fittings.knee(f,s*(W-.158),-s,H-.032,.484,.559,(-.103,-.012))
 
@@ -204,10 +204,10 @@ def roof(k):
             if sign < 0:
                 shape.reverse()
             panel(f, shape, tint(NIGHT, .66), Z, density=.46)
-    beam(f, (0,-.077,.009), (0,-.077,length-.08), .129,.161, OAK,.010)
+    beam(f, (0,-.077,.009), (0,-.077,length-.08), .129,.161, TIMBER,.010)
     t = length*.5
     w = width(.5)
-    box(f, (-w,w), (-.192,-.048), (t-.072,t+.072), OAK,.009)
+    box(f, (-w,w), (-.192,-.048), (t-.072,t+.072), TIMBER,.009)
     box(f, (-.086,.086), (-.205,-.189), (t-.084,t+.084), IRON,.006)
     for x in (-.054,.054):
         rivet(f,x,-.205,t,.018,COPPER)
@@ -226,7 +226,7 @@ def roof(k):
 
 def hip(k):
     f = radial(22.5+45*(k-1), R)
-    box(f, (-.121,.121), (-.181,.097), (-.018,EAVES+.023), OAK, .014)
+    box(f, (-.121,.121), (-.181,.097), (-.018,EAVES+.023), TIMBER, .014)
     for z, h, dx, dy, mat in ((.077,.153,.143,-.203,HEART),
                                (.164,.044,.14,-.201,RUSSET),
                                (H+.046,.131,.135,-.200,IRON),
@@ -238,7 +238,7 @@ def hip(k):
     section(None)
     d = V((0, RING-R, RISE))
     rafter = Frame(f((0,0,EAVES)), f.x, f.axis(d.normalized().cross(X)), f.axis(d.normalized()))
-    box(rafter, (-.102,.102), (-.222,.033), (0,d.length), OAK, .012)
+    box(rafter, (-.102,.102), (-.222,.033), (0,d.length), TIMBER, .012)
     u = d.length*.50
     box(rafter, (-.112,.112), (-.244,-.10), (u-.097,u+.097), IRON,.007)
     for x in (-.071,.071):

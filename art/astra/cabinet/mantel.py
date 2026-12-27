@@ -14,7 +14,7 @@ def quartz(f,p,a,h,r,mat):
         panel(g,[z+u,z+v,Z*h],tint(mat,c*1.21),Z,density=.53)
     for i in (0,4,5):
         a,b = ring[i], ring[i]+Z*(h-1.34*r)
-        tube(g,[a,b,Z*h],.0018,tint(GILT,1.33),4,side=Y)
+        tube(g,[a,b,Z*h],.0018,tint(STEEL,1.33),4,side=Y)
 
 
 def base(f,w,d,h):
@@ -27,14 +27,14 @@ def cup(f):
     base(f,.297,.201,.114)
     lathe(f,[(.113,.099),(.127,.105),(.138,.102),(.14,.08),(.153,.074),
              (.159,.059),(.169,.056),(.179,.04),(.215,.026),(.25,.029),
-             (.268,.039),(.274,.05),(.286,.048),(.294,.046)],GOLD,20)
+             (.268,.039),(.274,.05),(.286,.048),(.294,.046)],BLUED,20)
     for h,r in [(.134,.097),(.166,.059),(.276,.05),(.289,.044)]:
-        circle(f,(0,0,h),r,.005,GILT,18,5)
+        circle(f,(0,0,h),r,.005,STEEL,18,5)
     section = [(.293,.043),(.301,.065),(.316,.084),(.339,.108),(.38,.132),
                (.424,.145),(.475,.155),(.52,.161),(.555,.162)]
     lathe(f,section+[(.558,.157),(.535,.154),(.488,.15),(.392,.128),
-                    (.345,.109),(.33,.077),(.318,.034)],GOLD,36,density=1.5)
-    circle(f,(0,0,.554),.162,.007,GILT,36,6)
+                    (.345,.109),(.33,.077),(.318,.034)],BLUED,36,density=1.5)
+    circle(f,(0,0,.554),.162,.007,STEEL,36,6)
     circle(f,(0,0,.54),.16,.003,PATINA,32,5)
     for s in (-1,1):
         p = [(s*x,-.007,z) for x,z in
@@ -43,10 +43,10 @@ def cup(f):
               (.128,.319),(.153,.314),(.165,.329)]]
         a = curve(p[:6],9)[:-1]+curve(p[5:10],12)[:-1]+curve(p[9:],8)
         tube(f,a,[.019-.011*(i/(len(a)-1)) for i in range(len(a))],
-             GOLD,8,side=Y,cast=True)
-        tube(f,[v-Y*.013 for v in a[:18]],.004,GILT,5,side=Y)
+             BLUED,8,side=Y,cast=True)
+        tube(f,[v-Y*.013 for v in a[:18]],.004,STEEL,5,side=Y)
         for k,r in [(0,.025),(-1,.011)]:
-            ball(f,a[k],r,GILT,10)
+            ball(f,a[k],r,STEEL,10)
     # Repousse mountain skyline with a light and a shaded face.
     def mount(x,z):
         for (u,r),(v,s) in zip(section,section[1:]):
@@ -57,12 +57,12 @@ def cup(f):
     for x,z,w,h in [(-.061,.494,.056,.046),(.073,.484,.048,.045),(.006,.531,.079,.087)]:
         a,b,c = mount(x,z),mount(x-w,z-h),mount(x+w,z-h)
         k = mount(x-.018,z-h*.63)-Y*.011
-        panel(f,[a,b,k],GILT,X,cast=False)
+        panel(f,[a,b,k],STEEL,X,cast=False)
         panel(f,[a,k,c],COPPER,X,cast=False)
-        tube(f,[b,k.lerp(a,.58)-X*.016,a,c],.0042,GILT,5)
+        tube(f,[b,k.lerp(a,.58)-X*.016,a,c],.0042,STEEL,5)
     for s in (-1,1):
-        quartz(f,(s*.033,-.126,.354),s*.39,.092,.017,GILT)
-    quartz(f,(0,-.139,.358),0,.119,.021,GILT)
+        quartz(f,(s*.033,-.126,.354),s*.39,.092,.017,STEEL)
+    quartz(f,(0,-.139,.358),0,.119,.021,STEEL)
     for k in range(9):
         x = (k-4)*.015
         bead(f,mount(x,.352+abs(x)*.19),.012,COPPER)
@@ -72,26 +72,26 @@ def medal(g,tools):
     base(g,.24,.135,.071)
     f = pitched(g,(0,0,.198),pi/2-.118)
     lathe(f,[(-.021,.116),(-.012,.128),(.011,.128),(.023,.123),
-             (.023,.112),(.015,.109)],GOLD,28)
+             (.023,.112),(.015,.109)],BLUED,28)
     disc(f,.015,.001,.108,tint(COPPER,1.14),28,cast=False)
-    circle(f,(0,0,.023),.12,.0048,GILT,28,5)
+    circle(f,(0,0,.023),.12,.0048,STEEL,28,5)
     circle(f,(0,0,.019),.109,.0025,PATINA,28,4)
     h = pitched(f,(0,0,.019),-pi/2)
     if tools:
         for i,s in enumerate((-1,1)):
             a = lean(h,(0,-.005-i*.012,0),s*.793)
-            rod(a,(0,0,-.096),(0,0,.082),.009,GOLD,8,cast=False)
+            rod(a,(0,0,-.096),(0,0,.082),.009,BLUED,8,cast=False)
             if i:
-                box(a,(-.042,.042),(-.014,.009),(.049,.079),GILT,.004,cast=False)
+                box(a,(-.042,.042),(-.014,.009),(.049,.079),STEEL,.004,cast=False)
             else:
                 tube(a,curve([(-.063,0,.046),(0,0,.085),(.063,0,.046)],8),
-                     [.003,.005,.009,.011,.014,.011,.009,.005,.003],GILT,6)
+                     [.003,.005,.009,.011,.014,.011,.009,.005,.003],STEEL,6)
     else:
-        quartz(h,(0,-.002,-.067),0,.161,.021,GILT)
+        quartz(h,(0,-.002,-.067),0,.161,.021,STEEL)
         for s in (-1,1):
-            quartz(h,(s*.031,-.003,-.063),s*.421,.101,.017,GILT)
+            quartz(h,(s*.031,-.003,-.063),s*.421,.101,.017,STEEL)
         for j in range(9):
-            bead(h,((j-4)*.017,-.008,-.064+rng.uniform(-.01,.003)),.012,GOLD)
+            bead(h,((j-4)*.017,-.008,-.064+rng.uniform(-.01,.003)),.012,BLUED)
 
 
 def irons(f):
@@ -118,7 +118,7 @@ def irons(f):
                 circle(pitched(a,(0,0,0),pi/2), (0,0,0),.029,.006,IRON,11,5)
                 rod(a,(0,0,-.035),(0,0,-.315),.014,IRON,8)
                 for k in (-.039,-.093,-.31):
-                    disc(a,k,.014,.022,GOLD if k>-.3 else BRONZE,10)
+                    disc(a,k,.014,.022,BLUED if k>-.3 else BRONZE,10)
                 disc(a,-.091,.045,.02,COPPER,10)
                 if j==0:
                     # A pressed plate with a shovel lip rolled forward.
@@ -138,7 +138,7 @@ def irons(f):
                                    (.035*side,0,-.568)],15)
                         tube(a,p,[.012-i*.00036 for i in range(16)],IRON,
                              6,caps=True,cast=True)
-                    bead(a,(0,-.013,-.311),.009,GOLD)
+                    bead(a,(0,-.013,-.311),.009,BLUED)
 
 
 def log(f,r,length,split):

@@ -2,9 +2,9 @@
 from craft import *
 
 SNOW = ("Wool",(.936,.949,1.))
-TWEED = ("Wool",(.108,.244,.234))
-LINING = ("Wool",(.728,.547,.387))
-BRIDLE = ("Hide",(.471,.257,.131))
+TWEED = ("Wool",(.296,.288,.265))
+LINING = ("Wool",(.566,.488,.371))
+BRIDLE = ("Hide",(.408,.262,.156))
 PITCH = ("Hide",(.132,.076,.061))
 
 
@@ -23,8 +23,8 @@ def drift(f,x,y,z,length,w,n):
 
 def buckle(g,w,h):
     path = [(x,-.011,z) for x,z in rounded(w/2,h/2,.01,2)]
-    tube(g,path+[path[0]],.005,GOLD,6,True)
-    rod(g,(0,-.013,h/2),(0,-.011,-.006),.0035,GILT,6,cast=False)
+    tube(g,path+[path[0]],.005,BLUED,6,True)
+    rod(g,(0,-.013,h/2),(0,-.011,-.006),.0035,STEEL,6,cast=False)
     for i in range(2):
         bead(g,(0,-.007,-.048-i*.026),.004,PITCH,6)
 
@@ -104,11 +104,11 @@ def satchel(g):
         for z in (.248,.041):
             bead(g,(x,-.13,z),.007,COPPER,7)
         ring = pitched(g,(s*.094,-.009,.372),pi/2)
-        circle(ring,(0,0,0),.025,.006,GOLD,13,5)
+        circle(ring,(0,0,0),.025,.006,BLUED,13,5)
     strap = curve([(-.105,0,.371),(-.111,0,.47),(.132,0,.47),(.095,0,.367)],11)
     tube(g,strap,.018,COCOA,7,side=Y,cast=True)
     bead(g,(0,-.113,.179),.034,PATINA,12)
-    bead(g,(0,-.131,.179),.022,GOLD,12)
+    bead(g,(0,-.131,.179),.022,BLUED,12)
 
 
 def coir(f):
@@ -159,8 +159,9 @@ def coat(f):
         for i in range(2,8):
             q = p(24,i)
             bead(f,q-Y*.015,.014,BRONZE,8)
-            rivet(f,q.x,q.y-.022,q.z,.008,GOLD,8)
-        # Belt left buckled as it dries and a sliver of fur at the neck.
+            rivet(f,q.x,q.y-.022,q.z,.008,BLUED,8)
+        # A damp work coat. The belt is still buckled. The small
+        # turnbacks and the collar are made of the same coarse wool.
         q = p(24,4)
         b = f.at((q.x,0,q.z))
         lathe(b,[(-.024,.175),(.024,.175)],COCOA,19,caps=False)
@@ -172,12 +173,14 @@ def coat(f):
             pts = curve([a,middle,V((s*.234,-.048,.522)),v],10)
             tube(f,pts,[.094,.093,.092,.081,.068,.071,.066,.059,.067,.067,.061],
                  tint(TWEED,.861),11,side=Y,caps=True,cast=True,density=1.07)
-            tube(f,pts[-2:],.069,LINING,10,side=Y,caps=True,cast=True)
+            tube(f,pts[-2:],.069,tint(TWEED,.74),10,side=Y,caps=True,cast=True)
             neck = curve([(-.036,.025,.942),(.084*s-.019,-.063,.908),
-                          (s*.119,-.127,.865),(.017*s,-.144,.717)],10)
-            tube(f,neck,[.052,.054,.054,.057,.058,.061,.053,.045,.042,.036,.023],
-                 LINING,10,side=X,smooth=False,caps=True,cast=True)
-            tube(f,[v-Y*.043 for v in neck[:-1]],.013,tint(LINING,1.17),6,side=X)
+                          (s*.097,-.127,.865),(.017*s,-.144,.796)],10)
+            lapel = [v+X*s*(.025+.042*sin(j*pi/10))-Y*.002-Z*j*.004
+                     for j,v in enumerate(neck)]
+            for a,b,c,d in zip(neck,neck[1:],lapel[1:],lapel):
+                panel(f,[a,b,c,d][::s],tint(TWEED,1.2),Z)
+            tube(f,lapel,.006,tint(TWEED,.7),5,side=X)
 
 
 def muffler(f):
@@ -193,15 +196,15 @@ def muffler(f):
                 for i in range(7):
                     q = [(i,j+1),(i+1,j+1),(i+1,j),(i,j)]
                     pts = [point(x/7,z/18) for x,z in q]
-                    m = SILK if j in (14,16) else tint(RUBY,1.08 if s<0 else .814)
+                    m = tint(PUTTY,.855 if s<0 else .711)
                     panel(f,pts,m,Z,density=.97)
                     panel(f,pts[::-1],m,Z,density=.56,cast=False)
             for i in range(14):
                 a = point(i/13,1.)
                 b = a-Z*rng.uniform(.058,.093)+X*.012
-                rod(f,a,b,.004,RUBY,4,cast=False)
+                rod(f,a,b,.004,tint(PUTTY,.83),4,cast=False)
         tube(f,curve([(-.062,-.041,-.137),(-.084,-.057,.128),
-                      (.089,.076,.067),(.063,.039,-.118)],10),.061,RUBY,9,side=Y,cast=True)
+                      (.089,.076,.067),(.063,.039,-.118)],10),.061,tint(PUTTY,.82),9,side=Y,cast=True)
 
 
 def hooks(wall):
@@ -224,7 +227,7 @@ def hooks(wall):
             lathe(hat,[(0,.124),(.009,.186),(.022,.196),(.029,.192),(.032,.122),
                        (.044,.121),(.125,.108),(.152,.091),(.151,.074),(.139,.041)],COCOA,22)
             disc(hat,.039,.037,.122,SADDLE,22)
-            box(hat,(-.024,.024),(-.127,-.12),(.04,.077),GOLD,.003)
+            box(hat,(-.024,.024),(-.127,-.12),(.04,.077),BLUED,.003)
             box(hat,(-.017,.017),(-.13,-.125),(.047,.071),SADDLE,.002)
         with thing("storm_lantern",f.at((.226,-.128,1.889))) as g:
             lathe(g,[(0,.099),(.021,.098),(.031,.084),(.051,.046),(.084,.048)],
@@ -262,7 +265,7 @@ def snowshoe(f):
         rod(f,p(t,-1),p(t,1),.01,BRIDLE,6)
     # Metal rivets through the fore stay.
     for s in (-1,1):
-        bead(f,p(.95,s)-Y*.019,.009,GOLD,6)
+        bead(f,p(.95,s)-Y*.019,.009,BLUED,6)
     box(f,(-.063,.063),(-.027,-.004),(.421,.709),COCOA,.014)
     for z in (.489,.664):
         path = [(.087*cos(t*pi/10),-.028-.097*sin(t*pi/10),z) for t in range(11)]
@@ -272,7 +275,7 @@ def snowshoe(f):
         for s in (-1,1):
             a = p(t,s)
             rod(f,a-Z*.023,a+Z*.023,.022,BRIDLE,7)
-            bead(f,a-Y*.022,.006,GOLD,6)
+            bead(f,a-Y*.022,.006,BLUED,6)
     box(f,(-.039,.039),(-.021,.021),(.001,.065),BRONZE,.006)
 
 
@@ -287,7 +290,7 @@ def pick(f):
                      .047,.044,.035,.027,.021,.013,.003],IRON,6,side=Y,
              smooth=False,cast=True,caps=True)
         box(f,(-.062,.062),(-.051,.051),(.883,.976),BRONZE,.012)
-        bead(f,(.0,-.052,.931),.022,GOLD,8)
+        bead(f,(.0,-.052,.931),.022,BLUED,8)
         tube(f,path[:3],.036,tint(IRON,1.569),6,side=Y,smooth=False,caps=True)
         disc(f,.838,.043,.039,IRON,12)
         disc(f,.829,.013,.04,COPPER,12)

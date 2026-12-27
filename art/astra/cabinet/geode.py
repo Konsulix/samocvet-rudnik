@@ -1,4 +1,4 @@
-"""The green lamp in front of the hanging, from ref/2_back and house.py.
+"""The small quartz light beside the hanging, from ref/2_back and house.py.
 It is a fixed piece of furniture. The player's minerals live on wall 1.
 """
 from craft import *
@@ -7,7 +7,8 @@ from hearth import fieldstone
 RIND = ("Slate", (.265,.249,.215))
 CHALCEDONY = ("Slate", (.679,.632,.502))
 VEIN = ("Slate", (.487,.356,.226))
-CAVITY = ("Slate", (.093,.245,.242))
+CAVITY = ("Slate", (.204,.165,.124))
+SCALE = .68
 
 
 def nodule(f):
@@ -44,7 +45,7 @@ def nodule(f):
             for tri in ((a,b,d),(d,b,c)) if i%2 else ((a,b,c),(a,c,d)):
                 if not all((u-v).length>.0001 for u,v in zip(tri,tri[1:]+tri[:1])):
                     continue
-                panel(f,tri,tint(m,rng.uniform(.66,1.38)),X,density=1.09)
+                panel(f,[v*SCALE for v in tri],tint(m,rng.uniform(.66,1.38)),X,density=1.09)
         if j in (8,9,10,11):
             for i,p in enumerate(new):
                 # Chisel the edge with many much smaller terminations.
@@ -59,7 +60,8 @@ def nodule(f):
 
 
 def crystal(f,a,b,r,gain):
-    g,h = axis_frame(f,a,b,X)
+    g,h = axis_frame(f,a*SCALE,b*SCALE,X)
+    r *= SCALE
     angle = rng.uniform(-pi,pi)
     height = .84 if h>r*6 else .66
     pts,top = [],[]
@@ -70,7 +72,7 @@ def crystal(f,a,b,r,gain):
         top.append(v+Z*(h*(height+rng.uniform(-.05,.05))))
     apex = h*Z+r*.184*X
     for k in range(6):
-        color = tint(("Jewel",(.314,.813,.554)),gain*rng.uniform(.44,1.17))
+        color = tint(("Jewel",(.727,.551,.357)),gain*rng.uniform(.44,1.17))
         # Reserve 8..9 in UV.x for the edge and striations of this lamp.
         panel(g,[pts[k-1],pts[k],top[k],top[k-1]],color,Z,
               [(8,0),(9,0),(9,height),(8,height)],density=.71)
@@ -79,13 +81,13 @@ def crystal(f,a,b,r,gain):
 
 
 def build(wall):
-    base = wall.at((0,-.506,0),.028)
+    base = wall.at((1.092,-.356,0),-.18)
     with thing("basalt",base,"place_tapestry"):
         # Flat sawn sides over a slightly recessed foot, honed upper edge.
-        rect(base,.655,.467,.0,.046,tint(RIND,.81),.007)
-        fieldstone(base,-.355,.355,.035,.346,-.253,.246,
-                   ("Slate",(.581,.492,.371)),.019,1.72)
-        g = base.at((0,0,.346))
+        rect(base,.448,.313,.0,.024,tint(RIND,.81),.005)
+        fieldstone(base,-.251,.251,.021,.089,-.188,.189,
+                   ("Slate",(.421,.402,.345)),.008,1.72)
+        g = base.at((0,0,.089))
         with thing("geode",g):
             nodule(g)
             # Unequal spears springing from the concave base. The large
@@ -106,4 +108,4 @@ def build(wall):
                 a = V((x,rng.uniform(-.13,-.04),.038+.93*x*x))
                 b = a+V((x*rng.uniform(.02,.43),-.04,rng.uniform(.049,.139)))
                 crystal(g,a,b,rng.uniform(.011,.026),rng.uniform(.56,1.14))
-            source("beryl_lamp",g((0,-.239,.169)),(.076,.29,.208),.139,.248,0,1.85)
+            source("beryl_lamp",g((0,-.174,.122)),(.075,.039,.015),.101,.249,0,1.13)

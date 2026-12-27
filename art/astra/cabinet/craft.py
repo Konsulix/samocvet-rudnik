@@ -6,26 +6,26 @@ from math import cos, sin, tau, pi, sqrt, atan2, exp
 from carpenter import (V, Frame, X, Y, Z, WORLD, rng, axis_frame, uv_basis, tint,
                        box, beam, solid, panel, profile, turned, rod, bridge, rivet,
                        sweep, socket, thing, source, OAK, RUSSET, HEART, BROWN, LIGHT,
-                       IRON, BLACK, COPPER, BRONZE, GOLD, STONE, GLASS as LIT)
+                       IRON, BLACK, COPPER, BRONZE, BLUED, STONE, GLASS as LIT)
 
 VELLUM = ("Paper", (.936,.836,.614))
-SADDLE = ("Hide", (.423,.211,.105))
-CORDOVAN = ("Hide", (.370,.094,.087))
-COCOA = ("Hide", (.238,.107,.079))
-RUBY = ("Velvet", (.415,.050,.093))
-INK = ("Velvet", (.045,.110,.142))
-SILK = ("Wool", (.844,.533,.205))
-PUTTY = ("Wool", (.753,.643,.496))
-GILT = ("Brass", (.862,.638,.285))
+SADDLE = ("Hide", (.397,.242,.137))
+CORDOVAN = ("Hide", (.343,.205,.135))
+COCOA = ("Hide", (.238,.129,.086))
+VELVET = ("Velvet", (.204,.186,.162))
+INK = ("Velvet", (.059,.062,.083))
+SILK = ("Wool", (.593,.528,.436))
+PUTTY = ("Wool", (.647,.573,.473))
+STEEL = ("Iron", (.399,.389,.353))
 SILVER = ("Brass", (.642,.672,.687))
-PATINA = ("Brass", (.407,.265,.123))
+PATINA = ("Iron", (.277,.228,.186))
 GLASS = ("Glass", (1.,1.,1.))
 PRINT = ("Print", (1.,1.,1.))
 HORN = ("Bone", (.859,.747,.552))
-LEAF = ("Leaf", (.318,.364,.127))
-MOSS = ("Leaf", (.194,.285,.054))
-MOROCCO = [CORDOVAN,SADDLE,("Hide",(.095,.217,.150)),COCOA,
-           ("Hide",(.301,.089,.057)),("Hide",(.096,.144,.217))]
+LEAF = ("Leaf", (.228,.315,.174))
+MOSS = ("Leaf", (.132,.239,.123))
+MOROCCO = [CORDOVAN,SADDLE,("Hide",(.174,.187,.178)),COCOA,
+           ("Hide",(.271,.128,.088)),("Hide",(.109,.150,.175))]
 
 
 def pitched(f, p, a):
@@ -83,7 +83,7 @@ def join_rings(f, rings, mat, density=.48, caps=True, cast=True, smooth=None, uv
             panel(f,p,mat,V(b[l])-V(a[l]),uv=tex,density=density,cast=cast,normals=ns)
 
 
-def lathe(f, section, mat=GOLD, n=16, smooth=True, density=.54, cast=True,
+def lathe(f, section, mat=BLUED, n=16, smooth=True, density=.54, cast=True,
           caps=True, phase=0., flutes=0.):
     """Section in actual (height, radius). Permit a second, reversed
     turning on the inside. Keep abrupt changes in slope sharp."""
@@ -104,18 +104,18 @@ def lathe(f, section, mat=GOLD, n=16, smooth=True, density=.54, cast=True,
     join_rings(f,rings,mat,density,caps,cast,ns)
 
 
-def disc(f, z, h, r, mat=GOLD, n=14, **kw):
+def disc(f, z, h, r, mat=BLUED, n=14, **kw):
     lathe(f,[(z,r),(z+h,r)],mat,n,**kw)
 
 
-def bead(f, p, r, mat=GILT, k=8, depth=1., cast=False):
+def bead(f, p, r, mat=STEEL, k=8, depth=1., cast=False):
     """A domed stud facing the room. No hidden back or shank."""
     g = Frame(f(p), f.x, f.z, -f.y)
     lathe(g,[(-.07*r,r),(.34*r*depth,.89*r),(.67*r*depth,.45*r)],mat,k,
           density=.26,cast=cast)
 
 
-def ball(f, p, r, mat=GOLD, n=10, cast=True):
+def ball(f, p, r, mat=BLUED, n=10, cast=True):
     lathe(f.at(p),[(-.978*r,.21*r),(-.74*r,.67*r),(0,r),(.74*r,.67*r),(.978*r,.21*r)],
           mat,n,cast=cast,density=.44)
 
@@ -131,9 +131,9 @@ def curve(pts, n):
     return out
 
 
-def tube(f, path, r, mat=GOLD, n=6, closed=False, cast=False,
+def tube(f, path, r, mat=BLUED, n=6, closed=False, cast=False,
          density=.43, side=Y, smooth=True, caps=False):
-    """A brass wire, carved reed or leather welt. Parallel transport
+    """A thin wire, carved reed or leather welt. Parallel transport
     keeps the section from twisting when the line goes over a summit."""
     pts = list(map(V,path))
     rings, normals = [],[]
@@ -153,7 +153,7 @@ def tube(f, path, r, mat=GOLD, n=6, closed=False, cast=False,
     join_rings(f,rings,mat,density,caps,cast,ns)
 
 
-def circle(f, p, radius, gauge, mat=GOLD, n=20, wires=5, **kw):
+def circle(f, p, radius, gauge, mat=BLUED, n=20, wires=5, **kw):
     path = [(p[0]+radius*cos(tau*j/n),p[1]+radius*sin(tau*j/n),p[2]) for j in range(n+1)]
     tube(f,path,gauge,mat,wires,True,side=Z,**kw)
 
@@ -163,7 +163,7 @@ def welt(f,w,d,z,r,t,m,k=3):
     tube(f,p+[p[0]],t,m,5,True,side=Z)
 
 
-def cushion(f, w, d, h, m=RUBY, cord=GOLD, dome=.14, corner=.09):
+def cushion(f, w, d, h, m=VELVET, cord=BLUED, dome=.14, corner=.09):
     """Several rings of upholstery roll over a seam. The origin is at
     the bottom of the fabric and the very centre of the top reaches h."""
     rim = min(w,d)*corner
@@ -182,7 +182,7 @@ def cushion(f, w, d, h, m=RUBY, cord=GOLD, dome=.14, corner=.09):
         welt(f,w,d,h*.26,rim,.0048,cord)
 
 
-def shell_pull(f, w=.167, mat=GOLD):
+def shell_pull(f, w=.167, mat=BLUED):
     """Cup pull. The scallop has a hollow dark underside, a rolled
     front lip, a flatter backplate and two pinned ears."""
     hw = w*.5
@@ -218,15 +218,15 @@ def drawer(f,w,h,d=.39, rim=.009, bow=False):
     if bow:
         t = min(w*.157,.087)
         for s in (-1,1):
-            bead(f,(s*t,-.003,.014),.021,GOLD,10)
+            bead(f,(s*t,-.003,.014),.021,BLUED,10)
         tube(f,[(-t,-.021,.014),(-t,-.048,.012),(-t*.95,-.052,-.014),
                 (-t*.73,-.052,-.031),(t*.72,-.052,-.031),(t*.94,-.052,-.014),
-                (t,-.048,.012),(t,-.021,.014)],.0097,GOLD,7,side=Y,cast=True)
+                (t,-.048,.012),(t,-.021,.014)],.0097,BLUED,7,side=Y,cast=True)
     else:
         shell_pull(f.at((0,-.007,-.019)),min(.177,w*.326))
 
 
-def leaflet(f,a,b,width,m=GILT,relief=.004):
+def leaflet(f,a,b,width,m=STEEL,relief=.004):
     """Four facets to each pointed leaf of a piece of chasing."""
     a,b = V(a),V(b)
     d = (b-a).normalized()
@@ -238,8 +238,8 @@ def leaflet(f,a,b,width,m=GILT,relief=.004):
         panel(f,[p,q,c],tint(m,1.11 if i%2 else .81),d,density=.3,cast=False)
 
 
-def spray(f, path, count, spread, m=GILT, gauge=.003, relief=.005, hands=(-1,1)):
-    """Gold fern, growing along a moulding. Smaller leaves near the tip."""
+def spray(f, path, count, spread, m=STEEL, gauge=.003, relief=.005, hands=(-1,1)):
+    """Chased fern, growing along a moulding. Smaller leaves near the tip."""
     p = curve(path,count+1)
     tube(f,p,gauge,m,4,cast=False,density=.21)
     for i in range(1,len(p)-1):
@@ -266,8 +266,8 @@ def book(f,w,d,h,m=COCOA):
             tint(m,1.42),.001,density=.34,cast=False)
         panel(f,[(-u*.88,-d*.5-.012,h*t-.002),(u*.88,-d*.5-.012,h*t-.002),
                  (u*.88,-d*.5-.012,h*t+.002),(-u*.88,-d*.5-.012,h*t+.002)],
-              GILT,X,density=.42,cast=False)
-    leaflet(f,(0,-d*.5-.009,h*.79),(0,-d*.5-.009,h*.89),u*.27,GOLD)
+              STEEL,X,density=.42,cast=False)
+    leaflet(f,(0,-d*.5-.009,h*.79),(0,-d*.5-.009,h*.89),u*.27,BLUED)
 
 
 def books(f,name,sizes,order,tilt=None):
@@ -300,6 +300,6 @@ def downlight(f, title, strength, reach, r=.059):
     """Origin on the underside of a shelf."""
     lathe(f,[(-.036,r),(-.028,r*1.14),(-.019,r*1.04),(-.016,r*.84),(0,r*.78)],
           PATINA,16,cast=False)
-    disc(f,-.039,.008,.94*r,GOLD,16,cast=False)
+    disc(f,-.039,.008,.94*r,BLUED,16,cast=False)
     lathe(f,[(-.05,r*.39),(-.047,r*.66),(-.040,r*.81)],LIT,16,cast=False)
     source(title+"_lamp",f((0,0,-.059)),strength,r*.87,.226,1,reach)

@@ -2,9 +2,9 @@
 from math import sin, cos, pi, tau
 from carpenter import (V, X, Y, Z, WORLD, Frame, box, panel, beam, rod, sweep, profile, turned,
                        rivet, tint, rng, source, OAK, RUSSET, HEART, BROWN, LIGHT, IRON, BLACK,
-                       BRONZE, GOLD, COPPER, GLASS, STONE, PANE, thing)
+                       BRONZE, BLUED, COPPER, GLASS, STONE, TIMBER, PANE, thing)
 
-CLOTH = ("Damask", (.355, .064, .079))
+CLOTH = ("Damask", (.422, .393, .337))
 
 
 def quartz(f, x, y, z, r):
@@ -12,7 +12,7 @@ def quartz(f, x, y, z, r):
     for sign, k in [(-1,.51),(1,.51),(0,.91)]:
         def point(u,v):
             return (x + (u*k+sign*(.39+.22*v))*r, y, z + (v*k-.57)*r)
-        for side, mat in [(-1,GOLD),(1,COPPER)]:
+        for side, mat in [(-1,BLUED),(1,COPPER)]:
             p = [point(0.,0.), point(.245*side, .21), point(.245*side, .97),
                  point(0., 1.36),point(0.,.86)]
             if side < 0:
@@ -30,24 +30,24 @@ def knee(f, jamb, hand, top, reach, drop, depth, small=False):
     shape = [(-.023,.565),(-.023,1.02),(.080,.978),(.122,.888),
              (.888,.122),(.978,.080),(1.02,-.023),(.565,-.023),
              (.515,.015),(.470,.108),(.108,.470),(.015,.515)]
-    profile(f,[at(u,v) for u,v in shape],depth,OAK,.004 if small else .009,grain)
+    profile(f,[at(u,v) for u,v in shape],depth,TIMBER,.004 if small else .009,grain)
     if not small:
         bead = [(.127,.624),(.610,.141),(.701,.11),(.672,.202),(.189,.685),(.098,.716)]
-        profile(f,[at(u,v) for u,v in bead],(front-.003,front+.002),HEART,.001,grain,cast=False)
+        profile(f,[at(u,v) for u,v in bead],(front-.003,front+.002),tint(TIMBER,.68),.001,grain,cast=False)
     for v in ([.79] if small else [.677,.955]):
         half = .035 if small else .012
         line = [(.105,v-.105-half),(v-.105-half,.105),(v-.105+half,.105),(.105,v-.105+half)]
         if hand > 0:
             line.reverse()
         panel(f,[(x,front-.004,z) for x,z in (at(u,w) for u,w in line)],
-              COPPER if small else LIGHT,grain,cast=False,density=.36)
+              COPPER if small else tint(TIMBER,1.08),grain,cast=False,density=.36)
     for u,v in ((.086,.714),(.714,.086)):
         x,z = at(u,v)
         rivet(f,x,front-.002,z,.010 if small else .022,BRONZE if small else COPPER,6)
 
 
 def curtain(f, sign):
-    # A gathered portiГЁre fixed to the reveal. Each fold runs through
+    # A gathered linen curtain fixed to the reveal. Each fold runs through
     # the cinch; its highlights come from the light atlas like the wall.
     def pos(t, u):
         s = sign
@@ -81,13 +81,15 @@ def curtain(f, sign):
                 col = tint(CLOTH,1.37)
             panel(f, shape[:3], col, Z, uv=uv[:3], density=.87)
             panel(f, [shape[0],shape[2],shape[3]], col, Z, uv=[uv[0],uv[2],uv[3]], density=.87)
-    for t in (.534,.546,.558,.570):
-        p = [V((sign*(1.55-.216*i/9), -.154-.061*sin(pi*i/9), 2.992-2.507*t-.064*sin(pi*i/12))) for i in range(10)]
-        for a,b in zip(p,p[1:]):
-            rod(f,a,b,.012,COPPER if t==.546 else GOLD,6,cast=False)
-    x = sign*1.375
-    rod(f,(x,-.185,1.539),(x,-.188,1.40),.009,COPPER)
-    turned(f,(x,-.188,1.43),(x,-.20,1.216),[(0,.017),(.11,.032),(.21,.024),(.25,.017),(.88,.057),(1,.052)],GOLD,12)
+    # Flat self-fabric tie, with two narrow rolled hems.
+    for i in range(12):
+        def tie(j, z):
+            return (sign*(1.55-.217*j/12), -.147-.071*sin(pi*j/12),
+                    1.627-.07*sin(pi*j/16)+z)
+        hem = [tie(i,0),tie(i+1,0),tie(i+1,.079),tie(i,.079)]
+        panel(f,hem[::-sign],tint(CLOTH,1.16),X)
+        for z in (.004,.075):
+            rod(f,tie(i,z),tie(i+1,z),.004,tint(CLOTH,1.36),5,cast=False)
 
 
 def window(f):
@@ -169,7 +171,7 @@ def door(f):
         for z in (.908,1.146):
             rivet(f,.386,-.025,z,.016,COPPER)
         turned(f,(.386,-.024,1.056),(.386,-.120,1.056),
-               [(0,.054),(.15,.052),(.26,.021),(.62,.021),(.83,.038),(1,.029)],GOLD,12)
+               [(0,.054),(.15,.052),(.26,.021),(.62,.021),(.83,.038),(1,.029)],BLUED,12)
         path = [(.386+.065*cos(tau*i/20),.995+.068*sin(tau*i/20)) for i in range(21)]
         sweep(f,path,.021,(-.125,-.104),tint(BRONZE,1.57))
         # Thumb bar over the keeper, cast end on the inside of the leaf.
@@ -196,11 +198,11 @@ def lantern(f, h, center=False):
     if center:
         # Pierced underside of the suspended lantern, seen on upward tilts.
         turn(base-r*.445,base-r*.281,[(0,.51),(1,.81)],GLASS)
-        turn(base-r*.478,base-r*.43,[(0,.49),(1,.55)],GOLD)
-    turn(cap+.025*r,cap+.103*r,[(0,1.17),(1,1.17)],GOLD)
-    turn(base-.124*r,base-.034*r,[(0,1.01),(1,1.01)],GOLD)
+        turn(base-r*.478,base-r*.43,[(0,.49),(1,.55)],BLUED)
+    turn(cap+.025*r,cap+.103*r,[(0,1.17),(1,1.17)],BLUED)
+    turn(base-.124*r,base-.034*r,[(0,1.01),(1,1.01)],BLUED)
     turn(cap+.68*r,cap+.82*r,[(0,.523),(1,.523)],COPPER)
-    turn(base-r*.99,base-r*.51,[(0,.07),(.46,.238),(.64,.241),(1,.135)],GOLD,10)
+    turn(base-r*.99,base-r*.51,[(0,.07),(.46,.238),(.64,.241),(1,.135)],BLUED,10)
     for j in range(n):
         def at(i,z,rho):
             a = (i+.5)*tau/n
@@ -212,7 +214,7 @@ def lantern(f, h, center=False):
         for a in (-1,1):
             rod(f,at(j,base,.89),at(j+a,cap,1.01),.019*r,IRON,5,cast=False)
     path = [(r*.30*cos(tau*i/16),cap+1.36*r+r*.35*sin(tau*i/16)) for i in range(17)]
-    sweep(f,path,.077*r,(-.039*r,.039*r),GOLD,cast=False)
+    sweep(f,path,.077*r,(-.039*r,.039*r),BLUED,cast=False)
 
 
 def sconce(f, x, h, name, idx):
@@ -228,7 +230,7 @@ def sconce(f, x, h, name, idx):
 
 
 def picture_light(f, h, name):
-    """Horizontal brass reflector on a swan neck."""
+    """Horizontal iron reflector on a swan neck."""
     w = .504 if name == "stones" else .321
     turned(f,(0,0,h+.080),(0,-.062,h+.080),[(0,.078),(.54,.075),(.7,.058),(1,.037)],
            BRONZE,12)
@@ -236,9 +238,9 @@ def picture_light(f, h, name):
             (0,-.297,h+.069), (0,-.297,h)]
     for a,b in zip(path,path[1:]):
         rod(f,a,b,.018,COPPER,8,cast=False)
-    rod(f,(-w,-.297,h),(w,-.297,h),.049,GOLD,16,cast=False)
+    rod(f,(-w,-.297,h),(w,-.297,h),.049,BLUED,16,cast=False)
     for z,d,r,m in ((-.035,-.338,.009,BRONZE),(.029,-.337,.006,COPPER),
-                    (-.019,-.346,.004,GOLD)):
+                    (-.019,-.346,.004,BLUED)):
         rod(f,(-w,d,h+z),(w,d,h+z),r,m,6,cast=False)
     box(f,(-w+.018,w-.018),(-.332,-.26),(h-.057,h-.037),GLASS,.007,cast=False)
     for s in (-1,1):
@@ -257,7 +259,7 @@ def crown(h):
     # Chamfered central hub and a wrought chain with alternating links.
     turned(WORLD,(0,0,h-.232),(0,0,h+.07),[(0,.386),(.23,.531),(.39,.536),(.49,.5),(1,.5)],HEART,8,.5)
     turned(WORLD,(0,0,h-.262),(0,0,h-.21),[(0,.289),(1,.334)],BRONZE,8,.5)
-    turned(WORLD,(0,0,h-.301),(0,0,h-.256),[(0,.066),(1,.138)],GOLD,12)
+    turned(WORLD,(0,0,h-.301),(0,0,h-.256),[(0,.066),(1,.138)],BLUED,12)
     z = 3.451
     top = z+(.157*(1.33+1.36))
     step = (h-.299-top)/17

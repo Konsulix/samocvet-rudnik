@@ -4,8 +4,8 @@ from carpenter import meshes
 from mathutils.bvhtree import BVHTree
 from prints import uv
 
-MERLOT = ("Wool", (.333,.045,.086))
-ROPE = ("Wool", (.67,.407,.195))
+BINDING = ("Wool", (.280,.224,.183))
+ROPE = ("Wool", (.453,.411,.356))
 JAMB = .512
 
 
@@ -55,33 +55,33 @@ def check_cover(f,cloth,m,n):
 
 
 def rug():
-    # Keep one continuous chart for the moon crossing the spiral.
+    # A single light chart across the rows of plaited wool.
     n = 120
     with thing("carpet", WORLD, "place_carpet"):
         a = [tau*i/n for i in range(n)]
         p = [(1.736*cos(t),1.736*sin(t),.021) for t in a]
-        st = [uv("fossil",477.1+452.2*cos(t),496.1-454.6*sin(t)) for t in a]
+        st = [uv("braid",495+482*cos(t),495-482*sin(t)) for t in a]
         panel(WORLD,p,PRINT,Y,st,density=1.49)
         lathe(WORLD,[(.001,1.738),(.006,1.745),(.016,1.749),(.023,1.738),(.021,1.725)],
-              MERLOT,n,density=.72,caps=False)
+              ROPE,n,density=.72,caps=False)
         # One dense, raised woollen binding. The outer row of thread
         # catches the light along alternate twists.
-        circle(WORLD,(0,0,.017),1.739,.011,MERLOT,n,7)
+        circle(WORLD,(0,0,.017),1.739,.011,tint(ROPE,.76),n,7)
         circle(WORLD,(0,0,.022),1.722,.0038,ROPE,n,5)
 
 
 def tassel(f):
-    lathe(f,[(-.056,.017),(-.041,.026),(-.018,.027),(.005,.016)],MERLOT,10)
+    lathe(f,[(-.056,.017),(-.041,.026),(-.018,.027),(.005,.016)],BINDING,10)
     lathe(f,[(-.095,.019),(-.086,.03),(-.063,.028),(-.053,.019)],ROPE,12)
     circle(f,(0,0,-.074),.028,.0056,SILK,11,4)
-    lathe(f,[(-.269,.069),(-.226,.064),(-.154,.047),(-.09,.023)],MERLOT,18,
+    lathe(f,[(-.269,.069),(-.226,.064),(-.154,.047),(-.09,.023)],BINDING,18,
           False,flutes=.19)
     for i in range(9):
         a = i*tau/9
         d = V((cos(a),sin(a),0))
         c = [.026*d-Z*.094,.054*d-Z*.166,.071*d-Z*rng.uniform(.251,.278)]
         tube(f,curve(c,4),[.005,.009,.01,.012,.012],
-             tint(MERLOT,rng.uniform(1.,1.62)),5,side=X,caps=True)
+             tint(BINDING,rng.uniform(1.,1.62)),5,side=X,caps=True)
 
 
 def hanging(wall):
@@ -96,9 +96,9 @@ def hanging(wall):
             box(bar,(x-.03,x+.03),(.093,.131),(-.075,.046),IRON,.007)
             g,h = axis_frame(bar,(s*.839,0,0),(s*.946,0,0),Z)
             lathe(g,[(0,.031),(.009,.049),(.023,.042),(.028,.03),(.035,.052),
-                     (.048,.055),(.057,.043)],GOLD,16)
+                     (.048,.055),(.057,.043)],BLUED,16)
             ball(bar,(s*.931,0,0),.057,RUSSET,16)
-            disc(g,.145,.013,.024,GOLD,14)
+            disc(g,.145,.013,.024,BLUED,14)
     # The picture has a little slack between every pair of hanging
     # loops. A broad fold or two still survive at the weighted hem.
     with thing("tapestry",bar,"place_tapestry"):
@@ -125,8 +125,8 @@ def hanging(wall):
         for h in (0,1):
             for path in [[cloth(i/m,h) for i in range(m+1)],
                          [cloth(h,j/n) for j in range(n+1)]]:
-                tube(f,path,.022,MERLOT,7,side=Y,cast=True)
-                tube(f,[p-Y*.018 for p in path],.006,tint(MERLOT,1.5),5,side=Y)
+                tube(f,path,.022,BINDING,7,side=Y,cast=True)
+                tube(f,[p-Y*.018 for p in path],.006,tint(BINDING,1.5),5,side=Y)
         for i in range(6):
             u = .026+i*.1896
             foot = cloth(u,1)
@@ -135,9 +135,9 @@ def hanging(wall):
                      (foot.x,-.014,2.112),(foot.x,.019,2.10),
                      (foot.x,.026,2.075),(foot.x,foot.y+.014,foot.z-.02)]
             for j,(p,q) in enumerate(zip(strap,strap[1:])):
-                beam(f,p,q,.064,.023,MERLOT,.004)
+                beam(f,p,q,.064,.023,BINDING,.004)
             for s in (-1,1):
-                tube(f,[V(p)+X*s*.027 for p in strap],.01,tint(MERLOT,1.17),6,side=X)
+                tube(f,[V(p)+X*s*.027 for p in strap],.01,tint(BINDING,1.17),6,side=X)
         for i in range(7):
             p = cloth(.021+.1597*i,0)
             tassel(lean(f,p,rng.uniform(-.041,.041)))

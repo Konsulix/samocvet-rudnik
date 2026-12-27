@@ -2,13 +2,14 @@
 from craft import *
 from cases import ivy
 
+FLEECE = ("Wool",(.512,.456,.380))
 OCHRE = ("Wool",(.844,.495,.157))
-SAGE = ("Leaf",(.398,.493,.182))
+SAGE = ("Leaf",(.249,.359,.213))
 
 
 def cushion_top(f,w):
     # Buttons pull the velvet down. Follow the folds all the way to
-    # the gold piping, leaving no hard square corners in the padding.
+    # the piping, leaving no hard square corners in the padding.
     n,m = 34,16
     def point(u,v):
         x,y = u/w+.5, v/.452+.5
@@ -27,20 +28,20 @@ def cushion_top(f,w):
         for j in range(m):
             verts = [(i,j),(i+1,j),(i+1,j+1),(i,j+1)]
             for tri in (verts[:3],verts[2:]+verts[:1]):
-                panel(f,[p(*a) for a in tri],tint(RUBY,1.18),X,density=.957,
+                panel(f,[p(*a) for a in tri],tint(VELVET,1.18),X,density=.957,
                       normals=[normal(*a) for a in tri])
     border = [p(i,0) for i in range(n)]+[p(n,j) for j in range(m)]
     border += [p(i,m) for i in range(n,0,-1)]+[p(0,j) for j in range(m,0,-1)]
     rings = []
     for z,scale in [(.41,.999),(.444,1.035),(.469,1.02)]:
         rings.append([(p.x*scale,p.y*scale,z) for p in border])
-    join_rings(f,rings+[border],RUBY,.81,False)
-    welt(f,w*1.017,.459,.429,.026,.0068,GOLD)
+    join_rings(f,rings+[border],VELVET,.81,False)
+    welt(f,w*1.017,.459,.429,.026,.0068,BLUED)
     for i in range(5):
         for j in range(2):
             q = point((i-2)*w/5,(j-.5)*.226)
             g = f.at(q)
-            lathe(g,[(-.003,.015),(.005,.014),(.009,.011)],tint(RUBY,.71),7,cast=False)
+            lathe(g,[(-.003,.015),(.005,.014),(.009,.011)],tint(VELVET,.71),7,cast=False)
 
 
 def settle(f,name,w):
@@ -87,7 +88,7 @@ def throw(f):
                 fold(i,max(0,j-1))-fold(i,min(len(path)-1,j+1)))).normalized()
         for i in range(29):
             for j in range(len(path)-1):
-                m = (CORDOVAN if j in (10,12,15) else SILK if j in (9,11,13) else OCHRE)
+                m = (tint(FLEECE,.72) if j in (10,12,15) else SILK if j in (9,11,13) else FLEECE)
                 a,b,c,d = (i,j),(i+1,j),(i+1,j+1),(i,j+1)
                 for tri in ((b,a,d),(b,d,c)):
                     panel(f,[fold(*p) for p in tri],m,Y,density=.971,normals=[normal(*p) for p in tri])
@@ -111,28 +112,28 @@ def tripod(deck):
             g,h = axis_frame(f,p,q,Y)
             lathe(g,[(.008,.031),(h-.062,.044),(h,.04)],RUSSET,10,
                   False,density=.97,flutes=.06)
-            lathe(g,[(.004,.043),(.022,.042),(.069,.038),(.083,.039)],GOLD,12)
-            lathe(g,[(h-.091,.047),(h-.076,.049),(h-.067,.046),(h,.046)],GOLD,12)
+            lathe(g,[(.004,.043),(.022,.042),(.069,.038),(.083,.039)],BLUED,12)
+            lathe(g,[(h-.091,.047),(h-.076,.049),(h-.067,.046),(h,.046)],BLUED,12)
             s = (p+q)*.5-Z*.119+u*.039
-            rod(f,(0,0,s.z),s,.012,GOLD,9)
+            rod(f,(0,0,s.z),s,.012,BLUED,9)
             ball(f,s,.038,PATINA,10)
-            bead(f,s-Y*.026,.018,GILT)
+            bead(f,s-Y*.026,.018,STEEL)
         lathe(f,[(.318,.042),(.326,.047),(.357,.036),(.398,.036),(.411,.042),
                  (.42,.023),(.944,.02),(.961,.092),(.973,.119),(.998,.12),
-                 (1.01,.077),(1.044,.051),(1.076,.046)],GOLD,16)
+                 (1.01,.077),(1.044,.051),(1.076,.046)],BLUED,16)
         for z,r in [(.979,.118),(1.015,.082),(1.066,.051)]:
             circle(f,(0,0,z),r,.006,BRONZE,16,5)
         head = f.at((0,0,1.227),.51)
         with thing("azimuth",head):
             arc = [(.15*sin(-1.772+i*3.544/18.),0,-.15*cos(-1.772+i*3.544/18.))
                    for i in range(19)]
-            tube(head,arc,.022,GOLD,6,side=Y,smooth=False,cast=True,caps=True)
+            tube(head,arc,.022,BLUED,6,side=Y,smooth=False,cast=True,caps=True)
             rod(head,(0,-.134,0),(0,.124,0),.026,BRONZE,10)
             for s in (-1,1):
                 side,l = axis_frame(head,(0,s*.044,0),(0,s*.114,0),Z)
                 lathe(side,[(0,.068),(.029,.069),(.039,.052),(.043,.056),
-                            (.059,.052),(.066,.028),(.088,.022)],GOLD,14)
-            bead(head,(0,-.136,0),.029,GILT,10)
+                            (.059,.052),(.066,.028),(.088,.022)],BLUED,14)
+            bead(head,(0,-.136,0),.029,STEEL,10)
             # Objective and focuser turn about the same pin. A broader
             # leather hand-grip interrupts the brass draw tubes.
             optic = lean(head,(0,0,.044),1.103)
@@ -141,12 +142,12 @@ def tripod(deck):
                         (-.486,.044),(-.362,.045),(-.351,.057),(.032,.065),(.042,.072),
                         (.237,.077),(.247,.084),(.52,.087),(.531,.093),(.715,.095),
                         (.731,.087),(.702,.081)]
-                lathe(optic,turn,GOLD,20,density=1.02)
+                lathe(optic,turn,BLUED,20,density=1.02)
                 lathe(optic,[(-.355,.062),(-.341,.069),(.039,.072),(.055,.067)],COCOA,18)
                 for z,r in [(-.719,.041),(-.529,.039),(-.392,.048),(-.367,.066),
                             (-.336,.073),(.041,.078),(.076,.078),(.219,.083),
                             (.258,.088),(.501,.092),(.701,.104),(.733,.104)]:
-                    disc(optic,z,.016,r,GILT,18,cast=False)
+                    disc(optic,z,.016,r,STEEL,18,cast=False)
                     disc(optic,z-.008,.009,r*.98,PATINA,18,cast=False)
                 disc(optic,.729,.006,.087,("Enamel",(.053,.102,.164)),20)
                 disc(optic,-.729,.009,.031,BLACK,14)
@@ -155,7 +156,7 @@ def tripod(deck):
                     rod(optic,(.036,-.056,z),(.041,-.055,z+.013),.0025,SADDLE,5,cast=False)
                 # Knurled focusing wheel under the eyepiece.
                 u,v = (.0,-.132,-.403),(.0,-.039,-.403)
-                rod(optic,u,v,.013,GOLD,10)
+                rod(optic,u,v,.013,BLUED,10)
                 g,h = axis_frame(optic,u,v,Z)
                 lathe(g,[(0,.031),(.027,.031)],COPPER,16,False,flutes=.12)
 
