@@ -2,9 +2,7 @@ const int CUTS = 21;
 uniform vec4 cuts[252];
 #include "res://shaders/astra/obsidian_contact.gdshaderinc"
 uniform sampler2D melt : filter_linear_mipmap,repeat_enable;
-#ifdef OBSIDIAN_INTERIOR
-#include "res://shaders/astra/obsidian_wonders.gdshaderinc"
-#else
+#ifndef OBSIDIAN_INTERIOR
 #include "res://shaders/astra/obsidian_inclusions.gdshaderinc"
 #include "res://shaders/astra/obsidian_moon.gdshaderinc"
 #endif
@@ -55,6 +53,9 @@ vec4 traverse(int id, vec3 point, vec3 ray) {
 }
 
 #include "res://shaders/astra/obsidian_light.gdshaderinc"
+#ifdef OBSIDIAN_INTERIOR
+#include "res://shaders/astra/obsidian_wonders.gdshaderinc"
+#endif
 
 void fragment() {
     int id=int(UV.x+0.5);

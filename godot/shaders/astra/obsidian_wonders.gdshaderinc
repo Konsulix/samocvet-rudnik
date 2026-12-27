@@ -88,7 +88,7 @@ vec3 oracle(vec3 start,vec3 ray,float path,vec3 axes,vec3 density,float seed) {
 }
 
 vec3 interior(int id,vec3 body,vec3 p,vec3 d,float len,float scale,vec3 density,vec3 inward) {
-    if (variety==8) return body+aftershock(id,p,d,len,density*scale);
+    if (variety==8) return body+aftershock(id,p,d,len,density*scale,inward);
     if (id!=0) return body;
     vec3 axes=spans[id].xyz;
     vec3 start=rotate_q(spins[id],p*axes);
