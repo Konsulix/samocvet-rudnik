@@ -133,7 +133,7 @@ void fragment() {
     vec2 slope = slopes*(0.064+0.097*scuff+wear*edge*(0.041+0.37*worn)+0.29*broken)+bow;
     // Growth striae interrupt the window instead of varnishing an entire face.
     vec4 step_grain = texture(fields,face*vec2(1.52,0.23)+roll*0.71);
-    float ledge = smoothstep(0.28,0.73,step_grain.b+0.28*growth.a);
+    float ledge = smoothstep(0.31,0.74,step_grain.b+0.28*growth.a);
     slope.x += (step_grain.r-0.5)*(0.057+0.25*ledge);
     float cap = smoothstep(0.44,0.94,abs(facet.y));
     slope += (step_grain.rg-0.5)*cap*0.16;
@@ -151,6 +151,9 @@ void fragment() {
     vec3 out2 = out1;
     vec3 end = hit;
     float return_path = 0.0;
+    // A sub-grain has too little projected area to resolve a return
+    // path. Trace its entrance normally and stop at the first wall.
+    if (radius<0.064) tir = 0.0;
     if (tir>0.0) {
         vec3 bounced = reflect(ray,rear.xyz);
         vec4 second = escape(hit-0.0002*rear.xyz,bounced,id,h,cell,diagonals);
@@ -207,7 +210,9 @@ void fragment() {
     vec3 lamp1 = backlight(to_view*out1);
     vec3 lamp2 = backlight(to_view*out2);
     vec3 lit_path = mix(lamp1,lamp2,tir);
-    vec3 env = scene_light(id,site,back,out_dir,lit_path,contact);
+    vec3 env = lit_path;
+    if (radius>0.048 && buried<0.999)
+        env = scene_light(id,site,back,out_dir,lit_path,contact);
     env = mix(env,lit_path,4.0*tir*(1.0-tir));
 #ifdef ONE_BLOOD
     // Both legs can cross the surface, even when the entrance face
@@ -325,20 +330,26 @@ void fragment() {
                 (down ? 0.77 : 0.91)+offset,down ? 1.0 : -1.0,down ? 0.81 : 1.24);
         body = sun_dust(body,ancient,ray,dist,intact,generation,sigma,
                 (down ? 0.91 : 0.77)+offset,down ? -1.0 : 1.0,down ? 1.24 : 0.81);
+        body += dust_flakes(ancient,ray,dist,intact,generation,sigma,1.0);
+        body += dust_flakes(ancient,ray,dist,intact,generation,sigma,-1.0);
+        body += dust_flakes(ancient,ray,dist,intact,generation,sigma,0.0);
     }
     float fresnel = pow(1.0-nv,3.5);
     vec3 refl = reflection(reflect(-VIEW,nview),scuff);
     // The studio's punctual lamps used to add a second, unbounded
     // white GGX response. Keep a single strip reflection with a soft
     // shoulder. Only very narrow edges can catch its brightest part.
-    float flash = (0.29+0.87*fresnel+chip*0.86)*(0.58+0.62*ledge+0.49*growth.a);
+    float flash = (0.227+0.78*fresnel+chip*0.79)*(0.58+0.62*ledge+0.49*growth.a);
     vec3 spec = refl*flash;
     spec *= mix(vec3(1.0,0.72,0.59),vec3(1.0,0.95,0.9),max(chip,edge));
+    // Retain a translucent red shoulder beneath an oblique termination.
+    spec *= mix(vec3(1),vec3(0.88,0.55,0.42),cap*(1.0-chip));
     spec /= 1.0+spec*mix(2.12,0.49,max(chip,edge));
     spec += vec3(0.65,0.49,0.31)*chip*chip*(0.018+0.21*ledge*ledge)*(0.29+0.71*nv);
     if (irid_area>0.0 && (UV2.y>0.0 || irid_area>=0.9999)) {
         vec3 colors = rainbow(UV2,face*2.67,nv,growth.rgb,roll,0.96);
-        spec += colors*(0.46+0.72*ledge+0.52*refl);
+        vec3 film = colors*(0.38+0.61*ledge+0.32*refl);
+        spec += film/(1.0+film*(1.62+0.87*irid_area));
         body *= 1.0-0.24*min(1.0,high3(colors));
     }
     float shade = contact*(floating ? 1.0 : 0.71+0.29*smoothstep(-0.17,0.29,bed_y(site)));

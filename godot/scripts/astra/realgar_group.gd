@@ -91,7 +91,7 @@ func _init(seed_v: int, make_bodies := true, integ := 100) -> void:
     if shape==Form.FREE:
         share = {kind="none",open=0.0}
     else:
-        share = RockShare.roll(sd ^ 0x542a18,Vector3(0.27,0.42,0.57))
+        share = RockShare.roll(sd ^ 0x542a18,Vector3(0.36,0.51,0.61))
     # Keep the more legible deposits apart, especially in the liquid.
     if shape==Form.TIDE:
         mark = 0
