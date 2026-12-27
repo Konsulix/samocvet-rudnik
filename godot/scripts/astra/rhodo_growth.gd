@@ -40,9 +40,9 @@ func frost(sd: int, bodies: Crystals, bed: Bed, pins: Dictionary) -> Array:
 
 func finish(root: Node3D, bed: Bed, color: float) -> void:
     var mat := ShaderMaterial.new()
-    mat.shader = load("res://shaders/astra/common/grains.gdshader")
-    mat.set_shader_parameter("stone",load(Bed.SCAN+"diff_1k.jpg"))
-    mat.set_shader_parameter("relief",load(Bed.SCAN+"nor_gl_1k.jpg"))
+    mat.shader = preload("res://shaders/astra/common/grains.gdshader")
+    mat.set_shader_parameter("stone",preload(Bed.SCAN+"diff_1k.jpg"))
+    mat.set_shader_parameter("relief",preload(Bed.SCAN+"nor_gl_1k.jpg"))
     mat.set_shader_parameter("strata",Basis.IDENTITY)
     mat.set_shader_parameter("phase",bed.phase.x)
     mat.set_shader_parameter("quartz_tint",Vector3(1.0,0.8,0.71))

@@ -197,10 +197,10 @@ func retain_record(hull: RefCounted, poly: PackedVector3Array, k: int, mid: Vect
 func finish(root: Node3D, bed: RefCounted, atlas: Texture2D) -> void:
     if sites.is_empty(): return
     var mat := ShaderMaterial.new()
-    mat.shader = load("res://shaders/astra/rhodochrosite.gdshader")
+    mat.shader = preload("res://shaders/astra/rhodochrosite.gdshader")
     bed.bind(mat,atlas)
-    mat.set_shader_parameter("mist",load(ASSETS+"mist.png"))
-    mat.set_shader_parameter("skin",load(ASSETS+"skin.png"))
+    mat.set_shader_parameter("mist",preload(ASSETS+"mist.png"))
+    mat.set_shader_parameter("skin",preload(ASSETS+"skin.png"))
     mat.set_shader_parameter("site_count",sites.size())
     planes.resize(8*LIMIT)
     sites.resize(LIMIT)

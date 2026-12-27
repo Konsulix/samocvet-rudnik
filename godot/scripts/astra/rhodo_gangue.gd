@@ -124,10 +124,10 @@ func small_rhomb(p: Vector3, dir: Vector3, r: float, color: float) -> void:
         grains.local_tri(a,d,c,n,tint,Vector2.ZERO)
 
 func finish(root: Node3D, atlas: Texture2D) -> void:
-    if young: young.finish(root,0.21,load("res://assets/astra/quartz_growth.png"))
+    if young: young.finish(root,0.21,preload("res://assets/astra/quartz_growth.png"))
     if grains.positions.is_empty(): return
     var mat := ShaderMaterial.new()
-    mat.shader = load("res://shaders/astra/rhodo_gangue.gdshader")
+    mat.shader = preload("res://shaders/astra/rhodo_gangue.gdshader")
     mat.set_shader_parameter("map_bed",atlas)
-    mat.set_shader_parameter("mist",load("res://assets/astra/rhodo_mist.png"))
+    mat.set_shader_parameter("mist",preload("res://assets/astra/rhodo_mist.png"))
     grains.finish(root,"Pocket",mat,"crystal")

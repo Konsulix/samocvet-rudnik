@@ -172,12 +172,12 @@ func ages() -> ImageTexture:
 
 func finish(root: Node3D, atlas: Texture2D, grade: float) -> void:
     var mat := ShaderMaterial.new()
-    mat.shader = load("res://shaders/astra/rhodo_lace.gdshader")
+    mat.shader = preload("res://shaders/astra/rhodo_lace.gdshader")
     mat.set_shader_parameter("map_bed",atlas)
-    mat.set_shader_parameter("rind_scan",load("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"))
+    mat.set_shader_parameter("rind_scan",preload("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"))
     mat.set_shader_parameter("ages",ages())
-    mat.set_shader_parameter("mist",load("res://assets/astra/rhodo_mist.png"))
-    mat.set_shader_parameter("skin",load("res://assets/astra/rhodo_skin.png"))
+    mat.set_shader_parameter("mist",preload("res://assets/astra/rhodo_mist.png"))
+    mat.set_shader_parameter("skin",preload("res://assets/astra/rhodo_skin.png"))
     mat.set_shader_parameter("buds",buds)
     mat.set_shader_parameter("lean",tilt)
     mat.set_shader_parameter("shift",offset)

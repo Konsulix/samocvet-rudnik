@@ -208,12 +208,12 @@ func impression() -> ImageTexture3D:
 
 func finish(root: Node3D, atlas: Texture2D, grade: float) -> void:
     var mat := ShaderMaterial.new()
-    mat.shader = load("res://shaders/astra/rhodo_petals.gdshader")
+    mat.shader = preload("res://shaders/astra/rhodo_petals.gdshader")
     mat.set_shader_parameter("map_bed",atlas)
     mat.set_shader_parameter("inside",impression())
-    mat.set_shader_parameter("mist",load("res://assets/astra/rhodo_mist.png"))
-    mat.set_shader_parameter("skin",load("res://assets/astra/rhodo_skin.png"))
-    mat.set_shader_parameter("threads",load("res://assets/astra/rhodo_vessels.png"))
+    mat.set_shader_parameter("mist",preload("res://assets/astra/rhodo_mist.png"))
+    mat.set_shader_parameter("skin",preload("res://assets/astra/rhodo_skin.png"))
+    mat.set_shader_parameter("threads",preload("res://assets/astra/rhodo_vessels.png"))
     mat.set_shader_parameter("curve",curvature)
     mat.set_shader_parameter("wing",wing)
     mat.set_shader_parameter("grade",grade)

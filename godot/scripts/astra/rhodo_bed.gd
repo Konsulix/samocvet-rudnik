@@ -178,14 +178,14 @@ func bind(mat: ShaderMaterial, atlas: Texture2D) -> void:
     mat.set_shader_parameter("crust",pigment(0))
     mat.set_shader_parameter("fresh",pigment(1))
     mat.set_shader_parameter("seed_shift",phase)
-    mat.set_shader_parameter("outcrop",load(SCAN+"diff_1k.jpg"))
+    mat.set_shader_parameter("outcrop",preload(SCAN+"diff_1k.jpg"))
 
 func finish(root: Node3D, atlas: Texture2D) -> void:
     var mat := ShaderMaterial.new()
-    mat.shader = load("res://shaders/astra/rhodo_bed.gdshader")
+    mat.shader = preload("res://shaders/astra/rhodo_bed.gdshader")
     bind(mat,atlas)
     mat.set_shader_parameter("gangue",pigment(2))
     mat.set_shader_parameter("strata",Vector4(layer.x,layer.y,layer.z,seam))
-    mat.set_shader_parameter("fractures",load("res://assets/textures/rock_boulder_cracked/rock_boulder_cracked_diff_1k.jpg"))
-    mat.set_shader_parameter("rock_normal",load(SCAN+"nor_gl_1k.jpg"))
+    mat.set_shader_parameter("fractures",preload("res://assets/textures/rock_boulder_cracked/rock_boulder_cracked_diff_1k.jpg"))
+    mat.set_shader_parameter("rock_normal",preload(SCAN+"nor_gl_1k.jpg"))
     ore.finish(root,"Ore",mat,"base")

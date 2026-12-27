@@ -41,7 +41,7 @@ func _init(number: int) -> void:
     elif vote<91: form = Form.ROSE
     elif vote==95 or vote==96: form = Form.WINGS
     else: form = r.randi_range(Form.RHOMB,Form.FANGS) as Form
-    share = Share.roll(number ^ 0x364b8529,Vector3(0.26,0.42,0.61))
+    share = Share.roll(number ^ 0x364b8529,Vector3(0.40,0.49,0.60))
     if form<=Form.FANGS and Floater.occurs(number,0.079):
         form = Form.FREE
         share = {kind="none",open=0.0}
