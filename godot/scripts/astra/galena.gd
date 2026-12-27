@@ -146,6 +146,12 @@ func _light(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("roof",contact_map)
     mat.set_shader_parameter("ground_amount",1.0)
 
+func _backdrop(mat: ShaderMaterial) -> void:
+    mat.set_shader_parameter("substrate",load("res://assets/textures/marble_cliff_05/marble_cliff_05_diff_1k.jpg"))
+    mat.set_shader_parameter("strata",bed.strike)
+    mat.set_shader_parameter("shift",bed.shift)
+    mat.set_shader_parameter("slip",load("res://assets/astra/galena_slip.png"))
+
 func _tag(id: String, label: String, p: Vector3, n: Vector3) -> void:
     genes[id] = label
     pins[id] = [[p,n]]
@@ -213,10 +219,7 @@ func _make(seed_v: int) -> Node3D:
         var clear := ShaderMaterial.new()
         clear.shader = load("res://shaders/astra/galena_company.gdshader")
         _light(clear)
-        clear.set_shader_parameter("slip",load("res://assets/astra/galena_slip.png"))
-        clear.set_shader_parameter("substrate",load("res://assets/textures/marble_cliff_05/marble_cliff_05_diff_1k.jpg"))
-        clear.set_shader_parameter("strata",bed.strike)
-        clear.set_shader_parameter("shift",bed.shift)
+        _backdrop(clear)
         company.finish(root,clear)
         _tag(Company.TYPES[guest],Company.LABELS[guest],company.mark,company.normal)
     var gangue := ShaderMaterial.new()
@@ -226,7 +229,8 @@ func _make(seed_v: int) -> Node3D:
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/galena.gdshader")
     _light(mat)
-    mat.set_shader_parameter("slip",load("res://assets/astra/galena_slip.png"))
+    _backdrop(mat)
+    mat.set_shader_parameter("axes_to_tips",company.axes_to_tips)
     mat.set_shader_parameter("metal_tone",temper)
     mat.set_shader_parameter("bloom_extent",1.0 if blue else 0.0)
     mat.set_shader_parameter("has_split",split)

@@ -3,6 +3,10 @@ render_mode cull_back, unshaded;
 
 #include "res://shaders/astra/galena_light.gdshaderinc"
 uniform sampler2D slip : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D substrate : repeat_enable, filter_linear_mipmap;
+uniform mat3 strata;
+uniform vec3 shift;
+uniform vec4 axes_to_tips[4];
 uniform float metal_tone = 0.5;
 uniform bool has_split = false;
 uniform vec4 clefts[9]; // lower corners of the missing {100} plates
@@ -26,10 +30,65 @@ vec4 corners(vec3 a) {
     return vec4(s,vec3(s)-2.0*a);
 }
 
+// Estimate the footprint of a reflection on the same height field as
+// the contact shadows. Rough faces see the filtered colour of the rock.
+vec3 ground_hit(vec3 sky, vec3 origin, vec3 dir, float blur, inout float first) {
+    if (dir.y>=-.058) return sky;
+    float t = max(.0,-origin.y/dir.y);
+    vec3 p = origin+t*dir;
+    vec3 ground = textureLod(roof,.5+p.xz*vec2(.375,.5),1.).rgb;
+    t = (ground.r-.65-origin.y)/dir.y;
+    if (t<=.0 || t>first || t>2.) return sky;
+    p = origin+t*dir;
+    vec2 uv = p.xz*vec2(.375,.5);
+    ground = textureLod(roof,.5+uv,1.36).rgb;
+    float weight = smoothstep(.18,.51,ground.r)*(1.-smoothstep(.324,.5,max(abs(uv.x),abs(uv.y))));
+    weight *= 1.-smoothstep(.041,.183,abs(ground.r-.65-p.y));
+    vec3 spot = strata*p+shift;
+    vec3 chalk = textureLod(substrate,spot.xz*vec2(.54,.58)*1.62,blur+1.+t*1.1).rgb;
+    vec3 bed = ground_color*(.41+4.06*chalk*chalk)*(1.-.72*ground.g);
+    if (weight>.62) first = t;
+    return mix(sky,bed,.73*weight);
+}
+
+// Rough reflections only. Fit a cone along each calcite tooth or a
+// sphere to a blende grain. The same distances give the contact shadow.
+vec3 returned_light(vec3 sky, vec3 dir, float first, float blur, out float ao) {
+    float least = 5.;
+    float strength = .0;
+    vec3 hue = vec3(.0);
+    for (int i=0;i<4;i++) {
+        vec4 c = guests[i];
+        if (c.w<=.0) break;
+        vec3 v = c.xyz-site;
+        least = min(least,dot(v,v)/(c.w*c.w));
+        vec4 tip = axes_to_tips[i];
+        float side = dot(dir,tip.xyz);
+        float size2 = dot(tip.xyz,tip.xyz);
+        float u = (dot(dir,v)*side-dot(tip.xyz,v))/max(.00001,size2-side*side);
+        u = clamp(u,.0,.96);
+        v += tip.xyz*u;
+        float d = dot(dir,v);
+        if (d<.0 || d>first+c.w || d>1.3) continue;
+        float width = c.w*(1.-.75*u);
+        float cone = width + d*(.039+.016*blur);
+        float off = length(v-d*dir);
+        float cover = (1.-smoothstep(.49*width,1.31*cone,off))*width/cone;
+        cover *= (1.-smoothstep(.17,1.31,d))*smoothstep(.0,c.w,d);
+        if (cover>strength) {
+            strength = cover;
+            hue = size2>.0001 ? vec3(.48,.463,.412)*(.61+u) :
+                mix(vec3(.39,.142,.024),vec3(.159,.033,.014),tip.w);
+        }
+    }
+    ao = .19+.81*smoothstep(.57,2.31,least);
+    return mix(sky,hue,.87*strength);
+}
+
 // Take one more specular bounce in the eight largest neighbouring
 // crystals. Combine the cube slabs with the four pairs of {111} planes.
-vec3 reflect_group(vec3 ro, vec3 rd, vec3 surface, mat3 view, float blur, out float ao) {
-    float first = 8.0;
+vec3 reflect_group(vec3 ro, vec3 rd, vec3 surface, mat3 view, float blur, out float ao, out float first) {
+    first = 8.0;
     float alpha = 0.0;
     vec3 hit_normal = vec3(0.0,1.0,0.0);
     float gap = 1.0;
@@ -79,7 +138,7 @@ vec3 reflect_group(vec3 ro, vec3 rd, vec3 surface, mat3 view, float blur, out fl
         vec3 reflected = vec3(0.017,0.025,0.038)+radiance*vec3(0.36,0.42,0.51)*mix(0.15,0.9,open);
         sky = mix(sky,reflected,alpha*(1.0-smoothstep(0.22,1.5,first)));
     }
-    return sky;
+    return ground_hit(sky,ro,rd,blur,first);
 }
 
 // A step can mirror another wall of its own fracture. Follow the
@@ -163,7 +222,10 @@ void fragment() {
     float blur = 1.17+1.79*worn+2.84*weather+.47*patina;
     blur *= 1.0-.54*fresh-.37*bevel;
     float ao;
-    vec3 incident = reflect_group(site,d,local_n,view,blur,ao);
+    float closest;
+    vec3 incident = reflect_group(site,d,local_n,view,blur,ao,closest);
+    float group_ao;
+    incident = returned_light(incident,d,closest,blur,group_ao);
     float exposure = 1.;
     if (fault>.5) incident = self_mirror(incident,d,view,blur,exposure);
     vec3 lead = mix(vec3(.391,.43,.486),vec3(.408,.512,.71),metal_tone);
@@ -183,7 +245,7 @@ void fragment() {
     float shade = smoothstep(.031,.149,above-site.y)*smoothstep(.06,.68,local_n.y);
     root *= 1.0-.52*shade;
     if (owner>=-.5 && fault<.5) root *= root_shadow(site);
-    root *= guest_shadow(site);
+    root *= group_ao;
     float visibility = root*ao*COLOR.a;
     float up = smoothstep(.19,.91,(view*n).y);
     incident *= (.715+.159*fault+.21*bevel) / (1.0+.25*incident);

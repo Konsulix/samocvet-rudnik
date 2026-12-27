@@ -20,6 +20,7 @@ var surface: Growth
 var pad := Vector3.ZERO
 var pad_n := Vector3.UP
 var near := PackedVector4Array()
+var axes_to_tips := PackedVector4Array()
 
 func f(a: float,b: float) -> float:
     return rng.randf_range(a,b)
@@ -27,6 +28,7 @@ func f(a: float,b: float) -> float:
 func _init(seed_v: int, variant: int, host: Growth) -> void:
     kind = variant
     near.resize(4)
+    axes_to_tips.resize(4)
     if kind==0: return
     surface = host
     rng.seed = seed_v ^ 0x64364a79
@@ -88,7 +90,10 @@ func _start_grain(p: Vector3, q: Basis, r: float, h: float, index: int) -> void:
     mesh.rotation = q.get_rotation_quaternion()
     mesh.scale = r
     mesh.height = h
-    if index<near.size(): near[index] = Vector4(p.x,p.y,p.z,r)
+    if index<near.size():
+        near[index] = Vector4(p.x,p.y,p.z,r)
+        var axis := q.y*r*h if kind==2 else Vector3.ZERO
+        axes_to_tips[index] = Vector4(axis.x,axis.y,axis.z,tone)
 
 func _emit(stock: Section, dims: Vector3, upper: float, index: int, light: float) -> void:
     var color := Color(rng.randf(),f(.07,.88),clampf(tone+f(-.176,.176),.02,.98),light)
