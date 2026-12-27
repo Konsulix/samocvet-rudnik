@@ -1,10 +1,12 @@
 ## Headless mechanical check. Pass "1-48,66,75,154" and optionally
 ## "edges" (rock), "closed" (all shells) and "replay" (worker build).
+## "pins" casts through the drawn triangles from the presentation angle.
 extends SceneTree
 
 const Generator := preload("res://scripts/astra/sphalerite.gd")
 const Grain := preload("res://scripts/astra/sphalerite_grain.gd")
 const Host := preload("res://scripts/astra/sphalerite_host.gd")
+const Sites := preload("res://scripts/astra/sphalerite_sites.gd")
 
 var checked := 0
 var issues := 0
@@ -15,6 +17,9 @@ var count_wires := 0
 var peak := 0
 var current := 0
 var worst := 0
+var pin_total := 0
+var overlaps := 0
+var covered := 0
 var options := OS.get_cmdline_user_args()
 
 func _init() -> void:
@@ -118,6 +123,39 @@ func _surface(points: PackedVector3Array,label: String) -> void:
 func _construct(s: int) -> Node3D:
     return Generator.build(s)
 
+func _labels(g: Generator,a: Node3D) -> void:
+    var tested := PackedVector3Array()
+    var parts := {}
+    var box := AABB()
+    for child: MeshInstance3D in a.get_children():
+        var m := child.mesh
+        parts[child.name]=m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+        box=m.get_aabb() if parts.size()==1 else box.merge(m.get_aabb())
+    var width := box.get_longest_axis_size()
+    var camera := box.get_center()+Sites.LOOK*width*2.96
+    for key in g.pins:
+        var anchor: Vector3=g.pins[key][0][0]
+        pin_total+=1
+        for previous in tested:
+            var gap := (anchor-previous).cross(Sites.LOOK).length()/width
+            if gap<.066:
+                overlaps+=1
+                print("CLOSE ",sd," ",key," gap=",gap)
+        tested.append(anchor)
+        var sight := (camera-anchor).normalized()
+        var start := anchor+sight*(.009*width)
+        for part in parts:
+            var points: PackedVector3Array=parts[part]
+            var blocked := false
+            for i in range(0,points.size(),3):
+                if Geometry3D.ray_intersects_triangle(start,sight,points[i],points[i+1],points[i+2])!=null:
+                    blocked=true
+                    break
+            if blocked:
+                covered+=1
+                print("HIDDEN ",sd," ",key," by ",part)
+                break
+
 func _replay(a: Node3D) -> void:
     var thread := Thread.new()
     var err := thread.start(_construct.bind(sd))
@@ -162,6 +200,7 @@ func _one() -> void:
             _surface(points,child.name)
     _check(current<200000,"triangles")
     peak=maxi(peak,current)
+    if options.has("pins"): _labels(g,a)
     if options.has("replay"): _replay(a)
     a.free()
     checked+=1
@@ -173,6 +212,7 @@ func _run() -> void:
         for s in range(int(parts[0]),int(parts[-1])+1):
             sd=s
             _one()
+    if options.has("pins"): print("PINS ",pin_total," covered=",covered," close=",overlaps)
     print("CHECKED ",checked," grains=",count_gems," small=",count_buds," strings=",count_wires,
             " peak=",peak," worst=",worst," ms failures=",issues)
     quit(1 if issues else 0)

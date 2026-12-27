@@ -107,6 +107,24 @@ func gap(p: Vector3) -> float:
         distance=maxf(distance,plane.distance_to(q))
     return distance*scale*minf(1.,stretch)
 
+# A convex ray interval in the neighbouring crystal's lattice.
+func occludes(p: Vector3,sight: Vector3) -> bool:
+    var r := 1.8*maxf(1.,stretch)*scale
+    var d := center-p
+    if d.dot(sight)<-r or d.cross(sight).length_squared()>r*r: return false
+    var start := local(p)
+    var direction := inverse(frame.transposed()*sight)/scale
+    var lo := .002
+    var hi := INF
+    for plane in crystal.planes:
+        var slope := plane.normal.dot(direction)
+        var gap := -plane.distance_to(start)
+        if slope>.00001: hi=minf(hi,gap/slope)
+        elif slope<-.00001: lo=maxf(lo,gap/slope)
+        elif gap<0.: return false
+        if lo>hi: return false
+    return true
+
 func pin(direction := EYE) -> Array:
     var axis := inverse(frame.transposed()*direction)
     var hit := axis*crystal.reach(axis)

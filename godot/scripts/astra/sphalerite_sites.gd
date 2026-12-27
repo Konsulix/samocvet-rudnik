@@ -19,11 +19,19 @@ var owners := PackedInt32Array()
 var marked := PackedVector3Array()
 var section: Plane
 var first_layer: int
+var camera: Vector3
 
-func _init(crystals: Array[Grain], buds: Array[Grain], host: Host) -> void:
+func _init(crystals: Array[Grain], buds: Array[Grain], host: Host, root: Node3D) -> void:
     grains=crystals
     young=buds
     bed=host
+    # Estimate the card's perspective from CPU mesh bounds. Parallel
+    # rays can miss an overlapping neighbour near the edge of a cluster.
+    var box := AABB()
+    for child: MeshInstance3D in root.get_children():
+        var b := child.mesh.get_aabb()
+        box=box.merge(b) if box.has_volume() else b
+    camera=box.get_center()+LOOK*box.get_longest_axis_size()*2.96
 
 static func _distance(a: Vector3,b: Vector3) -> float:
     return (a-b).cross(LOOK).length()
@@ -64,29 +72,21 @@ func _faces(g: Grain,index: int,bands: bool) -> void:
             for a in poly:
                 _add(center.lerp(g.world(a),.624),n,area*.73,index)
 
-# A convex ray interval in the neighbouring crystal's lattice.
-static func _hidden(p: Vector3,g: Grain) -> bool:
-    var r := 1.8*maxf(1.,g.stretch)*g.scale
-    var d := g.center-p
-    if d.dot(LOOK)<-r or d.cross(LOOK).length_squared()>r*r: return false
-    var start := g.local(p)
-    var direction := g.inverse(g.frame.transposed()*LOOK)
-    var lo := .002
-    var hi := INF
-    for plane in g.crystal.planes:
-        var slope := plane.normal.dot(direction)
-        var gap := -plane.distance_to(start)
-        if slope>.00001: hi=minf(hi,gap/slope)
-        elif slope<-.00001: lo=maxf(lo,gap/slope)
-        elif gap<0.: return false
-        if lo>hi: return false
-    return true
+func _above_guest(p: Vector3) -> bool:
+    var sight := (camera-p).normalized()
+    for g in grains:
+        if g.occludes(p,sight): return true
+    for g in young:
+        if g.occludes(p,sight): return true
+    return bed.screens(p,sight)
 
 func _visible(i: int) -> bool:
+    var sight := (camera-points[i]).normalized()
+    if normals[i].dot(sight)<.11: return false
     for k in grains.size():
-        if k!=owners[i] and _hidden(points[i],grains[k]): return false
+        if k!=owners[i] and grains[k].occludes(points[i],sight): return false
     for g in young:
-        if _hidden(points[i],g): return false
+        if g.occludes(points[i],sight): return false
     return true
 
 func _pick(pins: Dictionary,key: String,role: Role) -> void:
@@ -123,10 +123,26 @@ func _guest(pins: Dictionary, guest: Associate) -> void:
     var p: Vector3=guest.pin[0]
     var n: Vector3=guest.pin[1]
     var verts := guest.mesh.positions
+    # A warped rhomb sometimes begins behind the rim. Look for an
+    # exposed petal before casting to the front of the accessory.
+    if _above_guest(p):
+        var center := p
+        var best := -INF
+        var stride := maxi(1,verts.size()/720)*3
+        for i in range(0,verts.size(),stride):
+            var other := guest.mesh.normals[i]
+            if other.dot(LOOK)<.09: continue
+            var q := (verts[i]+verts[i+1]+verts[i+2])/3.
+            var value := .28*other.dot(LOOK)+.59*q.dot(LOOK)-q.distance_to(center)
+            if value>best and not _above_guest(q):
+                p=q
+                n=other
+                best=value
+    var sight := (camera-p).normalized()
     for i in range(0,verts.size(),3):
         var other := guest.mesh.normals[i]
-        if other.dot(LOOK)<.08: continue
-        var hit = Geometry3D.ray_intersects_triangle(p,LOOK,verts[i],verts[i+1],verts[i+2])
+        if other.dot(sight)<.08: continue
+        var hit = Geometry3D.ray_intersects_triangle(p,sight,verts[i],verts[i+1],verts[i+2])
         if hit!=null:
             p=hit
             n=other

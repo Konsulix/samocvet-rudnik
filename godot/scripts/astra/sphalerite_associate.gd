@@ -25,6 +25,13 @@ var texture_seed: float
 func _f(low: float,high: float) -> float:
     return rng.randf_range(low,high)
 
+func _exposed(host: Host, gems: Array[Grain], p: Vector3) -> bool:
+    var sight := (Vector3(0.,1.98,7.23)-p).normalized()
+    if host.screens(p,sight): return false
+    for g in gems:
+        if g.occludes(p,sight): return false
+    return true
+
 func _seat(host: Host, gems: Array[Grain]) -> Vector3:
     var best := -INF
     var chosen := host.footing(Vector2(0.,host.size.y*.61))
@@ -48,9 +55,28 @@ func _seat(host: Host, gems: Array[Grain]) -> Vector3:
         var close := 1.-smoothstep(.078,.39,absf(near-.122))
         var spot := 1.-.72*absf(theta-flank)+.19*v.y
         var score := exposed*1.39+close*.44+spot+p.y*.38+_f(-.078,.078)-rim*.89
+        if score>best and not _exposed(host,gems,center+Vector3.BACK*main_radius*.68):
+            score-=2.7
         if score>best:
             chosen=p
             best=score
+    # A steeply raked outcrop may only have free space low on the lip.
+    if best<.45:
+        for i in 106:
+            var theta := _f(-1.43,1.43)
+            var v := Vector2(sin(theta),cos(theta))
+            var p := host.footing(v*host.size*_f(.628,.884))
+            if p.y<-.39: continue
+            var center := p+Vector3.UP*main_radius*.55
+            if not _exposed(host,gems,center): continue
+            var foothold := 0.
+            for side in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
+                var sample_v := host.footing(Vector2(p.x,p.z)+side*main_radius*.94)
+                foothold+=smoothstep(-.17,-.024,sample_v.y-p.y)
+            var score := 1.+.47*foothold-.43*absf(theta-flank)+p.y*1.43
+            if score>best:
+                chosen=p
+                best=score
     return chosen
 
 func _warp(v: Vector3) -> Vector3:

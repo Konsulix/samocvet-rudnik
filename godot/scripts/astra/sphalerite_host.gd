@@ -157,6 +157,14 @@ func footing(xz: Vector2) -> Vector3:
     var p := (Vector2(g)*(2./(GRID-1))-Vector2.ONE)*size*BORDER
     return Vector3(p.x,levels[g.x+g.y*GRID],p.y)
 
+# A high lip between the camera and a small companion can conceal it.
+func screens(p: Vector3, direction: Vector3) -> bool:
+    for k in 18:
+        var q := p+direction*(.009+.037*k)
+        if q.z>size.y*BORDER: break
+        if footing(Vector2(q.x,q.z)).y>q.y+.008: return true
+    return false
+
 func shadow(p: Vector3, radius: float) -> void:
     var g := grid(Vector2(p.x,p.z))
     var half := Vector2.ONE*radius/size*(GRID-1)/BORDER

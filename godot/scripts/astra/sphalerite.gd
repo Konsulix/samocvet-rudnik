@@ -391,8 +391,6 @@ func generate(seed_v: int) -> Node3D:
     _badge("sph_"+COLOURS[colour],NAMES[colour],tint_grain.pin())
     _badge("sph_"+FORMS[form],HABITS[form],focal)
     _secondary(seed_v)
-    var sites := Sites.new(gems,buds,rock)
-    sites.resolve(pins,"sph_"+COLOURS[colour],"sph_"+FORMS[form],layer_count,bands,guest)
     _finish_rock()
     var batch := Batch.new()
     for i in gems.size():
@@ -400,6 +398,8 @@ func generate(seed_v: int) -> Node3D:
     for g in buds:
         g.emit(batch,24,true)
     batch.finish(root,"Blende",_material(),"crystal")
+    var sites := Sites.new(gems,buds,rock,root)
+    sites.resolve(pins,"sph_"+COLOURS[colour],"sph_"+FORMS[form],layer_count,bands,guest)
     root.name=TITLE
     root.set_meta("astra_genes",labels)
     root.set_meta("grown",pins)
