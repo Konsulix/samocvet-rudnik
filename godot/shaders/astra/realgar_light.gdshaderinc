@@ -24,6 +24,50 @@ vec3 backlight(vec3 r) {
     return hall*vec3(1.0,0.82,0.71);
 }
 
+#ifndef REALGAR_LEAF
+void clip_roof(inout vec2 span, vec3 origin, vec3 ray, vec3 axis, float top) {
+    float v = dot(ray,axis);
+    float t = (top-dot(origin,axis))/(v<0.0 ? min(v,-0.00001) : max(v,0.00001));
+    if (v>0.0) span.y = min(span.y,t);
+    else span.x = max(span.x,t);
+}
+
+// A former, smaller generation terminated inside the present crystal.
+// The ray crosses its dusted pinacoids and four inclined roof planes.
+// Highlights sit on those buried seams, behind the absorbing red rind.
+vec3 phantom(vec3 p, vec3 d, float reach, float h, float tint, vec3 sigma) {
+    vec3 n = vec3(cell.x,1.0,cell.y);
+    vec3 a = vec3(p.x+cell.z*p.z,dot(p,n),p.z);
+    vec3 v = vec3(d.x+cell.z*d.z,dot(d,n),d.z);
+    float top = h*(0.66+0.11*tint);
+    float scale = clamp(h*0.39,0.24,1.0);
+    vec3 size = vec3(0.69,top*0.455,cell.w*0.68);
+    vec2 span = box_hit(a-vec3(0,0.545*top,0),v,size);
+    clip_roof(span,a,v,vec3(0.77*scale,1,0),top);
+    clip_roof(span,a,v,vec3(-0.77*scale,1,0),top);
+    clip_roof(span,a,v,vec3(0,1,0.65*scale),top);
+    clip_roof(span,a,v,vec3(0,1,-0.65*scale),top);
+    span = vec2(max(0.0,span.x),min(reach,span.y));
+    if (span.y<=span.x) return vec3(0);
+    vec3 hit = a+v*span.x;
+    vec2 uv = vec2(hit.x+hit.z*0.71,hit.y-hit.z*0.39)*0.43+tint;
+    vec4 flakes = textureLod(fields,uv,1.8);
+    float ceiling = top-hit.y-scale*max(abs(hit.x)*0.77,abs(hit.z)*0.65);
+    float wall = min(size.x-abs(hit.x),size.z-abs(hit.z));
+    float cap = 1.0-smoothstep(0.009,0.083,ceiling);
+    float outer = 1.0-smoothstep(0.019,0.093,max(wall,ceiling));
+    float inner = 1.0-smoothstep(0.0,0.033,abs(ceiling-0.134+0.053*flakes.b));
+    float stratum = smoothstep(0.08,0.4,(hit.y/top))*smoothstep(0.0,0.057,span.y-span.x);
+    // Patches of old growth are clearer than their neighbours. Break
+    // the bright seam into translucent ridges on its buried surface.
+    float grain = smoothstep(0.20,0.77,flakes.b+0.26*flakes.a+0.19*(flakes.r-0.5));
+    float grit = 0.31+0.46*grain+0.42*flakes.b+0.60*flakes.a;
+    vec3 color = vec3(0.28,0.023,0.007)*(0.12+0.58*flakes.a) +
+            vec3(1.18,0.29,0.032)*(0.45*cap+0.87*outer+0.42*inner);
+    return color*exp(-sigma*span.x*0.72)*stratum*grit;
+}
+#endif
+
 // Even when a facet approaches total internal reflection, preserve
 // the tangent limit of its outgoing ray and blend reflected energy.
 vec3 exit_ray(vec3 d, vec3 n) {

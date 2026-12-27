@@ -42,8 +42,9 @@ void fragment() {
     float wear = COLOR.g;
     float fault = COLOR.b;
     float heat = COLOR.a;
+    float lip = smoothstep(0.71,0.995,abs(span.w));
     float ash = 0.44*flakes.b+0.21*grit.b+0.25*grain.b+0.09*flakes.a;
-    float age = 0.36*exposed+0.156*wear+0.23*fault;
+    float age = 0.36*exposed+0.156*wear+0.23*fault+lip*(0.047+0.23*grit.a);
     float powder = smoothstep(0.886,1.097,ash+age);
     float pale = smoothstep(0.76,1.21,ash+age+0.048*grit.r);
     vec3 orange = mix(vec3(0.28,0.032,0.003),vec3(0.63,0.223,0.009),pale);
@@ -55,8 +56,8 @@ void fragment() {
     vec3 x = cross(y,z);
     vec2 extent = 0.5*vec2(length(span.xyz),length(thickness.xyz));
     vec3 p = x*(extent.x*span.w)+z*(extent.y*thickness.w);
-    vec3 grain_slope = to_view*(x*slope.x+y*slope.y);
-    vec3 n = normalize(NORMAL+grain_slope*(0.13+powder*0.48));
+    vec3 grain_slope = to_view*(mix(x,z,lip)*slope.x+y*slope.y);
+    vec3 n = normalize(NORMAL+grain_slope*(0.13+powder*0.48+0.24*lip));
     vec3 ray = transpose(to_view)*refract(-VIEW,n,0.545);
     vec4 rear = slip(p,ray,x,z,extent);
     vec3 out_dir = exit_ray(ray,rear.xyz);
@@ -76,12 +77,26 @@ void fragment() {
     vec3 trans = exp(-path*sigma*(0.53+0.79*flakes.b));
     vec3 resin = mix(vec3(0.091,0.001,0.005),vec3(0.326,0.013,0.001),heat*heat);
     vec3 body = trans*env*0.81+resin*(1.0-exp(-path*12.0))*(0.31+flakes.b+0.26*grit.a);
+    // A second incompletely healed cleavage inside each plate.
+    // Its specks sit on the ray, behind the red outer layer.
+    vec3 plane = normalize(z+0.12*x-0.09*y);
+    float speed = dot(ray,plane);
+    if (abs(speed)>0.001) {
+        float t = -dot(p,plane)/speed;
+        if (t>0.0 && t<rear.w) {
+            vec3 q = site+t*ray;
+            vec4 fleck = textureLod(fields,vec2(q.x+q.z*0.58,q.y-0.29*q.x)*1.3,1.58);
+            float cleft = smoothstep(0.0,0.023,min(t,rear.w-t));
+            float dust = smoothstep(0.51,0.95,fleck.a+0.62*fleck.b+0.17*fleck.r);
+            body += vec3(0.45,0.14,0.028)*cleft*dust*exp(-sigma*t);
+        }
+    }
     float fresnel = pow(1.0-clamp(dot(n,VIEW),0.0,1.0),3.5);
-    vec3 spec = reflection(reflect(-VIEW,n),0.23+0.48*powder)*(0.12+0.57*fresnel);
+    vec3 spec = reflection(reflect(-VIEW,n),0.23+0.33*powder+0.37*lip)*(0.12+0.57*fresnel);
     float shade = contact*(1.0-0.41*fault);
     ALBEDO = mix(0.093*resin,orange,powder)*shade;
     EMISSION = (body*(1.0-0.59*fresnel)+spec)*shade*(1.0-powder);
     NORMAL = n;
-    ROUGHNESS = 0.28+0.42*powder+0.13*grit.a;
-    SPECULAR = 0.21-0.12*powder;
+    ROUGHNESS = 0.28+0.34*powder+0.15*lip+0.13*grit.a;
+    SPECULAR = 0.21-0.076*powder-0.061*lip;
 }

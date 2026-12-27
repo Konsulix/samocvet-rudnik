@@ -196,7 +196,9 @@ func _side(a: int,b: int,forward := false,back := false) -> void:
         var tone := batch.tints[i]
         tone.r = 0.19+tone.r*0.72
         tone.b = 0.12
-        var uv := Vector2(0.39 if i==a+SIDE or i==b+SIDE else 0.32,batch.coords[i].y)
+        var uv := batch.coords[i]
+        if i==a+SIDE or i==b+SIDE:
+            uv.x += thick.length()
         var n := n0 if i==a or i==a+SIDE else n1
         batch.vertex(batch.positions[i],n,tone,uv)
         for j in 4:
