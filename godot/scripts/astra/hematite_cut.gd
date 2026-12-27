@@ -215,7 +215,8 @@ func _terrace(front: PackedVector3Array, poly: PackedVector2Array, rim: float,
 
 ## width, length and depth are half-dimensions.
 func plate(p: Vector3, axes: Basis, width: float, length: float, depth: float,
-        kind: Shape, detail: int, red := 0.0, tarnish := 0.0, ao := 1.0) -> void:
+        kind: Shape, detail: int, red := 0.0, tarnish := 0.0, ao := 1.0,
+        profile := PackedVector2Array()) -> void:
     centre = p
     frame = axes
     span = Vector2(width,length)
@@ -228,10 +229,15 @@ func plate(p: Vector3, axes: Basis, width: float, length: float, depth: float,
             f(-0.053,0.053)*width)*(0.29+0.71*roll.surface)
     if kind == Shape.PETAL:
         bend += Vector3(f(0.08,0.18)*width,f(-0.093,0.047)*length,f(-0.12,0.12)*width)
+    if not profile.is_empty(): bend *= 0.39
     var cross_term := bend.z/(width*length)
     slope_u = frame.x*(2.0*bend.x/(width*width))+frame.y*cross_term
     slope_v = frame.y*(2.0*bend.y/(length*length))+frame.x*cross_term
-    var poly := _outline(kind,detail)
+    var poly := profile
+    if poly.is_empty():
+        poly = _outline(kind,detail)
+    else:
+        breaks.clear()
     var waist1 := PackedVector3Array()
     var waist2 := PackedVector3Array()
     var front := PackedVector3Array()
