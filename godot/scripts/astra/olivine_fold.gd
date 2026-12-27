@@ -29,13 +29,14 @@ var hinge_pin := []
 var body_pin := []
 var _first_knee: int
 var _span := 0.0
+var _across: Vector3
 
 func _init(recipe: Plan) -> void:
     plan=recipe
     r=plan.stream(0x66ac35)
-    width=r.randf_range(0.188,0.273)
-    thick=width*r.randf_range(0.72,1.14)
-    bevel=r.randf_range(1.38,1.63)
+    width=r.randf_range(0.25,0.34)
+    thick=width*r.randf_range(1.02,1.54)
+    bevel=r.randf_range(1.34,1.69)
     _path()
     _frames()
     for i in axes.size(): _section(i)
@@ -43,8 +44,8 @@ func _init(recipe: Plan) -> void:
     body_pin=_pin(axes.size()-1)
 
 func _arc(dir: Vector3,pivot: Vector3,angle: float) -> Vector3:
-    var count := r.randi_range(3,5)
-    var radius := width*r.randf_range(1.58,2.13)
+    var count := r.randi_range(4,5)
+    var radius := width*r.randf_range(1.34,1.54)
     for j in count:
         var da := angle/count
         var mid := dir.rotated(pivot,(j+0.5)*da)
@@ -54,17 +55,17 @@ func _arc(dir: Vector3,pivot: Vector3,angle: float) -> Vector3:
 func _path() -> void:
     var hand := plan.hand
     var dir := Vector3.UP
-    var axis := Vector3.BACK.rotated(dir,r.randf_range(-0.41,0.42))
-    points.append(dir*r.randf_range(1.11,1.84))
-    dir=_arc(dir,axis,-hand*r.randf_range(2.07,2.85))
+    var axis := Vector3.BACK
+    points.append(dir*r.randf_range(1.10,1.61))
+    dir=_arc(dir,axis,-hand*r.randf_range(2.79,3.18))
     _first_knee=floori(points.size()*0.5)
-    if r.randf()<0.79:
-        points.append(points[-1]+dir*r.randf_range(0.54,1.34))
-        axis=axis.rotated(dir,r.randf_range(-0.53,0.42))
-        dir=_arc(dir,axis,hand*r.randf_range(2.12,2.92))
-    points.append(points[-1]+dir*r.randf_range(1.13,1.96))
-    var tilt := Basis(Vector3.BACK,hand*r.randf_range(-0.77,0.41))
-    tilt*=Basis(Vector3.RIGHT,r.randf_range(-0.42,0.36))*Basis(Vector3.UP,r.randf_range(-0.26,0.29))
+    points.append(points[-1]+dir*r.randf_range(1.11,1.91))
+    axis=axis.rotated(dir,r.randf_range(-0.16,0.17))
+    dir=_arc(dir,axis,hand*r.randf_range(2.75,3.14))
+    points.append(points[-1]+dir*r.randf_range(1.66,2.37))
+    var tilt := Basis(Vector3.BACK,hand*r.randf_range(-1.36,0.83))
+    tilt*=Basis(Vector3.RIGHT,r.randf_range(-0.52,0.57))*Basis(Vector3.UP,r.randf_range(-0.63,0.52))
+    _across=tilt.x
     var centre := Solid.mean(points)
     for i in points.size(): points[i]=tilt*(points[i]-centre)
 
@@ -75,13 +76,12 @@ static func _normal(plane: Vector4) -> Vector3:
     return Vector3(plane.x,plane.y,plane.z)
 
 func _frames() -> void:
-    var roll := r.randf_range(-0.68,0.62)
+    var roll := r.randf_range(-0.16,0.16)
     for i in points.size()-1:
         var v := points[i+1]-points[i]
         var dir := v.normalized()
         if i==0:
-            var x := dir.cross(Vector3.BACK).normalized()
-            axes.append(Basis(x,dir,x.cross(dir))*Basis(Vector3.UP,roll))
+            axes.append(Basis(_across,dir,_across.cross(dir))*Basis(Vector3.UP,roll))
             joint.append(_plane(dir,points[0]))
         else:
             # Parallel transport is the unique no-twist rotation here.
@@ -102,7 +102,7 @@ func _frames() -> void:
 # the refracted exit. Each chisel also has a separately seeded fresh chip.
 func _crown(i: int,tip: Vector3,dir: Vector3) -> void:
     var frame := axes[i]
-    var sx := r.randf_range(0.65,1.39)
+    var sx := r.randf_range(0.98,1.83)
     var sz := r.randf_range(0.41,0.82)
     var rx := r.randf_range(0.08,0.48)
     var rz := r.randf_range(0.28,0.66)
@@ -168,8 +168,9 @@ func finish(root: Node3D) -> void:
     mat.set_shader_parameter("last_run",axes.size()-1)
     joint.resize(MAX_RUNS+1)
     mat.set_shader_parameter("joints",joint)
-    for field in {side_axis=side,deep_axis=depth,runs=sections}.keys():
-        var values: PackedVector4Array={side_axis=side,deep_axis=depth,runs=sections}[field]
+    var data := {side_axis=side,deep_axis=depth,runs=sections}
+    for field in data:
+        var values: PackedVector4Array=data[field]
         values.resize(MAX_RUNS)
         mat.set_shader_parameter(field,values)
     mat.set_shader_parameter("crowns",cap)
