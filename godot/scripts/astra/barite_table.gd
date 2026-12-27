@@ -3,6 +3,7 @@
 extends RefCounted
 
 const Solid := preload("res://scripts/astra/barite_solid.gd")
+const Fold := preload("res://scripts/astra/barite_fold.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const CORNERS := [Vector2(1,1), Vector2(-1,1), Vector2(-1,-1), Vector2(1,-1)]
 const SIDES := [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]
@@ -20,6 +21,7 @@ var mist: float
 var wear: float
 var tint := 0.0
 var role := 0.0
+var bend := Vector4.ZERO
 
 
 func _init(pos: Vector3, basis: Basis, radii: Vector3, rng: RandomNumberGenerator,
@@ -85,6 +87,12 @@ func flip_back() -> void:
 
 func pin(x: float, y: float) -> Array:
     var hit := outline.surface(Vector3(x*half.x,y*half.y,0), Vector3.BACK)
+    if bend.y>0.0:
+        var t := y*half.y
+        var slope_y := (Fold.offset(t+0.0001,bend)-Fold.offset(t-0.0001,bend))*5000.0
+        hit[0].z += Fold.offset(t,bend)
+        hit[1].y -= slope_y*hit[1].z
+        hit[1] = hit[1].normalized()
     return [center+axes*hit[0], axes*hit[1]]
 
 
@@ -97,6 +105,9 @@ func emit(dst: Batch, id: int) -> void:
     for f in outline.faces:
         var uv := Vector2(f.kind,role)
         var p := f.loop
+        if bend.y>0.0:
+            Fold.emit(dst,p,bend,f.n,shade,uv)
+            continue
         for i in range(2,p.size()):
             dst.local_tri(p[0],p[i-1],p[i],f.n,shade,uv)
 

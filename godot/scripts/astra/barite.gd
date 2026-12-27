@@ -26,7 +26,7 @@ static func build(seed_v: int) -> Node3D:
     var rock: Bed
     if plan.form != Plan.Form.ROSE:
         rock = Bed.new(plan)
-        if plan.form != Plan.Form.ANTIPODES:
+        if plan.form not in [Plan.Form.ANTIPODES,Plan.Form.LOOM]:
             rock.seat(group)
     var overgrowth := Growth.new(group)
     overgrowth.lamellae()
@@ -53,6 +53,8 @@ static func _material(group: Habit, spar: Batch) -> ShaderMaterial:
     var spins := PackedVector4Array()
     var bounds := PackedVector4Array()
     var profiles := PackedVector4Array()
+    var folds := PackedVector4Array()
+    folds.resize(6)
     pivots.resize(NEIGHBORS)
     spins.resize(NEIGHBORS)
     bounds.resize(NEIGHBORS)
@@ -61,6 +63,8 @@ static func _material(group: Habit, spar: Batch) -> ShaderMaterial:
         var p := group.plates[i]
         p.record(data,i)
         p.emit(spar,i)
+        if i < 6:
+            folds[i] = p.bend
         if i < NEIGHBORS:
             var q := p.axes.get_rotation_quaternion().inverse()
             pivots[i] = Vector4(p.center.x,p.center.y,p.center.z,p.phase)
@@ -70,6 +74,8 @@ static func _material(group: Habit, spar: Batch) -> ShaderMaterial:
     var mat := ShaderMaterial.new()
     mat.shader = _glass
     mat.set_shader_parameter("shape_map",ImageTexture.create_from_image(data))
+    mat.set_shader_parameter("folds",folds)
+    mat.set_shader_parameter("loom",plan.form == Plan.Form.LOOM)
     mat.set_shader_parameter("satin",SATIN)
     mat.set_shader_parameter("pivots",pivots)
     mat.set_shader_parameter("spins",spins)

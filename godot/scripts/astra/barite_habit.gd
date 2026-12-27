@@ -21,6 +21,7 @@ func _init(recipe: Plan) -> void:
         Plan.Form.CREST: _crest()
         Plan.Form.ROSE: _rose()
         Plan.Form.ANTIPODES: _antipodes()
+        Plan.Form.LOOM: _loom()
     place_pins()
 
 
@@ -29,6 +30,11 @@ func place_pins() -> void:
     grown[Plan.COLORS[plan.color]] = [plates[0].pin(-0.15,0.27)]
     if plan.form == Plan.Form.ANTIPODES:
         grown[Plan.HABITS[plan.form]] = [plates[1].pin(0.0,0.64)]
+    if plan.form == Plan.Form.LOOM:
+        var face := plates[4] if plates[4].bend.z>0 else plates[5]
+        var t := face.bend.x + face.bend.y*2.0
+        grown[Plan.HABITS[plan.form]] = [face.pin(0,t/face.half.y)]
+        grown[Plan.COLORS[plan.color]] = [plates[2].pin(0,0.85)]
 
 
 func _range(a: float,b: float) -> float:
@@ -46,6 +52,31 @@ func _blade(foot: Vector3, axes: Basis, size: Vector3, shape: float, angle: floa
         plan.haze + milk, plan.erosion)
     plates.append(p)
     return p
+
+
+func _loom() -> void:
+    var pitch := _range(0.216,0.249)
+    var first := _range(0.131,0.161)
+    var amplitude := _range(0.37,0.45)*pitch
+    var angle := deg_to_rad(_range(40.0,50.0))
+    var tilt := Basis(Vector3.RIGHT,deg_to_rad(_range(-19.0,0.0)))
+    var origin := Vector3(0,0.093,0)
+    var tip := _range(0.46,0.80)
+    for i in 3:
+        for j in 2:
+            var a := tilt*Basis(Vector3.BACK,PI*0.5*j-angle)
+            var k := -1.0 if j==0 else 1.0
+            var u := k*(first+pitch*i)
+            var sign_z := k*(1.0 if i%2==0 else -1.0)*plan.mirror
+            var start := (-0.25-u*a.x.y)/a.y.y
+            var tail := tip*(1.0+plan.mirror*k*0.24)*_range(0.67,1.16)
+            var finish := first+2.0*pitch+tail
+            var half := Vector3(pitch*_range(0.249,0.319),(finish-start)*0.5,
+                pitch*_range(0.128,0.177))
+            var p := _blade(origin+a.x*u+a.y*start,a,half,_range(0.52,0.95),
+                _range(27.0,49.0),0.046)
+            p.role = 3.0+j
+            p.bend = Vector4(first-start-half.y,pitch,sign_z*amplitude,_range(-0.31,0.35))
 
 
 # One structure with two chemistries. The replication includes the

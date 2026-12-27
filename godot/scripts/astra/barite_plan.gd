@@ -1,14 +1,14 @@
 ## Independent dice for habit, chemistry, surface and arrangement.
 extends RefCounted
 
-enum Form { TABLET, CREST, ROSE, ANTIPODES }
+enum Form { TABLET, CREST, ROSE, ANTIPODES, LOOM }
 enum Rock { SANDSTONE, SLATE, LIMESTONE }
 
-const HABITS := ["barite_tablet","barite_crest","barite_rose","barite_antipodes"]
+const HABITS := ["barite_tablet","barite_crest","barite_rose","barite_antipodes","barite_loom"]
 const COLORS := ["barite_blue","barite_honey","barite_pearl","barite_pink","barite_teal"]
 const LABELS := {
     "barite_tablet":"High table", "barite_crest":"Cockscomb", "barite_rose":"Spar rose",
-    "barite_antipodes":"Antipodes",
+    "barite_antipodes":"Antipodes", "barite_loom":"Stone loom",
     "barite_blue":"Cornflower", "barite_honey":"Wild honey", "barite_pearl":"Nacre",
     "barite_pink":"Tea rose", "barite_teal":"Glacial lake",
 }
@@ -49,6 +49,8 @@ func _init(seed_v: int) -> void:
     var rare := wonders.randf()
     if rare<0.09:
         form = Form.ANTIPODES
+    elif rare<0.16:
+        form = Form.LOOM
     var tint := r.randf()
     color = 0 if tint < 0.27 else (1 if tint < 0.53 else (2 if tint < 0.73 else (3 if tint < 0.90 else 4)))
     if form == Form.ANTIPODES:

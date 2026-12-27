@@ -17,6 +17,8 @@ uniform vec4 pivots[12];
 uniform vec4 spins[12];
 uniform vec4 bounds[12];
 uniform vec4 profiles[12];
+uniform bool loom = false;
+uniform vec4 folds[6];
 
 varying flat vec3 radii;
 varying flat vec4 cuts;
@@ -121,7 +123,9 @@ void fragment() {
     ripple += p.xy/radii.xy*(0.007+0.033*wear)*(seed-0.45);
     vec3 n = normalize(flat_n+vec3(ripple,0.54*ripple.x));
     vec3 d = refract(-view,n,1.0/INDEX);
-    vec4 hit = leave(p,d);
+    vec4 bend = vec4(0.0);
+    if (loom && id<6) bend = folds[id];
+    vec4 hit = exit_table(p,d,bend);
     vec3 back = p+hit.w*d;
     vec3 reflection = reflect(d,hit.xyz);
     vec3 final_d = d;
@@ -131,7 +135,7 @@ void fragment() {
     float turn = 0.0;
     if (dot(d,hit.xyz)<0.793) {
         turn = 1.0;
-        vec4 again = leave(back-0.00006*hit.xyz,reflection);
+        vec4 again = exit_table(back-0.00006*hit.xyz,reflection,bend);
         distance_in += again.w;
         exit_n = again.xyz;
         end += again.w*reflection;
@@ -144,9 +148,10 @@ void fragment() {
     vec3 exit_site = site + spin_by(spin,end-p);
     float contact = 0.0;
     vec4 behind = vec4(0.0);
-    bool young = UV.y>1.5;
+    bool young = abs(UV.y-2.0)<0.25;
     float polarity = 1.0-2.0*COLOR.a;
     vec3 colorant = mix(dye,other_dye,COLOR.a);
+    if (UV.y>3.5) colorant = mix(dye,vec3(0.85,0.69,0.44),0.66);
     if (!young) behind = through(exit_site,spin_by(spin,outside),id,polarity,contact);
     vec3 sky = normalize(in_view(outside)+0.34*pose*exit_site);
     vec3 inward = normalize(in_view(reflection)+0.32*pose*site);
@@ -164,6 +169,7 @@ void fragment() {
     float zone = margin(mid.xy)/radii.x+0.061*(cloud.b-0.48);
     float layer_step = smoothstep(0.01,0.12,zone)*(1.0-smoothstep(0.18,0.39,zone));
     float scale = young ? 3.75 : (UV.y>0.5 ? 2.13 : 1.0);
+    if (UV.y>2.5) scale = 3.8;
     vec3 absorption = colorant*(1.19+0.35*frost+0.43*foot+0.65*layer_step)*scale;
     vec3 pass = exp2(-absorption*path);
     float flash = (0.25+0.75*light)*pow(max(0.0,1.0-abs(hit.z)),2.0);
