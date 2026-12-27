@@ -135,7 +135,9 @@ func _vertex(xy: Vector2, z: float, r: float, grad: Vector4) -> void:
     points.append(p)
     normals.append(n)
     if r<=0.0 or n.z<0.44: return
-    var dist := xy.distance_squared_to(Vector2(left.x+right.x,left.y+right.y)*0.5)-0.33*r*r
+    var upper := Vector2(left.x+right.x,left.y+right.y)*0.5
+    upper.y += (heights.x+heights.y)*0.34*reach-sag
+    var dist := xy.distance_squared_to(upper)-1.4*r*r
     if dist<score:
         score = dist
         pin = [p,n]
