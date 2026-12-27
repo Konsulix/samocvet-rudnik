@@ -1273,7 +1273,7 @@ func _ready() -> void:
 			Save.d.hunt = {won = 3, geode = true, lost = false, clean = true}
 			_hunt_lv = 3
 			_hunt_level_done({won = true, coins = 1298})
-		elif args.ui == "kit_toast": Ov.toast("Added to the inventory")
+		elif args.ui == "kit_toast": Ov.toast("Added to your cabinet")
 	if args.has("tap"):
 		# real taps at points of the screen (pt), ui_after s apart: `-- screen=museum tap=370,400` or `tap=200,300;180,700`;
 		# with tap_bg they go on by themselves and the keys after (reveal=…) are not held up till they are done
@@ -1615,7 +1615,8 @@ func _go_mine(a: int) -> void:
 	Ov.toast("Back in %s" % Data.AREAS[a].n + (" · leftover ore sold for %s" % UI.coins(sold) if sold else ""))
 	Stones.tell_legends(self)
 
-func open_cabinet3d(preview: String = "") -> void:
+## the Cabinet tab: a room to turn round in (`weather=rain|moon|storm` - that night)
+func open_cabinet(preview: String = "") -> void:
 	var room := Cabinet3D.new()
 	room.weather = preview if not preview.is_empty() else String(args.get("weather",""))
 	_swap(room)
@@ -1647,11 +1648,7 @@ func go(id: String) -> void:
 			_swap(at)
 			at.go.connect(go)
 			at.replay.connect(_replay_boss)
-		"museum":
-			var cb := Cabinet.new()
-			_swap(cb)
-			cb.go.connect(go)
-		"cabinet3d": open_cabinet3d()
+		"museum": open_cabinet()
 		"stones":
 			var m := Museum.new()
 			_swap(m)
@@ -1912,7 +1909,7 @@ func _hunt_done(res: Dictionary) -> void:
 		await GeodeOpen.run([st], {title = "From the plesiosaur's belly", short = true})
 	if res.won:
 		Ov.panel("He gave it back!", (("Your %s is yours again - a little wet." % Stones.name_of(back)) if not back.is_empty() else "The plesiosaur coughed it up and went under.") + " +%s coins." % UI.fmt(coins), [
-			["To the inventory", "green", func():
+			["To the stones", "green", func():
 				Ov.close()
 				go("stones")]])
 	else:

@@ -16,6 +16,9 @@ const CRAFT := preload("res://shaders/cabinet_craft.gdshader")
 const GLAZING := preload("res://shaders/cabinet_glass.gdshader")
 const Finds := preload("res://scripts/screens/cabinet_finds.gd")
 const Weather := preload("res://scripts/screens/cabinet_weather.gd")
+const Places := preload("res://scripts/screens/cabinet_places.gd")
+const TAP := 12.0          # a finger that moved less than this, for less than TAP_US, is a tap
+const TAP_US := 400000
 # Map, material kind, grain contrast, relief, reflection, highlight focus.
 const FINISH := {
 	"Oak":    ["oak", 0, 1.33, .38, .092, 28.0],
@@ -48,6 +51,14 @@ var _angle := Vector2(0, PITCH)
 var _target := Vector2(0, PITCH)
 var _speed := Vector2.ZERO
 var _pointer := IDLE
+var places := Places.new()
+var _down_at := Vector2.ZERO
+var _down_us := 0
+var _strayed := false
+var _going := ""           # the place being opened, while the camera leans to it
+var _going_find := {}
+# the wall left through one of its things: the way back into the room faces it again
+static var _left_yaw := 0.0
 var _last := Vector2.ZERO
 var _last_motion := 0
 var _open_us := Time.get_ticks_usec()
@@ -101,6 +112,11 @@ func _ready() -> void:
 	_camera.environment = env
 	add_child(_camera)
 	_camera.make_current()
+	_angle.x = _left_yaw
+	_target.x = _left_yaw
+	_left_yaw = 0.0
+	add_child(places)
+	places.setup(house, _camera)
 	_pose()
 	_bars()
 	RenderingServer.frame_post_draw.connect(_measure)
@@ -109,6 +125,7 @@ func _ready() -> void:
 		var path := "place_stones/mineral_case/plinth_%d/seat_%d" % [i,i]
 		seats.append(house.get_node(path) as Node3D)
 	finds.display(self,seats,Save.d.coll,_panning,_night)
+	Coach.note(self, "c_cabinet3d", "Your cabinet. Turn round with a finger. The drawers keep your stones, the best three stand in the case. Tap a thing to open it.")
 
 
 func _panning() -> bool:
@@ -299,11 +316,19 @@ func _pose() -> void:
 	var d := Vector3(sin(_angle.x), 0.0, -cos(_angle.x))
 	_camera.position = Vector3.UP*EYE - d*BACK
 	_camera.rotation = Vector3(_angle.y, -_angle.x, 0.0)
+	places.follow()
 
 
 func _press(id: int, down: bool, at: Vector2) -> void:
+	if not _going.is_empty():
+		# a second tap doesn't wait for the camera
+		if down: _arrive()
+		return
 	if down and _pointer == IDLE:
 		_pointer = id
+		_down_at = at
+		_down_us = Time.get_ticks_usec()
+		_strayed = false
 		_last = at
 		_speed = Vector2.ZERO
 		_last_motion = Time.get_ticks_usec()
@@ -311,6 +336,64 @@ func _press(id: int, down: bool, at: Vector2) -> void:
 		_pointer = IDLE
 		if Time.get_ticks_usec() - _last_motion > 90000:
 			_speed = Vector2.ZERO
+		if not _strayed and at.distance_to(_down_at) < TAP and Time.get_ticks_usec()-_down_us < TAP_US:
+			_tap(at)
+
+
+func _tap(at: Vector2) -> void:
+	var found := places.hit(at)
+	if found.is_empty(): return
+	var id := String(found.id)
+	_going_find = {}
+	if id == "case":
+		# a stone in the case opens its own card, an empty cushion the drawers
+		var best := Finds.select(Save.d.coll)
+		var near := INF
+		for i in best.size():
+			var seat := house.get_node("place_stones/mineral_case/plinth_%d/seat_%d" % [Finds.SLOTS[i],Finds.SLOTS[i]]) as Node3D
+			var x := absf(_camera.unproject_position(seat.global_position).x-at.x)
+			if x < minf(near,size.x*.13):
+				near = x
+				_going_find = best[i]
+		id = "stones"
+	Sfx.buzz(8)
+	places.press(id)
+	if id == "artifacts":
+		_artifacts()
+		return
+	Sfx.play("tab")
+	_going = id
+	_speed = Vector2.ZERO
+	var p: Vector3 = found.point
+	var yaw := atan2(p.x,-p.z)
+	_target.x = _angle.x + wrapf(yaw-_angle.x,-PI,PI)
+	var wall := (places.anchors[id] as Node3D).global_position
+	_left_yaw = atan2(wall.x,-wall.z)
+	var tw := create_tween()
+	tw.tween_property(_camera,"fov",60.0,.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_callback(_arrive)
+
+
+func _arrive() -> void:
+	var id := _going
+	if id.is_empty() or is_queued_for_deletion(): return
+	match id:
+		"stones":
+			Museum.start_tab = "spc"
+			Museum.start_open = int(_going_find.get("id",-1))
+			go.emit("stones")
+		"jewels", "workshop":
+			Museum.start_tab = "jw"
+			go.emit("stones")
+		"awards", "map": go.emit(id)
+
+
+func _artifacts() -> void:
+	Sfx.play("open")
+	var v := Ov.card(330)
+	v.add_child(UI.title("Artifacts", 22))
+	v.add_child(Ov.text("Three places for the finds you take below. A stone's genes will work on the board: golden veins, gas bubbles, a rainbow film. Coming soon.", 13))
+	Ov.cross()
 
 
 func _drag(id: int, at: Vector2) -> void:
@@ -318,6 +401,7 @@ func _drag(id: int, at: Vector2) -> void:
 	var delta := at - _last
 	if delta.is_zero_approx(): return
 	_last = at
+	if at.distance_to(_down_at) >= TAP: _strayed = true
 	var turn := Vector2(-delta.x, delta.y*.54) * (1.01 / maxf(1.0, size.x))
 	_target += turn
 	_target.y = clampf(_target.y, LOW, HIGH)
@@ -331,7 +415,9 @@ func _gui_input(e: InputEvent) -> void:
 	# A touch can also arrive as its emulated mouse. Only the pointer
 	# that took hold of the room can move or release it.
 	if e is InputEventScreenTouch:
-		if e.canceled and e.index == _pointer: _speed = Vector2.ZERO
+		if e.canceled and e.index == _pointer:
+			_speed = Vector2.ZERO
+			_strayed = true
 		_press(e.index, e.pressed, e.position)
 	elif e is InputEventScreenDrag:
 		_drag(e.index, e.position)
@@ -347,6 +433,7 @@ func _gui_input(e: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
 		_pointer = IDLE
+		_strayed = true
 		_speed = Vector2.ZERO
 	if what == NOTIFICATION_APPLICATION_RESUMED and _previous_us > 0:
 		if _frames > 0: _report(_previous_us)

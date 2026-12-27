@@ -1,7 +1,7 @@
 extends "res://scripts/main.gd"
 ## Render the real screen with Chrome. See art/astra/cabinet/REPORT3.md.
-## -- save=cab3d quiet screen=cabinet3d winsize=1170x2532 out=... walls=1,2,3,4,5,6,7,8
-## -- save=cab3d quiet screen=museum winsize=1170x2532 bench
+## -- save=cab3d quiet screen=museum winsize=1170x2532 out=... walls=1,2,3,4,5,6,7,8
+## -- save=cab3d quiet screen=stones winsize=1170x2532 bench
 
 var room: Cabinet3D
 const Specimens := preload("res://tests/cabinet_specimens.gd")
@@ -27,9 +27,9 @@ func _ready() -> void:
 	elif args.has("verify"):
 		await _test_entry()
 	else:
-		if screen is Cabinet:
+		if screen is Museum:
 			if not Spec.warm_done: await Spec.warmed
-			go("cabinet3d")
+			go("museum")
 		room = screen as Cabinet3D
 		_smooth()
 		await _proofs()
@@ -57,7 +57,7 @@ func _assert_maps(expected: String) -> void:
 
 
 func _nights() -> void:
-	assert(screen is Cabinet)
+	assert(screen is Museum)
 	if not Spec.warm_done: await Spec.warmed
 	await _drain_previews()
 	var original := JSON.stringify(Save.d.get("cabinet_weather"))
@@ -78,7 +78,7 @@ func _nights() -> void:
 		assert(room.weather == preview)
 		assert(JSON.stringify(Save.d.get("cabinet_weather")) == original)
 		_assert_maps(preview)
-		go("museum")
+		go("stones")
 		await _drain_previews()
 		_assert_maps("")
 		print("TEST weather ",preview," through Admin, unchanged save, maps released")
@@ -87,7 +87,7 @@ func _nights() -> void:
 func _gallery() -> void:
 	# One launch and one warm-up, one studio at a time. Return to the
 	# normal inventory before loading the next set of real specimens.
-	assert(screen is Cabinet)
+	assert(screen is Museum)
 	if not Spec.warm_done: await Spec.warmed
 	await _drain_previews()
 	var original: Array = Save.d.coll
@@ -95,11 +95,11 @@ func _gallery() -> void:
 	for group: String in String(args.series).split(","):
 		Save.d.coll = Specimens.gallery(group,original)
 		args.out = directory.path_join(group)
-		go("cabinet3d")
+		go("museum")
 		room = screen as Cabinet3D
 		await _proofs()
 		Save.d.coll = original
-		go("museum")
+		go("stones")
 		await _drain_previews()
 
 
@@ -156,7 +156,7 @@ func _measure_turn() -> void:
 	var t0 := Time.get_ticks_usec()
 	if args.has("heavy"): Save.d.coll = Specimens.heavy()
 	if args.has("cuts"): Save.d.coll = Specimens.old_cuts(Save.d.coll)
-	go("cabinet3d")
+	go("museum")
 	room = screen as Cabinet3D
 	_smooth()
 	var built := (Time.get_ticks_usec()-t0)*.001
@@ -210,7 +210,7 @@ func _measure_turn() -> void:
 	print("TURN pipelines before ",pipelines," after ",_pipeline_counts())
 	_stats("GPU",gpu)
 	_stats("WALL",times)
-	go("museum")
+	go("stones")
 	for i in 65: await RenderingServer.frame_post_draw
 	print("TEXTURES on return %.2f MiB" % (Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)/1048576.0))
 	if args.has("repeat"):
@@ -230,8 +230,8 @@ func _pipeline_counts() -> Dictionary:
 func _round_trips(count: int) -> void:
 	var without := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	for i in count:
-		assert(screen is Cabinet)
-		go("cabinet3d")
+		assert(screen is Museum)
+		go("museum")
 		room = screen as Cabinet3D
 		var instance: WeakRef = weakref(room)
 		var geo: WeakRef = weakref(room.house)
@@ -240,7 +240,7 @@ func _round_trips(count: int) -> void:
 		var size := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)
 		_at(PI*.5)
 		for j in 4: await RenderingServer.frame_post_draw
-		go("museum")
+		go("stones")
 		await _drain_previews()
 		for j in 35: await RenderingServer.frame_post_draw
 		assert(not instance.get_ref() and not geo.get_ref() and not display.get_ref())
@@ -281,16 +281,14 @@ func _swipe(a: Vector2, b: Vector2) -> void:
 
 func _test_entry() -> void:
 	# Exercises the same button, go signal and canvas material hook as iOS.
-	assert(screen is Cabinet)
+	assert(screen is Museum)
 	_assert_selection()
 	_assert_forecast()
 	if not Spec.warm_done: await Spec.warmed
 	if args.has("heavy"): Save.d.coll = Specimens.heavy()
-	Admin.open()
-	for i in 12: await RenderingServer.frame_post_draw
-	var open_room: Button
-	for button: Button in Ov.holder().find_children("*","Button",true,false):
-		if button.text == "Cabinet 3D": open_room = button
+	go("atlas")
+	await _drain_previews()
+	var open_room := screen.find_child("tab_museum",true,false) as Button
 	assert(open_room != null and open_room.is_visible_in_tree())
 	open_room.pressed.emit()
 	for i in 5: await RenderingServer.frame_post_draw
@@ -299,9 +297,9 @@ func _test_entry() -> void:
 	var initial_weather := room.weather
 	assert(initial_weather in Weather.NAMES)
 	assert(is_equal_approx(room._angle.x,0.0))
-	print("TEST Admin -> Cabinet3D ",get_window().size)
+	print("TEST Cabinet tab -> Cabinet3D ",get_window().size)
 	# The same screen again, as when another weather is picked in Admin.
-	go("cabinet3d")
+	go("museum")
 	room = screen as Cabinet3D
 	for i in 5: await RenderingServer.frame_post_draw
 	assert(get_viewport().msaa_3d == Viewport.MSAA_4X and get_viewport().use_debanding)
@@ -385,9 +383,12 @@ func _test_entry() -> void:
 	assert(inventory != null)
 	inventory.pressed.emit()
 	for i in 10: await RenderingServer.frame_post_draw
-	assert(screen is Cabinet)
+	assert(screen is Cabinet3D)
+	await _open_things()
+	go("stones")
+	await _drain_previews()
 	assert(get_viewport().msaa_3d == Viewport.MSAA_DISABLED and not get_viewport().use_debanding)
-	print("TEST Diag -> Atlas -> Inventory -> original Cabinet OK")
+	print("TEST Diag -> Atlas -> Cabinet, back to the old smoothing OK")
 
 
 func _settled() -> void:
@@ -520,3 +521,72 @@ func _assert_display() -> void:
 			assert(contact.get_shader_parameter("silhouette") is ImageTexture)
 		assert(is_equal_approx(float(m.get_shader_parameter("presence")),1.))
 	print("TEST ",best.size()," finds in correct places, no empty supports or surviving studio")
+
+
+## Real touches: every thing opens its screen, the way back faces its wall, a drag and a bare wall open nothing.
+func _open_things() -> void:
+	var places := {stones=["Museum","spc"],awards=["Awards",""],map=["MinesSky",""],jewels=["Museum","jw"],workshop=["Museum","jw"]}
+	for id: String in places:
+		go("museum")
+		room = screen as Cabinet3D
+		await _drain_previews()
+		var wall := (room.places.anchors[id] as Node3D).global_position
+		var yaw := atan2(wall.x,-wall.z)
+		_at(yaw)
+		await RenderingServer.frame_post_draw
+		var plate := room.places.plates[id] as Control
+		assert(plate.visible and plate.modulate.a > .9, id+" has no plate")
+		assert(get_viewport().get_visible_rect().encloses(plate.get_global_rect()), id+" plate is off the screen")
+		await _finger_tap(plate.get_global_rect().get_center())
+		await _opened()
+		assert(screen.get_script().get_global_name() == places[id][0], id+" opened "+Diag.where)
+		if places[id][1] != "": assert((screen as Museum).tab == places[id][1])
+		await _drain_previews()
+		go("museum")
+		room = screen as Cabinet3D
+		assert(absf(wrapf(room._angle.x-yaw,-PI,PI)) < .001, "Does not face "+id)
+		print("TEST tap ",id," -> ",places[id][0],", back to its wall")
+	# The furniture itself: the drawers, a stone in the case, the niche, and a bare door.
+	go("museum")
+	room = screen as Cabinet3D
+	await _settled()
+	_at(0.)
+	await RenderingServer.frame_post_draw
+	var middle := room.house.get_node("place_stones/mineral_case/plinth_1/seat_1") as Node3D
+	var best := Cabinet3D.Finds.select(Save.d.coll)
+	await _finger_tap(room._camera.unproject_position(middle.global_position+Vector3.UP*.3))
+	await _opened()
+	for i in 6: await RenderingServer.frame_post_draw
+	assert(screen is Museum and Ov.is_open(), "The stone's card did not open")
+	print("TEST tap a stone in the case -> its card, id ",best[0].id)
+	Ov.close()
+	await _drain_previews()
+	go("museum")
+	room = screen as Cabinet3D
+	_at(-PI*.25)
+	await RenderingServer.frame_post_draw
+	var niche := room.places.anchors.artifacts as Node3D
+	await _finger_tap(room._camera.unproject_position(niche.global_position+Vector3.UP*.3))
+	assert(screen == room and Ov.is_open())
+	Ov.close()
+	for i in 20: await RenderingServer.frame_post_draw
+	_at(PI*.75)
+	await RenderingServer.frame_post_draw
+	await _finger_tap(room.size*.5)
+	assert(room._going == "" and not Ov.is_open(), "The door opened something")
+	print("TEST the niche explains itself, the door opens nothing")
+
+
+func _finger_tap(at: Vector2) -> void:
+	var scale := Vector2(get_window().size)/get_viewport().get_visible_rect().size
+	for down: bool in [true,false]:
+		var e := InputEventScreenTouch.new()
+		e.position = at*scale
+		e.pressed = down
+		Input.parse_input_event(e)
+		for i in 3: await RenderingServer.frame_post_draw
+
+
+func _opened() -> void:
+	var start := Time.get_ticks_msec()
+	while screen == room and Time.get_ticks_msec()-start < 2000: await RenderingServer.frame_post_draw

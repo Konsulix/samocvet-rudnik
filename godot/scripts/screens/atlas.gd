@@ -722,11 +722,12 @@ func _open_species(id: String) -> void:
 	Reveal._stat(rec, "Heaviest", Stones.fmt_weight(int(e.max_g)))
 	Reveal._stat(rec, "Most valuable", UI.fmt(int(e.max_v)), UI.GOLD)
 	v.add_child(rec)
-	var inv := Reveal.find_button(("You have %d · Inventory ›" % kept) if kept else "None kept · Inventory ›", "dark", 15)
+	var inv := Reveal.find_button(("You have %d · Stones ›" % kept) if kept else "None kept · Stones ›", "dark", 15)
 	inv.custom_minimum_size = Vector2(0, 44)
 	inv.pressed.connect(func():
 		Ov.close()
-		go.emit("museum"))
+		Museum.start_tab = "spc"
+		go.emit("stones"))
 	v.add_child(inv)
 
 ## for screenshots: ui=board_all shows the whole board of islands

@@ -1,6 +1,6 @@
 class_name Museum
 extends Control
-## The inventory (for now the old museum): glass cases with the specimens you kept, jewellery and the workshop
+## The stones (opened from the cabinet, Cabinet3D): glass cases with the specimens you kept, jewellery and the workshop
 ## that makes it from cut stones. Every species ever found is in the atlas (Atlas), not here.
 ## Any piece opens in 3D; kept stones can be cut (a gamble on their value) or sold.
 
@@ -18,6 +18,7 @@ var _favs := []         # the favourites as last laid out: a heart tapped on a c
 
 static var _round_mat: ShaderMaterial
 static var start_tab := "spc"
+static var start_open := -1     # the stone whose card opens at once (tapped in the cabinet's case)
 
 func _ready() -> void:
 	size = get_viewport_rect().size
@@ -30,6 +31,12 @@ func _ready() -> void:
 		if a.begins_with("sort="): sort = a.substr(5)
 	Ov.closed.connect(_favs_moved)
 	render()
+	var tapped := start_open
+	start_open = -1
+	for st: Dictionary in Save.d.coll:
+		if tapped >= 0 and int(st.id) == tapped:
+			_open_stone.call_deferred(st)
+			break
 
 static func fav_ids() -> Array:
 	return Save.d.coll.filter(func(st: Dictionary) -> bool: return bool(st.get("fav", false))).map(func(st: Dictionary) -> int: return int(st.id))

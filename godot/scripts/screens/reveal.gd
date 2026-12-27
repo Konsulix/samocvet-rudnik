@@ -55,7 +55,7 @@ func show_stone(s: Dictionary, others := []) -> void:
 		# (where a kept stone went: told the first time only — after every find and geode it was noise)
 		if not Save.told("t_inv"):
 			Save.tell("t_inv")
-			Ov.toast("Added to the inventory")
+			Ov.toast("Added to your cabinet")
 		await Awards.say_after_find(says_before)
 		finished.emit()
 	# (a new record says so by its ribbon - a tap on it tells the rule the first time - not by a line on every find)
