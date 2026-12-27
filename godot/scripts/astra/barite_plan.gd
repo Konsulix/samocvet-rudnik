@@ -149,7 +149,7 @@ func _init(seed_v: int) -> void:
     if form!=Form.VEINS and not badges.has(Iris.KEY) and dice(0x7f491ad).randf()<0.142:
         badges["irid"] = LABELS.irid
     var garden := dice(0x756bbb1).randf()
-    if garden<0.033 and form in [Form.TABLET,Form.CREST,Form.SHEAF]:
+    if (garden<0.033 or garden>=0.968) and form in [Form.TABLET,Form.CREST,Form.SHEAF]:
         badges["sprout"] = LABELS.sprout
     elif garden>=0.033 and garden<0.195 and form!=Form.VEINS \
             and not badges.has("irid") and not badges.has("iris_veil") and not badges.has("phantom"):
