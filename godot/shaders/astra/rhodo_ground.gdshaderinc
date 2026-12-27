@@ -37,5 +37,6 @@ vec3 beneath(vec3 p, float facet) {
     vec3 grain = textureLod(outcrop,uv,1.32).rgb;
     float light = relief_light(grain.g);
     vec3 rock = mix(crust,fresh,0.28+0.54*grain.r)*(0.08+0.51*abs(facet))*light;
+    if (facet>1.0) return vec3(0.75,0.086,0.14)*(0.043+0.46*(facet-1.0));
     return mix(rock,vec3(0.83,0.90,1.0)*(0.023+0.62*facet*facet),smoothstep(0.0,0.21,facet));
 }

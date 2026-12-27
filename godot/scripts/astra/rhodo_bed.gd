@@ -94,7 +94,7 @@ func weather(p: Vector3) -> Vector3:
 # Each fracture has an isotropic, jittered triangular net. Neighbouring
 # planes share exactly the same samples along their common edge.
 func section(poly: PackedVector3Array,n: Vector3,shade: Color) -> void:
-    const DX := 0.034
+    const DX := 0.032
     var u := n.cross(Vector3.UP if absf(n.y)<0.89 else Vector3.RIGHT).normalized()
     var v := n.cross(u)
     var center := poly[0]
@@ -132,12 +132,34 @@ func section(poly: PackedVector3Array,n: Vector3,shade: Color) -> void:
     var points := PackedVector3Array()
     for q in verts:
         points.append(weather(center+u*q.x+v*q.y))
+    # Reuse neighbours only within each break. Keep the angular outline,
+    # even when an overhanging flake bends a triangle past vertical.
+    var smooth := PackedVector3Array()
+    smooth.resize(points.size())
+    var facets := PackedVector3Array()
     for k in range(0,indices.size(),3):
         var a := indices[k]
         var b := indices[k+1]
         var c := indices[k+2]
-        if absf((verts[c]-verts[a]).cross(verts[b]-verts[a]))>0.00000005:
-            ore.triangle(points[a],points[b],points[c],n,shade)
+        var signed_area := (verts[b]-verts[a]).cross(verts[c]-verts[a])
+        if signed_area>0.0:
+            indices[k+1] = c
+            indices[k+2] = b
+        var f := (points[c]-points[a]).cross(points[b]-points[a])
+        if signed_area>0.0: f = -f
+        if absf(signed_area)<0.00000004: f = Vector3.ZERO
+        facets.append(f.normalized())
+        smooth[a] += f
+        smooth[b] += f
+        smooth[c] += f
+    for i in smooth.size():
+        smooth[i] = smooth[i].normalized()
+    for k in facets.size():
+        var f := facets[k]
+        if f==Vector3.ZERO: continue
+        for j in 3:
+            var i := indices[3*k+j]
+            ore.vertex(points[i],smooth[i].lerp(f,0.24).normalized(),shade)
 
 func bed_at(x: float,z: float) -> float:
     return chart.sample(x,z).x
