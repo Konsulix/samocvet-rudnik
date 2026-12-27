@@ -59,7 +59,9 @@ func _run() -> void:
             reveal.call("close")
             await create_timer(.61).timeout
             stone=null
-            reveal.call("show",int(key.get_slice("_",0)),"1" if key.ends_with("_pins") else "")
+            var grade := key.get_slice("_",2) if key.count("_")>=2 else ""
+            reveal.call("show",int(key.get_slice("_",0)),"1" if key.ends_with("_pins") else "",
+                    int(grade) if grade.is_valid_int() else 100)
         hold=true
         if not await _visible():
             push_error("Missing Sphalerite card "+key)
@@ -67,13 +69,15 @@ func _run() -> void:
             return
         if i==0:
             reveal=load(get_script().resource_path.get_base_dir().path_join("reveal.gd"))
-        await create_timer(2.39 if i>0 else 3.08).timeout
+        var delay := key.get_slice("_",3) if key.count("_")>=3 else ""
+        var wait := delay.to_float() if delay.is_valid_float() else (2.39 if i>0 else 3.08)
+        await create_timer(wait).timeout
         for frame in 4: await RenderingServer.frame_post_draw
         var picture := root.get_texture().get_image()
         var path := dest.path_join("%s_%s_0.png" % [tag,key])
         var err := picture.save_png(path)
         print("CARD ",key," ",stone.get_meta("composition")," ",stone.get_meta("astra_genes"),
-            " ",picture.get_size()," ",error_string(err))
+            " ",picture.get_size()," ",error_string(err)," ",stone.get_meta("mass",{}))
         if err!=OK:
             quit(3)
             return

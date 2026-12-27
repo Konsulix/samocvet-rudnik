@@ -15,6 +15,7 @@ var kind: int
 var size: Vector2
 var thickness: float
 var levels := PackedFloat32Array()
+var slopes := PackedVector3Array()
 var shade := PackedFloat32Array()
 var drift: Vector2
 var phase: float
@@ -123,6 +124,7 @@ func grid(p: Vector2) -> Vector2:
 func _elevations() -> void:
     levels.resize(GRID*GRID)
     levels.fill(-2.)
+    slopes.resize(GRID*GRID)
     shade.resize(GRID*GRID)
     var vertices := mesh.positions
     for i in range(0,vertices.size(),3):
@@ -149,7 +151,10 @@ func _elevations() -> void:
                 var s := w.dot(p)
                 if t<0. or s<0. or t+s>1.: continue
                 var k := x+GRID*z
-                levels[k]=maxf(levels[k],a.y+t*(b.y-a.y)+s*(c.y-a.y))
+                var height := a.y+t*(b.y-a.y)+s*(c.y-a.y)
+                if height>levels[k]:
+                    levels[k]=height
+                    slopes[k]=mesh.normals[i]
 
 func footing(xz: Vector2) -> Vector3:
     var g := Vector2i(grid(xz).round())

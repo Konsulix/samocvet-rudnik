@@ -14,6 +14,7 @@ const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
 const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 const Iris := preload("res://scripts/astra/common/iris_veil.gd")
+const Life := preload("res://scripts/astra/sphalerite_life.gd")
 const STONE := "res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"
 const MARBLE := "res://assets/textures/marble_rock_03/marble_rock_03_diff_1k.jpg"
 const NAMES := ["Ruby blende","","","Black jack","Cleiophane"]
@@ -585,6 +586,13 @@ func generate(seed_v: int) -> Node3D:
     root.set_meta("rock_share",share)
     root.set_meta("palette",palette)
     if not rock: Floater.publish(root)
+    var survey := Life.new(rock)
+    if rock:
+        survey.crystals(gems)
+        survey.crystals(buds)
+        if guest: survey.obstacle(guest.mesh.positions)
+        if harp: survey.obstacle(harp.threads.positions)
+    survey.publish(root,batch.positions)
     root.name=TITLE
     root.set_meta("astra_genes",labels)
     root.set_meta("grown",pins)
