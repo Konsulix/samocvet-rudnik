@@ -3,6 +3,7 @@
 extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
+const Facets := preload("res://scripts/astra/common/facets.gd")
 const MAX_CAST := 20
 const AP := 0.866025403784
 const TWIN := 0
@@ -11,6 +12,8 @@ const LANCE := 2
 const HAIR := 3
 
 var glass := Batch.new()
+var facets: Array[Facets] = []
+var collect_faces := false
 var rng := RandomNumberGenerator.new()
 var damage := 0.0
 var grade := 0
@@ -242,10 +245,30 @@ func grow(foot: Vector3, axis: Vector3, length: float, radius: float, spin: floa
     var fog := clampf(milk+_r(-0.105,0.14)+0.082*age,0.0,1.0)
     pigment = Color(fog,rng.randf(),age,1.0)
     var half_height := 0.50*glass.height if both else glass.height
+    var first := glass.positions.size()
     if kind==TWIN:
         _triple(half_height,tip,crown)
     else:
         _simple(half_height,tip,crown,kind)
+    if collect_faces and radius>=0.098 and facets.size()<24: _exposed(first)
+
+# Use triangles from the actual stepped terminations and cleavage faces.
+# A druse on a damaged specimen cannot grow on its missing corner.
+func _exposed(first: int) -> void:
+    var gem := Facets.new(glass.origin,glass.frame,glass.scale)
+    var unspin := glass.frame.transposed()
+    for i in range(first,glass.positions.size(),3):
+        var n := glass.normals[i]
+        if n.z+0.215*n.y<0.04 or n.y< -0.42: continue
+        var a := glass.positions[i]
+        var b := glass.positions[i+1]
+        var c := glass.positions[i+2]
+        if (b-a).cross(c-a).length_squared()<0.000002: continue
+        var tri := PackedVector3Array()
+        for point: Vector3 in [a,b,c]:
+            tri.append(unspin*(point-glass.origin)/glass.scale)
+        gem.add(tri,unspin*n)
+    if gem.intact: facets.append(gem)
 
 # Median depth of the two inclusion bands on this shaft. The shader
 # adds a small common shift and warps their edges with the cloud field.

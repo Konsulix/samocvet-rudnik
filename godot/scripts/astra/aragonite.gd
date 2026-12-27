@@ -6,6 +6,10 @@ const TITLE := "Aragonite"
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
+const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
+const Druzy := preload("res://scripts/astra/common/druzy.gd")
+const Grains := preload("res://scripts/astra/common/grains.gd")
+const Batch := preload("res://scripts/astra/batch.gd")
 const MARCASITE_ENABLED := false
 const WONDERS := 0.015
 const ROCKY := ["towers","fan","flower","crest","breath"]
@@ -44,6 +48,7 @@ const GLOW := [Color("bd7648"),Color("36a2ac"),Color("7196bd"),Color("9773bd"),C
 var stone: Node3D
 var rng := RandomNumberGenerator.new()
 var growth: Prism
+var carpet: Batch
 var bed: Bed
 var branches: Branches
 var well: Well
@@ -77,7 +82,7 @@ func _mark(id: String,where: Vector3,n: Vector3) -> void:
 # Resolve each chosen growth point to an actual exposed face in the
 # initial viewing direction. Narrow tips can end on either side of a seam.
 func _seat_pins(guest: bool) -> TriangleMesh:
-    if pins.is_empty() and not guest: return null
+    if pins.is_empty() and not guest and not badges.has("druzy"): return null
     var surface := TriangleMesh.new()
     var facets := growth.glass.positions
     if branches:
@@ -125,6 +130,7 @@ func _material() -> ShaderMaterial:
     mat.set_shader_parameter("phase",rng.randf())
     mat.set_shader_parameter("zoned",zoned)
     mat.set_shader_parameter("horizon",horizon)
+    mat.set_shader_parameter("phantom",badges.has("phantom"))
     mat.set_shader_parameter("dye",DYE[tone]*_r(0.87,1.29))
     mat.set_shader_parameter("pearl",PEARL[tone])
     mat.set_shader_parameter("core_tint",HEART[tone])
@@ -164,6 +170,10 @@ static func roll(sd: int, layout: RandomNumberGenerator = null) -> Dictionary:
     if shade!=FROST: g[IDS[shade]]=COLOURS[shade]
     if morning: g.hidden_horizon="Hidden horizon"
     elif stain and choice in ["star","towers","fan","floater"]: g.zoned="Zoned"
+    elif choice in ["towers","floater"] and lot.randf()<0.34: g.phantom="Phantom"
+    if not morning and choice in ["towers","star","floater","fan"]:
+        if lot.randf()<0.17: g.irid="Rainbow film"
+        if choice!="fan" and lot.randf()<0.16: g.druzy="Druzy"
     if MARCASITE_ENABLED and choice in ROCKY and lot.randf()<0.27:
         g.ar_marcasite="Marcasite"
     return {form=choice,tone=shade,hand=sense,rock=rock,genes=g}
@@ -176,6 +186,8 @@ func _grow(sd: int, opts: Dictionary) -> Node3D:
     share=draw.rock
     zoned=badges.has("zoned")
     horizon=badges.has("hidden_horizon")
+    growth.collect_faces=badges.has("druzy")
+    if badges.has("phantom"): growth.milk=minf(growth.milk,0.19)
     form=draw.form
     stone=Cradle.new() if form=="cradle" else Node3D.new()
     stone.name=TITLE
@@ -207,8 +219,10 @@ func _grow(sd: int, opts: Dictionary) -> Node3D:
             _mark("ar_molt",molt.pearl,Vector3.BACK)
             _mark(IDS[tone],molt.tip,molt.axis)
     var mat := _material()
+    if badges.has("irid"): _rainbow(sd,mat)
     var guest := badges.has("ar_marcasite")
     var surface := _seat_pins(guest)
+    if badges.has("druzy"): _druzy(sd,surface)
     if guest:
         var blades := Marcasite.new(sd,bed,surface)
         blades.finish(stone,SILK)
@@ -233,6 +247,45 @@ func _grow(sd: int, opts: Dictionary) -> Node3D:
     stone.set_meta("sway",0.58)
     stone.set_meta("composition",form)
     return stone
+
+# UV2 belongs to the optical envelope. Pack the distance to the edge of
+# the shared face mask in the unused alpha of ordinary prism batches.
+func _rainbow(sd: int,mat: ShaderMaterial) -> void:
+    var glass := growth.glass
+    var envelope := glass.film
+    var film := Rainbow.new()
+    film.coat(sd,glass,1.0,0.052)
+    if film.area<1.0:
+        for i in glass.film.size():
+            var uv := glass.film[i]
+            var c := glass.tints[i]
+            c.a=0.5+0.45*(uv.y-uv.x) if uv.y>0.0 else 0.0
+            glass.tints[i]=c
+        glass.film=envelope
+    mat.set_shader_parameter("irid_area",film.area)
+    stone.set_meta("irid_area",film.area)
+    _mark("irid",film.pin[0],film.pin[1])
+
+func _druzy(sd: int,surface: TriangleMesh) -> void:
+    carpet=Batch.new()
+    var windows := {}
+    for key in pins: windows[key]=pins[key][0][0]
+    var blocked := func(p: Vector3,r: float) -> bool:
+        if not bed: return false
+        var q := (p-Vector3.UP*r)*Bed.SCALE
+        return not bed.terrain.intersect_segment(q,q+Vector3.UP*Bed.SCALE*2.0).is_empty()
+    var front := func(p: Vector3) -> bool:
+        var eye := p+Vector3(-0.06,0.12,1.0)*5.0
+        return surface.intersect_segment(p*Bed.SCALE,eye*Bed.SCALE).is_empty()
+    var style := {scale=1.38,density=0.15,slope=-0.42,front=0.04}
+    var place := Druzy.new(sd,carpet,growth.facets,windows,style,blocked,front)
+    var look := {tint=PEARL[tone]*1.3,bounce=0.62}
+    var mat := Grains.material(growth.centres,HEART[tone],look,{shine=0.0,bounce=0.0})
+    mat.set_shader_parameter("strata",Basis.IDENTITY)
+    mat.set_shader_parameter("stone",Bed.SLAB)
+    mat.set_shader_parameter("relief",Bed.GRAIN)
+    Grains.finish(stone,carpet,mat)
+    _mark("druzy",place.pin[0],place.pin[1])
 
 # Volumes of closed shells in their authored coordinates. Optical
 # coatings and later guests have no influence on the base mass.
@@ -265,6 +318,7 @@ func _free_twin(foot: Vector3,axis: Vector3,h: float,r: float,spin: float,both: 
     foot=growth.glass.origin
     _mark("floater",foot+axis*growth.reach*0.94,axis)
     _mark(IDS[tone],foot+axis*growth.reach*0.18,-axis)
+    _mark("phantom",foot+axis*growth.reach*0.70,Vector3.BACK)
     if zoned: _mark("zoned",foot+axis*growth.reach*growth.oxide_level(),Vector3.BACK)
 
 # A nucleus split into a ring of long penetration twins and two offset
@@ -385,6 +439,7 @@ func _towers(sd: int) -> void:
         var twist: float = row[6]
         growth.grow(root,axis,reach+buried,radius,twist,Prism.TWIN if k<=3 else Prism.SPAR)
         if k==0:
+            _mark("phantom",root+axis*0.72*growth.reach,Vector3.BACK)
             if horizon: _mark("hidden_horizon",root+axis*0.67*growth.reach+Vector3.BACK*radius*0.83,Vector3.BACK)
             if zoned: _mark("zoned",root+axis*growth.reach*growth.oxide_level(),Vector3.BACK)
         if k==1:

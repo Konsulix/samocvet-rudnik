@@ -12,6 +12,7 @@ uniform vec3 core_tint;
 uniform float phase;
 uniform float wear;
 uniform bool zoned;
+uniform bool phantom;
 uniform int n_cores;
 uniform vec4 cores[20];
 uniform vec4 poles[20];
@@ -27,6 +28,10 @@ varying vec4 cell;
 #define dye zone_dye
 #include "res://shaders/astra/common/zoned.gdshaderinc"
 #undef dye
+#include "res://shaders/astra/common/rainbow.gdshaderinc"
+#define pearl phantom_pearl
+#include "res://shaders/astra/common/phantom.gdshaderinc"
+#undef pearl
 #include "res://shaders/astra/aragonite_ray.gdshaderinc"
 #include "res://shaders/astra/aragonite_horizon.gdshaderinc"
 
@@ -172,6 +177,50 @@ vec3 precipitate(vec3 p, vec3 end_p, float seed, float lod, float h, vec3 body) 
     return body*trans + pigment*(1.0-trans)*mix(vec3(1),body,0.46);
 }
 
+vec4 old_face(vec3 q, float cap, float width, float lod, float seed) {
+    float below = max(0.0,cap-q.y);
+    vec3 walls = abs(sections(q));
+    float side = width-hi(walls);
+    float next = sum3(walls)-hi(walls)-lo(walls);
+    vec3 grit = cloud_at(q.xzy*1.83,seed,lod+0.36);
+    vec3 tint = mix(core_tint,pearl,0.79);
+    vec4 coat = phantom_layer(below,below,width-next,grit,tint,0.80);
+    float rim = 1.0-smoothstep(0.0,0.086,width-next);
+    float line = 1.0-smoothstep(0.008,0.053,abs(below-0.18));
+    coat.a *= 0.81+0.18*rim;
+    coat.rgb *= 0.36+0.37*rim+0.63*line+0.48*smoothstep(0.0,0.12,side);
+    return coat;
+}
+
+// An earlier pseudohexagon growing off axis. Clip all six side planes
+// and the slant of the old head to the first, unreflected chord.
+vec3 ghost(vec3 body, vec3 p, vec3 ray, float reach, float h, float lod, float seed, float haze) {
+    vec3 q = p-vec3(0.11,0.0,-0.052);
+    vec3 a = sections(q);
+    vec3 v = sections(ray);
+    float width = 0.47+0.081*seed;
+    vec3 tilt = vec3(-0.18,1.0,0.11);
+    float cap = h*(0.684+0.084*seed);
+    float near_t = max(0.0,-lo(ends(a,-v,width)));
+    float far_t = min(reach,lo(ends(a,v,width)));
+    float step_v = dot(tilt,ray);
+    float cut = (cap-dot(q,tilt))/max(0.00001,abs(step_v));
+    if (step_v>0.0) far_t=min(far_t,cut);
+    else near_t=max(near_t,-cut);
+    if (near_t>=far_t) return body;
+    vec3 enter = q+near_t*ray;
+    vec3 leave = q+far_t*ray;
+    enter.y=dot(enter,tilt);
+    leave.y=dot(leave,tilt);
+    vec4 front = old_face(enter,cap,width,lod,seed);
+    vec4 back = old_face(leave,cap,width,lod,seed);
+    vec4 pair = phantom_pair(front,back,far_t-near_t);
+    float depth = mix(near_t,far_t,0.36*(1.0-front.a));
+    vec3 trans = exp2(-(dye*0.46+0.36*haze)*depth);
+    float fade = smoothstep(0.0,0.13,near_t)*smoothstep(0.14,0.48,enter.y/h);
+    return mix(body,trans*pair.rgb,pair.a*fade);
+}
+
 vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec4 tint_v, vec4 sizes) {
     float radius = sizes.x;
     float h = cell.w;
@@ -304,6 +353,7 @@ vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec
         body = healed(p,back,seed,lod,h,milk,body);
     }
     if (zoned && radius>=0.054) body = precipitate(p,back,seed,lod,h,body);
+    if (phantom && abs(sizes.y)<0.1) body = ghost(body,p,ray,far_wall.w,h,lod,seed,milk);
     if (horizon && abs(sizes.y)<0.1) {
         vec4 inv = vec4(-spin.xyz,spin.w);
         vec3 up = rotate_by(inv,normalize(vec3(0,1,0.28)));
@@ -361,5 +411,11 @@ void fragment() {
     float scratches = smoothstep(0.32,0.61,grain.a);
     float bright = (0.16+0.84*contact)*(0.58+0.42*shadow.y)*(0.89+0.32*scratches-0.16*rough);
     vec3 gloss = reflection*(bright*fresnel);
+    if (irid_area>0.0 && COLOR.a>0.001) {
+        vec2 fan = vec2(0.5,0.5+(COLOR.a-0.5)/0.45);
+        vec3 film = rainbow(fan,coord*vec2(1.0,1.74),facing,grain.bag,COLOR.g,1.52);
+        body *= 1.0-0.34*hi(film);
+        gloss += film*bright*mix(pearl,vec3(1),0.74);
+    }
     ALBEDO = body*(1.0-0.73*fresnel)+gloss/(1.0+hi(gloss)*0.15);
 }
