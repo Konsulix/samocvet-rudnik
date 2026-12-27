@@ -3,7 +3,7 @@ from craft import *
 from cases import ivy
 
 OCHRE = ("Wool",(.844,.495,.157))
-SAGE = ("Leaf",(.407,.452,.177))
+SAGE = ("Leaf",(.398,.493,.182))
 
 
 def cushion_top(f,w):
@@ -197,7 +197,8 @@ def lantern(g):
             rod(b,(0,0,.124),(.002,0,.152),.004,BLACK,6)
             lathe(lean(b,(0,0,.142),.105),
                   [(0,.009),(.017,.018),(.033,.014),(.07,.002)],LIT,11)
-            source("candle_lamp",b((0,0,.168)),(.366,.217,.087),.035,.166,0,1.646)
+            source("candle_lamp",b((0,0,.168)),(.683,.315,.094),.041,.175,0,1.794)
+            source("candle_return",b((-.133,.224,.205)),(.192,.091,.022),.143,.223,0,1.272)
 
 
 def stone(g,w,h,m):
@@ -220,50 +221,56 @@ def fern(g,n,scale):
         u = V((cos(a),sin(a),0))
         v = Z.cross(u)
         size = scale*rng.uniform(.72,1.077)
-        h = size*(.921 if j%3==0 else .646)
-        reach = size*(.191 if j%3==0 else .478)
-        if u.y>0: reach *= .61
-        tip = h*rng.uniform(.67,1.) if j%3==0 else h*rng.uniform(.22,.491)
-        stem = curve([(0,0,0),Z*h*.731+u*.026,Z*h+u*reach*.568,
-                     Z*tip+u*reach+v*rng.uniform(-.054,.051)],17)
-        tinting = rng.uniform(.77,1.24)
+        height = rng.uniform(.72,.993) if j%3==0 else rng.uniform(.481,.813)
+        h = size*height
+        reach = size*(.861-.544*height)
+        if u.y>0: reach *= .51
+        tip = h*rng.uniform(.614,.94) if j%3==0 else h*rng.uniform(.29,.613)
+        # A frond lifts out of the moss and droops only towards the tip.
+        sweep = rng.uniform(-.167,.173)
+        stem = curve([(0,0,0),Z*h*.785+u*.069+v*sweep*.34,Z*h+u*reach*.698,
+                     Z*tip+u*reach+v*sweep],17)
+        tinting = rng.uniform(.82,1.45)
         tube(g,stem,[.0061-.0047*k/17 for k in range(18)],
              tint(SAGE,tinting),4,side=v)
         for i in range(3,17):
             t = (stem[i+1]-stem[i-1]).normalized()
-            l = size*.136*(.29+.71*sin((i-1)/16.28*pi)**.77)
+            l = size*.098*(.23+.77*sin((i-1)/16.28*pi)**.77)
+            twist = .39*sin(3.21*i/17+.44*j)+.031*i
+            side = v*cos(twist)+v.cross(t)*sin(twist)
             for s in (-1,1):
-                d = v*s*l+t*(.374*l)
+                d = side*s*l+t*(.678*l)
                 start = stem[i]+t*s*.007
-                norm = v.cross(t).normalized()
-                w = t*(l*.237+.005)
-                end = start+d-Z*l*.147
-                mid = start+d*.51+Z*l*.097
-                back = mid+norm*l*.089
+                normal = side.cross(t).normalized()
+                w = t*(l*.143+.0031)
+                end = start+d-Z*l*.13
+                mid = start+d*.474+Z*l*.084
+                back = mid+normal*l*.064
                 p = [start,mid+w,end,mid-w]
                 m = tint(SAGE,tinting*(.583+i/33.))
                 for k in range(4):
                     pts = [p[k-1],p[k],back]
                     coord = [(.5,.0),(1.,.51),(.5,1.),(0.,.51)]
                     st = [coord[k-1],coord[k],(.5,.55)]
-                    col = tint(m,1.12 if k%2 else .873)
+                    col = tint(m,1.14 if k%2 else .806)
                     panel(g,pts,col,t,st,density=.426)
                     panel(g,pts[::-1],col,t,st[::-1],density=.391,cast=False)
 
 
 def flowers(f):
-    for i in range(6):
-        x,y = rng.uniform(-.133,.182),rng.uniform(-.088,.097)
-        h = rng.uniform(.386,.571)
+    for i in range(11):
+        x,y = rng.uniform(-.21,.16),rng.uniform(-.153,.047)
+        h = rng.uniform(.264,.62)
         p = V((x,y,h))
         tube(f,curve([(0,0,0),(-x,-.01,h*.66),p],8),.0037,LEAF,4)
-        g = pitched(f,p,rng.uniform(.26,.873))
+        g = pitched(f.at(p,rng.uniform(.671,1.473)),(0,0,0),rng.uniform(.587,1.231))
         for j in range(6):
             a = g.at((0,0,0),tau*j/6)
-            petal = [(0,.002,0),(.013,.023,.004),(.009,.041,.013),
-                     (-.01,.039,.014),(-.013,.018,.007)]
-            panel(a,petal,tint(HORN,1.05),Y,density=.59,cast=False)
-        ball(g,(0,0,.012),.009,OCHRE,7,False)
+            petal = [(0,.002,0),(.018,.021,.005),(.014,.047,.021),
+                     (-.013,.045,.02),(-.016,.028,.009)]
+            panel(a,petal,tint(HORN,1.25),Y,density=.78,cast=False)
+            panel(a,petal[::-1],tint(HORN,1.18),Y,density=.78,cast=False)
+        ball(g,(0,0,.012),.014,OCHRE,7,False)
 
 
 def bed(g):
@@ -291,12 +298,12 @@ def bed(g):
                       ("Wool",(.192,.236,.063)))
             for x,y,r in [(-.351,-.127,.106),(.031,-.132,.081),(.271,.031,.109),(.434,-.118,.077)]:
                 stone(p.at((x,y,0)),r,r*1.096,STONE)
-        for j,(x,y,s) in enumerate([(-.382,0,.917),(-.102,.017,1.277),
-                                     (.201,.066,.962),(.317,-.114,.696)]):
+        for j,(x,y,s) in enumerate([(-.376,-.073,1.161),(-.102,.017,1.091),
+                                     (.201,.056,.971),(.336,-.122,.721)]):
             p = g.at((x,y,.345))
             with thing("fern_"+str(j),p):
                 fern(p,[9,10,9,7][j],s)
-        with thing("saxifrage",g.at((.243,-.154,.516))) as p:
+        with thing("saxifrage",g.at((.29,-.211,.409))) as p:
             flowers(p)
 
 

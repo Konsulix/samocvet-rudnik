@@ -130,11 +130,11 @@ void fragment() {
 		// Worn ultramarine pigment. The narrow edges and the high fibres
 		// lose paint first. Old wood shows under the blue in patches.
 		float age = texture(surface,UV*vec2(.31,1.8)+.667).r;
-		float bare = smoothstep(.651,.86,.54*map.r+.46*age+.22*lip);
-		vec3 exposed = vec3(.301,.224,.182)*light*(.32+map.r);
+		float bare = smoothstep(.607,.795,.65*map.r+.35*age+.18*lip);
+		vec3 exposed = vec3(.353,.255,.188)*light*(.39+map.r);
 		col = mix(col,exposed,.8*bare);
 		col += vec3(.033,.06,.112)*max(0.,map.r-.25)*(.55+age);
-		col *= (.84+.3*age);
+		col *= (.816+.35*age);
 	}
 	if (kind == 7) {
 		float pulse = .049*sin(world.x*24.+TIME*4.8+world.y*16.);
