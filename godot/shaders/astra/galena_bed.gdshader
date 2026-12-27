@@ -53,7 +53,8 @@ void fragment() {
     vec3 face = normalize(local_n);
     rough -= dot(rough,face)*face;
     vec3 slope = transpose(strata)*rough;
-    NORMAL = normalize(NORMAL+.87*normalize(mat3(VIEW_MATRIX)*MODEL_NORMAL_MATRIX*slope)*length(slope));
+    mat3 camera = mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX);
+    NORMAL = normalize(NORMAL+.87*(camera*slope)*inversesqrt(dot(camera[0],camera[0])));
     float layer = dot(outcrop,vec3(.27,.53,.2))-.464;
     float grit = dot(fines,vec3(.27,.53,.2))-.464;
     float height = site.y + .078*layer+.032*grit;

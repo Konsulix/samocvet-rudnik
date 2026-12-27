@@ -244,7 +244,7 @@ func _project(pixels: PackedByteArray, pos: PackedVector3Array, indices: PackedI
         var b := pos[indices[i+1] if indexed else i+1]
         var c := pos[indices[i+2] if indexed else i+2]
         if maxf(a.y,maxf(b.y,c.y)) < -.49: continue
-        var p := Vector2(a.x,a.z)*S + Vector2(W-.999,H-.999)*.5
+        var p := Vector2(a.x,a.z)*S + Vector2(W-1.,H-1.)*.5
         var u := Vector2(b.x-a.x,b.z-a.z)*S
         var v := Vector2(c.x-a.x,c.z-a.z)*S
         var area := u.cross(v)

@@ -16,6 +16,7 @@ const ENABLE_SPHALERITE := false
 const MASS_K := 7.5
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
+const Ground := preload("res://scripts/astra/galena_ground.gd")
 const Survey := preload("res://scripts/astra/life_survey.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 
@@ -43,7 +44,19 @@ var split: bool
 var side: float
 
 static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
-    return new()._make(seed_v,clampi(int(opts.get("integ",100)),0,100))
+    # Ordinary cards roll their own life after build. A requested test
+    # pack uses the same bridge once, with its normal duplication guard.
+    var kinds: Array = opts.get("astra_life",[])
+    for arg in OS.get_cmdline_user_args():
+        if arg.begins_with("astra_life="):
+            kinds = Array(arg.trim_prefix("astra_life=").split(",",false))
+    var bridge: GDScript
+    if not kinds.is_empty():
+        bridge = load("res://scripts/astra/our_life.gd")
+        if bridge.get("kinds")!=kinds: bridge.set("kinds",kinds)
+    var root := new()._make(seed_v,clampi(int(opts.get("integ",100)),0,100))
+    if bridge: bridge.call("grow",root,seed_v)
+    return root
 
 # The same draw serves the inventory and the renderer. No meshes, shader
 # resources, images or placement searches in the inventory path.
@@ -244,6 +257,7 @@ func roll_find(seed_v: int) -> void:
 
 func _make(seed_v: int, integ := 100) -> Node3D:
     roll_find(seed_v)
+    if not floating and Survey.prefetch.is_valid(): Survey.prefetch.call(seed_v)
     var root := Node3D.new()
     root.name = TITLE
     if floating:
@@ -313,6 +327,9 @@ func _make(seed_v: int, integ := 100) -> Node3D:
         _light(gangue)
         bed.finish(root,gangue)
         rock = bed.mesh.positions
+        var parts := [metal.triangles(),rock]
+        if guest: parts.append(company.mesh.positions)
+        Ground.publish(root,metal,bed,parts)
     else:
         Floater.publish(root)
         Survey.publish(root,metal.triangles(),[])
