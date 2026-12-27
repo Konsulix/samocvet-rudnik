@@ -195,16 +195,21 @@ void fragment() {
     light += vec3(0.004,0.0045,0.0054)+silk*fill*(dome?0.17:1.0);
     if (section) light = radial_ore(UV,radius,layer,growth,fine,n,sky,VIEW);
 #ifdef HEM_PULSE
+    if (section) {
+        vec4 grit = texture(steps,site.xy*1.73+site.z*0.67);
+        light = min(light,vec3(0.29,0.16,0.13))*(0.39+0.59*grit.b);
+        light += vec3(0.061,0.009,0.004)*(0.28+grit.a);
+    }
     if (leaf>0.0) {
         // The narrowest part shows the streak. The iron running back
         // into each lip is thick enough to carry a cold metal reflection.
         float flank = abs(dot(cleft.xyz,site))/cleft.w;
-        float skin = smoothstep(0.48,1.64,flank+0.45*(stain.a-0.48)+0.26*(growth.b-0.5));
-        float depth = mix(0.37,1.38,skin)+0.32*(growth.a-0.5)+0.18*(fine.b-0.5);
+        float skin = smoothstep(0.40,1.47,flank+0.45*(stain.a-0.48)+0.26*(growth.b-0.5));
+        float depth = mix(0.42,1.48,skin)+0.32*(growth.a-0.5)+0.18*(fine.b-0.5);
         vec3 body = exp(-vec3(2.8,11.8,18.3)*depth/max(0.34,0.38+0.62*nv));
-        vec3 spec = sky*mix(vec3(0.104,0.041,0.035),graphite,skin);
+        vec3 spec = sky*mix(vec3(0.104,0.057,0.048),vec3(0.179,0.191,0.218),skin);
         spec *= (0.67+fresnel*5.0)*trace;
-        light = (body*(0.39+0.87*fill)+spec/(1.0+spec*0.49)+vec3(0.026,0.001,0.0007))*trace;
+        light = (body*(0.39+0.87*fill)+spec/(1.0+spec*0.49)+vec3(0.022,0.002,0.001))*trace;
     }
 #endif
     light *= exposure*ao;
@@ -215,6 +220,12 @@ void fragment() {
     if (section) ALBEDO *= 0.19;
     ROUGHNESS = mix(clamp(0.22+lod*0.055,0.19,0.54),0.94,powder);
     METALLIC = 1.0-powder;
+#ifdef HEM_PULSE
+    if (section) {
+        ROUGHNESS = 0.79;
+        METALLIC = 0.28;
+    }
+#endif
     EMISSION = light*(1.0-powder);
     if (role>6.5) {
         float patina = 0.35*salt+0.36*layer+0.5*cloud+0.12*(fine.b-0.5);

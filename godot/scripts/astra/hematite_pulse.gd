@@ -48,6 +48,7 @@ func _bank(p: Vector3, size: Vector3, side: float) -> void:
     var normals := ore.normals.duplicate()
     var around := ore.slices
     var rows := ore.rings
+    _selvage(surface,around,p,inward,side,film)
     var count := rng.randi_range(9,14)
     var start := rng.randf()
     for i in count:
@@ -65,6 +66,30 @@ func _bank(p: Vector3, size: Vector3, side: float) -> void:
             var dir := Vector3(f(-1,1),f(-1,1),f(0.02,0.49)).normalized()
             var bud := q+outward*(dir*dim)*0.87
             ore.nodule(bud,outward,Vector3.ONE*r*f(0.23,0.49),11,1.0,film*0.49,0.17)
+
+# Specularite intergrowths start on the fresh fracture. Cluster them
+# only along short runs of the actual rim, leaving most of it exposed.
+func _selvage(skin: PackedVector3Array, around: int, centre: Vector3,
+        inward: Vector3, side: float, film: float) -> void:
+    for arc in 3:
+        var start := int(around*(cut.f(-0.086,0.086)+0.34*arc+(0.5 if side>0.0 else 0.0)))
+        var count := cut.rng.randi_range(5,9)
+        var scale := cut.f(0.056,0.104)
+        var tilt := cut.f(-0.65,0.62)
+        for j in count:
+            var id := posmod(start+j,around)
+            var site := skin[id]
+            var radial := (site-centre).slide(inward).normalized()
+            var tangent := radial.cross(inward)
+            var up := inward.rotated(tangent,cut.f(0.23,1.32))
+            var x := tangent.rotated(up,tilt+cut.f(-0.38,0.38))
+            var frame := Basis(x,up,x.cross(up))
+            var h := scale*cut.f(0.53,1.17)
+            var w := h*cut.f(0.34,0.83)
+            var q := site+up*h*0.16-radial*h*0.17
+            cut.plate(q,frame,w,h,0.22*w,Cut.Shape.TABULAR,1,0.0,film*0.59,0.74)
+            var sibling := frame.rotated(x,cut.f(-0.42,0.33))
+            cut.plate(q-frame.z*w*0.19,sibling,w*0.63,h*1.11,0.13*w,Cut.Shape.SCALE,0,0.0,0.0,0.72)
 
 func bind(mat: ShaderMaterial) -> void:
     mat.shader = program
