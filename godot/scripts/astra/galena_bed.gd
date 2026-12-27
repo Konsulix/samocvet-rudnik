@@ -71,9 +71,34 @@ func _init(key: int, width: float, thickness: float, depth: float, x: float) -> 
         if face.n.y > .75: weather = f(.65,.96)
         var base := (face.n/dims).normalized()
         var color := Color(weather,rng.randf(),.5,1.0)
+        var first := mesh.positions.size()
         for i in face.p.size():
             _divide(center+c*dims,center+face.p[i-1]*dims,center+face.p[i]*dims,base,color)
+        _blend_face(first,base)
     cache.clear()
+
+## Keep every major fracture sharp. Within one plane the triangulation
+## is just a sampling grid. Area-weight its normals at shared vertices,
+## retaining more of the individual slope at a sharp slip in the rock.
+func _blend_face(first: int, base: Vector3) -> void:
+    var sums: Dictionary[Vector3,Vector3] = {}
+    var end := mesh.positions.size()
+    for i in range(first,end,3):
+        var p := mesh.positions[i]
+        var q := mesh.positions[i+1]
+        var r := mesh.positions[i+2]
+        var weight := clampf((q-p).cross(r-p).length(),.000057,.00167)
+        var normal := mesh.normals[i]*weight
+        sums[p] = sums.get(p,Vector3.ZERO)+normal
+        sums[q] = sums.get(q,Vector3.ZERO)+normal
+        sums[r] = sums.get(r,Vector3.ZERO)+normal
+    for i in range(first,end):
+        var n := mesh.normals[i]
+        var avg := sums[mesh.positions[i]].normalized()
+        var amount := .36+.574*smoothstep(.72,.968,n.dot(avg))
+        var result := n.lerp(avg,amount).normalized()
+        mesh.normals[i] = result
+        mesh.tints[i].b = clampf(.75+.25*result.dot(base),0.,1.)
 
 func _outline() -> Section:
     var rock := Section.new()

@@ -147,6 +147,9 @@ func _blade(a: Vector3,control: Vector3,b: Vector3,r: float,fold: float,rank: in
                 var spine := (j==2 or j==3 or j==7 or j==8)
                 var c := Color(key,shade,.806,light)
                 if edge or spine: c.b = .96
+                if spine:
+                    c.b = 1.
+                    c.g *= .68
                 if j==4 or j==6: c.a *= .73
                 _strip(last,ring,j,c,Vector2(x,y),r)
             x = y

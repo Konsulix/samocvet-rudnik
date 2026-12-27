@@ -204,6 +204,8 @@ void fragment() {
     float age = smoothstep(.30,.87,film+.38*worn-.17);
     age *= (1.0-.89*fresh)*(1.0-.34*bevel);
     float patina = smoothstep(.244,.789,film+phase*.14)*bloom_extent*(1.0-fresh);
+    // The thin ridge of each pinion is a younger silver edge.
+    patina *= 1.-.74*step(.987,COLOR.b);
     vec2 slope = .51*(broad.rg-.5)+.78*(field.rg-.5)+.35*(fine.rg-.5);
     float weather = (.13+.87*worn)*age;
     float mature = smoothstep(.033,.83,worn);
@@ -254,6 +256,10 @@ void fragment() {
     float skim = smoothstep(.47,.88,(view*n).y)*smoothstep(.11,.52,1.-cosine);
     incident += vec3(.23,.211,.242)*skim;
     vec3 radiance = spec*visibility*fold*exposure*(incident+.037+.073*weather);
+    // Open seams lose their direct reflection first. Keep a little
+    // diffuse return from the matrix and the surrounding dull lead.
+    vec3 fill = mix(ground_color,vec3(.034,.042,.059),smoothstep(.028,.55,site.y));
+    radiance += fill*.145*COLOR.a*(1.-root*ao);
     radiance /= 1.0+(.71-.51*bevel)*radiance;
     ALBEDO = radiance;
 }
