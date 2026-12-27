@@ -79,7 +79,7 @@ func fingerprint(obj: Node3D, sd: int, detailed: bool) -> Array:
             key.append([part.name,points.size(),count,hash(data),part.transform])
     if detailed:
         check(actual.distance_to(Vector2(mass.rock,mass.min))<0.00006,"%d volume mismatch %s %s" % [sd,actual,mass])
-    check(is_equal_approx(mass.span,bounds.get_longest_axis_size()),"%d span" % sd)
+    check(is_equal_approx(obj.get_meta("fragment_span"),bounds.get_longest_axis_size()),"%d span" % sd)
     check(rocks==(2 if genes.has("fern_pair") else 1),"%d base" % sd)
     for k in genes:
         badges[k] = badges.get(k,0)+1
@@ -126,11 +126,14 @@ func _run() -> void:
         for code in args[2].split(",",false):
             var sd := int(code)
             var last := INF
+            var scale_span := 0.0
             var history := []
             for group in [[100,88],[87,70],[69,50],[49,0]]:
                 var v: Array = fingerprint(generator.build(sd,{integ=group[0]}),sd,true)
                 var end: Array = fingerprint(generator.build(sd,{integ=group[1]}),sd,true)
                 check(v==end,"%d boundary %d" % [sd,group[0]])
+                if group[0]==100: scale_span = v[3].span
+                check(is_equal_approx(scale_span,v[3].span),"%d unstable physical scale %d" % [sd,group[0]])
                 check(v[3].rock<last,"%d deterioration %d" % [sd,group[0]])
                 last = v[3].rock
                 history.append(snappedf(last,0.0001))

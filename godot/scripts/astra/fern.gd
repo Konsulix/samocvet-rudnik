@@ -96,24 +96,49 @@ static func _press(mat: ShaderMaterial, spec: Dictionary, shift: Vector2, angle:
     mat.set_shader_parameter("irid_area",1.0 if spec.plan.y==4 else 0.0)
     mat.set_shader_parameter("ammolite",spec.rich)
 
-static func _seat_pair(l: MeshInstance3D, r: MeshInstance3D, rng: RandomNumberGenerator,
-        left: PackedVector3Array, right: PackedVector3Array) -> void:
+static func _pair_poses(left: PackedVector3Array, right: PackedVector3Array,
+        first: AABB, second: AABB, rng: RandomNumberGenerator) -> Array[Transform3D]:
     # Turn the second piece over like a page. Reflection of X here and
     # reversal of relief at the cut reproduce a single mating interface.
     var yaw := rng.randf_range(0.095,0.26)
     var open := rng.randf_range(-0.15,0.14)
-    var pose := Basis(Vector3.UP,yaw)*Basis(Vector3.BACK,open)
-    l.basis = pose
-    r.basis = Basis(Vector3.UP,-yaw)*Basis(Vector3.BACK,-open)*Basis.FLIP_X
-    var lhs := l.transform*l.get_aabb()
-    var rhs := r.transform*r.get_aabb()
+    var l := Transform3D(Basis(Vector3.UP,yaw)*Basis(Vector3.BACK,open),Vector3.ZERO)
+    var r := Transform3D(Basis(Vector3.UP,-yaw)*Basis(Vector3.BACK,-open)*Basis.FLIP_X,Vector3.ZERO)
+    var lhs := l*first
+    var rhs := r*second
     var a := -INF
     var b := INF
     # Use the actual rim. A rotated AABB leaves a conspicuous gulf.
     for p: Vector3 in left: a = maxf(a,(l.basis*p).x)
     for p: Vector3 in right: b = minf(b,(r.basis*p).x)
-    l.position = Vector3(-a-0.034,-lhs.get_center().y,0.0)
-    r.position = Vector3(-b+0.034,-rhs.get_center().y+rng.randf_range(-0.12,0.12),0.0)
+    l.origin = Vector3(-a-0.034,-lhs.get_center().y,0.0)
+    r.origin = Vector3(-b+0.034,-rhs.get_center().y+rng.randf_range(-0.12,0.12),0.0)
+    return [l,r]
+
+static func _bounds(points: PackedVector3Array) -> AABB:
+    var box := AABB(points[0],Vector3.ZERO)
+    for p in points: box = box.expand(p)
+    return box
+
+## The card converts the find's original physical size to model units
+## using mass.span. A shorter broken edge must not enlarge the fragment.
+## Reconstruct just the intact rock vertices, without meshes or materials.
+static func _intact_box(bed: Bedding, host: int, state: int, pose_state: int) -> AABB:
+    var stream := RandomNumberGenerator.new()
+    stream.state = state
+    bed.damage = 0
+    var full := Strata.new(bed,stream,host)
+    full.build()
+    var a := _bounds(full.rock.points)
+    if not bed.twin: return a
+    bed.face_sign = -1.0
+    stream.state = state
+    var other := Strata.new(bed,stream,host)
+    other.build()
+    var b := _bounds(other.rock.points)
+    stream.state = pose_state
+    var poses := _pair_poses(full.rock.points,other.rock.points,a,b,stream)
+    return (poses[0]*a).merge(poses[1]*b)
 
 static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     var root := Node3D.new()
@@ -174,6 +199,7 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
         bed.specimens[1].bind(mat,"print_b")
         mat.set_shader_parameter("litter",true)
     var state := rock_rng.state
+    var pose_state := dice.state
     var slab := Strata.new(bed,rock_rng,host)
     slab.build()
     slab.rock.attach(root,"Split",mat)
@@ -193,7 +219,9 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
         second.rock.attach(root,"Counterpart",echo)
         var mate := root.get_child(1) as MeshInstance3D
         mate.set_meta("base",true)
-        _seat_pair(part,mate,dice,slab.rock.points,second.rock.points)
+        var poses := _pair_poses(slab.rock.points,second.rock.points,part.get_aabb(),mate.get_aabb(),dice)
+        part.transform = poses[0]
+        mate.transform = poses[1]
         life.slab(second,mate.transform)
         grown["fern_pair"] = [[mate.transform*bed.at(anchor,0.009),mate.basis*bed.normal(anchor)]]
         pin = [part.transform*pin[0],part.basis*pin[1]]
@@ -229,5 +257,7 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     if style==4:
         root.set_meta("irid_area",1.0)
         root.set_meta("ammolite",spec.rich)
+    if grade>0:
+        life.intact = _intact_box(bed,host,state,pose_state)
     life.publish(root)
     return root

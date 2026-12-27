@@ -9,6 +9,7 @@ var solids := PackedVector3Array()
 var protected := PackedVector3Array()
 var keys := PackedVector2Array()
 var bounds: Array[Rect2] = []
+var intact := AABB()
 
 func _volume(faces: PackedVector3Array) -> float:
     var six := 0.0
@@ -56,10 +57,14 @@ func publish(root: Node3D) -> void:
     for part in root.get_children():
         var b: AABB = part.transform*part.get_aabb()
         box = box.merge(b) if box.has_volume() else b
+        if intact.has_volume() and not part.has_meta("base"):
+            intact = intact.merge(b)
     var span := box.get_longest_axis_size()
+    var scale_span := intact.get_longest_axis_size() if intact.has_volume() else span
     var host := _volume(rock)
     var mineral := _volume(solids)
-    root.set_meta("mass",{rock=host,min=mineral,span=span,units=host*2.7+mineral*2.7})
+    root.set_meta("mass",{rock=host,min=mineral,span=scale_span,units=host*2.7+mineral*2.7})
+    root.set_meta("fragment_span",span)
     Survey.publish(root,solids,[rock,protected])
     if not Survey.crowns and not Survey.ground: return
     root.set_meta("life_field",{shelves=true,rim=PackedVector2Array(),boxes=[],
