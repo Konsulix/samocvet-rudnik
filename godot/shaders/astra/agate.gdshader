@@ -79,13 +79,22 @@ vec3 stone(vec3 p, vec3 w, float chip, vec4 mist, vec4 fine, vec3 grit) {
     return host * pores * (1.0 - 0.65 * joint) * (0.73 + 0.48 * fine.g + 0.23 * grit.x);
 }
 
+// The wall turns inward behind the saw cut. A second, older surface is
+// exposed around the base of a break, where the rind has not worn away.
+float inset(vec3 p) {
+    float low = max(0.0,0.154 - p.z);
+    return low * (0.068 + 0.93 * low);
+}
+
 // The growth fronts have a shallow curvature in z. A polished face cuts
 // cleanly across them, whereas a chipped lip exposes the older deposits.
 float clock_at(vec3 p, vec4 f, vec4 cloud) {
     float z = p.z - 0.17;
     float shift = z * (0.045 + 0.058 * p.x) - z * z * 0.71;
     float veins = 0.008 * (cloud.g - 0.5) + 0.006 * (cloud.r - 0.5);
-    float k = (f.r + shift + veins) / horizon;
+    float shoulder = 1.0 - smoothstep(0.018,0.142,f.a);
+    float skirt = mix(f.r + shift, f.a - inset(p), shoulder * smoothstep(0.0,0.20,-z));
+    float k = (skirt + veins) / horizon;
     return k + sin(9.0 * k + phase) * 0.042 * (cloud.r - 0.5);
 }
 
@@ -146,7 +155,8 @@ vec3 chalcedony(vec3 p, vec3 d, float pixel, vec4 surface, float fog, float cloc
         }
         q = p + d * (t + 0.42 * delta);
         wall = relief(q.xy);
-        float free = min(wall.g - q.z, min(q.z - wall.b - 0.062, wall.a + 0.026));
+        float margin = wall.a - inset(q);
+        float free = min(wall.g - q.z, min(q.z - wall.b - 0.062, margin + 0.026));
         if (free < -0.003 && i > 0) { break; }
         vec2 uv = vec2(q.x + 0.73*q.z, q.y - 0.59*q.z);
         vec4 cloud = textureLod(grain, uv * 0.68 + phase, lod * 0.47);
@@ -211,6 +221,12 @@ vec3 chalcedony(vec3 p, vec3 d, float pixel, vec4 surface, float fog, float cloc
             stage.rgb = mix(stage.rgb, ice, milk);
             stage.a = mix(stage.a, 0.13 + 0.46 * core.a + 0.21 * cloud.g, milk);
         }
+        // The earliest silica is cloudy and pitted by the old lava. It
+        // scatters before the underlying bands, including on steep cuts.
+        float rind = (1.0 - smoothstep(-0.005,0.094,margin + 0.043 * (cloud.g - 0.5)))
+                * (1.0 - smoothstep(0.045,0.23,q.z));
+        vec3 wax = mix(vec3(0.032,0.036,0.053),vec3(0.37,0.51,0.57),cloud.r * cloud.g);
+        stage = mix(stage,vec4(wax + 0.17 * stage.rgb,0.77),rind);
         float scatter = (4.6 + 149.0 * stage.a * stage.a) * fog;
         scatter *= 0.52 + 0.75 * cloud.g + 0.87 * cloud.a;
         vec3 absorption = (vec3(1.0) - sqrt(stage.rgb)) * vec3(17.0,14.0,12.0);
@@ -254,15 +270,16 @@ void fragment() {
     vec4 mist = texture(grain, uv * 0.62 + phase);
     vec4 fine = texture(grain, vec2(p.x + 0.58 * p.z, p.y - 0.81 * p.z) * 1.29 - phase);
     vec4 f = relief(p.xy);
-    float cut = f.a + 0.029 * (fine.g - 0.5) + 0.026 * (mist.g - 0.5);
-    float edge = smoothstep(-0.02,0.03,cut);
+    float cut = f.a - inset(p) + 0.021 * (fine.g - 0.5) + 0.023 * (mist.g - 0.5);
+    float edge = smoothstep(-0.012,0.054,cut);
     float pocket = smoothstep(vug - 0.003,vug + 0.17 * depth, f.r);
     vec3 perturbed = frame * vec3(mist.b - 0.5, fine.b - 0.5, fine.g - 0.5);
     if (UV.x < 0.0 || cut < -0.006) {
         vec3 w = n*n;
         w = max(w*w, vec3(0.0001));
         w /= sum3(w);
-        vec3 grit = texture(lava_bump, uv * 0.48 + phase).rgb * 2.0 - 1.0;
+        vec2 face = p.xy + vec2(0.99,-0.87) * p.z;
+        vec3 grit = texture(lava_bump, face * 0.52 + phase).rgb * 2.0 - 1.0;
         vec3 grain_n = frame * vec3(grit.x, grit.y, 0.69 * grit.y - 0.41 * grit.x);
         NORMAL = normalize(mix(NORMAL,facet,0.63) + grain_n * 0.66 + perturbed * 0.29);
         vec3 material = stone(p,w,UV2.x,mist,fine,grit);
@@ -275,11 +292,12 @@ void fragment() {
         float bud = nodule_0.w > 0.0 ? smoothstep(0.01,0.06,p.z - dot(bench.xy,p.xy) - bench.z) : 0.0;
         float chip = max(UV.y, pocket) * (1.0 - 0.82 * bud);
         float salt = (0.014 + 0.18 * chip) * (0.52 + wear * 0.68);
-        NORMAL = normalize(mix(NORMAL,facet,0.42 * chip) + perturbed * salt);
+        float side = (1.0 - smoothstep(0.38,0.86,n.z)) * (1.0 - smoothstep(0.05,0.18,cut));
+        NORMAL = normalize(mix(NORMAL,facet,(0.42 - 0.35 * side) * chip) + perturbed * salt);
         vec3 d = transpose(frame) * refract(-VIEW,NORMAL,0.651);
         float fog = (0.66 + 0.52 * wear) * (0.42 + 0.86 * mist.r + 0.36 * mist.g);
         vec3 light = chalcedony(p,d,pixel,f,fog,TIME);
-        float dry = 0.45 * chip + 0.36 * wear + 0.34 * fine.a;
+        float dry = min(1.16,0.45 * chip + 0.36 * wear + 0.34 * fine.a + 0.59 * side);
         float ao = (0.58 + 0.42 * edge) * (1.0 - pocket * 0.9) * (0.48 + 0.52 * UV2.y);
         float fresnel = 0.035 + 0.95 * pow(1.0 - max(0.0,dot(NORMAL,VIEW)),5.0);
         vec3 r = reflect(-VIEW,NORMAL);

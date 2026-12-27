@@ -57,10 +57,15 @@ func cut(p: Vector2) -> float:
         var d := p - Vector2(dome.x, dome.y)
         var x := d.length_squared()
         var r2 := dome.w * dome.w
-        if x < 2.25 * r2:
-            var lift := sqrt(r2 - x) if x < 0.77 * r2 else (1.25 * r2 - x) / dome.w
-            var edge := 1.0 - smoothstep(0.81 * r2, 2.25 * r2, x)
-            exterior = maxf(exterior, lerpf(polished, dome.z + lift, edge))
+        # The flank continues into a skirt tangent to the cap at 60°.
+        # Even tiny buds outside the polished bench need a continuous
+        # base. Cutting off each skirt at a fixed radius made tall steps.
+        var bound := maxf(dome.w, (dome.z + 2.0 * dome.w - exterior + 0.025) * 0.57735027)
+        if x < bound * bound:
+            var lift := sqrt(r2 - x) if x < 0.75 * r2 else 2.0 * dome.w - 1.732051 * sqrt(x)
+            var head_z := dome.z + lift
+            var fillet := maxf(0.0, 0.025 - absf(exterior - head_z))
+            exterior = maxf(exterior, head_z) + fillet * fillet * 10.0
     return exterior
 
 func bind(mat: ShaderMaterial, palette: int) -> void:

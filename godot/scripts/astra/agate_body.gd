@@ -227,7 +227,7 @@ func _relief() -> void:
         var age := s.age[ix]
         if s.crown and w > -0.12:
             var buds := s.crown.cut(p)
-            var contact := smoothstep(-0.075, 0.146, w)
+            var contact := smoothstep(-0.113, 0.167, w)
             var skin := buds + 0.018 * saw + 0.0011 * joint
             window = lerpf(window, skin, contact)
         if not s.braid.is_empty():
