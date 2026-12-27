@@ -29,10 +29,11 @@ static func build(seed_v: int) -> Node3D:
         _mass(root,space.iron.volume(),space.glass_volume(),7.7)
     elif plan.form==Plan.Form.FOLD:
         var fold := Fold.new(plan)
-        fold.finish(root,_material(plan,fold.gems,null))
+        var host := fold.bed.material()
+        fold.finish(root,_material(plan,fold.gems,host),host)
         grown[Plan.FORM_TAG[plan.form]]=[fold.hinge_pin]
         grown[Plan.PALETTE[plan.palette]]=[fold.body_pin]
-        _mass(root,0.0,fold.batch.volume()+fold.buds.volume())
+        _mass(root,fold.bed.slab.volume(),fold.batch.volume()+fold.buds.volume())
     else:
         _land(root,plan,grown)
     root.set_meta("composition",Plan.FORMS[plan.form])

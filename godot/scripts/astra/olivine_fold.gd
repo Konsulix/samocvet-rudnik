@@ -4,6 +4,7 @@
 extends RefCounted
 
 const Plan := preload("res://scripts/astra/olivine_plan.gd")
+const Lava := preload("res://scripts/astra/olivine_lava.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const Solid := preload("res://scripts/astra/olivine_solid.gd")
 const Crystal := preload("res://scripts/astra/olivine_crystal.gd")
@@ -15,6 +16,7 @@ const CAP_PLANES := 9
 var plan: Plan
 var r: RandomNumberGenerator
 var batch := Batch.new()
+var bed: Lava
 var buds := Batch.new()
 var gems: Array[Crystal]=[]
 var points := PackedVector3Array([Vector3.ZERO])
@@ -37,8 +39,8 @@ var _across: Vector3
 func _init(recipe: Plan) -> void:
     plan=recipe
     r=plan.stream(0x66ac35)
-    width=r.randf_range(0.18,0.25)
-    thick=width*r.randf_range(1.26,1.84)
+    width=r.randf_range(0.273,0.368)
+    thick=width*r.randf_range(0.87,1.43)
     bevel=r.randf_range(1.34,1.69)
     _path()
     _frames()
@@ -48,8 +50,8 @@ func _init(recipe: Plan) -> void:
     body_pin=_pin(axes.size()-1)
 
 func _arc(dir: Vector3,pivot: Vector3,angle: float) -> Vector3:
-    var count := r.randi_range(4,5)
-    var radius := width*r.randf_range(1.21,1.36)
+    var count := r.randi_range(3,5)
+    var radius := width*r.randf_range(1.32,1.54)
     for j in count:
         var da := angle/count
         var mid := dir.rotated(pivot,(j+0.5)*da)
@@ -60,22 +62,24 @@ func _path() -> void:
     var hand := plan.hand
     var dir := Vector3.UP
     var axis := Vector3.BACK
-    var count := r.randi_range(3,4)
-    var span := r.randf_range(1.06,1.49)
-    points.append(dir*span*r.randf_range(0.79,1.16))
-    for j in count:
-        var bend := r.randf_range(3.026,3.152)
-        dir=_arc(dir,axis,-hand*bend)
-        if j==0: _first_knee=floori(points.size()*0.5)
-        _limbs.append(points.size()-1)
-        var length := r.randf_range(0.67,1.29) if j+1<count else r.randf_range(1.27,1.79)
-        points.append(points[-1]+dir*length*span)
-        hand= -hand
-    var tilt := Basis(Vector3.BACK,plan.hand*r.randf_range(-1.38,1.48))
-    tilt*=Basis(Vector3.RIGHT,r.randf_range(-0.49,0.55))*Basis(Vector3.UP,r.randf_range(-0.77,0.65))
+    var crown := r.randf_range(1.29,1.85)
+    points.append(dir*crown)
+    dir=_arc(dir,axis,-hand*r.randf_range(2.64,3.09))
+    _first_knee=floori(points.size()*0.5)
+    _limbs.append(points.size()-1)
+    points.append(points[-1]+dir*crown*r.randf_range(0.23,0.43))
+    dir=_arc(dir,axis,hand*r.randf_range(2.34,2.94))
+    _limbs.append(points.size()-1)
+    points.append(points[-1]+dir*r.randf_range(1.23,2.13))
+    var tilt := Basis(Vector3.BACK,hand*r.randf_range(0.01,0.68))
+    tilt*=Basis(Vector3.RIGHT,r.randf_range(-0.19,0.21))*Basis(Vector3.UP,r.randf_range(-0.61,0.53))
     _across=tilt.x
-    var centre := Solid.mean(points)
-    for i in points.size(): points[i]=tilt*(points[i]-centre)
+    var slab := Basis(Vector3.BACK,hand*r.randf_range(-0.17,0.33))*Basis(Vector3.RIGHT,0.16)
+    bed=Lava.new(plan,Vector3(1.31,r.randf_range(0.39,0.61),0.84),slab)
+    var base := bed.root_at(-hand*0.43,0.02)
+    var root := slab*base-tilt.y*0.42
+    for i in points.size(): points[i]=tilt*points[i]+root
+    bed.shade(base,width)
 
 static func _plane(n: Vector3,p: Vector3) -> Vector4:
     return Vector4(n.x,n.y,n.z,n.dot(p))
@@ -186,37 +190,30 @@ func _bud(at: Vector3,dir: Vector3,reach: float,size: float) -> void:
 
 func _growth() -> void:
     r=plan.stream(0xcd59d)
-    # Unequal sheaves of daughter crystals on the two free ends.
+    for j in r.randi_range(14,24):
+        var x := r.randf_range(-0.88,0.88)
+        var v := bed.root_at(x,r.randf_range(-0.25,0.51))
+        if v.y< -0.5: continue
+        var root := bed.axes*v
+        var along := r.randf_range(-0.61,0.87)
+        var b := width*r.randf_range(0.19,0.65)
+        var h := b*r.randf_range(1.02,2.13)
+        _bud(root,Vector3(x+along,1,r.randf_range(0.18,0.96)),h,b)
+        bed.shade(v,b)
     for i: int in [0,axes.size()-1]:
-        var toward := -1.0 if i==0 else 1.0
-        var stem := axes[i].y*toward
-        var foot := points[1] if i==0 else points[-2]
-        var outward := axes[i].x*toward*plan.hand
-        if i!=0 and _limbs.size()==4: outward= -outward
-        var front := axes[i].z
-        var group := r.randi_range(7,11) if i==0 else r.randi_range(4,7)
+        var stem := axes[i].y
+        var foot := points[i]
+        var outward := axes[i].x*plan.hand*(-1.0 if i==0 else 1.0)
+        var group := r.randi_range(4,9) if i==0 else r.randi_range(1,5)
         for j in group:
-            var phi := r.randf_range(-1.64,1.71)
-            var side_dir := outward*cos(phi)+front*sin(phi)
-            var offset := outward*width*cos(phi)+front*thick*sin(phi)
-            var root := foot+stem*sections[i].y*r.randf_range(0.16,0.58)+offset*0.81
-            var b := width*r.randf_range(0.29,0.94)
-            var h := b*r.randf_range(1.56,3.17)
+            var phi := r.randf_range(-1.36,1.49)
+            var side_dir := outward*cos(phi)+axes[i].z*sin(phi)
+            var offset := outward*width*cos(phi)+axes[i].z*thick*sin(phi)
+            var root := foot+stem*sections[i].y*r.randf_range(0.21,0.53)+offset*0.81
+            var b := width*r.randf_range(0.21,0.79)
+            var h := b*r.randf_range(1.54,2.61)
             _bud(root,stem+side_dir*r.randf_range(0.07,0.51),h,b)
-    # Crust at the two hinge lines, denser on the shorter return.
-    for i in range(1,axes.size()-1):
-        if _limbs.has(i): continue
-        var arc := _limbs.bsearch(i)
-        var outward := axes[i].x*plan.hand*(-1.0 if arc%2==1 else 1.0)
-        var group := r.randi_range(1,4) if arc==1 else r.randi_range(-1,1)
-        var m := (points[i]+points[i+1])*0.5
-        for j in group:
-            var u := r.randf_range(-0.69,0.69)
-            var root := m+outward*width*(0.89-0.31*absf(u))+axes[i].z*u*thick
-            var b := width*r.randf_range(0.17,0.49)
-            var along := r.randf_range(-0.67,0.83)
-            var dir := outward+axes[i].y*along+axes[i].z*u
-            _bud(root,dir,b*r.randf_range(0.89,1.54),b)
+    bed.bake()
     # Local blockers for the rays leaving the smaller crystals.
     for i in axes.size():
         var mid := (points[i]+points[i+1])*0.5
@@ -225,9 +222,12 @@ func _growth() -> void:
         segment.stops.x=bevel
         gems.append(segment)
 
-func finish(root: Node3D,young: ShaderMaterial) -> void:
+func finish(root: Node3D,young: ShaderMaterial,host: ShaderMaterial) -> void:
+    bed.slab.finish(root,"Mantle",host,"base")
+    bed.attach(young)
     var mat := ShaderMaterial.new()
     mat.shader=_fold
+    bed.attach(mat)
     mat.set_shader_parameter("last_run",axes.size()-1)
     joint.resize(MAX_RUNS+1)
     mat.set_shader_parameter("joints",joint)

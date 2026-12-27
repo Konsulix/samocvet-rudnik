@@ -21,6 +21,7 @@ varying flat mat3 frame;
 const vec4 spin=vec4(0,0,0,1);
 #include "res://shaders/astra/common/optics.gdshaderinc"
 #include "res://shaders/astra/olivine_sky.gdshaderinc"
+#include "res://shaders/astra/olivine_bed.gdshaderinc"
 
 void vertex() {
     mat3 m=mat3(MODELVIEW_MATRIX);
@@ -180,5 +181,7 @@ void fragment() {
     float seam=(COLOR.g>0.5 ? lo(gaps) : (gaps.x+gaps.y+gaps.z-lo(gaps)-hi(gaps)));
     float lip=1.0-smoothstep(0.003,0.018+pixel,seam);
     glass+=vec3(0.84,0.91,1.0)*(0.047*graze+lip*0.047+chip*0.021);
-    ALBEDO=(1.0-f)*body+glass;
+    vec3 local=bed_inv*site;
+    float contact=0.16+0.84*smoothstep(-0.03,0.53*width,local.y-upper_surface(local));
+    ALBEDO=((1.0-f)*body+glass)*contact;
 }
