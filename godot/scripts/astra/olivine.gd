@@ -21,6 +21,9 @@ static var _tide_glass: Shader = load("res://shaders/astra/olivine_tide.gdshader
 static func genes(seed_v: int) -> Dictionary:
     return Plan.new(seed_v).badges
 
+static func rock_share(seed_v: int) -> Dictionary:
+    return Plan.new(seed_v).share
+
 static func build(seed_v: int) -> Node3D:
     var plan := Plan.new(seed_v)
     var root := Node3D.new()
@@ -41,6 +44,7 @@ static func build(seed_v: int) -> Node3D:
         _mass(root,space.iron.volume(),space.glass_volume(),7.7)
     else:
         _land(root,plan,grown)
+    root.set_meta("rock_share",plan.share)
     root.set_meta("composition",Plan.FORMS[plan.form])
     root.set_meta("palette",Plan.PALETTE[plan.palette])
     root.set_meta("astra_palette",Plan.SHADE[plan.palette])
@@ -140,6 +144,9 @@ static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
                     best=weight
                     mark=gems[i].pin()
         Plan.Form.VOLUTE: mark=gems[8].pin()
+        Plan.Form.SKELETON: mark=gems[1].pin(Vector3.UP*0.52)
+        Plan.Form.FREE: mark=gems[0].pin(Vector3.DOWN*0.78)
+    if not group.bed: Plan.Floater.publish(root)
     if not mark.is_empty(): grown[Plan.FORM_TAG[plan.form]]=[mark]
 
 # All the fractures are parts of spheres through the same chrome inclusion.

@@ -22,8 +22,10 @@ func _init(recipe: Plan) -> void:
         Plan.Form.BOMB: _bomb()
         Plan.Form.FAULT: _fault()
         Plan.Form.VOLUTE: _volute()
+        Plan.Form.SKELETON: _skeleton()
+        Plan.Form.FREE: _free()
         _: _rift()
-    if plan.form in [Plan.Form.RIFT,Plan.Form.SHEAF]: _seeds()
+    if plan.form in [Plan.Form.RIFT,Plan.Form.SHEAF,Plan.Form.SKELETON]: _seeds()
 
 func _habit(tilt: float, lean: float, azimuth: float) -> Basis:
     return Basis(Vector3.BACK,-hand*tilt)*Basis(Vector3.RIGHT,lean)*Basis(Vector3.UP,hand*azimuth)
@@ -84,6 +86,71 @@ func _sheaf() -> void:
         var s := r.randf_range(0.11,0.21)
         var a := Vector3(x*1.21+bend,r.randf_range(0.26,1.39),r.randf_range(-0.72,0.72))
         _rise(x,r.randf_range(0.23,0.42),Vector3(s,s*1.4,s*0.83),a,0,0.27,1.16)
+
+# A free, double-terminated grain. Shorter generations intersect the
+# central belt and leave the two ends of the parent exposed.
+func _free() -> void:
+    var length := r.randf_range(1.81,2.38)
+    var width := length*r.randf_range(0.212,0.348)
+    Plan.Floater.grow(r,_free_body,length,width,r.randi_range(1,5))
+
+func _free_body(foot: Vector3,axis: Vector3,length: float,radius: float,roll: float,_two_ends: bool) -> void:
+    var x := axis.cross(Vector3.BACK).normalized()
+    var frame := Basis(x,axis,x.cross(axis))*Basis(Vector3.UP,0.56*sin(roll))
+    var size := Vector3(radius,0.5*length,radius*r.randf_range(0.68,0.96))
+    var at := foot+axis*(0.5*length)
+    var shape := r.randi_range(0,1)
+    if not gems.is_empty(): shape=r.randi_range(0,2)
+    var crystal := Crystal.new(r.randi(),at,frame,size,plan.wear,shape)
+    if not gems.is_empty():
+        # Leave at least one full cross section seated in the parent.
+        var body := gems[0]
+        var seat := foot+0.15*length*axis
+        if not body.solid.inside(body.to_unit(seat)):
+            crystal.centre-=0.31*foot+axis*0.12*length
+    gems.append(crystal)
+
+# Skeletal growth from a rapidly chilled melt. Diverging ribs outrun
+# their centres. Preserve voids between the long blades and the short,
+# half-filled steps on one edge of each blade.
+func _skeleton() -> void:
+    bed=Lava.new(plan,Vector3(1.12,r.randf_range(0.36,0.54),0.72),
+            Basis(Vector3.BACK,hand*r.randf_range(-0.15,0.17))*Basis(Vector3.RIGHT,0.23))
+    var tilt := r.randf_range(0.18,0.72)
+    var length := r.randf_range(1.01,1.31)
+    var angle := Vector3(tilt,r.randf_range(-0.14,0.20),r.randf_range(-0.39,0.29))
+    _rise(-0.36,0.0,Vector3(0.19,length,0.17),angle,1,0.73)
+    var stem := gems[0]
+    var open := r.randf_range(0.62,1.06)
+    var rise := r.randf_range(0.07,0.26)
+    var drift := r.randf_range(-0.23,0.19)
+    for side: float in [-1.0,1.0]:
+        var count := r.randi_range(4,7)
+        var pitch := open*side+r.randf_range(-0.19,0.23)
+        var lean := r.randf_range(-0.33,0.35)
+        var reach := length*r.randf_range(0.87,1.33)
+        for j in count:
+            var age := float(j)/count
+            var y := -0.57+1.37*age+r.randf_range(-0.056,0.044)
+            var seat := stem.world(Vector3(side*0.61,y,r.randf_range(-0.59,0.59)))
+            var frame := stem.axes*Basis(Vector3.BACK,-pitch+drift*age+r.randf_range(-0.078,0.054))
+            frame*=Basis(Vector3.RIGHT,lean+rise*age+r.randf_range(-0.10,0.18))
+            var span := reach*(1.0-0.63*age)*r.randf_range(0.75,1.11)
+            var wide := r.randf_range(0.078,0.154)*(1.0-0.46*age)
+            var size := Vector3(wide,span*0.57,wide*r.randf_range(0.73,1.18))
+            var rib := Crystal.new(r.randi(),seat+frame.y*span*0.38,frame,size,plan.wear,1)
+            gems.append(rib)
+            var fill := r.randi_range(1,4)
+            for i in fill:
+                var h := r.randf_range(0.21,0.76)
+                var base := rib.world(Vector3(-0.56*side,h*2.0-1.0,r.randf_range(-0.51,0.71)))
+                var other := stem.axes*Basis(Vector3.BACK,drift+r.randf_range(-0.13,0.17))
+                other*=Basis(Vector3.RIGHT,lean+r.randf_range(-0.25,0.34))
+                var s := r.randf_range(0.29,0.57)*wide
+                var reach2 := minf(0.30,r.randf_range(0.05,0.27)*span)
+                var child := Crystal.new(r.randi(),base+other.y*reach2*0.61,other,
+                    Vector3(s,reach2,s*0.71),plan.wear,0)
+                gems.append(child)
 
 func covered(p: Vector3, clearance: float) -> bool:
     for gem in gems:

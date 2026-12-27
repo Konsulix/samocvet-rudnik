@@ -63,13 +63,15 @@ vec3 deposit(vec3 body,vec3 p,vec3 ray,float limit,vec3 sigma,float pixel) {
     float depth=clamp(dot(core-p,ray),0.0,limit);
     if (heart_mode==1) {
         float lod=clamp(log2(194.0*pixel)+0.72*depth/w,0.46,4.6);
-        ink=iris_veil(clouds,scratches,height,vec3(1.0,0.94,0.69),1.53,
+        ink=iris_veil(clouds,scratches,height,vec3(1.0,0.96,0.73),0.91,
                     origin,ray,limit/w,across,phase,true,lod);
     } else {
         ink=dendrite(origin,ray,limit/w,across,height,pixel);
     }
     vec3 path=exp2(-sigma*depth*(heart_mode==1 ? 0.39 : 0.78));
-    return mix(body,ink.rgb*path+body*(1.0-path)*0.13,ink.a);
+    float veil=smoothstep(0.16,1.42,depth/w);
+    float cover=ink.a*(heart_mode==1 ? 0.79 : 0.97-0.26*veil);
+    return mix(body,ink.rgb*path+body*(1.0-path)*0.15,cover);
 }
 
 // Earlier, off-centre olivine. Its original faces remain intact behind

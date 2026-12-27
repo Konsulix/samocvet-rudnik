@@ -31,7 +31,18 @@ var bomb := false
 var split_dir: Vector2
 
 func _init(plan: Plan, span: Vector3, basis: Basis) -> void:
-    size=span
+    # Give a wide bed real planting room on the front and back edges.
+    # Preserve the sloping fracture, its height and the parent crystal.
+    var width := 1.0
+    var depth := 1.0
+    match plan.share.kind:
+        "compact":
+            width=0.88
+            depth=0.89
+        "wide":
+            width=1.19
+            depth=1.36
+    size=span*Vector3(width,1.0,depth)
     axes=basis
     skin=plan.host
     bomb=plan.form==Plan.Form.BOMB

@@ -3,20 +3,23 @@
 extends RefCounted
 
 const Dendrite := preload("res://scripts/astra/common/dendrite.gd")
+const Odd := preload("res://scripts/astra/common/atypical.gd")
+const Floater := preload("res://scripts/astra/common/floater.gd")
+const Share := preload("res://scripts/astra/common/rock_share.gd")
 const Iris := preload("res://scripts/astra/common/iris_veil.gd")
 # Switch on only when the catalogue can identify both species.
 const COMPANIONS := false
 const COMPANION_NAMES := {"ol_spinel":"Wine spinel", "ol_enstatite":"Enstatite"}
-enum Form { RIFT, SHEAF, BOMB, PALLASITE, FAULT, VOLUTE }
-const FORMS := ["rift","sheaf","bomb","pallasite","fault","volute"]
-const FORM_TAG := ["","","","ol_pallasite","stillfall","ol_volute"]
+enum Form { RIFT, SHEAF, BOMB, PALLASITE, FAULT, VOLUTE, SKELETON, FREE }
+const FORMS := ["rift","sheaf","bomb","pallasite","fault","volute","skeleton","floater"]
+const FORM_TAG := ["","","","ol_pallasite","stillfall","ol_volute",Odd.KEY,"floater"]
 const PALETTE := ["olivine_sun","olivine_moss","olivine_citron","olivine_reed"]
 const SHADE := ["Sun gold","Olive grove","Citron","Spring leaf"]
 const LABEL := {
     "ol_pallasite":"Pallasite", "stillfall":"Stillfall", "ol_volute":"Endless whorl",
     Iris.KEY:Iris.LABEL, Dendrite.KEY:Dendrite.LABEL, "zoned":"Zoned",
     "hidden_horizon":"Hidden horizon", "ol_bloom":"Pressure bloom", "ol_tide":"Tidal glass",
-    "phantom":"Phantom", "irid":"Rainbow film"
+    Odd.KEY:Odd.LABEL, "floater":"Floater", "phantom":"Phantom", "irid":"Rainbow film"
 }
 const DYE := [Vector3(1.76,0.88,5.51),Vector3(2.48,1.62,5.50),
         Vector3(1.25,0.92,6.21),Vector3(2.39,0.99,4.91)]
@@ -35,6 +38,10 @@ var heart := ""
 var capped := false
 var tide := false
 var gilded := false
+var share := {"kind":"none","open":0.0}
+
+func has_bed() -> bool:
+    return form in [Form.RIFT,Form.SHEAF,Form.BOMB,Form.SKELETON]
 
 func stream(salt: int) -> RandomNumberGenerator:
     var r := RandomNumberGenerator.new()
@@ -62,6 +69,7 @@ func _init(seed_v: int) -> void:
         if tide or pull>=0.43: form=Form.PALLASITE
     elif u>=0.592 and u<0.609: form=Form.FAULT
     elif u>=0.64 and u<0.656: form=Form.VOLUTE
+    form=Odd.choose(u,0.25,0.064,[Form.SKELETON],form) as Form
     # The five impossible finds are mutually exclusive. Two need
     # a large single opening in the mantle. Keep their streams independent.
     if form in [Form.RIFT,Form.SHEAF,Form.BOMB]:
@@ -74,6 +82,10 @@ func _init(seed_v: int) -> void:
             heart="ol_bloom"
         if heart.is_empty() and stream(0x52331).randf()<0.275: heart="phantom"
         gilded=heart not in ["hidden_horizon","ol_bloom"] and stream(0x68bb09).randf()<0.19
+        if form!=Form.BOMB and heart not in ["hidden_horizon","ol_bloom"] and Floater.occurs(sd,0.15):
+            form=Form.FREE
+    if has_bed():
+        share=Share.roll(sd ^ 0x311752,Vector3(0.26,0.39,0.54))
     if COMPANIONS and form in [Form.RIFT,Form.SHEAF]:
         var guest_roll := stream(0x184236).randf()
         if guest_roll<0.275: guest="ol_spinel"
