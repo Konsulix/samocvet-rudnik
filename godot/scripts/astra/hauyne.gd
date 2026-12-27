@@ -31,11 +31,15 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     for member in cluster:
         member.emit(batch)
     var guests := Guests.new(seed_v,group)
-    bed.shade(cluster,guests.shadows)
-    Breccia.new(seed_v,group)
-    bed.finish(root)
     var glass := _glass(cluster)
-    bed.bind(glass)
+    if bed:
+        bed.shade(cluster,guests.shadows)
+        Breccia.new(seed_v,group)
+        bed.finish(root)
+        bed.bind(glass)
+    else:
+        glass.set_shader_parameter("has_rock",false)
+        Plan.Floater.publish(root)
     glass.set_shader_parameter("density",plan.opacity)
     glass.set_shader_parameter("hue",plan.color_shift)
     glass.set_shader_parameter("zone",plan.heart)
@@ -44,6 +48,13 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     var sites := Sites.new()
     var badges := plan.badges()
     var pins := {}
+    if plan.form==Plan.Form.HOPPER:
+        var rim := cluster[1]
+        for s in cluster:
+            if s.center.z>rim.center.z and s.aspect.x>1.8: rim=s
+        pins.atypical = [rim.pin(Vector3(0,0.12,1))]
+    if plan.form==Plan.Form.FREE:
+        pins.floater = [cluster[0].pin(Vector3(-0.36*plan.hand,-0.61,1))]
     if plan.form==Plan.Form.RAIN:
         var rain := Rain.new(seed_v,group)
         rain.finish(root,group)
@@ -60,7 +71,7 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
             pins[id][0] = batch.exposed(pins[id][0])
     guests.finish(root,badges,pins)
     if guests.pin: sites.extra(guests.batch.faces())
-    sites.publish(root,batch,bed.rock)
+    sites.publish(root,batch,bed.rock if bed else null)
     root.set_meta("rock_share",plan.share)
     root.set_meta("palette","ultramarine")
     root.set_meta("astra_palette","Ultramarine")

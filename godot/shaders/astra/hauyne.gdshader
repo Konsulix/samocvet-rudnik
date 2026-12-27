@@ -6,6 +6,7 @@ render_mode unshaded, cull_back;
 #include "res://shaders/astra/common/zoned.gdshaderinc"
 #include "res://shaders/astra/common/phantom.gdshaderinc"
 
+uniform bool has_rock = true;
 uniform int zone;
 uniform float hue;
 uniform float slope;
@@ -146,12 +147,18 @@ void fragment() {
     float edge = ridge(rear,i);
     float seam = 1.0-smoothstep(0.002,0.018+positive[i].w*0.14,edge);
     float path = wall.w;
-    vec3 a = to_bed*place/stone_size;
-    vec3 segment = (to_bed*turn(q,d))*(wall.w*origin[i].w)/stone_size;
-    float clearance = max(section(a).x,0.0001);
-    float reach;
-    vec4 bed = touch(a,segment,clearance,reach);
-    float shadow = smoothstep(0.0,0.56*origin[i].w,clearance);
+    vec4 bed = vec4(0);
+    float shadow = 1.0;
+    float reach = 1.0;
+    vec3 a = vec3(0);
+    vec3 segment = vec3(0);
+    if (has_rock) {
+        a = to_bed*place/stone_size;
+        segment = (to_bed*turn(q,d))*(wall.w*origin[i].w)/stone_size;
+        float clearance = max(section(a).x,0.0001);
+        bed = touch(a,segment,clearance,reach);
+        shadow = smoothstep(0.0,0.56*origin[i].w,clearance);
+    }
     float cos_a = dot(d,wall.xyz);
     float critical = 1.0-smoothstep(CRITICAL-0.004,CRITICAL+0.004,cos_a);
     vec3 fold = reflect(d,wall.xyz);
@@ -170,7 +177,7 @@ void fragment() {
             spill = 0.39;
         }
         vec3 echo = light_field(basis*turn(q,route),0.115)*spill;
-        {
+        if (has_rock) {
             vec3 next = to_bed*turn(q,fold)*origin[i].w*again.w/stone_size;
             vec4 lava = touch(a+segment,next,max(0.0001,section(a+segment).x),far_t);
             echo = mix(echo,lava.rgb,lava.a);
@@ -178,7 +185,7 @@ void fragment() {
         }
         source = mix(source,echo,critical);
         path += again.w*critical;
-    } else if (bed.a<1.0) {
+    } else if (has_rock && bed.a<1.0) {
         vec3 escaped = to_bed*turn(q,through)*2.8/stone_size;
         vec4 lava = touch(a+segment,escaped,max(0.0001,section(a+segment).x),far_t);
         source = mix(source,lava.rgb,lava.a);

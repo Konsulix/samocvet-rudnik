@@ -17,7 +17,8 @@ var hand: float
 func _init(sd: int, blueprint: Plan, level: int) -> void:
     plan = blueprint
     rng.seed = sd ^ 0x126df5
-    bed = Host.new(sd,plan.scale,plan.axes,plan.palette,plan.cleft)
+    if plan.form!=Plan.Form.FREE:
+        bed = Host.new(sd,plan.scale,plan.axes,plan.palette,plan.cleft)
     hand = plan.hand
     match plan.form:
         Plan.Form.VENT: _vent()
@@ -26,8 +27,12 @@ func _init(sd: int, blueprint: Plan, level: int) -> void:
         Plan.Form.CHIMNEY: _chimney()
         Plan.Form.CALDERA: _caldera()
         Plan.Form.RAIN: _spring()
+        Plan.Form.FREE: Plan.Floater.grow(rng,_floating,2.1,0.86,rng.randi_range(0,5))
+        Plan.Form.HOPPER: _hopper()
     for stone in stones:
-        stone.damage(sd,level,1.0 if stone.index==0 else 0.67)
+        var severity := 1.0 if stone.index==0 else 0.67
+        if plan.form==Plan.Form.HOPPER: severity = 0.28
+        stone.damage(sd,level,severity)
     if plan.overgrown:
         _second_growth()
 
@@ -144,6 +149,55 @@ func _spring() -> void:
     _sit(-0.16,0.03,0.58,0.32,1.04)
     _sit(0.74,0.22,0.29,0.28)
     _tail(8,Vector2(0.51,0.67),Vector2(-1.16,0.37),0.156)
+
+func _floating(foot: Vector3, axis: Vector3, length: float, radius: float,
+        roll: float, _double_ended: bool) -> void:
+    var main := stones.is_empty()
+    var frame := Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,roll)
+    var center := foot+axis*(length*0.5)
+    var aspect := Vector3(1.0,0.5*length/radius,_vary(0.85,1.09))
+    var socket := center
+    if not main:
+        # Euhedral daughters crop out on the fully formed lower faces too.
+        var out := foot.normalized()
+        socket = stones[0].shoulder(out)
+        center = socket-out*0.24*radius
+        aspect.y = _vary(1.04,1.46)
+        for i in range(1,stones.size()):
+            if stones[i].clearance(center)<radius*0.24: return
+    var growth := Habit.new(stones.size(),rng,center,frame,radius,aspect,plan.purity,
+        _vary(0.018,0.11),plan.cut)
+    growth.attachment = socket
+    stones.append(growth)
+
+func _hopper() -> void:
+    # Skeletal growth on a {111} corner. The three fast edges advance
+    # in tilted, overlapping tiers around a slow, recessed centre.
+    _sit(-0.15,-0.16,0.46,0.23)
+    var axis := Vector3(hand*_vary(-0.21,0.21),_vary(0.49,0.81),1.0).normalized()
+    var az := hand*_vary(0.12,0.73)
+    var right := axis.cross(Vector3.UP).normalized()
+    var start := right.cross(axis).rotated(axis,az)
+    var count := rng.randi_range(3,5)
+    var opening := _vary(0.34,0.43)
+    var thickness := _vary(0.158,0.187)
+    var strides := Vector3(_vary(0.86,1.16),_vary(0.84,1.13),_vary(0.87,1.11))
+    for tier in count:
+        var k := float(tier)/(count-1)
+        var height := 0.18+0.139*tier
+        var mid := stones[0].center+axis*height
+        var gap := lerpf(0.14,opening,k)
+        for j in 3:
+            var out := start.rotated(axis,TAU*j/3+_vary(-0.042,0.042))
+            var along := out.cross(axis)
+            var bearing := Basis(along,out,axis).rotated(along,_vary(-0.31,0.11))
+            var p := mid+out*gap*strides[j]+axis*_vary(-0.022,0.022)+along*_vary(-0.047,0.047)
+            var r := thickness*_vary(0.89,1.18)
+            var aspect := Vector3((gap*1.93+0.11)*_vary(0.95,1.09)/r,1.08,0.84)
+            var rib := Habit.new(stones.size(),rng,p,bearing,r,aspect,
+                _vary(0.28,0.82),_vary(0.036,0.119),_vary(1.17,1.32))
+            stones.append(rib)
+    _tail(12,Vector2(0.29,0.39),Vector2(1.24,0.51),0.229)
 
 func _second_growth() -> void:
     # A younger generation follows an exposed, oblique ridge of the parent.

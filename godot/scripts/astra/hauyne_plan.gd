@@ -2,14 +2,16 @@
 ## cannot change the type of rock, optics, or the accessory mineral.
 extends RefCounted
 
-enum Form { VENT, SADDLE, VEIN, CHIMNEY, CALDERA, RAIN }
+enum Form { VENT, SADDLE, VEIN, CHIMNEY, CALDERA, RAIN, HOPPER, FREE }
 enum Heart { BLUE, ZONED, PHANTOM }
 enum Guest { NONE, SANIDINE, MICA }
 
-const FORMS := ["Vent","Saddle","Fault","Chimney","Caldera","Upward rain"]
+const FORMS := ["Vent","Saddle","Fault","Chimney","Caldera","Vent","Hopper","Floater"]
 const HUES := ["Ultramarine","Zoned","Phantom"]
 const AURAS := [Color("334f89"),Color("236684"),Color("4a6093")]
 
+const Atypical := preload("res://scripts/astra/common/atypical.gd")
+const Floater := preload("res://scripts/astra/common/floater.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const ENABLE_COMPANIONS := false
 
@@ -47,19 +49,22 @@ func _init(sd: int) -> void:
         form = Form.CHIMNEY
     elif composition<0.76:
         form = Form.CALDERA
+    form = Atypical.choose(composition,0.793,0.069,[Form.HOPPER],form) as Form
+    if not broad and form!=Form.RAIN and form!=Form.HOPPER and Floater.occurs(sd,0.058):
+        form = Form.FREE
     var rock := rng.randf()
     palette = 0 if rock<0.42 else (1 if rock<0.76 else 2)
     var inclusion := rng.randf()
-    if not broad and form!=Form.RAIN:
+    if not broad and form not in [Form.RAIN,Form.HOPPER]:
         if inclusion<0.19:
             heart = Heart.ZONED
         elif inclusion<0.33:
             heart = Heart.PHANTOM
-        eroded = rng.randf()<0.22
+        eroded = rng.randf()<0.22 and form!=Form.FREE
     var accessory := rng.randf()
-    if ENABLE_COMPANIONS and accessory<0.34:
+    if ENABLE_COMPANIONS and form!=Form.FREE and accessory<0.34:
         guest = Guest.SANIDINE
-    elif ENABLE_COMPANIONS and accessory<0.62:
+    elif ENABLE_COMPANIONS and form!=Form.FREE and accessory<0.62:
         guest = Guest.MICA
     hand = -1.0 if rng.randf()<0.5 else 1.0
     opacity = rng.randf_range(0.76,1.32)
@@ -70,6 +75,11 @@ func _init(sd: int) -> void:
     var yaw := rng.randf_range(-0.26,0.26)
     var roll := rng.randf_range(0.06,0.35)*hand
     match form:
+        Form.FREE:
+            share = {kind="none",open=0.0}
+            return
+        Form.HOPPER:
+            scale = Vector3(1.0,0.47,0.76)
         Form.VENT:
             scale = Vector3(0.91,0.47,0.67) if broad else Vector3(0.995,0.48,0.74)
         Form.SADDLE:
@@ -104,6 +114,8 @@ func _init(sd: int) -> void:
 
 func badges() -> Dictionary:
     var out := {}
+    if form==Form.HOPPER: out[Atypical.KEY] = Atypical.LABEL
+    if form==Form.FREE: out.floater = "Floater"
     if form==Form.RAIN: out.hauyne_rain = "Upward rain"
     if heart==Heart.ZONED: out.zoned = "Zoned"
     if heart==Heart.PHANTOM: out.phantom = "Phantom"
