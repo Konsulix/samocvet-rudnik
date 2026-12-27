@@ -4,7 +4,7 @@ extends RefCounted
 
 const Stroke := preload("res://scripts/astra/fulgurite_stroke.gd")
 const Shell := preload("res://scripts/astra/fulgurite_shell.gd")
-const SIZE := 145
+const SIZE := 161
 const CELLS := SIZE*SIZE
 const DEPTH := 5
 var shell: Shell
@@ -41,7 +41,7 @@ func _init(strike: Stroke, glass: Shell) -> void:
         var limit := -INF
         for line in strike.voids:
             for v in line: limit = maxf(limit,Vector2(v.x,v.y).dot(normal)+v.w)
-        edges.append(Vector3(normal.x,normal.y,limit+shell.rng.randf_range(0.13,0.31)))
+        edges.append(Vector3(normal.x,normal.y,limit+shell.rng.randf_range(0.12,0.284)))
     var start := shell.verts.size()
     var begin := shell.indices.size()
     for y in SIZE:
@@ -52,7 +52,7 @@ func _init(strike: Stroke, glass: Shell) -> void:
             var grain := shell.noise.get_noise_2dv(p*17.0)
             for e in edges: span[i] = minf(span[i],e.z-e.x*p.x-e.y*p.y)
             gap[i] += broad*0.018+grain*0.008
-            span[i] += broad*0.082+grain*0.029
+            span[i] += broad*0.064+grain*0.017
             field[i] = minf(gap[i],span[i])
             if field[i]>0.0: front[i] = pair(p,gap[i],span[i])
     for y in SIZE-1:
@@ -89,17 +89,17 @@ func pair(p: Vector2, inside: float, outer: float) -> int:
     var broad := shell.noise.get_noise_2dv(p*2.7+Vector2(phase,0.0))
     var crag := shell.noise.get_noise_2dv(p*6.67)
     var rough := shell.noise.get_noise_2dv(p*21.1)
-    var crust := smoothstep(0.103,0.239,inside+0.136*broad+0.054*crag+0.039*rough)
-    var rim := smoothstep(0.0,0.082,minf(inside,outer))
+    var crust := smoothstep(0.073,0.194,inside+0.089*broad+0.056*crag+0.039*rough)
+    var rim := smoothstep(0.0,0.109,minf(inside,outer))
     var lip := 1.0-smoothstep(0.0,0.096,absf(inside-0.059))
-    var half := 0.058+0.056*rim+0.046*lip+0.038*broad+0.014*crag
-    half += crust*(0.039+0.057*crag+0.049*rough)
+    var half := 0.061+0.046*rim+0.043*lip+0.022*broad+0.008*crag
+    half += crust*(0.021+0.039*crag+0.021*rough)
     half = maxf(half,0.041)
-    var plane := Vector3(p.x,p.y,0.053*broad+0.017*crag-0.145*p.y)
+    var plane := Vector3(p.x,p.y,0.033*broad+0.009*crag-0.145*p.y)
     var shade := clampf(0.67+0.25*rim+crag*0.21+rough*crust*0.42,0.32,1.0)
-    var tint := Color(crust,shade,0.0,0.5+crag*0.43)
+    var tint := Color(crust,shade*(1.0-0.16*crust),0.0,0.5+crag*0.43)
     var radius := 0.36+half
-    var thickness := half*(0.56+0.23*crust)
+    var thickness := half*(0.44+0.23*crust)
     shell.vertex(plane+Vector3.BACK*half,tint,plane,radius,Vector3.UP,radius-thickness)
     shell.vertex(plane-Vector3.BACK*half,tint,plane,radius,Vector3.UP,radius-thickness)
     return i
@@ -121,7 +121,7 @@ func crossing(a: int, b: int) -> int:
     for j in range(1,DEPTH):
         var w := float(j)/DEPTH
         var site := shell.verts[i].lerp(shell.verts[i+1],w)
-        var size := sin(PI*w)*(0.036+0.062*tint.r)
+        var size := sin(PI*w)*(0.021+0.057*tint.r)
         var x := shell.noise.get_noise_3dv(site*6.6)
         var y := shell.noise.get_noise_3dv(site*7.7+Vector3.RIGHT)
         site += Vector3(x,y,0.0)*size
@@ -188,8 +188,6 @@ func frames(start: int, begin: int) -> void:
         shell.norms[a] += n
         shell.norms[b] += n
         shell.norms[c] += n
-        if shell.stones<4250 and shell.pigment[a].r>0.72 and shell.rng.randf()<n.length()*815.0:
-            shell.grain(a,p,u,v,-n)
     for i in range(start,last):
         var n := shell.norms[i].normalized()
         if n.length_squared()<0.5: n = Vector3.BACK
@@ -202,3 +200,21 @@ func frames(start: int, begin: int) -> void:
         for k in 3:
             shell.axes[i*4+k] = axis[k]
             shell.centers[i*4+k] = p[k]
+    # Scatter over both faces. Traversing in scanline order would spend
+    # all of the sand on just one edge of a large piece.
+    var count := roundi((stop-begin)/3.0)
+    var offset := 0
+    var stride := 1009
+    while count%stride==0: stride += 2
+    for k in count:
+        if shell.stones>=4250: break
+        offset = (offset+stride)%count
+        var j := begin+offset*3
+        var a := shell.indices[j]
+        if shell.pigment[a].r<0.72: continue
+        var p := shell.verts[a]
+        var u := shell.verts[shell.indices[j+1]]-p
+        var v := shell.verts[shell.indices[j+2]]-p
+        var cross_vec := u.cross(v)
+        if shell.rng.randf()<cross_vec.length()*1280.0:
+            shell.grain(a,p,u,v,cross_vec)
