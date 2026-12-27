@@ -35,6 +35,11 @@ func _ready() -> void:
 		room = screen as Cabinet3D
 		await _proofs()
 	await _drain_previews()
+	# The test quits while the tab click, album reveals and music are
+	# still playing. Give the mixer time to release their Ogg streams.
+	for player: Node in Sfx.get_children():
+		if player is AudioStreamPlayer: (player as AudioStreamPlayer).stop()
+	for i in 4: await RenderingServer.frame_post_draw
 	get_tree().quit()
 
 
