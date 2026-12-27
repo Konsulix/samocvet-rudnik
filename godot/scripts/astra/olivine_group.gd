@@ -253,35 +253,39 @@ func _volute() -> void:
 # In a clear peridot an edge appears twice. Here both images are solid.
 # Each pair inherits the cut, wear and chips of the same mother crystal.
 func _twin() -> void:
-    var angle := r.randf_range(0.52,0.93)
-    var spin := r.randf_range(0.37,1.31)*hand
+    var angle := r.randf_range(0.69,0.93)
+    var spin := r.randf_range(0.29,1.08)*hand
     var bed_axes := Basis(Vector3.BACK,hand*r.randf_range(-0.17,0.29))*Basis(Vector3.RIGHT,0.21)
-    bed=Lava.new(plan,Vector3(r.randf_range(1.11,1.33),r.randf_range(0.37,0.56),0.79),bed_axes)
-    var frame := _habit(r.randf_range(0.014,0.39),r.randf_range(-0.18,0.16),r.randf_range(-0.32,0.27))
-    var size := Vector3(r.randf_range(0.39,0.55),r.randf_range(0.59,0.79),r.randf_range(0.35,0.52))
-    var style := r.randi_range(0,2)
+    bed=Lava.new(plan,Vector3(r.randf_range(1.13,1.51),r.randf_range(0.37,0.56),0.79),bed_axes)
+    var frame := _habit(r.randf_range(-0.34,0.29),r.randf_range(-0.18,0.16),r.randf_range(-0.32,0.27))
+    var size := Vector3(r.randf_range(0.28,0.41),r.randf_range(0.67,0.84),r.randf_range(0.27,0.38))
+    var style := r.randi_range(0,1)
     var sd := r.randi()
     var root := bed.root_at(-0.19*hand,0.0)
     var at := bed.axes*root+frame.y*size.y*0.49
     gems.append(Crystal.new(sd,at,frame,size,plan.wear,style))
-    var factor := r.randf_range(0.62,0.74)
+    var factor := r.randf_range(0.59,0.71)
     var family := [0]
-    var upward := r.randf_range(0.19,0.57)
-    for generation in 5:
+    var upward := r.randf_range(0.04,0.19)
+    var skew := r.randf_range(-0.31,0.29)
+    for generation in 4:
         var next := []
-        var split := angle*r.randf_range(0.87,1.12)
+        var split := angle*r.randf_range(0.83,1.15)
         var roll := spin*(-1.0 if generation%2!=0 else 1.0)
         for idx: int in family:
             var parent := gems[idx]
             var basis := parent.axes
             for sign_x: float in [-1.0,1.0]:
-                var child := basis*Basis(Vector3.BACK,sign_x*split)*Basis(Vector3.UP,roll)
+                var child := basis*Basis(Vector3.BACK,sign_x*split+skew)*Basis(Vector3.UP,roll)
                 var dir := (child.y+upward*frame.y).normalized()
                 child=Basis(Quaternion(child.y,dir))*child
                 var child_size := parent.size*factor
-                var joint := parent.world(Vector3(-0.36*sign_x,0.65,0))
-                var centre := joint+child.y*child_size.y*0.51
+                var joint := parent.world(Vector3(-0.29*sign_x,0.64,0))
+                var centre := joint+child.y*child_size.y*0.54
                 var gem := Crystal.new(sd,centre,child,child_size,plan.wear,style)
+                var parent_shade := parent.fleck if idx>0 else 0.53
+                gem.fleck=lerpf(parent_shade,0.5+0.46*sign_x,0.54)
                 next.append(gems.size())
                 gems.append(gem)
         family=next
+    _seeds()
