@@ -114,7 +114,7 @@ func warp(p: Vector3, lean: float, spin: float, length_v: float, wave: Vector2) 
     else:
         u = u.rotated(spin)
         p.z += wave.y*sin(2.6*p.x+1.37*p.y+wave.x)
-        if form==Form.NEGATIVE: p.z -= 0.145*u.y
+        if form==Form.NEGATIVE: p.z += dish(u)
     return Vector3(u.x,u.y,p.z)
 
 func deform(sd: int) -> void:
@@ -547,6 +547,10 @@ func hollow(x: float, y: float, width: float) -> Vector4:
     var p := pt(x,y,0.0,width,0.046)
     p.z = 0.0
     return p
+
+func dish(p: Vector2) -> float:
+    var run := p.x+0.32*cos(phase)*p.y
+    return -0.145*p.y+0.24*sin(phase*3.1)*(run*run-0.25)+0.091*p.x*p.y
 
 func negative() -> void:
     var a := hollow(-0.31,0.698,0.159)

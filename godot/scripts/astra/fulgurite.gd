@@ -20,15 +20,15 @@ static func build(seed_v: int) -> Node3D:
     var shell := Shell.new(seed_v,strike)
     for bolt: Stroke.Bolt in strike.bolts:
         shell.sweep(bolt)
+    var mat := ShaderMaterial.new()
+    mat.shader = melt_shader
     if strike.form==Stroke.Form.PEAL:
         Peal.new(seed_v,strike,shell)
     elif strike.form==Stroke.Form.NEGATIVE:
-        Negative.new(strike,shell)
+        Negative.new(strike,shell,mat)
     shell.burst(strike)
     var root := Node3D.new()
     root.name = TITLE
-    var mat := ShaderMaterial.new()
-    mat.shader = melt_shader
     mat.set_shader_parameter("sand_map",Sand)
     mat.set_shader_parameter("rough_map",Relief)
     mat.set_shader_parameter("fields",Fields)

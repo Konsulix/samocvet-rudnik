@@ -16,9 +16,12 @@ var field := PackedFloat32Array()
 var front := PackedInt32Array()
 var cuts := {}
 var phase: float
+var stroke: Stroke
+var depths := Image.create_empty(SIZE,SIZE,false,Image.FORMAT_RGBAH)
 
-func _init(strike: Stroke, glass: Shell) -> void:
+func _init(strike: Stroke, glass: Shell, mat: ShaderMaterial) -> void:
     shell = glass
+    stroke = strike
     phase = strike.phase
     var bounds := Rect2()
     for line in strike.voids:
@@ -54,7 +57,14 @@ func _init(strike: Stroke, glass: Shell) -> void:
             gap[i] += broad*0.018+grain*0.008
             span[i] += broad*0.064+grain*0.017
             field[i] = minf(gap[i],span[i])
-            if field[i]>0.0: front[i] = pair(p,gap[i],span[i])
+            if field[i]>0.0:
+                var vertex := pair(p,gap[i],span[i])
+                front[i] = vertex
+                var melt := 0.141-gap[i]-0.089*broad-0.019*grain
+                depths.set_pixel(x,y,Color(shell.verts[vertex+1].z,shell.verts[vertex].z,field[i],melt))
+            else:
+                var z := strike.dish(p)+0.033*broad
+                depths.set_pixel(x,y,Color(z-0.067,z+0.067,field[i],0.141-gap[i]))
     for y in SIZE-1:
         for x in SIZE-1:
             var i := y*SIZE+x
@@ -62,6 +72,8 @@ func _init(strike: Stroke, glass: Shell) -> void:
             cell(i,i+SIZE,i+1)
             cell(i+1,i+SIZE,i+SIZE+1)
     frames(start,begin)
+    mat.set_shader_parameter("plate",ImageTexture.create_from_image(depths))
+    mat.set_shader_parameter("plate_uv",Vector3(base.x-0.5*step,base.y-0.5*step,1.0/(step*SIZE)))
 
 # Distance to the missing channel and to the outer boundary of the
 # frit. Restrict each segment to a small rectangle in the lattice.
@@ -95,13 +107,11 @@ func pair(p: Vector2, inside: float, outer: float) -> int:
     var half := 0.061+0.046*rim+0.043*lip+0.022*broad+0.008*crag
     half += crust*(0.021+0.039*crag+0.021*rough)
     half = maxf(half,0.041)
-    var plane := Vector3(p.x,p.y,0.033*broad+0.009*crag-0.145*p.y)
+    var plane := Vector3(p.x,p.y,0.033*broad+0.009*crag+stroke.dish(p))
     var shade := clampf(0.67+0.25*rim+crag*0.21+rough*crust*0.42,0.32,1.0)
     var tint := Color(crust,shade*(1.0-0.16*crust),0.0,0.5+crag*0.43)
-    var radius := 0.36+half
-    var thickness := half*(0.44+0.23*crust)
-    shell.vertex(plane+Vector3.BACK*half,tint,plane,radius,Vector3.UP,radius-thickness)
-    shell.vertex(plane-Vector3.BACK*half,tint,plane,radius,Vector3.UP,radius-thickness)
+    shell.vertex(plane+Vector3.BACK*half,tint,plane,half,Vector3.UP,0.0)
+    shell.vertex(plane-Vector3.BACK*half,tint,plane,half,Vector3.UP,0.0)
     return i
 
 func position(i: int) -> Vector2:
@@ -114,7 +124,6 @@ func crossing(a: int, b: int) -> int:
     var p := position(a).lerp(position(b),t)
     var i := pair(p,lerpf(gap[a],gap[b],t),lerpf(span[a],span[b],t))
     var r := shell.centers[4*i+3]
-    var h := shell.axes[4*i+3]
     var tint := shell.pigment[i]
     # Work in specimen coordinates so adjacent fragments of the same
     # wall meet, even where clipping has produced very short edges.
@@ -126,7 +135,7 @@ func crossing(a: int, b: int) -> int:
         var y := shell.noise.get_noise_3dv(site*7.7+Vector3.RIGHT)
         site += Vector3(x,y,0.0)*size
         var color := Color(tint.r,tint.g*(0.78+0.17*y),1.0,0.48+x*0.29)
-        shell.vertex(site,color,site,r,Vector3.UP,h)
+        shell.vertex(site,color,site,r,Vector3.UP,0.0)
     cuts[key] = i
     return i
 
@@ -192,23 +201,15 @@ func frames(start: int, begin: int) -> void:
         var n := shell.norms[i].normalized()
         if n.length_squared()<0.5: n = Vector3.BACK
         shell.norms[i] = n
-        shell.section[i].y = -2.0
-        # Local meridian for the same refraction solver as the tube.
-        var axis := Vector3.UP if absf(n.y)<0.92 else Vector3.RIGHT
-        axis = axis.slide(n).normalized()
-        var p := shell.verts[i]-n*shell.centers[i*4+3]
-        for k in 3:
-            shell.axes[i*4+k] = axis[k]
-            shell.centers[i*4+k] = p[k]
+        shell.section[i].y = -3.0
     # Scatter over both faces. Traversing in scanline order would spend
     # all of the sand on just one edge of a large piece.
     var count := roundi((stop-begin)/3.0)
     var offset := 0
-    var stride := 1009
-    while count%stride==0: stride += 2
+    const STRIDE := 104729 # Prime greater than the number of faces.
     for k in count:
         if shell.stones>=4250: break
-        offset = (offset+stride)%count
+        offset = (offset+STRIDE)%count
         var j := begin+offset*3
         var a := shell.indices[j]
         if shell.pigment[a].r<0.72: continue

@@ -5,6 +5,8 @@ uniform sampler2D fields : filter_linear_mipmap, repeat_enable;
 uniform sampler2D sand_map : filter_linear_mipmap, repeat_enable;
 uniform sampler2D rough_map : filter_linear_mipmap, repeat_enable;
 uniform sampler2D wall : repeat_enable, filter_linear;
+uniform sampler2D plate : repeat_disable, filter_linear;
+uniform vec3 plate_uv;
 uniform vec3 dye;
 uniform vec3 alloy;
 uniform vec3 halo;
@@ -186,7 +188,67 @@ float wire_hit(vec3 p, vec3 d, float reach, float pixel) {
     return cover;
 }
 
+// Negative has no cylindrical axis. R/G are the lower and upper faces,
+// B is the signed distance to the hole, A the depth of vitrification.
+// The two clearances distinguish a free exit from a wall buried in sand.
+vec2 clearance(vec3 p) {
+    vec4 hull = textureLod(plate,(p.xy-plate_uv.xy)*plate_uv.z,0.0);
+    float face_v = min(p.z-hull.r,hull.g-p.z);
+    return vec2(min(face_v,hull.b),max(hull.a,0.046-face_v));
+}
+
+float boundary(vec3 p) {
+    vec2 gap = clearance(p);
+    return min(gap.x,gap.y);
+}
+
+vec3 plate_glass(vec3 n, vec3 v, float shadow, float cut, float lod, float pixel) {
+    vec3 d = refract(-v,n,0.6849);
+    float reach = 0.0;
+    float last = 0.012;
+    vec2 hit = vec2(0.0);
+    // Bracket and interpolate the first exit of the refracted segment.
+    for (int i=1;i<=9;i++) {
+        float u = float(i);
+        float dist = u*(0.016+0.0039*u);
+        hit = clearance(site+d*dist);
+        float gap = min(hit.x,hit.y);
+        if (gap<=0.0) {
+            reach = mix(reach,dist,last/(last-gap));
+            break;
+        }
+        last = gap;
+        reach = dist;
+    }
+    vec3 end = site+d*reach;
+    vec3 delta = vec3(0.011,0.0,0.0);
+    vec3 exit_n = vec3(boundary(end-delta.xyy)-boundary(end+delta.xyy),
+                       boundary(end-delta.yxy)-boundary(end+delta.yxy),
+                       boundary(end-delta.yyx)-boundary(end+delta.yyx));
+    exit_n = radial_unit(exit_n+0.002*d);
+    vec3 out_d = refract(d,-exit_n,1.46);
+    float tir = 1.0-smoothstep(0.68,0.78,dot(d,exit_n));
+    vec3 sky = to_view*mix(out_d,reflect(d,exit_n),tir);
+    vec4 flow = textureLod(fields,proj(mix(site,end,0.57))*1.16,lod);
+    float buried = smoothstep(-0.02,0.02,hit.x-hit.y);
+    vec3 density = absorption(site,end,reach*9.7,lod-0.79);
+    density *= 0.71+0.42*flow.a+0.48*tir*(1.0-buried);
+    vec3 trans = exp(-density);
+    vec3 window = 0.18*reflection(sky,0.13)+vec3(0.013,0.014,0.024)+0.067*halo*halo;
+    float caustic = smoothstep(0.23,0.96,dot(to_view*exit_n,vec3(0.61,-0.5,-0.58))+0.5*(flow.g-0.5));
+    float speck = sand_light(end,exit_n,lod);
+    vec3 grit = mix(vec3(0.94,1.0,1.06),sand*2.39,0.26)*(0.29+speck)*(0.19+1.35*caustic);
+    vec3 light = mix(window,grit,buried)*trans+sqrt(trans)*(0.045+0.12*flow.b+0.24*caustic);
+    if (wire_count>0 && buried<0.5 && tir<0.5) {
+        light = mix(light,metal*trans,wire_hit(end,out_d,0.57,pixel));
+    }
+    vec3 spec = reflection(to_view*reflect(-v,n),0.065+0.08*cut+0.048*etch);
+    float fresnel = 0.043+0.71*pow(clamp(1.0-dot(n,v),0.0,1.0),5.0);
+    return mix(light*shadow,spec*sqrt(shadow)*0.54,fresnel);
+}
+
 vec3 glass(vec3 n, vec3 v, float shadow, float cut, float lod, float pixel) {
+    if (profile.y < -2.5) return plate_glass(n,v,shadow,cut,lod,pixel);
     vec3 t = normalize(axis.xyz);
     float ro = center.w;
     float ri = axis.w;
