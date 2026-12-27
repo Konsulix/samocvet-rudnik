@@ -311,14 +311,16 @@ vec3 future_growth(vec3 body,vec3 p,vec3 ray,float limit,vec3 sigma,float pixel,
         return mix(body,host_light*tint,0.92);
     }
     vec4 spin_local=reverse_spin[winner];
-    vec3 n=rotate_by(inv,rotate_by(vec4(-spin_local.xyz,spin_local.w),face));
+    float lod=clamp(log2(1341.0*pixel),0.0,6.0);
+    vec2 uv=address.xy+address.z*vec2(0.66,-0.71);
+    vec4 fleck=textureLod(growth,uv*vec2(0.46,0.28)+float(winner)*0.43+phase,lod);
+    vec3 facet=normalize(face+vec3(fleck.rg-0.5,fleck.b-0.45)*0.28);
+    vec3 n=rotate_by(inv,rotate_by(vec4(-spin_local.xyz,spin_local.w),facet));
     vec3 r=frame*reflect(ray,n);
-    float sky=smoothstep(-0.74,0.85,r.y-0.64*r.x);
-    float lod=clamp(log2(1176.0*pixel),0.0,6.0);
-    vec4 fleck=textureLod(growth,address.xy*0.25+float(winner)*0.43+phase,lod);
-    vec3 bronze=mix(vec3(0.039,0.015,0.006),vec3(0.92,0.49,0.13),sky*sky);
-    bronze*=0.26+1.14*fleck.b+0.38*fleck.a;
+    float sky=smoothstep(-0.74,0.85,r.y-0.64*r.x+0.21*address.y);
+    vec3 bronze=mix(vec3(0.039,0.015,0.006),vec3(0.93,0.42,0.097),sky*sky);
+    bronze*=0.21+1.26*fleck.b+0.77*fleck.a;
     bronze+=studio(r,0.11)*0.14;
-    vec3 transmission=exp2(-vec3(1.43,2.14,3.8)*thickness);
-    return mix(bronze*tint,body,0.076+transmission*0.81);
+    vec3 transmission=exp2(-vec3(0.81,1.93,3.8)*thickness*(0.62+fleck.b));
+    return mix(bronze*tint,body,0.049+transmission*0.88);
 }

@@ -78,6 +78,11 @@ vec4 beyond(vec3 origin,vec3 ray,int id,vec3 sigma) {
         float start=max(0.0,hi(min(a,b)));
         float limit=lo(max(a,b));
         if (start>=best || limit<=start) continue;
+        if (heart_mode==5 && i<31) {
+            start=max(0.0,-prism_bound(p,-d,i).w);
+            limit=prism_bound(p,d,i).w;
+            if (start>=best || limit<=start) continue;
+        }
         if (pair && i<2) {
             vec4 cut=fracture[i*2];
             float dist=cut.w-dot(cut.xyz,p/radius[i].xyz);
