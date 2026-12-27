@@ -132,14 +132,14 @@ static func _bloom(plan: Plan, mat: ShaderMaterial) -> void:
     var shells := PackedVector4Array()
     var count := r.randi_range(6,9)
     var inner := r.randi_range(4,6)
-    var fullness := r.randf_range(0.93,1.14)
+    var fullness := r.randf_range(1.03,1.26)
     var slope := r.randf_range(-0.15,0.11)
     for row in 2:
         var n := count if row==0 else inner
         for i in n:
             var phi := TAU*(i+r.randf_range(-0.113,0.113)+0.48*row)/n
             var u := Vector2.from_angle(phi)
-            var reach := r.randf_range(0.76,1.03) if row==0 else r.randf_range(0.41,0.64)
+            var reach := r.randf_range(0.68,1.01) if row==0 else r.randf_range(0.38,0.66)
             var breadth := reach*fullness*r.randf_range(1.81,2.50)/n
             var bend := r.randf_range(1.08,1.75)
             var forward := r.randf_range(0.17,0.45)+slope+0.37*row
