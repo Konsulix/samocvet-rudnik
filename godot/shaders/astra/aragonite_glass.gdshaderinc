@@ -33,18 +33,18 @@ void vertex() {
     site = VERTEX;
     cut_n = rotate_by(vec4(-spin.xyz,spin.w),NORMAL);
 #ifdef AR_BEND
-    // Each daughter is rigid. Apply the bend at its buried root and
-    // carry the optical frame along with it. Alpha stores the sector.
-    vec4 vane = vanes[int(round(COLOR.a*2.0))];
-    vec3 local_delta = rotate_by(spin,cell.xyz*UV.x);
-    vec3 root = site-local_delta;
-    float t = clamp(dot(root-fork,bend_axis)/bend_span,0.0,1.0);
+    // The entire tuft turns about one moving joint. Light and ray
+    // queries use its rest frame so contact stays fixed within the tuft.
+    int joint = int(round(COLOR.a*255.0));
+    vec4 vane = vanes[joint/25];
+    vec3 root = welds[joint].xyz;
+    float t = welds[joint].w;
     float wave = 0.145*sin(TIME*0.81+phase*6.283-vane.w);
     vec3 bend = cross(bend_axis,vane.xyz);
     float half_turn = (0.32*PI/bend_span)*wave*cos(PI*t);
     vec4 q = vec4(bend*sin(half_turn),cos(half_turn));
-    site = root+vane.xyz*(wave*sin(PI*t))+rotate_by(q,local_delta);
-    VERTEX = site;
+    VERTEX = root+vane.xyz*(wave*sin(PI*t))+rotate_by(q,site-root);
+    vec4 rest = spin;
     spin = vec4(q.w*spin.xyz+spin.w*q.xyz+cross(q.xyz,spin.xyz),q.w*spin.w-dot(q.xyz,spin.xyz));
 #endif
 #ifdef AR_MOLT
@@ -64,6 +64,9 @@ void vertex() {
     frame = mat3(normalize(m*rotate_by(spin,vec3(1,0,0))),
                  normalize(m*rotate_by(spin,vec3(0,1,0))),
                  normalize(m*rotate_by(spin,vec3(0,0,1))));
+#ifdef AR_BEND
+    spin = rest;
+#endif
 }
 
 // Long banks give polished faces mobile reflections. They are sampled

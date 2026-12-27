@@ -5,6 +5,7 @@ extends RefCounted
 const Batch := preload("res://scripts/astra/batch.gd")
 const Prism := preload("res://scripts/astra/aragonite_prisms.gd")
 const Bed := preload("res://scripts/astra/aragonite_bed.gd")
+const STEPS := 24
 var silk := Batch.new()
 var spurs: Prism
 var paths: Array[PackedVector3Array] = []
@@ -99,10 +100,10 @@ func _outgrowth(k: int) -> void:
     var trail := paths[k]
     var side := Vector3(vanes[k].x,vanes[k].y,vanes[k].z)
     var lateral := side.cross(axis)
-    var start := spurs.glass.positions.size()
     var accent := rng.randi_range(7,15)
     var joint_start := joints.size()
     for i in rng.randi_range(7,12):
+        var start := spurs.glass.positions.size()
         var j := accent if i==0 else rng.randi_range(3,21)
         var shift := -1 if j>14 and rng.randf()<0.73 else 1
         var along := (trail[j+shift]-trail[j-shift]).normalized()
@@ -126,24 +127,32 @@ func _outgrowth(k: int) -> void:
             var h := length_v*_r(0.43,1.35)
             var r := width*_r(0.18,0.65)
             spurs.grow(root,dir,h,r,spin,Prism.LANCE if m%3==2 else Prism.SPAR,0.54)
+        _weld(start,k,j)
     joints.resize(joint_start+9)
     # Short lap joints on both shoulders; the split tips expose the
     # longitudinal faces as well as a few glints across the grain.
     for i in 13:
+        var start := spurs.glass.positions.size()
         var step := 1 if i%2==0 else -1
         var j := rng.randi_range(2,9)
-        if step<0: j=24-j
+        if step<0: j=STEPS-j
         var p := trail[j]
         var d := (trail[j+step*4]-p).normalized()
         var angle := _r(-2.87,2.87)
         var radial := side*cos(angle)+lateral*sin(angle)
         var turn := _r(0,TAU)
         for m in rng.randi_range(2,5):
-            var base := p+radial*_r(0.038,0.065)
+            var base := p+radial*_r(0.022,0.046)
             var dir := (d+radial*_r(0.084,0.34)+lateral*_r(-0.15,0.14)).normalized()
             spurs.grow(base,dir,_r(0.26,0.63),_r(0.023,0.063),turn,Prism.SPAR,0.19)
+        _weld(start,k,j)
+
+# One joint per tuft, including every small offshoot of its mother.
+# All of their basal offsets rotate together about the central column.
+func _weld(start: int,k: int,j: int) -> void:
+    var joint := (k*(STEPS+1)+j)/255.0
     for i in range(start,spurs.glass.positions.size()):
-        spurs.glass.tints[i].a=k*0.5
+        spurs.glass.tints[i].a=joint
 
 static func _knee(u: float) -> float:
     var t := minf(u,1.0-u)
@@ -160,12 +169,11 @@ func _column(k: int,side: Vector3,cross_v: Vector3,reach: float,lateral: float,
     var pitch := _r(-0.023,0.023)
     var size := radius/girth
     var sides := 6
-    var steps := 24
     var previous := Vector3.ZERO
     var slope := 0.0
     var t_last := 0.0
-    for j in steps+1:
-        var t := float(j)/steps
+    for j in STEPS+1:
+        var t := float(j)/STEPS
         var u := t+lean*t*(1.0-t)
         var arc := _knee(u)
         var r := radius*(0.66+arc*0.33+0.083*sin(u*6.28+spin))
@@ -178,7 +186,7 @@ func _column(k: int,side: Vector3,cross_v: Vector3,reach: float,lateral: float,
             row.append(centre+(cos(a)*side+sin(a)*cross_v)*r)
         var tangent := (_knee(u+0.01)-_knee(u-0.01))*50.0*reach*(1.0+lean*(1.0-2.0*t))/span
         var colour := Color(seed_v,size,0.0,1.0)
-        if j==0 or j==steps:
+        if j==0 or j==STEPS:
             var n := -axis if j==0 else axis
             for i in sides:
                 silk.triangle(centre,row[i-1],row[i],n,colour,Vector2(0,t))
@@ -218,12 +226,19 @@ func finish(stone: Node3D,mat: ShaderMaterial) -> void:
     skin.set_shader_parameter("axis",axis)
     skin.set_shader_parameter("span",span)
     silk.finish(stone,"Lamellae",skin,"crystal")
+    (stone.get_node("Lamellae") as MeshInstance3D).extra_cull_margin=0.15
     var crystal := ShaderMaterial.new()
     crystal.shader=load("res://shaders/astra/aragonite_spurs.gdshader")
     for key in ["striae","cloud","phase","dye","pearl","core_tint","vanes"]:
         crystal.set_shader_parameter(key,skin.get_shader_parameter(key))
     crystal.set_shader_parameter("bend_axis",axis)
     crystal.set_shader_parameter("bend_span",span)
-    crystal.set_shader_parameter("fork",fork)
+    var welds := PackedVector4Array()
+    for path in paths:
+        for i in path.size():
+            var p := path[i]
+            welds.append(Vector4(p.x,p.y,p.z,float(i)/STEPS))
+    crystal.set_shader_parameter("welds",welds)
     spurs.bind(crystal)
     spurs.glass.finish(stone,"Spurs",crystal,"crystal")
+    (stone.get_node("Spurs") as MeshInstance3D).extra_cull_margin=0.34
