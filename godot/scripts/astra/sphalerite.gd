@@ -92,7 +92,7 @@ func _p(low: float, high: float) -> float:
 
 func _badge(key: String, caption: String, pin: Array) -> void:
     labels[key]=caption
-    if not pin.is_empty(): pins[key]=[pin]
+    pins[key]=[] if pin.is_empty() else [pin]
 
 func _grow(p: Vector3, axis: Vector3, spin: float, size: float,
         elongation: float, polarity: float, tone := -1.0) -> Grain:
@@ -228,6 +228,7 @@ func _hulls(mat: ShaderMaterial) -> void:
     var minus := PackedVector4Array()
     var habits := PackedVector4Array()
     var cuts := PackedVector4Array()
+    var breaks := PackedVector4Array()
     for gem in gems:
         var p := gem.center
         origins.append(Vector4(p.x,p.y,p.z,gem.scale))
@@ -238,6 +239,9 @@ func _hulls(mat: ShaderMaterial) -> void:
         habits.append(Vector4(gem.stretch,gem.limit,gem.wear,gem.tone))
         cuts.append(gem.cut)
         cuts.append(gem.second)
+        if condition<88:
+            breaks.append(gem.fracture)
+            breaks.append(gem.flake)
     origins.resize(24)
     frames.resize(24)
     plus.resize(24)
@@ -250,6 +254,10 @@ func _hulls(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("minus_t",minus)
     mat.set_shader_parameter("habits",habits)
     mat.set_shader_parameter("cuts",cuts)
+    if condition<88:
+        breaks.resize(48)
+        mat.set_shader_parameter("damaged",true)
+        mat.set_shader_parameter("breaks",breaks)
 
 func _ground(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("stone",load(STONE))
@@ -279,17 +287,28 @@ func _base_level(g: Grain) -> float:
 func _join(g: Grain, start: int, end: int) -> void:
     var best := INF
     var shift := Vector3.ZERO
+    var anchor: Grain
     for i in range(start,end):
         var other := gems[i]
         var delta := other.center-g.center
         if delta.length_squared()<.00001: return
         var d := delta.normalized()
         var need := delta.length()-.89*(g.reach(d)+other.reach(-d))
-        if need<=0.: return
+        if need<=0.:
+            anchor=other
+            shift=Vector3.ZERO
+            break
         if need<best:
             best=need
             shift=d*need
+            anchor=other
     g.center+=shift
+    if condition<88 and anchor:
+        var ray := g.center.direction_to(anchor.center)
+        var r := g.reach(ray)
+        var contact := g.center.lerp(anchor.center,r/(r+anchor.reach(-ray)))
+        g.joints.append(g.local(contact))
+        anchor.joints.append(anchor.local(contact))
 
 func _seat() -> void:
     if form==3 or form==6 or form==7:
@@ -362,11 +381,11 @@ func _secondary(seed_v: int) -> void:
         var dip := Vector3(hand*_f(-.51,.49),1.,_f(-.07,.43)).normalized()
         var cut := target.center + Grain.EYE*target.reach(Grain.EYE)*.47
         bands=Vector4(dip.x,dip.y,dip.z,dip.dot(cut))
-        pins.zoned=[target.pin()]
+        pins["zoned"]=[target.pin()]
     if with_ribs:
         growth.terraces(gems)
         layer_count=growth.layers
-        pins.hopper=[growth.pin]
+        pins["hopper"]=[growth.pin]
     if form==4:
         growth.shoulder(gems[1],Vector3(-hand,.69,.19),.76,_f(.127,.219),rng.randi_range(10,17))
         if rng.randf()<.69:
@@ -383,6 +402,16 @@ func _secondary(seed_v: int) -> void:
         guest.build(seed_v,rock,gems,with_lead)
         growth.avoid=guest.foot
         pins[Associate.GALENA_KEY if with_lead else Associate.SPAR_KEY]=[guest.pin]
+    if condition<88 and form!=5:
+        # Form all growth (including Hopper) before the loss. Do not
+        # re-roll the position of a satellite when a corner breaks.
+        if form==4:
+            for i in 2: gems[i].joints.append(gems[i].local(throat))
+        for g in gems: g.damage(condition,1.)
+        for i in range(growth.young.size()-1,-1,-1):
+            var p := growth.young[i].center
+            if not gems.any(func(g: Grain)->bool: return g.gap(p)<.0005):
+                growth.young.remove_at(i)
     # A short list of the largest buds rooted directly on a facet. The
     # grains on the host have their own shadows baked into the height map.
     var heavy := growth.young.duplicate()
@@ -437,6 +466,7 @@ func roll(seed_v: int) -> void:
     with_bands=(form<4 or form==7) and traits.randf()<.19
     with_ribs=form<4 and traits.randf()<.15
     labels.clear()
+    pins.clear()
     palette="sph_"+COLOURS[colour]
     if not NAMES[colour].is_empty(): _badge(palette,NAMES[colour],[])
     if form>=4: _badge(FORM_KEYS[form],HABITS[form],[])
@@ -460,6 +490,9 @@ func generate(seed_v: int) -> Node3D:
     _matrix(seed_v)
     var focal := gems[0].pin()
     if form==5:
+        # Cut before locating sockets so the wire still terminates
+        # inside the two remaining walls on damaged specimens.
+        for g in gems: g.damage(condition,.73)
         harp=Harp.new()
         harp.build(seed_v ^ 0x7aff39,root,gems[0],gems[1])
         focal=harp.pin

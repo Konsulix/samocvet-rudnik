@@ -7,6 +7,8 @@ uniform vec4 plus_t[24];
 uniform vec4 minus_t[24];
 uniform vec4 habits[24];  // elongation along [111], limit of {110}, weather, shade
 uniform vec4 cuts[48];
+uniform bool damaged = false;
+uniform vec4 breaks[48];
 
 vec3 turn(vec4 q, vec3 v) {
     return v+2.0*cross(q.xyz,cross(q.xyz,v)+q.w*v);
@@ -40,6 +42,11 @@ float gap(vec3 p, int id) {
     t=max(t,dot(plane.xyz,q)-plane.w);
     plane=cuts[2*id+1];
     t=max(t,dot(plane.xyz,q)-plane.w);
+    if (damaged) {
+        vec4 a=breaks[2*id];
+        vec4 b=breaks[2*id+1];
+        t=max(t,max(dot(a.xyz,q)-a.w,dot(b.xyz,q)-b.w));
+    }
     return t*origins[id].w*min(1.0,h.x);
 }
 

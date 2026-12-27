@@ -94,6 +94,7 @@ void fragment() {
     float f=COLOR.r;
     float wear=COLOR.g;
     float scar=step(.8,COLOR.b);
+    float fresh=step(.94,COLOR.b);
     float edge=1.-COLOR.a;
     // A subpixel rolled edge must not sample a different side of the
     // studio at every other pixel. Resolve towards its supporting face.
@@ -127,7 +128,7 @@ void fragment() {
     float fresnel=pow(1.-angle,4.);
     vec3 faced=view*turn(spin,n);
     vec3 r=reflect(-VIEW,faced);
-    float blur=.011+wear*.034+bloom*.052;
+    float blur=.011+wear*.034+bloom*.052+fresh*.04;
     vec3 light=lamps(normalize(r+.44*view*site),blur);
     if (bed.x>0.) {
         float floor_mask=smoothstep(.11,.81,-dot(view[1],r)-site.y*.33);
@@ -149,6 +150,14 @@ void fragment() {
     reflection/=1.+4.8*max(0.,hi(reflection)-.055);
     reflection*=mix(vec3(1.),normalize(exp2(-.24*dye)),.31);
     vec3 color=body*(1.-polish)*(.88+.21*grain.b)+reflection;
+    if (fresh>.5) {
+        // A stepped, ground fracture catches more scattered light
+        // than the old growth surfaces. Its milky areas stay tinted.
+        float rake=sin(43.*st.x+9.*st.y+24.*grain.b+11.*raw.b);
+        float frost=smoothstep(.31,.77,raw.a*.69+.61*grain.b+.056*rake);
+        vec3 dust=vec3(.62,.54,.43)*exp2(-.29*dye);
+        color=mix(color,dust*(.27+.79*raw.b+.073*rake),.19+.44*frost);
+    }
     float contact=bed.x>0. ? mix(.14,1.,smoothstep(-.02,.108,site.y-floor_data(site.xz).x)) : 1.;
     if (id<24) contact*=mix(.21,1.,contacts(site,id))*root_shade(site);
     else contact*=.42+.44*smoothstep(-.02,.31,contacts(site,id));

@@ -34,6 +34,16 @@ vec3 iron_seam(vec3 body, vec3 dye, vec3 p, vec3 ray, float reach, float unit,
     return seam+gold*(foil*(.068+.26*bury)+glint*.93)*exp2(-.064*dye);
 }
 
+void clip_break(vec3 p, vec3 d, vec4 plane, inout float t, inout vec3 n) {
+    float rate=dot(d,plane.xyz);
+    if (rate<.00001) return;
+    float hit=(plane.w-dot(p,plane.xyz))/rate;
+    if (hit<t) {
+        t=hit;
+        n=plane.xyz;
+    }
+}
+
 // Chord in the undeformed lattice, returned in units of physical length.
 // Three pairs of {100}, four polar pairs of {111}, six pairs of {110}.
 vec4 exit_face(vec3 point, vec3 ray, int id) {
@@ -57,13 +67,11 @@ vec4 exit_face(vec3 point, vec3 ray, int id) {
     for (int j=0; j<2; j++) {
         vec4 cut=cuts[2*id+j];
         if (cut.w>5.) break;
-        float rate=dot(d,cut.xyz);
-        if (rate<0.00001) continue;
-        float hit=(cut.w-dot(p,cut.xyz))/rate;
-        if (hit<t) {
-            t=hit;
-            n=cut.xyz;
-        }
+        clip_break(p,d,cut,t,n);
+    }
+    if (damaged) {
+        clip_break(p,d,breaks[2*id],t,n);
+        clip_break(p,d,breaks[2*id+1],t,n);
     }
     return vec4(normalize(unwarp(n,h.x)+vec3(1.e-7)),max(0.,t));
 }
