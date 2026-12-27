@@ -153,6 +153,9 @@ vec3 transmit(vec3 p, vec3 n, vec3 eye, int id, vec4 spin, mat3 view,
     // estimate of the remaining internal returns. No framebuffer copy.
     vec3 d=refract(-eye,n,0.422);
     vec4 first=exit_face(p,d,id);
+    // At a silhouette the entry and exit can round to the same point.
+    // The sample then sees the dark card through a vanishing sliver.
+    if (first.w<.0005) return backdrop;
     vec3 q=p+d*first.w;
     vec3 u=d;
     vec4 hit=first;
@@ -244,5 +247,5 @@ vec3 transmit(vec3 p, vec3 n, vec3 eye, int id, vec4 spin, mat3 view,
         vec3 start=origins[id].xyz+turn(spin,p)*unit;
         body=iron_seam(body,dye,start,turn(spin,d),first.w*unit,unit,ink.r,deep.b);
     }
-    return body;
+    return mix(backdrop,body,smoothstep(.0,.116,first.w));
 }

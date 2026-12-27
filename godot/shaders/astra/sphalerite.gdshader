@@ -105,7 +105,7 @@ void fragment() {
     vec3 flat_n=cross(dx,dy);
     flat_n*=sign(dot(flat_n,lattice_normal))*inversesqrt(max(dot(flat_n,flat_n),1.e-19));
     float fine=smoothstep(.22,1.3,fwidth(COLOR.a));
-    vec3 n=normalize(mix(lattice_normal,flat_n,edge*(.32+.54*fine)));
+    vec3 n=normalize(mix(lattice_normal,flat_n,edge*(.41+.59*fine)));
     vec3 a=normalize(cross(n,abs(n.x)<.85 ? vec3(1.,0.,0.) : vec3(0.,0.,1.)));
     vec3 b=cross(n,a);
     vec2 st=vec2(dot(cell,a),dot(cell,b));
@@ -157,6 +157,13 @@ void fragment() {
         reflection+=mix(patina,vec3(tone),.22)*vec3(.86,.81,.72)*(.41+.72*raw.b);
     }
     vec3 color=body*(1.-polish)*(.88+.21*grain.b)+reflection;
+    if (id<24 && edge>0.) {
+        // A grazing microfacet can otherwise flash the entire white
+        // source through one sample of an almost black bevel.
+        float grazing=1.-smoothstep(.08,.51,angle);
+        float energy=max(0.,hi(color)-.056);
+        color/=1.+energy*edge*(2.5+13.*grazing+5.*fine);
+    }
     if (fresh>.5) {
         // A stepped, ground fracture catches more scattered light
         // than the old growth surfaces. Its milky areas stay tinted.
