@@ -125,9 +125,16 @@ void fragment() {
     haze += min(0.17,0.36*length(fwidth(n)));
     vec3 front = light_field(basis*reflect(-v,n),haze);
     // Compress the source, preserving the colour under a grazing light.
-    front *= (0.82-0.43*age)/(1.0+0.24*greatest(front));
+    float lamp = greatest(front);
+    front *= (1.03-0.29*age)/(1.0+0.14*lamp);
     vec3 sheen = front*glint;
-    sheen /= 1.0+greatest(sheen)*3.9;
+    sheen /= 1.0+greatest(sheen)*2.65;
+    // At a curved lip the reflection occupies part of one pixel. Let the
+    // adjoining facet receive a short, broken glint along the growth edge.
+    float lip = 1.0-smoothstep(0.0,0.008+0.016*age,UV2.y);
+    float turn_up = clamp(0.32+0.45*(basis*n).y-0.23*(basis*n).x,0.0,1.0);
+    float ledge = (0.22+turn_up*0.78)*(0.18+0.97*etch.b+0.46*etch.a);
+    sheen += vec3(0.057,0.093,0.129)*lip*ledge*(1.0-wash*0.91)*(1.0-0.58*COLOR.g);
     vec3 d = turn(inv,refract(-v,n,1.0/INDEX));
     vec4 wall = boundary(p,d,i);
     vec3 rear = p+d*wall.w;
@@ -171,7 +178,7 @@ void fragment() {
         vec4 lava = touch(a+segment,escaped,max(0.0001,section(a+segment).x),far_t);
         source = mix(source,lava.rgb,lava.a);
     }
-    source *= 0.87/(1.0+0.58*greatest(source));
+    source *= 1.06/(1.0+0.52*greatest(source));
     path = mix(path,reach*wall.w,bed.a);
     source = mix(source,bed.rgb,bed.a);
     wall.w *= mix(1.0,reach,bed.a);
@@ -192,7 +199,7 @@ void fragment() {
     vec4 rind = texture(field,vec2(near_p.x-0.38*near_p.z,dot(near_p,axis)*1.8)*0.37-roll*0.71);
     vec4 vein = texture(field,vec2(dot(far_p,axis),far_p.z+far_p.x*0.63)*0.46+roll*0.63);
     float smoke = smoothstep(0.29,0.68,0.41*cloud.b+0.34*rind.b+0.25*vein.b);
-    float blue = mix(0.51,1.82,smoke)*density*negative[i].w;
+    float blue = mix(0.48,1.75,smoke)*density*negative[i].w;
     float green = 0.0;
     vec3 banding = vec3(0);
     if (zone==1) {
@@ -202,17 +209,17 @@ void fragment() {
             vec3(0.76,0.28,0.18),vec3(0.21,0.15,0.03),banding);
         green = mix(smoothstep(0.08,0.86,(water.y-water.x)/max(0.001,wall.w)),layer,0.24);
     }
-    vec3 main_dye = vec3(3.55+0.31*age,1.64+hue,0.62-hue*0.23);
+    vec3 main_dye = vec3(3.43+0.31*age-hue,1.52+hue,0.59-hue*0.23);
     vec3 absorb = (mix(main_dye,vec3(3.76,0.84,0.81),green)+banding)*blue;
     vec3 filter_color = exp(-absorb*path);
     float soft = 0.079+age*0.23;
     vec3 caustic = light_field(basis*turn(q,fold),0.19);
     float rim = (1.0-smoothstep(0.0,0.09,edge))*0.063;
-    vec3 blue_light = mix(vec3(0.064,0.32-hue*0.41,0.86),vec3(0.066,0.66,0.63),green);
-    vec3 captured = blue_light*(0.013+0.115*cloud.b*cloud.b+0.079*min(1.2,caustic.b)+rim);
+    vec3 blue_light = mix(vec3(0.074+0.087*hue,0.32-hue*0.47,0.91),vec3(0.066,0.66,0.63),green);
+    vec3 captured = blue_light*(0.016+0.133*cloud.b*cloud.b+0.109*min(1.4,caustic.b)+rim);
     vec3 body_light = (source*0.92+captured)*filter_color;
     body_light += captured*(1.0-filter_color)*soft*(0.36+0.64*cloud.b);
-    body_light += vec3(0.18,0.42,0.74)*seam*exp(-absorb*wall.w)*0.21*(1.0-bed.a);
+    body_light += vec3(0.23,0.45,0.79)*seam*exp(-absorb*wall.w)*0.29*(1.0-bed.a);
     // Backlit scattering from a tilted, off-centre cloud. Closest approach
     // to the cloud is clipped to the actual ray, including rock occlusion.
     vec3 pool = first-vec3(sin(roll)*0.19,-0.13,cos(1.3*roll)*0.15);
@@ -224,6 +231,11 @@ void fragment() {
     gather *= 0.28+0.94*smoothstep(0.31,0.69,vein.b);
     gather *= smoothstep(0.0,0.51,wall.w)*(0.36+0.45*age)*(1.0-0.36*green);
     body_light += blue_light*gather*exp(-absorb*inner_t);
+    // Diffuse return from the light-facing part of a buried veil. Its
+    // orientation (and hence brightness) differs between neighbouring grains.
+    float scatter = smoothstep(0.27,0.71,cloud.b+0.14*cloud.a-0.17*(mid.y-mid.x*slope));
+    vec3 mist = mix(vec3(0.18,0.41,0.82),vec3(0.077,0.6,0.63),green);
+    body_light += mist*scatter*exp(-absorb*wall.w*0.32)*(0.031+0.138*turn_up)*smoothstep(0.0,0.32,wall.w);
     float silt = smoothstep(0.54,0.84,rind.b+0.18*rind.a+0.09*vein.a);
     silt *= smoothstep(0.0,0.44,wall.w)*(0.19+0.81*age);
     body_light += vec3(0.065,0.095,0.139)*silt*exp(-absorb*wall.w*0.22);
@@ -232,7 +244,7 @@ void fragment() {
     body_light += fractures(p,d,wall.w,normalize(vec3(-0.84,0.38,0.29+0.18*cos(roll))),-0.23,age,roll*0.33,absorb);
     if (zone==2) body_light = frost(body_light,first,ray,wall.w,axis,absorb,roll,p,d,i);
     if (age>0.17) body_light = cinders(body_light,first,ray,wall.w,roll,age,absorb);
-    sheen *= (1.0-wash*0.32)*(1.0-0.18*COLOR.g);
+    sheen *= (1.0-wash*0.31)*(1.0+0.67*COLOR.g*smoothstep(0.6,3.8,lamp));
     body_light += wash*vec3(0.027,0.052,0.097)*(0.14+etch.b*0.43);
     float etched = nick*age*(0.18+0.64*trim);
     body_light += vec3(0.036,0.052,0.064)*etched*(0.54+etch.a);

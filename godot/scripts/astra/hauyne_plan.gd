@@ -61,7 +61,7 @@ func _init(sd: int) -> void:
         guest = Guest.MICA
     hand = -1.0 if rng.randf()<0.5 else 1.0
     opacity = rng.randf_range(0.76,1.32)
-    color_shift = rng.randf_range(-0.26,0.33)
+    color_shift = rng.randf_range(-0.33,0.46)
     purity = 0.21+0.78*pow(rng.randf(),1.42)
     cut = rng.randf_range(1.015,1.265)
     var pitch := rng.randf_range(0.08,0.32)
