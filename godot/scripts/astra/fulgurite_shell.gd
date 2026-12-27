@@ -26,8 +26,6 @@ var laterals := {}
 var rng := RandomNumberGenerator.new()
 var stones := 0
 var shards := 0
-var peak := Vector3.ZERO
-var reach := 0.0
 
 func _init(sd: int, strike: Stroke) -> void:
     for bolt in strike.bolts:
@@ -339,10 +337,6 @@ func sweep(bolt: Stroke.Bolt) -> void:
             var skin := pivot+spoke*ro
             var melt := pivot+spoke*ri
             if wing>0.0:
-                var score := wing*rad*(1.0+0.51*spoke.z)
-                if score>reach:
-                    reach = score
-                    peak = skin
                 dust *= 1.0-0.79*smoothstep(0.15,0.67,wing-0.14*ruffle)
                 shade *= 0.69+0.31*smoothstep(0.14,0.54,wing)
             if base>0.0:
@@ -602,9 +596,8 @@ func pin_glass(strike: Stroke, plate: RefCounted) -> void:
         if key=="fulgurite_echo": continue
         var aim: Vector3 = strike.pins[key][0][0]
         if plate and plate.broad: aim.z += plate.height(aim.x,-aim.y)
-        var shard := key=="fulgurite_still"
+        var shard := key=="stillfall"
         if shard: aim = xyz(strike.break_sites[0])
-        if key=="fulgurite_fins": aim = peak
         strike.pins[key] = anchor(verts,norms,aim,view,
                 shards if shard else 0,verts.size() if shard else shards,pigment)
 

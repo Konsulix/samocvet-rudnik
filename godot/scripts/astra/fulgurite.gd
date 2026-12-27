@@ -16,6 +16,9 @@ const Fields := preload("res://assets/astra/fulgurite_flow.png")
 static var melt_shader := load("res://shaders/astra/fulgurite.gdshader") as Shader
 static var negative_shader := load("res://shaders/astra/fulgurite_negative.gdshader") as Shader
 
+static func genes(seed_v: int) -> Dictionary:
+    return Stroke.new(seed_v,true).badges
+
 static func build(seed_v: int) -> Node3D:
     var strike := Stroke.new(seed_v)
     var shell := Shell.new(seed_v,strike)
@@ -33,8 +36,8 @@ static func build(seed_v: int) -> Node3D:
     mat.set_shader_parameter("sand_map",Sand)
     mat.set_shader_parameter("rough_map",Relief)
     mat.set_shader_parameter("fields",Fields)
-    mat.set_shader_parameter("dye",strike.dye)
-    mat.set_shader_parameter("band",strike.band)
+    mat.set_shader_parameter("base_dye",strike.dye)
+    mat.set_shader_parameter("stratum",strike.band)
     mat.set_shader_parameter("alloy",strike.alloy)
     mat.set_shader_parameter("halo",Vector3(strike.glow.r,strike.glow.g,strike.glow.b))
     mat.set_shader_parameter("sand",strike.sand)
@@ -66,5 +69,7 @@ static func build(seed_v: int) -> Node3D:
             strike.pins[key] = [[bed.frame*p,bed.frame*n]]
     root.set_meta("astra_genes",strike.badges)
     root.set_meta("grown",strike.pins)
+    root.set_meta("palette",Stroke.PALETTE[strike.hue])
+    root.set_meta("astra_palette",Stroke.COLOUR[strike.hue])
     root.set_meta("glow",strike.glow)
     return root

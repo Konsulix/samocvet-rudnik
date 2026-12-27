@@ -1,3 +1,4 @@
+#include "res://shaders/astra/common/zoned.gdshaderinc"
 uniform sampler2D fields : filter_linear_mipmap, repeat_enable;
 uniform sampler2D sand_map : filter_linear_mipmap, repeat_enable;
 uniform sampler2D rough_map : filter_linear_mipmap, repeat_enable;
@@ -6,10 +7,10 @@ uniform sampler2D wall : repeat_enable, filter_linear;
 uniform sampler2D plate : repeat_disable, filter_linear;
 uniform vec3 plate_uv;
 #endif
-uniform vec3 dye;
+uniform vec3 base_dye;
 uniform vec3 alloy;
 uniform vec3 halo;
-uniform vec4 band;
+uniform vec4 stratum;
 uniform vec3 sand;
 uniform float phase;
 uniform float etch;
@@ -105,15 +106,16 @@ vec4 sample_wall(vec3 p, vec3 path, vec3 t, float normal_radius) {
 vec3 absorption(vec3 origin, vec3 end, float length_v, float lod) {
     vec3 mid = mix(origin,end,0.55);
     vec4 strata = textureLod(fields,proj(mid)*0.63,lod);
-    vec3 pigment = dye;
+    vec3 pigment = base_dye;
     float variation = 0.41+0.76*strata.r+0.45*strata.b;
-    if (dot(band.xyz,band.xyz)>0.1) {
-        float a = dot(origin,band.xyz)+band.w;
-        float b = dot(end,band.xyz)+band.w;
+    if (dot(stratum.xyz,stratum.xyz)>0.1) {
+        float a = dot(origin,stratum.xyz)+stratum.w;
+        float b = dot(end,stratum.xyz)+stratum.w;
         float w = 0.069+0.49*abs(b-a);
         float shift = 0.5*(a+b)+0.13*(strata.a-0.5);
-        float mix_dye = smoothstep(-w,w,shift);
-        pigment = mix(dye,alloy,mix_dye);
+        // The two sands meet in a single transition. Map the measured
+        // chord to the common tip zone [0.72, 0.82], without milky bands.
+        growth_zones(0.77+0.05*shift/w,0.5,0.5,vec3(0.0),alloy-base_dye,pigment);
         variation *= 1.0-0.68*(1.0-smoothstep(0.0,w+0.043,abs(shift)));
     }
     return pigment*(length_v*variation);
@@ -333,7 +335,7 @@ vec3 glass(vec3 n, vec3 v, float shadow, float cut, float lod, float pixel) {
     float film = smoothstep(0.33,0.63,veil.g-veil.b*0.39);
     vec3 light = trans*source+sqrt(trans)*(0.037+0.108*film*etch+0.086*beam);
     light += sqrt(sqrt(trans))*vec3(0.012,0.021,0.025)*etch;
-    if (ro>0.071) light = bubbles(d,hit.w,density,light,pixel);
+    if (vesicles>0 && ro>0.071) light = bubbles(d,hit.w,density,light,pixel);
     vec3 spec = reflect(-v,n);
     float fresnel = 0.042+0.83*pow(clamp(1.0-dot(n,v),0.0,1.0),5.0);
     float blur = 0.042+0.069*cut+0.041*etch;

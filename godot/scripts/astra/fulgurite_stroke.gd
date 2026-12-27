@@ -26,6 +26,15 @@ var phase: float
 var polish: float
 var rock := -1
 var hue: int
+const PALETTE := ["sea","amber","olive","frost","dusk"]
+const COLOUR := ["Sea glass","Honey","Olive","Frost","Dusk"]
+const SIGNATURE := {
+    Form.TRACE: ["fulgurite_scar","Strike scar"],
+    Form.PEAL: ["fulgurite_peal","Peal"],
+    Form.BALL: ["fulgurite_ball","Ball lightning"],
+    Form.STILL: ["stillfall","Stillfall"],
+    Form.NEGATIVE: ["fulgurite_negative","Negative"],
+}
 var break_sites := PackedVector4Array()
 var break_axes := PackedVector3Array()
 var band := Vector4.ZERO
@@ -35,23 +44,34 @@ const BODIES := [Vector3(2.94,0.46,0.81),Vector3(0.309,1.08,3.98),
         Vector3(1.13,0.72,3.36),Vector3(2.06,0.92,0.49),Vector3(1.34,2.26,0.73)]
 var flip: float
 
-func _init(sd: int) -> void:
+func _init(sd: int, recipe_only := false) -> void:
     rng.seed = sd ^ 0x7d06231
     phase = rng.randf_range(0.0,12.0)
     flip = -1.0 if rng.randf()<0.5 else 1.0
     var dice := rng.randf()
-    form = Form.ROOT if dice<0.24 else Form.FLUTE if dice<0.43 else Form.FORK if dice<0.63 \
-            else Form.TRACE if dice<0.78 else Form.RETURN if dice<0.90 else Form.STILL
-    # Roll separately. Even consuming one more number from rng here
-    # would change every old channel, including its glass and crust.
+    form = Form.ROOT if dice<0.24 or dice>=0.90 else Form.FLUTE if dice<0.43 \
+            else Form.FORK if dice<0.68 else Form.TRACE if dice<0.765 else Form.RETURN
+    if dice>=0.935 and dice<0.951: form = Form.STILL
+    # Keep subsets of the old intervals. Do not advance the stream
+    # responsible for the glass or the shapes of the pressure fronts.
     var rare := RandomNumberGenerator.new()
     rare.seed = sd ^ 0x5ca4b
     var draw := rare.randf()
-    if draw<0.03: form = Form.PEAL
-    elif draw<0.06: form = Form.BALL
-    elif draw<0.09: form = Form.NEGATIVE
+    if draw>=0.015 and draw<0.030: form = Form.PEAL
+    elif draw>=0.043 and draw<0.060: form = Form.BALL
+    elif draw>=0.060 and draw<0.077: form = Form.NEGATIVE
     var tone := rng.randf()
     hue = 0 if tone<0.29 else 1 if tone<0.52 else 2 if tone<0.70 else 3 if tone<0.89 else 4
+    if SIGNATURE.has(form):
+        var chip: Array = SIGNATURE[form]
+        badges[chip[0]] = chip[1]
+    if hue!=0 and hue!=2: badges[PALETTE[hue]] = COLOUR[hue]
+    rare.seed = sd ^ 0x37913ab
+    if rare.randf()<0.26: badges["zoned"] = "Zoned"
+    rare.seed = sd ^ 0x2167f78
+    echo = rare.randf()<(0.32 if form==Form.STILL else 0.012)
+    if echo: badges["fulgurite_echo"] = "Afterbolt"
+    if recipe_only: return
     match hue:
         0:
             sand = Vector3(0.55,0.37,0.225)
@@ -86,18 +106,13 @@ func _init(sd: int) -> void:
     if form==Form.FORK or form==Form.TRACE:
         rock = rng.randi_range(0,2)
     var t := bolts[0].knots[0]
-    badge(["sea","amber","olive","frost","dusk"][hue],
-            ["Sea glass","Honey","Olive","Frost","Dusk"][hue],t)
-    strata(sd)
+    if badges.has(PALETTE[hue]): aim(PALETTE[hue],t)
+    if badges.has("zoned"): strata(sd)
     if form==Form.ROOT or form==Form.FLUTE or form==Form.RETURN:
         rng.seed = sd ^ 0x571839
         if rng.randf()<0.32:
             bolts[0].flange = rng.randf_range(0.78,1.14)*(-1.0 if rng.randf()<0.5 else 1.0)
-            badge("fulgurite_fins","Fins",t)
-    rng.seed = sd ^ 0x2167f78
-    echo = rng.randf()<(0.43 if form==Form.STILL else 0.177)
-    if echo:
-        badge("fulgurite_echo","Afterbolt",bolts[0].knots[1])
+    if echo: aim("fulgurite_echo",bolts[0].knots[1])
 
 # Apply the same strain to all controls, including shared joints.
 # Keep the stone's up direction obvious on a bed. On the fallen pieces
@@ -174,7 +189,7 @@ func deform(sd: int) -> void:
 
 func strata(sd: int) -> void:
     rng.seed = sd ^ 0x37913ab
-    if rng.randf()>=0.26: return
+    rng.randf() # first draw already used by the recipe
     var a := bolts[0].knots[0]
     # The first sand includes the lip. Place the boundary between two
     # substantial limbs in the deformed specimen, not across the tips.
@@ -193,10 +208,9 @@ func strata(sd: int) -> void:
     band = Vector4(v.x,v.y,v.z,-v.dot(Vector3(layer.x,layer.y,layer.z)))
     var other: int = [1,3,0,1,0][hue] if rng.randf()<0.58 else [4,0,1,4,1][hue]
     alloy = BODIES[other]
-    badge("fulgurite_strata","Two sands",points[2] if form==Form.FORK else b)
+    aim("zoned",points[2] if form==Form.FORK else b)
 
-func badge(id: String, label: String, p: Vector4) -> void:
-    badges[id] = label
+func aim(id: String, p: Vector4) -> void:
     pins[id] = [[Vector3(p.x,p.y,p.z+p.w),Vector3.BACK]]
 
 func path(knots: PackedVector4Array, cleft := Vector3.ZERO, mouth := false) -> Bolt:
@@ -246,7 +260,6 @@ func root() -> void:
     var tip := pt(0.554+drift,-1.05,0.035,0.058)
     path([a,b,c,d,e,f,tip,pt(0.361+drift*1.61,-1.53,0.03,0.002)],
             Vector3(rng.randf_range(0.118,0.191),0.925,rng.randf_range(0.91,1.26)),true)
-    badge("fulgurite_root","Storm root",d)
     # The longest stepped leader runs past the rest. The second fan
     # departs from its shoulder or one full step farther downstream.
     var high := rng.randf()<0.58
@@ -287,7 +300,6 @@ func flute() -> void:
     var f := pt(-1.17,-0.51-slope,0.08,0.21)
     var body := path([a,b,c,d,e,f],Vector3(rng.randf_range(0.12,0.244),1.20,rng.randf_range(1.07,1.71)),true)
     body.azimuth = flip*rng.randf_range(-0.42,0.29)
-    badge("fulgurite_split","Split",d)
     var g := pt(-0.41,0.48,-0.074,0.114)
     var h := pt(-0.81,0.44,-0.106,0.094)
     var i := pt(-1.19,0.59,-0.112,0.036)
@@ -319,7 +331,6 @@ func vents() -> void:
     var k := pt(-0.29,0.20,0.06,0.155)
     path([g,h,j,k,pt(-0.24,-0.14,0.20,0.163,0.047)],
             Vector3(0.27,0.92,rng.randf_range(0.55,0.94)),true)
-    badge("fulgurite_vents","Twin vents",g)
     var y := pt(0.633,0.43,0.04,0.103)
     var z := pt(0.81,0.68,0.16,0.064)
     path([child(d,0.122),y,z,pt(1.075,0.82,0.11,0.004)],Vector3(0.16,0.89,0.98))
@@ -387,7 +398,7 @@ func trace() -> void:
     streamer(d,-0.16,-0.81,0.074,true)
     streamer(d,-0.43,-0.35,0.044)
     if rng.randf()<0.71: streamer(c,0.57,-0.213,0.043,true)
-    badge("fulgurite_scar","Strike scar",d)
+    aim("fulgurite_scar",d)
 
 # The leader divides at B, travels two discontinuous paths through
 # cold sand and fuses back into the same outgoing channel at F.
@@ -408,7 +419,6 @@ func return_stroke() -> void:
     var heel := pt(-0.323*span,-0.278-bend*0.68,0.323,0.126)
     var toe := pt(-0.448,-0.719-bend*0.51,0.281,0.095)
     path([child(b,0.137),left,elbow,heel,toe,child(f,0.107)],Vector3(0.079,0.946,1.02))
-    badge("fulgurite_return","Return",f)
     if rng.randf()<0.79: spur(left,Vector3(-0.664,-0.091,0.158),0.073,rng.randf()<0.68)
     spur(heel,Vector3(-0.87,-0.176,0.062),0.075,true)
     if rng.randf()<0.64: spur(toe,Vector3(-0.398,-0.588,-0.07),0.059,true)
@@ -434,7 +444,7 @@ func stillfall() -> void:
     path([a,b,c],Vector3(0.42,1.21,1.27),true)
     path([d,e,f],Vector3(-0.26,1.3,1.21),true)
     path([g,h,j,pt(0.87,-1.16,-0.04,0.037),pt(1.04,-1.42,-0.06,0.003)],Vector3(-0.22,0.94,1.16),true)
-    badge("fulgurite_still","Stillfall",d)
+    aim("stillfall",d)
     break_sites.resize(2)
     break_axes.resize(2)
     var k := pt(-0.97,0.34,0.11,0.12)
@@ -466,7 +476,7 @@ func peal() -> void:
     var toe := pt(0.619,-1.23,0.065,0.038)
     path([a,b,c,d,e,f,g,h,toe,pt(0.54,-1.48,0.029,0.003)],
             Vector3(0.115,0.94,1.21),true)
-    badge("fulgurite_peal","Peal",e)
+    aim("fulgurite_peal",e)
     spur(b,Vector3(-0.77,-0.24,-0.12),0.091,true)
     spur(g,Vector3(0.81,-0.47,0.14),0.073,true)
     spur(h,Vector3(-0.65,-0.39,-0.091),0.059,true)
@@ -504,7 +514,7 @@ func ball() -> void:
     leader.append(pt(0.42,-1.653,0.139,0.003))
     leader.insert(0,entry)
     path(leader,Vector3(0.108,0.959,1.36),true).ribs = 38
-    badge("fulgurite_ball","Ball lightning",storm[0][4])
+    aim("fulgurite_ball",storm[0][4])
     for i in range(1,count):
         var limb := storm[i].duplicate()
         if i%2==0:
@@ -598,4 +608,4 @@ func negative() -> void:
             Vector3(-0.21,0.91,1.11))
     spur(low,Vector3(-0.359,-0.53,-0.079),0.058,true)
     spur(elbow,Vector3(-0.573,-0.449,-0.117),0.071,rng.randf()<0.57)
-    badge("fulgurite_negative","Negative",d)
+    aim("fulgurite_negative",d)
