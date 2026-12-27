@@ -3,6 +3,7 @@
 ## these same profiles, solves the exit ray and sends the impact to the pool.
 extends RefCounted
 
+const BURIAL := 0.152
 var vents := PackedVector4Array() # xyz inside the lip, w distance to the pool
 var rhythm := PackedVector4Array() # radius, draw as a fraction of w, phase, frequency
 var _rng := RandomNumberGenerator.new()
@@ -29,20 +30,33 @@ func _init(seed_v: int, surface: TriangleMesh, parts: Array[Dictionary]) -> void
             var high := surface.intersect_ray(point,Vector3.UP)
             if high.is_empty() or high.position.y<0.59: continue
             var top := surface.intersect_ray(point+2.6*Vector3.UP,Vector3.DOWN)
-            if top.is_empty() or top.position.y-high.position.y<0.14: continue
+            if top.is_empty() or top.position.y-high.position.y<BURIAL+0.032: continue
             if not surface.intersect_ray(point,Vector3.BACK).is_empty(): continue
-            var height: float=high.position.y+0.088
+            var height: float=high.position.y+BURIAL
             sites.append(Vector4(x,height,z,height-low.position.y))
-    _pick(sites,aim,1.0)
+    _pick(surface,sites,aim,1.0)
     if _rng.randf()<0.83:
-        _pick(sites,aim,_rng.randf_range(0.44,0.68))
+        _pick(surface,sites,aim,_rng.randf_range(0.52,0.72))
     for i in vents.size():
         _revolve(i,false,40 if i==0 else 26,36 if i==0 else 24)
         _revolve(i,true,40 if i==0 else 26,30 if i==0 else 22)
 
-func _pick(sites: PackedVector4Array, aim: Vector3, weight: float) -> void:
+func _socket(surface: TriangleMesh, v: Vector4, width: float) -> bool:
+    # A plumb line alone can catch a single projecting chip. Require
+    # enough glass around the line to cover the whole shoulder.
+    for i in 8:
+        var off := Vector2.from_angle(i*TAU/8.0)*width
+        var p := Vector3(v.x+off.x,0.381,v.z+off.y)
+        var low := surface.intersect_ray(p,Vector3.UP)
+        if low.is_empty() or low.position.y>v.y-0.053: return false
+        var high := surface.intersect_ray(p+2.6*Vector3.UP,Vector3.DOWN)
+        if high.is_empty() or high.position.y<v.y+0.014: return false
+    return true
+
+func _pick(surface: TriangleMesh, sites: PackedVector4Array, aim: Vector3, weight: float) -> void:
     var best := -INF
     var chosen := Vector4.ZERO
+    var radius := 0.0
     for v in sites:
         var dx := v.x-aim.x
         var dz := v.z-aim.z
@@ -51,12 +65,19 @@ func _pick(sites: PackedVector4Array, aim: Vector3, weight: float) -> void:
             var gap := absf(v.x-vents[0].x)
             if gap<0.291: continue
             score-=0.5*gap
+        if score<=best: continue
+        var size := minf(0.134*v.w,0.147)*weight
+        if not _socket(surface,v,size*0.99):
+            if not vents.is_empty(): continue
+            score-=0.5
+            size*=0.76
+            if score>best and not _socket(surface,v,size*0.88): score-=0.5
         if score>best:
             chosen=v
             best=score
+            radius=size
     if best==-INF: return
-    var radius := clampf(0.157*chosen.w,0.078,0.149)*weight
-    var draw := _rng.randf_range(0.32,0.405)*sqrt(weight)
+    var draw := _rng.randf_range(0.38,0.448)*sqrt(weight)
     var period := _rng.randi_range(755,942) if vents.is_empty() else _rng.randi_range(452,673)
     vents.append(chosen)
     rhythm.append(Vector4(radius,draw,_rng.randf(),float(period)/3600.0))

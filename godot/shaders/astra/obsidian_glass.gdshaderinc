@@ -2,9 +2,14 @@ const int CUTS = 21;
 uniform vec4 cuts[252];
 #include "res://shaders/astra/obsidian_contact.gdshaderinc"
 uniform sampler2D melt : filter_linear_mipmap,repeat_enable;
+#ifdef OBSIDIAN_FALL
+uniform int variety;
+#include "res://shaders/astra/obsidian_fall.gdshaderinc"
+#else
 #ifndef OBSIDIAN_INTERIOR
 #include "res://shaders/astra/obsidian_inclusions.gdshaderinc"
 #include "res://shaders/astra/obsidian_moon.gdshaderinc"
+#endif
 #endif
 uniform float patina;
 varying vec3 local;
@@ -21,7 +26,6 @@ void vertex() {
         vec3 wave=disturb(VERTEX.xz);
         float weight=smoothstep(0.36,0.74,local.z)*(1.0-smoothstep(0.51,0.94,length(local.xy)));
         VERTEX.y+=weight*wave.x;
-        NORMAL=normalize(NORMAL-NORMAL.y*weight*vec3(wave.y,0.0,wave.z));
     }
 #endif
     float gap;
@@ -101,7 +105,13 @@ void fragment() {
     float ripples=(0.045*sin(ring)+0.026*sin(2.18*ring+seed)+0.009*sin(4.65*ring)*clarity)
             *(0.5+slow.b)*(0.38+0.62*clarity);
 #ifdef OBSIDIAN_FALL
-    if (id==0 && facet==0) ripples=0.0;
+    if (id==0 && facet==0) {
+        vec3 pond=cores[id].xyz+rotate_q(spins[id],p*size.xyz);
+        vec3 wave=disturb(pond.xz);
+        float weight=1.0-smoothstep(0.51,0.94,length(p.xy));
+        normal=normalize(normal-frame*to_frame(spins[id],vec3(wave.y,0.0,wave.z))*weight);
+        ripples=0.0;
+    }
 #endif
     vec3 polish=0.036*(slow.rbg-0.5)+0.014*(skin.grb-0.5);
     vec3 abrasion=(0.011+0.101*tooth)*worn*(skin.bag-0.5+0.58*(grain.bag-0.5));
@@ -141,6 +151,15 @@ void fragment() {
         through=beyond(through,start,rotate_q(spins[id],travel*frame),id);
     }
     vec3 body=mix(vec3(0.00088,0.00068,0.00092),through,trans);
+#ifdef OBSIDIAN_FALL
+    if (id==2 || id==0) {
+        vec3 source=p;
+        source.z+=bow(curl,p.xy);
+        source.x+=curl.w*p.y*p.y;
+        vec3 point=cores[id].xyz+rotate_q(spins[id],source*size.xyz);
+        body+=pour(id,point,rotate_q(spins[id],refr*frame),path,density);
+    }
+#else
 #ifdef OBSIDIAN_INTERIOR
     body=interior(id,body,p,d,hit.w,scale,density,refr*frame);
 #else
@@ -151,6 +170,7 @@ void fragment() {
         body=included(body,p,d,hit.w,density*scale,size.xyz,cores[id].w,-refr*frame);
     }
 #endif
+#endif
     float blur=0.012+worn*(0.017+0.058*tooth);
     vec3 reflected=normalize(refl+0.32*(frame*(p*size.xyz)));
     vec3 spec=studio(reflected,blur)*fresnel;
@@ -158,7 +178,7 @@ void fragment() {
     if (id==0 && facet==0) {
         vec3 point=cores[id].xyz+rotate_q(spins[id],p*size.xyz);
         vec3 travel_up=rotate_q(spins[id],refl*frame);
-        spec=beyond(studio(refl,blur)*0.63,point,travel_up,id)*fresnel;
+        spec=beyond(studio(refl,blur)*0.31,point,travel_up,id)*fresnel;
     }
 #endif
     if (variety==0) {

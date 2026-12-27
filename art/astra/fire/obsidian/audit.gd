@@ -20,6 +20,7 @@ func _test(node: Node3D, sd: int, save: bool) -> int:
     var marks: Dictionary=node.get_meta("grown")
     var expected: Dictionary=_gen.genes(sd)
     _check(labels==expected and labels.size()<=5 and marks.size()==labels.size(),"bad labels %s"%sd)
+    _check(node.has_node("Pitch")==labels.has("obsidian_fall"),"missing fall %s"%sd)
     var parts := node.get_children()
     var total := 0
     var sig := hash([labels,marks,node.get_meta("glow")])
@@ -45,8 +46,16 @@ func _test(node: Node3D, sd: int, save: bool) -> int:
         sig=hash([sig,v,n,uv,arrays[Mesh.ARRAY_TEX_UV2],indices,
             mat.get_shader_parameter("cores"),mat.get_shader_parameter("spans"),
             mat.get_shader_parameter("spins"),mat.get_shader_parameter("curls")])
+        if child.name=="Pitch":
+            var vents: PackedVector4Array=mat.get_shader_parameter("vents")
+            var rhythm: PackedVector4Array=mat.get_shader_parameter("rhythm")
+            var basin: ShaderMaterial=node.get_node("Glass").mesh.surface_get_material(0)
+            _check(vents.size() in [1,2] and vents.size()==rhythm.size(),"bad streams %s"%sd)
+            _check(vents==basin.get_shader_parameter("vents") and
+                rhythm==basin.get_shader_parameter("rhythm"),"unsynchronised fall %s"%sd)
+            sig=hash([sig,vents,rhythm])
         if save:
-            out.store_32(int(child.has_meta("crystal")))
+            out.store_32(2 if child.name=="Pitch" else int(child.has_meta("crystal")))
             out.store_32(v.size())
             out.store_32(indices.size())
             out.store_buffer(v.to_byte_array())

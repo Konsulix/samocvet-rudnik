@@ -24,14 +24,14 @@ float section(float axial,vec4 dims,vec4 neck) {
         float u4=u*u*u*u;
         float q8=q4*q4;
         float tip=neck.x+0.135*neck.w*(1.0-neck.y);
-        float r=mix(tip,neck.w,q*q*q);
+        float r=mix(tip,neck.w,q*q*(0.62+0.38*q));
         return r*r*(1.0-q8*q8)*(1.0-(1.0-neck.y)*u4*u4*u4);
     }
     float y=clamp((dims.y-axial)/dims.z,-1.0,1.0);
     float q=0.5+0.5*y;
-    float q4=q*q*q*q;
+    float q3=q*q*q;
     float wide=dims.w*(1.0-neck.z*y);
-    float bulb=wide*wide*(1.0-y*y)*(1.0-q4*q4*neck.y);
+    float bulb=wide*wide*(1.0-y*y)*(1.0-q3*neck.y);
     return bulb+neck.x*neck.x*smoothstep(0.52,1.0,q);
 }
 
@@ -53,6 +53,7 @@ void vertex() {
     shape=dims;
     joint=neck;
     float y=(cell%2)==1 ? dims.y-dims.z*UV.y : dims.x*(0.5-0.5*UV.y);
+    if ((cell%2)==1 && UV.y==1.0 && neck.x>0.0) y=dims.x;
     vec2 radial=UV2*sqrt(max(0.0,section(y,dims,neck)));
     local=vec3(radial.x,-y,radial.y);
     VERTEX=origin+local;
@@ -110,15 +111,21 @@ void fragment() {
     vec3 travel=mix(out_ray,reflect(inward,wall),bounce);
     vec3 through=(vec3(0.062,0.054,0.049)+studio(travel,0.12)*0.23)*(1.0-0.68*bounce);
     through=beyond(through,origin+far_point,travel*frame,12);
-    vec3 density=vec3(15.3,25.9,37.7);
+    vec3 density=vec3(12.8,22.9,36.7);
     vec3 body=through*exp(-density*path*(1.0+0.35*bounce));
     // The compressed strata bend into threads within the liquid lip.
     vec3 point=(local+d*min(0.46*path,0.06))/rhythm[slot].x;
     float u=length(point.xz)+0.23*point.x;
     vec2 uv=vec2(0.44*u,0.079*point.y+cycle(slot));
     vec4 stria=texture(melt,uv+cores[2].w*0.153);
-    float sheen=smoothstep(0.48,0.86,0.53*stria.r+0.35*stria.g+0.12*stria.b);
-    body+=vec3(0.38,0.139,0.031)*sheen*exp(-min(path,0.23)*6.0)*(1.0-exp(-path*41.0));
+    vec3 deep=(local+0.68*path*d)/rhythm[slot].x;
+    float a=deep.x-0.58*deep.z+0.13*sin(3.4*deep.y+cores[2].w);
+    vec4 lamina=texture(melt,vec2(0.48*a,0.045*deep.y+cycle(slot))-cores[2].w*0.051);
+    float sheen=smoothstep(0.4,0.83,0.53*stria.r+0.35*stria.g+0.12*stria.b);
+    float thread=smoothstep(0.42,0.84,0.41*lamina.r+0.38*lamina.g+0.21*lamina.b);
+    vec3 silk=vec3(0.53,0.253,0.064)*sheen*exp(-min(path,0.23)*9.0);
+    silk+=vec3(0.91,0.622,0.27)*thread*exp(-density*path*0.46)*(0.46+0.45*stria.g);
+    body+=silk*(1.0-exp(-path*38.0));
     vec3 spec=studio(mirror,0.027)*fresnel;
     spec=spec/(1.0+0.89*spec);
     ALBEDO=(spec+(1.0-fresnel)*body)*(0.18+0.82*occlusion);

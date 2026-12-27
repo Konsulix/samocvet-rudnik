@@ -32,7 +32,7 @@ def review(file, meshcheck):
     parts={}
     with file.open('rb') as f:
         for _ in range(uint(f)):
-            label='glass' if uint(f) else 'rock'
+            label=('rock', 'glass', 'pitch')[uint(f)]
             vc, ic=uint(f),uint(f)
             points=array(f,vc,3)
             cells=array(f,vc,2)[:,0].round().astype(int)
