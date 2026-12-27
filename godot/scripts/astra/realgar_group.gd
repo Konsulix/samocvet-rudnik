@@ -481,10 +481,10 @@ func _one_blood() -> void:
 # Keep the smaller generations on the opposite, unexposed faces.
 func _day_molt() -> void:
     spread = Vector3(r(0.86,1.08),r(0.47,0.65),r(0.57,0.78))
-    var len := r(1.58,2.01)
-    var lean := -hand*r(0.083,0.35)
-    var turn := hand*r(1.13,1.56)
-    var lead := _foot(-0.109*hand,-0.13,lean,r(-0.09,0.14),turn,
+    var len := r(1.71,2.08)
+    var lean := -hand*r(0.115,0.49)
+    var turn := hand*r(1.36,1.74)
+    var lead := _foot(-0.061*hand,-0.13,lean,r(-0.14,0.13),turn,
             r(0.406,0.523),len,r(0.57,0.83),r(0.88,1.19))
     for i in rng.randi_range(2,4):
         var tilt := lean-hand*r(0.07,0.49)

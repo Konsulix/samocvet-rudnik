@@ -9,6 +9,7 @@ const COLS := 22
 const ROWS := 64
 const ROW := COLS+1
 const SIDE := ROW*(ROWS+1)
+const LEAF := 2*SIDE+8*(COLS+ROWS)
 const EYE := Vector3(0,0.18,1)
 static var crust: Shader = load("res://shaders/astra/realgar_molt.gdshader")
 
@@ -36,9 +37,9 @@ func _init(plan: Group) -> void:
     var x0 := (left.d-left.normal.z*z)/left.normal.x
     var x1 := (right.d-right.normal.z*z)/right.normal.x
     var count := rng.randi_range(3,4)
-    var spacing := r(0.264,0.366)
-    var skew := r(-0.19,0.26)
-    var waist := r(0.21,0.73)
+    var spacing := r(0.96,1.255)/count
+    var skew := r(-0.11,0.14)
+    var waist := r(0.27,0.69)
     for i in count:
         var reach := (i+1)*spacing
         _leaf(host,x0,x1,reach,skew,waist,float(i)/(count-1.0))
@@ -49,17 +50,17 @@ func _init(plan: Group) -> void:
 func _leaf(host: Group.Habit, x0: float, x1: float, reach: float, skew: float,
         waist: float, age: float) -> void:
     var h := host.high*host.radius
-    var y0 := h*r(0.188,0.285)
-    var y1 := h*r(0.779,0.858)
-    var gauge := r(0.092,0.159)
+    var y0 := h*(r(0.14,0.192)+0.089*(1.0-age))
+    var y1 := h*(r(0.811,0.841)-0.055*(1.0-age))
+    var gauge := r(0.093,0.144)
     var shift := r(-0.11,0.09)
-    var twist := r(-0.26,0.26)
+    var twist := r(-0.17,0.21)
     var z := host.depth*host.radius
     var knots := PackedVector2Array()
     for t: float in [0.0,0.184,0.379,0.648,0.836,1.0]:
         var rise := lerpf(y0,y1,t)
         var v := t+1.39*t*(1.0-t)*(0.5-waist+0.16*(age-0.5))
-        var gap := pow(maxf(0,sin(v*PI)),0.98-0.36*age)
+        var gap := pow(maxf(0,sin(v*PI)),0.98-0.25*age)
         knots.append(Vector2(rise,z-0.18+(reach+0.18)*gap))
     var base := PackedVector3Array()
     var coat := PackedVector3Array()
@@ -92,8 +93,8 @@ func _leaf(host: Group.Habit, x0: float, x1: float, reach: float, skew: float,
             var grit := noise.get_noise_2dv(trace*Vector2(23.0,32.0))
             var along := lerpf(x0,x1,u)*host.radius
             var lip := absf(2.0*u-1.0)
-            var x := along*(0.92+free*(0.27*fringe-0.24*age))
-            x += (0.097*fringe*(u-0.5)+0.019*grit)*pow(lip,4.0)
+            var x := along*(0.88+free*(0.22*fringe-0.23*age))
+            x += (0.055*fringe*(u-0.5)+0.007*grit)*pow(lip,4.0)
             x += (center.y-z)*skew+free*(shift+twist*t)
             var drop := along*host.lines.x+host.lines.y*z
             var band := t*4.82+0.37*u+0.096*grain+age
@@ -172,13 +173,22 @@ func occludes(p: Vector3) -> bool:
     return sight.sample_y(q)>q.y+0.017
 
 func _inspect() -> void:
-    var outer := batch.positions.size()-2*SIDE-8*(COLS+ROWS)
+    var outer := batch.positions.size()-LEAF
     pivot = batch.positions[outer+(SIDE>>1)]
     var projected := PackedVector3Array()
     for p in batch.positions:
         projected.append(_project(p))
     sight = Relief.new(Vector3.ONE*1.12)
     sight.raster(projected,batch.indices)
+    # At a grazing camera angle the long rim is the only broad face.
+    # These are points on the shared diagonals of its quads.
+    for j in range(12,ROWS-11,2):
+        for side in 2:
+            var a := outer+2*SIDE+8*(COLS+j)+4*side
+            var p := (batch.positions[a+1]+batch.positions[a+2])*0.5
+            var n := batch.normals[a]
+            if n.dot(eye)>0.21 and not occludes(p):
+                pins.append([p,n])
     for j in range(19,54,3):
         for i in range(5,COLS-4,4):
             var k: int = outer+j*ROW+i

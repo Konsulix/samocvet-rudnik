@@ -20,6 +20,7 @@ var hidden := 0
 var sections := 0
 var fused := 0
 var max_bodies := 0
+var ends := 0
 
 func _init() -> void:
     var args := OS.get_cmdline_user_args()
@@ -37,17 +38,39 @@ func _init() -> void:
             guest = Guest.new(plan,bed.profile)
         var shell := Molt.new(plan) if plan.shape==Group.Form.MOLT else null
         Sites.new().locate(plan,guest,shell)
-        if shell and not plan.pins["realgar_molt"][0] in shell.pins:
-            print("MISSING MOLT ",sd)
-            invalid += 1
+        if shell:
+            _inspect_molt(plan,shell)
         var old := loose
         _inspect(plan,bed)
         if loose > old:
             loose_seeds += 1
     print("CHECK seeds=",list.size()," prisms=",checked," peak=",max_bodies," loose=",loose,
             " seeds_with_loose=",loose_seeds," invalid=",invalid," hidden=",hidden,
-            "/",pins," buried=",buried," fused=",fused,"/",sections)
+            "/",pins," buried=",buried," fused=",fused,"/",sections," rind_ends=",ends)
     quit(1 if invalid+loose+fused else 0)
+
+func _inspect_molt(plan: Group, shell: Molt) -> void:
+    if not plan.pins["realgar_molt"][0] in shell.pins:
+        print("MISSING MOLT ",plan.sd)
+        invalid += 1
+    var host := plan.bodies[0]
+    var vertices := shell.batch.positions
+    for start in range(0,vertices.size(),Molt.LEAF):
+        for offset: int in [0,Molt.ROW*Molt.ROWS]:
+            var inside := false
+            for i in Molt.ROW:
+                var p := vertices[start+offset+i]
+                var local := host.axes.transposed()*(p-host.origin)/host.radius
+                var gap := -INF
+                for plane in host.planes:
+                    gap = maxf(gap,plane.distance_to(local))
+                if gap < -0.035:
+                    inside = true
+                    break
+            ends += 1
+            if not inside:
+                print("DETACHED MOLT ",plan.sd," ",start," ",offset)
+                invalid += 1
 
 func _inspect(plan: Group, bed: Bed) -> void:
     var sets: Array[Array] = []
