@@ -60,7 +60,7 @@ func _run() -> void:
                 var sample: Node3D = generator.build(sd,{integ=value})
                 var units: float = sample.get_meta("mass").units
                 var keys: Array = sample.get_meta("astra_genes").keys()
-                if keys!=piece.get_meta("astra_genes").keys() or keys!=sample.get_meta("grown").keys() and not sample.get_meta("grown").has_all(keys):
+                if keys!=piece.get_meta("astra_genes").keys() or not sample.get_meta("grown").has_all(keys):
                     _error(sd,"changed genes at "+str(value))
                 if value==100 and units!=piece.get_meta("mass").units: _error(sd,"default condition")
                 if value in [88,70,50,0]:
@@ -82,13 +82,17 @@ func _same(a: Node3D,b: Node3D) -> bool:
     if a.get_child_count()!=b.get_child_count(): return false
     for key in a.get_meta_list():
         if key=="life_top": continue # Different CPU acceleration structures
-        if a.get_meta(key)!=b.get_meta(key): return false
+        if a.get_meta(key)!=b.get_meta(key):
+            print("META ",key)
+            return false
     for j in a.get_child_count():
         var left := a.get_child(j) as MeshInstance3D
         var right := b.get_child(j) as MeshInstance3D
         if left==null and right==null: continue
         if not left or not right: return false
-        if left.name!=right.name or left.transform!=right.transform: return false
+        if left.name!=right.name or left.transform!=right.transform:
+            print("TRANSFORM ",left.name," ",right.name)
+            return false
         if left.mesh.surface_get_arrays(0)!=right.mesh.surface_get_arrays(0): return false
         var lm := left.mesh.surface_get_material(0) as ShaderMaterial
         var rm := right.mesh.surface_get_material(0) as ShaderMaterial

@@ -92,6 +92,11 @@ func _capture(sd: String) -> bool:
     var shot := root.get_texture().get_image()
     var path := target.replace("@",str(sd))
     var err := shot.save_png(path)
+    if stone.get_meta("astra_genes").has("hauyne_rain") or stone.get_meta("astra_genes").keys().any(func(k): return String(k).begins_with("life_fly_")):
+        for i in 8:
+            await create_timer(0.35).timeout
+            await RenderingServer.frame_post_draw
+            root.get_texture().get_image().save_png(path.get_basename()+"_f"+str(i)+".png")
     print("HAUYNE CARD ",sd," ",stone.get_meta("astra_genes")," ",shot.get_size()," ",error_string(err)," ",_angle())
     return err==OK
 

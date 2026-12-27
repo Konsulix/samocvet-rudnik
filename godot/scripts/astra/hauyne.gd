@@ -117,7 +117,7 @@ static func _bud(root: Node3D, rng: RandomNumberGenerator, r: float, length: flo
     var mat := _glass(stones,true)
     if root.get_meta("irid_area",0.0)>=0.9999:
         mat.set_shader_parameter("irid_area",1.0)
-    var body := batch.finish(root,"Bud",mat)
+    var body := batch.finish(root,"Bud%d"%root.get_child_count(),mat)
     body.material_override = mat
     body.set_meta("sprout_faces",batch.faces())
     return body

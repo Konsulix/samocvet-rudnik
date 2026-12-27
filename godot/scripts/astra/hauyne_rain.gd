@@ -28,7 +28,7 @@ func _init(sd: int, group: Group) -> void:
     _source(sister,Vector3(0.29,1,0.22),0.043,wind+0.29,phase+0.19)
     _source(lead,Vector3(-0.04,0.58,0.9),0.039,wind+0.12,phase+0.84)
     _source(lead,Vector3(-0.64,0.96,-0.2),0.029,wind-0.07,phase+0.55)
-    pin = lead.pin(Vector3(-0.25*hand,1,0.31))
+    pin = lead.pin(Vector3(-0.14*hand,0.76,0.84))
 
 func _source(body: Habit, anchor: Vector3, width: float, lean: float, phase: float) -> void:
     var j := roots.size()

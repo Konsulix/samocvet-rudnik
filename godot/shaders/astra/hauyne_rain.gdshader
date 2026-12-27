@@ -54,7 +54,7 @@ void vertex() {
         float flight = free_t*(0.78+free_t*(7.95+1.68*flow.w));
         float pull = draw*(1.0-smoothstep(0.41,0.72,t));
         float stretched = 1.0+1.47*neck+0.44*pull+0.19*ring;
-        float volume = swell*(1.0-smoothstep(1.34,2.95,flight));
+        float volume = swell*(1.0-smoothstep(0.61,1.67,flight));
         radius = size*volume*inversesqrt(stretched);
         length_y = size*volume*stretched;
         taper = 0.41*neck+0.37*pull+0.035*ring;
