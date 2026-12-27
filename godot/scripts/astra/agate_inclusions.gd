@@ -6,6 +6,73 @@ const Section := preload("res://scripts/astra/agate_section.gd")
 const Body := preload("res://scripts/astra/agate_body.gd")
 const Dendrite := preload("res://scripts/astra/common/dendrite.gd")
 const Enhydro := preload("res://scripts/astra/common/enhydro.gd")
+const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
+
+static func film(sd: int, chips: Dictionary) -> float:
+    var rng := RandomNumberGenerator.new()
+    rng.seed = sd ^ 0x1183ac
+    if rng.randf() >= 0.126:
+        return 0.0
+    var deposit := Rainbow.new()
+    deposit.area = 1.0 if rng.randf() < 0.037 else rng.randf_range(0.13, 0.46)
+    chips["irid"] = deposit.label()
+    return deposit.area
+
+static func coat(root: Node3D, sd: int, body: Body, mat: ShaderMaterial, area: float) -> Array:
+    var rng := RandomNumberGenerator.new()
+    rng.seed = sd ^ 0x3981ac
+    var axis := Vector2.from_angle(rng.randf_range(-PI, PI))
+    var along := axis.orthogonal()
+    var stretch := rng.randf_range(1.34, 2.45)
+    var s := body.s
+    var spot := Section.point(s.peak) + along * s.depth * 0.58
+    var focus := s.peak
+    var best := INF
+    for k in Section.COUNT:
+        if body.ids[k] < 0 or s.wall[k] < 0.043 or s.age[k] >= body.cavity:
+            continue
+        var cost := Section.point(k).distance_squared_to(spot) + 1.12*absf(s.age[k]-0.45*s.depth)
+        if cost < best:
+            best = cost
+            focus = k
+    # The cut has no facet fans. Fit the nominal ellipse to the requested
+    # fraction of its actual surface before feathering the edge. Each
+    # triangle distributes its area equally between its three corners.
+    var origin := Section.point(focus)
+    var histogram := PackedFloat32Array()
+    histogram.resize(4096)
+    var distance_bin := PackedInt32Array()
+    distance_bin.resize(body.verts.size()>>1)
+    distance_bin.fill(-1)
+    for k in Section.COUNT:
+        if body.ids[k] < 0 or s.wall[k] <= 0.0 or s.age[k] > body.cavity:
+            continue
+        var v := Section.point(k) - origin
+        var delta := Vector2(v.dot(axis), v.dot(along)*stretch)
+        distance_bin[body.ids[k]>>1] = mini(4095, int(delta.length()*512.0))
+    var total := 0.0
+    for j in range(0, body.indices.size(), 6):
+        var a := body.verts[body.indices[j]]
+        var b := body.verts[body.indices[j+1]]
+        var c := body.verts[body.indices[j+2]]
+        var weight := (b-a).cross(c-a).length()
+        for i in 3:
+            var bin := distance_bin[body.indices[j+i]>>1]
+            if bin >= 0:
+                histogram[bin] += weight
+                total += weight
+    var left := total*area
+    var radius := 0.0
+    for j in histogram.size():
+        if histogram[j] > 0.0 and left <= histogram[j]:
+            radius = (j + left/histogram[j])/512.0
+            break
+        left -= histogram[j]
+    root.set_meta("irid_area", area)
+    mat.set_shader_parameter("irid_area", area)
+    mat.set_shader_parameter("film", Vector4(origin.x, origin.y, maxf(0.01,radius), stretch))
+    mat.set_shader_parameter("film_axis", axis)
+    return body.target(focus)
 
 static func draw(sd: int, chips: Dictionary) -> void:
     var rng := RandomNumberGenerator.new()

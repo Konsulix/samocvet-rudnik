@@ -36,6 +36,8 @@ uniform vec4 colony;
 uniform vec3 pool_hue : source_color;
 uniform vec2 dendrite_axis;
 uniform vec4 lake;
+uniform vec4 film;
+uniform vec2 film_axis;
 
 varying vec3 site;
 varying flat mat3 frame;
@@ -44,6 +46,9 @@ varying flat vec4 spin;
 #include "res://shaders/astra/common/optics.gdshaderinc"
 #include "res://shaders/astra/common/zoned.gdshaderinc"
 #include "res://shaders/astra/common/dendrite.gdshaderinc"
+#define grain film_grain
+#include "res://shaders/astra/common/rainbow.gdshaderinc"
+#undef grain
 #define veils grain
 #include "res://shaders/astra/common/enhydro.gdshaderinc"
 #undef veils
@@ -336,6 +341,26 @@ vec3 chalcedony(vec3 start, vec3 ray, float pixel, vec4 surface, float fog, floa
         vec3 source = stage.rgb * light + vec3(0.078,0.092,0.106) * cloud.a;
         sum += transmission * source * (1.0 - atten) * scatter / (scatter + absorption);
         transmission *= atten;
+        if (irid_area > 0.0 && i == 1 && d.z < -0.07 && wall.r < vug) {
+            // A healed parting just below the window. Both the footprint
+            // and the incidence angle are measured on the bent ray.
+            vec2 offset = q.xy-film.xy;
+            vec2 v = vec2(dot(offset,film_axis),dot(offset,vec2(film_axis.y,-film_axis.x)));
+            float radius = length(v*vec2(1.0,film.w)) / film.z;
+            if (radius < 1.42 || irid_area >= 0.9999) {
+                vec3 normal = normalize(vec3(0.44*film_axis + (cloud.rg-0.5)*0.46,1.0));
+                vec2 patch = vec2(radius,1.0);
+                vec2 uv_film = v*vec2(2.94,3.8) + vec2(0.81,-0.75)*k;
+                float strength = 1.34 / (0.73 + irid_area);
+                vec3 shine = rainbow(patch,uv_film,abs(dot(normal,d)),cloud.rgb,phase*0.23,strength);
+                // Soft shoulders on bright interference maxima, especially
+                // over an inclusion seen through the same clear pool.
+                shine /= 1.0 + 1.9*hi(shine);
+                shine *= 1.0 - 0.64*clear;
+                shine = mix(shine,vec3(dot(shine,vec3(0.2,0.6,0.2))),0.13);
+                sum += transmission * shine * (0.41 + 0.59*sqrt(stage.rgb)) * smoothstep(0.0,0.07,margin);
+            }
+        }
         if (hi(transmission) < 0.012) { break; }
         t += delta;
         if (encounter) {

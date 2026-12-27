@@ -76,8 +76,9 @@ static func traits(seed_v: int) -> Dictionary:
         chips["zoned"] = "Zoned"
     if palette in [1, 2]:
         chips[Bands.KEYS[palette]] = Bands.PALETTE_NAMES[palette]
+    var area := 0.0 if winter or woven else Inclusions.film(seed_v, chips)
     return {shape=shape, palette=palette, rock=rock, hollow=hollow, iron=iron, loose=loose,
-            layers=layers, chips=chips, phase=phase, woven=woven, winter=winter, water=water, eyes=eyes}
+            layers=layers, chips=chips, phase=phase, woven=woven, winter=winter, water=water, eyes=eyes, film=area}
 
 static func genes(seed_v: int) -> Dictionary:
     return traits(seed_v).chips
@@ -129,6 +130,8 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     mat.set_shader_parameter("horizon", horizon)
     body.add(root, mat)
     var grown := {}
+    if plan.film > 0.0:
+        grown["irid"] = [Inclusions.coat(root, seed_v, body, mat, plan.film)]
     for key in ["inkspots", "enhydro"]:
         if plan.chips.has(key):
             grown[key] = [Inclusions.bind(root, seed_v, body, mat, key == "enhydro")]
