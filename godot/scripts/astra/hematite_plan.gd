@@ -3,11 +3,14 @@ extends RefCounted
 
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 
-enum Form { ROSE, TABLES, PLUME, KIDNEY, ASCENT, PULSE, FIELD, FALSE_MIRROR }
+const Atypical := preload("res://scripts/astra/common/atypical.gd")
+const Floater := preload("res://scripts/astra/common/floater.gd")
+
+enum Form { ROSE, TABLES, PLUME, KIDNEY, ASCENT, PULSE, FIELD, FALSE_MIRROR, HOPPER, FREE }
 const NAMES := ["Iron rose", "Specular iron", "Blade fan", "Kidney ore",
-        "Rising ore", "Blood pulse", "Iron field", "False mirror"]
+        "Rising ore", "Blood pulse", "Iron field", "False mirror", Atypical.LABEL, "Floater"]
 const KEYS := ["hematite_rose", "", "", "", "hematite_ascent", "hematite_pulse",
-        "hematite_field", "hematite_false_mirror"]
+        "hematite_field", "hematite_false_mirror", Atypical.KEY, "floater"]
 const ROCKS := ["Ochre breccia", "Green schist", "Rose jasper"]
 # Enable only once the game has a siderite species for the companion.
 const SIDERITE_ENABLED := false
@@ -38,7 +41,7 @@ func _init(sd: int) -> void:
     elif u<0.70: form = Form.PLUME
     elif u<0.86: form = Form.KIDNEY
     elif u<0.92: form = Form.TABLES
-    elif u<0.983: form = Form.PLUME
+    elif u<0.985: form = Form.PLUME
     else: form = Form.ASCENT
     hand = -1.0 if dice.randf()<0.5 else 1.0
     surface = sqrt(dice.randf())
@@ -52,10 +55,10 @@ func _init(sd: int) -> void:
     # common domain to keep room for the late growth on the matrix.
     if u<0.71:
         match dice.randi_range(1,86):
-            78, 80:
+            78, 80 when u>=0.064:
                 form = Form.PULSE
                 peacock = dice.randf()<0.16
-            81, 82:
+            81, 82 when u<0.66:
                 form = Form.FIELD
                 peacock = dice.randf()<0.38
                 host = dice.randi_range(0,2)
@@ -64,10 +67,13 @@ func _init(sd: int) -> void:
             84, 86:
                 form = Form.FALSE_MIRROR
                 peacock = false
-    if form in [Form.KIDNEY,Form.PULSE,Form.FALSE_MIRROR]: host = -1
+    if form in [Form.TABLES,Form.PLUME]:
+        form = Atypical.choose(u,0.008,0.070,[Form.HOPPER],form) as Form
+        if form!=Form.HOPPER and Floater.occurs(sd,0.139): form = Form.FREE
+    if form in [Form.KIDNEY,Form.PULSE,Form.FALSE_MIRROR,Form.FREE]: host = -1
     if host<0: rock = {kind="none",open=0.0}
     else: rock = RockShare.roll(sd^0x71254da3,Vector3(0.25,0.44,0.62))
-    if host<0 or form==Form.ASCENT: sanguine = false
+    if form in [Form.KIDNEY,Form.PULSE,Form.FALSE_MIRROR,Form.ASCENT]: sanguine = false
     siderite = SIDERITE_ENABLED and host>=0 and spare<0.26
     if not KEYS[form].is_empty(): badges[KEYS[form]] = NAMES[form]
     if peacock: badges["irid"] = "Rainbow film"

@@ -5,6 +5,7 @@ const TITLE := "Hematite"
 const Roll := preload("res://scripts/astra/hematite_plan.gd")
 const Wear := preload("res://scripts/astra/hematite_wear.gd")
 const Cut := preload("res://scripts/astra/hematite_cut.gd")
+const Habit := preload("res://scripts/astra/hematite_habit.gd")
 const Growth := preload("res://scripts/astra/hematite_growth.gd")
 const Shadow := preload("res://scripts/astra/hematite_shadow.gd")
 const Host := preload("res://scripts/astra/hematite_host.gd")
@@ -35,6 +36,8 @@ static func build(seed_v: int, opts := {}) -> Node3D:
     var pulse: Pulse
     var mirror: Mirror
     match plan.form:
+        Roll.Form.HOPPER: group.main_position = Habit.new(seed_v,cut).skeleton()
+        Roll.Form.FREE: group.main_position = Habit.new(seed_v,cut).free_growth()
         Roll.Form.TABLES: group.tables()
         Roll.Form.PLUME: group.plume()
         Roll.Form.KIDNEY:
@@ -104,6 +107,7 @@ static func build(seed_v: int, opts := {}) -> Node3D:
     root.set_meta("mass",{rock=rock,min=mineral,span=bounds.get_longest_axis_size(),
             units=rock*2.7+mineral*5.26})
     root.set_meta("rock_share",plan.rock)
+    if not bed: Roll.Floater.publish(root)
     var points := Sites.locate(cut,field,parts,end,group.main_position,spar.centre if spar else Vector3.ZERO)
     root.set_meta("astra_genes",plan.badges)
     root.set_meta("grown",points)
