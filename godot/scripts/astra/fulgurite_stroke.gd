@@ -125,6 +125,10 @@ func deform(sd: int) -> void:
         length_v = g.randf_range(0.91,1.14)
         lean *= 0.73
     if form==Form.FLUTE: spin -= 0.24*flip
+    if form==Form.PEAL:
+        spin = (0.58+0.78*spin)*flip
+        lean *= 0.54
+        length_v = g.randf_range(0.94,1.14)
     if form==Form.STILL:
         length_v = g.randf_range(0.93,1.21)
         spin *= 1.37
