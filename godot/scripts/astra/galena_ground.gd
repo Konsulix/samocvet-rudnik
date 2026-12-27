@@ -22,7 +22,7 @@ static func _distance(steps: PackedInt32Array) -> void:
                 var back := mini(mini(steps[i+1],steps[i+SIDE]),mini(steps[i+SIDE-1],steps[i+SIDE+1]))
                 steps[i] = mini(steps[i],back+1)
 
-static func publish(root: Node3D, ore: Surface, bed: Bed, parts: Array) -> void:
+static func publish(root: Node3D, ore: Surface, bed: Bed, parts: Array, living: bool) -> Array:
     root.set_meta("companion_slot",{})
     var faces: PackedVector3Array = parts[0]
     var top := TriangleMesh.new()
@@ -46,6 +46,10 @@ static func publish(root: Node3D, ore: Surface, bed: Bed, parts: Array) -> void:
     var width := 2./mask.scale_v
     var steps := PackedInt32Array()
     steps.resize(SIDE*SIDE)
+    # A growing crystal needs a solid foot. Its upper cubes may overhang
+    # a lip as long as their whole projection stays clear of other solids.
+    var overhead := PackedInt32Array()
+    if living: overhead.resize(SIDE*SIDE)
     var candidates := []
     for z in range(1,SIDE-1):
         for x in range(1,SIDE-1):
@@ -53,6 +57,7 @@ static func publish(root: Node3D, ore: Surface, bed: Bed, parts: Array) -> void:
             var k := 2*(z*Survey.Mask.SIDE+x)
             if mask.occupied[k] or mask.occupied[k+1] or mask.occupied[k+Survey.Mask.SIDE] or mask.occupied[k+Survey.Mask.SIDE+1]:
                 continue
+            if living: overhead[z*SIDE+x] = SIDE
             var hit := top.intersect_ray(Vector3(p.x,2.,p.y)*SCALE,Vector3.DOWN)
             if hit.is_empty() or hit.normal.y<.41: continue
             var index := z*SIDE+x
@@ -60,12 +65,17 @@ static func publish(root: Node3D, ore: Surface, bed: Bed, parts: Array) -> void:
             if hit.normal.y>=.58:
                 candidates.append([hit.position/SCALE,hit.normal,index])
     _distance(steps)
+    if living: _distance(overhead)
+    var nursery := []
     var area := []
     var count := mini(570,candidates.size())
     for i in count:
         var row: Array = candidates[floori((i+.5)*candidates.size()/count)]
         var radius := width*(steps[row[2]]-.712)
         area.append([row[0],row[1],radius])
+        if living and row[1].y>.68 and (radius>width*.55 or row[1].y>.92):
+            var up := (row[1] as Vector3).lerp(Vector3.UP,.76).normalized()
+            nursery.append([row[0],up,width*(overhead[row[2]]-.712)])
     var order := area.duplicate()
     order.sort_custom(func(a: Array,b: Array) -> bool:
         return a[2]*(1.+.27*a[0].z)>b[2]*(1.+.27*b[0].z))
@@ -84,3 +94,4 @@ static func publish(root: Node3D, ore: Surface, bed: Bed, parts: Array) -> void:
     if Survey.crowns: root.set_meta("life_field",data)
     root.remove_meta("life_geometry")
     Survey.publish(root,faces,parts.slice(1))
+    return nursery if not nursery.is_empty() else area

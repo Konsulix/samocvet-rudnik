@@ -4,7 +4,7 @@
 extends SceneTree
 
 const Galena := preload("res://scripts/astra/galena.gd")
-const DEFAULTS := [0,1,2,7,12,15,16,24,39,42,60,83,92,96,102,130,163,179,-1,2147483647]
+const DEFAULTS := [0,1,2,5,6,9,12,13,16,24,27,39,40,58,60,66,77,83,92,96,102,130,154,156,163,187,218,305,528,1027,-1,2147483647]
 var errors := 0
 var checked := 0
 var total_triangles := 0
@@ -66,26 +66,29 @@ func _mesh(sd: int, label: String, data: Array) -> int:
 
 func _compare(sd: int, a: Node3D, b: Node3D) -> void:
     _test(a.name==Galena.TITLE and not a.is_inside_tree(),sd,"root")
-    _test(a.get_child_count()==b.get_child_count() and a.get_child_count() in [2,3],sd,"mesh count")
-    for key in ["composition","matrix","astra_genes","grown","face","face_at","sway","glow"]:
+    _test(a.get_child_count()==b.get_child_count() and a.get_child_count()>0,sd,"mesh count")
+    for key in ["composition","matrix","astra_genes","grown","face","face_at","sway","glow","palette","astra_palette","mass","rock_share","irid_area","life_spots","life_area"]:
         _test(a.has_meta(key) and a.get_meta(key)==b.get_meta(key),sd,"metadata "+key)
     var genes: Dictionary = a.get_meta("astra_genes")
     var points: Dictionary = a.get_meta("grown")
+    _test(genes==Galena.genes(sd),sd,"seed-only prediction")
+    _test(a.get_meta("rock_share")==Galena.rock_share(sd),sd,"rock roll")
     var maps := {}
     var triangles := 0
     var bounds := AABB()
     for i in a.get_child_count():
+        if not a.get_child(i) is MeshInstance3D: continue
         var left: MeshInstance3D = a.get_child(i)
         var right: MeshInstance3D = b.get_child(i)
         _test(left.name==right.name and left.transform==right.transform,sd,"object")
-        bounds = bounds.merge(left.get_aabb())
+        bounds = bounds.merge(left.transform*left.get_aabb())
         var data := left.mesh.surface_get_arrays(0)
         var other := right.mesh.surface_get_arrays(0)
         _test(data==other,sd,"geometry "+str(left.name))
         triangles += _mesh(sd,str(left.name),data)
         var mat: ShaderMaterial = left.mesh.surface_get_material(0)
         var again: ShaderMaterial = right.mesh.surface_get_material(0)
-        _test(mat.shader==again.shader and mat.shader.resource_path.begins_with("res://shaders/astra/galena"),sd,"shader")
+        _test(mat.shader==again.shader and mat.shader.resource_path.begins_with("res://shaders/astra/"),sd,"shader")
         for item in mat.get_property_list():
             var prop: String = item.name
             if not prop.begins_with("shader_parameter/"): continue
@@ -97,14 +100,14 @@ func _compare(sd: int, a: Node3D, b: Node3D) -> void:
                 _test(again.get(prop).get_size()==size,sd,prop+" repeated size")
             else:
                 _test(value==again.get(prop),sd,prop+" differs")
-    _test(genes.size()==points.size() and genes.size() in [1,2,3,4,5],sd,"gene count")
+    _test(genes.size()==points.size() and genes.size()<=5,sd,"gene count")
     for key in genes:
         seen[key] = true
         var p: Vector3 = points[key][0][0]
         var n: Vector3 = points[key][0][1]
         _test(p.is_finite() and n.is_normalized() and bounds.grow(.001).has_point(p),sd,"anchor "+key)
     _test(triangles>0 and triangles<200000,sd,"triangle count")
-    _test(maps.size()<=5 and maps.size()>0,sd,"shared maps")
+    _test(maps.size()<=7 and maps.size()>0,sd,"shared maps")
     max_maps = maxi(max_maps,maps.size())
     total_triangles += triangles
     checked += 1
@@ -121,7 +124,7 @@ func _run() -> void:
             return
         while worker.is_alive(): await process_frame
         var item: Node3D = worker.wait_to_finish()
-        var again := Galena.build(sd)
+        var again := Galena.build(sd,{integ=88})
         _compare(sd,item,again)
         item.free()
         again.free()

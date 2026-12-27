@@ -10,7 +10,7 @@ const Druzy := preload("res://scripts/astra/common/druzy.gd")
 const Grains := preload("res://scripts/astra/common/grains.gd")
 const Sprout := preload("res://scripts/astra/common/sprout.gd")
 const Ground := preload("res://scripts/astra/common/rock_growth.gd")
-const FROST := {scale=1.38,density=-.056,slope=-.14,front=.17,
+const FROST := {scale=1.58,density=-.107,slope=-.14,front=.17,
     tint=Vector3(.93,1.04,1.19),bounce=.53}
 const VIEW := Vector3(0,.206,.979)
 var dust := Batch.new()
@@ -45,20 +45,20 @@ func coat(root: Node3D, sd: int, metal: Surface, bed: Bed, crystals: Array[Cryst
     mat.set_shader_parameter("relief",load("res://assets/textures/rock_04/rock_04_nor_gl_1k.jpg"))
     Grains.finish(root,dust,mat)
 
-func garden(root: Node3D, sd: int, tone: float, coverage: float) -> Array:
+func garden(root: Node3D, sd: int, tone: float, coverage: float, nursery: Array) -> Array:
     temper = tone
     area = coverage
     span = root.get_meta("mass").span
     var seats: Array = root.get_meta("life_area")
     var peak := 0.
-    for row: Array in seats: peak = maxf(peak,row[2])
+    for row: Array in nursery: peak = maxf(peak,row[2])
     if peak<=0.: return []
     # The shared module reserves a tall last crystal and up to seven
     # satellites. Keep their entire crowns inside the surveyed columns.
-    small = minf(.046*span,peak*.71)
+    small = minf(.051*span,peak*.51)
     var options := []
     var best := -INF
-    for row: Array in seats:
+    for row: Array in nursery:
         if row[2]<small: continue
         options.append(row)
         var p: Vector3 = row[0]
@@ -83,14 +83,14 @@ func _bud(root: Node3D,rng: RandomNumberGenerator,r: float,length: float) -> Mes
     var mesh := Surface.new()
     var hero := r>.06*span
     var room := broad if hero else small
-    var unit := minf(r*.855,room*.45)
+    var unit := minf(r*.91,room*.561)
     var base := Vector3.UP*r*.77
-    var turn := Basis.from_euler(Vector3(.173,rng.randf()*TAU,rng.randf_range(-.19,.19)))
+    var turn := Basis.from_euler(Vector3(.104,rng.randf()*TAU,rng.randf_range(-.13,.13)))
     var count := 3 if hero else 2
     for i in count:
-        var a := unit*(1.-.145*i)
-        var p := base+Vector3.UP*unit*(.26+i*.954)
-        if i: p += turn.x*rng.randf_range(-.31,.31)*unit
+        var a := unit*(1.-.118*i)
+        var p := base+Vector3.UP*unit*(.46+i*1.217)
+        if i: p += turn.x*rng.randf_range(-.265,.265)*unit
         var size := Vector3(a,a*clampf(length/(5.*r),.93,1.12),a)
         var c := Crystal.new(p,turn,size,Crystal.Habit.BLOCK,.09,rng.randi())
         c.grow(mesh)

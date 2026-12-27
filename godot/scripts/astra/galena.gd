@@ -331,6 +331,7 @@ func _make(seed_v: int, integ := 100) -> Node3D:
         pins[Company.TYPES[guest]] = [[company.mark,company.normal]]
     var rock := PackedVector3Array()
     var late := Late.new()
+    var nursery := []
     if bed:
         var gangue := ShaderMaterial.new()
         gangue.shader = load("res://shaders/astra/galena_bed.gdshader")
@@ -342,7 +343,7 @@ func _make(seed_v: int, integ := 100) -> Node3D:
         if metal.sugar:
             late.coat(root,seed_v,metal,bed,stones,pins,parts)
             if not late.dust.positions.is_empty(): parts.append(late.dust.positions)
-        Ground.publish(root,metal,bed,parts)
+        nursery = Ground.publish(root,metal,bed,parts,badges.has("sprout"))
     else:
         Floater.publish(root)
         Survey.publish(root,metal.triangles(),[])
@@ -376,7 +377,7 @@ func _make(seed_v: int, integ := 100) -> Node3D:
         if late.anchor.is_empty(): hidden.append("druzy")
         else: pins["druzy"] = [late.anchor]
     if badges.has("sprout"):
-        var seat := late.garden(root,seed_v,temper,film.area)
+        var seat := late.garden(root,seed_v,temper,film.area,nursery)
         if seat.is_empty(): hidden.append("sprout")
         else: pins["sprout"] = [seat]
     root.set_meta("composition","floater" if floating else Layout[layout])
