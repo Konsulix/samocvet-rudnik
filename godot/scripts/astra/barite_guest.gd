@@ -105,6 +105,7 @@ func _init(plan: Plan, host: Bed) -> void:
         if red:
             _barrel(p,axis,r)
         else:
+            r *= lerpf(1.16,1.055,smoothstep(0.074,0.12,r))
             _brass(p,axis,r)
         used.append(p)
         if serial==0:
@@ -163,8 +164,31 @@ func _barrel(p: Vector3,axes: Basis,r: float) -> void:
         _tri(center,center+a*top.x,center+b*top.x,Vector3.UP,pigment,3.0 if hollow else 2.0)
 
 
-# A truncated disphenoid rather than a cube. The wide facets are
-# striated in different directions and carry an uneven tarnish.
+# On a long edge, slip in a narrow face halfway between the adjacent
+# normals. Survey the original hull first so the cuts stay independent.
+static func _brass_bevels(solid: Solid, depth: float) -> void:
+    var planes := PackedVector4Array()
+    for i in solid.faces.size():
+        var f := solid.faces[i]
+        var a := f.loop[-1]
+        for b in f.loop:
+            if a.distance_squared_to(b)>0.26:
+                for j in range(i+1,solid.faces.size()):
+                    var g := solid.faces[j]
+                    var margin := g.n.dot(g.loop[0])
+                    if absf(g.n.dot(a)-margin)>0.00001 or absf(g.n.dot(b)-margin)>0.00001:
+                        continue
+                    var angle := f.n.dot(g.n)
+                    if angle>0.88: continue
+                    var n := (f.n+g.n).normalized()
+                    var inset := depth*sqrt((1.0-angle)*0.5)
+                    planes.append(Vector4(n.x,n.y,n.z,n.dot(a)-inset))
+                    break
+            a = b
+    for plane in planes:
+        solid.cut(Vector3(plane.x,plane.y,plane.z),plane.w,2)
+
+# The broad faces of a truncated disphenoid carry bands of tarnish.
 func _brass(p: Vector3,axes: Basis,r: float) -> void:
     batch.frame = axes
     batch.rotation = axes.get_rotation_quaternion()
@@ -179,6 +203,8 @@ func _brass(p: Vector3,axes: Basis,r: float) -> void:
         var s := 1 if i%2==0 else -1
         solid.cut(Vector3(point.x,s*0.71,point.y),_range(0.69,0.79))
         solid.cut(Vector3(point.x,-s*0.56,point.y),_range(0.97,1.22),1)
+    if r>0.066:
+        _brass_bevels(solid,0.054+0.026*pigment.g)
     for f in solid.faces:
         for i in range(2,f.loop.size()):
             _tri(f.loop[0],f.loop[i-1],f.loop[i],f.n,pigment,f.kind)

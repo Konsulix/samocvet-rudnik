@@ -53,19 +53,24 @@ vec3 wine(vec3 p, float h, vec3 view, vec3 n, float seed, float kind) {
     return body+spec*(0.065+0.098*edge)+edge*vec3(0.019,0.009,0.006);
 }
 
-vec3 brass(vec3 p, vec3 view, vec3 n, float seed) {
+vec3 brass(vec3 p, vec3 view, vec3 n, float seed, float kind) {
     vec2 uv = vec2(p.x+0.71*p.y,p.z-0.83*p.y);
     vec4 film = texture(satin,uv*0.18+seed);
     vec4 rib = texture(satin,vec2(p.y,p.x+0.45*p.z)*0.091+seed);
-    float tarnish = smoothstep(0.35,0.78,film.b+0.22*rib.a);
+    float bezel = step(1.5,kind);
+    float tarnish = smoothstep(0.36,0.81,film.b+0.22*rib.a)*(1.0-0.8*bezel);
     n = normalize(n+(vec3(rib.g,rib.r,film.r)-0.5)*0.21);
     vec3 r = frame*reflect(-view,n);
-    vec3 ore = mix(vec3(0.90,0.54,0.155),vec3(0.96,0.77,0.366),seed);
-    ore = mix(ore,vec3(0.171,0.104,0.082),tarnish*0.76);
+    vec3 ore = mix(vec3(0.99,0.60,0.128),vec3(0.97,0.78,0.317),seed);
+    vec3 oxide = mix(vec3(0.31,0.117,0.052),vec3(0.14,0.117,0.20),
+        smoothstep(0.40,0.82,tarnish+0.25*(1.0-abs(dot(n,view)))));
+    ore = mix(ore,oxide,tarnish*0.81);
     float stripe = smoothstep(0.811,0.889,abs(r.x-0.27*r.z));
-    vec3 radiance = bank(r)*(0.69+0.57*stripe);
-    float groove = 0.89+0.42*rib.a-0.29*film.a;
-    return ore*(0.067+0.87*radiance+0.24*stripe)*groove+vec3(0.012,0.011,0.019);
+    float bounce = 1.0-smoothstep(0.064,0.22,abs(r.y-0.38*r.x+0.38));
+    vec3 radiance = bank(r)*(0.76+0.48*stripe+0.48*bezel);
+    radiance += vec3(1.0,0.87,0.66)*bounce*(0.32+0.21*bezel);
+    float groove = 0.91+0.38*rib.a-0.24*film.a;
+    return ore*(0.097+0.91*radiance+0.19*stripe)*groove+vec3(0.012,0.011,0.019);
 }
 
 void fragment() {
@@ -76,7 +81,7 @@ void fragment() {
     bool metal = COLOR.b>0.5;
     float root = metal ? smoothstep(-0.58,0.61,p.y) : smoothstep(0.26,0.91,p.y/cell.w);
     vec3 color;
-    if (metal) color = brass(p,v,n,seed);
+    if (metal) color = brass(p,v,n,seed,UV.x);
     else color = wine(p,cell.w,v,n,seed,UV.x);
     ALBEDO = color*(0.25+0.75*root)/(1.0+0.39*max(color.x,max(color.y,color.z)));
 }
