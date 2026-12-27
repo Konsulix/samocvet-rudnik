@@ -10,6 +10,7 @@ const Habit := preload("res://scripts/astra/hauyne_habit.gd")
 var plan: Plan
 var bed: Host
 var stones: Array[Habit] = []
+var overgrowth: Habit
 var rng := RandomNumberGenerator.new()
 var hand: float
 
@@ -25,6 +26,8 @@ func _init(sd: int, blueprint: Plan) -> void:
         Plan.Form.CHIMNEY: _chimney()
         Plan.Form.CALDERA: _caldera()
         Plan.Form.RAIN: _spring()
+    if plan.overgrown:
+        _second_growth()
 
 func _vary(a: float, b: float) -> float:
     return rng.randf_range(a,b)
@@ -134,3 +137,38 @@ func _spring() -> void:
     _sit(-0.16,0.03,0.58,0.32,1.04)
     _sit(0.74,0.22,0.29,0.28)
     _tail(8,Vector2(0.51,0.67),Vector2(-1.16,0.37),0.156)
+
+func _second_growth() -> void:
+    # A younger generation follows an exposed, oblique ridge of the parent.
+    # The axes stay close to the older lattice. Fresh edges survive even
+    # where the first, much larger grain was partly dissolved.
+    var parent := stones[0]
+    var side := -hand if plan.form!=Plan.Form.CHIMNEY else hand
+    var rise := _vary(-0.15,0.67)
+    var face := Vector3(side*_vary(0.69,1.08),rise,_vary(0.56,0.91)).normalized()
+    var row := Vector3(-side*_vary(-0.21,0.88),1.0,_vary(-0.36,0.34))
+    row = row.slide(face).normalized()
+    var across := face.cross(row)
+    var first := stones.size()
+    var radius := _vary(0.294,0.374)
+    for k in rng.randi_range(7,11):
+        if stones.size()>=32: break
+        var along := [0.0,-0.47,0.46,-0.77,0.76][k] as float if k<5 else _vary(-0.81,0.81)
+        var shift := _vary(-0.08,0.08) if k<5 else _vary(0.18,0.37)
+        var normal := (face+row*along+across*shift).normalized()
+        var grade := maxf(0.34,1.0-0.18*k)
+        var size := radius*grade*parent.size*_vary(0.81,1.13)
+        var p := parent.shoulder(normal)+size*normal*_vary(0.02,0.21)
+        var open := true
+        for i in range(1,stones.size()):
+            if stones[i].clearance(p)<size*(-0.15 if i>=first else 0.37):
+                open = false
+                break
+        if not open and k!=0: continue
+        var frame := parent.frame.rotated(normal,_vary(-0.17,0.17))
+        var aspect := parent.aspect*Vector3(_vary(0.84,1.05),_vary(0.98,1.27),_vary(0.82,1.06))
+        var new_grain := Habit.new(stones.size(),rng,p,frame,size,aspect,
+            _vary(0.39,0.95),_vary(0.018,0.089),_vary(1.01,1.19))
+        new_grain.strength *= _vary(0.61,0.92)
+        if k==0: overgrowth = new_grain
+        stones.append(new_grain)

@@ -53,6 +53,9 @@ static func build(seed_v: int) -> Node3D:
         genes.hauyne_pillows = "Resorbed"
         var index := 1 if cluster.size()>1 and cluster[1].size>0.22 else 0
         pins.hauyne_pillows = [cluster[index].pin(Vector3(-0.57*plan.hand,0.22,1.0))]
+    if group.overgrowth:
+        genes.hauyne_steps = "Overgrowth"
+        pins.hauyne_steps = [group.overgrowth.pin(Vector3(0,0.15,1))]
     guests.finish(root,genes,pins)
     root.set_meta("composition",Plan.FORMS[plan.form])
     root.set_meta("glow",Plan.AURAS[plan.heart])

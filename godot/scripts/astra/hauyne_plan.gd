@@ -14,6 +14,7 @@ var form := Form.VENT
 var heart := Heart.BLUE
 var guest := Guest.NONE
 var eroded := false
+var overgrown := false
 var palette: int
 var hand: float
 var opacity: float
@@ -71,7 +72,7 @@ func _init(sd: int) -> void:
         Form.VEIN:
             scale = Vector3(1.16,0.45,0.62)
             roll = rng.randf_range(0.30,0.70)*hand
-            pitch = rng.randf_range(0.23,0.45)
+            pitch = rng.randf_range(0.33,0.55)
             cleft = Vector2(0.21,0.32*hand)
         Form.CHIMNEY:
             scale = Vector3(0.51,0.97,0.58)
@@ -86,3 +87,5 @@ func _init(sd: int) -> void:
             scale = Vector3(0.96,0.43,0.64)
     scale *= Vector3(rng.randf_range(0.92,1.1),rng.randf_range(0.81,1.21),rng.randf_range(0.91,1.15))
     axes = Basis.from_euler(Vector3(pitch,yaw,roll))
+    if form in [Form.VENT,Form.SADDLE,Form.CHIMNEY] and heart!=Heart.FIRE:
+        overgrown = rng.randf()<0.28

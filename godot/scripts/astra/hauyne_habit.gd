@@ -65,8 +65,16 @@ func normal(n: Vector3) -> Vector3:
     return frame*(n/aspect).normalized()
 
 func socket(direction: Vector3) -> Vector3:
-    var distance := growth.reach((direction*frame)/aspect)
-    return center+direction*(distance*size*(1.0-wear)*0.95)
+    var axis := (direction*frame)/aspect
+    var distance := growth.reach(axis)*(1.0-wear)
+    return center+direction*(distance*size*0.95)
+
+func shoulder(direction: Vector3) -> Vector3:
+    # The parallel body contains a ball of radius wear around every point
+    # of the old hull, even on a heavily resorbed edge.
+    var axis := (direction*frame)/aspect
+    var distance := growth.reach(axis)*(1.0-wear)+wear/axis.length()
+    return center+direction*(distance*size)
 
 func support(n: Vector3) -> float:
     var axis := (n*frame)*aspect
