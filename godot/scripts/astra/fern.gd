@@ -251,6 +251,10 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     root.set_meta("glow",Color(HOSTS[host][3]))
     root.set_meta("palette",BADGES[style][0])
     root.set_meta("astra_palette",BADGES[style][1])
+    # (27.12) the print faces the player on the card and only sways, as our prints did: edgewise it was a stick
+    root.set_meta("face",true)
+    root.set_meta("face_at",0.0)
+    root.set_meta("sway",0.38)
     root.set_meta("composition",HABITS[spec.plan.x])
     root.set_meta("rock_share",share)
     root.set_meta("rock_mineral",["slate","limestone","ironstone"][host])
