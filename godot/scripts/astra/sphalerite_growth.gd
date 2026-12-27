@@ -72,6 +72,23 @@ func terraces(gems: Array[Grain]) -> void:
         layers+=1
         pin=[anchor+outward*height+shift*(1.-fraction),outward]
 
+# Use a broken edge as the nucleation site. A colony can straddle two
+# facets, but the centre of every small grain is set beneath its parent.
+func _ridge(g: Grain, p: Vector3) -> Vector3:
+    var best := INF
+    var chosen := p
+    for face in g.crystal.faces:
+        for i in face.size():
+            var a := g.world(face[i-1])
+            var b := g.world(face[i])
+            if a.distance_to(b)<.053: continue
+            var q := Geometry3D.get_closest_point_to_segment(p,a,b)
+            var error := p.distance_squared_to(q)-.012*minf(.6,a.distance_to(b))
+            if error<best:
+                best=error
+                chosen=q
+    return chosen
+
 func shoulder(g: Grain, ray: Vector3, length: float, radius: float, count: int) -> void:
     var twist := _f(.0,TAU)
     var cross_axis := ray.cross(Vector3.BACK).normalized()
@@ -79,10 +96,14 @@ func shoulder(g: Grain, ray: Vector3, length: float, radius: float, count: int) 
         var t := (float(i)+_f(-.32,.32))/count
         var lateral := cross_axis*_f(-.166,.166)
         var axis := (ray.lerp(Vector3.UP,length*t)+lateral).normalized()
+        var point := g.center+axis*g.reach(axis)
+        var seam := _ridge(g,point)
+        var r := radius*_f(.22,1.16)*(1.-.31*t)
+        point=point.lerp(seam,.67+.24*cos(7.*i+twist))
+        axis=(point-g.center).normalized()
         var p := g.center+axis*g.reach(axis)
-        var r := radius*_f(.29,1.17)*(1.-.41*t)
         var d := axis+Vector3(_f(-.2,.2),_f(-.34,.31),_f(-.22,.19))
-        _bud(p-axis*r*.097,d,r,twist+_f(-.28,.27))
+        _bud(p-axis*r*(.226+.088*sin(12.*t)),d,r,twist+_f(-.46,.63))
 
 func strings(points: PackedVector3Array, hand: float) -> void:
     for i in points.size():

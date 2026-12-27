@@ -53,8 +53,12 @@ func _init(seed_v: int, origin: Vector3, attitude: Basis, size: float, aspect: f
     # their offsets independent displaces the point away from the centre.
     limit = rng.randf_range(1.48,1.75) + 0.17*polarity
     for i in 4:
-        positive[i] = lerpf(1.86,2.77,polarity) + rng.randf_range(-0.123,0.118)
-        negative[i] = lerpf(1.71,1.018,polarity) + rng.randf_range(-0.105,0.115)
+        # Tiny crystals use the same compact shape law in the fragment
+        # shader. No extra per-bud tables or image fetches are needed.
+        var plus := Vector4(.118,-.093,.079,-.061)[i]*(2.*salt-1.) if small else rng.randf_range(-.123,.118)
+        var minus := Vector4(-.083,.114,-.106,.037)[i]*(3.*tone-2.) if small else rng.randf_range(-.105,.115)
+        positive[i] = lerpf(1.86,2.77,polarity)+plus
+        negative[i] = lerpf(1.71,1.018,polarity)+minus
         crystal.cut(FACE[i], positive[i])
         crystal.cut(-FACE[i], negative[i])
     if not small:
@@ -167,9 +171,9 @@ func emit(batch: Batch, index: int, small := false) -> void:
             var a := verts[j]
             var b := verts[j-1]
             if small:
-                _push(batch,a,n,color,uv,0.0)
-                _push(batch,b,n,color,uv,0.0)
-                _push(batch,mid,n,color,uv,depth[j])
+                _push(batch,a,n,color,uv,habit)
+                _push(batch,b,n,color,uv,habit)
+                _push(batch,mid,n,color,uv,habit)
                 continue
             var aa := ring[j]
             var bb := ring[j-1]

@@ -8,6 +8,7 @@ uniform sampler2D flux : repeat_enable, filter_linear_mipmap;
 uniform vec3 extinction;
 uniform vec3 backdrop;
 uniform int colour;
+uniform vec4 bud_roots[8];
 
 #include "res://shaders/astra/sphalerite_hull.gdshaderinc"
 #include "res://shaders/astra/sphalerite_bed.gdshaderinc"
@@ -48,6 +49,41 @@ vec3 lamps(vec3 r,float blur) {
     silk*=flag;
     silk+=vec3(.74,.87,1.04)*(right*3.7+back*3.1);
     return silk;
+}
+
+// Young grains have just the cubic and two polar forms. Recover their
+// actual truncations from the three growth parameters on each vertex.
+vec3 small_grain(vec3 ray,vec3 dye,vec2 habit,float salt,float fleck,mat3 view) {
+    vec3 q=unwarp(cell,stretch);
+    vec3 d=unwarp(ray,stretch);
+    vec4 v=tetra(d);
+    vec4 plus=mix(1.86,2.77,habit.x)+vec4(.118,-.093,.079,-.061)*(2.*salt-1.);
+    vec4 minus=mix(1.71,1.018,habit.x)+vec4(-.083,.114,-.106,.037)*(3.*habit.y-2.);
+    vec4 wall=mix(minus,plus,step(vec4(0.),v));
+    vec4 polar=(wall-tetra(q)*sign(v))/max(abs(v),vec4(.00001));
+    vec3 cube=(vec3(1.)-q*sign(d))/max(abs(d),vec3(.00001));
+    float reach=min(lo(cube),min4(polar));
+    vec3 back=sign(d)*step(cube,vec3(reach))+diagonal(sign(v)*step(polar,vec4(reach)));
+    back=normalize(unwarp(back,stretch)+vec3(1.e-7));
+    vec3 bounce=view*turn(spin,reflect(ray,back));
+    float skim=.84*bounce.y-.41*bounce.x+.29*bounce.z;
+    float light=.051+.89*smoothstep(-.36,.74,skim)+1.4*ribbon(skim-.23,.035,.16);
+    float path=.21+.84*max(0.,reach);
+    vec3 through=exp2(-dye*path);
+    vec3 inner=through*light*vec3(1.,.823,.62);
+    inner+=exp2(-dye*.87)*(.06+.13*fleck);
+    return inner*(.54+.81*fleck);
+}
+
+float root_shade(vec3 p) {
+    float nearest=3.;
+    for (int i=0; i<8; i++) {
+        vec4 c=bud_roots[i];
+        if (c.w<=.0) break;
+        vec3 delta=p-c.xyz;
+        nearest=min(nearest,dot(delta,delta)/(c.w*c.w));
+    }
+    return .28+.72*smoothstep(.18,2.51,nearest);
 }
 
 void fragment() {
@@ -96,24 +132,17 @@ void fragment() {
     if (id<24) {
         body=transmit(cell,n,eye,id,spin,view,dye,haze,salt,wear,lod);
     } else {
-        vec3 q=unwarp(cell,stretch);
-        vec3 d=unwarp(refract(-eye,n,.422),stretch);
-        vec4 v=tetra(d);
-        vec4 wall=mix(vec4(1.31),vec4(2.42),step(vec4(0.),v));
-        float distance_v=min4((wall-tetra(q)*sign(v))/max(abs(v),vec4(.00001)));
-        float glint=.33+.47*raw.b+.31*faced.y;
-        body=exp2(-dye*(.36+.63*max(0.,distance_v)))*max(.09,glint);
-        body+=exp2(-dye*.62)*(.027+.128*raw.b);
+        body=small_grain(refract(-eye,n,.422),dye,UV2,salt,raw.b,view);
     }
     float polish=(.103+.028*f+.053*edge);
     polish=mix(polish,.77,fresnel)*(1.-.49*bloom-.19*scar);
     vec3 reflection=light*polish*(.81+.37*raw.b+.53*edge+.41*stripes);
-    if (id>=24) reflection*=.32+.36*salt;
+    if (id>=24) reflection*=.28+.32*salt;
     reflection/=1.+1.78*max(0.,hi(reflection)-.171)*(1.-edge);
     vec3 color=body*(1.-polish)*(.88+.21*grain.b)+reflection;
     float contact=bed.x>0. ? mix(.14,1.,smoothstep(-.02,.108,site.y-floor_data(site.xz).x)) : 1.;
-    if (id<24) contact*=mix(.21,1.,contacts(site,id));
-    else contact*=.75;
+    if (id<24) contact*=mix(.21,1.,contacts(site,id))*root_shade(site);
+    else contact*=.42+.44*smoothstep(-.02,.31,contacts(site,id));
     float relief=1.-.38*etch-.23*stripes*wear;
     NORMAL=faced;
     ALBEDO=vec3(.006,.004,.003)*contact;

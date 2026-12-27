@@ -46,6 +46,7 @@ var harp: Harp
 var bands: Vector4
 var layer_count := 0
 var guest: Associate
+var bud_roots := PackedVector4Array()
 
 static func build(seed_v: int) -> Node3D:
     return new().generate(seed_v)
@@ -250,6 +251,10 @@ func _seat() -> void:
             if i>0: _join(g,0,i)
         else:
             g.center.y=minf(g.center.y,y)
+            if form==5 and i<2:
+                # The two tilted walls need broader roots than a short
+                # tetrahedron resting on the same roof.
+                g.center.y-=.284*g.scale
 
 func _matrix(seed_v: int) -> void:
     if form==3:
@@ -309,6 +314,15 @@ func _secondary(seed_v: int) -> void:
         growth.avoid=guest.foot
         _badge("sph_galena" if with_lead else "sph_dolomite",
                 "Galena" if with_lead else "Saddle spar",guest.pin)
+    # A short list of the largest buds rooted directly on a facet. The
+    # grains on the host have their own shadows baked into the height map.
+    var heavy := growth.young.duplicate()
+    heavy.sort_custom(func(a: Grain,b: Grain)->bool: return a.scale>b.scale)
+    for i in mini(8,heavy.size()):
+        var g: Grain=heavy[i]
+        var p := g.center
+        bud_roots.append(Vector4(p.x,p.y,p.z,g.scale*1.27))
+    bud_roots.resize(8)
     if rock: growth.pockets(rock,gems)
     buds=growth.young
 
@@ -321,6 +335,7 @@ func _material() -> ShaderMaterial:
     mat.set_shader_parameter("extinction",DYE[colour])
     mat.set_shader_parameter("rising",form==4)
     mat.set_shader_parameter("banded",with_bands)
+    mat.set_shader_parameter("bud_roots",bud_roots)
     mat.set_shader_parameter("section",bands)
     if form==4:
         mat.set_shader_parameter("throat",throat)
