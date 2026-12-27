@@ -98,8 +98,8 @@ void fragment() {
         float ridge = COLOR.b;
         vec3 tablet = mix(core_tint,pearl,0.33*COLOR.g+0.51*ridge);
         float dust = 0.51+0.62*etch.b+0.2*grain.r;
-        aged = mix(aged,tablet*(0.14+0.66*light),0.66)*dust*(0.27+0.93*ridge);
-        banks *= 0.52;
+        aged = mix(aged,tablet*(0.076+0.52*light),0.54*ridge)*dust*(0.46+0.71*ridge);
+        banks *= 0.58;
     }
     ALBEDO = contact*(aged+banks*(0.67+0.46*iridescence))*(1.0-0.79*shadow);
 }

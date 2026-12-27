@@ -87,15 +87,15 @@ func _laminae() -> void:
     for i in count:
         var a := gap+TAU*(i+_r(-0.2,0.2))/count
         var size := _r(0.43,1.14)
-        var z := _r(-0.175,0.065)
-        var slant := _r(-0.21,0.23)
+        var z := _r(0.223,0.389)
+        var slant := _r(-0.16,0.19)
         for layer in rng.randi_range(2,4):
             var start := a-size*0.5+_r(-0.082,0.09)
-            _patch_layer(start,size*_r(0.83,1.07),z-0.069*layer,slant,layer)
+            _patch_layer(start,size*_r(0.83,1.07),z-0.062*layer,slant,layer)
 
 func _patch_layer(start: float,width: float,lip: float,slant: float,rank: int) -> void:
-    var height := _r(0.079,0.128)-rank*0.015
-    var length_v := _r(0.28,0.49)
+    var height := _r(0.067,0.106)-rank*0.013
+    var length_v := _r(0.206,0.354)
     var steps := maxi(9,roundi(width*24.0))
     var noise_phase := _r(0,TAU)
     var last := PackedVector3Array()
@@ -124,7 +124,7 @@ func _patch_layer(start: float,width: float,lip: float,slant: float,rank: int) -
         if i>0:
             for j in row.size():
                 var outward := (row[j]-last[j]).cross(last[j]-last[j-1])
-                var c := Color(0.0,tone,1.0 if j==6 else (0.12 if j>6 else 0.66))
+                var c := Color(0.0,tone,1.0 if j==6 else (0.12 if j>6 else 0.18+0.52*H[j]))
                 shell.triangle(last[j-1],row[j-1],last[j],-outward,c)
                 shell.triangle(last[j],row[j-1],row[j],-outward,c)
         last=row
