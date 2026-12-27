@@ -228,9 +228,11 @@ void fragment() {
 #ifdef ONE_BLOOD
     // Both legs can cross the surface, even when the entrance face
     // is dry. Keep the two optical depths independent.
-    float altitude = dot(site-vec3(0,tide,0),up)/radius;
+    float altitude = dot(site-vec3(0,tide,0),up)/radius+0.24;
     vec3 vertical = to_axes(spin,up);
-    vec3 clear_dye = vec3(0.13,0.44,1.31)*scale*(0.62+fog);
+    vec2 side = section_at(mid);
+    float wet = smoothstep(0.65,1.06,high3(vec3(abs(side),0.0))+0.12*(fog-0.5));
+    vec3 clear_dye = vec3(0.42,0.66,1.29)*scale*(0.62+fog)+sigma*0.37*wet;
     vec3 red_dye = sigma;
     vec3 rebound = sigma;
     if (return_path>0.0) {
@@ -240,6 +242,7 @@ void fragment() {
     }
     vec3 liquid = pool(p,ray,dist,altitude,vertical);
     sigma = mix(sigma,clear_dye,liquid.x);
+    env *= mix(vec3(1),vec3(0.53,0.55,0.63),liquid.x);
     vec3 light = env*mix(vec3(1),0.65*exp(-rebound*return_path),tir);
 #else
     vec3 light = env*mix(vec3(1),0.65*exp(-sigma*return_path),tir);
@@ -254,7 +257,7 @@ void fragment() {
     float lit = smoothstep(-0.81,0.94,dot(to_view*rotate_q(spin,rear.xyz),vec3(-0.33,0.68,-0.65)));
     vec3 resin = mix(vec3(0.074,0.0007,0.0058),vec3(0.427,0.019,0.0009),hot*hot);
 #ifdef ONE_BLOOD
-    resin = mix(resin,vec3(0.284,0.139,0.051),liquid.x);
+    resin = mix(resin,mix(vec3(0.063,0.048,0.051),resin,0.39*wet),liquid.x);
 #endif
     float density = 1.0-exp(-2.2*dist*scale);
     float scattering = (0.24+lit*0.71)*(0.38+fog+0.28*band+0.39*cloudy.a)*density;
@@ -262,6 +265,12 @@ void fragment() {
 #ifdef ONE_BLOOD
     if (liquid.z>0.0)
         body = interface_light(body,p,ray,liquid,vertical,clear_dye,red_dye,roll);
+    if (liquid.x>0.0 && id<major && radius>0.15) {
+        vec3 center = vec3((roll-0.5)*0.82,h*(0.712+0.097*roll),0.13*cell.w);
+        float size = min(0.33,cell.w*0.46)*(0.79+0.36*roll);
+        clot(body,center,size,p,ray,dist,altitude,vertical,clear_dye);
+        clot(body,center+vec3(0.28,-0.23,0.19),0.33*size,p,ray,dist,altitude,vertical,clear_dye);
+    }
 #endif
     vec3 sheet = vec3(0.39,-0.14,1.0);
     float mid_t = (0.13+0.31*(roll-0.5)-dot(p,sheet))/(dot(ray,sheet)+0.00001);

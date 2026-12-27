@@ -440,25 +440,35 @@ func _bond(a: Vector3, b: Vector3, size: float, start: float, end: float, bridge
 # One liquid pigment pressure across several completely separate
 # chambers. Place the outer heads above the same specimen-space datum.
 func _one_blood() -> void:
-    spread = Vector3(r(0.94,1.14),r(0.45,0.65),r(0.62,0.81))
+    spread = Vector3(r(0.93,1.19),r(0.45,0.65),r(0.62,0.81))
     dip *= 0.63
-    var len := r(1.63,1.99)
-    tide = len*r(0.42,0.55)
-    var lean := r(0.06,0.28)
-    var main := _foot(-0.15*hand,-0.063,hand*lean,r(-0.21,0.02),-hand*r(0.17,0.47),
-            r(0.363,0.463),len,r(0.63,0.92),r(0.96,1.34))
+    var len := r(1.57,2.01)
+    tide = len*r(0.36,0.49)
+    var lean := r(0.13,0.64)
+    var main := _foot(-0.40*hand,-0.127,hand*lean,r(-0.19,0.16),-hand*r(0.18,0.53),
+            r(0.356,0.49),len,r(0.61,0.97),r(0.87,1.41))
     focus = (tide-main.origin.y)/(main.axes.y.y*main.radius*main.high)
-    var tall := -1.0 if rng.randf()<0.5 else 1.0
+    var fork := rng.randf()<0.43
     for side: float in [-1,1]:
-        var tilt := r(0.41,0.65)+side*lean*0.49
-        var x := hand*side*r(0.35,0.55)
-        var z := 0.089+side*r(0.065,0.186)
-        var height := tide+(r(0.43,0.76) if side==tall else r(0.25,0.47))
-        var rad := r(0.218,0.32)
-        _foot(x,z,tilt*side*hand,r(-0.12,0.19),-side*hand*r(0.17,0.71),
-                rad,(height-seat(x,z).y)/cos(tilt),r(0.56,0.89))
-    _foot(hand*r(0.12,0.45),-0.31,hand*r(0.08,0.35),-0.26,hand*r(0.16,0.68),
-            r(0.163,0.246),tide+r(0.18,0.64),r(0.53,0.84))
+        var tilt := r(0.28,0.54)+side*lean*0.64
+        var x := hand*side*r(0.33,0.62)
+        var z := 0.126+side*r(-0.063,0.179)
+        var height := tide+r(0.33,0.72)
+        var rad := r(0.206,0.333)
+        if fork and side<0.0:
+            x = hand*r(0.12,0.34)
+            tilt = r(0.45,0.73)
+            z = r(0.19,0.33)
+            rad = r(0.258,0.345)
+        if fork and side>0.0:
+            height *= 0.54
+        var arm := _foot(x,z,tilt*side*hand,r(-0.13,0.17),-side*hand*r(0.17,0.71),
+                rad,(height-seat(x,z).y)/cos(tilt),r(0.54,0.84))
+        var behind := arm.origin-arm.axes.z*rad*0.67+arm.axes.x*rad*side*hand*0.6
+        _place(behind,arm.axes.rotated(arm.axes.z,r(-0.24,0.19)),rad*r(0.33,0.79),
+                rad*arm.high*r(0.44,0.91),0.84)
+    _foot(hand*r(0.06,0.31),-0.35,hand*r(-0.02,0.51),-0.26,hand*r(0.16,0.68),
+            r(0.163,0.267),tide+r(0.18,0.77),r(0.53,0.84))
     for i in rng.randi_range(2,4):
         var x := r(-0.54,0.55)
         _foot(x,r(0.18,0.34),x+r(-0.19,0.27),r(0.14,0.48),r(-1,1),

@@ -1,7 +1,7 @@
 // One connected pigment reservoir, however far the crystals diverge.
 // In each prism, capillary rise is quadratic in its skew cross-section.
 // Intersect the actual refracted segment with that free surface.
-const float RISE = 0.156;
+const float RISE = 0.39;
 
 vec2 section_at(vec3 p) {
     return vec2(p.x+cell.z*p.z,p.z/cell.w);
@@ -40,9 +40,36 @@ vec3 interface_light(vec3 body, vec3 p, vec3 d, vec3 liquid, vec3 vertical,
     vec3 glance = to_view*rotate_q(spin,reflect(d,normal));
     float f = pow(1.0-abs(incidence),3.0);
     vec3 gleam = reflection(glance,0.13)+backlight(glance)*0.55;
-    float contact = smoothstep(0.68,0.96,max(abs(x.x),abs(x.y)));
+    float contact = smoothstep(0.82,0.99,max(abs(x.x),abs(x.y)));
     float salt = smoothstep(0.53,0.84,grit.b+0.34*grit.a);
-    vec3 top = vec3(0.29,0.003,0.0008)*(0.48+grit.b) + gleam*(0.17+0.66*f);
-    top += vec3(1.07,0.39,0.056)*(0.1+0.73*salt+contact*0.71);
-    return mix(body,top*before,(0.68+0.29*f)*liquid.z);
+    vec3 top = vec3(0.165,0.002,0.0008)*(0.48+grit.b) + gleam*(0.08+0.63*f);
+    top += vec3(1.07,0.43,0.093)*(0.49*salt+contact*0.81);
+    return mix(body,top*before,(0.81+0.17*f)*liquid.z);
+}
+
+// Coagulated red pigment trapped above the bath. Intersect the lens
+// itself, so its highlights and its path through the clear fluid move
+// independently of the face in front of it.
+void clot(inout vec3 body, vec3 center, float size, vec3 p, vec3 ray, float reach,
+        float altitude, vec3 vertical, vec3 dye) {
+    vec3 rel = p-center;
+    float b = dot(rel,ray);
+    float disc = b*b-dot(rel,rel)+size*size;
+    if (disc<=0.0) return;
+    float half_chord = sqrt(disc);
+    float t = -b-half_chord;
+    if (t<=0.0 || t>=reach) return;
+    vec3 hit = p+t*ray;
+    vec2 x = section_at(hit);
+    float high = altitude+t*dot(ray,vertical)-RISE*dot(x,x);
+    float visible = smoothstep(0.0,0.048,min(high,min(t,reach-t)));
+    vec3 normal = (hit-center)/size;
+    vec3 r = to_view*rotate_q(spin,reflect(ray,normal));
+    vec3 n = to_view*rotate_q(spin,normal);
+    float grazing = 1.0-clamp(half_chord/size,0.0,1.0);
+    float glint = smoothstep(0.91,0.997,dot(r,normalize(vec3(-0.36,0.69,0.62))));
+    vec3 glass = vec3(0.077,0.0004,0.002);
+    glass += vec3(0.92,0.019,0.003)*pow(max(0.0,-n.y),1.6);
+    glass += reflection(r,0.08)*(0.37+grazing)+vec3(1.8,1.59,1.4)*glint;
+    body = mix(body,glass*exp(-dye*t),visible*smoothstep(0.0,0.036,half_chord));
 }
