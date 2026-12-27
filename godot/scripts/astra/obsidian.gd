@@ -5,6 +5,7 @@ const TITLE := "Obsidian"
 const Shell := preload("res://scripts/astra/obsidian_shell.gd")
 const Layout := preload("res://scripts/astra/obsidian_layout.gd")
 const Tuff := preload("res://scripts/astra/obsidian_tuff.gd")
+const Fall := preload("res://scripts/astra/obsidian_fall.gd")
 const N_CUTS := 21
 
 enum Body { PITCH, MAHOGANY, SNOW, GOLD, RAINBOW, MOON, BACKFLOW, ORACLE, ECHO, FALL }
@@ -25,6 +26,7 @@ var _curls := PackedVector4Array()
 var _patina: float
 var _bed := Tuff.new()
 var _body: int = Body.PITCH
+var _fall: Fall
 
 static func variety(seed_v: int) -> int:
     var rng := RandomNumberGenerator.new()
@@ -184,7 +186,10 @@ func _contacts(mat: ShaderMaterial) -> void:
 
 func _material() -> ShaderMaterial:
     var mat := ShaderMaterial.new()
-    if _body in [Body.ORACLE,Body.ECHO]:
+    if _fall:
+        mat.shader=load("res://shaders/astra/obsidian_basin.gdshader")
+        _fall.bind(mat)
+    elif _body in [Body.ORACLE,Body.ECHO]:
         mat.shader=load("res://shaders/astra/obsidian_wonders.gdshader")
     else:
         mat.shader=load("res://shaders/astra/obsidian.gdshader")
@@ -216,7 +221,14 @@ func _make(seed_v: int) -> Node3D:
         _contacts(rock)
         rock.set_shader_parameter("embers",_body==Body.BACKFLOW)
         _bed.mesh.finish(root,"Matrix",rock,"base")
+    if _body==Body.FALL:
+        _fall=Fall.new(seed_v,_glass.surface(),layout.glass)
     _glass.finish(root,"Glass",_material(),"crystal")
+    if _fall:
+        var pitch := ShaderMaterial.new()
+        pitch.shader=load("res://shaders/astra/obsidian_drop.gdshader")
+        _contacts(pitch)
+        _fall.finish(root,pitch)
     root.set_meta("composition","glassfall" if _body==Body.FALL else Layout.FORMS[layout.form])
     var labels := genes(seed_v)
     var marks := {}
@@ -228,7 +240,10 @@ func _make(seed_v: int) -> Node3D:
             "obsidian_rose": target=layout.glass[8].at
             "obsidian_moon": target+=Vector3.UP*0.19
             "obsidian_oracle": target+=Vector3.UP*0.09
-            "obsidian_fall": target=layout.glass[2].at
+            "obsidian_fall":
+                if not _fall.vents.is_empty():
+                    var vent := _fall.vents[0]
+                    target=Vector3(vent.x,vent.y,vent.z)
             _:
                 if layout.form==Layout.Form.FAN: target=layout.glass[-2].at
                 elif layout.form==Layout.Form.ROSE: target=layout.glass[6].at

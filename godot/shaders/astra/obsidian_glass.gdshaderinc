@@ -16,6 +16,14 @@ void vertex() {
     int id=int(UV.x+0.5);
     vec4 q=spins[id];
     local=unwind(curls[id],to_frame(q,VERTEX-cores[id].xyz)/spans[id].xyz);
+#ifdef OBSIDIAN_FALL
+    if (id==0) {
+        vec3 wave=disturb(VERTEX.xz);
+        float weight=smoothstep(0.36,0.74,local.z)*(1.0-smoothstep(0.51,0.94,length(local.xy)));
+        VERTEX.y+=weight*wave.x;
+        NORMAL=normalize(NORMAL-NORMAL.y*weight*vec3(wave.y,0.0,wave.z));
+    }
+#endif
     float gap;
     occlusion=close_to_bed(VERTEX,-1,gap)*close_to_glass(VERTEX,id);
     clearance=gap;
@@ -92,6 +100,9 @@ void fragment() {
     float clarity=(1.0-smoothstep(0.9,3.8,fwidth(ring)));
     float ripples=(0.045*sin(ring)+0.026*sin(2.18*ring+seed)+0.009*sin(4.65*ring)*clarity)
             *(0.5+slow.b)*(0.38+0.62*clarity);
+#ifdef OBSIDIAN_FALL
+    if (id==0 && facet==0) ripples=0.0;
+#endif
     vec3 polish=0.036*(slow.rbg-0.5)+0.014*(skin.grb-0.5);
     vec3 abrasion=(0.011+0.101*tooth)*worn*(skin.bag-0.5+0.58*(grain.bag-0.5));
     normal=normalize(normal+ripple*ripples*(1.0-0.89*rind)+frame*(polish+abrasion)*(1.0+1.23*rind));
@@ -143,6 +154,13 @@ void fragment() {
     float blur=0.012+worn*(0.017+0.058*tooth);
     vec3 reflected=normalize(refl+0.32*(frame*(p*size.xyz)));
     vec3 spec=studio(reflected,blur)*fresnel;
+#ifdef OBSIDIAN_FALL
+    if (id==0 && facet==0) {
+        vec3 point=cores[id].xyz+rotate_q(spins[id],p*size.xyz);
+        vec3 travel_up=rotate_q(spins[id],refl*frame);
+        spec=beyond(studio(refl,blur)*0.63,point,travel_up,id)*fresnel;
+    }
+#endif
     if (variety==0) {
         // A low, oblique softbox for pitch-black glass. At normal
         // incidence the percussion waves run through its penumbra.

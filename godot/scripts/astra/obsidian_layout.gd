@@ -72,8 +72,8 @@ func _overhang(s: float, yaw: float) -> void:
     var a := _f(0.18,0.46) if tall else _f(-0.31,0.09)
     var height := _f(1.12,1.32) if tall else _f(1.28,1.54)
     var brace := Basis.from_euler(Vector3(_f(-0.12,0.07),_f(-0.26,0.34),-s*lean))
-    _add(Vector3(-s*0.51,0.45*height,-0.127),brace,
-        Vector3(_f(0.36,0.49),height*0.82,_f(0.34,0.44)),34)
+    _add(Vector3(-s*0.51,0.49*height,-0.127),brace,
+        Vector3(_f(0.36,0.49),height*0.742,_f(0.34,0.44)),34)
     var rake := Basis.from_euler(Vector3(_f(0.04,0.19),_f(-0.25,0.24),s*(a-0.5*PI)),EULER_ORDER_ZXY)
     var shape := Shape.KNIFE if tall else Shape.BLOCK
     _add(Vector3(-s*0.033,height+0.38*a,0.016),rake,
