@@ -207,6 +207,17 @@ vec3 transmit(vec3 p, vec3 n, vec3 eye, int id, vec4 spin, mat3 view,
     }
     vec3 scatter=exp2(-dye*(.43+.31*ink.b+.19*haze));
     body+=scatter*(1.-t)*(.041+.238*ink.r+.29*deep.g)*(.34+.68*kick);
+    // The inclined return from a back facet opens a sliver of the
+    // opposite window. Its colours separate before extinction in ZnS.
+    if (!rising) {
+        vec3 mirror=view*turn(spin,reflect(d,first.xyz));
+        float line=dot(mirror,vec3(.69,.62,-.35))+.27*q.y-.19*q.x+.085*(deep.r-.5);
+        vec3 slit=exp2(-abs(line-vec3(.253,.296,.345))*vec3(19.,23.,26.));
+        vec3 flare=exp2(-dye*(.137+.61*first.w))*slit*(.52+1.71*deep.r+.83*deep.g);
+        float red=colour==0 ? .7 : 1.;
+        body*=mix(1.03,.72,smoothstep(.09,.69,core.y)*red);
+        body+=flare*red*(1.-.59*haze)*smoothstep(.03,.46,first.w);
+    }
     if (rising && id<2) {
         float unit=origins[id].w;
         vec3 start=origins[id].xyz+turn(spin,p)*unit;

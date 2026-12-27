@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_back, specular_schlick_ggx;
+render_mode cull_back, specular_disabled;
 
 // Both the transparent and iron-rich varieties write opaque depth. The
 // colour behind a polished face is computed along the refracted chord.
@@ -38,10 +38,10 @@ vec3 lamps(vec3 r,float blur) {
     // of nearby softboxes splits the reflection on gently bowed faces.
     float u=.87*r.x+.36*r.y-.31*r.z;
     float v=.933*r.y-.317*r.x+.16*r.z;
-    float left=ribbon(u+.78,.057,.044+blur)*smoothstep(-.31,.53,r.z+.52*r.y);
-    float right=ribbon(u-.65,.034,.033+blur)*smoothstep(-.18,.21,r.z-.18*r.y);
-    float bank=ribbon(v-.758,.071,.061+blur)*smoothstep(-.22,.39,r.z+.27*r.x);
-    float back=ribbon(v-.33*r.z-.25,.054,.043+blur)*smoothstep(.15,.83,-r.z);
+    float left=ribbon(u+.78,.019,.024+blur)*smoothstep(-.31,.53,r.z+.52*r.y);
+    float right=ribbon(u-.65,.014,.017+blur)*smoothstep(-.18,.21,r.z-.18*r.y);
+    float bank=ribbon(v-.758,.033,.031+blur)*smoothstep(-.22,.39,r.z+.27*r.x);
+    float back=ribbon(v-.33*r.z-.25,.023,.022+blur)*smoothstep(.15,.83,-r.z);
     float flag=1.-.91*ribbon(v-.72-.29*u,.07,.045+blur);
     float fill=smoothstep(.03,.94,v);
     vec3 silk=vec3(.018,.019,.027)+vec3(.269,.308,.389)*fill;
@@ -95,7 +95,14 @@ void fragment() {
     float wear=COLOR.g;
     float scar=step(.8,COLOR.b);
     float edge=1.-COLOR.a;
-    vec3 n=normalize(lattice_normal);
+    // A subpixel rolled edge must not sample a different side of the
+    // studio at every other pixel. Resolve towards its supporting face.
+    vec3 dx=dFdx(cell);
+    vec3 dy=dFdy(cell);
+    vec3 flat_n=cross(dx,dy);
+    flat_n*=sign(dot(flat_n,lattice_normal))*inversesqrt(max(dot(flat_n,flat_n),1.e-19));
+    float fine=smoothstep(.22,1.3,fwidth(COLOR.a));
+    vec3 n=normalize(mix(lattice_normal,flat_n,edge*(.32+.54*fine)));
     vec3 a=normalize(cross(n,abs(n.x)<.85 ? vec3(1.,0.,0.) : vec3(0.,0.,1.)));
     vec3 b=cross(n,a);
     vec2 st=vec2(dot(cell,a),dot(cell,b));
@@ -126,7 +133,7 @@ void fragment() {
         float floor_mask=smoothstep(.11,.81,-dot(view[1],r)-site.y*.33);
         light=mix(light,host*(.27+.79*grain.b),floor_mask*.81);
     }
-    float lod=clamp(log2(332.*max(length(dFdx(cell)),length(dFdy(cell)))),.47,3.8);
+    float lod=clamp(log2(332.*max(length(dx),length(dy))),.47,3.8);
     vec3 dye=extinction*(.713+.67*UV2.y);
     if (rising && id<2 && colour!=3) dye*=1.57;
     vec3 body;
@@ -135,11 +142,12 @@ void fragment() {
     } else {
         body=small_grain(refract(-eye,n,.422),dye,UV2,salt,raw.b,view);
     }
-    float polish=(.103+.028*f+.053*edge);
-    polish=mix(polish,.77,fresnel)*(1.-.49*bloom-.19*scar);
-    vec3 reflection=light*polish*(.81+.37*raw.b+.53*edge+.41*stripes);
+    float polish=(.071+.026*f+.014*edge);
+    polish=mix(polish,.49,fresnel)*(1.-.49*bloom-.19*scar);
+    vec3 reflection=light*polish*(.79+.33*raw.b+.18*edge+.29*stripes);
     if (id>=24) reflection*=.28+.32*salt;
-    reflection/=1.+2.34*max(0.,hi(reflection)-.117)*(1.-edge);
+    reflection/=1.+4.8*max(0.,hi(reflection)-.055);
+    reflection*=mix(vec3(1.),normalize(exp2(-.24*dye)),.31);
     vec3 color=body*(1.-polish)*(.88+.21*grain.b)+reflection;
     float contact=bed.x>0. ? mix(.14,1.,smoothstep(-.02,.108,site.y-floor_data(site.xz).x)) : 1.;
     if (id<24) contact*=mix(.21,1.,contacts(site,id))*root_shade(site);
@@ -147,7 +155,7 @@ void fragment() {
     float relief=1.-.38*etch-.23*stripes*wear;
     NORMAL=faced;
     ALBEDO=vec3(.006,.004,.003)*contact;
-    SPECULAR=.073+.077*edge;
-    ROUGHNESS=clamp(.276+.21*bloom+.16*etch+.079*scar-.094*edge,.19,.63);
+    SPECULAR=0.;
+    ROUGHNESS=clamp(.29+.21*bloom+.16*etch+.079*scar,.23,.63);
     EMISSION=color*contact*relief;
 }

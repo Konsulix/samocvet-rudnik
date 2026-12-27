@@ -10,25 +10,29 @@ void vertex() {
     float attack=smoothstep(.0,.021,turn)*exp(-turn*6.1);
     float vibration=sin(6.2831853*turn*(15.+floor(12.*UV.y)));
     float envelope=sin(PI*UV.x)*(.87+.34*cos(PI*3.*UV.x));
-    VERTEX.y+=.018*attack*envelope*vibration;
-    VERTEX.z+=.011*attack*sin(PI*2.*UV.x)*cos(turn*TAU*22.);
-    stroke=attack*envelope;
+    VERTEX.y+=.004*attack*envelope*vibration;
+    VERTEX.z+=.003*attack*sin(PI*2.*UV.x)*cos(turn*TAU*22.);
+    stroke=attack*envelope*vibration;
 }
 
 void fragment() {
     vec3 n=normalize(NORMAL);
     vec3 r=reflect(-VIEW,n);
-    float tail=1.-smoothstep(.018,.19,min(UV.x,1.-UV.x));
-    float weather=clamp(COLOR.g*.43+COLOR.r*.22+tail*.37,0.,1.);
-    float band=smoothstep(.39,.92,r.y-r.x*.41+.14*stroke);
-    float sun=1.-smoothstep(.12,.27,abs(r.y+.26*r.x-.25));
-    vec3 copper=mix(vec3(.592,.266,.058),vec3(.209,.069,.021),weather);
-    float wire=(.58+.57*COLOR.b)*(1.-.49*tail);
-    float seam=.5+.5*sin(33.*UV.x+21.*COLOR.r+7.*COLOR.b);
-    ALBEDO=copper*(1.-.39*tail)*(.81+.22*seam);
-    METALLIC=.79;
-    ROUGHNESS=.256+.28*weather+.085*seam;
-    SPECULAR=.27;
-    EMISSION=copper*wire*(.142+.49*band+.56*stroke)
-            +vec3(1.,.71,.32)*sun*(.23+.46*seam)*(1.-.72*tail);
+    float socket=1.-smoothstep(.024,.135,min(UV.x,1.-UV.x));
+    // Polished electrum. A black flag separates the cool window from
+    // the reflection of the warm ore below. The narrow glint travels
+    // along the wire when it rings, even at sub-pixel displacement.
+    float band=r.y-.36*r.x+.19*stroke+.15*(UV.x-.5);
+    float bank=smoothstep(.09,.44,band);
+    float strip=1.-smoothstep(.038,.19,abs(band-.53));
+    float flash=exp2(-26.*abs(r.x+.18*r.y+1.43*(UV.x-.42)+stroke+.31*(COLOR.r-.5)));
+    vec3 alloy=mix(vec3(.78,.49,.21),vec3(.81,.73,.58),.25+.71*COLOR.r);
+    vec3 bounce=vec3(.24,.102,.041)*smoothstep(.23,.66,-band);
+    vec3 light=bounce+vec3(.037,.045,.06)+vec3(.64,.74,.96)*bank;
+    light+=vec3(1.47,1.34,1.08)*strip+vec3(1.9,1.81,1.59)*flash;
+    ALBEDO=alloy*(1.-.72*socket);
+    METALLIC=.99;
+    ROUGHNESS=.168+.21*socket;
+    SPECULAR=.51;
+    EMISSION=light*alloy*(1.-.81*socket);
 }
