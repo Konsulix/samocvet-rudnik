@@ -156,7 +156,7 @@ func _cap(rng: RandomNumberGenerator, side: float) -> PackedVector3Array:
     var pivot := face_center*side
     var home := Vector3(pivot.x,pivot.y,side)
     var rings := maxi(1,finest-1)
-    var polished := rng.randf_range(0.79,0.97)-0.125*wear
+    var polished := rng.randf_range(.953,.994)-.035*wear
     var stairs := 0
     if finest>=4:
         stairs = rng.randi_range(1,4) if side>0.0 else rng.randi_range(0,2)
