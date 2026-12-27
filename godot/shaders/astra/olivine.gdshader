@@ -133,6 +133,14 @@ void fragment() {
     vec3 q=p/size;
     vec3 eye=normalize(transpose(frame)*VIEW);
     vec3 n=normalize(transpose(frame)*NORMAL);
+    if (tide && abs(n.x)+abs(n.z)>0.001) {
+        vec4 k=slopes[id];
+        vec2 face=n.xz*size.xz;
+        face/=max(abs(face.x),abs(face.y));
+        if (min(abs(face.x),abs(face.y))>0.5) face/=corner[id].x;
+        float rise_rate=2.0*q.y*(1.0-k.x-dot(k.zw,face))+k.y;
+        n=normalize(vec3(face.x,-rise_rate,face.y)/size);
+    }
     vec3 u=normalize(cross(abs(n.y)>0.88 ? vec3(0,0,1) : vec3(0,1,0),n));
     vec3 v=cross(n,u);
     float key=COLOR.r;
@@ -148,6 +156,14 @@ void fragment() {
     float matte=clamp(wear*(0.36+etch.b*0.59+etch.a*0.68)+chip*0.91,0.0,1.0);
     float streak=sin(pos.x*176.+3.7*etch.b+key*19.)*(1.0-smoothstep(0.009,0.019,fwidth(pos.x)));
     vec3 rough=(u*(etch.r-0.5)+v*(etch.g-0.5))*(0.012+0.109*matte+0.38*chip);
+    if (tide) {
+        vec4 k=slopes[id];
+        float r=mix(k.x,1.0,q.y*q.y)+k.y*q.y;
+        vec2 at=(q.xz-k.zw*(1.0-q.y*q.y))/r;
+        vec4 lines=textureLod(growth,vec2(at.x+0.83*at.y,q.y*0.119)+UV.x,lod);
+        rough+=u*(lines.r-0.5)*(0.071+0.18*matte);
+        matte+=0.19*lines.b;
+    }
     rough+=u*streak*(0.002+0.006*wear)*(1.0-abs(n.y));
     rough+=q*(0.014+0.035*wear);
     n=normalize(n+rough*smoothstep(0.016,0.28,cosine));
@@ -201,6 +217,14 @@ void fragment() {
     }
     vec3 sigma=mineral*max(0.46,density)*vec3(1.0+0.21*abs(eye.x),1.0+0.11*abs(ray.y),1.0-0.12*abs(ray.z));
     sigma*=pow(max(0.12,0.62*scale),0.74);
+    if (tide) {
+        // Compression is strongest in the drawn neck, where the path
+        // through a formerly thick window is now the shortest.
+        vec4 k=slopes[id];
+        float breadth=mix(k.x,1.0,mid.y*mid.y)+k.y*mid.y;
+        float fold=size.x/(size.z*max(0.19,breadth));
+        sigma*=clamp(pow(fold,0.81),1.0,5.7);
+    }
     float thickness=wall.w+length2;
     vec3 transmission=exp2(-sigma*thickness);
     vec3 tint=exp2(-mineral*0.97);
@@ -208,7 +232,7 @@ void fragment() {
     if (tide) {
         float grip=smoothstep(0.74,0.97,abs(rear.y/size.y));
         vec3 iron=vec3(0.126,0.091,0.052)*(0.31+back*1.6+0.78*dust.b);
-        through=mix(through,iron,grip);
+        through=mix(through*0.81,iron,grip);
     }
     vec3 exit_p=site+rotate_by(spin,rear-p);
     if (buried) through=foot_colour(exit_p)*vec3(0.76,0.84,0.53)+tint*(0.035+0.082*back);
