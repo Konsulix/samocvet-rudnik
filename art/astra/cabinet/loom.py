@@ -1,9 +1,57 @@
 """The round rug and the miner's embroidered hanging."""
 from craft import *
+from carpenter import meshes
+from mathutils.bvhtree import BVHTree
 from prints import uv
 
 MERLOT = ("Wool", (.333,.045,.086))
 ROPE = ("Wool", (.67,.407,.195))
+JAMB = .512
+
+
+def passage(wall):
+    """A door in the actual opening. The hinge opens away from the rug.
+    The whole frame, including the sill, lies inside the cloth silhouette."""
+    f = wall.at((0,0,.412))
+    with thing("door_jambs",f,"place_tapestry"):
+        for x in (-JAMB,JAMB):
+            box(f,(x-.045,x+.045),(-.066,.116),(0,1.84),HEART,.007)
+        for z in (.018,1.8):
+            box(f,(-JAMB,JAMB),(-.058,.114),(z-.022,z+.023),HEART,.004)
+    hinge = f.at((-.457,.044,.042))
+    with thing("hidden_leaf",hinge,"place_tapestry"):
+        box(f,(-.463,.463),(.036,.068),(.042,1.775),BROWN,.003)
+        for i in range(6):
+            a = (i-3)*.153
+            box(f,(a+.001,a+.152),(-.015,.041),(.042,1.772),HEART,.004)
+        for z in (.32,1.523):
+            box(f,(-.465,-.119),(-.041,-.015),(z-.022,z+.022),IRON,.004)
+            for x in (-.429,-.328,-.187):
+                rivet(f,x,-.042,z,.012,BRONZE)
+        bead(f,(.357,-.023,.87),.049,IRON,9)
+        circle(pitched(f,(.357,-.074,.832),pi/2),(0,0,0),.044,.007,BRONZE,14,5)
+
+
+def check_cover(f,cloth,m,n):
+    """Test the cloth itself, with no help from the tassels or geode.
+    Tilt changes the view direction but never the camera's position."""
+    points = [f(cloth(i/m,j/n)) for i in range(m+1) for j in range(n+1)]
+    faces = []
+    for i in range(m):
+        for j in range(n):
+            k = i*(n+1)+j
+            faces.append((k,k+n+1,k+n+2,k+1))
+    cloth_tree = BVHTree.FromPolygons(points,faces)
+    corners = {p for name in ("door_jambs","hidden_leaf")
+               for _,vertices,*_rest in meshes[name] for p in vertices}
+    for i in range(144):
+        t = i*tau/144
+        eye = V((1.75*sin(t),-1.75*cos(t),1.60))
+        for p in corners:
+            d = V(p)-eye
+            hit = cloth_tree.ray_cast(eye,d.normalized(),d.length)
+            assert hit[0] is not None, (i,p)
+    print("Cloth covers all %d door vertices at 144 eye positions"%len(corners))
 
 
 def rug():
@@ -66,6 +114,7 @@ def hanging(wall):
             return ((cloth(u+.001,v)-cloth(u-.001,v)).cross(
                 cloth(u,v+.001)-cloth(u,v-.001))).normalized()
         m,n = 60,13
+        check_cover(f,cloth,m,n)
         for i in range(m):
             for j in range(n):
                 ij = [(i,j),(i+1,j),(i+1,j+1),(i,j+1)]

@@ -231,6 +231,7 @@ func _test_entry() -> void:
 			assert(anchor.basis.z.dot(v)/v.length() > .999)
 	for path: String in ["fire/cup","fire/crystal_medal","fire/mining_medal",
 			"tapestry/tapestry","tapestry/basalt/geode","carpet/carpet","bench/machine","door/door_leaf",
+			"tapestry/hidden_leaf","tapestry/door_jambs","jewels/jewel_case/cedar_box/pearl_strand",
 			"desk/writing_desk/field_guide","garden/telescope/azimuth/barrel",
 			"jewels/jewel_case/bust_0/emerald_necklace","jewels/jewel_case/bust_1/sapphire_necklace",
 			"jewels/jewel_case/pad_0/amethyst_brooch","jewels/jewel_case/pad_1/ruby_ring",
@@ -256,6 +257,13 @@ func _test_entry() -> void:
 	assert(is_equal_approx(room._target.y,Cabinet3D.LOW))
 	assert(room._angle.y < 0.0 and room._angle.y >= Cabinet3D.LOW-.00001)
 	print("TEST wrapped yaw, both tilt limits")
+	room._press(0,true,Vector2(90,380))
+	room._drag(0,Vector2(210,380))
+	assert(room._panning())
+	for i in 26: await RenderingServer.frame_post_draw
+	assert(not room._panning())
+	room._press(0,false,Vector2(210,380))
+	print("TEST a finger held still does not block the camera studio")
 	await _settled()
 	for i in 26: await RenderingServer.frame_post_draw
 	_assert_display()

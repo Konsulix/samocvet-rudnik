@@ -92,28 +92,38 @@ def floor():
         x += width
 
 
-def dado(f, a, b, top=.818, full=True):
+def dado(f, a, b, top=.818, full=True, passage=False):
     # Tongue and groove. Backing remains visible in the joints.
     n = max(1, round((b-a)/.168))
     pitch = (b-a)/n
-    box(f, (a,b), (-.014,.06), (-.015,top), BROWN, 0, density=.4)
+    if passage:
+        # A continuous plinth and the same pitch of wainscot under the
+        # hanging. No break in the skirting to betray the opening.
+        box(f, (a,b), (-.014,.06), (-.015,.412), BROWN, 0, density=.4)
+        runs = [(a,-loom.JAMB),(loom.JAMB,b)]
+        for side in runs:
+            box(f,side,(-.014,.06),(.412,top), BROWN,0,density=.4)
+    else:
+        runs = [(a,b)]
+        box(f, (a,b), (-.014,.06), (-.015,top), BROWN, 0, density=.4)
     for i in range(n):
         xi = a+i*pitch
         box(f, (xi+.0015, xi+pitch-.0015), (-.035+rng.uniform(-.002,.002), -.013),
-            (.015,top), tint(HEART, rng.uniform(.76, .97)), .0047, density=.86)
+            (.015,.412 if passage and abs(xi+pitch*.5)<loom.JAMB else top),
+            tint(HEART, rng.uniform(.76, .97)), .0047, density=.86)
     box(f, (a,b), (-.059, .0), (0,.107), HEART)
     box(f, (a,b), (-.066, -.012), (.087,.124), OAK)
     if full:
-        box(f, (a,b), (-.048,.0), (.756,.843), HEART)
-        box(f, (a,b), (-.064,.0), (.822,.864), OAK)
-        box(f, (a,b), (-.056, -.03), (.783,.803), RUSSET, .003)
+        for run in runs:
+            box(f, run, (-.048,.0), (.756,.843), HEART)
+            box(f, run, (-.064,.0), (.822,.864), OAK)
+            box(f, run, (-.056, -.03), (.783,.803), RUSSET, .003)
 
 
 def wall_finish(k):
     f = wall(k)
     a, b = -W-.024, W+.024
-    # Keep one set of UV coordinates right across the lime, including the
-    # three openings cut out of it.
+    # Keep one set of UV coordinates right across the lime.
     def lime(l, r, bottom, top, bottom2=None):
         bottom2 = bottom if bottom2 is None else bottom2
         corners = [(l, bottom), (r, bottom2), (r, top), (l, top)]
@@ -136,6 +146,12 @@ def wall_finish(k):
             dado(f, x, xx)
         lime(-.525, .525, 2.10, H+.016)
         fittings.door(f)
+    elif k == 7:
+        dado(f, a, b, passage=True)
+        for x,xx in ((a,-loom.JAMB),(loom.JAMB,b)):
+            lime(x,xx,.84,H+.016)
+        lime(-loom.JAMB,loom.JAMB,2.214,H+.016)
+        loom.passage(f)
     else:
         dado(f, a, b)
         if k == 8:
@@ -195,6 +211,17 @@ def roof(k):
     box(f, (-.086,.086), (-.205,-.189), (t-.084,t+.084), IRON,.006)
     for x in (-.054,.054):
         rivet(f,x,-.205,t,.018,COPPER)
+    # A short iron shoe at the foot of the jack. A row of hand-driven
+    # nails over the wall plate, a few of the old heads driven in pairs.
+    box(f,(-.069,.069),(-.171,-.034),(.091,.184),BRONZE,.005)
+    for z in (.114,.16):
+        rivet(f,.0,-.172,z,.014,IRON,6)
+    for i in range(-7,7):
+        x = (i+.5)*pitch
+        z = rng.uniform(.179,.221)
+        for j in range(2 if rng.random()<.21 else 1):
+            u = x+rng.uniform(-.032,.024)+j*.041
+            rivet(f,u,-.002,z+rng.uniform(-.012,.013),rng.uniform(.009,.013),BRONZE,7)
 
 
 def hip(k):

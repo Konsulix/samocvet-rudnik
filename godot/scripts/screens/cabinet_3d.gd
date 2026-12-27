@@ -96,7 +96,11 @@ func _ready() -> void:
 
 func _panning() -> bool:
 	# Don't bring a new studio scene onto the GPU under a moving finger.
-	return _speed.length_squared() > .001 or _angle.distance_squared_to(_target) > .00001
+	# Holding the screen still after a drag isn't motion. The previous
+	# velocity is kept for a possible throw, until the finger is released.
+	if _angle.distance_squared_to(_target) > .00001: return true
+	if _pointer != IDLE: return Time.get_ticks_usec()-_last_motion < 90000
+	return _speed.length_squared() > .001
 
 
 func _bars() -> void:
