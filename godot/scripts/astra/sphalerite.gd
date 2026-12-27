@@ -5,6 +5,7 @@ const TITLE := "Sphalerite"
 const Batch := preload("res://scripts/astra/batch.gd")
 const Grain := preload("res://scripts/astra/sphalerite_grain.gd")
 const Host := preload("res://scripts/astra/sphalerite_host.gd")
+const Harp := preload("res://scripts/astra/sphalerite_harp.gd")
 const STONE := "res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"
 const MARBLE := "res://assets/textures/marble_rock_03/marble_rock_03_diff_1k.jpg"
 const NAMES := ["Ruby blende","Wild honey","Resin fire","Black jack","Cleiophane"]
@@ -13,6 +14,7 @@ const DYE := [Vector3(1.18,5.34,6.93),Vector3(0.82,2.08,6.71),
         Vector3(0.89,3.48,7.19),Vector3(4.09,7.8,9.33),Vector3(2.26,1.25,4.86)]
 const GLOW := [Color("982e3d"),Color("aa6b2e"),Color("99412a"),Color("774446"),Color("637641")]
 const FORMS := ["keystone","comb","pocket","burr","hourglass","harp"]
+const HABITS := ["Tetrahedron","Comb twin","Ore pocket","Intergrowth","Rising sand","Fault harp"]
 
 var rng := RandomNumberGenerator.new()
 var root := Node3D.new()
@@ -34,6 +36,9 @@ var with_spar: bool
 var with_lead: bool
 var with_bands: bool
 var with_ribs: bool
+var throat: Vector3
+var spindle: Vector3
+var harp: Harp
 
 static func build(seed_v: int) -> Node3D:
     return new().generate(seed_v)
@@ -111,18 +116,23 @@ func _burr() -> void:
         _grow(p,other.lerp(axis,_f(-.15,.66)),roll+_f(-.79,.74),_f(.19,.42),_f(.67,1.18),_f(.24,.83))
 
 func _hourglass() -> void:
-    var axis := Vector3(.094*hand,1.,-.095).normalized()
-    var knot := Vector3(0.,1.02,0.)
-    var roll := _f(.19,.52)*hand
-    var lower := _grow(knot,axis,roll,.75,1.071,.91)
-    lower.center-=axis*lower.reach(axis)*.86
-    var upper := _grow(knot,-axis,roll+.19,.795,1.05,.94)
-    upper.center+=axis*upper.reach(-axis)*.86
-    _grow(Vector3(.52*hand,.153,.12),Vector3(.41*hand,1.,.04),roll+1.3,.32,.94,.49)
+    spindle=Vector3(_f(.045,.147)*hand,1.,_f(-.13,.061)).normalized()
+    throat=Vector3(0.,1.02,0.)
+    var roll := _f(.104,.451)*hand
+    var lower := _grow(throat,spindle,roll,_f(.779,.87),_f(.99,1.152),.856)
+    lower.center-=spindle*lower.reach(spindle)*.86
+    var attitude := Basis(Quaternion(Vector3.UP,spindle))*Basis(Vector3.BACK,PI)
+    var upper := Grain.new(rng.randi(),throat,attitude*Grain.orient(Vector3.UP,roll+.092),
+            _f(.74,.845),_f(.91,1.158),_f(.84,.96),weather,_f(.36,.67))
+    upper.center+=spindle*upper.reach(-spindle)*.86
+    gems.append(upper)
+    _grow(Vector3(.53*hand,.153,.12),Vector3(.41*hand,1.,.04),roll+1.3,.317,.94,.49)
 
 func _harp() -> void:
-    _grow(Vector3(-.63*hand,.63,-.04),Vector3(-.32*hand,1.,-.15),.41*hand,.58,2.18,.79)
-    _grow(Vector3(.63*hand,.495,.04),Vector3(.4*hand,1.,-.06),-.29*hand,.49,1.91,.73)
+    _grow(Vector3(-.63*hand,.63,-.04),Vector3(-_f(.29,.446)*hand,1.,-.15),
+            _f(.219,.563)*hand,.57,_f(2.07,2.33),_f(.61,.84))
+    _grow(Vector3(.63*hand,.477,.04),Vector3(_f(.19,.424)*hand,1.,-.06),
+            -_f(.24,.56)*hand,.49,_f(1.59,1.99),_f(.671,.87))
     _grow(Vector3(-.94*hand,.28,.09),Vector3(-.77*hand,.94,.02),1.23,.399,1.26,.55)
     _grow(Vector3(.923*hand,.19,.03),Vector3(.68*hand,.94,.132),-.79,.34,1.19,.66)
 
@@ -210,6 +220,7 @@ func _seat() -> void:
         var change := _base_level(gems[0])-gems[0].center.y
         gems[0].center.y+=change
         gems[1].center.y+=change
+        throat.y+=change
     for i in gems.size():
         if (form==1 and i<gems.size()-2) or (form==4 and i<2): continue
         var g := gems[i]
@@ -246,6 +257,10 @@ func _material() -> ShaderMaterial:
     mat.set_shader_parameter("flux",load("res://assets/astra/sphalerite_flux.png"))
     mat.set_shader_parameter("colour",colour)
     mat.set_shader_parameter("extinction",DYE[colour])
+    mat.set_shader_parameter("rising",form==4)
+    if form==4:
+        mat.set_shader_parameter("throat",throat)
+        mat.set_shader_parameter("spindle",spindle)
     var backdrop: Color = GLOW[colour].srgb_to_linear()
     mat.set_shader_parameter("backdrop",Vector3(backdrop.r,backdrop.g,backdrop.b)*.067)
     _ground(mat)
@@ -280,7 +295,18 @@ func generate(seed_v: int) -> Node3D:
         4: _hourglass()
         5: _harp()
     _matrix(seed_v)
-    _badge("sph_"+COLOURS[colour],NAMES[colour],gems[0].pin())
+    var focal := gems[0].pin()
+    if form==5:
+        harp=Harp.new()
+        harp.build(seed_v ^ 0x7aff39,root,gems[0],gems[1])
+        focal=harp.pin
+    elif form==4:
+        focal=gems[1].pin()
+    elif form==1:
+        focal=gems[2].pin()
+    var tint_grain := gems[0] if form>=4 else gems[1]
+    _badge("sph_"+COLOURS[colour],NAMES[colour],tint_grain.pin())
+    _badge("sph_"+FORMS[form],HABITS[form],focal)
     var batch := Batch.new()
     for i in gems.size():
         gems[i].emit(batch,i)

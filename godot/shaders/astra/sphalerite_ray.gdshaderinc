@@ -148,5 +148,10 @@ vec3 transmit(vec3 p, vec3 n, vec3 eye, int id, vec4 spin, mat3 view,
     }
     vec3 scatter=exp2(-dye*(0.43+0.31*ink.b+0.19*haze));
     body+=scatter*(1.-t)*(0.078+0.22*ink.r+0.23*deep.g)*(0.41+0.71*kick);
+    if (rising && id<2) {
+        float unit=origins[id].w;
+        vec3 start=origins[id].xyz+turn(spin,p)*unit;
+        body=counterflow(body,start,turn(spin,d),first.w*unit,dye,unit);
+    }
     return body;
 }

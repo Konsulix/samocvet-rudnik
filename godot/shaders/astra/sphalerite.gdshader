@@ -11,6 +11,7 @@ uniform int colour;
 
 #include "res://shaders/astra/sphalerite_hull.gdshaderinc"
 #include "res://shaders/astra/sphalerite_bed.gdshaderinc"
+#include "res://shaders/astra/sphalerite_sand.gdshaderinc"
 #include "res://shaders/astra/sphalerite_ray.gdshaderinc"
 
 varying vec3 site;
