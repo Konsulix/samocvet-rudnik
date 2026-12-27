@@ -8,6 +8,7 @@ const Bed := preload("res://scripts/astra/aragonite_bed.gd")
 var silk := Batch.new()
 var spurs: Prism
 var paths: Array[PackedVector3Array] = []
+var joints := PackedVector4Array()
 var rng := RandomNumberGenerator.new()
 var fork: Vector3
 var peak: Vector3
@@ -29,7 +30,7 @@ func _init(sd: int,growth: Prism,bed: Bed,hand: float) -> void:
     var spin := _r(0,TAU)
     var length_v := _r(0.51,0.84)
     var r := _r(0.31,0.41)
-    growth.grow(foot-axis*0.36,axis,0.42+foot.distance_to(fork),r*1.14,spin,Prism.TWIN)
+    growth.grow(foot-axis*0.36,axis,0.56+foot.distance_to(fork),r*1.14,spin,Prism.TWIN)
     growth.grow(head-axis*0.10,axis,length_v,r,spin,Prism.TWIN)
     peak=head+axis*(length_v-0.18)
     var frame := Prism.basis(axis,_r(-0.21,0.21))
@@ -43,6 +44,11 @@ func _init(sd: int,growth: Prism,bed: Bed,hand: float) -> void:
         _arch(k,side,side.cross(axis),breadth)
     for k in 3:
         _outgrowth(k)
+    for k in 3:
+        var trail := paths[k]
+        # The recurved bundles shade the fixed ends of the parent.
+        growth.shade_link(trail[0],trail[4],0.158)
+        growth.shade_link(trail[20],trail[24],0.151)
     # Both ends of the opening dissolve into clusters of real triplets.
     for end in 2:
         var base := foot-axis*0.19 if end==0 else head-axis*0.10
@@ -52,7 +58,7 @@ func _init(sd: int,growth: Prism,bed: Bed,hand: float) -> void:
             var across := frame.x*cos(a)+frame.z*sin(a)
             var root := base+across*radius*_r(0.46,0.76)
             var dir := (axis+across*_r(0.21,1.27 if end==0 else 0.47)).normalized()
-            var h := _r(0.39,0.92) if end==0 else length_v*_r(0.34,0.91)
+            var h := _r(0.39,0.92) if end==0 else length_v*_r(0.34,0.95)
             var width := _r(0.062,0.191) if end==0 else _r(0.041,0.136)
             growth.grow(root,dir,h,width,spin+_r(-0.12,0.14),Prism.TWIN if i%5==1 else Prism.SPAR)
             for j in rng.randi_range(2,7):
@@ -61,8 +67,8 @@ func _init(sd: int,growth: Prism,bed: Bed,hand: float) -> void:
                 growth.grow(p,out,h*_r(0.38,1.17),width*_r(0.28,0.57),spin,Prism.SPAR,0.65)
             if end==1:
                 var under := root+axis*_r(0.059,0.19)
-                var down := (-axis+across*_r(0.09,0.82)).normalized()
-                growth.grow(under,down,_r(0.13,0.32),width*0.72,spin,Prism.SPAR,0.14)
+                var down := (-axis+across*_r(0.09,0.63)).normalized()
+                growth.grow(under,down,_r(0.19,0.38),width*0.95,spin,Prism.SPAR,0.14)
     # Small, oblique colonies at either side of the main root.
     for j in 3:
         var s := hand if j==0 else -hand
@@ -95,17 +101,21 @@ func _outgrowth(k: int) -> void:
     var lateral := side.cross(axis)
     var start := spurs.glass.positions.size()
     var accent := rng.randi_range(7,15)
+    var joint_start := joints.size()
     for i in rng.randi_range(7,12):
         var j := accent if i==0 else rng.randi_range(3,21)
         var shift := -1 if j>14 and rng.randf()<0.73 else 1
         var along := (trail[j+shift]-trail[j-shift]).normalized()
         var fan := _r(-1.27,1.27)
         var out := side*cos(fan)+lateral*sin(fan)
-        var socket := trail[j]+out*_r(0.018,0.062)
+        var socket := trail[j]+out*_r(0.01,0.043)
         var d := (along+out*_r(0.55,1.36)).normalized()
         var length_v := _r(0.42,0.79) if i==0 else _r(0.23,0.56)
         var width := length_v*_r(0.123,0.245)
         var spin := _r(0,TAU)
+        if i<9:
+            var shade := socket+d*length_v*0.48
+            joints.append(Vector4(shade.x,shade.y,shade.z,maxf(width*1.12,length_v*0.24)))
         spurs.grow(socket,d,length_v,width,spin,Prism.TWIN if width>0.073 else Prism.SPAR,0.18)
         var f := Prism.basis(d,spin)
         for m in rng.randi_range(4,11):
@@ -116,6 +126,22 @@ func _outgrowth(k: int) -> void:
             var h := length_v*_r(0.43,1.35)
             var r := width*_r(0.18,0.65)
             spurs.grow(root,dir,h,r,spin,Prism.LANCE if m%3==2 else Prism.SPAR,0.54)
+    joints.resize(joint_start+9)
+    # Short lap joints on both shoulders; the split tips expose the
+    # longitudinal faces as well as a few glints across the grain.
+    for i in 13:
+        var step := 1 if i%2==0 else -1
+        var j := rng.randi_range(2,9)
+        if step<0: j=24-j
+        var p := trail[j]
+        var d := (trail[j+step*4]-p).normalized()
+        var angle := _r(-2.87,2.87)
+        var radial := side*cos(angle)+lateral*sin(angle)
+        var turn := _r(0,TAU)
+        for m in rng.randi_range(2,5):
+            var base := p+radial*_r(0.038,0.065)
+            var dir := (d+radial*_r(0.084,0.34)+lateral*_r(-0.15,0.14)).normalized()
+            spurs.grow(base,dir,_r(0.26,0.63),_r(0.023,0.063),turn,Prism.SPAR,0.19)
     for i in range(start,spurs.glass.positions.size()):
         spurs.glass.tints[i].a=k*0.5
 
@@ -188,6 +214,7 @@ func finish(stone: Node3D,mat: ShaderMaterial) -> void:
     for key in ["striae","cloud","phase","dye","pearl","core_tint","wear"]:
         skin.set_shader_parameter(key,mat.get_shader_parameter(key))
     skin.set_shader_parameter("vanes",vanes)
+    skin.set_shader_parameter("joints",joints)
     skin.set_shader_parameter("axis",axis)
     skin.set_shader_parameter("span",span)
     silk.finish(stone,"Lamellae",skin,"crystal")
