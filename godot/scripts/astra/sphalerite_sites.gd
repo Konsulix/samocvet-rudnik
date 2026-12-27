@@ -149,12 +149,34 @@ func _guest(pins: Dictionary, guest: Associate) -> void:
     pins[Associate.GALENA_KEY if guest.lead else Associate.SPAR_KEY]=[[p,n]]
     marked.append(p)
 
+# Select an unoccluded window into a substantial body. The shader and
+# the callout always refer to the same crystal, even after breakage.
+func window(pins: Dictionary, key: String) -> int:
+    var best := -INF
+    var lead := 0
+    var pin := grains[0].pin()
+    for i in points.size():
+        var g := grains[owners[i]]
+        var p := points[i]
+        var separation := .66
+        for other in marked: separation=minf(separation,_distance(p,other))
+        var score := g.scale*1.6+sizes[i]+normals[i].dot(LOOK)*.55+.28*p.z
+        score+=smoothstep(.04,.31,separation)*.59-.48*_distance(p,g.center)
+        if score<=best or not _visible(i): continue
+        lead=owners[i]
+        pin=[p,normals[i]]
+        best=score
+    pins[key]=[pin]
+    marked.append(pin[0])
+    return lead
+
 func resolve(pins: Dictionary, colour: String, habit: String, layers: int, zone: Vector4,
         guest: Associate) -> void:
     first_layer=grains.size()-layers
     if pins.is_empty(): return
     if pins.has("zoned"): section=Plane(Vector3(zone.x,zone.y,zone.z),zone.w)
     if guest: _guest(pins,guest)
+    if pins.has("irid"): marked.append(pins["irid"][0][0])
     for i in grains.size(): _faces(grains[i],i,pins.has("zoned"))
     if layers>0: _pick(pins,"hopper",Role.STEPS)
     if pins.has("zoned"): _pick(pins,"zoned",Role.IRON)

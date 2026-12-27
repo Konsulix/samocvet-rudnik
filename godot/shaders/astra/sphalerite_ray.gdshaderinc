@@ -230,6 +230,11 @@ vec3 transmit(vec3 p, vec3 n, vec3 eye, int id, vec4 spin, mat3 view,
         body*=mix(1.03,.72,smoothstep(.09,.69,core.y));
         body+=flare*strength*(1.-.59*haze)*smoothstep(.03,.46,first.w);
     }
+    if (id==phantom_id) {
+        body=early_blende(body,p,d,first.w,id,dye,salt,lod,haze);
+    } else if (id==veil_id) {
+        body=healed_blende(body,turn(spin,p),turn(spin,d),first.w,dye,salt,lod,haze);
+    }
     if (rising && id<2) {
         float unit=origins[id].w;
         vec3 start=origins[id].xyz+turn(spin,p)*unit;

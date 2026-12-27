@@ -12,6 +12,8 @@ const Sites := preload("res://scripts/astra/sphalerite_sites.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
+const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
+const Iris := preload("res://scripts/astra/common/iris_veil.gd")
 const STONE := "res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"
 const MARBLE := "res://assets/textures/marble_rock_03/marble_rock_03_diff_1k.jpg"
 const NAMES := ["Ruby blende","","","Black jack","Cleiophane"]
@@ -43,6 +45,8 @@ var rock_kind: int
 var share: Dictionary
 var palette: String
 var condition := 100
+var inclusion := ""
+var film: Rainbow
 var with_spar: bool
 var with_lead: bool
 var with_bands: bool
@@ -435,6 +439,8 @@ func _material() -> ShaderMaterial:
     mat.set_shader_parameter("banded",with_bands)
     mat.set_shader_parameter("bud_roots",bud_roots)
     mat.set_shader_parameter("section",bands)
+    if film: mat.set_shader_parameter("irid_area",film.area)
+    if inclusion==Iris.KEY: Iris.bind(mat,&"veil_clouds",&"veil_scratches")
     if form==4:
         mat.set_shader_parameter("throat",throat)
         mat.set_shader_parameter("spindle",spindle)
@@ -445,6 +451,42 @@ func _material() -> ShaderMaterial:
     mat.set_shader_parameter("backdrop",Vector3(backdrop.r,backdrop.g,backdrop.b)*.067)
     _ground(mat)
     return mat
+
+# The fan centre is vertex zero of every flat triangle. Exclude the
+# normal roll at the edges from the partial coating, and keep the tiny
+# buds' UV2 growth parameters outside the shared film batch.
+func _coat(seed_v: int, batch: Batch) -> void:
+    film=Rainbow.new()
+    var paint := batch.tints.duplicate()
+    var last := Vector3.INF
+    var buried := false
+    var camera := Vector3(0.,2.05,7.17)
+    for i in range(0,batch.positions.size(),9):
+        batch.tints[i].b=1.
+        batch.tints[i+3].b=1.
+        var mid := batch.positions[i+6]
+        if mid!=last:
+            last=mid
+            buried=false
+            var sight := mid.direction_to(camera)
+            if batch.normals[i+6].dot(Grain.EYE)>.0:
+                # Do not let a buried twin or the original face below
+                # a Hopper step win the common module's lead patch.
+                var owner := gems[int(batch.coords[i+6].x)]
+                for g in gems:
+                    if g!=owner and g.occludes(mid,sight):
+                        buried=true
+                        break
+                if not buried:
+                    for g in buds:
+                        if g.occludes(mid,sight):
+                            buried=true
+                            break
+        if buried: batch.tints[i+6].b=1.
+    film.coat(seed_v,batch,1.,.064)
+    batch.tints=paint
+    root.set_meta("irid_area",film.area)
+    _badge("irid",film.label(),film.pin)
 
 func roll(seed_v: int) -> void:
     rng.seed=seed_v ^ 0x4ab4e71
@@ -473,6 +515,21 @@ func roll(seed_v: int) -> void:
     if with_bands: _badge("zoned","Zoned",[])
     if with_ribs: _badge("hopper","Hopper",[])
     if with_lead or with_spar: _badge(association,"Galena" if with_lead else "Saddle spar",[])
+    inclusion=""
+    if form!=4 and form!=5:
+        # A broad window is needed for either internal growth record.
+        # Thin calyx petals and the stepped faces have their own detail.
+        traits.seed=seed_v ^ 0x4ca193
+        var interior := traits.randf()
+        if not with_ribs and form!=6 and labels.size()<5:
+            if interior<.136:
+                inclusion="phantom"
+                _badge(inclusion,"Phantom",[])
+            elif interior<.252:
+                inclusion=Iris.KEY
+                _badge(inclusion,Iris.LABEL,[])
+        traits.seed=seed_v ^ 0x7f491ad
+        if traits.randf()<.122 and labels.size()<5: _badge("irid","Rainbow film",[])
 
 func generate(seed_v: int) -> Node3D:
     root=Node3D.new()
@@ -506,11 +563,16 @@ func generate(seed_v: int) -> Node3D:
     var batch := Batch.new()
     for i in gems.size():
         gems[i].emit(batch,i)
+    if labels.has("irid"): _coat(seed_v,batch)
     for g in buds:
         g.emit(batch,24,true)
-    batch.finish(root,"Blende",_material(),"crystal")
+    var mat := _material()
+    batch.finish(root,"Blende",mat,"crystal")
     var sites := Sites.new(gems,buds,rock,root)
     sites.resolve(pins,palette,FORM_KEYS[form],layer_count,bands,guest)
+    if not inclusion.is_empty():
+        var focus := sites.window(pins,inclusion)
+        mat.set_shader_parameter("phantom_id" if inclusion=="phantom" else "veil_id",focus)
     var bounds := AABB()
     for child: MeshInstance3D in root.get_children():
         var box := child.get_aabb()

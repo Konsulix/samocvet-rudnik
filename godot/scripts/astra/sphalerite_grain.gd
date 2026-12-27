@@ -232,6 +232,6 @@ func emit(batch: Batch, index: int, small := false) -> void:
             _push(batch,a,na,rim,uv,0.0)
             _push(batch,bb,n,color,uv,margin[j-1])
             _push(batch,aa,n,color,uv,margin[j])
+            _push(batch,mid,n,color,uv,depth[j])
             _push(batch,aa,n,color,uv,margin[j])
             _push(batch,bb,n,color,uv,margin[j-1])
-            _push(batch,mid,n,color,uv,depth[j])

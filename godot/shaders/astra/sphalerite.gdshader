@@ -13,6 +13,8 @@ uniform vec4 bud_roots[8];
 #include "res://shaders/astra/sphalerite_hull.gdshaderinc"
 #include "res://shaders/astra/sphalerite_bed.gdshaderinc"
 #include "res://shaders/astra/sphalerite_sand.gdshaderinc"
+#include "res://shaders/astra/common/rainbow.gdshaderinc"
+#include "res://shaders/astra/sphalerite_optics.gdshaderinc"
 #include "res://shaders/astra/sphalerite_ray.gdshaderinc"
 
 varying vec3 site;
@@ -135,7 +137,7 @@ void fragment() {
         light=mix(light,host*(.27+.79*grain.b),floor_mask*.81);
     }
     float lod=clamp(log2(332.*max(length(dx),length(dy))),.47,3.8);
-    vec3 dye=extinction*(.713+.67*UV2.y);
+    vec3 dye=extinction*(.713+.67*(id<24 ? habits[id].w : UV2.y));
     if (rising && id<2 && colour!=3) dye*=1.57;
     vec3 body;
     if (id<24) {
@@ -149,6 +151,11 @@ void fragment() {
     if (id>=24) reflection*=.28+.32*salt;
     reflection/=1.+4.8*max(0.,hi(reflection)-.055);
     reflection*=mix(vec3(1.),normalize(exp2(-.24*dye)),.31);
+    if (irid_area>0. && (id<24 || irid_area>=.9999)) {
+        vec3 patina=rainbow(UV2,st,angle,grain.rgb,salt,.46);
+        float tone=dot(patina,vec3(.26,.55,.19));
+        reflection+=mix(patina,vec3(tone),.22)*vec3(.86,.81,.72)*(.41+.72*raw.b);
+    }
     vec3 color=body*(1.-polish)*(.88+.21*grain.b)+reflection;
     if (fresh>.5) {
         // A stepped, ground fracture catches more scattered light
