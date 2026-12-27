@@ -111,7 +111,11 @@ static func genes(seed_v: int) -> Dictionary:
         Layout.Form.ROSE: labels["obsidian_rose"]="Night rose"
     var kind := _roll(seed_v)
     if kind>Body.PITCH: labels[VARIETIES[kind]]=NAMES[kind]
-    if kind==SPROUT: labels["sprout"]="Living druse"
+    # A common gene, about 5% of all finds: the slice dealt with the wonders and a stream of its own.
+    var young := RandomNumberGenerator.new()
+    young.seed=seed_v ^ 0x3C1D77B
+    var ledge := Layout.choose(seed_v) in [Layout.Form.CLEFT,Layout.Form.FAN,Layout.Form.BLISTER]
+    if kind==SPROUT or (ledge and kind>=Body.PITCH and kind<=Body.RAINBOW and young.randf()<0.092): labels["sprout"]="Living druse"
     if kind>=Body.PITCH and kind<=Body.RAINBOW and Coat.occurs(seed_v): labels["druzy"]="Druzy"
     return labels
 
