@@ -3,6 +3,7 @@
 extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
+const Survey := preload("res://scripts/astra/life_survey.gd")
 const SLAB := preload("res://assets/textures/marble_cliff_05/marble_cliff_05_diff_1k.jpg")
 const CRUST := preload("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg")
 const GRAIN := preload("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg")
@@ -217,3 +218,85 @@ func bind(glass: ShaderMaterial) -> void:
     glass.set_shader_parameter("chips_map",SLAB)
     glass.set_shader_parameter("patina",crust)
     glass.set_shader_parameter("bed_offset",offset)
+
+# Measure in the card's vertical direction, even on a tilted rock.
+# Project each crystal separately so a notch between two fans stays open.
+func publish(root: Node3D,glass: PackedVector3Array,ends: PackedInt32Array,
+        solids: Array,flexing: bool) -> void:
+    Survey.publish(root,glass,[mesh.positions]+solids)
+    root.set_meta("life_top",[terrain,SCALE])
+    root.set_meta("companion_slot",{})
+    var field := Survey.Field.new()
+    var start := 0
+    for stop in ends:
+        _outline(field,glass,start,stop,0.0)
+        start=stop
+    for i in solids.size():
+        var v: PackedVector3Array = solids[i]
+        var margin := 0.0
+        if flexing and i<2: margin=0.16 if i==0 else 0.34
+        for j in range(0,v.size(),72):
+            _outline(field,v,j,mini(j+72,v.size()),margin)
+    root.set_meta("life_field",{outlines=field.outlines})
+    var rock := (root.get_node("Limestone") as MeshInstance3D).get_aabb()
+    var mask := Survey.Mask.new(field,rock.get_center(),maxf(rock.size.x,rock.size.z))
+    _landings(root,mask,rock)
+
+func _outline(field: Survey.Field,v: PackedVector3Array,start: int,stop: int,margin: float) -> void:
+    var points := PackedVector2Array()
+    for k in range(start,stop): points.append(Vector2(v[k].x,v[k].z))
+    if margin>0.0:
+        var box := Rect2(points[0],Vector2.ZERO)
+        for p in points: box=box.expand(p)
+        box=box.grow(margin)
+        points=PackedVector2Array([box.position,box.position+Vector2(box.size.x,0),
+                box.end,box.position+Vector2(0,box.size.y)])
+    field.add(points)
+
+func protect_buds(root: Node3D) -> void:
+    var field := Survey.Field.new()
+    for part in root.get_children():
+        if not part.has_meta("sprout"): continue
+        var box: AABB = part.transform*part.get_aabb()
+        var a := Vector2(box.position.x,box.position.z)
+        var b := Vector2(box.end.x,box.end.z)
+        field.add(PackedVector2Array([a,Vector2(b.x,a.y),b,Vector2(a.x,b.y)]))
+    root.get_meta("life_field").outlines.append_array(field.outlines)
+
+# Combine the conservative projection mask with actual hits on the bed.
+# The two passes compute a lower bound (in grid cells) to the nearest
+# blocked square in any direction, including diagonal obstacles.
+func _landings(root: Node3D,mask: Survey.Mask,rock: AABB) -> void:
+    const SIDE := Survey.Mask.SIDE
+    const N := SIDE/4
+    var room := PackedByteArray()
+    room.resize(N*N)
+    var points := {}
+    var step := 4.0/mask.scale_v
+    for y in range(1,N-1):
+        for x in range(1,N-1):
+            var q := mask.origin+Vector2(x+0.5,y+0.5)*step
+            var p := Vector3(q.x,rock.end.y+0.3,q.y)
+            var hit := terrain.intersect_segment(p*SCALE,(p-Vector3.UP*(rock.size.y+0.6))*SCALE)
+            if hit.is_empty() or hit.normal.y<0.58: continue
+            var free := true
+            for j in 4:
+                var k := (4*y+j)*SIDE+4*x
+                if mask.occupied[k] or mask.occupied[k+1] or mask.occupied[k+2] or mask.occupied[k+3]:
+                    free=false
+                    break
+            if not free: continue
+            var i := y*N+x
+            points[i]=[hit.position/SCALE,hit.normal]
+            room[i]=1+mini(mini(room[i-N-1],room[i-N]),mini(room[i-N+1],room[i-1]))
+    var small := []
+    var dense := []
+    for i in range(N*N-N-1,N,-1):
+        if room[i]==0: continue
+        room[i]=mini(room[i],1+mini(mini(room[i+N-1],room[i+N]),mini(room[i+N+1],room[i+1])))
+        var seat_v: Array = points[i]
+        seat_v.append((float(room[i])-0.53)*step)
+        dense.append(seat_v)
+        if i%7==0: small.append(seat_v)
+    root.set_meta("life_spots",small)
+    root.set_meta("life_area",dense)

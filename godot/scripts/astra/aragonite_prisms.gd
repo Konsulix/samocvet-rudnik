@@ -12,6 +12,7 @@ const LANCE := 2
 const HAIR := 3
 
 var glass := Batch.new()
+var ends := PackedInt32Array()
 var facets: Array[Facets] = []
 var collect_faces := false
 var rng := RandomNumberGenerator.new()
@@ -251,6 +252,7 @@ func grow(foot: Vector3, axis: Vector3, length: float, radius: float, spin: floa
     else:
         _simple(half_height,tip,crown,kind)
     if collect_faces and radius>=0.098 and facets.size()<24: _exposed(first)
+    ends.append(glass.positions.size())
 
 # Use triangles from the actual stepped terminations and cleavage faces.
 # A druse on a damaged specimen cannot grow on its missing corner.

@@ -29,6 +29,7 @@ varying vec4 cell;
 #include "res://shaders/astra/common/zoned.gdshaderinc"
 #undef dye
 #include "res://shaders/astra/common/rainbow.gdshaderinc"
+#include "res://shaders/astra/common/sprout.gdshaderinc"
 #define pearl phantom_pearl
 #include "res://shaders/astra/common/phantom.gdshaderinc"
 #undef pearl
@@ -59,8 +60,8 @@ void vertex() {
     // The nacre front overtakes each little tablet at its own latitude.
     // Only the axial dimension changes; refraction uses the current cap,
     // current facet slopes and current length in basal radii.
-    front = 0.411-0.284*sin(TIME*0.62+phase*6.283);
-    float reach = exposure(COLOR.a,front);
+    pearl_front = 0.411-0.284*sin(TIME*0.62+phase*6.283);
+    float reach = exposure(COLOR.a,pearl_front);
     vec3 travel = rotate_by(spin,vec3(0.0,cell.y*UV.x,0.0));
     VERTEX -= travel*(1.0-reach);
     site = VERTEX;
@@ -367,6 +368,7 @@ vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec
 }
 
 void fragment() {
+    if (grow_on>0.5 && grow_h< -999.0) discard;
     vec3 p = cell.xyz;
     float pixel = max(length(dFdx(p)),length(dFdy(p)));
     vec3 normal = normalize(cut_n);
@@ -413,9 +415,13 @@ void fragment() {
     vec3 gloss = reflection*(bright*fresnel);
     if (irid_area>0.0 && COLOR.a>0.001) {
         vec2 fan = vec2(0.5,0.5+(COLOR.a-0.5)/0.45);
-        vec3 film = rainbow(fan,coord*vec2(1.0,1.74),facing,grain.bag,COLOR.g,1.52);
+        vec3 film = rainbow(fan,coord*vec2(1.0,1.74),facing,grain.bag,COLOR.g,0.99);
+        film = mix(film,vec3(sum3(film)/3.0),0.24);
         body *= 1.0-0.34*hi(film);
         gloss += film*bright*mix(pearl,vec3(1),0.74);
+    }
+    if (grow_on>0.5) {
+        body += sprout_light(site,1.0-facing,-rotate_by(spin,d))*mix(core_tint,pearl,0.70);
     }
     ALBEDO = body*(1.0-0.73*fresnel)+gloss/(1.0+hi(gloss)*0.15);
 }

@@ -57,11 +57,12 @@ func play() -> void:
         await create_timer(0.48).timeout
         display=null
         stone=null
-        var spec := key.trim_prefix("+").split(":")
+        var spec := key.trim_prefix("+").trim_prefix("life").split(":")
         var sample := spec[0].split("@")
         var sd := int(sample[0])
         var integ := int(sample[1]) if sample.size()>1 else 100
-        driver.call("show_card",sd,key.begins_with("+"),integ)
+        var life := key.contains("life")
+        driver.call("show_card",sd,key.begins_with("+"),integ,life)
         if not await ready_for_card(false):
             quit(2)
             return
@@ -74,12 +75,29 @@ func play() -> void:
         var pitch := deg_to_rad(float(spec[2])) if spec.size()>2 else 0.12
         display.live.rotation=Vector3(pitch,yaw,0)
         await create_timer(1.57 if key.begins_with("+") else 1.15).timeout
+        if stone.has_meta("sprout"):
+            for pressed: bool in [true,false]:
+                var tap := InputEventMouseButton.new()
+                tap.button_index=MOUSE_BUTTON_LEFT
+                tap.pressed=pressed
+                tap.position=Vector2(193,361)
+                tap.global_position=tap.position
+                root.push_input(tap,true)
+            await create_timer(5.58).timeout
+            for part in stone.get_children():
+                if part.has_meta("sprout"):
+                    print("BUD ",key," ",part.material_override.get_shader_parameter("grow_h"))
+        if life:
+            var living := []
+            for part in stone.get_children():
+                if part.has_meta("our_life"): living.append(part.get_meta("gene",""))
+            print("LIFE ",key," ",living)
         await RenderingServer.frame_post_draw
         var frame := root.get_texture().get_image()
         var file := dest.path_join(key.replace(":","_")+".png")
         var err := frame.save_png(file)
         var used: int = stone.get_meta("aragonite_seed",-1)
-        print("CARD ",key," ",used," ",frame.get_size()," ",stone.get_meta("astra_genes")," ",error_string(err))
+        print("CARD ",key," ",used," ",frame.get_size()," ",stone.get_meta("astra_genes")," ",error_string(err)," ",stone.get_meta("integ"))
         if err or used!=sd or stone.get_meta("integ")!=integ or frame.get_size()!=Vector2i(390,844):
             quit(2)
             return

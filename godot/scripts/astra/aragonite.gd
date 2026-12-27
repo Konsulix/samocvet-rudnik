@@ -9,6 +9,7 @@ const Floater := preload("res://scripts/astra/common/floater.gd")
 const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 const Druzy := preload("res://scripts/astra/common/druzy.gd")
 const Grains := preload("res://scripts/astra/common/grains.gd")
+const Sprout := preload("res://scripts/astra/common/sprout.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const MARCASITE_ENABLED := false
 const WONDERS := 0.015
@@ -49,6 +50,7 @@ var stone: Node3D
 var rng := RandomNumberGenerator.new()
 var growth: Prism
 var carpet: Batch
+var guest_faces := PackedVector3Array()
 var bed: Bed
 var branches: Branches
 var well: Well
@@ -153,10 +155,12 @@ static func roll(sd: int, layout: RandomNumberGenerator = null) -> Dictionary:
     if lot.randf()>=0.60: shade=FROST
     var choice := "star" if x<0.22 else ("towers" if x<0.43 else "fan")
     var morning := _rare(x,0.335)
+    var living := _rare(x,0.490)
     if _rare(x,0.054): choice="well"
     elif _rare(x,0.398): choice="breath"
     elif _rare(x,0.787): choice="molt"
     elif _rare(x,0.970): choice="cradle"
+    elif living: choice="towers"
     elif Atypical.choose(x,0.805,0.065,[1],0)==1: choice="crest"
     elif x>=0.70 and x<0.782: choice="flower"
     elif not morning:
@@ -168,7 +172,8 @@ static func roll(sd: int, layout: RandomNumberGenerator = null) -> Dictionary:
     var g := {}
     if NAMED.has(choice): g[NAMED[choice][0]]=NAMED[choice][1]
     if shade!=FROST: g[IDS[shade]]=COLOURS[shade]
-    if morning: g.hidden_horizon="Hidden horizon"
+    if living: g.sprout="Living druse"
+    elif morning: g.hidden_horizon="Hidden horizon"
     elif stain and choice in ["star","towers","fan","floater"]: g.zoned="Zoned"
     elif choice in ["towers","floater"] and lot.randf()<0.34: g.phantom="Phantom"
     if not morning and choice in ["towers","star","floater","fan"]:
@@ -226,6 +231,7 @@ func _grow(sd: int, opts: Dictionary) -> Node3D:
     if guest:
         var blades := Marcasite.new(sd,bed,surface)
         blades.finish(stone,SILK)
+        guest_faces=blades.blades.positions
         _mark("ar_marcasite",blades.anchor,blades.normal)
     if bed:
         bed.bind(mat)
@@ -236,7 +242,8 @@ func _grow(sd: int, opts: Dictionary) -> Node3D:
     if molt: molt.finish(stone,mat)
     growth.finish(stone,mat)
     _weigh()
-    if not bed: Floater.publish(stone)
+    if bed: _habitat(sd,mat)
+    else: Floater.publish(stone)
     stone.set_meta("rock_share",share)
     stone.set_meta("palette",IDS[tone])
     stone.set_meta("astra_palette",COLOURS[tone])
@@ -247,6 +254,40 @@ func _grow(sd: int, opts: Dictionary) -> Node3D:
     stone.set_meta("sway",0.58)
     stone.set_meta("composition",form)
     return stone
+
+func _habitat(sd: int,mat: ShaderMaterial) -> void:
+    var solids := []
+    if branches: solids.append(branches.body.positions)
+    if breath:
+        solids.append(breath.silk.positions)
+        solids.append(breath.spurs.glass.positions)
+    if carpet: solids.append(carpet.positions)
+    if not guest_faces.is_empty(): solids.append(guest_faces)
+    bed.publish(stone,growth.glass.positions,growth.ends,solids,breath!=null)
+    if badges.has("sprout"):
+        var hue := Color(HEART[tone].x,HEART[tone].y,HEART[tone].z)
+        var pin := Sprout.grow(stone,sd,_bud.bind(mat),stone.get_meta("mass").span*0.041,hue)
+        _mark("sprout",pin[0],pin[1])
+        bed.protect_buds(stone)
+
+func _bud(root: Node3D,stream: RandomNumberGenerator,r: float,h: float,base: ShaderMaterial) -> MeshInstance3D:
+    var young := Prism.new(stream.randi())
+    young.milk*=0.33
+    young.grow(Vector3.ZERO,Vector3.UP,h,r,0.0,Prism.TWIN,0.1,0.83)
+    for i in 3:
+        var side := Vector3.RIGHT.rotated(Vector3.UP,i*TAU/3.0)
+        var axis := (Vector3.UP+side*0.16).normalized()
+        young.grow(side*0.55*r,axis,h*stream.randf_range(0.47,0.81),0.29*r,0.0,Prism.SPAR)
+    var mat := base.duplicate() as ShaderMaterial
+    mat.set_shader_parameter("bed_dims",Vector3.ZERO)
+    mat.set_shader_parameter("irid_area",0.0)
+    mat.set_shader_parameter("phase",stream.randf())
+    young.bind(mat)
+    young.glass.finish(root,"YoungTwin",mat,"sprout")
+    var node := root.get_child(-1) as MeshInstance3D
+    node.material_override=mat
+    node.set_meta("sprout_faces",young.glass.positions)
+    return node
 
 # UV2 belongs to the optical envelope. Pack the distance to the edge of
 # the shared face mask in the unused alpha of ordinary prism batches.
@@ -277,7 +318,7 @@ func _druzy(sd: int,surface: TriangleMesh) -> void:
     var front := func(p: Vector3) -> bool:
         var eye := p+Vector3(-0.06,0.12,1.0)*5.0
         return surface.intersect_segment(p*Bed.SCALE,eye*Bed.SCALE).is_empty()
-    var style := {scale=1.38,density=0.15,slope=-0.42,front=0.04}
+    var style := {scale=1.58,density=0.18,slope=-0.42,front=0.12}
     var place := Druzy.new(sd,carpet,growth.facets,windows,style,blocked,front)
     var look := {tint=PEARL[tone]*1.3,bounce=0.62}
     var mat := Grains.material(growth.centres,HEART[tone],look,{shine=0.0,bounce=0.0})
@@ -388,10 +429,14 @@ func _foundation(sd: int,dim: Vector3) -> void:
         "compact": dim*=Vector3(0.89,0.92,0.90)
         "medium": dim*=Vector3(1.05,1.0,1.09)
         "wide": dim*=Vector3(1.23,1.05,1.38)
+    if badges.has("sprout"):
+        dim.z=maxf(1.26,dim.z)
+        dim.x=maxf(1.33,dim.x)
     bed=Bed.new(sd,frame,dim)
 
 # Tiny later generations follow cracks between the major growth centres.
 func _sugar(x: float,z: float,size: float,number: int) -> void:
+    if badges.has("sprout"): z=minf(z*0.62,0.32)-0.07
     var mark := bed.seat(x,z,size*0.83)
     var up := bed.frame.y
     var start := mark-up*size*0.24
@@ -433,7 +478,8 @@ func _towers(sd: int) -> void:
         var radius: float = row[5]
         var reach: float = row[4]
         if horizon and k==0: axis=Vector3(axis.x,1.0,clampf(axis.z,-0.09,0.06)).normalized()
-        var site := bed.seat(row[0]*hand,row[1],radius*1.52)
+        var shift := -0.19 if badges.has("sprout") else 0.0
+        var site := bed.seat(row[0]*hand,row[1]+shift,radius*1.52)
         var buried := 0.63*radius+0.026
         var root := site-axis*buried
         var twist: float = row[6]
