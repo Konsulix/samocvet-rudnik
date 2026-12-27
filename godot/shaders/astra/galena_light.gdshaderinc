@@ -7,6 +7,18 @@ uniform vec4 spans[8];    // half dimensions and inverse mean radius
 uniform vec4 spins[8];    // unit quaternions, lattice to root
 uniform vec3 ground_color = vec3(0.18,0.12,0.081);
 uniform float ground_amount = 0.0;
+uniform vec4 roots[12];
+
+float root_shadow(vec3 p) {
+    float least = 5.0;
+    for (int i=0;i<12;i++) {
+        vec4 c = roots[i];
+        if (c.w<=.0) break;
+        vec3 d = p-c.xyz;
+        least = min(least,dot(d,d)/(c.w*c.w));
+    }
+    return .13+.87*smoothstep(.86,3.98,least);
+}
 
 vec3 unspin(vec4 q, vec3 w) {
     return w + 2.0*cross(q.xyz, cross(q.xyz,w) - q.w*w);

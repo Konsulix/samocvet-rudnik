@@ -16,7 +16,7 @@ varying float contact;
 void vertex() {
     site = strata*VERTEX + shift;
     local_n = strata*NORMAL;
-    contact = 1.0;
+    contact = root_shadow(VERTEX);
     for (int i=0;i<8;i++) {
         vec4 c = centers[i];
         if (c.w<=0.0) break;

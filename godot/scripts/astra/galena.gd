@@ -4,6 +4,7 @@ extends RefCounted
 const TITLE := "Galena"
 const Surface := preload("res://scripts/astra/galena_mesh.gd")
 const Bed := preload("res://scripts/astra/galena_bed.gd")
+const Accretion := preload("res://scripts/astra/galena_accretion.gd")
 const Crystal := preload("res://scripts/astra/galena_crystal.gd")
 const Habit := Crystal.Habit
 const Layout := ["interlock","citadel","octahedra","hoppers"]
@@ -13,6 +14,7 @@ var rng := RandomNumberGenerator.new()
 var stones: Array[Crystal] = []
 var metal := Surface.new()
 var bed: Bed
+var growth: Accretion
 var genes := {}
 var pins := {}
 var centers := PackedVector4Array()
@@ -102,6 +104,7 @@ func _light(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("spins",spins)
     mat.set_shader_parameter("studio_map",load("res://assets/astra/galena_room.png"))
     mat.set_shader_parameter("ground_color",bed.tint())
+    mat.set_shader_parameter("roots",growth.roots)
     mat.set_shader_parameter("ground_amount",1.0)
 
 func _tag(id: String, label: String, p: Vector3, n: Vector3) -> void:
@@ -134,6 +137,8 @@ func _make(seed_v: int) -> Node3D:
         breadth = 1.155
         dx = -.153*side
     bed = Bed.new(seed_v,breadth,_f(.295,.435),_f(.674,.809),dx)
+    growth = Accretion.new(seed_v,stones,metal,bed,age)
+    growth.grow()
     var gangue := ShaderMaterial.new()
     gangue.shader = load("res://shaders/astra/galena_bed.gdshader")
     _light(gangue)
@@ -142,6 +147,7 @@ func _make(seed_v: int) -> Node3D:
     mat.shader = load("res://shaders/astra/galena.gdshader")
     _light(mat)
     mat.set_shader_parameter("slip",load("res://assets/astra/galena_slip.png"))
+    mat.set_shader_parameter("roof",bed.height_field())
     mat.set_shader_parameter("metal_tone",temper)
     mat.set_shader_parameter("bloom_extent",1.0 if blue else 0.0)
     mat.set_shader_parameter("seed_shift",rng.randf())
