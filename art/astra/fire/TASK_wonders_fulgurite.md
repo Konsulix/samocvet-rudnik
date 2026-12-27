@@ -12,7 +12,8 @@ The best ones could happen to this stone and to no other: they come out of what 
 
 These ideas are already taken by other stones of the game, find your own: a sun, moon, eclipse or landscape inside the stone;
 a stone frozen while shattering; a crystal floating above its base; a spiral or a breaking wave of crystals; an object hanging inside
-a ring; crystals woven like cloth; wings or feathers; a Möbius loop; grains or drops streaming upward; a flame inside; trembling strings.
+a ring; crystals woven like cloth; wings or feathers; a Möbius loop; grains or drops streaming upward; a flame inside; trembling strings;
+a bottomless well of shrinking steps; a flower or a rose; a stone holding a smaller copy of itself.
 Your own earlier ones for this stone: Stillfall, Afterbolt, Return.
 
 Think of many before you build, try the strongest, throw away what turns out a trick. A wonder is worth keeping if you would turn the
