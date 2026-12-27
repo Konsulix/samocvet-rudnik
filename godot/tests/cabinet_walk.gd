@@ -353,6 +353,15 @@ func _test_entry() -> void:
 	for i in 5: await RenderingServer.frame_post_draw
 	assert(screen is Atlas)
 	await _drain_previews()
+	# On a fresh save the album flips new cards on staggered timers.
+	# Let the current page finish before closing it. Cards on later
+	# pages stay face down until a swipe brings them into view.
+	var view := get_viewport().get_visible_rect()
+	for node: Node in screen.find_children("*","Control",true,false):
+		var card := node as AlbumCard
+		if not card or not card.got or not view.has_point(card.get_global_rect().get_center()): continue
+		while not card.face or card._flash > 0.0:
+			await RenderingServer.frame_post_draw
 	var inventory := screen.find_child("tab_museum",true,false) as Button
 	assert(inventory != null)
 	inventory.pressed.emit()
