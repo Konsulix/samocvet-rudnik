@@ -108,7 +108,7 @@ func _hoppers() -> void:
     _block(Vector3(-.433*side,.139,-.226),a,r*_f(.37,.56))
 
 func _infinity() -> void:
-    var a := _tilt(_f(-1,15),side*_f(16,31),side*_f(10,32))
+    var a := _tilt(_f(-4,14),side*_f(12,28),side*_f(10,32))
     var r := _f(.552,.63)
     var main := _block(Vector3(-.071*side,r*.868,-.068),a,r)
     main.cut = 3.0
