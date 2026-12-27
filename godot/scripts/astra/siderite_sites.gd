@@ -83,7 +83,7 @@ func _scan() -> void:
     var extent := Vector2(box.size.x,box.size.z)
     var start := Vector2(box.position.x,box.position.z)
     # Densify on a steep, crowded concretion only.
-    for n: int in [29,47]:
+    for n: int in [28,39]:
         var shape := Vector2(n,n*.77)
         for j in int(shape.y):
             for i in n:

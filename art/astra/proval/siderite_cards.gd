@@ -2,6 +2,8 @@
 ## by a finger. Run in one short session with a separate test save.
 ## -- save=astra_proval_siderite quiet area=0 astra=siderite reveal=...
 ##    shot=user://siderite_warm.png after=3600 dest=... cards=7,2,11
+## Each entry is seed[:yaw:pitch[:integrity[:settling_seconds]]].
+## Start with a whole stone, as the first entry uses the boot reveal.
 extends SceneTree
 
 var stone: Node3D
@@ -45,13 +47,38 @@ func _ready_card() -> bool:
         if lit>60: return true
     return false
 
+func _wake(sd: int) -> void:
+    # Trigger the real card response. Capture the exposed buds while
+    # their common animation is still active, before they recede.
+    for down: bool in [true,false]:
+        var tap := InputEventMouseButton.new()
+        tap.button_index=MOUSE_BUTTON_LEFT
+        tap.pressed=down
+        tap.position=Vector2(193,361)
+        tap.global_position=tap.position
+        root.push_input(tap,true)
+        await process_frame
+    await create_timer(5.62).timeout
+    var active := 0
+    var count := 0
+    for part in stone.get_children():
+        if part.has_meta("sprout"):
+            count+=1
+            if part.material_override.get_shader_parameter("grow_h")>-999.: active+=1
+    print("GROWTH ",sd," ",active,"/",count)
+
 func _run() -> void:
     change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
-    var helper := load(get_script().resource_path.get_base_dir().get_base_dir().path_join("catchup_reveal.gd"))
+    var helper := load(get_script().resource_path.get_base_dir().path_join("siderite_reveal.gd"))
     var sheet := Image.create_empty(390*cards.size(),844,false,Image.FORMAT_RGB8)
     for i in cards.size():
         var values := cards[i].split(":")
         var sd := int(values[0])
+        var integ := int(values[3]) if values.size()>3 else 100
+        var seconds := float(values[4]) if values.size()>4 else 4.1
+        if i==0 and integ!=100:
+            quit(5)
+            return
         pose = Vector3(deg_to_rad(float(values[2]) if values.size()>2 else 9.),
                 deg_to_rad(float(values[1]) if values.size()>1 else 4.),.0)
         if i>0:
@@ -59,13 +86,14 @@ func _run() -> void:
             helper.call("close")
             await create_timer(.76).timeout
             stone = null
-            helper.call("show_card",sd,"siderite")
+            helper.call("show_card",sd,integ)
         hold = true
         if not await _ready_card():
             push_error("Siderite card timed out "+str(sd))
             quit(2)
             return
-        await create_timer(9.4 if i==0 else 4.1).timeout
+        await create_timer((5.3 if i==0 else .0)+seconds).timeout
+        if stone.has_meta("sprout"): await _wake(sd)
         for j in 4: await RenderingServer.frame_post_draw
         var pic := root.get_texture().get_image()
         if pic.get_size()!=Vector2i(390,844):
@@ -73,9 +101,9 @@ func _run() -> void:
             return
         pic.convert(Image.FORMAT_RGB8)
         sheet.blit_rect(pic,Rect2i(0,0,390,844),Vector2i(390*i,0))
-        var file := dest.path_join(str(sd)+".png")
+        var file := dest.path_join(str(sd)+("_"+str(integ) if values.size()>3 else "")+".png")
         var err := pic.save_png(file)
-        print("CARD ",sd," ",stone.get_meta("composition")," ",stone.get_meta("siderite_palette"),
+        print("CARD ",sd,"/",integ," ",stone.get_meta("composition")," ",stone.get_meta("siderite_palette"),
                 " ",stone.get_meta("siderite_host")," ",stone.get_meta("astra_genes")," ",error_string(err))
         if err!=OK:
             quit(4)

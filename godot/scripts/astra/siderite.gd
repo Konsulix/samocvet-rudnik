@@ -14,6 +14,8 @@ const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const Sites := preload("res://scripts/astra/siderite_sites.gd")
 const Survey := preload("res://scripts/astra/life_survey.gd")
+const Frost := preload("res://scripts/astra/siderite_druzy.gd")
+const Sprout := preload("res://scripts/astra/common/sprout.gd")
 const ENABLE_MARCASITE := false
 const FORMS := {
     rose=["siderite_rose","Iron rose"], septaria=["septaria","Septaria"],
@@ -81,7 +83,13 @@ static func recipe(seed_v: int) -> Dictionary:
     if form!="floater":
         if neighbour<.244: other=1
         elif ENABLE_MARCASITE and neighbour<.402: other=2
-    return {shape=form, color=hue, deposit=mineral, guest=other}
+    var scatter := pick.randf()
+    var late := ""
+    if scatter>=.024 and scatter<.128 and form not in ["mobius","weave"]:
+        late = "druzy"
+    elif scatter>=.702 and scatter<.813 and form in ["saddles","comb","rose","sheaf"]:
+        if rock_share(seed_v).kind!="compact": late="sprout"
+    return {shape=form, color=hue, deposit=mineral, guest=other, growth=late}
 
 static func rock_share(seed_v: int) -> Dictionary:
     if Floater.occurs(seed_v,.077): return {kind="none",open=0.}
@@ -101,6 +109,8 @@ static func _labels(choice: Dictionary) -> Dictionary:
         labels[choice.color] = String(choice.color).capitalize()
     if choice.deposit: labels[DEPOSITS[choice.deposit]] = LABELS[choice.deposit]
     if choice.guest: labels[GUESTS[choice.guest][0]] = GUESTS[choice.guest][1]
+    if choice.growth=="druzy": labels.druzy="Druzy"
+    elif choice.growth=="sprout": labels.sprout="Living druse"
     return labels
 
 static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
@@ -421,6 +431,7 @@ func _apron() -> void:
     for i in wells:
         var direction := Vector2.from_angle(phi+(i+_f(-.29,.29))*TAU/wells)
         var aim := direction*Vector2(rock.radii.x,rock.radii.z)*_f(.511,.754)
+        if labels_by_id.has("sprout") and direction.y>.046: continue
         var h := _f(.073,.151)
         var roll := _f(-27.,31.)-direction.x*26.
         var hue := _f(-.213,.097)
@@ -598,9 +609,24 @@ func _make(seed_v: int) -> Node3D:
         mat.set_shader_parameter("bed_span",0.)
     bodies.finish(specimen,"Saddles",mat,"crystal")
     if guest: guest.finish(specimen,SILT)
+    var frost := PackedVector3Array()
+    var other := guest.mesh.positions if guest else PackedVector3Array()
+    if choice.growth=="druzy":
+        var druse := Frost.new()
+        var cover := rock.blocks.positions if rock else PackedVector3Array()
+        if guest:
+            cover=cover.duplicate()
+            cover.append_array(other)
+        druse.grow(seed_v,bodies,crystals.slice(0,large),sites,cover)
+        druse.finish(specimen,phase,Vector3(.961,.627-.17*oxide,.211))
+        frost=druse.coat.positions
+        _badge("druzy","Druzy",druse.pin)
     _weigh(guest)
-    Sites.new().publish(specimen,rock,bodies,starts,guest.mesh.positions if guest else PackedVector3Array(),
-            PackedVector3Array(),composition=="mobius")
+    Sites.new().publish(specimen,rock,bodies,starts,other,frost,composition=="mobius")
+    if choice.growth=="sprout":
+        var width: float = specimen.get_meta("mass").span
+        var pin := Sprout.grow(specimen,seed_v,_bud,.047*width,Color(.86,.442,.119))
+        _badge("sprout","Living druse",pin)
     specimen.set_meta("rock_share",share)
     specimen.set_meta("astra_genes",labels_by_id)
     specimen.set_meta("grown",sites)
@@ -611,6 +637,29 @@ func _make(seed_v: int) -> Node3D:
     var backdrops := [Color("365472"),Color("563447"),Color("305657")]
     specimen.set_meta("glow",backdrops[rock.family] if rock else Color("374968"))
     return specimen
+
+# These are small, newly deposited saddles with the same faces and
+# ray as their parent. The bridge owns their poses and wake sequence.
+func _bud(root: Node3D, stream: RandomNumberGenerator, r: float, length_v: float) -> MeshInstance3D:
+    var batch := Batch.new()
+    var h := length_v*.435
+    var tilt := _tilt(stream.randf_range(-6.,11.),stream.randf_range(-28.,28.),stream.randf_range(-9.,9.))
+    var body := Habit.new(stream,Vector3.UP*h*.912,tilt,Vector3(.897*r,h,.499*r),
+            h*.156,iron*.716,.184,5)
+    body.emit(batch,stream,1./255.)
+    var mat := ShaderMaterial.new()
+    mat.shader = load("res://shaders/astra/siderite.gdshader")
+    mat.set_shader_parameter("steps",STEPS)
+    mat.set_shader_parameter("silt",SILT)
+    mat.set_shader_parameter("phase",phase)
+    mat.set_shader_parameter("red",oxide)
+    mat.set_shader_parameter("bed_span",.0)
+    mat.set_shader_parameter("bud_veil",.0)
+    batch.finish(root,"New saddle",mat)
+    var bud := root.get_child(-1) as MeshInstance3D
+    bud.material_override=mat
+    bud.set_meta("sprout_faces",batch.positions)
+    return bud
 
 func _weigh(guest: Guest) -> void:
     var box := AABB()

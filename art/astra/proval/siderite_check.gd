@@ -48,12 +48,13 @@ var errors := 0
 var hosts := 0
 var shells := 0
 var isolated := 0
+var integrity := 100
 
 func _init() -> void:
     _run.call_deferred()
 
 func _build(i: int) -> Node3D:
-    return Stone.build(i)
+    return Stone.build(i,{integ=integrity})
 
 func _test(condition: bool, sd: int, why: String) -> void:
     if not condition:
@@ -161,15 +162,24 @@ func _inspect(sd: int) -> void:
     var grown: Dictionary = node.get_meta("grown")
     var pieces: Array[Piece] = []
     _test(genes.size()<=5 and genes.size()==grown.size(),sd,"badge count")
-    for key in ["astra_genes","grown","glow","composition","siderite_host","siderite_palette"]:
+    _test(genes==Stone.genes(sd),sd,"seed-only lookup")
+    _test(node.get_meta("rock_share")==Stone.rock_share(sd),sd,"rock share")
+    for key in ["astra_genes","grown","glow","composition","siderite_host","siderite_palette","mass","palette"]:
         _test(node.get_meta(key)==copy.get_meta(key),sd,key)
     var sum := 0
-    for child: MeshInstance3D in node.get_children():
-        var another: MeshInstance3D = copy.get_node(NodePath(child.name))
-        var arr := child.mesh.surface_get_arrays(0)
+    for child in node.get_children():
+        if not child is MeshInstance3D: continue # common sprout controller
+        var another: MeshInstance3D = copy.get_child(child.get_index())
+        _test(child.transform==another.transform,sd,"pose")
+        var arr: Array = child.mesh.surface_get_arrays(0)
         var data := another.mesh.surface_get_arrays(0)
         _test(hash(arr)==hash(data),sd,"geometry "+str(child.name))
         var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+        if arr[Mesh.ARRAY_INDEX]!=null:
+            var flat := PackedVector3Array()
+            for idx in arr[Mesh.ARRAY_INDEX]: flat.append(verts[idx])
+            verts=flat
+        if child.transform!=Transform3D.IDENTITY: verts=child.transform*verts
         if OS.get_cmdline_user_args().has("topology"): _topology(sd,child.name,arr)
         sum += verts.size()
         var valid := true
@@ -185,11 +195,14 @@ func _inspect(sd: int) -> void:
             hosts+=1
         else:
             pieces.append_array(_components(verts,child.name))
+    if genes.has("floater"): pieces[0].fixed=true
     var pins := PackedVector3Array()
     for key in genes:
         _test(grown.has(key) and not grown[key].is_empty(),sd,"pin "+key)
         if not grown.has(key): continue
         for entry in grown[key]:
+            _test(entry.size()==2,sd,"pair "+key)
+            if entry.size()!=2: continue
             var p: Vector3 = entry[0]
             var n: Vector3 = entry[1]
             _test(p.is_finite() and n.is_normalized(),sd,"normal "+key)
@@ -198,7 +211,7 @@ func _inspect(sd: int) -> void:
             pins.append(p)
             var found := false
             for a in pieces:
-                if (a.label=="host")!=(key=="septaria"): continue
+                if (a.label=="host")!=(key in ["septaria","sprout"]): continue
                 var q := p*SCALE
                 if not a.box.grow(.16).has_point(q): continue
                 if not a.surface.intersect_segment(q+n*.18,q-n*.18).is_empty():
@@ -220,6 +233,8 @@ func _inspect(sd: int) -> void:
     copy.free()
 
 func _run() -> void:
+    for arg in OS.get_cmdline_user_args():
+        if arg.begins_with("integ="): integrity=int(arg.get_slice("=",1))
     for s in OS.get_cmdline_user_args()[0].split(","):
         var interval := s.split("-")
         for i in range(int(interval[0]),int(interval[-1])+1): await _inspect(i)

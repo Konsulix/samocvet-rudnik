@@ -91,6 +91,7 @@ void vertex() {
 
 #include "res://shaders/astra/siderite_ray.gdshaderinc"
 #include "res://shaders/astra/siderite_zones.gdshaderinc"
+#include "res://shaders/astra/common/sprout.gdshaderinc"
 
 float panel(float distance_v, float radius, float blur) {
     return 1.0-smoothstep(radius,radius+blur,abs(distance_v));
@@ -293,6 +294,7 @@ vec3 folded_body(vec3 v, vec3 n, float iron, float etch, float seed, float lod) 
 }
 
 void fragment() {
+    if (grow_on>.5 && (grow_h < -999. || site.y>grow_h)) discard;
     vec3 v = normalize(VIEW);
     vec3 n = normalize(NORMAL);
     float seed = COLOR.b;
@@ -363,4 +365,5 @@ void fragment() {
     float cover = foot.a*smoothstep(.028,.22,roof-local.y);
     vec3 mix_v = mix((color*.76+vec3(.052,.031,.013)*(.37+.64*face))*(1.-.36*cover),color,scale_v);
     ALBEDO = max(mix_v,vec3(0.))*mix(.33+.67*contact,contact,scale_v)*mix(.34+.66*shade,shade,scale_v);
+    if (grow_on>.5) ALBEDO += sprout_light(site,(1.-nv)*(1.-nv),VIEW*mat3(VIEW_MATRIX*MODEL_MATRIX));
 }
