@@ -108,6 +108,7 @@ func _space(p: Vector3) -> float:
 func _surface_sites() -> void:
     for i in range(0,metal.indices.size(),3):
         var id := metal.indices[i]
+        if absf(metal.colors[id].b-.218)<.01: continue
         var number := int(metal.along[id*4+3])
         if number<0 or number>=primaries.size(): continue
         var a := metal.pos[id]

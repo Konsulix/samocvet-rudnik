@@ -44,6 +44,7 @@ func _strip(a: PackedVector3Array,b: PackedVector3Array,j: int,light: Color,ends
     mesh.indices.append(start+2)
 
 func _blade(a: Vector3,control: Vector3,b: Vector3,r: float,fold: float,rank: int,pin: bool = false) -> void:
+    mesh.place(Vector3.ZERO,Basis.IDENTITY,Vector3.ONE,-2)
     a = _world(a)
     control = _world(control)
     b = _world(b)
@@ -112,7 +113,6 @@ func grow(seed_v: int, root: Vector3, sign_x: float, surface: Surface, weather: 
     shoulder = root
     span = Vector3(sign_x*f(.88,1.13),f(.94,1.113),1.)
     frame = Basis.from_euler(Vector3(f(-.09,.17),f(-.29,.26),sign_x*f(-.146,.21)))
-    mesh.place(Vector3.ZERO,Basis.IDENTITY,Vector3.ONE,-2)
     var curl := f(-.08,.246)
     var lift := f(-.091,.119)
     var primaries := rng.randi_range(9,12)

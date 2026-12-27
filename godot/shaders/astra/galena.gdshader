@@ -95,7 +95,6 @@ vec3 self_mirror(vec3 sky, vec3 ray, mat3 view, float blur, out float exposure) 
     float outside = min(min(cap.x,cap.y),cap.z);
     vec3 axis = vec3(.0,1.,.0);
     float limit = .0;
-    float near = 0.;
     for (int i=0;i<9;i++) {
         vec4 cut = clefts[d.z>0.0?8-i:i];
         if (abs(cut.w)<.5) continue;
@@ -109,7 +108,6 @@ vec3 self_mirror(vec3 sky, vec3 ray, mat3 view, float blur, out float exposure) 
             limit = end;
             axis = step(b,vec3(end));
         }
-        near = max(near,min(min(-delta.x,-delta.y),-delta.z));
     }
     float depth = clamp(1.-max(max(p.x,p.y),p.z),.0,.95);
     exposure = 1.-.65*depth;
@@ -181,7 +179,9 @@ void fragment() {
     float visibility = root*ao*COLOR.a;
     float up = smoothstep(.19,.91,(view*n).y);
     incident *= (.715+.159*fault+.21*bevel) / (1.0+.25*incident);
-    incident += vec3(.165,.173,.216)*up;
+    incident += vec3(.224,.246,.305)*up;
+    float skim = smoothstep(.47,.88,(view*n).y)*smoothstep(.11,.52,1.-cosine);
+    incident += vec3(.23,.211,.242)*skim;
     vec3 radiance = spec*visibility*fold*exposure*(incident+.037+.073*weather);
     radiance /= 1.0+(.71-.51*bevel)*radiance;
     ALBEDO = radiance;

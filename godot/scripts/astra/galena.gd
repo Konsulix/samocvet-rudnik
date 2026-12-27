@@ -8,6 +8,7 @@ const Accretion := preload("res://scripts/astra/galena_accretion.gd")
 const InfinityOre := preload("res://scripts/astra/galena_infinity.gd")
 const Wing := preload("res://scripts/astra/galena_wing.gd")
 const Company := preload("res://scripts/astra/galena_company.gd")
+const Sites := preload("res://scripts/astra/galena_sites.gd")
 const Crystal := preload("res://scripts/astra/galena_crystal.gd")
 const Habit := Crystal.Habit
 const Layout := ["interlock","citadel","octahedra","hoppers","infinity","leadwing"]
@@ -23,6 +24,7 @@ var guest: int
 var contact_map: ImageTexture
 var genes := {}
 var pins := {}
+var hidden: Array[String] = []
 var centers := PackedVector4Array()
 var spans := PackedVector4Array()
 var spins := PackedVector4Array()
@@ -227,6 +229,11 @@ func _make(seed_v: int) -> Node3D:
     if split: mat.set_shader_parameter("clefts",hero.clefts)
     mat.set_shader_parameter("seed_shift",rng.randf())
     metal.finish(root,"Lead",mat,"crystal")
+    var bounds := AABB()
+    for item: MeshInstance3D in root.get_children(): bounds = bounds.merge(item.get_aabb())
+    var sites := Sites.new(metal,company.mesh.positions,bed.mesh.positions,bounds)
+    sites.place(pins,hero)
+    hidden = sites.misses
     root.set_meta("composition",Layout[layout])
     root.set_meta("matrix",Bed.NAMES[bed.tone])
     # Keep the mouths and the fan in view during the idle motion. The
