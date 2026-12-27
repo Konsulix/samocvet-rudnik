@@ -8,6 +8,12 @@ const Batch := preload("res://scripts/astra/realgar_mesh.gd")
 const Bed := preload("res://scripts/astra/realgar_bed.gd")
 const Guest := preload("res://scripts/astra/realgar_guest.gd")
 const Sites := preload("res://scripts/astra/realgar_sites.gd")
+const Living := preload("res://scripts/astra/realgar_life.gd")
+const Sprout := preload("res://scripts/astra/common/sprout.gd")
+# GrowthLight loads these during assembly. Keep both in the resource cache.
+const FISSURES := preload("res://shaders/astra/common/fissures.gdshader")
+const WAVE := preload("res://shaders/astra/common/ring.gdshader")
+const BUD := preload("res://shaders/astra/realgar_bud.gdshader")
 const FIELDS := preload("res://assets/astra/realgar_fields.png")
 const SEATS := 16
 
@@ -74,6 +80,8 @@ static func rock_share(seed_v: int) -> Dictionary:
 
 static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     var plan := Group.new(seed_v,true,clampi(int(opts.get("integ",100)),0,100))
+    if plan.shape!=Group.Form.FREE and Living.Survey.prefetch.is_valid():
+        Living.Survey.prefetch.call(seed_v)
     var glass := Batch.new()
     var wall := Bed.new(plan) if plan.shape!=Group.Form.FREE else null
     var guest: Guest
@@ -86,6 +94,7 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
             divisions = 3 if i < plan.sections else (2 if prism.radius > 0.225 else 1)
             if plan.condition>=2 and i==plan.hero: divisions = 3
         prism.emit(glass, i, i < plan.major or prism.radius > 0.099, divisions)
+        glass.starts.append(glass.positions.size())
     if _dummy_upload:
         _dummy_upload.lock()
     if guest and plan.guest == 2:
@@ -96,15 +105,49 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     _weigh(root,wall,guest,glass)
     Sites.new().locate(plan,guest)
     root.set_meta("rock_share",plan.share)
-    if not wall:
-        Group.Floater.publish(root)
+    var living := Living.new()
+    living.publish(root,plan,glass,wall,guest,PackedVector3Array())
+    if plan.badges.has("sprout"):
+        if _dummy_upload: _dummy_upload.lock()
+        var first: int = root.get_meta("life_geometry",[]).size()
+        var pin := Sprout.grow(root,seed_v,_bud.bind(plan),0.108,Color(1.0,0.244,0.042))
+        if _dummy_upload: _dummy_upload.unlock()
+        if not pin.is_empty():
+            plan.pins["sprout"] = [pin]
+            living.protect_buds(root,first)
     root.set_meta("palette", Group.TONE[plan.palette])
     root.set_meta("astra_palette", Group.TONE_NAME[plan.palette])
     root.set_meta("composition", Group.FORM_NAME[plan.shape])
     root.set_meta("astra_genes", plan.badges)
     root.set_meta("grown", plan.pins)
     root.set_meta("glow", Group.LIGHT[plan.palette])
+    # The installed card calls grow_rolled on the completed stone.
+    # A direct builder can also request a pack explicitly.
+    var kinds: Array = opts.get("astra_life",[])
+    if not kinds.is_empty():
+        var bridge := load("res://scripts/astra/our_life.gd") as GDScript
+        if bridge.get("kinds")!=kinds: bridge.set("kinds",kinds)
+        bridge.call("grow",root,seed_v,kinds)
     return root
+
+static func _bud(root: Node3D, rng: RandomNumberGenerator, r: float, length_v: float,
+        plan: Group) -> MeshInstance3D:
+    var glass := Batch.new()
+    var body := Habit.new(Vector3.ZERO,Basis.IDENTITY,r,length_v,rng.randf_range(0.56,0.87))
+    body.grow(rng,plan.lattice,0.14,plan.heat,1.21)
+    body.emit(glass,0,true,1)
+    var mat := ShaderMaterial.new()
+    mat.shader = BUD
+    mat.set_shader_parameter("fields",FIELDS)
+    mat.set_shader_parameter("floating",true)
+    mat.set_shader_parameter("major",1)
+    var buds: Array[Habit] = [body]
+    mat.set_shader_parameter("hulls",_hulls(buds))
+    glass.finish(root,"Bud",mat)
+    var gem := root.get_child(-1) as MeshInstance3D
+    gem.material_override = mat
+    gem.set_meta("sprout_faces",glass.faces())
+    return gem
 
 # Closed shells are already in root space on the CPU. The spar uses a
 # separate instance transform, both for its extent and its actual volume.

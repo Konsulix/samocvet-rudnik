@@ -94,6 +94,8 @@ func _init(seed_v: int, make_bodies := true, integ := 100) -> void:
         share = RockShare.roll(sd ^ 0x542a18,Vector3(0.27,0.42,0.57))
     if shape >= Form.WREATH:
         badges[FORM[shape]] = FORM_NAME[shape]
+    if layout>=0.88 and layout<0.897:
+        badges["sprout"] = "Living druse"
     if guest:
         badges[GUEST[guest]] = GUEST_NAME[guest]
     if mark:
@@ -132,6 +134,9 @@ func _init(seed_v: int, make_bodies := true, integ := 100) -> void:
         spread *= Vector3(1.26,1.08,1.55)
     elif share.kind=="medium":
         spread *= Vector3(1.12,1.01,1.24)
+    if badges.has("sprout"):
+        spread.z *= 1.24
+        spread.x *= 1.09
     _sprouts()
 
 # Keep both ends of a load-bearing strut. At lower integrity the

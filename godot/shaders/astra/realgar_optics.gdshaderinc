@@ -97,7 +97,14 @@ void vertex() {
 #include "res://shaders/astra/realgar_meniscus.gdshaderinc"
 #endif
 
+#ifdef LIVING_DRUSE
+#include "res://shaders/astra/common/sprout.gdshaderinc"
+#endif
+
 void fragment() {
+#ifdef LIVING_DRUSE
+    if (grow_h < -999.0 || site.y>grow_h) discard;
+#endif
     int id = int(UV.x+0.5);
     float radius = UV.y;
     vec3 p = local_point.xyz;
@@ -308,6 +315,9 @@ void fragment() {
     NORMAL = nview;
     ALBEDO = resin*(0.051+0.072*wear)*(0.68+0.52*growth.b)*shade;
     EMISSION = (body*(1.0-0.63*fresnel)+spec)*shade;
+#ifdef LIVING_DRUSE
+    EMISSION += sprout_light(site,fresnel,transpose(to_view)*VIEW);
+#endif
     ROUGHNESS = 0.207+0.208*scuff;
     SPECULAR = 0.0;
 }

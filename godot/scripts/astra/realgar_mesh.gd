@@ -2,6 +2,7 @@
 ## Keep the shared Astra local frame, optical attributes and mass scale.
 extends "res://scripts/astra/batch.gd"
 
+var starts := PackedInt32Array([0])
 var indices := PackedInt32Array()
 var corners: Dictionary[Vector3,int] = {}
 
@@ -14,6 +15,12 @@ func corner(p: Vector3, n: Vector3, tint: Color, uv: Vector2) -> void:
         corners[p] = i
         local_vertex(p,n,tint,uv)
     indices.append(i)
+
+func faces() -> PackedVector3Array:
+    var result := PackedVector3Array()
+    result.resize(indices.size())
+    for i in indices.size(): result[i]=positions[indices[i]]
+    return result
 
 func volume() -> float:
     var six := 0.0
