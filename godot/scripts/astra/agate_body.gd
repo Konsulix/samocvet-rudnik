@@ -20,6 +20,8 @@ var base := PackedFloat32Array()
 var join_z := PackedFloat32Array()
 var condition := PackedVector2Array()
 var field: ImageTexture
+var slope_axis: Vector2
+var strike: float
 var verts := PackedVector3Array()
 var normals := PackedVector3Array()
 var data := PackedVector2Array()
@@ -43,27 +45,77 @@ func _breaks(heel: Vector2) -> void:
         "shelf": span = Vector2(1.01, 0.61)
         "spire": span = s.aspect * Vector2(1.04, 0.87)
     var centre := heel * rng.randf_range(0.16, 0.35) + s.offset * 0.59
-    var turns := rng.randi_range(7, 11)
+    var turns := rng.randi_range(6, 9)
     for i in turns:
         var a := TAU * (i + rng.randf_range(-0.31, 0.31)) / turns
         var n := Vector2.from_angle(a)
-        var r := (n * span).length() * rng.randf_range(0.72, 1.07) + centre.dot(n)
+        var r := (n * span).length() * rng.randf_range(0.81, 1.12) + centre.dot(n)
         lava.append(Vector3(n.x, n.y, r))
-        var slope := n * rng.randf_range(0.49, 1.44)
-        back_planes.append(Vector3(slope.x, slope.y, 0.45 + r * slope.length()))
+        var slope := n * rng.randf_range(0.53, 1.30)
+        back_planes.append(Vector3(slope.x, slope.y, 0.30 + r * slope.length()))
     var under := Vector2.from_angle(rng.randf_range(0.0, TAU)) * rng.randf_range(0.11, 0.43)
     back_planes.append(Vector3(under.x, under.y, rng.randf_range(0.66, 0.89)))
     if s.form == "rift":
         faults.append(Vector3(1.0, rng.randf_range(-0.40, 0.40), rng.randf_range(0.67, 0.92)))
         faults.append(Vector3(-1.0, rng.randf_range(-0.55, 0.41), rng.randf_range(0.74, 0.94)))
     else:
-        var strike := atan2(heel.y, heel.x) + rng.randf_range(-0.95, 0.95)
-        var n := Vector2.from_angle(strike)
+        var n := heel.rotated(rng.randf_range(-0.95, 0.95))
         faults.append(Vector3(n.x, n.y, (n * span).length() * rng.randf_range(0.88, 1.31)))
     var count := rng.randi_range(1, 3)
     for i in count:
         var n := Vector2.from_angle(rng.randf_range(0.0, TAU))
         faults.append(Vector3(n.x, n.y, (n * span).length() * rng.randf_range(0.94, 1.36)))
+    slope_axis = Vector2.from_angle(rng.randf_range(0.0, TAU))
+    strike = rng.randf_range(-0.36, 0.36)
+
+# Dissolution rounds the interface, even where individual silica laminae
+# are extremely jagged. Two separable box passes keep the lobes distinct.
+static func _smooth(values: PackedFloat32Array, radius: int) -> PackedFloat32Array:
+    var a := values.duplicate()
+    var b := values.duplicate()
+    var mul := 1.0 / (2 * radius + 1)
+    for row in N:
+        var total := 0.0
+        var k := row * N
+        for j in 2 * radius:
+            total += values[k + j]
+        for j in range(radius, N - radius):
+            total += values[k + j + radius]
+            a[k + j] = total * mul
+            total -= values[k + j - radius]
+    for col in N:
+        var total := 0.0
+        for j in 2 * radius:
+            total += a[col + j * N]
+        for j in range(radius, N - radius):
+            total += a[col + (j + radius) * N]
+            b[col + j * N] = total * mul
+            total -= a[col + (j - radius) * N]
+    return b
+
+func _connected() -> void:
+    var main := s.peak
+    if edge[main] <= 0.0:
+        for k in COUNT:
+            if edge[k] > edge[main]:
+                main = k
+    var reached := PackedByteArray()
+    reached.resize(COUNT)
+    var pending := PackedInt32Array([main])
+    reached[main] = 1
+    const OFFSETS := [-1, 1, N, -N]
+    var at := 0
+    while at < pending.size():
+        var i := pending[at]
+        at += 1
+        for offset in OFFSETS:
+            var j := i + int(offset)
+            if not reached[j] and edge[j] > 0.0:
+                pending.append(j)
+                reached[j] = 1
+    for i in COUNT:
+        if not reached[i] and edge[i] > 0.0:
+            edge[i] = -DX
 
 func _relief() -> void:
     var heel := Vector2.DOWN.rotated(-s.turn + rng.randf_range(-0.61, 0.61))
@@ -77,65 +129,73 @@ func _relief() -> void:
     slab.resize(4 * COUNT)
     var noise := s.noise
     var sweep := Vector2.from_angle(rng.randf_range(0.0, TAU))
-    var width := rng.randf_range(0.085, 0.28)
+    var width := rng.randf_range(0.095, 0.28)
     var bow := rng.randf_range(0.052, 0.14)
     var rise := rng.randf_range(0.19, 0.32)
     var hollow_depth := rng.randf_range(0.34, 0.53)
+    var low := _smooth(_smooth(s.wall, 3), 3)
+    var weather_axis := Vector2.from_angle(rng.randf_range(0.0, TAU))
     for ix in COUNT:
         var p := Section.point(ix)
         var x := p.x
         var y := p.y
-        var w := s.wall[ix]
+        var w := lerpf(low[ix], s.wall[ix], 0.088)
         var d := 2.0
         for plane in lava:
             d = minf(d, plane.z - plane.x * x - plane.y * y)
         var shore := smoothstep(-0.54, 0.91, p.dot(heel))
-        var envelope := maxf(d, w + 0.047 + shore * width)
+        var envelope := maxf(d, w + 0.086 + shore * width)
         if envelope < -0.15:
             edge[ix] = envelope
             continue
         var macro := noise.get_noise_2d(58.1 + x * 3.2, y * 3.2)
         var joint := noise.get_noise_2d(18.9 + x * 7.3, y * 7.3)
         var grit := noise.get_noise_2d(x * 29.0, y * 29.0)
-        var block := 0.17 * macro + 0.096 * joint + 0.047 * grit
+        var block := 0.045 * macro + 0.023 * joint + 0.014 * grit
         var split := 2.0
         for plane in faults:
             split = minf(split, plane.z - plane.x * x - plane.y * y)
-        var rim := minf(envelope + block * 0.79, split + 0.032 * joint + 0.023 * grit)
-        rim = minf(rim, 1.43 - maxf(absf(x), absf(y)) + 0.084 * joint)
+        var rim := minf(envelope + block, split + 0.012 * joint + 0.009 * grit)
+        rim = minf(rim, 1.43 - maxf(absf(x), absf(y)) + 0.022 * joint)
         edge[ix] = rim
-        var seam := -0.225 + 0.16 * p.dot(sweep) + 0.85 * block
+        var seam := -0.21 + 0.108 * p.dot(sweep) + 0.87 * block
         join_z[ix] = seam
         var underside := -2.0
         for plane in back_planes:
             underside = maxf(underside, plane.x * x + plane.y * y - plane.z)
         var saw := noise.get_noise_2d(74.5 + x * 1.81, y * 1.81)
-        var rough := 0.105 * macro + 0.092 * joint + 0.054 * grit + 0.085 * absf(saw)
+        var old := smoothstep(-0.46, 0.52, p.dot(weather_axis) + 0.29 * saw)
+        var rough := (0.048 * macro + 0.029 * joint + 0.019 * grit + 0.035 * absf(saw)) * (0.38 + old)
+        var fault := p.dot(slope_axis) - strike + 0.13 * macro + 0.046 * joint
+        underside += 0.115 * smoothstep(-0.04, 0.024, fault) - 0.079 * smoothstep(0.15, 0.18, fault)
         var shoulder := rise - bow * p.length_squared() + 0.067 * p.dot(sweep)
         var front := shoulder + (0.008 + 0.034 * polish) * saw + 0.0025 * joint
-        var basalt := -0.035 + 0.17 * saw + 0.082 * p.dot(heel) + 0.94 * rough
-        var bevel := w + 0.57 * block
+        var basalt := -0.018 + 0.079 * saw + 0.082 * p.dot(heel) + 1.08 * rough
+        basalt += 0.062 * smoothstep(-0.014, 0.035, fault)
+        var bevel := w + 0.24 * block
         var chipped := 1.0 - smoothstep(-0.018, 0.13, bevel)
-        var cut := minf(front, 0.096 + 0.95 * bevel + 0.46 * rough)
-        var weather := 1.0 - smoothstep(-0.052, 0.02, w)
+        var cut := minf(front, 0.127 + 0.94 * bevel + 0.39 * rough)
+        var weather := 1.0 - smoothstep(-0.095, 0.028, w)
         var window := lerpf(cut, basalt, weather)
         var age := s.age[ix]
         # An open, steep lip into the last space left by the deposits.
         var basin := smoothstep(cavity - 0.027, cavity + 0.17 * s.depth + 0.015, age)
         if basin > 0.0:
             window = lerpf(window, front - hollow_depth + rough, basin)
-        var level := minf(window, seam + 2.32 * rim)
-        level = maxf(level, seam + 0.07 * rim)
-        var rear := maxf(underside + rough, seam - 1.75 * rim)
+        var level := minf(window, seam + 1.82 * rim)
+        level = maxf(level, seam + 0.041 * rim - 0.33 * basin)
+        var rear := maxf(underside + rough, seam - 1.52 * rim)
         rear = minf(rear, seam - 0.19 * rim)
+        rear = minf(rear, level - minf(0.13, rim))
         top[ix] = level
         base[ix] = rear
-        condition[ix] = Vector2(chipped, clampf(0.68 + 0.35 * joint - 0.52 * split, 0.0, 1.0))
+        condition[ix] = Vector2(chipped, clampf(1.0 - old + 0.19 * joint, 0.0, 1.0))
         var off := ix * 4
         slab[off] = age
         slab[off + 1] = level
         slab[off + 2] = rear
-        slab[off + 3] = w
+        slab[off + 3] = s.wall[ix]
+    _connected()
     var atlas := Image.create_from_data(N, N, false, Image.FORMAT_RGBAF, slab.to_byte_array())
     atlas.convert(Image.FORMAT_RGBAH)
     field = ImageTexture.create_from_image(atlas)
