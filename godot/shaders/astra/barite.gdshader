@@ -14,6 +14,7 @@ uniform vec3 fresh;
 uniform vec3 crust;
 uniform float host_shift;
 uniform int nearby;
+uniform bool damaged = false;
 uniform vec4 pivots[48];
 uniform vec4 spins[48];
 uniform vec4 bounds[48];
@@ -43,9 +44,9 @@ void vertex() {
     cuts = texelFetch(shape_map,ivec2(1,id),0);
     profile = texelFetch(shape_map,ivec2(2,id),0);
     neighbours = ivec3(texelFetch(shape_map,ivec2(3,id),0).xyz);
-    scar0 = texelFetch(shape_map,ivec2(5,id),0);
-    scar1 = texelFetch(shape_map,ivec2(6,id),0);
-    scar2 = texelFetch(shape_map,ivec2(7,id),0);
+    scar0 = texelFetch(shape_map,ivec2(4,id),0);
+    scar1 = texelFetch(shape_map,ivec2(5,id),0);
+    scar2 = texelFetch(shape_map,ivec2(6,id),0);
     spin = CUSTOM1;
     site = VERTEX;
     cell = CUSTOM0;
@@ -270,6 +271,12 @@ void fragment() {
     spec /= 1.0+0.51*big3(spec);
     float chalk = skin.a*(0.012+0.066*wear)*(1.0-0.81*clear)+broken*(0.23+skin.b*0.29);
     body = mix(body,PEARL*(0.052+0.36*light+0.21*skin.b),chalk);
+    if (damaged && broken>0.5) {
+        float step_line = abs(fract(14.0*tex.x+7.0*tex.y+0.51*wav.b)-0.5);
+        float fissure = textureLod(seams,tex*0.72+seed,lod+0.47).r;
+        body *= 0.75+0.42*wav.b-0.38*fissure;
+        spec += PEARL*(0.059+0.30*fissure+0.09*exp2(-21.0*step_line))*skin.a;
+    }
     float socket = 0.0;
     if (rock_span.x>0.0) {
         vec4 strata = textureLod(rock_map,0.5+site.xz/rock_span,0.0);

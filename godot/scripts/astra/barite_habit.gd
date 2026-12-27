@@ -120,6 +120,9 @@ func _floating_plate(foot: Vector3, axis: Vector3, length: float, radius: float,
         var parent := plates[0]
         var local := parent.axes.transposed()*foot
         local.z = clampf(local.z,-0.72*parent.half.z,0.72*parent.half.z)
+        # Remain inside the lowest possible fracture in a damaged find.
+        var limit := 0.15-0.20*absf(local.x)/parent.half.x-0.13*absf(local.z)/parent.half.z
+        local.y = minf(local.y,limit*parent.half.y)
         root = parent.axes*local
     var thick := radius*_range(0.29,0.48)
     _blade(root,frame_f,Vector3(radius,length*0.5,thick),_range(0.38,0.81),_range(34.0,53.0))
@@ -316,3 +319,23 @@ func _rose() -> void:
     var hero: Table = plates[counts[0]]
     plates[counts[0]] = plates[0]
     plates[0] = hero
+
+
+# Random draws and all primary/secondary roots are unchanged between
+# grades. Damage in Antipodes follows the mirror just like natural wear.
+func damage(stage: int) -> void:
+    var paired := plan.form==Plan.Form.ANTIPODES
+    for i in plates.size():
+        var p := plates[i]
+        if p.role==2.0 or p.half.y<0.145: continue
+        var partner := paired and p.tint>0.5
+        var index := i-1 if partner else i
+        var dice := plan.dice(0x514701+index*19731)
+        var sample := dice.randf()
+        if index>0 and sample>[0.0,0.19,0.52,0.81][stage]: continue
+        # The lower tablets are the support for the narrow waist.
+        var limit := stage
+        if plan.form==Plan.Form.SHEAF and i>=plates.size()-5:
+            limit = mini(2,stage)
+        p.fracture(limit,dice,-1.0 if partner else 1.0)
+    place_pins()

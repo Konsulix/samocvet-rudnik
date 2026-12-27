@@ -72,6 +72,31 @@ func shape(rng: RandomNumberGenerator) -> void:
         breaks.append(Vector4(n.x,n.y,n.z,d))
 
 
+# Later blows remove a corner, then the end of the tablet. In the
+# crystal's scaled frame even a thin lamella gets a real broken edge.
+func fracture(stage: int, rng: RandomNumberGenerator, facing: float) -> void:
+    var side := -1.0 if rng.randf()<0.5 else 1.0
+    var width := rng.randf_range(0.44,0.73)
+    var tilt := rng.randf_range(0.22,0.43)
+    var drop := rng.randf_range(0.128,0.213)
+    var sever := rng.randf_range(0.20,0.43)
+    wear = minf(1.0,wear+0.12*stage)
+    for i in (3 if stage==3 else 2):
+        var raw := Vector3(side*width,1.0,tilt*facing)
+        var chip := drop*(1.0 if stage==1 else 3.65)
+        if i==1:
+            raw = Vector3(-side*0.69,0.75,0.54*facing)
+            chip *= 0.63
+        if i==2:
+            raw = Vector3(-side*0.20,1.0,0.13*facing)
+        var n := raw/half
+        var d := sever if i==2 else outline.extent(n)-chip
+        d /= n.length()
+        n = n.normalized()
+        outline.cut(n,d,2)
+        breaks.append(Vector4(n.x,n.y,n.z,d))
+
+
 # Keep a right-handed local frame on the other side of a mirror
 # plane. The outer transform flips Z, so the cuts must also flip Z.
 func flip_back() -> void:
@@ -84,7 +109,13 @@ func flip_back() -> void:
 
 
 func pin(x: float, y: float) -> Array:
-    var hit := outline.surface(Vector3(x*half.x,y*half.y,0), Vector3.BACK)
+    var target := Vector3(x*half.x,y*half.y,0)
+    # A missing termination must not leave the badge in mid-air.
+    for cut in breaks:
+        var along := Vector3(cut.x,cut.y,cut.z).dot(target)
+        if along>cut.w:
+            target *= 0.84*cut.w/along
+    var hit := outline.surface(target,Vector3.BACK)
     return [center+axes*hit[0], axes*hit[1]]
 
 
@@ -117,6 +148,6 @@ func record(table: Image, id: int) -> void:
     table.set_pixel(1,id, Color(cuts.x,cuts.y,cuts.z,cuts.w))
     table.set_pixel(2,id, Color(slope.x,slope.y,bevel.x,bevel.y))
     # Column three holds the optical neighbour list, filled by Barite.
-    for j in 3:
+    for j in 6:
         var v := breaks[j] if j < breaks.size() else Vector4(0,0,0,100)
-        table.set_pixel(5+j,id, Color(v.x,v.y,v.z,v.w))
+        table.set_pixel(4+j,id, Color(v.x,v.y,v.z,v.w))

@@ -7,6 +7,7 @@ const FACTOR := 24.0
 const STUDIO := Vector3(0,0.204,1)
 const CARD := Vector3(-0.1584,0.046,1)
 var directions := [STUDIO,CARD]
+var integ := 100
 
 class Part:
     var points := PackedVector3Array()
@@ -44,7 +45,7 @@ class Part:
 
 
 func verify(sd: int) -> Vector4i:
-    var n := Barite.build(sd)
+    var n := Barite.build(sd,{"integ":integ})
     var parts := {}
     var issues := 0
     var badges: Dictionary = n.get_meta("astra_genes")
@@ -53,6 +54,8 @@ func verify(sd: int) -> Vector4i:
     var hidden := []
     var loose := []
     if n.name!=Barite.TITLE or badges!=Barite.genes(sd) or badges.size()>5 or n.get_meta("mass").units<=0:
+        issues += 1
+    if n.get_meta("rock_share")!=Barite.rock_share(sd) or not n.has_meta("palette") or grown.size()!=badges.size():
         issues += 1
     for m in n.get_children():
         if not m is MeshInstance3D: continue
@@ -133,6 +136,7 @@ func verify(sd: int) -> Vector4i:
 
 func _init() -> void:
     var args := OS.get_cmdline_user_args()
+    if args.size()>1: integ = int(args[1])
     var sets := args[0] if not args.is_empty() else "1-48"
     var all := Vector4i.ZERO
     var count := 0

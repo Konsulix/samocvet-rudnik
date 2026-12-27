@@ -26,7 +26,7 @@ static func rock_share(seed_v: int) -> Dictionary:
     return Plan.new(seed_v).share
 
 
-static func build(seed_v: int) -> Node3D:
+static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     var plan := Plan.new(seed_v)
     var group := Habit.new(plan)
     var root := Node3D.new()
@@ -42,7 +42,11 @@ static func build(seed_v: int) -> Node3D:
     overgrowth.lamellae()
     if rock and plan.form != Plan.Form.ANTIPODES:
         overgrowth.teeth(rock)
+    var integ := clampi(int(opts.get("integ",100)),0,100)
+    if integ<88:
+        group.damage(1 if integ>=70 else (2 if integ>=50 else 3))
     var mat := _material(group,spar)
+    mat.set_shader_parameter("damaged",integ<88)
     if rock:
         rock.attach(root,mat,spar.positions)
         bed = rock.batch
@@ -64,14 +68,21 @@ static func build(seed_v: int) -> Node3D:
     root.set_meta("palette",Plan.COLORS[plan.color])
     root.set_meta("astra_palette",Plan.LABELS[Plan.COLORS[plan.color]])
     root.set_meta("rock_share",plan.share)
-    # Discount the intersecting roots before applying the specific gravity.
-    spar.set_mass(root,bed,0.97 if plan.form == Plan.Form.ROSE else 1.26,4.48)
-    if guest:
-        var mass: Dictionary = root.get_meta("mass")
-        var volume := guest.batch.volume()
-        mass.min += volume
-        mass.units += volume*(6.9 if guest.red else 4.2)
+    _weigh(root,spar,bed)
     return root
+
+
+# Signed tetrahedra on the actual cut shells. The card expects the
+# unscaled crystal volume in units, and the density-weighted value in min.
+static func _weigh(root: Node3D, spar: Batch, bed: Batch) -> void:
+    var bounds := AABB()
+    for part in root.get_children():
+        if part is MeshInstance3D:
+            var box: AABB = part.transform*part.get_aabb()
+            bounds = bounds.merge(box) if bounds.has_volume() else box
+    var volume := spar.volume()
+    root.set_meta("mass",{"rock":bed.volume()*1.47, "min":volume*4.48,
+        "units":volume, "span":bounds.get_longest_axis_size()})
 
 
 # Rainbow indexes by face normal and id, with the low bit marking a
@@ -122,7 +133,7 @@ static func _neighbours(group: Habit, id: int, n: int) -> Color:
 
 static func _material(group: Habit, spar: Batch) -> ShaderMaterial:
     var plan := group.plan
-    var data := Image.create(8,group.plates.size(),false,Image.FORMAT_RGBAF)
+    var data := Image.create(10,group.plates.size(),false,Image.FORMAT_RGBAF)
     var pivots := PackedVector4Array()
     var spins := PackedVector4Array()
     var bounds := PackedVector4Array()

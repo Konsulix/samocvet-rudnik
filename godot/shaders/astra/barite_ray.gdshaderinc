@@ -59,6 +59,12 @@ vec4 leave(vec3 p, vec3 d) {
         bevel_hit(p,d,scar1,result);
         bevel_hit(p,d,scar2,result);
     }
+    if (damaged && scar2.w<10.0) {
+        int id = int(round(cell.w));
+        bevel_hit(p,d,texelFetch(shape_map,ivec2(7,id),0),result);
+        bevel_hit(p,d,texelFetch(shape_map,ivec2(8,id),0),result);
+        bevel_hit(p,d,texelFetch(shape_map,ivec2(9,id),0),result);
+    }
     result.w = max(result.w,0.00001);
     return result;
 }
