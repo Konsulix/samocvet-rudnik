@@ -2,6 +2,7 @@
 // sharp lamp into a broad sheen on corroded faces. Root units are fixed
 // even when the studio rescales the specimen to fit its card.
 uniform sampler2D studio_map : repeat_disable, filter_linear_mipmap;
+uniform sampler2D roof : repeat_disable, filter_linear_mipmap;
 uniform vec4 centers[8];  // xyz in root space, w = {111} plane intercept
 uniform vec4 spans[8];    // half dimensions and inverse mean radius
 uniform vec4 spins[8];    // unit quaternions, lattice to root

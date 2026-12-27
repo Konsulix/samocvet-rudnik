@@ -3,7 +3,6 @@ render_mode cull_back, specular_schlick_ggx;
 
 #include "res://shaders/astra/galena_light.gdshaderinc"
 uniform sampler2D slip : repeat_enable, filter_linear_mipmap_anisotropic;
-uniform sampler2D roof : repeat_disable, filter_linear;
 uniform float metal_tone = 0.5;
 uniform float bloom_extent = 0.0;
 uniform float seed_shift;
@@ -123,8 +122,11 @@ void fragment() {
     vec3 spec = mix(f0,vec3(.93),fresnel);
     float fold = clamp(.996+.54*scratch-.29*weather+.21*(broad.a-.44),.45,1.31);
     vec2 plane = .5+site.xz*vec2(.375,.5);
-    float top = texture(roof,plane).r-.65;
-    float root = mix(1.0,smoothstep(-.016,.087,site.y-top)*.81+.19,ground_amount);
+    float top = textureLod(roof,plane,.16).r-.65;
+    float root = mix(1.0,smoothstep(-.014,.078,site.y-top)*.80+.20,ground_amount);
+    float above = textureLod(roof,plane+local_n.xz*vec2(.006,.008),.29).b*2.8022-.5;
+    float shade = smoothstep(.031,.149,above-site.y)*smoothstep(.06,.68,local_n.y);
+    root *= 1.0-.52*shade;
     if (owner>=-.5) root *= root_shadow(site);
     float visibility = root*ao*COLOR.a;
     incident *= .78 / (1.0+.14*incident);

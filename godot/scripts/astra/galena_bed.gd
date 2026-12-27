@@ -5,6 +5,7 @@ extends RefCounted
 
 const Section := preload("res://scripts/astra/galena_section.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
+const Surface := preload("res://scripts/astra/galena_mesh.gd")
 const FRESH := [Color("a68c70"),Color("aaa69f"),Color("936e5b")]
 const RIND := [Color("705138"),Color("716860"),Color("5f3d32")]
 const NAMES := ["ochre","spar","iron"]
@@ -151,34 +152,51 @@ func tint() -> Vector3:
     var c: Color = FRESH[tone].srgb_to_linear().lerp(RIND[tone].srgb_to_linear(),.54)
     return Vector3(c.r,c.g,c.b)*.58
 
-## Rasterise just the upward envelope for the thin line of shadow where
-## metal enters the broken roof. No GPU readback, including on a worker.
-func height_field() -> ImageTexture:
-    var pixels := PackedByteArray()
-    pixels.resize(128*96)
-    var pos := mesh.positions
-    for i in range(0,pos.size(),3):
-        var a := pos[i]
-        var b := pos[i+1]
-        var c := pos[i+2]
+## Local orthographic depth atlas. R is the upper surface of the rock,
+## G the fraction covered by ore after filtering, B the highest facet.
+## A small penumbra survives below grains too small for a box proxy.
+const W := 192
+const H := 144
+const S := 72.0
+
+func _project(pixels: PackedByteArray, pos: PackedVector3Array, indices: PackedInt32Array, rock: bool) -> void:
+    var indexed := not indices.is_empty()
+    for i in range(0,indices.size() if indexed else pos.size(),3):
+        var a := pos[indices[i] if indexed else i]
+        var b := pos[indices[i+1] if indexed else i+1]
+        var c := pos[indices[i+2] if indexed else i+2]
         if maxf(a.y,maxf(b.y,c.y)) < -.49: continue
-        var p := Vector2(a.x,a.z)*48 + Vector2(63.5,47.5)
-        var u := Vector2(b.x-a.x,b.z-a.z)*48
-        var v := Vector2(c.x-a.x,c.z-a.z)*48
+        var p := Vector2(a.x,a.z)*S + Vector2(95.5,71.5)
+        var u := Vector2(b.x-a.x,b.z-a.z)*S
+        var v := Vector2(c.x-a.x,c.z-a.z)*S
         var area := u.cross(v)
         if area < .00001: continue
         var lo := p.min(p+u).min(p+v)
         var hi := p.max(p+u).max(p+v)
-        for y in range(maxi(0,ceili(lo.y)),mini(96,floori(hi.y)+1)):
-            for x in range(maxi(0,ceili(lo.x)),mini(128,floori(hi.x)+1)):
+        var x0 := maxi(0,ceili(lo.x))
+        var x1 := mini(W,floori(hi.x)+1)
+        for y in range(maxi(0,ceili(lo.y)),mini(H,floori(hi.y)+1)):
+            for x in range(x0,x1):
                 var w := Vector2(x,y)-p
                 var s := w.cross(v)/area
                 var t := u.cross(w)/area
                 if s<0 or t<0 or s+t>1.0: continue
                 var h := a.y + s*(b.y-a.y) + t*(c.y-a.y)
-                var index := y*128+x
-                pixels[index] = maxi(pixels[index],clampi(roundi(255*(.65+h)),0,255))
-    var img := Image.create_from_data(128,96,false,Image.FORMAT_R8,pixels)
+                var index := (y*W+x)*3
+                if rock:
+                    pixels[index] = maxi(pixels[index],clampi(roundi(255*(.65+h)),0,255))
+                elif h+.65>pixels[index]*(1./255.):
+                    pixels[index+1] = 255
+                    pixels[index+2] = maxi(pixels[index+2],clampi(roundi(91*(.5+h)),0,255))
+
+func contact_map(ore: Surface, guest := PackedVector3Array()) -> ImageTexture:
+    var pixels := PackedByteArray()
+    pixels.resize(W*H*3)
+    _project(pixels,mesh.positions,PackedInt32Array(),true)
+    _project(pixels,ore.pos,ore.indices,false)
+    if not guest.is_empty(): _project(pixels,guest,PackedInt32Array(),false)
+    var img := Image.create_from_data(W,H,false,Image.FORMAT_RGB8,pixels)
+    img.generate_mipmaps()
     return ImageTexture.create_from_image(img)
 
 func finish(parent: Node3D, mat: ShaderMaterial) -> void:

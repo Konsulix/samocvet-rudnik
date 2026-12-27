@@ -159,15 +159,15 @@ func _understory() -> void:
     for i in patches:
         var at := -1
         var high := -INF
-        var r := f(.045,.127)
+        var r := f(.054,.126)
         for trial in 52:
             var index := rng.randi_range(0,bed.samples.size()-1)
             var q := bed.samples[index]
-            if q.y < -.054 or _space(q) < 1.37*r: continue
+            if q.y < -.043 or _space(q) < 1.26*r or bed.normals[index].y < .27: continue
             var clear := _gap(q)
-            if clear < -.17*r or clear > .32: continue
-            var rating := rng.randf()*.44-absf(.83*r-clear)
-            rating += .46*q.z if i<3 else -.06*q.z
+            if clear < -.21*r or clear > .254: continue
+            var rating := rng.randf()*.23-absf(.72*r-clear)*1.61
+            rating += .26*q.z if i<3 else -.06*q.z
             if rating > high:
                 high = rating
                 at = index
@@ -175,7 +175,14 @@ func _understory() -> void:
         var p := bed.samples[at]
         var axis := primaries[rng.randi_range(0,primaries.size()-1)].axes*_skew(f(.06,.45))
         var n := bed.normals[at]
-        _group(p,n,axis,r,rng.randi_range(2,5),false)
+        var core := p+n*r*.06
+        roots.append(Vector4(core.x,core.y,core.z,r))
+        _bud(core,axis,Vector3.ONE*r,.84,f(.083,.384))
+        for j in rng.randi_range(2,5):
+            var v := Vector3(f(-.96,.96),f(-.37,.56),f(-.93,.93))
+            var q := core+axis*v*r
+            var sr := r*f(.39,.73)
+            _bud(q,axis*_skew(.085),Vector3.ONE*sr,.69,f(.064,.41))
         # Discontinuous druse on this patch of crust. Each foot is the
         # barycentre of a different deformed triangle in the matrix.
         var left := rng.randi_range(6,24)
@@ -186,9 +193,9 @@ func _understory() -> void:
             var q := bed.samples[next]
             var d := p.distance_to(q)
             if d>r*2.35 or d<r*.73 or _gap(q)<-.018: continue
-            var edge := f(.012,.049)*minf(1.0,r*12.0)
+            var edge := f(.011,.041)*minf(1.0,r*12.0)
             var size := Vector3(f(.69,1.1),f(.74,1.21),1)*edge
-            _bud(q+bed.normals[next]*edge*.24,axis*_skew(.19),size,f(.29,.64),.134 if edge>.031 else .0)
+            _bud(q+bed.normals[next]*edge*.074,axis*_skew(.19),size,f(.29,.61),.134 if edge>.031 else .0)
             left -= 1
 
 func grow() -> void:

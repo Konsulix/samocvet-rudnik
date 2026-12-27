@@ -11,10 +11,12 @@ uniform sampler2D marble : repeat_enable, filter_linear_mipmap;
 
 varying vec3 site;
 varying vec3 local_n;
+varying vec3 ground;
 varying float contact;
 
 void vertex() {
     site = strata*VERTEX + shift;
+    ground = VERTEX;
     local_n = strata*NORMAL;
     contact = root_shadow(VERTEX);
     for (int i=0;i<8;i++) {
@@ -52,7 +54,11 @@ void fragment() {
     vec3 color = mix(fresh.rgb,rind.rgb,crust);
     color *= mix(vec3(1.),vec3(1.052,.89,.73),rust);
     float light = clamp(.77+1.33*(stone-.542)+1.08*(trace-.55)+.83*(split_d-.404)+.106*bands+.26*(COLOR.g-.5),.16,1.38);
-    float ao = (.06+.94*contact)*pow(COLOR.a,1.42)*COLOR.b;
+    vec2 at = .5+ground.xz*vec2(.375,.5);
+    vec3 surface = textureLod(roof,at,.54).rgb;
+    float blocked = .48*surface.g+.34*textureLod(roof,at,1.83).g+.18*textureLod(roof,at,3.0).g;
+    float shade = blocked*(1.-smoothstep(.027,.22,surface.r-.65-ground.y));
+    float ao = (.125+.875*contact)*pow(COLOR.a,1.29)*COLOR.b*(1.0-.875*shade);
     vec3 sheet = mix(color,fresh.rgb,0.195*smoothstep(.57,.74,trace));
     float height = .52*stone+.32*split_d+.19*trace;
     vec3 dp = dFdx(VERTEX);
