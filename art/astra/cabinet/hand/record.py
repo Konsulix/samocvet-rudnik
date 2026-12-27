@@ -3,6 +3,7 @@ Use the cabinet requirements. 'drop' makes the in-game effect, 'film DIR'
 packs the 900 unedited frames in DIR with that effect and rain from the game.
 """
 from pathlib import Path
+import os
 import subprocess
 import sys
 
@@ -39,23 +40,27 @@ def drip(dest=DROP):
 
 
 def film(directory):
+    directory = directory.resolve()
     frames = sorted(directory.glob("touch*.jpg"))
     if len(frames) != 900 or any(p.name != f"touch{i:03d}.jpg" for i,p in enumerate(frames)):
         raise ValueError("Expected 900 consecutive frames")
     movie = HERE / "hand1.mp4"
     # The rain is a bed for the film only. No game music or machine loop.
     # Touch frame 540 + PitWater.SOUND (1.62 s) at 60 fps.
-    cmd = FF + ["-framerate","60","-i",str(directory/"touch%03d.jpg"),
-        "-stream_loop","-1","-i",str(AUDIO/"amb/web/rain.ogg"),"-i",str(DROP),
+    frames_in = FF + ["-framerate","60","-i","touch%03d.jpg"]
+    sound = ["-stream_loop","-1","-i",str(AUDIO/"amb/web/rain.ogg"),"-i",str(DROP),
         "-filter_complex",
         "[1:a]lowpass=f=2200,volume=-18dB,atrim=duration=15,afade=t=in:d=0.55,afade=t=out:st=14:d=1[rain];"
         "[2:a]volume=-11dB,adelay=10633[below];[rain][below]amix=duration=first:normalize=0[sound]",
-        "-map","0:v","-map","[sound]","-c:a","aac","-b:a","112k","-ar","48000",
-        "-vf","scale=out_color_matrix=bt709:out_range=tv","-pix_fmt","yuv420p",
-        "-colorspace","bt709","-color_primaries","bt709","-color_trc","bt709",
-        "-c:v","libx264","-preset","medium","-threads","5","-g","180",
-        "-crf","16","-maxrate","18M","-bufsize","16M","-movflags","+faststart",str(movie)]
-    subprocess.run(cmd, check=True)
+        "-map","0:v","-map","[sound]","-c:a","aac","-b:a","112k","-ar","48000"]
+    video = ["-vf","scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,"
+             "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709",
+             "-c:v","libx264","-preset","slow","-threads","5","-g","180",
+             "-b:v","9800k","-passlogfile","hand1_pass"]
+    subprocess.run(frames_in+video+["-pass","1","-an","-f","null",os.devnull],cwd=directory,check=True)
+    print("First pass complete", flush=True)
+    subprocess.run(frames_in+sound+video+["-pass","2","-movflags","+faststart",str(movie)],
+                   cwd=directory,check=True)
     count, seconds = imageio_ffmpeg.count_frames_and_secs(str(movie))
     print(movie.name, count, "frames", seconds, "s", movie.stat().st_size, "bytes")
     if count != 900 or abs(seconds-15.) > .01 or movie.stat().st_size >= 20000000:
