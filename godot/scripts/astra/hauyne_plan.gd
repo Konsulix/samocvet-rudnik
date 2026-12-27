@@ -20,6 +20,7 @@ var share: Dictionary
 const COAT_CHANCE := 0.12
 var film := false
 var iris := false
+var sprout := false
 var broad := false
 var form := Form.VENT
 var heart := Heart.BLUE
@@ -115,6 +116,11 @@ func _init(sd: int) -> void:
             scale = Vector3(0.96,0.43,0.64)
     scale *= Vector3(rng.randf_range(0.92,1.1),rng.randf_range(0.81,1.21),rng.randf_range(0.91,1.15))
     share = RockShare.roll(sd ^ 0x2fee84,Vector3(0.33,0.46,0.61))
+    if share.kind=="wide" and not broad and form in [Form.VENT,Form.SADDLE,Form.VEIN,Form.CALDERA]:
+        var young := RandomNumberGenerator.new()
+        young.seed = sd ^ 0xaefd5b
+        var pulse := young.randf()
+        sprout = pulse>=0.745 and pulse<0.82
     if share.kind=="wide":
         scale *= Vector3(1.24,1.0,1.23)
     elif share.kind=="compact":
@@ -134,6 +140,7 @@ func badges() -> Dictionary:
     if iris: out[Iris.KEY] = Iris.LABEL
     if film: out.irid = "Rainbow film"
     if overgrown: out.druzy = "Druzy"
+    if sprout: out.sprout = "Living druse"
     if guest==Guest.SANIDINE: out.hauyne_sanidine = "Sanidine"
     if guest==Guest.MICA: out.hauyne_mica = "Phlogopite"
     return out

@@ -17,10 +17,10 @@ void fragment() {
     vec3 emission;
     #include "res://shaders/astra/common/druzy.gdshaderinc"
     float angle = clamp(dot(VIEW,NORMAL),0.0,1.0);
-    ALBEDO = color*(0.62+0.35*grain)*ao;
-    ROUGHNESS = gloss+rough*(1.0-face);
+    ALBEDO = color*(0.62+0.35*grain)*ao*vec3(0.51,0.81,1.12);
+    ROUGHNESS = gloss+0.075+rough*(1.0-face);
     METALLIC = metal;
-    SPECULAR = shine;
+    SPECULAR = shine*0.53;
     if (irid_area>0.0) emission += rainbow(vec2(0),COLOR.rg,angle,COLOR.rgb,COLOR.r,0.25);
     EMISSION = emission+color*0.18*(1.0-angle);
 }

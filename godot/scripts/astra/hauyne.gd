@@ -10,6 +10,7 @@ const Rain := preload("res://scripts/astra/hauyne_rain.gd")
 const Guests := preload("res://scripts/astra/hauyne_guests.gd")
 const Breccia := preload("res://scripts/astra/hauyne_breccia.gd")
 const Druzy := preload("res://scripts/astra/hauyne_druzy.gd")
+const Sprout := preload("res://scripts/astra/common/sprout.gd")
 const Sites := preload("res://scripts/astra/hauyne_sites.gd")
 const LIMIT := 32
 
@@ -85,6 +86,9 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     guests.finish(root,badges,pins)
     if guests.pin: sites.extra(guests.batch.faces())
     sites.publish(root,batch,bed.rock if bed else null)
+    if plan.sprout:
+        var anchor := Sprout.grow(root,seed_v,_bud,root.get_meta("mass").span*0.048,Color(0.056,0.26,0.72))
+        if not anchor.is_empty(): pins.sprout = [anchor]
     root.set_meta("rock_share",plan.share)
     root.set_meta("palette","ultramarine")
     root.set_meta("astra_palette","Ultramarine")
@@ -97,9 +101,30 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     root.set_meta("sway",0.39)
     return root
 
-static func _glass(stones: Array[Habit]) -> ShaderMaterial:
+static func _bud(root: Node3D, rng: RandomNumberGenerator, r: float, length: float) -> MeshInstance3D:
+    # Short, interlocked {110} crystals form a single shoot. The bridge
+    # rotates and reveals it in local +Y and keeps its CPU collision shell.
+    var batch := Batch.new()
+    var stones: Array[Habit] = []
+    var up := Vector3.UP
+    var main := Habit.new(0,rng,up*length*0.51,Basis.IDENTITY,r,
+        Vector3(0.89,length*0.51/r,0.93),0.73,0.043,1.22)
+    stones.append(main)
+    var side := Basis(Vector3.BACK,rng.randf_range(-0.49,-0.23))
+    stones.append(Habit.new(1,rng,Vector3(r*0.46,length*0.36,0),side,r*0.58,
+        Vector3(1.0,length*0.51/r,1.0),0.62,0.054,1.14))
+    for stone in stones: stone.emit(batch)
+    var mat := _glass(stones,true)
+    if root.get_meta("irid_area",0.0)>=0.9999:
+        mat.set_shader_parameter("irid_area",1.0)
+    var body := batch.finish(root,"Bud",mat)
+    body.material_override = mat
+    body.set_meta("sprout_faces",batch.faces())
+    return body
+
+static func _glass(stones: Array[Habit], bud := false) -> ShaderMaterial:
     var mat := ShaderMaterial.new()
-    mat.shader = load("res://shaders/astra/hauyne.gdshader")
+    mat.shader = load("res://shaders/astra/hauyne_bud.gdshader") if bud else load("res://shaders/astra/hauyne.gdshader")
     mat.set_shader_parameter("field",load("res://assets/astra/hauyne_growth.png"))
     mat.set_shader_parameter("ash_field",load("res://assets/astra/hauyne_pores.png"))
     var data := {}
