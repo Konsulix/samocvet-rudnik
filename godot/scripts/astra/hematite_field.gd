@@ -32,14 +32,18 @@ func grow(bed: Host) -> Vector3:
     axis = (b-a).normalized()
     pole = Vector2(0.5*a.distance_to(b),0.0)
     var up := Vector3.UP.slide(axis).normalized()
-    var height := f(1.19,1.46)
-    var angle := f(-0.47,0.04)
-    var size := f(0.128,0.175)
+    var height := f(1.22,1.49)
+    var angle := f(-0.48,-0.09)
+    var size := f(0.151,0.194)
     var main := up.rotated(axis,angle)
-    _line(main,height,size,0.052,true,false)
-    _line(up.rotated(axis,angle+f(0.46,0.69)),height*f(0.736,0.85),size*0.68,0.041,false,cut.roll.sanguine)
-    _line(up.rotated(axis,angle-f(0.53,0.84)),height*f(0.56,0.67),size*0.41,0.033,false,false)
-    _line(up.rotated(axis,f(0.74,1.07)),height*f(0.46,0.66),size*0.38,0.031,false,false)
+    _line(main,height,size,0.039,true,false)
+    var middle_dir := up.rotated(axis,angle+f(0.49,0.72))
+    var middle_h := height*f(0.68,0.79)
+    _line(middle_dir,middle_h,size*0.61,0.029,false,cut.roll.sanguine)
+    _whiskers(main.rotated(axis,-0.19),height*1.092,0.036)
+    _whiskers(middle_dir.rotated(axis,0.17),middle_h*0.92,0.027)
+    _whiskers(up.rotated(axis,angle-f(0.61,0.84)),height*f(0.56,0.74),0.047)
+    _whiskers(up.rotated(axis,f(0.57,0.97)),height*f(0.46,0.66),0.039)
     return origin+main*height+axis*hand*f(-0.18,0.31)
 
 func _pole(bed: Host, aim: Vector3, side: float) -> Vector3:
@@ -50,7 +54,7 @@ func _pole(bed: Host, aim: Vector3, side: float) -> Vector3:
     var pivot := foot+up*f(0.109,0.193)
     var facing := Vector3(f(-0.66,0.54),f(0.27,0.82),1)
     var frame := Cut.facing(facing,up).rotated(facing.normalized(),side*f(-0.55,0.01))
-    var r := f(0.173,0.244)
+    var r := f(0.194,0.266)
     var tint := f(0.39,0.78) if cut.roll.peacock else 0.0
     cut.plate(foot.lerp(pivot,0.53),frame,r,r*1.14,r*0.63,Cut.Shape.TABULAR,2,0,tint)
     for i in rng.randi_range(10,15):
@@ -59,7 +63,7 @@ func _pole(bed: Host, aim: Vector3, side: float) -> Vector3:
         var lift := (up+radial*f(0.63,2.4)).normalized()
         var x := lift.cross(radial).normalized().rotated(lift,f(-0.63,0.51))
         var axes := Basis(x,lift,x.cross(lift))
-        var h := f(0.082,0.227)
+        var h := f(0.126,0.29)
         var w := h*f(0.43,0.93)
         var p := pivot+lift*h*f(0.25,0.72)-up*f(0.043,0.159)
         cut.plate(p,axes,w,h,w*f(0.17,0.43),Cut.Shape.LANCE,1,0,tint*0.75)
@@ -90,9 +94,9 @@ func _line(up: Vector3, height: float, size: float, spacing: float, large: bool,
     var path := _profile(height,spacing)
     var front := axis.cross(up)
     var phase := f(0,TAU)
-    var crest := f(0.26,0.76)
+    var crest := f(0.17,0.38) if hand<0 else f(0.62,0.83)
     var direction := hand*(1.0 if large else -1.0)
-    var rake := direction*f(0.26,0.67)
+    var rake := direction*f(0.41,0.87)
     var twist := f(-0.61,0.62)
     for i in range(1,path.size()-1):
         var t := i/float(path.size()-1)
@@ -100,23 +104,44 @@ func _line(up: Vector3, height: float, size: float, spacing: float, large: bool,
         var v := (path[i+1]-path[i-1]).normalized()
         var along := axis*v.x+up*v.y
         var radial := front.cross(along)
-        var tilt := rake+0.4*sin(8.7*t+phase)+f(-0.19,0.19)
-        var lean := 0.23*sin(12.1*t-phase)+f(-0.11,0.16)
+        var tilt := rake+0.23*sin(8.7*t+phase)+f(-0.12,0.12)
+        var lean := 0.23*sin(12.1*t-phase)+f(-0.077,0.11)
         var z := along.rotated(radial,-tilt).rotated(front,lean)
-        var angle := twist+0.46*cos(14.5*t+phase)+f(-0.31,0.24)
+        var angle := twist+0.36*cos(12.5*t+phase)+f(-0.23,0.24)
         var frame := Cut.facing(z,radial).rotated(z,angle)
         var vein := 1.0-smoothstep(0.026,0.23,absf(t-crest))
-        var r := size*(0.78+0.18*cos(15.0*t+phase)+0.43*vein)*f(0.79,1.2)
+        var strength := smoothstep(0.07,0.48,absf(t-0.5))
+        var r := size*(0.34+0.69*strength+0.13*cos(15.0*t+phase)+0.47*vein)*f(0.86,1.14)
         var w := r*f(0.77,1.27)
-        var h := r*f(0.84,1.32)
-        var d := spacing*f(0.59,0.74)
-        var red := f(0.78,1.0) if mica else 0.0
-        var tint := f(0.72,1.0) if cut.roll.peacock and not mica else 0.0
-        var detail := 1 if large or i%4==0 else 0
+        var h := r*f(0.89,1.54)
+        var d := spacing*f(0.56,0.72)
+        var pigment := 1.0-smoothstep(0.11,0.38,absf(t-(0.5+0.13*hand)))
+        var red := f(0.72,1.0)*pigment if mica else 0.0
+        var tint := f(0.75,1.0)*(0.49+0.5*vein+0.19*strength) if cut.roll.peacock and not mica else 0.0
+        var detail := 1 if (large and i%2==0) or i%5==0 else 0
         var point := p+frame.y*f(-0.21,0.27)*r
         cut.plate(point,frame,w,h,d,Cut.Shape.TABULAR,detail,red,tint)
-        if large or rng.randf()<0.29:
-            var corner := frame.x*f(-0.68,0.71)+frame.y*f(0.52,0.95)
+        if rng.randf()<0.24+0.66*strength:
+            var corner := frame.x*f(-0.51,0.51)+frame.y*f(0.36,0.79)
             var outer := point+corner*r
             var twin := frame.rotated(frame.x,f(-0.28,0.29)).rotated(frame.y,f(-0.16,0.17))
-            cut.plate(outer,twin,w*0.41,h*f(0.38,0.73),d*0.41,Cut.Shape.SCALE,0,red,tint,0.87)
+            cut.plate(outer,twin,w*0.34,h*f(0.67,1.18),d*0.46,Cut.Shape.LANCE,0,red,tint,0.87)
+
+# Where the flux is weaker only thin, lengthwise splinters accrete.
+func _whiskers(up: Vector3, height: float, size: float) -> void:
+    var path := _profile(height,0.063)
+    var front := axis.cross(up)
+    var phase := f(0.0,TAU)
+    for i in range(1,path.size()-1):
+        var t := i/float(path.size()-1)
+        var p := origin+axis*path[i].x+up*path[i].y
+        var v := (path[i+1]-path[i-1]).normalized()
+        var along := axis*v.x+up*v.y
+        var radial := front.cross(along)
+        if t>0.5: along = -along
+        var rise := 0.26*sin(11*t+phase)+f(-0.17,0.22)
+        var x := radial.rotated(along,0.68*cos(12*t+phase)+f(-0.62,0.54))
+        var frame := Basis(x,along,x.cross(along)).rotated(x,rise)
+        var w := size*f(0.64,1.13)*(0.68+0.73*absf(2.0*t-1.0))
+        var tint := f(0.26,0.69) if cut.roll.peacock else 0.0
+        cut.plate(p,frame,w,f(0.073,0.119),maxf(0.014,w*0.47),Cut.Shape.LANCE,0,0,tint)
