@@ -161,7 +161,11 @@ static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
         Plan.Form.FREE: mark=gems[0].pin(Vector3.DOWN*0.78)
     var sites := Sites.new()
     sites.publish(root,group,batch,extras)
-    if plan.badges.has("sprout"): Growth.new(plan).sprout(root,grown,_material)
+    if plan.badges.has("sprout"):
+        var parts: Array=root.get_meta("life_geometry",[])
+        var first := parts.size()
+        Growth.new(plan).sprout(root,grown,_material)
+        sites.reserve_buds(root,parts,first)
     if not mark.is_empty(): grown[Plan.FORM_TAG[plan.form]]=[mark]
 
 # All the fractures are parts of spheres through the same chrome inclusion.

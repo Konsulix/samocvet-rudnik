@@ -71,6 +71,25 @@ func publish(root: Node3D, group: Group, glass: Batch, extras: Array) -> void:
     var rock_box := (root.get_node("Mantle") as MeshInstance3D).get_aabb()
     _sample(root,rock_box)
 
+# The common growth reserves a disc at the foot of each bud. A tilted
+# prism can be wider than that disc at its shoulders, especially the
+# last, largest one. Clip both plant maps to the final projected bodies.
+func reserve_buds(root: Node3D, parts: Array, first: int) -> void:
+    if parts.size()<=first: return
+    bounds.clear()
+    outlines.clear()
+    for i in range(first,parts.size()):
+        var points := PackedVector2Array()
+        for v: Vector3 in parts[i]: points.append(Vector2(v.x,v.z))
+        _outline(points)
+    for key in ["life_area","life_spots"]:
+        var free := []
+        for row: Array in root.get_meta(key):
+            var p: Vector3=row[0]
+            var gap := _room(Vector2(p.x,p.z),row[2])
+            if gap>=0.011: free.append([p,row[1],gap])
+        root.set_meta(key,free)
+
 func _sample(root: Node3D, box: AABB) -> void:
     var step := maxf(box.size.x,box.size.z)/GRID
     var start := box.get_center()-Vector3.ONE*step*(GRID-1)*0.5
