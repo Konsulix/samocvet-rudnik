@@ -30,8 +30,8 @@ static func traits(seed_v: int) -> Dictionary:
     var phase := rng.randf_range(0.0, 8.0)
     rng.seed = seed_v ^ 0x300ac691
     var episode := rng.randf()
-    var woven := shape == "rift" and episode < 0.28
-    var winter := shape in ["spire", "bastion"] and episode < 0.12
+    var woven := shape == "rift" and episode < 0.132
+    var winter := shape in ["spire", "bastion"] and episode < 0.052
     var water := (shape == "shelf" and episode < 0.70
             or shape in ["spire", "bastion"] and episode >= 0.12 and episode < 0.27)
     var eyes := shape != "shelf" and episode >= 0.82
@@ -44,33 +44,36 @@ static func traits(seed_v: int) -> Dictionary:
     elif water or eyes:
         hollow = 1.4
         layers = rng.randi_range(4, 5)
+    elif (shape == "rift" and episode < 0.28
+            or shape in ["spire", "bastion"] and episode < 0.12):
+        # The share released by the two impossible finds seals normally.
+        hollow = 1.4
     var chips := {}
     if woven:
         chips["agate_braid"] = "Time braid"
     if winter:
         chips["agate_frost"] = "Living frost"
-    if water:
-        chips["agate_water"] = "Waterline"
-    if eyes:
-        chips["agate_eyes"] = "Tube eyes"
     if shape == "crown":
         chips["agate_crown"] = "Botryoidal"
     if hollow < 1.0:
         chips["agate_cave"] = "Quartz cave"
     if iron:
-        chips["agate_iron"] = "Carnelian"
+        chips["zoned"] = "Zoned"
+    if palette in [1, 2]:
+        chips[Bands.KEYS[palette]] = Bands.PALETTE_NAMES[palette]
     return {shape=shape, palette=palette, rock=rock, hollow=hollow, iron=iron,
             layers=layers, chips=chips, phase=phase, woven=woven, winter=winter, water=water, eyes=eyes}
 
 static func genes(seed_v: int) -> Dictionary:
     return traits(seed_v).chips
 
-static func build(seed_v: int) -> Node3D:
+static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     var root := Node3D.new()
     root.name = TITLE
     var plan := traits(seed_v)
     var section := Section.new(seed_v, plan.shape, plan.woven)
-    var body := Body.new(seed_v, section, plan.hollow)
+    var integ := clampi(int(opts.get("integ", 100)), 0, 100)
+    var body := Body.new(seed_v, section, plan.hollow, integ)
     var bands := Bands.new(seed_v, plan.palette, plan.iron, plan.layers)
     var mat := ShaderMaterial.new()
     mat.shader = silica
@@ -109,15 +112,19 @@ static func build(seed_v: int) -> Node3D:
         frost.bind(mat)
         grown["agate_frost"] = [body.target(frost.target)]
     if plan.water:
-        grown["agate_water"] = [_levels(seed_v, body, mat)]
+        _levels(seed_v, body, mat)
     if plan.eyes:
-        grown["agate_eyes"] = [_tubes(seed_v, body, mat)]
+        _tubes(seed_v, body, mat)
     if plan.hollow < 1.0:
         var quartz := Quartz.new(seed_v, body)
         quartz.add(root, plan.phase, Color(Bands.RAMPS[plan.palette][3]))
         grown["agate_cave"] = [quartz.mark]
     if plan.iron:
-        grown["agate_iron"] = [_sample(body, horizon * bands.iron_middle, Vector2(-0.25, 0.38))]
+        mat.set_shader_parameter("carnelian", Vector2(bands.iron_middle, 1.0 / bands.iron_width))
+        grown["zoned"] = [_sample(body, horizon * bands.iron_middle, Vector2(-0.25, 0.38))]
+    if plan.palette in [1, 2]:
+        var cool := 0.71 if absf(bands.iron_middle - 0.71) > 0.19 else 0.26
+        grown[Bands.KEYS[plan.palette]] = [_sample(body, horizon * cool, Vector2(0.41, -0.19))]
     root.set_meta("astra_genes", plan.chips)
     root.set_meta("grown", grown)
     root.set_meta("face", true)
@@ -125,11 +132,12 @@ static func build(seed_v: int) -> Node3D:
     root.set_meta("sway", 0.48)
     root.set_meta("glow", Color(Bands.GLOW[plan.palette]))
     root.set_meta("composition", plan.shape)
+    root.set_meta("palette", Bands.KEYS[plan.palette])
     root.set_meta("astra_palette", Bands.PALETTE_NAMES[plan.palette])
     root.set_meta("rock_mineral", ROCKS[plan.rock])
     return root
 
-static func _levels(seed_v: int, body: Body, mat: ShaderMaterial) -> Array:
+static func _levels(seed_v: int, body: Body, mat: ShaderMaterial) -> void:
     # Find the floor in the orientation the rock had when it filled.
     var rng := RandomNumberGenerator.new()
     rng.seed = seed_v ^ 0x37a3941
@@ -145,19 +153,8 @@ static func _levels(seed_v: int, body: Body, mat: ShaderMaterial) -> Array:
         high = maxf(high, h)
     var span := (high - low) * rng.randf_range(0.39, 0.55)
     mat.set_shader_parameter("levels", Vector4(axis.x, axis.y, low, span))
-    var best := INF
-    var chosen := s.peak
-    for k in Section.COUNT:
-        if s.age[k] < s.depth * 0.36 or body.ids[k] < 0:
-            continue
-        var p := Section.point(k)
-        var score := absf(p.dot(axis) - low - span * 0.61) + 0.27 * absf(p.dot(axis.orthogonal()))
-        if score < best:
-            best = score
-            chosen = k
-    return body.target(chosen)
 
-static func _tubes(seed_v: int, body: Body, mat: ShaderMaterial) -> Array:
+static func _tubes(seed_v: int, body: Body, mat: ShaderMaterial) -> void:
     var rng := RandomNumberGenerator.new()
     rng.seed = seed_v ^ 0x858ef4
     var s := body.s
@@ -167,7 +164,6 @@ static func _tubes(seed_v: int, body: Body, mat: ShaderMaterial) -> Array:
     var radius := 0.32 * s.depth + 0.028
     var aim := Vector2.from_angle(rng.randf_range(0.0, TAU))
     var centres := PackedVector2Array()
-    var first := s.peak
     # Successive mouths favour the region of the first one, without
     # collapsing together or straddling a freshly broken edge.
     for j in 3:
@@ -185,14 +181,11 @@ static func _tubes(seed_v: int, body: Body, mat: ShaderMaterial) -> Array:
             if score < best:
                 best = score
                 chosen = k
-        if j == 0:
-            first = chosen
         var mouth := Section.point(chosen)
         centres.append(mouth)
         mat.set_shader_parameter("pipe_" + str(j), Vector3(mouth.x, mouth.y, 1.0 / rad))
         aim = aim.rotated(rng.randf_range(1.43, 2.84))
     mat.set_shader_parameter("bore", aim * rng.randf_range(0.18, 0.42))
-    return body.target(first)
 
 static func _sample(body: Body, age: float, point: Vector2) -> Array:
     var nearest := body.s.peak

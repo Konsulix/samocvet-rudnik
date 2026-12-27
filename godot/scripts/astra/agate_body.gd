@@ -31,9 +31,11 @@ var surface := PackedVector2Array()
 var indices := PackedInt32Array()
 var ids := PackedInt32Array()
 var border := {}
+var integrity: int
 
-func _init(seed_v: int, shape: Section, hollow: float) -> void:
+func _init(seed_v: int, shape: Section, hollow: float, integ := 100) -> void:
     s = shape
+    integrity = integ
     cavity = hollow * s.depth
     rng.seed = seed_v ^ 0x3a1c8b7
     polish = 0.1 + pow(rng.randf(), 0.65) * 0.90
@@ -254,10 +256,82 @@ func _relief() -> void:
         slab[off + 1] = level
         slab[off + 2] = rear
         slab[off + 3] = lerpf(w, s.wall[ix], 0.41)
+    if integrity < 88:
+        _damage(slab)
     _connected()
     var atlas := Image.create_from_data(N, N, false, Image.FORMAT_RGBAF, slab.to_byte_array())
     atlas.convert(Image.FORMAT_RGBAH)
     field = ImageTexture.create_from_image(atlas)
+
+func _damage(slab: PackedFloat32Array) -> void:
+    # Keep both blows and the growth clock fixed as condition changes.
+    # Measure each blow from the exposed silica, not from the far corner
+    # of the surrounding lava. A flake widens into a through fracture.
+    var angle := rng.randf_range(-0.88, 0.88)
+    var side := -1.0 if rng.randf() < 0.5 else 1.0
+    if s.crown:
+        side = -s.crown.side
+    var centre := Section.point(s.peak)
+    for j in 2:
+        var face := Vector2(side, 0.0).rotated(angle)
+        var tangent := face.orthogonal()
+        var furthest := -INF
+        var impact := Vector2.ZERO
+        for i in COUNT:
+            if edge[i] < 0.029 or s.wall[i] < 0.044:
+                continue
+            var p := Section.point(i)
+            var reach := (p - centre).dot(face)
+            if reach > furthest:
+                furthest = reach
+                impact = p
+        if furthest <= 0.05:
+            continue
+        var size := 1.0 if j == 0 else 0.67
+        var bite := 0.031 * size
+        var spread := 0.094 * size
+        var flank := 1.23
+        if integrity < 70:
+            bite = (0.092 + 0.12 * furthest) * size
+            spread = 0.15 * size
+            flank = 0.57
+        if integrity < 50:
+            bite = (0.16 + 0.47 * furthest) * size
+            spread = 0.23 * size
+            flank = 0.043 if j == 0 else 0.35
+        bite = minf(bite, 0.82 * furthest)
+        for k in COUNT:
+            if edge[k] < -0.07:
+                continue
+            var p := Section.point(k)
+            var v := p - impact
+            var along := v.dot(tangent)
+            var h := flank * absf(along) - v.dot(face) - bite
+            if h > spread + 0.12:
+                continue
+            var scar := s.noise.get_noise_2d(4.2 * p.x, 4.2 * p.y)
+            var grit := s.noise.get_noise_2d(31.0 * p.x, 31.0 * p.y)
+            h += 0.061 * scar + 0.019 * grit + 0.047 * absf(sin(along * 17.0))
+            if h >= spread:
+                continue
+            var t := clampf(h / spread, 0.0, 1.0)
+            var thickness := top[k] - base[k]
+            var cut := top[k] - thickness * (0.38 + 0.27 * scar + 0.11 * sin(13.0 * along))
+            var z := lerpf(join_z[k], cut, smoothstep(0.0, spread, edge[k]))
+            if edge[k] > 0.0:
+                z = clampf(z, base[k], top[k])
+            var flake := lerpf(z, top[k], minf(1.0, 1.44 * t))
+            flake -= t * (1.0 - t) * (0.14 + 0.16 * grit)
+            join_z[k] = z
+            edge[k] = minf(edge[k], h)
+            top[k] = maxf(z, flake)
+            base[k] = lerpf(z, base[k], minf(1.0, t * 1.73))
+            var fresh := 1.0 - smoothstep(0.46, 1.0, t)
+            condition[k] = condition[k].lerp(Vector2(2.0, 0.97), fresh)
+            slab[4 * k + 1] = top[k]
+            slab[4 * k + 2] = base[k]
+        side = -side
+        angle += 1.27
 
 func _mesh() -> void:
     ids.resize(COUNT)
@@ -369,5 +443,15 @@ func add(root: Node3D, material: ShaderMaterial) -> void:
 func target(ix: int) -> Array:
     var id := ids[ix]
     if id < 0:
-        id = ids[s.peak]
+        # A broken specimen can have lost the original point. Follow
+        # the same feature to the nearest surviving part of the window.
+        var p := Section.point(ix)
+        var best := INF
+        for k in COUNT:
+            if ids[k] < 0 or s.wall[k] < 0.035:
+                continue
+            var cost := p.distance_squared_to(Section.point(k))
+            if cost < best:
+                best = cost
+                id = ids[k]
     return [verts[id], normals[id]]

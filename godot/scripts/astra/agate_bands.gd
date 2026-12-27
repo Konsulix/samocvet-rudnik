@@ -4,6 +4,7 @@ extends RefCounted
 
 const LEN := 1024
 const PALETTE_NAMES := ["Blue ice", "Soundings", "Polar dusk", "Sea smoke"]
+const KEYS := ["blue_ice", "soundings", "polar_dusk", "sea_smoke"]
 const GLOW := ["365d86", "286b73", "514c79", "526275"]
 const RAMPS := [
     ["0a142d", "122948", "285989", "6eafcb", "badceb", "fff8ed"],
@@ -18,6 +19,7 @@ var log_map: ImageTexture
 var core: Color
 var milkiness: float
 var iron_middle := 0.0
+var iron_width := 0.0
 
 func _init(seed_v: int, palette: int, iron: bool, n: int) -> void:
     # Fluids change between episodes. Keep a dark interruption even in
@@ -62,6 +64,7 @@ func _init(seed_v: int, palette: int, iron: bool, n: int) -> void:
             quiet = false
         if ochre == i:
             iron_middle = flux[i] + width * 0.47
+            iron_width = width
             milk = 0.74
             dark = 0.15
             quiet = false

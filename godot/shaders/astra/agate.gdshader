@@ -30,12 +30,14 @@ uniform vec4 nodule_1;
 uniform vec4 nodule_2;
 uniform vec3 botryoid : source_color;
 uniform vec3 bench;
+uniform vec2 carnelian;
 
 varying vec3 site;
 varying flat mat3 frame;
 varying flat vec4 spin;
 
 #include "res://shaders/astra/common/optics.gdshaderinc"
+#include "res://shaders/astra/common/zoned.gdshaderinc"
 
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX) * frame_basis;
@@ -196,6 +198,7 @@ vec3 chalcedony(vec3 p, vec3 d, float pixel, vec4 surface, float fog, float cloc
             k = earlier(k,extra,0.251);
         }
         vec4 stage = textureLod(years, vec2(k, 0.5), lod);
+        float growth_level = k;
         if (skin > 0.001) {
             float opal = 0.04 + 0.93 * cloud.r * cloud.g;
             vec3 coat = botryoid * (0.28 + opal) + vec3(0.12,0.11,0.09) * opal;
@@ -213,6 +216,7 @@ vec3 chalcedony(vec3 p, vec3 d, float pixel, vec4 surface, float fog, float cloc
             float wrap = (1.0 - smoothstep(0.90,1.065,radius)) * smoothstep(0.004,0.074,wall.a);
             float strand = smoothstep(-0.057,0.057,dist.x - dist.y);
             float log_pos = clamp(1.11 - 1.06 * radius, 0.0, 0.99);
+            growth_level = mix(k,log_pos,wrap);
             vec4 band = textureLod(years,vec2(log_pos,0.5),lod+1.23);
             band.rgb = mix(band.rgb, band.rgb * vec3(1.0,1.03,0.82) + vec3(0.038,0.069,0.072), strand);
             stage.rgb = mix(stage.rgb * 0.50, core.rgb * 0.31, 0.44);
@@ -237,6 +241,16 @@ vec3 chalcedony(vec3 p, vec3 d, float pixel, vec4 surface, float fog, float cloc
         float scatter = (4.6 + 149.0 * stage.a * stage.a) * fog;
         scatter *= 0.52 + 0.75 * cloud.g + 0.87 * cloud.a;
         vec3 absorption = (vec3(1.0) - sqrt(stage.rgb)) * vec3(17.0,14.0,12.0);
+        if (carnelian.y > 0.0) {
+            // Register the shared pair of oxide-rich layers inside the
+            // actual carnelian episode, including along a twisted vein.
+            float level = (growth_level-carnelian.x)*carnelian.y + 0.47;
+            if (level > 0.0 && level < 1.0) {
+                float milk = growth_zones(level,cloud.g,cloud.r,vec3(0.1,2.4,4.2),
+                        vec3(0.0,0.51,0.96),absorption);
+                scatter *= 1.0 + 0.12 * milk;
+            }
+        }
         if (winter) {
             float clear = smoothstep(0.985,1.15,k);
             stage.rgb = mix(stage.rgb, vec3(0.009,0.082,0.173) * (0.32 + cloud.g + 0.56 * cloud.r), clear);
@@ -305,12 +319,15 @@ void fragment() {
         SPECULAR = 0.065 + 0.15 * UV2.x;
     } else {
         float bud = nodule_0.w > 0.0 ? smoothstep(0.01,0.06,p.z - dot(bench.xy,p.xy) - bench.z) : 0.0;
-        float chip = max(UV.y, pocket) * (1.0 - 0.82 * bud);
+        float broken = smoothstep(1.0,1.88,UV.y);
+        float chip = max(clamp(UV.y,0.0,1.0), pocket) * (1.0 - 0.82 * bud);
+        chip = max(chip,broken);
         float salt = (0.014 + 0.18 * chip) * (0.52 + wear * 0.68);
         float side = (1.0 - smoothstep(0.38,0.86,n.z)) * (1.0 - smoothstep(0.05,0.18,cut));
-        NORMAL = normalize(mix(NORMAL,facet,(0.42 - 0.35 * side) * chip) + perturbed * salt);
+        NORMAL = normalize(mix(NORMAL,facet,mix((0.42 - 0.35 * side) * chip,0.86,broken)) + perturbed * salt);
         vec3 d = transpose(frame) * refract(-VIEW,NORMAL,0.651);
         float fog = (0.66 + 0.52 * wear) * (0.42 + 0.86 * mist.r + 0.36 * mist.g);
+        fog *= 1.0 + 0.72 * broken;
         vec3 light = chalcedony(p,d,pixel,f,fog,TIME);
         float dry = min(1.16,0.45 * chip + 0.36 * wear + 0.34 * fine.a + 0.59 * side);
         float ao = (0.58 + 0.42 * edge) * (1.0 - pocket * 0.9) * (0.48 + 0.52 * UV2.y);
@@ -336,6 +353,7 @@ void fragment() {
                     * smoothstep(0.054,0.16,p.z);
             reflection *= 0.33 * polish;
         }
+        reflection *= 1.0 - 0.93 * broken;
         ALBEDO = light * ao * 0.61;
         EMISSION = (light * vec3(0.235,0.28,0.34) + reflection * (0.54 + 0.46 * chip)) * ao;
         ROUGHNESS = 0.165 + dry * 0.32 - 0.021 * bud + 0.29 * (1.0 - polish);

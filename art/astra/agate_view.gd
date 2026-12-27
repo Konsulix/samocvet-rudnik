@@ -1,5 +1,6 @@
 ## Render specimen studies in the same studio as the card, in a single run.
 ## -- <absolute folder> <px> <seeds,> [yaw,...] [pitch] [zoom] [cycle]
+## For the same stone at different conditions use 17-100,17-80,17-60,17-30.
 ## With "cycle" the angles are growth phases of the main ice feather.
 extends SceneTree
 
@@ -20,7 +21,8 @@ func inspect() -> void:
     studio.cam.fov = 28.0 / zoom
     for key in args[2].split(","):
         var start := Time.get_ticks_usec()
-        var piece: Node3D = generator.build(int(key))
+        var parts := key.split("-")
+        var piece: Node3D = generator.build(int(parts[0]), {integ=int(parts[1])} if parts.size()>1 else {})
         var ms := (Time.get_ticks_usec() - start) * 0.001
         piece.set_meta("astra_frame", true)
         var pivot: Node3D = studio.seat(piece)
