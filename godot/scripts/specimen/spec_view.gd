@@ -461,6 +461,7 @@ func _tap(e: InputEvent) -> void:
 ## each crystal will come (spec.gdshaderinc gc_*); then each crystal fills up inside its own glass from the rock to
 ## its tip, a front of light at the top of what has grown, the fresh glass hot and its open top glowing like a cut
 ## through molten stone (grow_*), cooling as it stands. A while later they sink back the same way
+const SPROUT_GLOW := 0.35   # (27.12, owner) the light the new crystals give: at 1 they burnt out into white spots on every species
 var _sprouting := false
 func _sprout() -> void:
 	if _sprouting or not (is_instance_valid(live) and live.get_meta("sprout", false)): return
@@ -544,7 +545,7 @@ func _sprout() -> void:
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://shaders/sprout_ghost.gdshader")
 		m.render_priority = 30
-		m.set_shader_parameter("col", hot * 0.8)
+		m.set_shader_parameter("col", hot * 0.8 * SPROUT_GLOW)
 		m.set_shader_parameter("k", 1.0)
 		return m
 	var lamp := OmniLight3D.new()
@@ -564,7 +565,7 @@ func _sprout() -> void:
 	for i in cs.size():
 		var at := float(i) / cs.size() * 0.45
 		tw.tween_method(func(k: float) -> void: crack.call(i, minf(1.0, k * 2.0), k), 0.0, 1.0, 0.8).set_delay(at).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	tw.tween_property(lamp, "light_energy", 0.8, wake)
+	tw.tween_property(lamp, "light_energy", 0.8 * SPROUT_GLOW, wake)
 	# 2: each crystal grows as crystals do — whole, its point and faces all there from the first, every layer of growth
 	# clothing all its faces at once: it swells in steps from a speck under the rock (its foot is sunk) and pushes out
 	# of it. At each size it leaves its outline of light inside the glass — a phantom, a growth zone — fading as it cools
@@ -624,14 +625,14 @@ func _sprout() -> void:
 				Sfx.play("reveal_4")
 				Sfx.buzz(70)
 				_shake = maxf(_shake, 0.35)).set_delay(fin)
-			tw.tween_property(lamp, "light_energy", 4.5, 0.3).set_delay(fin)
+			tw.tween_property(lamp, "light_energy", 4.5 * SPROUT_GLOW, 0.3).set_delay(fin)
 			grown = maxf(grown, fin + 0.8)
 		if i == 0 or i == small.size():
 			var note := 2 if i == 0 else 3
 			tw.tween_callback(func() -> void:
 				Sfx.play("reveal_%d" % note)
 				Sfx.buzz(30 if note < 4 else 60)).set_delay(at)
-	tw.tween_property(lamp, "light_energy", 1.6, 1.5).set_delay(wake).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(lamp, "light_energy", 1.6 * SPROUT_GLOW, 1.5).set_delay(wake).set_trans(Tween.TRANS_SINE)
 	# the cracks close behind them, the light settles
 	tw.tween_method(crack_k, 1.0, 0.0, 1.4).set_delay(grown - 0.4).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(lamp, "light_energy", 0.0, 1.8).set_delay(grown)
@@ -652,7 +653,7 @@ func _sprout() -> void:
 			1.0, 0.0, 0.7).set_delay(at).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tw.tween_method(crack_k, 0.0, 0.8, 0.3).set_delay(hold + 0.2)
 	tw.tween_method(crack_k, 0.8, 0.0, 0.9).set_delay(end - 0.2)
-	tw.tween_property(lamp, "light_energy", 1.4, 0.4).set_delay(hold)
+	tw.tween_property(lamp, "light_energy", 1.4 * SPROUT_GLOW, 0.4).set_delay(hold)
 	tw.tween_property(lamp, "light_energy", 0.0, 0.8).set_delay(end - 0.3)
 	tw.chain().tween_callback(func() -> void:
 		if is_instance_valid(lamp): lamp.queue_free()

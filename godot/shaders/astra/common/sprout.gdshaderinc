@@ -25,6 +25,7 @@ vec3 sprout_light(vec3 point, float edge, vec3 eye) {
         (1.0-smoothstep(0.47,0.82,r));
     float line = point.y/bud_extent.y-(bud_flash-1.35)*1.13;
     float sweep = exp2(-13.0*abs(line))+0.45*exp2(-36.0*abs(line-0.09));
-    return grow_col*(grow_heat*(0.25+edge*0.46)+wave*0.75)
-        +bud_light*(0.039+ghost*0.39*bud_veil+0.11*edge)+(bud_light+0.55)*sweep;
+    // (27.12, owner) softer: at full strength the young crystals burnt out into white spots on every species
+    return grow_col*(grow_heat*(0.10+edge*0.24)+wave*0.35)
+        +bud_light*(0.025+ghost*0.24*bud_veil+0.06*edge)+(bud_light+0.12)*sweep*0.42;
 }
