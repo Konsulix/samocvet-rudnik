@@ -155,12 +155,15 @@ func _fit_materials() -> void:
 	glass.shader = GLAZING
 	glass.set_shader_parameter("ripples", _tex("lime"))
 	glass.render_priority = 4
+	var lens := glass.duplicate() as ShaderMaterial
+	lens.set_shader_parameter("lens", true)
 	for anchor: Node in house.get_children():
 		if not String(anchor.name).begins_with("place_"): continue
 		for node: Node in anchor.find_children("*","MeshInstance3D",true,false):
 			var mesh := node as MeshInstance3D
 			var key := String(mesh.name)
 			mesh.material_override = glass if key.begins_with("glass_") else craft
+			if key == "glass_lens": mesh.material_override = lens
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if key.begins_with("cradle_"): mesh.visible = false
 
@@ -200,6 +203,10 @@ func _lights() -> void:
 				extent = Vector2.ONE * .99
 				offset = .17
 				intensity = .91
+			"task":
+				extent = Vector2.ONE * .89
+				offset = .147
+				intensity = .81
 			"stones", "jewels":
 				# The bake uses three emitters across one reflector.
 				if not key.ends_with("_1"): continue

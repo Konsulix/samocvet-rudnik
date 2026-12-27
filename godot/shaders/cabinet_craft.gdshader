@@ -145,7 +145,7 @@ void fragment() {
 		if (base.g > base.r*2. && base.g > base.b*1.6) {
 			// Transmission through the green banker's shade.
 			col += vec3(.128,.365,.036) * (1.-clamp(normal.y,0.,1.));
-			col += vec3(.37,.26,.047)*smoothstep(1.233,1.255,1.232-world.y+1.232);
+			col += vec3(.37,.26,.047)*(1.-smoothstep(1.209,1.231,world.y));
 		}
 		col += vec3(.097,.168,.143)*rim*rim;
 		col += vec3(.494,.621,.759)*line(r.y+.28*r.x-.51,16.);

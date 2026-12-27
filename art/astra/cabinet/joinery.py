@@ -19,6 +19,7 @@ import cases
 import loom
 import desk
 import mantel
+import bench
 
 R = 4.4
 AP = R * math.cos(math.pi/8)
@@ -315,6 +316,8 @@ def build():
     desk.build(wall(2))
     rng.seed(4770)
     mantel.build(wall(3))
+    rng.seed(64511)
+    bench.build(wall(8))
     export(HERE.parents[2]/"godot/assets/cabinet3d", Path(sys.argv[sys.argv.index("--")+1]))
 
 

@@ -169,7 +169,15 @@ def cushion(f, w, d, h, m=RUBY, cord=GOLD, dome=.14, corner=.09):
     rim = min(w,d)*corner
     loops = [(0,.948),(.15,.994),(.52,1.),(.78,.979),(.91,.929),(1.,1.-dome*1.65)]
     rings = [[(x,y,h*t) for x,y in rounded(w*.5*s,d*.5*s,rim)] for t,s in loops]
-    join_rings(f,rings,m,.94)
+    slopes = [(-.68,.74),(.0,1.),(.0,1.),(.59,.805),(.902,.43),(.996,.071)]
+    normals = []
+    for (nz,nr),loop in zip(slopes,rings):
+        ns = []
+        for i,p in enumerate(loop):
+            q = V(loop[(i+1)%len(loop)])-V(loop[i-1])
+            ns.append(q.cross(Z).normalized()*nr+Z*nz)
+        normals.append(ns)
+    join_rings(f,rings,m,.94,smooth=list(zip(normals,normals[1:])))
     if cord:
         welt(f,w,d,h*.26,rim,.0048,cord)
 
