@@ -86,7 +86,11 @@ func _init() -> void:
             for i in range(metal.starts[j],metal.starts[j+1]):
                 part.tris.append(metal.pos[metal.indices[i]])
             parts.append(part)
-        if g.guest>0:
+        if g.guest==2:
+            var tooth := Hull.new("calcite")
+            tooth.tris = g.company.mesh.positions
+            parts.append(tooth)
+        elif g.guest==1:
             var prev := -999.0
             var j := 0
             for i in range(0,g.company.mesh.positions.size(),3):

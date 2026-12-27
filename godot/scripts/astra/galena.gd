@@ -228,10 +228,12 @@ func _make(seed_v: int, integ := 100) -> Node3D:
     company = Company.new(seed_v,guest,growth)
     contact_map = bed.contact_map(metal,company.mesh.positions)
     if guest>0:
-        var clear := ShaderMaterial.new()
-        clear.shader = load("res://shaders/astra/galena_company.gdshader")
-        _light(clear)
-        _backdrop(clear)
+        var clear: ShaderMaterial
+        if guest==1:
+            clear = ShaderMaterial.new()
+            clear.shader = load("res://shaders/astra/galena_company.gdshader")
+            _light(clear)
+            _backdrop(clear)
         company.finish(root,clear)
         pins[Company.TYPES[guest]] = [[company.mark,company.normal]]
     var gangue := ShaderMaterial.new()

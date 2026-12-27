@@ -1,6 +1,5 @@
-## A rosin-coloured cluster of sphalerite or a spray of calcite.
-## Both the shape here and the exits of the ray in the material use
-## the same plane intercepts. Lengths are in units of the basal radius.
+## A clear calcite fan on a forward ledge. Sphalerite is kept behind
+## the species flag until the corresponding game piece is available.
 extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
@@ -9,7 +8,9 @@ const Growth := preload("res://scripts/astra/galena_accretion.gd")
 const TYPES := ["none","sphalerite","calcite"]
 const LABELS := ["","Sphalerite","Calcite"]
 const FRONT := Vector3(0,.248,.969)
-const SIDES := [Vector3(1,0,0),Vector3(-.5,0,.8660254),Vector3(-.5,0,-.8660254)]
+const Calcite := preload("res://scripts/astra/calcite.gd")
+const Piece := preload("res://scripts/astra/copper_piece.gd")
+var spar: Piece
 var rng := RandomNumberGenerator.new()
 var mesh := Batch.new()
 var mark := Vector3.ZERO
@@ -35,7 +36,7 @@ func _init(seed_v: int, variant: int, host: Growth) -> void:
     tone = rng.randf()
     _locate()
     if kind==1: _blende()
-    else: _teeth()
+    else: _calcite(seed_v)
 
 func _locate() -> void:
     # Search the actual front ledges. Allow the sphalerite to occupy
@@ -61,14 +62,15 @@ func _locate() -> void:
             n = surface.tip_normals[i]
             source = surface.tip_ids[i]
         if p.z<.055 or p.y<-.107 or n.y<-.34 or n.dot(FRONT)<-.16: continue
-        var top := p+n*.092+Vector3.UP*(.20 if kind==2 else .054)
+        var top := p+n*.092+Vector3.UP*(.328 if kind==2 else .054)
         var free := minf(surface._gap(top),surface._gap(top+FRONT*.225))
         free = minf(free,surface._gap(top+FRONT*.441))
+        if kind==2: free = minf(free,surface._gap(p+Vector3(.0,.161,.053)))
         var weight := .28*n.dot(FRONT) + .33*n.y + .27*p.z
         weight += (.26 if kind==1 else .185) if (kind==2)==rock else .0
         var seam := surface._gap(p,source)
         weight += .37*(1.-smoothstep(.057,.274,absf(seam-.053)))
-        weight -= .57*smoothstep(.51,.81,p.z)
+        weight -= .46*smoothstep(.59,.96,p.z)
         if kind==1: weight -= .35*maxf(0.,.77-n.y)*smoothstep(.42,.75,p.z)
         if not rock and kind==1: weight -= .25*smoothstep(.5,.91,n.dot(FRONT))
         weight -= .61*absf(p.x-side)+1.2*absf(p.y-want)
@@ -92,8 +94,7 @@ func _start_grain(p: Vector3, q: Basis, r: float, h: float, index: int) -> void:
     mesh.height = h
     if index<near.size():
         near[index] = Vector4(p.x,p.y,p.z,r)
-        var axis := q.y*r*h if kind==2 else Vector3.ZERO
-        axes_to_tips[index] = Vector4(axis.x,axis.y,axis.z,tone)
+        axes_to_tips[index] = Vector4(0.,0.,0.,tone)
 
 func _emit(stock: Section, dims: Vector3, upper: float, index: int, light: float) -> void:
     var color := Color(rng.randf(),f(.07,.88),clampf(tone+f(-.176,.176),.02,.98),light)
@@ -166,37 +167,39 @@ func _blende() -> void:
             stock.cut(n,short if n.x*n.y*n.z>0 else long,0.0)
         _emit(stock,Vector3.ONE,long,j,1.0 if j==0 else f(.64,.99))
 
-func _teeth() -> void:
-    var r := f(.081,.109)
-    var long := f(3.41,4.52)
-    var axis := (Vector3.UP*.83+pad_n*.42+Vector3(f(-.33,.33),0,.072)).normalized()
-    var base := Vector3.RIGHT.slide(axis).normalized()
-    var across := base.cross(axis)
-    var count := rng.randi_range(9,17)
-    var opening := f(.54,1.13)
-    var tall := f(.39,.79)
-    for j in count:
-        var ring := float(j)/count
-        var phi := j*2.39996
-        var radial := base*cos(phi)+across*sin(phi)
-        var size := r if j==0 else r*f(.68,.95)*(1.0-.49*ring)
-        var h := long if j==0 else long*f(tall,1.)
-        var p := pad+pad_n*(.16*size)
-        if j>0: p += radial*r*f(.46,1.04)
-        var aim := axis
-        if j>0: aim = (axis+radial*(.27+ring*1.4)*opening).normalized()
-        var q := Basis(Quaternion(Vector3.UP,aim))*Basis(Vector3.UP,f(.0,TAU))
-        _start_grain(p,q,size,h,j)
-        var stock := Section.new()
-        for n: Vector3 in SIDES:
-            stock.cut(n+Vector3.UP*.795,.795,.0)
-            stock.cut(-n+Vector3.UP*.471,.795,.0)
-            stock.cut(n-Vector3.UP*(h*.795/.78),.795,.0)
-            stock.cut(-n-Vector3.UP*(h*.795/.78),.795,.0)
-        var cap := f(.79,.941) if rng.randf()<.26 else f(.963,.995)
-        stock.cut(Vector3.UP,cap,.0)
-        _emit(stock,Vector3(1,h,1),cap,j,f(.81,1.0))
+# Use the game's clear spar, including its optical coordinates, CPU
+# facets and double refraction. Its local zero sits inside the basal fan.
+func _calcite(seed_v: int) -> void:
+    var lean := Vector3(f(-.24,.24),.83,.14)
+    var axis := (lean+.39*pad_n).normalized()
+    var basis := Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,f(.0,TAU))
+    var size := f(.303,.401)
+    var base := pad+axis*size*.034
+    spar = Piece.new(Calcite,seed_v,size,Transform3D(basis,base))
+    mesh = spar.facets()
+    var top := -INF
+    var best := -INF
+    var tip := Vector3.ZERO
+    for i in range(0,mesh.positions.size(),3):
+        var a := mesh.positions[i]
+        var b := mesh.positions[i+1]
+        var c := mesh.positions[i+2]
+        var p := (a+b+c)/3.
+        var n := mesh.normals[i]
+        var score := .61*n.dot(FRONT)+.79*p.y+.45*p.z
+        if score>best:
+            mark = p
+            normal = n
+            best = score
+        if (p-base).dot(axis)>top:
+            top = (p-base).dot(axis)
+            tip = p-base
+    # Return the wide central point in the neighbouring silver faces.
+    near[0] = Vector4(base.x,base.y,base.z,size*.53)
+    axes_to_tips[0] = Vector4(tip.x,tip.y,tip.z,0.)
 
 func finish(parent: Node3D, mat: ShaderMaterial) -> void:
-    mat.set_shader_parameter("calcite",kind==2)
+    if spar:
+        spar.finish(parent,LABELS[kind],TYPES[kind],false)
+        return
     mesh.finish(parent,LABELS[kind],mat,TYPES[kind])
