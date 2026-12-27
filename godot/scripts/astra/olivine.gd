@@ -25,7 +25,9 @@ static func build(seed_v: int) -> Node3D:
         var space: Iron
         if plan.tide:
             var stretched := Tide.new(plan)
-            stretched.bridges.finish(root,"DrawnGlass",_material(plan,stretched.gems,null),"crystal")
+            var fluid := _material(plan,stretched.gems,null)
+            fluid.set_shader_parameter("tide",true)
+            stretched.bridges.finish(root,"DrawnGlass",fluid,"crystal")
             grown.ol_tide=[stretched.bridge_pin]
             space=stretched
         else:

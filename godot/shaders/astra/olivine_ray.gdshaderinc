@@ -77,7 +77,45 @@ vec4 prism_bound(vec3 start, vec3 ray, int id) {
     return vec4(normalize(n*inv+vec3(1e-8)),t);
 }
 
+// Exit a drawn octagonal section. For four normals at once solve
+// C+B*t+A*t*t >= 0. Choose the root with a negative derivative and use
+// the conjugate form where subtracting similar numbers would lose it.
+vec4 liquid_exit(vec3 p,vec3 d,vec4 k,vec4 x,vec4 z) {
+    vec4 shift=k.z*x+k.w*z;
+    vec4 bend=1.0-k.x-shift;
+    vec4 a=bend*d.y*d.y;
+    vec4 b=(2.0*bend*p.y+k.y)*d.y-x*d.x-z*d.z;
+    vec4 c=max(vec4(1e-6),k.x+shift+bend*p.y*p.y+k.y*p.y-x*p.x-z*p.z);
+    vec4 det=b*b-4.0*a*c;
+    vec4 disc=sqrt(max(det,vec4(0.0)));
+    vec4 fall=step(b,vec4(0));
+    vec4 allowed=max(fall,step(a,vec4(-1e-8)))*step(vec4(0.0),det);
+    vec4 direct=(disc+b)/max(vec4(1e-8),-2.0*a);
+    vec4 stable=2.0*c/max(vec4(1e-8),disc-b);
+    return mix(vec4(32.0),mix(direct,stable,fall),allowed);
+}
+
+vec4 draw_bound(vec3 start,vec3 ray,int id) {
+    vec3 inv=1.0/radius[id].xyz;
+    vec3 p=start*inv;
+    vec3 d=ray*inv;
+    vec4 k=slopes[id];
+    float slope=1.0/corner[id].x;
+    vec4 x=vec4(1,0,slope,slope);
+    vec4 z=vec4(0,1,slope,-slope);
+    vec4 a=liquid_exit(p,d,k,x,z);
+    vec4 b=liquid_exit(p,d,k,-x,-z);
+    float t=first4(min(a,b));
+    float cap=(1.0-p.y*sign(d.y))/max(1e-6,abs(d.y));
+    if (cap<t) return vec4(0,sign(d.y),0,max(0.,cap));
+    vec4 lead=step(a,vec4(t))-step(b,vec4(t));
+    vec2 h=vec2(dot(lead,x),dot(lead,z));
+    float dy=2.0*(p.y+t*d.y)*(1.0-k.x-dot(h,k.zw))+k.y;
+    return vec4(normalize(vec3(h.x,-dy,h.y)*inv+vec3(1e-8)),max(0.,t));
+}
+
 vec4 depart(vec3 start, vec3 ray, int id) {
+    if (tide) return draw_bound(start,ray,id);
     vec4 wall=prism_bound(start,ray,id);
     wall.w=max(0.0,wall.w);
     return wall;

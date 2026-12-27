@@ -54,21 +54,61 @@ func _warp(p: Vector2) -> Vector2:
 
 func _pull(left: float,right: float) -> void:
     var span := right-left
-    var x := lerpf(left,right,_strain.randf_range(0.43,0.57))
-    var half := clampf(span*_strain.randf_range(0.24,0.41),0.036,0.34)
+    var x := lerpf(left,right,_strain.randf_range(0.46,0.54))
+    var half := clampf(span*_strain.randf_range(0.39,0.55),0.053,0.47)
     var lower := _lip(Vector2(x,0),-1.0)
     var upper := _lip(Vector2(x,0),1.0)
-    var a := Vector3(lower.x,lower.y,depth*_strain.randf_range(-0.53,0.52))
-    var b := Vector3(upper.x,upper.y,depth*_strain.randf_range(-0.41,0.59))
+    var a := Vector3(lower.x,lower.y,depth*_strain.randf_range(-0.19,0.23))
+    var b := Vector3(upper.x,upper.y,depth*_strain.randf_range(-0.24,0.21))
     var v := a.direction_to(b)
     var u := v.cross(Vector3.BACK).normalized()
-    var basis := Basis(u,v,u.cross(v))*Basis(Vector3.UP,_strain.randf_range(-0.69,0.68))
-    var reach := a.distance_to(b)*0.5+half*0.48+0.037
-    var size := Vector3(half,reach,minf(depth*1.41,half*_strain.randf_range(0.71,1.41)))
-    var gem := Crystal.new(_strain.randi(),frame*((a+b)*0.5),frame*basis,size,
-            plan.wear,_strain.randi_range(0,2))
-    gem.emit(bridges,gems.size())
+    var basis := Basis(u,v,u.cross(v))*Basis(Vector3.UP,_strain.randf_range(-0.18,0.24))
+    var reach := a.distance_to(b)*0.5+minf(0.103,0.064+half*0.26)
+    var size := Vector3(half,reach,minf(depth*1.08,half*_strain.randf_range(1.02,1.69)))
+    var gem := Crystal.new(_strain.randi(),frame*((a+b)*0.5),frame*basis,size,plan.wear,2,false)
+    var waist := _strain.randf_range(0.29,0.72)
+    var bias := _strain.randf_range(-0.13,0.16)
+    gem.pitch=Vector4(waist,bias,_strain.randf_range(-0.26,0.28),_strain.randf_range(-0.37,0.31))
+    gem.stops=Vector4(_strain.randf_range(1.31,1.69),0,0,0)
+    _draw(gem)
     gems.append(gem)
-    if half>_best:
-        _best=half
-        bridge_pin=gem.pin()
+    if half*waist>_best:
+        _best=half*waist
+        var p := Vector3(gem.pitch.z,0,gem.pitch.w+waist)
+        bridge_pin=[gem.world(p),gem.axes.z]
+
+# Each transverse ring has the original octagonal section. Both radii
+# and the centre are quadratic in the pull direction. The shader solves
+# the same eight inequalities explicitly for each transmitted ray.
+func _draw(gem: Crystal) -> void:
+    bridges.origin=gem.centre
+    bridges.frame=gem.axes
+    bridges.rotation=gem.axes.get_rotation_quaternion()
+    bridges.height=float(gems.size())
+    var shade := Color(gem.surface,gem.age,0,0)
+    var uv := Vector2(gem.fleck,0)
+    var pitch := gem.pitch
+    var ring := PackedVector3Array()
+    var k := gem.stops.x-1.0
+    var points := [Vector2(1,k),Vector2(k,1),Vector2(-k,1),Vector2(-1,k),
+            Vector2(-1,-k),Vector2(-k,-1),Vector2(k,-1),Vector2(1,-k)]
+    const STEPS := 32
+    for j in STEPS+1:
+        var y := (2.0*j)/STEPS-1.0
+        var scale := lerpf(pitch.x,1.0,y*y)+pitch.y*y
+        var offset := Vector2(pitch.z,pitch.w)*(1.0-y*y)
+        var loop := PackedVector3Array()
+        for v: Vector2 in points:
+            var h := v*scale+offset
+            loop.append(Vector3(h.x,y,h.y)*gem.size)
+        if j==0 or j==STEPS:
+            var cap := Vector3(0,y*gem.size.y,0)
+            for i in loop.size():
+                bridges.local_tri(cap,loop[i-1],loop[i],Vector3.UP*y,shade,uv)
+        if j>0:
+            for i in loop.size():
+                var n: Vector2=points[i-1]+points[i]
+                var out := Vector3(n.x,0,n.y)/gem.size
+                bridges.local_tri(ring[i-1],ring[i],loop[i],out,shade,uv)
+                bridges.local_tri(loop[i],loop[i-1],ring[i-1],out,shade,uv)
+        ring=loop

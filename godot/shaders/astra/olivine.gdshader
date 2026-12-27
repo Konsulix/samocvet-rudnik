@@ -7,6 +7,7 @@ uniform sampler2D growth : repeat_enable, filter_linear_mipmap;
 uniform vec3 dye;
 uniform bool pair = false;
 uniform bool coil = false;
+uniform bool tide = false;
 uniform vec4 nearby[128];
 varying vec3 local_p;
 varying vec3 site;
@@ -108,8 +109,16 @@ float junction(int id) {
         vec4 c=anchors[i];
         vec3 delta=site-c.xyz;
         if (dot(delta,delta)>1.35*c.w*c.w) continue;
-        vec3 p=abs(rotate_by(reverse_spin[i],delta)/radius[i].xyz);
+        vec3 signed_p=rotate_by(reverse_spin[i],delta)/radius[i].xyz;
+        vec3 p=abs(signed_p);
         vec4 k=slopes[i];
+        if (tide) {
+            float r=mix(k.x,1.0,p.y*p.y)+k.y*signed_p.y;
+            vec2 side=abs(signed_p.xz-k.zw*(1.0-p.y*p.y))/max(r,0.1);
+            float g=max(max(side.x,side.y),p.y)-1.0;
+            gap=min(gap,max(g,side.x+side.y-corner[i].x));
+            continue;
+        }
         vec4 h=vec4(p.x+p.z,p.y+k.x*p.x,p.y+k.y*p.z,p.y+k.z*p.x+k.w*p.z)-corner[i];
         float s=max(hi(p)-1.0,max(max(h.x,h.y),max(h.z,h.w))*0.77);
         gap=min(gap,s);
@@ -196,6 +205,11 @@ void fragment() {
     vec3 transmission=exp2(-sigma*thickness);
     vec3 tint=exp2(-mineral*0.97);
     vec3 through=mix(back_light,back_light*(0.11+0.28*back)+vec3(0.27*back*back),trapped);
+    if (tide) {
+        float grip=smoothstep(0.74,0.97,abs(rear.y/size.y));
+        vec3 iron=vec3(0.126,0.091,0.052)*(0.31+back*1.6+0.78*dust.b);
+        through=mix(through,iron,grip);
+    }
     vec3 exit_p=site+rotate_by(spin,rear-p);
     if (buried) through=foot_colour(exit_p)*vec3(0.76,0.84,0.53)+tint*(0.035+0.082*back);
     else if (trapped<0.998 && size.x>0.107) {
@@ -239,6 +253,7 @@ void fragment() {
         foot=0.24+0.76*smoothstep(-0.019,0.31*size.x,bp.y-upper_surface(bp));
     }
     if (!pair) foot*=junction(id);
+    if (tide) foot*=1.0-0.64*smoothstep(0.61,0.94,abs(q.y));
     if (pair && id>=2) {
         // Free shards see two bright walls across the fracture. Return
         // olive light through their bodies where the exit faces a wall.
