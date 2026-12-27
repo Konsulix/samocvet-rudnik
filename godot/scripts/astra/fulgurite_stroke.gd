@@ -2,6 +2,8 @@
 ## the outside radius. The path is directed from the mouth to the tip.
 extends RefCounted
 
+const Atypical := preload("res://scripts/astra/common/atypical.gd")
+
 class Bolt:
     var knots: PackedVector4Array
     var cleft: Vector3
@@ -20,7 +22,7 @@ var pins := {}
 var dye := Vector3(3.6,0.46,0.72)
 var sand := Vector3(0.52,0.34,0.19)
 var glow := Color("548384")
-enum Form { ROOT, FLUTE, FORK, TRACE, RETURN, STILL, PEAL, BALL, NEGATIVE }
+enum Form { ROOT, FLUTE, FORK, TRACE, RETURN, STILL, PEAL, BALL, NEGATIVE, FAN }
 var form: Form
 var phase: float
 var polish: float
@@ -34,6 +36,7 @@ const SIGNATURE := {
     Form.BALL: ["fulgurite_ball","Ball lightning"],
     Form.STILL: ["stillfall","Stillfall"],
     Form.NEGATIVE: ["fulgurite_negative","Negative"],
+    Form.FAN: [Atypical.KEY,Atypical.LABEL],
 }
 var break_sites := PackedVector4Array()
 var break_axes := PackedVector3Array()
@@ -51,6 +54,7 @@ func _init(sd: int, recipe_only := false) -> void:
     var dice := rng.randf()
     form = Form.ROOT if dice<0.24 or dice>=0.90 else Form.FLUTE if dice<0.43 \
             else Form.FORK if dice<0.68 else Form.TRACE if dice<0.765 else Form.RETURN
+    form = Atypical.choose(dice,0.90,0.085,[Form.FAN],form) as Form
     if dice>=0.935 and dice<0.951: form = Form.STILL
     # Keep subsets of the old intervals. Do not advance the stream
     # responsible for the glass or the shapes of the pressure fronts.
@@ -101,10 +105,12 @@ func _init(sd: int, recipe_only := false) -> void:
         Form.PEAL: peal()
         Form.BALL: ball()
         Form.NEGATIVE: negative()
+        Form.FAN: fan()
         _: root()
     deform(sd)
     if form==Form.FORK or form==Form.TRACE:
         rock = rng.randi_range(0,2)
+    if form!=Form.PEAL: tips(sd)
     var t := bolts[0].knots[0]
     if badges.has(PALETTE[hue]): aim(PALETTE[hue],t)
     if badges.has("zoned"): strata(sd)
@@ -212,6 +218,76 @@ func strata(sd: int) -> void:
 
 func aim(id: String, p: Vector4) -> void:
     pins[id] = [[Vector3(p.x,p.y,p.z+p.w),Vector3.BACK]]
+
+# The very last, unbranched step can freeze blunt, fray into two
+# hairlines or run out to its natural point. Never shorten a junction.
+func tips(sd: int) -> void:
+    var g := RandomNumberGenerator.new()
+    g.seed = sd ^ 0x60b157
+    var buds := 0
+    for j in bolts.size():
+        var bolt := bolts[j]
+        var knots := bolt.knots
+        if knots[-1].w>0.011 or knots.size()<3: continue
+        var a := knots[-2]
+        var b := knots[-1]
+        var roll := g.randf()
+        if roll<0.32:
+            var end := a.lerp(b,g.randf_range(0.18,0.67))
+            end.w = a.w*g.randf_range(0.62,1.04)
+            knots[-1] = end
+        elif roll<0.57 and a.w>=0.014 and form!=Form.TRACE and buds<4:
+            var d := Vector3(b.x-a.x,b.y-a.y,b.z-a.z)
+            if d.length()<0.078: continue
+            var reach := d.rotated(Vector3.BACK,g.randf_range(0.43,1.03)*(-1 if g.randf()<0.5 else 1))
+            reach *= g.randf_range(0.37,0.84)
+            var mid := reach*0.52+d*g.randf_range(-0.15,0.11)
+            var tip := Vector4(reach.x,reach.y,reach.z,0.0)+a
+            path([child(a,a.w*0.58),Vector4(a.x+mid.x,a.y+mid.y,a.z+mid.z,a.w*0.29),child(tip,0.001)])
+            buds += 1
+        elif roll<0.81:
+            knots[-1] = a.lerp(b,g.randf_range(0.74,0.93))
+            knots[-1].w = g.randf_range(0.001,0.004)
+            knots[-2].w *= g.randf_range(0.62,0.97)
+
+# A discharge travelling along a wet seam opens into a folded fan.
+# Ruptures leave several neighbouring troughs open right to their ends.
+func fan() -> void:
+    var mouth := pt(-0.81,1.014,0.34,0.334)
+    var neck := pt(-0.54,0.692,-0.01,0.254)
+    var hinge := pt(-0.703,0.441,-0.108,0.219,0.04)
+    var heel := pt(-0.37,0.252,-0.083,0.205,0.04)
+    var lip := pt(-0.02,0.342,0.042,0.178,0.03)
+    var g := pt(0.269,0.515,0.022,0.145)
+    var k := pt(0.63,0.55,-0.074,0.108)
+    path([mouth,neck,hinge,heel,lip,g,k,pt(1.047,0.892,0.061,0.04)],
+            Vector3(0.17,1.26,1.075),true)
+    var roots := [hinge,heel,heel,lip,lip,g,k]
+    var bend := rng.randf_range(-0.26,0.24)
+    var fold := rng.randf_range(-0.29,0.27)
+    var tip := rng.randi_range(2,4)
+    for i in roots.size():
+        var socket: Vector4 = roots[i]
+        var u := (float(i)+rng.randf_range(-0.18,0.18))/6.0
+        var angle := lerpf(-0.64,1.28,u)+bend
+        var arc := Vector2(sin(angle),-cos(angle))
+        var shoulder := Vector2(socket.x*flip,socket.y)
+        var length_v := rng.randf_range(1.31,1.74)*(1.0-0.30*absf(2.0*u-1.0))
+        var radius := rng.randf_range(0.127,0.176)
+        var line := PackedVector4Array([child(socket,radius)])
+        var torn := rng.randf()<0.56 or i==tip
+        for j in range(1,6):
+            var v := (j+rng.randf_range(-0.12,0.12))*0.2
+            var lateral := (fold*v+0.12)*v+0.073*sin(phase+v*9.0)
+            var p := shoulder+length_v*(arc*v+arc.orthogonal()*lateral)
+            var z := lerpf(socket.z,0.41*sin(u*5.7+phase),v)+0.146*sin(3.1*v)
+            var r := radius*(1.0-0.49*v)
+            if j==5 and not torn: r = 0.006
+            line.append(pt(p.x,p.y,z,r,0.043))
+        path(line,Vector3(0.074,1.26 if torn else 0.85,rng.randf_range(1.11,1.47)))
+        if i==tip: aim(Atypical.KEY,line[3])
+        if i%2==0: spur(line[3],Vector3(arc.x*0.56+0.23,arc.y*0.56-0.12,-0.24),0.055,i==0)
+    spur(neck,Vector3(-0.63,-0.29,0.02),0.074,true)
 
 func path(knots: PackedVector4Array, cleft := Vector3.ZERO, mouth := false) -> Bolt:
     var b := Bolt.new()
