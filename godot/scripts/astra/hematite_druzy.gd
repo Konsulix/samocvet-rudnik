@@ -65,10 +65,17 @@ func grow(root: Node3D, sd: int, cut: Cut, parts: Array, shadow: Shadow, pins: D
         if ready.size()>=12: break
     var style := {slope=-1.0,front=0.0,density=0.044,scale=1.18}
     var coat := Druzy.new(sd,crust,ready,windows,style,_reserved,_visible)
+    # The break can remove almost the entire seam while leaving a
+    # single grain and a valid pin. Try the other exposed shoulders.
+    # Preserve the protected spots and only replace a poorer result.
+    if crust.positions.size()<14*72:
+        var patch := Batch.new()
+        var retry := Druzy.new(sd^0x13268,patch,ready,windows,style,_shoulder,_visible)
+        if not retry.pin.is_empty() and patch.positions.size()>crust.positions.size():
+            crust = patch
+            coat = retry
     if coat.pin.is_empty():
-        # A steep terrace can disappear behind the very tip it supports.
-        # Use the next clear shoulder without displacing an existing pin.
-        coat = Druzy.new(sd^0x13268,crust,ready,{},style,_reserved,_visible)
+        coat = Druzy.new(sd^0x674a8,crust,ready,{},style,_shoulder,_visible)
     if coat.pin.is_empty(): return
     var mat := ShaderMaterial.new()
     mat.shader = program
@@ -80,6 +87,9 @@ func grow(root: Node3D, sd: int, cut: Cut, parts: Array, shadow: Shadow, pins: D
 func _visible(p: Vector3) -> bool:
     var ray := (EYE-p*0.15).normalized()
     return check.intersect_segment((p+ray*0.0004)*32.0,(p+3.0*ray)*32.0).is_empty()
+
+func _shoulder(p: Vector3, radius: float) -> bool:
+    return fault.get_noise_3dv(p)<-0.18-radius
 
 func _reserved(p: Vector3, radius: float) -> bool:
     var d := p-vein
