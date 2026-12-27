@@ -171,18 +171,18 @@ func polished() -> void:
 # An inclined fissure exposing a staircase of intergrown rhombs. Most
 # inherit a common lattice, a cross-cutting vein sits on the low side.
 func ledge() -> void:
-    var fall := rng.randf_range(0.22,0.54)
+    var fall := rng.randf_range(0.17,0.63)
     var azimuth := rng.randf_range(0.25,0.71)
     var pitch := rng.randf_range(-0.38,0.18)
-    var sizes := [rng.randf_range(0.358,0.423),rng.randf_range(0.305,0.391),
-            rng.randf_range(0.247,0.329),rng.randf_range(0.139,0.242)]
+    var sizes := [rng.randf_range(0.354,0.461),rng.randf_range(0.263,0.39),
+            rng.randf_range(0.189,0.314),rng.randf_range(0.139,0.242)]
     for i in 4:
-        var x := hand*(0.389-0.351*i+rng.randf_range(-0.056,0.056))
-        var z := -0.164+0.107*i+rng.randf_range(-0.062,0.062)
+        var x := hand*(0.368-0.339*i+rng.randf_range(-0.086,0.079))
+        var z := -0.142+0.073*i+rng.randf_range(-0.107,0.103)
         var s := float(sizes[i])
-        var angle := Vector3(pitch+rng.randf_range(-0.116,0.15),
-                hand*(azimuth+rng.randf_range(-0.11,0.12)),hand*(fall+rng.randf_range(-0.11,0.11)))
-        var crystal := planted(x,z,s,angle,Vector3(1.0,rng.randf_range(1.01,1.28),0.79),0.39+0.034*i)
+        var angle := Vector3(pitch+rng.randf_range(-0.238,0.234),
+                hand*(azimuth+rng.randf_range(-0.234,0.27)),hand*(fall+rng.randf_range(-0.19,0.17)))
+        var crystal := planted(x,z,s,angle,Vector3(1.0,rng.randf_range(0.95,1.31),0.88-0.043*i),0.402+0.038*i)
         if i==0: pin("rhodo_ledge","High vein",crystal)
     var counter := Vector3(-0.33,hand*rng.randf_range(-0.68,-0.23),-hand*rng.randf_range(0.43,0.75))
     for k in rng.randi_range(2,4):
@@ -190,7 +190,8 @@ func ledge() -> void:
         var z := rng.randf_range(0.26,0.46)
         if bed.bed_at(x,z)< -0.31: continue
         planted(x,z,rng.randf_range(0.12,0.213),counter,Vector3.ONE,0.47)
-        counter.z += rng.randf_range(-0.12,0.11)
+        counter.z += rng.randf_range(-0.26,0.25)
+        counter.y += 0.143*hand
 
 func lance(point: Vector3, axis: Vector3, height: float, half_width: float) -> int:
     var h := height/(2.0*half_width)
