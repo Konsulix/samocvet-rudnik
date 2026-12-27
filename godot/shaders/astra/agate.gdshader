@@ -19,6 +19,11 @@ uniform bool woven = false;
 uniform bool winter = false;
 uniform vec4 frond;
 uniform float snow_span;
+uniform vec4 levels;
+uniform vec3 pipe_0;
+uniform vec3 pipe_1;
+uniform vec3 pipe_2;
+uniform vec2 bore;
 
 varying vec3 site;
 varying flat mat3 frame;
@@ -69,6 +74,16 @@ float clock_at(vec3 p, vec4 f, vec4 cloud) {
     float veins = 0.008 * (cloud.g - 0.5) + 0.006 * (cloud.r - 0.5);
     float k = (f.r + shift + veins) / horizon;
     return k + sin(9.0 * k + phase) * 0.042 * (cloud.r - 0.5);
+}
+
+float pipe_dist(vec2 p, vec3 mouth) {
+    vec2 d = p - mouth.xy;
+    return length(vec2(d.x + 0.105 * d.y, d.y * 1.15)) * mouth.z;
+}
+
+float earlier(float a, float b, float radius) {
+    float joint = max(0.0,radius - abs(a-b));
+    return min(a,b) - joint * joint * 0.25 / radius;
 }
 
 // A needle is intersected between two intervals of silica. Its growth
@@ -122,7 +137,26 @@ vec3 chalcedony(vec3 p, vec3 d, float pixel, vec4 surface, float fog, float cloc
         vec2 uv = vec2(q.x + 0.73*q.z, q.y - 0.59*q.z);
         vec4 cloud = textureLod(grain, uv * 0.68 + phase, lod * 0.47);
         float k = clock_at(q, wall, cloud);
+        float pupil = 2.0;
+        if (levels.w > 0.0) {
+            float lake = (dot(q.xy,levels.xy) - levels.z + 0.043 * (q.z - 0.17)) / levels.w;
+            // The liquid level races the slower deposits on the sides.
+            // Where they meet the horizontal layers bend into the walls.
+            lake += (cloud.g - 0.5) * 0.009 + (cloud.r - 0.5) * 0.021;
+            float old = k + 0.19 * smoothstep(0.16,0.53,k);
+            float sediment = 0.186 + 0.548 * max(lake,0.0) + 1.18 * max(0.0,lake-1.0);
+            k = earlier(old,sediment,0.156);
+        } else if (pipe_0.z > 0.0) {
+            vec2 radial = q.xy - bore * (q.z - 0.17) + 0.028 * (cloud.gr - 0.5);
+            pupil = min(pipe_dist(radial,pipe_0),min(pipe_dist(radial,pipe_1),pipe_dist(radial,pipe_2)));
+            float extra = 0.012 + 0.724 * pupil + (cloud.r - 0.5) * 0.059;
+            k = earlier(k,extra,0.251);
+        }
         vec4 stage = textureLod(years, vec2(k, 0.5), lod);
+        if (pupil < 0.21) {
+            vec3 bore_fill = mix(vec3(0.014,0.019,0.027),vec3(0.32,0.39,0.44),cloud.r * cloud.g);
+            stage = mix(vec4(bore_fill,0.56),stage,smoothstep(0.06,0.21,pupil));
+        }
         if (woven) {
             vec4 lane = textureLod(internal, q.xy * uv_scale + 0.5, 0.0);
             vec2 z = (vec2(q.z - 0.129) - lane.zw) * 9.0;

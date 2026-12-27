@@ -32,23 +32,30 @@ static func traits(seed_v: int) -> Dictionary:
     var episode := rng.randf()
     var woven := shape == "rift" and episode < 0.28
     var winter := shape in ["spire", "bastion"] and episode < 0.12
-    if woven:
+    var water := (shape == "shelf" and episode < 0.70
+            or shape in ["spire", "bastion"] and episode >= 0.12 and episode < 0.27)
+    var eyes := shape != "shelf" and episode >= 0.82
+    if woven or winter:
         hollow = 1.4
         layers = 3
-    if winter:
+    elif water or eyes:
         hollow = 1.4
-        layers = 3
+        layers = rng.randi_range(4, 5)
     var chips := {}
     if woven:
         chips["agate_braid"] = "Time braid"
     if winter:
         chips["agate_frost"] = "Living frost"
+    if water:
+        chips["agate_water"] = "Waterline"
+    if eyes:
+        chips["agate_eyes"] = "Tube eyes"
     if hollow < 1.0:
         chips["agate_cave"] = "Quartz cave"
     if iron:
         chips["agate_iron"] = "Carnelian"
     return {shape=shape, palette=palette, rock=rock, hollow=hollow, iron=iron,
-            layers=layers, chips=chips, phase=phase, woven=woven, winter=winter}
+            layers=layers, chips=chips, phase=phase, woven=woven, winter=winter, water=water, eyes=eyes}
 
 static func genes(seed_v: int) -> Dictionary:
     return traits(seed_v).chips
@@ -90,6 +97,10 @@ static func build(seed_v: int) -> Node3D:
         var frost := Frost.new(seed_v, section)
         frost.bind(mat)
         grown["agate_frost"] = [body.target(frost.target)]
+    if plan.water:
+        grown["agate_water"] = [_levels(seed_v, body, mat)]
+    if plan.eyes:
+        grown["agate_eyes"] = [_tubes(seed_v, body, mat)]
     if plan.hollow < 1.0:
         var quartz := Quartz.new(seed_v, body)
         quartz.add(root, plan.phase)
@@ -106,6 +117,69 @@ static func build(seed_v: int) -> Node3D:
     root.set_meta("astra_palette", Bands.PALETTE_NAMES[plan.palette])
     root.set_meta("rock_mineral", ROCKS[plan.rock])
     return root
+
+static func _levels(seed_v: int, body: Body, mat: ShaderMaterial) -> Array:
+    # Find the floor in the orientation the rock had when it filled.
+    var rng := RandomNumberGenerator.new()
+    rng.seed = seed_v ^ 0x37a3941
+    var s := body.s
+    var axis := Vector2.DOWN.rotated(-s.turn + rng.randf_range(-0.15, 0.15))
+    var low := 2.0
+    var high := -2.0
+    for k in Section.COUNT:
+        if s.age[k] < s.depth * 0.17 or body.ids[k] < 0:
+            continue
+        var h := Section.point(k).dot(axis)
+        low = minf(low, h)
+        high = maxf(high, h)
+    var span := (high - low) * rng.randf_range(0.39, 0.55)
+    mat.set_shader_parameter("levels", Vector4(axis.x, axis.y, low, span))
+    var best := INF
+    var chosen := s.peak
+    for k in Section.COUNT:
+        if s.age[k] < s.depth * 0.36 or body.ids[k] < 0:
+            continue
+        var p := Section.point(k)
+        var score := absf(p.dot(axis) - low - span * 0.61) + 0.27 * absf(p.dot(axis.orthogonal()))
+        if score < best:
+            best = score
+            chosen = k
+    return body.target(chosen)
+
+static func _tubes(seed_v: int, body: Body, mat: ShaderMaterial) -> Array:
+    var rng := RandomNumberGenerator.new()
+    rng.seed = seed_v ^ 0x858ef4
+    var s := body.s
+    var at := Section.point(s.peak)
+    var radius := 0.32 * s.depth + 0.028
+    var aim := Vector2.from_angle(rng.randf_range(0.0, TAU))
+    var centres := PackedVector2Array()
+    var first := s.peak
+    # Successive mouths favour the region of the first one, without
+    # collapsing together or straddling a freshly broken edge.
+    for j in 3:
+        var best := INF
+        var chosen := s.peak
+        var spot := at + aim * radius * (0.63 if j == 0 else (1.43 if j == 1 else 1.71))
+        var rad := radius * (1.0 if j == 0 else (0.68 if j == 1 else 0.46))
+        for k in Section.COUNT:
+            if s.age[k] < s.depth * 0.41 or body.ids[k] < 0 or body.top[k] < 0.075:
+                continue
+            var p := Section.point(k)
+            var score := p.distance_to(spot) - 0.49 * s.age[k] + 1.91 * maxf(0.0, rad - body.edge[k])
+            for other in centres:
+                score += 1.43 * maxf(0.0, radius + rad * 0.62 - p.distance_to(other))
+            if score < best:
+                best = score
+                chosen = k
+        if j == 0:
+            first = chosen
+        var mouth := Section.point(chosen)
+        centres.append(mouth)
+        mat.set_shader_parameter("pipe_" + str(j), Vector3(mouth.x, mouth.y, 1.0 / rad))
+        aim = aim.rotated(rng.randf_range(1.43, 2.84))
+    mat.set_shader_parameter("bore", aim * rng.randf_range(0.18, 0.42))
+    return body.target(first)
 
 static func _sample(body: Body, age: float, point: Vector2) -> Array:
     var nearest := body.s.peak
