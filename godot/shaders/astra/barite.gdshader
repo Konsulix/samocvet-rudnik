@@ -18,9 +18,6 @@ uniform vec4 pivots[48];
 uniform vec4 spins[48];
 uniform vec4 bounds[48];
 uniform vec4 profiles[48];
-uniform bool loom = false;
-uniform vec4 folds[3];
-uniform vec4 knots[24];
 
 varying flat vec3 radii;
 varying flat vec4 cuts;
@@ -82,7 +79,7 @@ vec3 in_view(vec3 v) {
     return pose*spin_by(spin,v);
 }
 
-#include "res://shaders/astra/barite_quill.gdshaderinc"
+#include "res://shaders/astra/barite_veins.gdshaderinc"
 #include "res://shaders/astra/barite_zones.gdshaderinc"
 
 float margin(vec2 uv) {
@@ -138,9 +135,7 @@ void fragment() {
     ripple += p.xy/radii.xy*(0.007+0.033*wear)*(seed-0.45);
     vec3 n = normalize(flat_n+vec3(ripple,0.54*ripple.x));
     vec3 d = refract(-view,n,1.0/INDEX);
-    vec4 bend = vec4(0.0);
-    if (loom && id<3) bend = folds[id];
-    vec4 hit = exit_table(p,d,bend);
+    vec4 hit = leave(p,d);
     vec3 back = p+hit.w*d;
     vec3 reflection = reflect(d,hit.xyz);
     vec3 final_d = d;
@@ -150,7 +145,7 @@ void fragment() {
     float turn = 0.0;
     if (dot(d,hit.xyz)<0.793) {
         turn = 1.0;
-        vec4 again = exit_table(back-0.00006*hit.xyz,reflection,bend);
+        vec4 again = leave(back-0.00006*hit.xyz,reflection);
         distance_in += again.w;
         exit_n = again.xyz;
         end += again.w*reflection;
@@ -166,7 +161,6 @@ void fragment() {
     bool young = abs(UV.y-2.0)<0.25;
     float polarity = 1.0-2.0*COLOR.a;
     vec3 colorant = mix(dye,other_dye,COLOR.a);
-    if (UV.y>3.5) colorant = mix(dye,vec3(0.74,0.66,0.39),0.36);
     if (!young) behind = through(exit_site,spin_by(spin,outside),polarity,contact);
     vec3 sky = normalize(in_view(outside)+0.34*pose*exit_site);
     vec3 inward = normalize(in_view(reflection)+0.32*pose*site);
@@ -175,13 +169,6 @@ void fragment() {
     vec3 incidence = normalize(in_view(reflect(-view,n))+0.56*pose*site);
 
     vec3 mid = p+0.53*hit.w*d;
-    vec3 front = p;
-    if (bend.y>0.0) {
-        float remain;
-        mid.xz -= fold_frame(mid.y,0.0,bend,remain).xy;
-        back.xz -= fold_frame(back.y,0.0,bend,remain).xy;
-        front.xz -= fold_frame(p.y,0.0,bend,remain).xy;
-    }
     vec4 cloud = textureLod(satin,(mid.xy+mid.z*vec2(-0.52,0.97))*0.54+seed,lod+0.3);
     vec4 veil = textureLod(satin,vec2(back.x+0.52*back.z,back.y-0.32*back.z)*0.92-seed,lod+0.6);
     float layer = mid.y/radii.y;
@@ -191,7 +178,6 @@ void fragment() {
     float zone = margin(mid.xy)/radii.x+0.061*(cloud.b-0.48);
     float layer_step = smoothstep(0.01,0.12,zone)*(1.0-smoothstep(0.18,0.39,zone));
     float scale = young ? 6.10 : (UV.y>0.5 ? 2.13 : 1.0);
-    if (UV.y>2.5) scale = 1.83;
     vec3 absorption = colorant*(1.19+0.35*frost+0.43*foot+0.65*layer_step)*scale;
     vec2 strata_length = strata(p,d,hit.w,back,reflection,distance_in-hit.w,seed,cloud,veil);
     float fraction = min(1.0,(strata_length.x+strata_length.y)/max(0.001,distance_in));
@@ -226,40 +212,21 @@ void fragment() {
     float seam = exp2(-abs(rear-0.028*radii.x)/(0.00083+pixel*0.38));
     body += sqrt(pass)*PEARL*(0.21+0.53*light)*(0.43*ridge+0.13*seam)*(0.16+1.00*veil.b);
     float clear_path = hit.w;
-    bool feather = id==0 && abs(plume.x)>0.5;
-    if (feather) {
-        float wind = TIME*1.48+6.283185*phase;
-        float shadow;
+    bool veins = living && id==0;
+    if (veins) {
+        float clock = TIME*0.24+phase;
         if (turn>0.0) {
-            vec4 folded = quill_ray(back,reflection,distance_in-hit.w,pixel,wind,hit.w,clear_path,shadow);
-            body = mix(body,folded.rgb,folded.a*0.84);
+            body = mineral_front(body,back,reflection,distance_in-hit.w,pixel,clock,colorant,hit.w,clear_path);
         }
-        vec4 vane_color = quill_ray(p,d,hit.w,pixel,wind,0.0,clear_path,shadow);
-        body *= 1.0-0.63*shadow;
-        float fog = clamp(clear_path*(0.12+0.19*frost+0.21*foot),0.0,0.23);
-        vec3 immersed = mix(vane_color.rgb,milk*sqrt(pass),fog);
-        body = mix(body,immersed,vane_color.a);
+        body = mineral_front(body,p,d,hit.w,pixel,clock,colorant,0.0,clear_path);
     }
     if (!young) {
-        // In the braid the laminae follow the crystal through each bend.
-        vec3 along = bend.y>0.0 ? (back-front)/hit.w : d;
         vec3 basal = vec3((seed-0.49)*0.43,(phase-0.52)*0.195,1.0);
         float damage = 0.14+0.47*wear+0.86*haze;
-        vec3 depths = silk(front,along,basal,(seed-0.52)*radii.z,clear_path,seed,lod,colorant);
-        vec3 crossing = silk(front,along,vec3(0.05,0.78,1.0),(phase-0.47)*radii.y,
+        vec3 depths = silk(p,d,basal,(seed-0.52)*radii.z,clear_path,seed,lod,colorant);
+        vec3 crossing = silk(p,d,vec3(0.05,0.78,1.0),(phase-0.47)*radii.y,
             clear_path,phase+seed,lod+0.5,colorant);
         body += depths*damage+crossing*haze;
-        if (bend.y>0.0) {
-            float joint = (mid.y-bend.x)/bend.y;
-            float offset = abs(joint-clamp(round(joint),0.0,bend.z));
-            float stress = exp2(-offset*(12.0+15.0*cloud.a));
-            vec2 seam_uv = vec2(mid.y*0.34+seed,mid.x*1.33+phase);
-            vec4 row = textureLod(satin,seam_uv,lod+0.51);
-            float satin_line = smoothstep(0.25,0.81,row.a)*(0.16+0.62*row.b);
-            body *= 0.81+0.26*row.b;
-            body += sqrt(pass)*PEARL*((0.039+0.19*light)*satin_line
-                +(0.21+stress)*cloud.a*(0.12+0.36*veil.b));
-        }
     }
     if (ore>0.0001) {
         if (layer_kind==1) {
@@ -276,9 +243,9 @@ void fragment() {
 
     float grazing = pow(1.0-clamp(dot(view,n),0.0,1.0),5.0);
     vec3 spec = room(incidence,0.006+wear*0.038+0.19*broken)*(0.063+0.25*grazing);
-    float fine = exp2(-abs(margin(front.xy)-inset*1.0594)/(pixel*0.62+0.00091));
+    float fine = exp2(-abs(margin(p.xy)-inset*1.0594)/(pixel*0.62+0.00091));
     float reflected = 0.17+0.78*smoothstep(-0.57,0.76,incidence.y-0.34*incidence.x);
-    if (feather && abs(flat_n.z)>0.97) spec *= 0.65;
+    if (veins && abs(flat_n.z)>0.97) spec *= 0.65;
     vec3 lustre = mix(vec3(0.69,0.86,1.0),vec3(1.0,0.92,0.76),wav.b);
     spec += lustre*(grazing*0.073+(lip*0.081+bevel*0.015+fine*(0.088+0.27*skin.b))*reflected);
     spec /= 1.0+0.51*big3(spec);

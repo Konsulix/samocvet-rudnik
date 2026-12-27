@@ -63,44 +63,6 @@ vec4 leave(vec3 p, vec3 d) {
     return result;
 }
 
-// At a crease the medium is continuous. Only the coordinate shear
-// changes. Carry the original ray across that boundary without bending
-// it a second time until it actually meets the outside of the plate.
-vec4 fold_frame(float y, float dy, vec4 bend, out float remain) {
-    float x = (y-bend.x)/bend.y;
-    float t = floor(x+sign(dy)*0.00002);
-    int i = int(clamp(t,0.0,bend.z));
-    vec4 link = knots[int(bend.w)+i];
-    link.xy += link.zw*((x-float(i))*bend.y);
-    float upper = (t>=bend.z) ? 100.0 : t+1.0;
-    float lower = t<0.0 ? -100.0 : t;
-    remain = (dy<0.0 ? x-lower : upper-x)*bend.y/max(abs(dy),0.000001);
-    if (t<0.0) link = vec4(knots[int(bend.w)].xy,0,0);
-    return link;
-}
-
-vec4 exit_table(vec3 p, vec3 d, vec4 bend) {
-    if (bend.y==0.0) return leave(p,d);
-    float length_in = 0.0;
-    vec4 hit = vec4(0.0);
-    for (int i=0; i<7; i++) {
-        float remain;
-        vec4 basis = fold_frame(p.y,d.y,bend,remain);
-        vec3 o = p-vec3(basis.x,0,basis.y);
-        vec3 v = d-vec3(basis.z,0,basis.w)*d.y;
-        hit = leave(o,v);
-        if (hit.w<=remain || i==6) {
-            hit.y -= dot(basis.zw,hit.xz);
-            hit.xyz = normalize(hit.xyz);
-            break;
-        }
-        p += d*remain;
-        length_in += remain;
-    }
-    hit.w += length_in;
-    return hit;
-}
-
 vec2 safe2(vec2 a) {
     return (2.0*step(vec2(0),a)-1.0)/max(abs(a),vec2(0.00001));
 }
@@ -157,15 +119,6 @@ vec4 through(vec3 start, vec3 v, float polarity, out float occlusion) {
         vec3 p = spin_by(q,start-pivot.xyz);
         vec3 d = spin_by(q,v);
         vec3 c = spin_by(q,site-pivot.xyz);
-        if (loom && i<3) {
-            vec4 bend = folds[i];
-            float remain;
-            c.xz -= fold_frame(c.y,0.0,bend,remain).xy;
-            float t = clamp(-p.z*safe3(d).z,0.0,2.1);
-            vec4 section = fold_frame(p.y+t*d.y,d.y,bend,remain);
-            p.xz -= section.xy-t*d.y*section.zw;
-            d.xz -= d.y*section.zw;
-        }
         vec2 s = abs(c.xy)*trim.xy;
         separation = min(separation,max(big3(abs(c)-h),s.x+s.y-0.5*(trim.z+trim.w)));
         vec3 r = safe3(d);

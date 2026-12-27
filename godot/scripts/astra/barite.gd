@@ -8,6 +8,7 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const Bed := preload("res://scripts/astra/barite_bed.gd")
 const Growth := preload("res://scripts/astra/barite_growth.gd")
 const Pins := preload("res://scripts/astra/barite_pins.gd")
+const Veins := preload("res://scripts/astra/barite_veins.gd")
 const Guest := preload("res://scripts/astra/barite_guest.gd")
 const SATIN := preload("res://assets/astra/barite_satin.png")
 const SEAMS := preload("res://assets/astra/barite_seams.png")
@@ -20,6 +21,10 @@ static func genes(seed_v: int) -> Dictionary:
     return Plan.new(seed_v).badges
 
 
+static func rock_share(seed_v: int) -> Dictionary:
+    return Plan.new(seed_v).share
+
+
 static func build(seed_v: int) -> Node3D:
     var plan := Plan.new(seed_v)
     var group := Habit.new(plan)
@@ -28,9 +33,9 @@ static func build(seed_v: int) -> Node3D:
     var bed := Batch.new()
     var spar := Batch.new()
     var rock: Bed
-    if plan.form not in [Plan.Form.ROSE,Plan.Form.QUILL]:
+    if plan.share.kind!="none":
         rock = Bed.new(plan)
-        if plan.form not in [Plan.Form.ANTIPODES,Plan.Form.LOOM]:
+        if plan.form!=Plan.Form.ANTIPODES:
             rock.seat(group)
     var overgrowth := Growth.new(group)
     overgrowth.lamellae()
@@ -50,6 +55,9 @@ static func build(seed_v: int) -> Node3D:
     root.set_meta("grown",group.grown)
     root.set_meta("glow",plan.glow)
     root.set_meta("composition",Plan.HABITS[plan.form])
+    root.set_meta("palette",Plan.COLORS[plan.color])
+    root.set_meta("astra_palette",Plan.LABELS[Plan.COLORS[plan.color]])
+    root.set_meta("rock_share",plan.share)
     # Discount the intersecting roots before applying the specific gravity.
     spar.set_mass(root,bed,0.97 if plan.form == Plan.Form.ROSE else 1.26,4.48)
     if guest:
@@ -96,10 +104,6 @@ static func _material(group: Habit, spar: Batch) -> ShaderMaterial:
     var spins := PackedVector4Array()
     var bounds := PackedVector4Array()
     var profiles := PackedVector4Array()
-    var folds := PackedVector4Array()
-    folds.resize(3)
-    var knots := PackedVector4Array()
-    knots.resize(24)
     pivots.resize(MAX_TABLES)
     spins.resize(MAX_TABLES)
     bounds.resize(MAX_TABLES)
@@ -111,10 +115,6 @@ static func _material(group: Habit, spar: Batch) -> ShaderMaterial:
         var p := group.plates[i]
         p.record(data,i)
         p.emit(spar,i)
-        if i < 3:
-            folds[i] = p.bend
-            for j in p.links.size():
-                knots[int(p.bend.w)+j] = p.links[j]
         if p.role!=2.0:
             data.set_pixel(3,i,_neighbours(group,i,n))
         if i < n:
@@ -126,9 +126,6 @@ static func _material(group: Habit, spar: Batch) -> ShaderMaterial:
     var mat := ShaderMaterial.new()
     mat.shader = _glass
     mat.set_shader_parameter("shape_map",ImageTexture.create_from_image(data))
-    mat.set_shader_parameter("folds",folds)
-    mat.set_shader_parameter("knots",knots)
-    mat.set_shader_parameter("loom",plan.form == Plan.Form.LOOM)
     mat.set_shader_parameter("satin",SATIN)
     mat.set_shader_parameter("seams",SEAMS)
     mat.set_shader_parameter("pivots",pivots)
@@ -141,7 +138,7 @@ static func _material(group: Habit, spar: Batch) -> ShaderMaterial:
     mat.set_shader_parameter("phase",plan.phase)
     mat.set_shader_parameter("layer_kind",plan.zone)
     mat.set_shader_parameter("band",plan.band)
-    if plan.form == Plan.Form.QUILL:
-        mat.set_shader_parameter("vanes",load("res://assets/astra/barite_vanes.png"))
-        mat.set_shader_parameter("plume",plan.quill)
+    if plan.form == Plan.Form.VEINS:
+        mat.set_shader_parameter("vein_map",Veins.new().culture(plan.dice(0x56a722b)))
+        mat.set_shader_parameter("living",true)
     return mat

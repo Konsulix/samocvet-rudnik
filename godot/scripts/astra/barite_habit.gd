@@ -21,28 +21,32 @@ func _init(recipe: Plan) -> void:
         Plan.Form.CREST: _crest()
         Plan.Form.ROSE: _rose()
         Plan.Form.ANTIPODES: _antipodes()
-        Plan.Form.LOOM: _loom()
-        Plan.Form.QUILL: _quill()
+        Plan.Form.VEINS: _window()
+        Plan.Form.SHEAF: _sheaf()
+        Plan.Form.FLOATER:
+            Plan.Free.grow(rng,_floating_plate,_range(1.76,2.1),_range(0.35,0.56),rng.randi_range(2,6))
     place_pins()
 
 
 func place_pins() -> void:
-    grown[Plan.HABITS[plan.form]] = [plates[0].pin(0.0,0.87)]
-    grown[Plan.COLORS[plan.color]] = [plates[0].pin(-0.15,0.27)]
+    var habit: String = Plan.HABITS[plan.form]
+    var color: String = Plan.COLORS[plan.color]
+    if plan.badges.has(habit):
+        match plan.form:
+            Plan.Form.ANTIPODES: grown[habit] = [plates[1].pin(0.0,0.64)]
+            Plan.Form.VEINS: grown[habit] = [plates[0].pin(0.0,-0.17)]
+            Plan.Form.FLOATER: grown[habit] = [plates[0].pin(0.12,-0.79)]
+            _: grown[habit] = [plates[0].pin(0.0,0.78)]
     if plan.zone != Plan.Zone.NONE:
         var level := 0.71 if plan.zone==Plan.Zone.IRON else 0.265
-        grown[Plan.STRATA[plan.zone]] = [plates[0].pin(0.13,level)]
-        grown[Plan.COLORS[plan.color]] = [plates[0].pin(-0.41,-0.13)]
-    if plan.form == Plan.Form.ANTIPODES:
-        grown[Plan.HABITS[plan.form]] = [plates[1].pin(0.0,0.64)]
-    if plan.form == Plan.Form.QUILL:
-        grown[Plan.HABITS[plan.form]] = [plates[0].pin(0.16*plan.mirror,0.12)]
-        grown[Plan.COLORS[plan.color]] = [plates[0].pin(-0.46*plan.mirror,0.56)]
-    if plan.form == Plan.Form.LOOM:
-        var face := plates[2]
-        var t := face.bend.x+face.bend.y*1.5
-        grown[Plan.HABITS[plan.form]] = [face.pin(0,t/face.half.y)]
-        grown[Plan.COLORS[plan.color]] = [plates[0].pin(0,0.84)]
+        grown.zoned = [plates[0].pin(0.13,level)]
+    if plan.badges.has(color):
+        if plan.form == Plan.Form.VEINS:
+            grown[color] = [plates[0].pin(-0.46*plan.mirror,0.56)]
+        elif plan.zone != Plan.Zone.NONE:
+            grown[color] = [plates[0].pin(-0.41,-0.13)]
+        else:
+            grown[color] = [plates[0].pin(-0.15,0.27)]
 
 
 func _range(a: float,b: float) -> float:
@@ -64,7 +68,7 @@ func _blade(foot: Vector3, axes: Basis, size: Vector3, shape: float, angle: floa
 
 # A single, doubly terminated window with a few narrow side tables.
 # Keep the middle of both broad cleavage faces open to the light.
-func _quill() -> void:
+func _window() -> void:
     var s := plan.mirror
     var a := frame(s*_range(17.0,39.0),_range(-18.0,-3.0),_range(-18.0,15.0))
     var size := Vector3(_range(0.52,0.65),1.0,_range(0.198,0.284))
@@ -99,107 +103,51 @@ func _quill() -> void:
         side = -side
 
 
-# A flat braid, not a twisting bundle. Each outer plate crosses the
-# middle one, then the opposite edge crosses it from the other side.
-func _loom() -> void:
-    var lean := plan.mirror*_range(3.0,14.0)
-    var a := frame(lean,_range(-15.0,4.0),_range(-12.0,12.0))
-    var origin := Vector3(-plan.mirror*0.17,0.031,0.0)
-    var swaps := rng.randi_range(3,4)
-    var step := _range(1.08,1.37)/swaps
-    var lane := _range(0.34,0.41)
-    var gap := _range(0.197,0.245)
-    var bias := _range(-0.027,0.062)
-    var floor_y := -0.25
-    var light := rng.randi_range(0,2)
-    var leader := rng.randi_range(-1,1)
-    var caps := []
-    var drift := plan.dice(0xa32ba54)
-    for i in 3:
-        var path := PackedVector2Array()
-        var column := i-1
-        for j in swaps+1:
-            var x := column*lane*_range(1.0,1.12) + bias*j
-            var z := column*gap*(-1 if j%2==0 else 1)
-            path.append(Vector2(x,z))
-            if j<swaps:
-                if j%2==0 and column<1:
-                    column = -1-column
-                elif j%2==1 and column> -1:
-                    column = 1-column
-        var tail := _range(0.73,0.95) if column==leader else _range(0.41,0.70)
-        var tip := Vector2(column*_range(0.28,0.66)+_range(-0.18,0.18),_range(-0.36,0.35))
-        var size := Vector3(lane*_range(0.433,0.485),(swaps*step+tail-floor_y)*0.5,
-            gap*_range(0.38,0.468))
-        var p := _blade(origin+a.y*floor_y,a,size,_range(0.43,0.89),_range(24.0,42.0))
-        p.role = 4.0 if i==light else 3.0
-        var first := step*drift.randf_range(-0.102,0.102)
-        var rise_step := step-first/swaps
-        p.bend = Vector4(first-floor_y-size.y,rise_step,swaps,i*Table.Fold.SLOTS)
-        for j in path.size():
-            var point := path[j]
-            var rise := (path[j+1]-point)/rise_step if j<swaps else tip
-            p.links.append(Vector4(point.x,point.y,rise.x,rise.y))
-        var top := origin + a*Vector3(path[-1].x,swaps*step,path[-1].y)
-        var along := Vector3(tip.x,1,tip.y)
-        var grow := a*Basis(Quaternion(Vector3.UP,along.normalized()))
-        if column==leader or rng.randf()<0.46:
-            caps.append([top,grow,tail*along.length(),p])
-    for cap in caps:
-        _crown(cap[0],cap[1],cap[2],cap[3])
-    for j in rng.randi_range(4,7):
-        var sign_x := -1.0 if j%2==0 else 1.0
-        var h := _range(0.20,0.45)
-        var foot := origin + Vector3(sign_x*_range(0.19,0.42),-0.16,_range(0.21,0.34))
-        _blade(foot,frame(lean+sign_x*_range(21.0,50.0),_range(-6.0,20.0),_range(-54.0,45.0)),
-            Vector3(h*_range(0.32,0.72),h,h*_range(0.14,0.34)),_range(0.41,0.89),42.0)
-    _elbows(drift)
+# A free, double-ended tablet. The shared radial offshoots originate
+# within the thin, orthorhombic section of the mother crystal.
+func _floating_plate(foot: Vector3, axis: Vector3, length: float, radius: float,
+        roll: float, _double_ended: bool) -> void:
+    var main := plates.is_empty()
+    var x := axis.cross(Vector3.BACK if absf(axis.z)<0.93 else Vector3.UP).normalized()
+    x = x.rotated(axis,sin(roll)*(0.51 if main else 1.17))
+    var frame_f := Basis(x,axis,x.cross(axis))
+    var root := foot
+    if not main:
+        var parent := plates[0]
+        var local := parent.axes.transposed()*foot
+        local.z = clampf(local.z,-0.72*parent.half.z,0.72*parent.half.z)
+        root = parent.axes*local
+    var thick := radius*_range(0.29,0.48)
+    _blade(root,frame_f,Vector3(radius,length*0.5,thick),_range(0.38,0.81),_range(34.0,53.0))
 
 
-# A few short tablets bud at exposed elbows. Their roots are points
-# inside the parent's section at that knot, well clear of the crossing.
-func _elbows(drift: RandomNumberGenerator) -> void:
-    var count := drift.randi_range(1,3)
-    var candidates := []
-    for i in 3:
-        var p := plates[i]
-        for j in range(1,p.links.size()-1):
-            if absf(p.links[j].x)>0.26:
-                candidates.append([p,j])
-    for step in mini(count,candidates.size()):
-        var pair: Array = candidates.pop_at(drift.randi_range(0,candidates.size()-1))
-        var p: Table = pair[0]
-        var j: int = pair[1]
-        var link := p.links[j]
-        var side := signf(link.x)
-        var largest := _range(0.11,0.21)
-        var n := rng.randi_range(1,3)
-        var at := Vector3(link.x,p.bend.x+j*p.bend.y,link.y)
-        var angle := _range(-34.0,41.0)
-        var shape := _range(0.42,0.81)
-        for k in n:
-            var u := float(k+1)/n
-            var start := at+Vector3(side*(0.32+0.39*u)*p.half.x,0,(0.77-1.42*u)*p.half.z)
-            var h := largest*(1.15-u*0.49)
-            var b := p.axes*frame(side*(7.0+30*u),_range(-24,17),angle+_range(-8,8))
-            var spur := _blade(p.center+p.axes*start-b.y*h*0.45,b,
-                Vector3(h*_range(0.34,0.64),h,h*_range(0.18,0.31)),shape,43,0.16)
-            spur.role = 1.0
-
-
-func _crown(at: Vector3, b: Basis, reach: float, stalk: Table) -> void:
-    var wide := stalk.half.x
-    var deep := stalk.half.z
-    var shoulder := _range(0.47,0.82)
-    var angle := _range(34.0,53.0)
-    var layers := rng.randi_range(1,3)
-    var side := plan.mirror if rng.randf()<0.5 else -plan.mirror
-    for i in layers:
-        var s := float(i+1)/layers
-        var root := at+b*Vector3(wide*side*_range(0.62,0.84),0.024,deep*_range(-0.55,0.28))
-        var dir := b*frame(side*_range(2.0,18.0)*s,_range(-6.0,8.0),_range(-22.0,21.0))
-        var h := reach*(0.93-_range(0.13,0.48)*s)
-        _blade(root,dir,Vector3(wide*_range(0.56,0.84),h*0.5,deep*0.59),shoulder,angle)
+# Divergent sheaves part at both ends of a short neck. A set of late,
+# upright tablets joins that neck to the rock, clear of the two fans.
+func _sheaf() -> void:
+    var s := plan.mirror
+    var base := frame(s*_range(-15.0,15.0),_range(-9.0,4.0),_range(-17.0,17.0))
+    var neck := Vector3(0,0.46,0)
+    var cut := _range(0.57,0.94)
+    var tilt := _range(31.0,51.0)
+    var spread := _range(28.0,43.0)
+    var axis := _range(65.0,79.0)
+    var count := rng.randi_range(8,12)
+    var wide := _range(0.13,0.23)
+    for j in 2:
+        var factor := 1.0 if j==0 else _range(0.68,0.93)
+        for i in count:
+            var u := 2.0*i/(count-1)-1.0
+            var b := base*frame(s*(axis+spread*u+_range(-2.0,2.0)),
+                    _range(-7.0,7.0)+9.0*u,s*(_range(28.0,48.0)-u*21.0))
+            var h := factor*_range(0.47,0.65)*(1.0-0.18*u*u)
+            var foot := neck-b.y*0.13+base.z*(0.092*u+_range(-0.033,0.033))
+            _blade(foot,b,Vector3(wide*_range(0.73,1.21),h,_range(0.044,0.082)),cut,tilt)
+        s = -s
+        count = rng.randi_range(6,10)
+    for i in 5:
+        var b := frame(_range(-24,24),_range(-14,17),_range(-66,65))
+        var at := neck+Vector3(_range(-0.11,0.11),0,_range(-0.09,0.13))
+        _blade(at-b.y*0.60,b,Vector3(_range(0.094,0.164),_range(0.34,0.40),0.076),cut,tilt,0.16)
 
 
 # One structure with two chemistries. The replication includes the

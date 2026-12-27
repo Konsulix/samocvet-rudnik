@@ -19,8 +19,8 @@ static func signature(model: Node3D) -> Array:
         var mesh: ArrayMesh = part.mesh
         var mat: ShaderMaterial = mesh.surface_get_material(0)
         state.append([part.name,mesh.get_aabb(),hash(mesh.surface_get_arrays(0))])
-        for key in ["pivots","spins","bounds","profiles","knots","folds","nearby","dye",
-                "other_dye","phase","plume","layer_kind","band","fresh","crust","shift",
+        for key in ["pivots","spins","bounds","profiles","nearby","dye",
+                "other_dye","phase","living","layer_kind","band","fresh","crust","shift",
                 "strata","rock_span","contact_points"]:
             var data: Variant = mat.get_shader_parameter(key)
             if data!=null: state.append([key,data])

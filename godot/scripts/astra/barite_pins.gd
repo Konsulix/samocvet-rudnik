@@ -102,12 +102,12 @@ static func fit(group: Habit, spar: PackedVector3Array, bed: Bed, guest: Guest) 
     if guest: objects.append(guest.survey)
     var plan := group.plan
     var grown := group.grown
-    var order := [Plan.GUESTS[plan.guest],Plan.STRATA[plan.zone],
+    var order := [Plan.GUESTS[plan.guest],"zoned",
         Plan.HABITS[plan.form],Plan.COLORS[plan.color]]
     for key in order:
-        if key.is_empty(): continue
+        if not grown.has(key): continue
         var pin := []
-        if key==Plan.STRATA[plan.zone]:
+        if key=="zoned":
             pin = _zone(group,prior,objects,true)
         elif plan.zone!=Plan.Zone.NONE and key==Plan.COLORS[plan.color]:
             pin = _zone(group,prior,objects,false)

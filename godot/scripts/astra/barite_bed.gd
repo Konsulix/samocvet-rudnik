@@ -60,10 +60,6 @@ func _init(plan: Plan) -> void:
     offset = rng.randf()*7.0
     fresh = FRESH[plan.rock].srgb_to_linear()*rng.randf_range(0.77,1.21)
     rind = OXIDE[plan.rock].srgb_to_linear()*rng.randf_range(0.75,1.28)
-    if plan.form == Plan.Form.LOOM:
-        width = rng.randf_range(0.85,0.99)
-        height *= 0.79
-        dip.x *= 0.34
     teeth = plan.dice(0x5ca125)
     var swing := Vector2.from_angle(teeth.randf()*TAU)
     shear = Vector3(swing.x,teeth.randf_range(-0.15,0.41),swing.y)*teeth.randf_range(0.038,0.108)
@@ -276,6 +272,13 @@ func surface(xz: Vector2, below := false) -> Array:
 
 
 func seat(group: Habit) -> void:
+    if group.plan.form==Plan.Form.SHEAF:
+        var center := surface(Vector2.ZERO)
+        if not center.is_empty():
+            for p in group.plates:
+                p.center += center[0]
+        group.place_pins()
+        return
     for p in group.plates:
         var foot := p.center - p.axes.y*p.half.y
         var point := Vector2(foot.x,foot.z)
