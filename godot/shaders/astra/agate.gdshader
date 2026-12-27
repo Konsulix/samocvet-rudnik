@@ -10,7 +10,7 @@ uniform sampler2D lava : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D lava_bump : repeat_enable, filter_linear_mipmap;
 uniform float uv_scale;
 uniform float phase;
-uniform float section_depth;
+uniform float depth;
 uniform float horizon;
 uniform float vug;
 uniform float wear;
@@ -45,6 +45,9 @@ varying flat vec4 spin;
 
 #include "res://shaders/astra/common/optics.gdshaderinc"
 #include "res://shaders/astra/common/zoned.gdshaderinc"
+// Keep the original material parameters for external callers. In the
+// shared includes these two names describe local optical quantities.
+#define depth inclusion_depth
 #include "res://shaders/astra/common/dendrite.gdshaderinc"
 #define grain film_grain
 #include "res://shaders/astra/common/rainbow.gdshaderinc"
@@ -52,6 +55,7 @@ varying flat vec4 spin;
 #define veils grain
 #include "res://shaders/astra/common/enhydro.gdshaderinc"
 #undef veils
+#undef depth
 
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX) * frame_basis;
@@ -95,7 +99,7 @@ vec3 stone(vec3 p, vec3 w, float chip, vec4 mist, vec4 fine, vec3 grit) {
     // Chipped grains on fresh faces and pits in the older crust. Keep
     // the low frequency shade of the scan independent of the microrelief.
     float grain_edge = dot(grit.xy,vec2(-0.49,0.76));
-    float grit_light = 1.0 + 0.58 * grain_edge - 0.41 * dot(grit.xy,grit.xy);
+    float grit_light = max(0.17, 1.0 + 0.58 * grain_edge - 0.41 * dot(grit.xy,grit.xy));
     return host * pores * (1.0 - 0.65 * joint) * (0.74 + 0.48 * fine.g) * grit_light;
 }
 
@@ -407,7 +411,7 @@ void fragment() {
     vec4 f = relief(p.xy);
     float cut = f.a - inset(p) + 0.021 * (fine.g - 0.5) + 0.023 * (mist.g - 0.5);
     float edge = smoothstep(-0.012,0.054,cut);
-    float pocket = smoothstep(vug - 0.003,vug + 0.17 * section_depth, f.r);
+    float pocket = smoothstep(vug - 0.003,vug + 0.17 * depth, f.r);
     vec3 perturbed = frame * vec3(mist.b - 0.5, fine.b - 0.5, fine.g - 0.5);
     if (!loose && (UV.x < 0.0 || cut < -0.006)) {
         vec3 w = n*n;

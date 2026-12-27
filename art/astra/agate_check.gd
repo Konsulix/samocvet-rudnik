@@ -8,6 +8,10 @@ func _initialize() -> void:
     output.store_csv_line(["seed", "form", "palette", "host", "genes", "rock_share", "waterline", "eyes", "film"])
     var rows := int(args[1]) if args.size() > 1 else 1000
     var census := {}
+    var start := Time.get_ticks_usec()
+    for sd in range(1,rows+1):
+        script.genes(sd)
+    print("FAST GENES ", rows, " draws in ", Time.get_ticks_usec()-start, " us")
     for sd in range(1, rows + 1):
         var plan: Dictionary = script.traits(sd)
         if plan.chips != script.genes(sd) or plan.chips.size() > 5:

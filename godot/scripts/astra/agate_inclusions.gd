@@ -113,6 +113,10 @@ static func bind(root: Node3D, sd: int, body: Body, mat: ShaderMaterial, wet: bo
         water.name = "Water"
         water.transform = Transform3D(s.basis, s.basis*origin)
         water.shape(bounds, radius, rng.randf(), rng.randf(), s.direction, Basis.IDENTITY)
+        # With one subsidiary lens the shader needs at most two
+        # eight-plane clips in addition to the twelve host intervals.
+        if water.satellites.size() > 1:
+            water.satellites.resize(1)
         water.seal(mat)
         mat.set_shader_parameter("lake", Vector4(origin.x, origin.y, origin.z, radius))
         root.add_child(water)

@@ -122,7 +122,7 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     mat.set_shader_parameter("loose", plan.loose)
     mat.set_shader_parameter("wear", body.polish)
     mat.set_shader_parameter("phase", plan.phase)
-    mat.set_shader_parameter("section_depth", section.depth)
+    mat.set_shader_parameter("depth", section.depth)
     mat.set_shader_parameter("vug", body.cavity)
     var horizon := minf(0.87 * section.depth, body.cavity)
     if plan.winter:
