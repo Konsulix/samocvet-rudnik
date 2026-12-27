@@ -220,7 +220,7 @@ def towel(f):
             w = max(0.,-z/.376)
             a = sin(u*14.+w*1.35)+.5*sin(u*25.-w)
             x = (u-.5)*(.302-.025*w) + w*.016*sin(u*11.)-.09*(y+.402)
-            return V((x,y-.018*w*a-.021*min(1,w*3.1),z+.0095*a-.117*w*abs(u-.73)**1.39))
+            return V((x,y-.018*w*a-.021*min(1,w*3.1),z+.0095*a+.009*max(0.,1-j*.25)-.117*w*abs(u-.73)**1.39))
         def normal(i,j):
             u = fold(min(19,i+1),j)-fold(max(0,i-1),j)
             v = fold(i,max(j-1,0))-fold(i,min(j+1,len(path)-1))
