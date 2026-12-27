@@ -58,20 +58,20 @@ void vertex() {
 // the edge of a reflected bank travel across a wide basal face.
 float panel(vec3 r, vec3 axis, vec3 across, vec2 span, float blur) {
     vec2 w = abs(vec2(dot(r,across),dot(r,cross(axis,across))));
-    vec2 k = 1.0-smoothstep(span,span+blur,w);
+    vec2 k = 1.0-smoothstep(0.62*span,span+blur,w);
     return k.x*k.y*smoothstep(0.38,0.82,dot(r,axis));
 }
 
 vec3 room(vec3 r, float rough) {
-    float warm = panel(r,vec3(-0.65,0.54,0.535),vec3(0.635,0,0.772),vec2(0.12,0.39),0.065+rough);
-    float cold = panel(r,vec3(0.86,0.19,0.474),vec3(0.484,0,-0.875),vec2(0.065,0.55),0.041+rough);
+    float warm = panel(r,vec3(-0.65,0.54,0.535),vec3(0.635,0,0.772),vec2(0.051,0.32),0.043+rough);
+    float cold = panel(r,vec3(0.86,0.19,0.474),vec3(0.484,0,-0.875),vec2(0.042,0.49),0.036+rough);
     float high = panel(r,vec3(0.14,0.93,-0.34),vec3(0.921,0,0.386),vec2(0.56,0.095),0.052+rough);
     float rim = panel(r,vec3(-0.42,-0.24,-0.875),vec3(-0.90,0,0.434),vec2(0.062,0.42),0.058+rough);
     float silk = smoothstep(-0.13,0.92,r.y-0.18*r.x);
     float flags = 1.0-0.71*smoothstep(0.10,0.42,-r.y);
     vec3 fill = vec3(0.76,0.88,1.0)*(0.033+0.86*silk)*flags;
-    return fill+(vec3(1,0.87,0.72)*(warm*9.8+rim*3.1)
-              +vec3(0.69,0.90,1.0)*(cold*8.6+high*5.7))*(1.0-rough);
+    return fill+(vec3(1,0.87,0.72)*(warm*6.6+rim*3.4)
+              +vec3(0.69,0.90,1.0)*(cold*7.2+high*4.9))*(1.0-rough);
 }
 
 vec3 in_view(vec3 v) {
@@ -207,7 +207,7 @@ void fragment() {
     float rear = abs(margin(back.xy)-inset);
     float ridge = exp2(-rear/(0.0018+0.67*pixel));
     float seam = exp2(-abs(rear-0.028*radii.x)/(0.00083+pixel*0.38));
-    body += sqrt(pass)*PEARL*(0.25+0.61*light)*(0.54*ridge+0.13*seam)*(0.21+0.86*veil.b);
+    body += sqrt(pass)*PEARL*(0.21+0.53*light)*(0.43*ridge+0.13*seam)*(0.16+1.00*veil.b);
     if (!young) {
         body += silk(p,d,vec3(-0.18,0.043,1.0),(seed-0.52)*radii.z,hit.w,seed,lod,colorant)*(0.22+haze);
         body += silk(p,d,vec3(0.05,0.78,1.0),(phase-0.47)*radii.y,hit.w,phase+seed,lod+0.5,colorant)*haze;
@@ -236,11 +236,13 @@ void fragment() {
     body /= 1.0+0.36*big3(body);
 
     float grazing = pow(1.0-clamp(dot(view,n),0.0,1.0),5.0);
-    vec3 spec = room(incidence,0.012+wear*0.043+0.23*broken)*(0.055+0.22*grazing);
+    vec3 spec = room(incidence,0.009+wear*0.052+0.19*broken)*(0.064+0.25*grazing);
     float fine = exp2(-abs(margin(front.xy)-inset*1.0594)/(pixel*0.62+0.00091));
     float reflected = 0.17+0.78*smoothstep(-0.57,0.76,incidence.y-0.34*incidence.x);
     if (feather && abs(flat_n.z)>0.97) spec *= 0.65;
-    spec += PEARL*(grazing*0.098+(lip*0.152+bevel*0.016+fine*(0.21+0.29*skin.b))*reflected);
+    vec3 lustre = mix(vec3(0.69,0.86,1.0),vec3(1.0,0.92,0.76),wav.b);
+    spec += lustre*(grazing*0.073+(lip*0.081+bevel*0.015+fine*(0.088+0.27*skin.b))*reflected);
+    spec /= 1.0+0.51*big3(spec);
     float chalk = skin.a*(0.012+0.066*wear)+broken*(0.23+skin.b*0.29);
     body = mix(body,PEARL*(0.052+0.36*light+0.21*skin.b),chalk);
     float socket = 0.0;
