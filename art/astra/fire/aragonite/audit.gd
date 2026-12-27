@@ -44,6 +44,7 @@ func check(sd: int,integrity: int,last: float) -> float:
     require(g==root.get_meta("astra_genes") and g.size()==pins.size() and g.size()<=5,sd,"genes")
     require(Stone.rock_share(sd)==rock and (rock.kind=="none")==(mass.rock==0.0),sd,"rock")
     require(mass.span>0 and mass.min>0 and mass.units>0 and is_finite(mass.units),sd,"mass")
+    require(is_equal_approx(mass.min,mass.units*2.94),sd,"mineral coefficient")
     require(mass.units<last,sd,"mass at %d: %.6f after %.6f" % [integrity,mass.units,last])
     require(count>0 and count<200000,sd,"triangles")
     require(g.has("sprout")==bool(bud_count),sd,"sprout")
@@ -65,7 +66,7 @@ func check(sd: int,integrity: int,last: float) -> float:
     var carpet := 0
     if g.has("druzy"): carpet=root.get_node("Druzy").mesh.surface_get_array_len(0)/72
     out.store_csv_line(PackedStringArray([sd,integrity,shape,root.get_meta("palette"),rock.kind,ms,count,
-            mass.rock,mass.min,mass.units,spots.size(),space,bud_count,carpet,root.get_meta("irid_area",0.0),"+".join(g.keys())]))
+            mass.rock,mass.min,mass.units,mass.span,spots.size(),space,bud_count,carpet,root.get_meta("irid_area",0.0),"+".join(g.keys())]))
     made+=1
     if made%100==0:
         print("MEASURE ",made," slow ",slow," large ",large," errors ",bad)
@@ -82,7 +83,7 @@ func run() -> void:
     var last := int(a[2]) if a.size()>2 else 2000
     var mode := a[3] if a.size()>3 else "all"
     out=FileAccess.open(a[0],FileAccess.WRITE)
-    out.store_line("seed,integ,form,colour,rock,ms,triangles,host,mineral,units,sites,space,buds,grains,film,genes")
+    out.store_line("seed,integ,form,colour,rock,ms,triangles,host,mineral,units,span,sites,space,buds,grains,film,genes")
     for sd in range(first,last+1):
         if mode not in ["all","condition"] and not Stone.genes(sd).has(mode): continue
         var weight := check(sd,100,INF)

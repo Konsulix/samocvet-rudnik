@@ -1,4 +1,4 @@
-## Aragonite. Only the two periodic fields are shared between specimens.
+## Aragonite. Only the textures and shader program are shared between specimens.
 ## All growth, optical frames and contact points belong to this worker.
 extends RefCounted
 
@@ -344,8 +344,10 @@ func _weigh() -> void:
         if part is MeshInstance3D:
             var box: AABB = part.transform*part.get_aabb()
             bounds=bounds.merge(box) if bounds.has_volume() else box
-    stone.set_meta("mass",{rock=rock,min=mineral,span=bounds.get_longest_axis_size(),
-            units=rock*2.70+mineral*2.94})
+    # Match the game bridge. Units is mineral volume before weighting.
+    # The host uses the same game coefficient as quartz and calcite.
+    stone.set_meta("mass",{rock=rock*1.47,min=mineral*2.94,
+            span=bounds.get_longest_axis_size(),units=mineral})
 
 func _floater() -> void:
     var length_v := _r(2.18,2.77)
