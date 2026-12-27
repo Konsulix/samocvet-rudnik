@@ -32,7 +32,7 @@ func place_pins() -> void:
     if plan.form == Plan.Form.ANTIPODES:
         grown[Plan.HABITS[plan.form]] = [plates[1].pin(0.0,0.64)]
     if plan.form == Plan.Form.QUILL:
-        grown[Plan.HABITS[plan.form]] = [plates[0].pin(0.04*plan.mirror,0.12)]
+        grown[Plan.HABITS[plan.form]] = [plates[0].pin(0.16*plan.mirror,0.12)]
         grown[Plan.COLORS[plan.color]] = [plates[0].pin(-0.46*plan.mirror,0.56)]
     if plan.form == Plan.Form.LOOM:
         var face := plates[2]
@@ -77,7 +77,7 @@ func _quill() -> void:
             var u := float(i+1)/n
             var h := (0.73-0.39*u)*_range(0.87,1.16)
             var w := _range(0.18,0.26)*(1.0-0.42*u)
-            var p := a*Vector3(side*(size.x-w*0.68+0.18*u),at-u*0.11,z*size.z*_range(0.45,0.89))
+            var p := a*Vector3(side*(size.x-w*0.61+0.083*u),at-u*0.11,z*size.z*_range(0.45,0.76))
             var b := a*frame(side*_range(-9.0,7.0),_range(-5.0,6.0),_range(-14.0,18.0))
             plates.append(Table.new(p,b,Vector3(w,h,_range(0.072,0.14)),cuts,
                 cut,angle,plan.haze+0.39,plan.erosion+0.24))

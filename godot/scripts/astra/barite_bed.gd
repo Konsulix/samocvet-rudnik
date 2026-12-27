@@ -18,6 +18,7 @@ static var _surface: Shader = load("res://shaders/astra/barite_bed.gdshader")
 
 var batch := Batch.new()
 var survey := TriangleMesh.new()
+var cast := TriangleMesh.new()
 var noise := FastNoiseLite.new()
 var rng: RandomNumberGenerator
 var width: float
@@ -239,7 +240,6 @@ func seat(group: Habit) -> void:
 
 
 func _map(crystals: PackedVector3Array) -> ImageTexture:
-    var cast := TriangleMesh.new()
     cast.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*RAY_SCALE)*crystals)
     var image := Image.create(ROWS.x,ROWS.y,false,Image.FORMAT_RGBA8)
     # Opposite sentinels keep both relief channels outside the host at

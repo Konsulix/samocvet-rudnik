@@ -39,13 +39,14 @@ void vane(vec3 p, vec3 d, vec3 units, vec3 bow, vec3 spine, float side, float ro
     }
     if (t<0.0 || t>=nearest || q.y<0.0 || q.y>1.0 || side*u<0.0 || abs(u)>0.66) return;
     float flutter = sin(wind*1.37-7.4*q.y+0.31*side);
-    float span = u*(1.0+0.07*flutter);
-    vec2 uv = vec2((clamp(0.5+span/1.30,0.004,0.996)+plume.w)*0.5,q.y+0.018*span*flutter);
+    float span = u*(1.03+0.077*flutter);
+    vec2 uv = vec2((clamp(0.5+span/1.30,0.004,0.996)+plume.w)*0.5,q.y+0.024*span*flutter);
     float aa = max(footprint*abs(units.x),0.0025);
     float lod = clamp(log2(footprint*655.0),0.0,5.4);
     vec4 fibres = textureLod(vanes,uv,lod);
     vec3 cross_section = fibres.gba/max(0.001,fibres.r);
     float width = 0.029*(1.0-0.89*q.y)+0.006*(1.0-smoothstep(0.0,0.07,q.y));
+    width *= smoothstep(-0.002,0.018,q.y);
     float stalk = 1.0-smoothstep(width-aa*0.70,width+aa*0.70,abs(u));
     float coverage = max(stalk,smoothstep(0.017,0.81,fibres.r));
     if (coverage<0.002) return;
@@ -66,19 +67,19 @@ void vane(vec3 p, vec3 d, vec3 units, vec3 bow, vec3 spine, float side, float ro
     float glint = pow(1.0-abs(dot(filament,vec3(-0.49,0.73,0.47))),5.0);
     float key = clamp(0.48-0.38*N.x+0.32*N.y+0.18*r.y,0.08,1.0);
     float strength = mix(0.18+0.87*cross_section.x,0.89,stalk);
-    vec3 gold = mix(vec3(0.84,0.28,0.042),vec3(1.0,0.68,0.21),key);
+    vec3 gold = mix(vec3(0.96,0.23,0.025),vec3(1.25,0.62,0.13),key);
     vec3 metal = gold*(key*0.85+0.21+glint*0.78)*strength;
     metal += vec3(1.0,0.72,0.30)*room(r,0.076)*(0.29+0.11*stalk);
     metal += vec3(0.96,0.79,0.42)*stalk*0.35;
     nearest = t;
-    result = vec4(metal*exp2(-dye*(extra+t)*0.62),coverage);
+    result = vec4(metal*exp2(-dye*(extra+t)*0.46),coverage);
 }
 
 vec4 quill_ray(vec3 p, vec3 d, float reach, float pixel, float wind, float extra) {
-    vec3 units = vec3(plume.x,0.608,1.0)/radii;
-    float wave = 0.094*sin(wind);
-    float crook = 0.42+0.144*cos(0.85*wind);
-    vec3 spine = vec3(-0.44*plume.y,plume.y+crook,-crook+wave);
+    vec3 units = vec3(plume.x,0.659,1.0)/radii;
+    float wave = 0.107*sin(wind);
+    float crook = 0.52+0.157*cos(0.85*wind);
+    vec3 spine = vec3(-0.46*plume.y,0.92*plume.y+crook,-crook+wave);
     vec3 bow = vec3(-0.14+plume.z,0.74+0.23*sin(1.17*wind),-0.66);
     float roll = 0.23*sin(wind-0.88);
     float twist = -0.36+0.13*cos(wind*0.91);
