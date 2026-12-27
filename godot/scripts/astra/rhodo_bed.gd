@@ -54,7 +54,7 @@ func create(number: int, x_size: float, z_size: float, height: float, tilt: floa
     hull.cut(Vector3(-tilt,1,fall),0.02)
     hull.cut(Vector3(-tilt+rng.randf_range(-0.32,0.32),1,-0.21),rng.randf_range(0.055,0.17))
     var foot := rng.randf_range(0.12,0.34)
-    hull.cut(Vector3(-tilt+foot*rng.randf_range(-1,1),-1,rng.randf_range(-0.35,0.35)),height)
+    hull.cut(Vector3(tilt+foot*rng.randf_range(-1,1),-1,rng.randf_range(-0.35,0.35)),height)
     var sides := rng.randi_range(7,11)
     var bias := rng.randf_range(-0.29,0.29)
     for i in sides:

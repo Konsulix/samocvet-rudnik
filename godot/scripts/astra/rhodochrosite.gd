@@ -2,11 +2,13 @@
 extends RefCounted
 
 const TITLE := "Rhodochrosite"
+const Plan = preload("res://scripts/astra/rhodo_plan.gd")
 const Bed = preload("res://scripts/astra/rhodo_bed.gd")
 const Crystals = preload("res://scripts/astra/rhodo_crystals.gd")
 
 const Gangue = preload("res://scripts/astra/rhodo_gangue.gd")
 
+var plan: Plan
 var rng := RandomNumberGenerator.new()
 var bed := Bed.new()
 var crystals := Crystals.new()
@@ -21,18 +23,30 @@ static func build(seed_v: int) -> Node3D:
     return new().grow(seed_v)
 
 func grow(seed_v: int) -> Node3D:
-    rng.seed = seed_v ^ 0x726f646f
+    plan = Plan.new(seed_v)
     root.name = TITLE
-    hand = -1.0 if rng.randf()<0.5 else 1.0
-    grade = rng.randf()
-    crystals.start(rng.randi(),grade)
-    bed.create(rng.randi(),rng.randf_range(1.0,1.14),rng.randf_range(0.65,0.87),
-            rng.randf_range(0.58,0.79),hand*rng.randf_range(-0.15,0.16))
-    cabinet()
+    hand = plan.hand
+    grade = plan.grade
+    rng.seed = plan.shape_seed
+    crystals.start(plan.crystal_seed,grade)
+    var width := rng.randf_range(0.99,1.13)
+    var depth := rng.randf_range(0.64,0.83)
+    var thick := rng.randf_range(0.55,0.73)
+    var tilt := hand*rng.randf_range(-0.15,0.16)
+    if plan.form==Plan.Form.LEDGE:
+        width *= 0.96
+        thick *= 1.27
+        tilt = hand*rng.randf_range(0.26,0.46)
+    elif plan.form==Plan.Form.FANGS:
+        width *= 0.97
+        thick *= 0.95
+    bed.create(plan.site_seed,width,depth,thick,tilt)
+    match plan.form:
+        Plan.Form.LEDGE: ledge()
+        Plan.Form.FANGS: fangs()
+        _: cabinet()
     bed.chart.stamp(crystals.glass,3)
-    var pocket := RandomNumberGenerator.new()
-    pocket.seed = seed_v ^ 0x64565f43
-    druse.grow(pocket.randi(),bed,pocket.randf()<0.68,-hand)
+    druse.grow(plan.vein_seed,bed,plan.quartz,-hand)
     if druse.reach>0.0:
         genes["rhodo_quartz"] = "Quartz"
         grown["rhodo_quartz"] = [[druse.anchor,Vector3.UP]]
@@ -55,7 +69,7 @@ func planted(x: float, z: float, size: float, rotation: Vector3, aspect: Vector3
     var frame := Basis.from_euler(rotation)
     h.intersect()
     var extent: float = h.support(frame.transposed()*Vector3.DOWN)
-    var y := maxf(-0.14,bed.bed_at(x,z))+(extent*(1.0-sink))*size
+    var y := maxf(bed.strike*x-0.18,bed.bed_at(x,z))+extent*(1.0-sink)*size
     return crystals.add(h,Vector3(x,y,z),frame,size)
 
 func cabinet() -> void:
@@ -74,3 +88,57 @@ func cabinet() -> void:
         if bed.bed_at(px,pz)< -0.29: continue
         planted(px,pz,rng.randf_range(0.074,0.171),
                 Vector3(rng.randf_range(-0.26,0.4),rng.randf(),rng.randf()),Vector3.ONE,0.56)
+
+# An inclined fissure exposing a staircase of intergrown rhombs. Most
+# inherit a common lattice, a cross-cutting vein sits on the low side.
+func ledge() -> void:
+    var fall := rng.randf_range(0.22,0.54)
+    var azimuth := rng.randf_range(0.25,0.71)
+    var pitch := rng.randf_range(-0.38,0.18)
+    var sizes := [rng.randf_range(0.358,0.423),rng.randf_range(0.305,0.391),
+            rng.randf_range(0.247,0.329),rng.randf_range(0.139,0.242)]
+    for i in 4:
+        var x := hand*(0.389-0.351*i+rng.randf_range(-0.056,0.056))
+        var z := -0.164+0.107*i+rng.randf_range(-0.062,0.062)
+        var s := float(sizes[i])
+        var angle := Vector3(pitch+rng.randf_range(-0.116,0.15),
+                hand*(azimuth+rng.randf_range(-0.11,0.12)),hand*(fall+rng.randf_range(-0.11,0.11)))
+        var crystal := planted(x,z,s,angle,Vector3(1.0,rng.randf_range(1.01,1.28),0.79),0.39+0.034*i)
+        if i==0: pin("rhodo_ledge","High vein",crystal)
+    var counter := Vector3(-0.33,hand*rng.randf_range(-0.68,-0.23),-hand*rng.randf_range(0.43,0.75))
+    for k in rng.randi_range(2,4):
+        var x := hand*(0.33-k*0.215+rng.randf_range(-0.04,0.093))
+        var z := rng.randf_range(0.26,0.46)
+        if bed.bed_at(x,z)< -0.31: continue
+        planted(x,z,rng.randf_range(0.12,0.213),counter,Vector3.ONE,0.47)
+        counter.z += rng.randf_range(-0.12,0.11)
+
+func lance(point: Vector3, axis: Vector3, height: float, half_width: float) -> int:
+    var h := height/(2.0*half_width)
+    var hull := crystals.tooth(h,rng.randf_range(0.73,1.04),rng.randf_range(0.206,0.418))
+    var frame := Basis(Quaternion(Vector3.UP,axis.normalized()))*Basis(Vector3.UP,rng.randf()*TAU)
+    var intercept := bed.bed_at(point.x,point.z)
+    point.y = maxf(intercept,bed.strike*point.x-0.13)
+    var center := point+axis.normalized()*(0.5*height-minf(0.21,0.29*height))
+    return crystals.add(hull,center,frame,half_width)
+
+func fangs() -> void:
+    var rake := rng.randf_range(0.077,0.26)
+    var focus := Vector3(hand*rng.randf_range(-0.17,0.04),0,-0.093)
+    var height := rng.randf_range(1.46,1.84)
+    var leader := lance(focus,Vector3(hand*rake,1,-0.035),height,rng.randf_range(0.272,0.357))
+    pin("rhodo_fangs","Dogtooth",leader)
+    for i in 4:
+        var side := hand if i%2==0 else -hand
+        var outward := rng.randf_range(0.39,0.68)+(0.55 if i>=2 else 0.0)
+        var length_v := height*rng.randf_range(0.678,0.87)*(0.72 if i>=2 else 1.0)
+        var az := rng.randf_range(-0.22,0.16) if i<2 else rng.randf_range(0.05,0.38)
+        var site := focus+Vector3(side*(0.14+0.035*i),0,az)
+        var direction := Vector3(side*outward,1,az*1.29)
+        lance(site,direction,length_v,length_v*rng.randf_range(0.13,0.214))
+    for i in rng.randi_range(4,8):
+        var side := rng.randf_range(-0.48,0.52)
+        var p := Vector3(side,0,rng.randf_range(0.12,0.38))
+        var axis := Vector3(side*1.59+rng.randf_range(-0.18,0.16),1,rng.randf_range(0.13,0.76))
+        var length_v := rng.randf_range(0.34,0.96)
+        lance(p,axis,length_v,length_v*rng.randf_range(0.13,0.198))

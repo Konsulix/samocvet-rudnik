@@ -62,7 +62,7 @@ func grow(number: int, bed: RefCounted, quartz: bool, side: float) -> void:
             if habit:
                 point(p,dir,h,h*rng.randf_range(0.19,0.42),false)
             else:
-                small_rhomb(p,dir,h*rng.randf_range(0.23,0.61),color)
+                small_rhomb(p,dir,h*rng.randf_range(0.17,0.48),color)
     bed.chart.stamp(grains,1)
 
 func point(p: Vector3, dir: Vector3, h: float, width: float, mark: bool) -> void:
@@ -94,7 +94,8 @@ func small_rhomb(p: Vector3, dir: Vector3, r: float, color: float) -> void:
     var center := p+dir*r*0.35
     for i in 8:
         var v := Vector3(1 if i&1 else -1,1 if i&2 else -1,1 if i&4 else -1)
-        v += Vector3(v.z,v.x,v.y)*0.29
+        v += Vector3(v.z,v.x,v.y)*0.35
+        v.y *= 1.16
         points.append(center+frame*v*r)
     var tint := Color(color,rng.randf(),1.0,1.0)
     for face: Array in CUBE:

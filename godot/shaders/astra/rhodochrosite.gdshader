@@ -80,7 +80,7 @@ vec3 carbonate(vec3 v, vec3 n, float wear, float salt, float lod, vec2 id) {
     vec3 back = vec3(0.021,0.009,0.027)+vec3(0.86,0.83,0.91)*(0.012+0.59*sky*sky*sky);
     back *= 0.23+0.83*key;
     back += (0.008+0.047*ricochet)*bank_light(normalize(mirror+frame*y*0.24));
-    vec3 wine = mix(vec3(0.94,0.052,0.176),vec3(0.63,0.002,0.017),grade);
+    vec3 wine = mix(vec3(1.0,0.19,0.324),vec3(0.66,0.003,0.012),sqrt(grade));
     vec4 through = vec4(0.0);
     if (buried) through = vec4(beneath(end,floor_v.y),1.0);
     else if (tir<0.5) through = outside_hit(end,rotate_by(spin,outgoing),owner,wine);
@@ -100,12 +100,12 @@ vec3 carbonate(vec3 v, vec3 n, float wear, float salt, float lod, vec2 id) {
     float scale = (0.24+1.79*size)*density*(0.76+0.34*cloud.r+0.18*dust.g);
     float travel = length_v*scale;
     float depth = (length_v*0.61+inner*0.94)*scale;
-    vec3 absorption = mix(vec3(0.18,1.56,1.08),vec3(0.35,3.92,2.84),grade_v);
+    vec3 absorption = mix(vec3(0.12,0.96,0.69),vec3(0.35,3.92,2.84),grade_v);
     vec3 filter_v = exp2(-absorption*depth);
     float scatter = (1.0-exp2(-travel*1.52))*(0.88-0.52*through.a);
     vec3 body = back*filter_v;
     float fill = 0.033+0.38*key*key+0.094*sky+0.085*(cloud.g-0.46);
-    body += mix(wine,vec3(1.0,0.129,0.21),0.20*cloud.r)*scatter*max(0.02,fill);
+    body += mix(wine,vec3(1.0,0.245,0.32),0.36*cloud.r*(1.0-grade))*scatter*max(0.02,fill);
     float milk = smoothstep(0.69,1.24,0.41*dust.r+0.37*cloud.g+0.19*cloud.r+0.28*wear);
     vec3 pearl = mix(vec3(1.0,0.81,0.85),wine,0.25);
     float froth = (1.0-exp2(-travel*milk*wear*0.94));
@@ -139,7 +139,12 @@ void fragment() {
     float lod = clamp(log2(188.0*pixel),0.0,3.8);
     vec3 inside_v = carbonate(v,n,wear,salt,lod,UV);
     vec3 r = frame*reflect(-v,n);
-    vec3 bank = bank_light(normalize(r+studio_normal(site-vec3(0.0,0.51,0.0))*0.59));
+    vec3 catch_dir = normalize(r+studio_normal(site-vec3(0.0,0.51,0.0))*0.78);
+    float key = panel(catch_dir,vec3(-0.74,0.47,0.48),vec3(0.544,0,0.839),vec2(0.043,0.38),0.055);
+    float tall = panel(catch_dir,vec3(0.93,0.27,0.25),vec3(0.26,0,-0.966),vec2(0.034,0.45),0.041);
+    float sky = panel(catch_dir,vec3(0.05,0.94,-0.34),vec3(0.995,0,0.09),vec2(0.41,0.056),0.048);
+    vec3 bank = vec3(0.21,0.26,0.36)*(0.11+smoothstep(0.17,0.92,catch_dir.y));
+    bank += vec3(1.0,0.92,0.76)*key*6.8+vec3(0.71,0.88,1.0)*(7.2*tall+4.4*sky);
     float rim = pow(1.0-clamp(dot(n,v),0.0,1.0),5.0);
     vec3 shine = bank*(0.048+0.13*rim)*(1.0-0.52*chalk-0.32*wear-0.13*break_v);
     shine += vec3(0.72,0.83,1.0)*(0.16*rim+edge*(0.018+0.109*max(0.0,r.y)));

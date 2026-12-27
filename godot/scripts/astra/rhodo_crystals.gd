@@ -39,6 +39,16 @@ func rhomb(skew: float, aspect: Vector3) -> RefCounted:
     h.pair((g.y-g.z)/rng.randf_range(1.80,1.99))
     return h
 
+# Alternating steeper and shallower ridges give each tooth a zigzag
+# girdle. All twelve faces run into two distinct termination points.
+func tooth(height: float, girth: float, skew: float) -> RefCounted:
+    var h := Hull.new()
+    for i in 3:
+        for sign_v in [-1.0,1.0]:
+            var a: float = i*TAU/3.0+sign_v*skew
+            h.pair(Vector3(cos(a),1.0/height,sin(a)/girth))
+    return h
+
 func add(hull: RefCounted, center: Vector3, orient: Basis, size: float, key := 0.0) -> int:
     var i := sites.size()
     assert(i<LIMIT)
@@ -47,7 +57,7 @@ func add(hull: RefCounted, center: Vector3, orient: Basis, size: float, key := 0
     var seed_value := rng.randf_range(0.1,0.94)
     var variation := Color(seed_value,weather,key,rng.randf())
     var edge := rng.randf_range(0.008,0.021)*(1.12+0.59*weather)
-    hull.intersect()
+    if hull.corners.is_empty(): hull.intersect()
     var length_max := 0.0
     var best_normal := Vector3.ZERO
     var best_score := -INF
