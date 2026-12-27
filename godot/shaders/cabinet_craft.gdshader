@@ -127,6 +127,10 @@ void fragment() {
 	} else if (finish == 4 || finish == 13 || finish == 3) {
 		// Warm nap at a tangent, a cooler edge on the leather.
 		col += (base+vec3(.11,.08,.08))*key*rim*rim*(finish == 3 ? .54 : .69);
+		if (finish == 4 && world.z < -3.423 && abs(world.x) < 1.23) {
+			// The horizontal nap of the cushions catches the lamp.
+			col += vec3(.161,.112,.084)*max(n.y,0.)*(.46+.72*map.r);
+		}
 		if (finish == 3) {
 			// Creases are duller than the smoother, worn bulges of hide.
 			float wear = smoothstep(.19,.692,map.r);

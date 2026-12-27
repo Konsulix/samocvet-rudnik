@@ -1,12 +1,12 @@
 extends RefCounted
 ## The case looks straight at the player. From the entire visible arc of
 ## a turn the eye moves only about 11 degrees either side of a specimen.
-## Shoot just that arc, with the original builders, lighting and MSAA.
+## Shoot just that arc, with the original builders and MSAA.
 ## Only the tiny legacy cuts keep their actual geometry, without a studio.
 
 const PHOTO := preload("res://shaders/cabinet_find.gdshader")
 const CUT := preload("res://shaders/cabinet_cut.gdshader")
-const PX := 448
+const PX := 512
 const HALF := 7
 const STEP := .028
 const VIEWS := HALF * 2 + 1
@@ -47,6 +47,7 @@ func display(room: Control, seats: Array[Node3D], collection: Array, moving: Cal
 	# Allocate the render buffers in a separate frame, before the worker
 	# has delivered the first (and potentially very complex) specimen.
 	var studio := SpecStudio.make(PX,Viewport.MSAA_4X,true)
+	_light_case(studio)
 	studio.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	studio.vp.name = "Photographs"
 	room.add_child(studio.vp)
@@ -64,6 +65,8 @@ func display(room: Control, seats: Array[Node3D], collection: Array, moving: Cal
 		var exposure := _small_cut(pivot,o)
 		if exposure.is_empty():
 			_pose(pivot,o)
+			await _stage(studio,pivot,room,moving)
+			if not _here(room): return
 			# Let the card position its bubbles, shoots and little animals.
 			# Only THEN hold still while the lens moves.
 			for j in 2:
@@ -96,6 +99,51 @@ func display(room: Control, seats: Array[Node3D], collection: Array, moving: Cal
 	complete = true
 
 
+static func _light_case(s: SpecStudio) -> void:
+	# Only this temporary viewport. The sky shared with the cards is
+	# read-only. Move the key above the find, just inside the glass.
+	s.env.ambient_light_energy = .264
+	s.env.background_energy_multiplier = .54
+	s.env.tonemap_exposure = .81
+	s.env.glow_intensity = .22
+	var key := s._lights[0]
+	key.look_at_from_position(Vector3(-.69,3.54,1.56),Vector3.ZERO)
+	key.light_color = Color("#ffebcf")
+	key.light_energy = 1.52
+	s._lights[1].light_color = Color("#a4d5e7")
+	s._lights[1].light_energy = 1.04
+	s._lights[2].light_color = Color("#ffc18c")
+	s._lights[2].light_energy = .75
+	s._lights[3].light_energy = .145
+
+
+static func _stage(s: SpecStudio, p: Node3D, room: Control, moving: Callable) -> void:
+	# The first draw can still compile pipelines specific to these meshes
+	# after the game's warm-up. Introduce one shader per frame, spending
+	# at most six extra frames on a specimen. Never edit shared materials.
+	var groups := {}
+	for item: Node in p.find_children("*","MeshInstance3D",true,false):
+		var mesh := item as MeshInstance3D
+		if not mesh.is_visible_in_tree() or not mesh.layers: continue
+		var material := mesh.material_override as ShaderMaterial
+		var key := material.shader.get_rid() if material and material.shader else RID()
+		if not groups.has(key): groups[key] = {}
+		groups[key][mesh] = mesh.layers
+		mesh.layers = 0
+	var i := 0
+	var tree := room.get_tree()
+	for group: Dictionary in groups.values():
+		for node: Variant in group:
+			if is_instance_valid(node): (node as MeshInstance3D).layers = group[node]
+		i += 1
+		if i >= mini(groups.size(),7): continue
+		s.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await tree.process_frame
+		while _here(room) and moving.call():
+			await tree.process_frame
+		if not _here(room): return
+
+
 static func _here(candidate: Variant) -> bool:
 	# A freed Control is no longer a valid typed Control argument.
 	if not is_instance_valid(candidate): return false
@@ -108,7 +156,7 @@ static func _prepare(studio: SpecStudio, o: Dictionary, room: Control, moving: C
 	# is being built: even if the room and this display are gone, someone
 	# must receive and dispose of the unattached nodes from the worker.
 	var tree := room.get_tree()
-	var p := await SpecStudio.build_async(o)
+	var p := await SpecStudio.build_async(o,true)
 	if p == null: return null
 	# Avoid inserting a new scene into the renderer under a moving finger.
 	while _here(room) and moving.call():
@@ -142,11 +190,22 @@ static func _pose(pivot: Node3D, o: Dictionary) -> void:
 	# Start at the still card's angle. Stand fossil slabs up on their
 	# edge, as a collector would, to show their best face.
 	pivot.rotation = Vector3(.12,float(pivot.get_meta("face_at",.6)),0.)
-	if not Museum.cut_ok(o) and o.sid == "ammonite":
+	if Museum.cut_ok(o):
+		pivot.rotation = Vector3(-.093,.218,0.)
+		return
+	if o.sid == "ammonite":
+		var details: Dictionary = pivot.get_meta("grown",{})
+		if details.has("pair"):
+			# Mirrored halves are already standing. Looking along the
+			# normal of one half would lift the edge of its twin.
+			pivot.rotation = Vector3(.063,0.,0.)
+			return
 		for n: Node in pivot.find_children("*","MeshInstance3D",true,false):
 			var m := (n as MeshInstance3D).material_override as ShaderMaterial
 			if m == null or m.shader != SpecFossil.SHADER: continue
-			var axis := SpecUtil.rel_xform(n as Node3D,pivot).basis.z.normalized()
+			var z := SpecUtil.rel_xform(n as Node3D,pivot).basis.z
+			if z.length_squared() < .000001: continue
+			var axis := z.normalized()
 			var tilt := clampf(asin(clampf(axis.y,-1.,1.))-.14, .02,1.15)
 			pivot.basis = Basis(Vector3.RIGHT,tilt)*Basis(Vector3.UP,-atan2(axis.x,axis.z)+.1)
 			return
@@ -202,15 +261,60 @@ static func _develop(photos: Array[Image], tree: SceneTree) -> Dictionary:
 	return result[0]
 
 
+static func _bottom(im: Image, box: Rect2i) -> int:
+	# Bubbles and sparks can sit a few pixels below the rock. Look for
+	# a solid edge on EACH plate so the foot doesn't bob during a turn.
+	var data := im.get_data()
+	var need := maxi(2,box.size.x/90)
+	for y in range(box.end.y-1,box.position.y-1,-1):
+		var count := 0
+		var start := (y*PX+box.position.x)*4+3
+		for a in range(start,start+box.size.x*4,4):
+			if data[a] > 105:
+				count += 1
+				if count >= need: return y+1
+	return box.end.y
+
+
 static func _pack(photos: Array[Image]) -> Dictionary:
-	var box := photos[HALF].get_used_rect()
-	for im in photos: box = box.merge(im.get_used_rect())
-	if box.size.x < 2 or box.size.y < 2: return {}
-	var crop := box.grow(3).intersection(Rect2i(0,0,PX,PX))
+	var bounds: Array[Rect2i] = []
+	var footprint := PackedInt32Array()
+	var box := Rect2i()
+	for im in photos:
+		var b := im.get_used_rect()
+		if b.size.x < 2 or b.size.y < 2: return {}
+		bounds.append(b)
+		var bottom := _bottom(im,b)
+		footprint.append(bottom)
+		b.position.y -= bottom
+		box = box.merge(b) if box.has_area() else b
+	var crop := box.grow(3)
 	var atlas := Image.create_empty(crop.size.x*5,crop.size.y*3,false,Image.FORMAT_RGBA8)
 	for i in photos.size():
-		atlas.blit_rect(photos[i],crop,Vector2i(i%5,i/5)*crop.size)
-	return {box=box,crop=crop,atlas=atlas}
+		var at := Vector2i(i%5,i/5)*crop.size+bounds[i].position-crop.position
+		at.y -= footprint[i]
+		atlas.blit_rect(photos[i],bounds[i],at)
+	# A tiny soft silhouette for the boards, and a height profile for
+	# the contact on velvet. A split ammonite leaves two separate marks.
+	const N := 64
+	var tile := atlas.get_region(Rect2i(Vector2i(2,1)*crop.size,crop.size))
+	tile.resize(N,N,Image.INTERPOLATE_BILINEAR)
+	var mask := Image.create_empty(N,N,false,Image.FORMAT_RG8)
+	var foot := -float(crop.position.y)/crop.size.y
+	var sum := 0.
+	var weight := 0.
+	for x in N:
+		var contact := 0.
+		for y in N:
+			var c := tile.get_pixel(x,y)
+			var near := smoothstep(foot-.21,foot-.01,(y+.5)/N)
+			contact = maxf(contact,near*c.a)
+			sum += c.get_luminance()*c.a
+			weight += c.a
+		for y in N:
+			mask.set_pixel(x,y,Color(tile.get_pixel(x,y).a,contact,0.))
+	mask.generate_mipmaps()
+	return {box=box,crop=crop,atlas=atlas,mask=mask,mean=sum/maxf(weight,1.)}
 
 
 static func _mount(seat: Node3D, stone: Dictionary, exposure: Dictionary, middle: bool) -> void:
@@ -219,14 +323,16 @@ static func _mount(seat: Node3D, stone: Dictionary, exposure: Dictionary, middle
 	find.set_meta(&"id",int(stone.id))
 	find.set_meta(&"sid",String(stone.sid))
 	seat.add_child(find)
-	var width := .756 if middle else .703
+	var raised := Museum.cut_ok(stone)
 	var riser := 0.
-	if Museum.cut_ok(stone):
+	if raised:
 		var cradle := seat.get_parent().get_node("cradle_" + String(seat.name).get_slice("_",1)) as Node3D
 		cradle.visible = true
-		width *= .83
-		riser = .15
+		riser = .158
 	var m := ShaderMaterial.new()
+	var size: Vector2
+	var centre: float
+	var mask: ImageTexture
 	if exposure.has("mesh"):
 		m.shader = CUT
 		m.set_shader_parameter("stone",exposure.color)
@@ -237,45 +343,61 @@ static func _mount(seat: Node3D, stone: Dictionary, exposure: Dictionary, middle
 		mineral.mesh = exposure.mesh
 		mineral.material_override = m
 		mineral.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		# Leave room between the wooden back and the glass front.
-		width = .459
-		mineral.position = Vector3(0.,riser+.005,-.032)
-		var tilt := .096 if int(exposure.sides) == 0 else .18
+		# Tilt the crown towards the eye and rest the pavilion on the
+		# front lip of the cup. Keep the girdle INSIDE the closed door.
+		var cab := int(exposure.sides) == 0
+		var width := .66 if middle else .64
+		var tilt := 1.02 if cab else .923
 		var scale_ := width/mineral.mesh.get_aabb().size.x
-		mineral.basis = (Basis(Vector3.RIGHT,tilt)*Basis(Vector3.UP,.563)).scaled(Vector3.ONE*scale_)
+		mineral.position = Vector3(0.,.333,-.035) if cab else Vector3(0.,.236,-.205)
+		mineral.basis = (Basis(Vector3.RIGHT,tilt)*Basis(Vector3.UP,.36)).scaled(Vector3.ONE*scale_)
 		find.add_child(mineral)
+		size = Vector2(width,width*sin(tilt))
+		centre = .34 if cab else .404
 	else:
 		var box: Rect2i = exposure.box
 		var crop: Rect2i = exposure.crop
-		var unit := minf(width/box.size.x, .92/box.size.y)
-		var size := Vector2(crop.size)*unit
-		width = size.x
-		var foot := (box.end.y-crop.position.y)*unit
+		var width := .794 if middle else .765
+		var height := (1.053 if middle else 1.155)-riser
+		var unit := minf(width/box.size.x,height/maxi(1,-box.position.y))
+		size = Vector2(crop.size)*unit
+		centre = -crop.position.y*unit-size.y*.5-.013+riser
+		mask = ImageTexture.create_from_image(exposure.mask)
 		m.shader = PHOTO
 		m.set_shader_parameter("plates",ImageTexture.create_from_image(exposure.atlas))
 		m.set_shader_parameter("angle_step",STEP)
 		m.set_shader_parameter("offset",exposure.offset)
 		m.set_shader_parameter("glint",exposure.glow)
-		_quad(find,"mineral",size,Vector3.UP*(foot-size.y*.5-.013+riser),m)
+		m.set_shader_parameter("mean",exposure.mean)
+		var place := Vector3(0.,centre,.077 if raised else .0)
+		_quad(find,"mineral",size,place,m)
 	m.render_priority = 2
-	var contact := ShaderMaterial.new()
-	contact.shader = PHOTO
-	contact.set_shader_parameter("shadow",true)
-	contact.render_priority = 1
-	var shadow := _quad(find,"contact",Vector2(width*.95,.395),Vector3.UP*.002,contact)
-	shadow.rotation.x = -PI*.5
+	var contact := _shade(mask,raised,false)
+	contact.set_shader_parameter("span",Vector2(.734/size.x,1.))
+	var shadow := _quad(find,"contact",Vector2(.734,.382),Vector3.UP*.002,contact)
+	shadow.basis = seat.basis.transposed()*Basis(Vector3.RIGHT,-PI*.5)
 	# The boarding is 233 mm behind the centre of the base. The soft
 	# falloff stays parallel to it even on the two slightly turned seats.
-	var back := ShaderMaterial.new()
-	back.shader = PHOTO
-	back.set_shader_parameter("shadow",true)
-	back.set_shader_parameter("back",true)
-	back.render_priority = 1
-	var cover := _quad(find,"shade",Vector2(minf(.786,width*1.48),.98),Vector3.ZERO,back)
+	var back := _shade(mask,raised,true)
+	var tail := Vector2(.797,minf(1.18,centre+size.y*.5+.154))
+	back.set_shader_parameter("span",tail/size)
+	back.set_shader_parameter("lift",(centre-tail.y*.5+.084)/size.y)
+	var cover := _quad(find,"shade",tail,Vector3.ZERO,back)
 	cover.basis = seat.basis.transposed()
-	cover.position = cover.basis*Vector3(0.,.367,-.225)
+	cover.position = cover.basis*Vector3(0.,tail.y*.5-.084,-.225)
 	var fade := find.create_tween().set_trans(Tween.TRANS_SINE)
 	fade.tween_method(func(t: float) -> void:
 		m.set_shader_parameter("presence",t)
 		back.set_shader_parameter("presence",t)
 		contact.set_shader_parameter("presence",t), 0., 1., .34)
+
+
+static func _shade(mask: ImageTexture, raised: bool, back: bool) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = PHOTO
+	mat.set_shader_parameter("shadow",true)
+	mat.set_shader_parameter("raised",raised)
+	mat.set_shader_parameter("back",back)
+	if mask: mat.set_shader_parameter("silhouette",mask)
+	mat.render_priority = 1
+	return mat

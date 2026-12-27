@@ -56,19 +56,20 @@ float flash(vec3 r, vec3 d, float focus) {
 }
 
 vec3 room(vec3 r) {
-	// The long reflector and the small bulb above this shelf, blue
-	// panes across the room, gold posts, and the red cushions below.
-	vec3 result = vec3(.096,.056,.053);
+	// Each polished face can see the dark pad, the ribs of the bay,
+	// the downlight and its reflector. Leave black between the flashes.
+	vec3 result = vec3(.036,.024,.021);
 	float window = smoothstep(.49,.876,r.z);
 	float sky = smoothstep(-.13,.37,r.y);
 	float bars = min(abs(fract(.5+r.x*3.)-.5),abs(fract(.5+r.y*2.7)-.5));
-	result += vec3(.33,.51,.86)*window*sky*smoothstep(.011,.074,bars);
-	result += vec3(.186,.064,.033)*smoothstep(.06,.68,-r.y);
-	result += vec3(.62,.44,.17)*smoothstep(.942,.992,abs(r.x));
-	float strip = 1./(1.+22.*abs(.41-r.y+.18*r.x));
-	result += vec3(1.,.74,.377) * (
-		strip*strip*(.5+.81*window)+2.6*flash(r,vec3(-.14,1.,.23),23.)+
-		.94*flash(r,vec3(.84,.34,-.65),22.));
+	result += vec3(.213,.442,.627)*window*sky*smoothstep(.019,.084,bars);
+	result += vec3(.074,.042,.024)*smoothstep(.06,.68,-r.y);
+	result += vec3(.422,.217,.132)*smoothstep(.906,.983,abs(r.x));
+	result += vec3(.889,.386,.134)*flash(r,vec3(.91,-.085,.76),19.);
+	float strip = 1./(1.+21.*abs(.48-r.y+.18*r.x));
+	result += vec3(1.,.794,.49) * (
+		strip*strip*(.48+.92*window)+2.7*flash(r,vec3(-.087,1.,.126),29.)+
+		.98*flash(r,vec3(.84,.34,-.65),32.));
 	return result;
 }
 
@@ -104,12 +105,12 @@ void fragment() {
 	vec3 hue = pigment/max(.3,max(max(pigment.r,pigment.g),pigment.b));
 	vec3 light = room(cabinet_dir(basis*through));
 	float depth = clamp(distance_in*.53,.0,1.);
-	vec3 core = mix(vec3(1.),hue,.69+.26*depth);
-	vec3 c = pigment*(.26+.18*(1.-depth)) + core*light*1.18;
-	c += room(r)*(.48+.69*edge*edge);
-	c += film*.12*(.5+.5*cos(vec3(.8,2.7,4.4)+7.*edge+distance_in*3.));
-	c += vec3(.91,.97,1.)*(edge*edge*.47+1.47*flash(r,vec3(-.63,.32,.71),56.));
-	c *= .77+.28*smoothstep(.0,.53,object_pos.y);
+	vec3 core = mix(vec3(1.),hue,.72+.26*depth);
+	vec3 c = pigment*(.121+.217*(1.-depth)) + core*light*1.43;
+	c += room(r)*(.375+.77*edge*edge);
+	c += film*.074*(.5+.5*cos(vec3(.8,2.7,4.4)+7.*edge+distance_in*3.));
+	c += vec3(.85,.96,1.)*(edge*edge*.32+1.31*flash(r,vec3(-.63,.32,.71),72.));
+	c *= .68+.41*smoothstep(-.46,.63,(basis*object_pos).y*3.);
 	ALBEDO = cabinet_linear(cabinet_rolloff(c));
 	ALPHA = presence;
 }
