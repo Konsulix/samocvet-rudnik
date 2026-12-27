@@ -19,6 +19,7 @@ const LABEL := {
     "ol_pallasite":"Pallasite", "stillfall":"Stillfall", "ol_volute":"Endless whorl",
     Iris.KEY:Iris.LABEL, Dendrite.KEY:Dendrite.LABEL, "zoned":"Zoned",
     "hidden_horizon":"Hidden horizon", "ol_bloom":"Pressure bloom", "ol_tide":"Tidal glass",
+    "druzy":"Druzy", "sprout":"Living druse",
     Odd.KEY:Odd.LABEL, "floater":"Floater", "phantom":"Phantom", "irid":"Rainbow film"
 }
 const DYE := [Vector3(1.76,0.88,5.51),Vector3(2.48,1.62,5.50),
@@ -89,6 +90,13 @@ func _init(seed_v: int, opts := {}) -> void:
             form=Form.FREE
     if has_bed():
         share=Share.roll(sd ^ 0x311752,Vector3(0.26,0.39,0.54))
+    var clear := heart not in ["hidden_horizon","ol_bloom"]
+    var terrestrial := form in [Form.RIFT,Form.SHEAF]
+    var growth := ""
+    if clear and terrestrial and share.kind!="compact" and stream(0x374561).randf()<0.137:
+        growth="sprout"
+    elif clear and (terrestrial or form==Form.FREE) and stream(0x72233).randf()<0.205:
+        growth="druzy"
     if COMPANIONS and form in [Form.RIFT,Form.SHEAF]:
         var guest_roll := stream(0x184236).randf()
         if guest_roll<0.275: guest="ol_spinel"
@@ -98,6 +106,7 @@ func _init(seed_v: int, opts := {}) -> void:
     _badge(heart)
     if capped: _badge("zoned")
     if gilded: _badge("irid")
+    _badge(growth)
     if not guest.is_empty(): badges[guest]=COMPANION_NAMES[guest]
 
 func _badge(key: String) -> void:

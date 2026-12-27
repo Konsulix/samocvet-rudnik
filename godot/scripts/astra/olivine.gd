@@ -3,6 +3,7 @@ extends RefCounted
 
 const TITLE := "Olivine"
 const Plan := preload("res://scripts/astra/olivine_plan.gd")
+const Growth := preload("res://scripts/astra/olivine_growth.gd")
 const Sites := preload("res://scripts/astra/olivine_survey.gd")
 const Survey := preload("res://scripts/astra/life_survey.gd")
 const Group := preload("res://scripts/astra/olivine_group.gd")
@@ -139,6 +140,11 @@ static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
         guest.finish(root)
         grown[plan.guest]=[guest.pin]
         volume+=guest.batch.volume()
+    var extras := [guest.batch] if guest else []
+    if plan.badges.has("druzy"):
+        var crust := Growth.new(plan).coat(root,group,batch,grown)
+        volume+=crust.volume()
+        extras.append(crust)
     _mass(root,group.bed.slab.volume() if group.bed else 0.0,volume)
     var mark := []
     match plan.form:
@@ -154,7 +160,8 @@ static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
         Plan.Form.SKELETON: mark=gems[1].pin(Vector3.UP*0.52)
         Plan.Form.FREE: mark=gems[0].pin(Vector3.DOWN*0.78)
     var sites := Sites.new()
-    sites.publish(root,group,batch,[guest.batch] if guest else [])
+    sites.publish(root,group,batch,extras)
+    if plan.badges.has("sprout"): Growth.new(plan).sprout(root,grown,_material)
     if not mark.is_empty(): grown[Plan.FORM_TAG[plan.form]]=[mark]
 
 # All the fractures are parts of spheres through the same chrome inclusion.
@@ -188,9 +195,10 @@ static func _bloom(plan: Plan, mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("film_axes",axes)
     mat.set_shader_parameter("film_shell",shells)
 
-static func _material(plan: Plan, gems: Array[Crystal], host: ShaderMaterial) -> ShaderMaterial:
+static func _material(plan: Plan, gems: Array[Crystal], host: ShaderMaterial, variant: Shader=null) -> ShaderMaterial:
     var mat := ShaderMaterial.new()
-    if plan.tide: mat.shader=_tide_glass
+    if variant: mat.shader=variant
+    elif plan.tide: mat.shader=_tide_glass
     elif plan.heart=="ol_bloom": mat.shader=_bloom_glass
     else: mat.shader=_glass
     mat.set_shader_parameter("pair",plan.form==Plan.Form.FAULT)

@@ -42,6 +42,9 @@ func _init(plan: Plan, span: Vector3, basis: Basis) -> void:
         "wide":
             width=1.19
             depth=1.36
+    if plan.badges.has("sprout"):
+        width=maxf(width,1.23)
+        depth=maxf(depth,1.45)
     size=span*Vector3(width,1.0,depth)
     axes=basis
     skin=plan.host

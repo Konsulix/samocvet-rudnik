@@ -76,12 +76,19 @@ func examine(sd: int,stone: Node3D,detail: bool) -> int:
     verify(stone.name==Generator.TITLE and not stone.is_inside_tree(),sd,"root")
     verify(badges==Generator.genes(sd) and badges.size()<=5,sd,"badges")
     verify(pins.size()==badges.size(),sd,"pin count")
+    verify(stone.get_meta("rock_share")==Generator.rock_share(sd),sd,"share")
+    verify(stone.get_meta("palette") in Plan.PALETTE,sd,"shade")
+    if badges.has("irid"):
+        var area: float=stone.get_meta("irid_area",0.0)
+        verify(area>0.0 and area<=1.0,sd,"surface coverage")
     ids.merge(badges)
     var signature := [badges,pins,mass,stone.get_meta("glow")]
     var bounds := AABB()
     var total := 0
     var has_crystal := false
-    for part: MeshInstance3D in stone.get_children():
+    for child in stone.get_children():
+        if not child is MeshInstance3D: continue
+        var part := child as MeshInstance3D
         has_crystal=has_crystal or part.has_meta("crystal")
         var mesh := part.mesh
         var box := part.transform*part.get_aabb()

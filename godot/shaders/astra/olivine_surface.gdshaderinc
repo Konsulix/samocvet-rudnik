@@ -2,6 +2,9 @@
 // surface and a possible internal reflection, in this same opaque pass.
 uniform sampler2D growth : repeat_enable, filter_linear_mipmap;
 uniform vec3 absorption;
+#ifdef OL_BUD
+#include "res://shaders/astra/common/sprout.gdshaderinc"
+#endif
 uniform bool pair = false;
 uniform bool coil = false;
 uniform vec4 nearby[128];
@@ -158,6 +161,9 @@ float junction(int id) {
 }
 
 void fragment() {
+#ifdef OL_BUD
+    if (grow_on>0.5 && (grow_h < -999.0 || site.y>grow_h)) discard;
+#endif
     int id=stone;
     vec3 size=radii[id].xyz;
     vec3 p=local_p*0.99994;
@@ -362,5 +368,8 @@ void fragment() {
     vec3 lit=shoulder((1.0-f)*body+glass,0.44,0.42);
     // Keep the tiny sun incandescent without lifting the side panels.
     if (heart_mode==3 && id==0) lit+=0.68*max(vec3(0.0),body-vec3(0.65));
+#ifdef OL_BUD
+    lit+=sprout_light(site,graze,-ray)*exp2(-sigma*0.39*wall.w);
+#endif
     ALBEDO=lit*foot;
 }
