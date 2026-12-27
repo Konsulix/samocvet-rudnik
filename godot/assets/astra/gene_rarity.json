@@ -93,18 +93,15 @@
 	"barite": {
 		"atypical": 7.5,
 		"barite_antipodes": 2.9,
-		"barite_honey": 10.7,
-		"barite_pink": 12.0,
 		"barite_rose": 8.4,
-		"barite_teal": 9.5,
+		"barite_teal": 10.7,
 		"barite_veins": 2.1,
 		"druzy": 9.4,
 		"floater": 7.5,
 		"irid": 11.7,
-		"iris_veil": 8.4,
-		"phantom": 8.9,
-		"sprout": 5.1,
-		"zoned": 14.4
+		"iris_veil": 8.3,
+		"phantom": 8.8,
+		"sprout": 5.1
 	},
 	"calcite": {
 		"anomaly": 4.4,
@@ -168,6 +165,18 @@
 		"sprout": 4.8,
 		"trapiche": 6.2,
 		"tufts": 10.5
+	},
+	"fern": {
+		"atypical": 5.8,
+		"druzy": 8.7,
+		"fern_copper": 8.3,
+		"fern_cubes": 11.3,
+		"fern_damsel": 12.5,
+		"fern_mica": 10.1,
+		"fern_pair": 8.9,
+		"fern_reprise": 2.5,
+		"inkspots": 11.7,
+		"irid": 10.2
 	},
 	"fluorite": {
 		"anomaly": 4.6,

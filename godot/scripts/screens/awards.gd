@@ -347,6 +347,7 @@ static func genes_of(s: Dictionary) -> Array:
 ## (21.12) Astra's stones: our genome from the seed knows nothing of them (a pink fluorite of hers read "Colourless").
 ## Their genes are what her stone grew — kept when its card is first built (saw_astra) — put in our tags.
 const ASTRA_PAL := {"fluorite": {"Green": 0, "Violet": 1, "Blue": 2, "Honey": 3, "Clear": 4, "Wild rose": 5}}
+const ASTRA_PLANT := ["fern", "fern", "fern", "fern", "ginkgo", "redwood", "horsetail", "palm", "annularia", "lepido"]   # (fern.gd HABITS)
 const ASTRA_OB := {"obsidian_snow": "snowflake", "obsidian_mahogany": "mahogany", "irid": "rainbow", "obsidian_tears": "tears"}
 const ASTRA_LIFE := {"life_moss": "tr:moss", "life_lichen": "acc:lichen", "life_ferns": "acc:fronds", "life_flowers": "acc:flowers"}
 static func _astra_genes(s: Dictionary) -> Array:
@@ -383,6 +384,8 @@ static func _record_tags(s: Dictionary, rec: Dictionary) -> Array:
 			pr.sort()
 			out.append("pair:%s+%s" % pr)
 	if sid == "obsidian" and not rec.keys().any(func(k: String) -> bool: return ASTRA_OB.has(k)): out.append("ob:black")
+	if sid == "fern" and s.has("astra"):   # (The Stone Herbarium: which plant, by her seed)
+		out.append("plant:" + ASTRA_PLANT[int((load("res://scripts/astra/fern.gd") as GDScript).call("recipe", int(s.get("astra_seed", s.get("id", 0)))).plan.x)])
 	# what our life layer grew on it — which flower, which mushroom, which butterfly: by its seed, as the bridge picks
 	# them (life_plants.gd, life_flight.gd) — Rock Garden, Fairy Ring, Pinned by Nature
 	var sd := int(s.get("astra_seed", s.get("id", 0)))

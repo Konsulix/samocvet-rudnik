@@ -53,6 +53,7 @@ const LIST := {
 	sphalerite = {script = "sphalerite", many = "sphalerites", tints = {"Ruby blende": 0xc83a30, "Black jack": 0x3a2a24, "Cleiophane": 0x8cb440}},
 	chalcedony = {script = "agate", many = "Svalbard agates",
 		tints = {"Soundings": 0x3c9484, "Polar dusk": 0x8468b4, "Blue ice": 0x5c94d0, "Sea smoke": 0x8aa0b4}},
+	fern = {script = "fern", many = "fossil ferns"},
 	rhodochrosite = {script = "rhodochrosite", many = "rhodochrosites", tints = {"Raspberry": 0xe03a5a, "Rose": 0xe8788c, "Cherry": 0xc82440}},
 }
 
