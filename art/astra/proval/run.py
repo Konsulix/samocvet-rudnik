@@ -47,6 +47,8 @@ def go(prompt, sid, limit, effort='persistent'):
     m = re.search(r'session id:\s*([0-9a-f-]{36})', text)
     return why, sid or (m.group(1) if m else ''), text
 
+if os.path.exists(log) and f'start {task}' in open(log, encoding='utf8').read() and 'again' not in o:
+    print(f'{sp} has already been started from this task (again=1 to repeat)'); sys.exit(0)
 if week() >= week_cap: note(f'week {week():.0f}% >= {week_cap:.0f}%: not starting'); sys.exit(2)
 since = time.time() - 5; base = 0
 json.dump(dict(worktree=W, since=since, base=base, cap=cap), open(os.path.join(C, f'budget_{sp}.json'), 'w', encoding='utf8'))
