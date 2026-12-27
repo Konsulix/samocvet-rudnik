@@ -211,6 +211,13 @@ void fragment() {
 		col += vec3(.494,.621,.759)*line(r.y+.28*r.x-.51,16.);
 	}
 	col += spec*polish*key*clamp(.65+.77*map.r,.43,1.33);
+	if (driven) {
+		// The lamp on the post grazes the outer lip and the wooden grip.
+		vec3 west = vec3(-3.676,1.99,-1.523)-world;
+		float wash = max(0.,dot(n,cabinet_dir(west)))/(1.+dot(west,west));
+		col += base * vec3(.69,.46,.31)*wash;
+		col += vec3(.66,.394,.174) * highlight(r,west,27.) * (finish == 0 ? .29 : .68);
+	}
 	if (silver > 0. && (finish == 1 || finish == 2)) {
 		// Rubbed bright on the bulges, a long warm glint from the fire below.
 		float up = smoothstep(.25,.95,r.y*.5+.5);

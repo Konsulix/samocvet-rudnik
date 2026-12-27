@@ -8,13 +8,15 @@ const PULLEY := 357.0 / 62.0
 const OUTPUT := 399.0 / 62.0
 const BELT := .714 * 16.0 / 5.64118472
 const RATE := 1.28
+const Water := preload("res://scripts/screens/pit_water.gd")
 
 var angle := -1.35
 var speed := RATE
 var metal: ShaderMaterial
+var hand := Water.new()
 
 
-func mount(machine: MeshInstance3D) -> void:
+func mount(machine: MeshInstance3D, night: int, sediment: Texture2D) -> void:
 	machine.add_child(self)
 	position.y = .76 * UNIT
 	scale = Vector3.ONE * UNIT
@@ -23,6 +25,8 @@ func mount(machine: MeshInstance3D) -> void:
 	# Match the unindexed triangle runs in cabinet_drive.gdshaderinc.
 	assert(machine.mesh.surface_get_array_len(0) == 21464 * 3)
 	metal.set_shader_parameter("driven", true)
+	add_child(hand)
+	hand.fill(night, sediment)
 	_drive()
 
 
@@ -36,11 +40,13 @@ func _process(dt: float) -> void:
 	var push := (grip().z - AXLE.z) / .37
 	speed = lerpf(speed, RATE * (1.0 + .31 * push), 1.0 - exp(-6.0 * dt))
 	angle += speed * dt
-	_drive()
+	_drive(dt)
 
 
-func _drive() -> void:
+func _drive(dt := 0.0) -> void:
 	metal.set_shader_parameter("wheel", Vector2.from_angle(angle))
 	metal.set_shader_parameter("pulley", Vector2.from_angle(PULLEY * angle))
 	metal.set_shader_parameter("output_gear", Vector2.from_angle(OUTPUT * angle))
 	metal.set_shader_parameter("belt_travel", fposmod(BELT * angle, 1.0))
+	var at := grip()
+	hand.turn(dt, at, at - AXLE, speed)

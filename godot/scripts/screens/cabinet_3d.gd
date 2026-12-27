@@ -130,9 +130,10 @@ func _ready() -> void:
 	book.open(_night)
 	life.shone.append_array(book.materials)
 	_dress()
-	wheel.mount(house.get_node("place_bench/machine") as MeshInstance3D)
-	life.lit.append(wheel.metal)
-	life.shone.append(wheel.metal)
+	wheel.mount(house.get_node("place_bench/machine") as MeshInstance3D, _night, _tex("draught"))
+	for material: ShaderMaterial in [wheel.metal, wheel.hand.surface]:
+		life.lit.append(material)
+		life.shone.append(material)
 	life.setup(house)
 	_pose()
 	_bars()
