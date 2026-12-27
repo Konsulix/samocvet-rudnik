@@ -3,6 +3,8 @@ extends RefCounted
 
 const TITLE := "Olivine"
 const Plan := preload("res://scripts/astra/olivine_plan.gd")
+const Sites := preload("res://scripts/astra/olivine_survey.gd")
+const Survey := preload("res://scripts/astra/life_survey.gd")
 const Group := preload("res://scripts/astra/olivine_group.gd")
 const Iron := preload("res://scripts/astra/olivine_iron.gd")
 const Tide := preload("res://scripts/astra/olivine_tide.gd")
@@ -26,6 +28,7 @@ static func rock_share(seed_v: int) -> Dictionary:
 
 static func build(seed_v: int, opts := {}) -> Node3D:
     var plan := Plan.new(seed_v,opts)
+    if plan.has_bed() and Survey.prefetch.is_valid(): Survey.prefetch.call(seed_v)
     var root := Node3D.new()
     root.name=TITLE
     var grown := {}
@@ -40,6 +43,10 @@ static func build(seed_v: int, opts := {}) -> Node3D:
         else:
             space=Iron.new(plan)
         space.finish(root)
+        Plan.Floater.publish(root)
+        var parts := [space.iron.positions]
+        if space is Tide: parts.append((space as Tide).bridges.positions)
+        Survey.publish(root,space.glass.positions,parts)
         grown[Plan.FORM_TAG[plan.form]]=[space.metal_pin]
         _mass(root,space.iron.volume(),space.glass_volume(),7.7)
     else:
@@ -146,7 +153,8 @@ static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
         Plan.Form.VOLUTE: mark=gems[8].pin()
         Plan.Form.SKELETON: mark=gems[1].pin(Vector3.UP*0.52)
         Plan.Form.FREE: mark=gems[0].pin(Vector3.DOWN*0.78)
-    if not group.bed: Plan.Floater.publish(root)
+    var sites := Sites.new()
+    sites.publish(root,group,batch,[guest.batch] if guest else [])
     if not mark.is_empty(): grown[Plan.FORM_TAG[plan.form]]=[mark]
 
 # All the fractures are parts of spheres through the same chrome inclusion.

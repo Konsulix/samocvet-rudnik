@@ -20,6 +20,22 @@ void vertex() {
     spin=CUSTOM1;
     local_p=CUSTOM0.xyz;
     stone=int(round(CUSTOM0.w));
+    if (pair && stone!=1) {
+        // A rigid motion about each shard's own centre. Both normals and
+        // the refracting basis follow the tilt. The lower half is still.
+        float k=float(stone);
+        float age=TIME*(stone==0 ? 1.21 : 1.47+0.69*COLOR.r)+k*2.39+COLOR.g;
+        float angle=sin(age)*(stone==0 ? 0.020 : 0.094);
+        float c=cos(angle);
+        float s=sin(angle);
+        mat3 roll=mat3(vec3(c,s,0),vec3(-s,c,0),vec3(0,0,1));
+        vec3 centre=anchors[stone].xyz;
+        vec3 drift=vec3(0.012*sin(age),0.018*cos(age*0.93),0.006*sin(age*1.17));
+        if (stone!=0) drift*=1.24;
+        VERTEX=centre+roll*(VERTEX-centre)+drift;
+        NORMAL=roll*NORMAL;
+        m=m*roll;
+    }
     frame=mat3(normalize(m*rotate_by(spin,vec3(1,0,0))),
                normalize(m*rotate_by(spin,vec3(0,1,0))),
                normalize(m*rotate_by(spin,vec3(0,0,1))));

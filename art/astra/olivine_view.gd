@@ -33,6 +33,7 @@ func run() -> void:
         v.studio.vp.size = Vector2i(px,px)
         if spec.size()>1: v.live.rotation.y = float(spec[1])
         if spec.size()>2: v.live.rotation.x = float(spec[2])
+        if spec.size()>4: await create_timer(float(spec[4])).timeout
         for frame in 4: await RenderingServer.frame_post_draw
         var img: Image = v.studio.vp.get_texture().get_image()
         if img.get_format()!=Image.FORMAT_RGBA8: img.convert(Image.FORMAT_RGBA8)
