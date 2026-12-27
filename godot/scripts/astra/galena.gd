@@ -215,6 +215,8 @@ func _make(seed_v: int) -> Node3D:
         _light(clear)
         clear.set_shader_parameter("slip",load("res://assets/astra/galena_slip.png"))
         clear.set_shader_parameter("substrate",load("res://assets/textures/marble_cliff_05/marble_cliff_05_diff_1k.jpg"))
+        clear.set_shader_parameter("strata",bed.strike)
+        clear.set_shader_parameter("shift",bed.shift)
         company.finish(root,clear)
         _tag(Company.TYPES[guest],Company.LABELS[guest],company.mark,company.normal)
     var gangue := ShaderMaterial.new()
