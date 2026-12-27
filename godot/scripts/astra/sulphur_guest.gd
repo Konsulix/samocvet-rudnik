@@ -36,6 +36,20 @@ func grow(growth: Growth) -> void:
     else:
         key = "aragonite"
         pin = _flowers(spot,axis,tangent,scale)
+    if growth.form>=Growth.Form.CATENA and not growth._exposed(pin[0]):
+        # A low tip may disappear under an overhanging loop or a spur.
+        # Choose the closest unoccluded facet on this same companion.
+        var view := Vector3(0,0.2,1).normalized()
+        var preferred: Vector3 = pin[0]
+        var best := INF
+        for i in range(0,mesh.positions.size(),3):
+            var n := mesh.normals[i]
+            if n.dot(view)<0.14: continue
+            var p := (mesh.positions[i]+mesh.positions[i+1]+mesh.positions[i+2])/3.0
+            var dist := p.distance_squared_to(preferred)
+            if dist<best and growth._exposed(p):
+                best = dist
+                pin = [p,n]
     var name := "Celestine" if blue else "Aragonite"
     growth.mark(key,name,pin)
     growth.bed.print_shadow(spot,0.17*scale,-1.0)

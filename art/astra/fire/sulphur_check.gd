@@ -145,6 +145,29 @@ func check_pins(g: Growth, sd: int, glass: Growth.Bed.Batch) -> void:
             print("PIN ",sd," ",key," occluded at front")
             bad_pins+=1
 
+# Test the top outcrop in its own coordinates first. In the assembled
+# frame only the two load-bearing points should touch one another.
+func check_poise(builder: Sulphur, sd: int) -> void:
+    var upper := builder.cap
+    var lower := builder.growth
+    connected(upper,sd)
+    if upper.crystals.size()>48: problem(sd,"upper uniform capacity")
+    for a in upper.crystals:
+        var old := Transform3D(a.frame,a.at)
+        var placed := builder.joint*old
+        a.frame = placed.basis
+        a.at = placed.origin
+        for b in lower.crystals:
+            var bearing := a==upper.hero and b==lower.hero
+            if overlap(a,b)!=bearing:
+                problem(sd,"lost fulcrum" if bearing else "secondary contact")
+        for key in lower.anchors:
+            var view := Vector3(0,0.2,1).normalized()
+            var start: Vector3 = lower.anchors[key][0][0]+0.007*view
+            if a.blocks(start,view): problem(sd,"cap over "+key)
+        a.frame = old.basis
+        a.at = old.origin
+
 func check(builder: Sulphur, root_node: Node3D, sd: int) -> void:
     var g := builder.growth
     if root_node.name!=Sulphur.TITLE: problem(sd,"title")
@@ -167,12 +190,14 @@ func check(builder: Sulphur, root_node: Node3D, sd: int) -> void:
         if opening.z<=0.01 or opening.w<=0.01: problem(sd,"negative step radius")
     check_pins(g,sd,builder.brass)
     connected(g,sd)
+    if g.form==Growth.Form.POISE: check_poise(builder,sd)
     print("SPEC ",sd," ",g.crystals.size()," ",total," ",g.badges.keys())
 
 func signature(node: Node3D) -> Array:
     var result := [node.get_meta("grown"),node.get_meta("astra_genes"),node.get_meta("glow")]
     for part in node.get_children():
         var mesh: ArrayMesh = part.mesh
+        result.append(part.transform)
         result.append(hash(mesh.surface_get_arrays(0)))
         var mat: ShaderMaterial = mesh.surface_get_material(0)
         for key in ["habit","trims","inclusions","centers","scars","aperture","neighbours",
