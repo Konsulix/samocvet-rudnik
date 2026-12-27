@@ -15,6 +15,10 @@ void vertex() {
     frame = mat3(normalize(m*rotate_by(CUSTOM1,vec3(1,0,0))),
                  normalize(m*rotate_by(CUSTOM1,vec3(0,1,0))),
                  normalize(m*rotate_by(CUSTOM1,vec3(0,0,1))));
+    if (UV.x<0.0) {
+        float drift = TIME*(1.41+0.39*COLOR.b)+COLOR.b*13.0;
+        VERTEX += vec3(0.023*sin(drift),0.032*cos(drift),0.017*sin(1.42*drift));
+    }
     site = VERTEX;
     spin = CUSTOM1;
     in_cell = CUSTOM0.xyz;

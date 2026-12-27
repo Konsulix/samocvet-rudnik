@@ -83,10 +83,11 @@ func _sample(p: Vector2) -> Color:
     var v := (p.y-mid)/h
     var flute := sin(7.7*v+3.1*t+throat.z)
     var hot := 0.149-0.089*pull+(0.019-0.013*pull)*flute
+    hot += (0.062+0.028*flute)*pow(1.0-pull,3.0)
     var fold := v*(0.071+0.207*(t-0.5))
     var z := lerpf(left.z,right.z,t)+pull*(bow+fold+0.04*sin(v*4.6+t*3.1))
     z += 0.031*flute*(1.0-pull)
-    var depth := _join(h-absf(p.y-mid),minf(p.x-a,b-p.x)+0.113,0.14)
+    var depth := _join(h-absf(p.y-mid),minf(p.x-a,b-p.x)+0.127+flute*0.022,0.14)
     for hole in blisters:
         var q := Vector2((t-hole.x)/hole.z,(v-hole.y+0.153*sin(6.7*t+v*1.94))/hole.w)
         var dist := (q.length()-1.0)*minf(hole.z*(b-a),hole.w*h)

@@ -105,9 +105,9 @@ func _vapour() -> void:
         var dir := Vector3(_r(-0.71,0.72),1,_r(-0.41,0.77)).normalized()
         var r := _r(0.011,0.031)
         if parent.crosses_tip(pos,r*1.22+0.021): continue
-        _grain(pos,r,dir,1.0,0.79)
+        _grain(pos,r,dir,1.0,0.79,true)
 
-func _grain(p: Vector3, r: float, axis: Vector3, light: float, tone: float) -> void:
+func _grain(p: Vector3, r: float, axis: Vector3, light: float, tone: float, afloat := false) -> void:
     young.origin = p
     young.frame = Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,_r(-PI,PI))
     young.scale = r
@@ -118,7 +118,7 @@ func _grain(p: Vector3, r: float, axis: Vector3, light: float, tone: float) -> v
     var flat := _r(0.01,0.36)
     young.height = height
     var c := Color(light,tone,rng.randf(),belt)
-    var uv := Vector2(r,ratio)
+    var uv := Vector2(-r if afloat else r,ratio)
     var edges := [Vector3.RIGHT,Vector3.BACK*ratio,Vector3.LEFT,Vector3.FORWARD*ratio]
     var seam := Vector3.UP*belt
     var top := Vector3.UP*(height*(1.0-flat)+belt)

@@ -218,6 +218,7 @@ func _glass(root: Node3D, opposite: Habit = null, relative := Transform3D.IDENTI
     mat.set_shader_parameter("neighbours",neighbours)
     mat.set_shader_parameter("path_frame",path)
     mat.set_shader_parameter("cycle",growth.hero.phase*TAU)
+    mat.set_shader_parameter("suspended",growth.form==Growth.Form.STILLFALL)
     mat.set_shader_parameter("aperture",growth.hero.aperture)
     mat.set_shader_parameter("terrace_widths",growth.hero.widths)
     mat.set_shader_parameter("terrace_floors",growth.hero.floors)

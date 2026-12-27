@@ -15,6 +15,7 @@ uniform vec4 neighbours[48];
 uniform vec4 path_frame[48];
 uniform float cycle;
 uniform bool free_growth;
+uniform bool suspended;
 uniform vec4 aperture;
 uniform vec4 terrace_widths;
 uniform vec4 terrace_floors;
@@ -40,13 +41,29 @@ varying flat float coil_front;
 
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
+    int owner = int(round(UV.x));
+    site = VERTEX;
+    if (suspended && owner<9) {
+        // Keep each fragment rigid. Rotate its optical axes with its
+        // facets, and delay the eight small oscillations down the plume.
+        float k = float(owner);
+        float phase = TIME*(owner==0 ? 0.94 : 1.17+0.054*k)+cycle+1.79*k;
+        float amplitude = owner==0 ? 0.034 : 0.116;
+        float angle = amplitude*sin(phase+0.56);
+        float c = cos(angle);
+        float s = sin(angle);
+        mat3 turn = mat3(vec3(c,s,0),vec3(-s,c,0),vec3(0,0,1));
+        vec3 center = centers[owner].xyz;
+        vec3 sway = vec3(0.018*cos(phase*0.81),0.029*sin(phase),0.017*cos(phase+0.18));
+        VERTEX = center+turn*(site-center)+sway;
+        NORMAL = turn*NORMAL;
+        m = m*turn;
+    }
     frame = mat3(normalize(m*rotate_by(CUSTOM1,vec3(1,0,0))),
                  normalize(m*rotate_by(CUSTOM1,vec3(0,1,0))),
                  normalize(m*rotate_by(CUSTOM1,vec3(0,0,1))));
-    site = VERTEX;
     cell = CUSTOM0.xyz;
     spin = CUSTOM1;
-    int owner = int(round(UV.x));
     coil_path = path_frame[owner];
     coil_front = 0.502-0.437*cos(0.6283185*TIME+cycle);
     contact = 1.0;
@@ -299,19 +316,21 @@ void fragment() {
     if (melt_grid.z>0.0 && id<2) {
         // Trace the onset of the melt inside the cleavage. Strands
         // narrow into the parent instead of meeting a flat red wall.
-        float t = clamp((1.0-dot(start,chips[0]))/max(0.001,dot(ray,chips[0])),0.0,end.w);
+        float closing = dot(ray,chips[0]);
+        float t = closing>0.0 ? min(end.w,(1.0-dot(start,chips[0]))/closing) : 0.0;
+        t = clamp(t,0.12*end.w,0.92*end.w);
         vec3 local = start+ray*t;
         float gap = max(0.0,0.18-sign(chips[0].x)*local.x);
         if (gap<0.58) {
             vec3 q = centers[id].xyz+rotate_by(spin,local*UV.y);
             vec4 patch = textureLod(melt,(q.xy-melt_grid.xy)*melt_grid.zw,0.0);
             float wet = abs(q.z-patch.r);
-            float liquid = (1.0-smoothstep(0.015,0.58,gap))*(1.0-smoothstep(0.05,0.34,wet));
+            float liquid = (1.0-smoothstep(0.015,0.58,gap))*(1.0-smoothstep(0.06,0.42,wet));
             liquid *= 1.0-smoothstep(0.62,1.19,abs(patch.a));
             vec2 flow = vec2(gap*0.46,patch.a*0.51+wet*1.46);
             flow.x += 0.061*sin(TIME*1.35+cycle);
             vec4 heat = textureLod(fields,flow+offset_uv,lod+0.8);
-            vec3 resin = body*vec3(0.91,0.49,0.29)+vec3(0.37,0.148,0.003)*(0.39+heat.b+heat.a);
+            vec3 resin = body*vec3(0.86,0.48,0.22)+vec3(0.42,0.177,0.003)*(0.39+heat.b+heat.a);
             body = mix(body,resin,liquid*(0.86-0.18*heat.b)*exp(-t*0.28));
         }
     }

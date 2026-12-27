@@ -3,6 +3,7 @@
 extends RefCounted
 
 const Survey := preload("res://scripts/astra/life_survey.gd")
+const Growth := preload("res://scripts/astra/sulphur_growth.gd")
 const Bed := preload("res://scripts/astra/sulphur_bed.gd")
 const N := Bed.MAP
 const SIDE := Survey.Mask.SIDE
@@ -83,11 +84,36 @@ func _publish_rock(root: Node3D) -> void:
     root.set_meta("life_spots",b)
     root.set_meta("companion_slot",{})
 
+func _flight_clearance(glass: PackedVector3Array, ids: PackedVector2Array, end: int) -> void:
+    var i := 0
+    while i<end:
+        var start := i
+        var box := AABB(glass[i],Vector3.ZERO)
+        while i<end and ids[i].x==ids[start].x:
+            box = box.expand(glass[i])
+            i+=1
+        box = box.grow(0.069)
+        var a := Vector3(box.position.x,box.end.y,box.position.z)
+        var b := a+Vector3.RIGHT*box.size.x
+        var c := box.end
+        var d := a+Vector3.BACK*box.size.z
+        _add(PackedVector3Array([a,b,c,a,c,d]))
+
 func publish(root: Node3D, builder: RefCounted, coat: PackedVector3Array) -> void:
     rock = builder.growth.bed
-    _add(builder.brass.positions,builder.brass.coords)
+    var glass: PackedVector3Array = builder.brass.positions
+    var ids: PackedVector2Array = builder.brass.coords
+    var first := 0
+    if builder.growth.form==Growth.Form.STILLFALL:
+        # Offer only the rooted faces as perches. Keep suspended solids
+        # and their swept bounds in the survey as flight obstacles.
+        while first<ids.size() and ids[first].x<9: first+=3
+    _add(glass.slice(first),ids.slice(first))
     if rock:
         parts.append(rock.batch.positions)
+        if first:
+            _add(glass.slice(0,first),ids.slice(0,first))
+            _flight_clearance(glass,ids,first)
         _add(builder.seeds.young.positions,PackedVector2Array(),72)
         _add(builder.guest.mesh.positions)
     else:

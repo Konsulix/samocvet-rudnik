@@ -14,6 +14,7 @@ var coat := Batch.new()
 var rooms := []
 var tint: Color
 var full_film := false
+var bud_count := 0
 
 func _substrate(gem: Habit) -> Facets:
     var stone := Facets.new(gem.at,gem.frame,gem.radius)
@@ -84,10 +85,10 @@ func sprout(root: Node3D, g: Growth) -> void:
         # Reapply the same reservations to all potential plant sites.
         root.set_meta("life_area",ledges)
         root.set_meta("life_spots",spots)
-        var count: int = root.get_node("GrowthLight").buds.size()
-        for i in count: Ground.reserve(root,disks[i][0],disks[i][1])
+        for i in bud_count: Ground.reserve(root,disks[i][0],disks[i][1])
 
 func _bud(root: Node3D, rng: RandomNumberGenerator, requested: float, length: float) -> MeshInstance3D:
+    bud_count += 1
     var radius := minf(requested,0.71*rooms.pop_front())
     var h := minf(length,5.48*radius)
     var y := h*0.47+maxf(0.0,requested-radius)*0.77
