@@ -46,22 +46,42 @@ vec3 iron_fan(vec3 body, vec3 p, vec3 r, float travel, float seed, float lod,
     return mix(body,near.rgb,near.a);
 }
 
-// Integrate two intervals of cloudy carbonate between nested rhomb
-// sections. A dark pulse of iron was deposited just outside the seam.
+// Integrate occupation and incident light separately. A crossing under
+// the front face scatters more light back than one at the end of the
+// chord. The second integral is exponential with optical path length.
+vec2 band_light(vec2 start, vec2 inv, float radius, float distance_v, float density) {
+    vec2 h = abs(inv)*radius;
+    vec2 lo = start-h;
+    vec2 hi = start+h;
+    float enter = clamp(max(lo.x,lo.y),.0,distance_v)*density;
+    float leave = max(enter,min(distance_v,min(hi.x,hi.y))*density);
+    vec2 weights = exp(-vec2(enter,leave)*17.3);
+    return vec2(leave-enter,weights.x-weights.y);
+}
+
+// Two intervals of cloudy carbonate between nested rhomb sections.
+// A dark pulse of iron was deposited just outside the first seam.
 vec3 banded(vec3 color, vec3 p, vec3 r, float distance_v, float seed,
-            float density, float noise_v, float incident) {
-    p.xy += vec2(.119,-.161)*(seed-.43);
-    float core = .508+.174*seed+.027*(noise_v-.5);
-    float inner = central_layer(p,r,core-.019,distance_v);
-    float rim = central_layer(p,r,core+.029,distance_v);
-    float ledge = central_layer(p,r,core+.106,distance_v);
-    float flake = central_layer(p,r,core+.123,distance_v);
-    float iron = max(.0,ledge-rim)*density;
-    float milk = max(.0,rim-inner+.84*(flake-ledge))*density;
-    vec3 seam = mix(vec3(.184,.072,.022),vec3(.942,.758,.467),noise_v);
-    float light = .316+.52*incident;
-    float scatter = .39+.55*smoothstep(.22,.62,noise_v);
-    return mix(color*exp(-vec3(2.1,3.8,4.9)*iron),seam*light,scatter*(1.-exp(-3.9*milk)));
+            float density, float noise_v, float incident, bool folded) {
+    float core = .508+.174*seed+.043*(noise_v-.5);
+    if (folded) {
+        core = .572+.04*seed+.068*(noise_v-.5);
+    } else {
+        p.xy += vec2(.119,-.161)*(seed-.43);
+    }
+    vec2 inv = (step(vec2(0),r.xy)*2.-1.)/max(abs(r.xy),vec2(.00001));
+    vec2 start = -p.xy*inv;
+    vec2 inner = band_light(start,inv,core-.029,distance_v,density);
+    vec2 rim = band_light(start,inv,core+.034,distance_v,density);
+    vec2 ledge = band_light(start,inv,core+.105,distance_v,density);
+    vec2 flake = band_light(start,inv,core+.134,distance_v,density);
+    vec2 iron = max(vec2(.0),ledge-rim);
+    vec2 milk = max(vec2(.0),rim-inner+.82*(flake-ledge));
+    vec3 seam = mix(vec3(.337,.17,.072),vec3(.96,.847,.645),.25+.75*noise_v);
+    float scatter = .43+.52*smoothstep(.16,.675,noise_v);
+    float weight = scatter*(.836*milk.y+.16*(1.-exp(-3.8*milk.x)));
+    vec3 oxide = exp(-vec3(1.9,3.2,4.9)*iron.x)*(1.-.33*iron.y);
+    return mix(color*oxide,seam*(.41+.49*incident),weight);
 }
 
 // Interference on an uneven weathering front. Only the specular return

@@ -169,7 +169,7 @@ vec3 carbonate(vec3 v, vec3 n, float iron, float etch, float seed, float lod, in
     vec3 plane = normalize(vec3(normal_xy,1./habit.z-dot(normal_xy,vec2(.31,-.29))));
     body = parting(body,attenuation,fault.z,ray,axes*plane,etch);
     if (deposit==2 && habit.y>.145) {
-        body = banded(body,p,r,far.w,seed,density,mist,light);
+        body = banded(body,p,r,far.w,seed,density,mist,light,false);
     } else if (plume) {
         body = iron_fan(body,p,r,far.w,seed,lod,density,k,reflect(-v,n));
     }
@@ -223,10 +223,8 @@ vec3 folded_body(vec3 v, vec3 n, float iron, float etch, float seed, float lod) 
     vec3 plane = normalize(vec3(.31/habit.x,.0,1./habit.z-.07347/habit.x));
     result = parting(result,beer,hit*2.*(print_v.a-.50196),incoming,axes*plane,etch);
     if (deposit==2) {
-        float cut = .572+.04*seed;
-        float band = 1.-smoothstep(.027,.064,abs(border-cut));
-        float second_v = 1.-smoothstep(.007,.023,abs(border-cut-.132));
-        result = mix(result,vec3(.67,.5,.31)*(.19+.62*salt.r),(.437+.31*dust.r)*(band+second_v));
+        result = banded(result,vec3(cell.x,0.,0.),vec3(rate.x,0.,0.),reach,seed,
+                1./(.063+.693*habit.x),salt.r,light,true);
     }
     return result;
 }
