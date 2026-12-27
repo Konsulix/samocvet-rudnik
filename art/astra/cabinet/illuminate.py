@@ -4,6 +4,8 @@ sample, no real-time lights, shadow maps or per-frame CPU light updates.
 
 Use 'draft' to check joinery, no flag for the final bake. 'grade' just
 recomposes cached channels with new lamp colours / relative intensities.
+The default writes one pair of maps per night. For example, 'grade moon'
+rebuilds only the two moonlit maps without re-tracing any rays.
 """
 import sys
 import time
@@ -18,7 +20,7 @@ ASSETS = Path(__file__).resolve().parents[3] / "godot/assets/cabinet3d"
 SIZE = 2048
 F = np.float32
 TAU = np.pi*2
-CHANNELS = 13
+CHANNELS = 14
 
 
 def texels(a):
@@ -63,6 +65,40 @@ def samples(n):
     height = 1.-2.*k/n
     r = np.sqrt(np.maximum(0, 1.-height**2))
     return np.stack((r*np.cos(azimuth), r*np.sin(azimuth), height), 1)
+
+
+def weather_rays(scene, p, n, draft):
+    # A distant moon through the actual mullions, with penumbra from
+    # its angular size. Match the disc in cabinet_night.gdshader.
+    sky = np.array([-.061,-1.,.506],F)
+    sky /= np.linalg.norm(sky)
+    c = n@sky
+    on = (c>0) & (np.abs(p[:,0]+p[:,2]*sky[0]/sky[2]) < 2.6)
+    o = p[on]
+    moon = np.zeros(len(p),F)
+    count = 9 if draft else 52
+    for v in samples(count)*.0063:
+        d = np.empty_like(o)
+        d[:] = sky + v
+        moon[on] += (scene.run(o,d,query="OCCLUDED")==-1)*c[on]/count
+
+    # In a blizzard the hot part of the flame rises above the grate.
+    # Trace a tighter light here. The lamp down in the embers still
+    # supplies the diffuse pool and the coloured bounce on the walls.
+    delta = np.array([3.59,.022,.757],F)-p
+    l2 = dot(delta,delta)
+    f = dot(n,delta)/np.sqrt(l2+.0001)
+    on = (f>0) & (p[:,2]<2.62) & (l2<61.)
+    o = p[on]
+    d = delta[on]
+    count = 7 if draft else 32
+    high = np.zeros(len(p),F)
+    limit = np.full(len(o),.999,F)
+    for v in samples(count)*.078:
+        high[on] += (scene.run(o,d+v,dists=limit,query="OCCLUDED")==-1)/count
+    high *= np.maximum(0.,f)**.39 / (1.+l2*.072)
+    high *= np.clip((2.62-p[:,2])*.63,0.,1.)
+    return moon, high
 
 
 def trace(scene, lamps, p, n, lighting_normal, seed, draft):
@@ -125,18 +161,7 @@ def trace(scene, lamps, p, n, lighting_normal, seed, draft):
             result[on,9:12] += (intensity*vis/count)[:,None]*light[3:6]
         else:
             result[on,channel] += intensity*vis/count
-    # A distant moon through the actual mullions, slight penumbra from
-    # its angular size. Lower and cooler than the lights inside the house.
-    sky = np.array([-.083,-1.,.569],F)
-    sky /= np.linalg.norm(sky)
-    c = n@sky
-    on = (c>0) & (np.abs(p[:,0]+p[:,2]*sky[0]/sky[2]) < 2.6)
-    o = p[on]
-    count = 9 if draft else 52
-    for v in samples(count)*.0063:
-        d = np.empty_like(o)
-        d[:] = sky + v
-        result[on,6] += (scene.run(o,d,query="OCCLUDED")==-1)*c[on]/count
+    result[:,6], result[:,13] = weather_rays(scene,p,n,draft)
     # Window, bay, overhead glass. The diffuse sky can still reach
     # surfaces under the eaves that never see the moon directly.
     for channel, pos, radius in [(7,(3.36,3.36,1.92),1.43),(8,(0,-5.43,2.44),1.91),
@@ -181,7 +206,10 @@ def bake(directory, draft, furniture):
     print("Baked in %.1f s" % (time.perf_counter()-t0), flush=True)
 
 
-def grade(directory, furniture):
+NIGHTS = ("rain","moon","storm")
+
+
+def grade(directory, furniture, weather):
     a = np.load(directory / ("local.npz" if furniture else "channels.npz"))
     p, lamps = a["p"].astype(F),a["lamps"]
     data = a["data"].astype(F)
@@ -195,17 +223,27 @@ def grade(directory, furniture):
     dist2 = lambda x,y,z: (p[:,0]-x)**2+(p[:,1]-y)**2+(p[:,2]-z)**2
     bounce = 1/(.64+dist2(3.26,0,.62))
     shade = .11+.89*np.clip(ao,0,1)**2.12
-    c = color(.038+.962*ao**2,(.076,.084,.085))
-    c += color(ao*bounce,(.534,.184,.062))
-    c += color(ao/(2.+dist2(0,-4.32,1.24)),(.086,.355,.463))
-    c += color(ao/(1.+dist2(2.83,2.83,1.52)),(.076,.224,.364))
-    c += color(shade*lamp, lamps[lamps[:,2]>3][0,3:6]*(.211,.245,.31))
-    c += color(shade*fire, lamps[lamps[:,2]<1][0,3:6]*.52)
+    if weather == "moon":
+        ambient, high = (.062,.088,.131), (.111,.152,.225)
+        hearth, mantel, oil = (.367,.147,.057), .42, .694
+    elif weather == "storm":
+        ambient, high = (.054,.059,.073), (.103,.147,.223)
+        hearth, mantel, oil = (.697,.19,.04), 1.23, .79
+    else:
+        ambient, high = (.076,.084,.085), (.211,.245,.31)
+        hearth, mantel, oil = (.534,.184,.062), .52, 1.
+    c = color(.038+.962*ao**2,ambient)
+    c += color(ao*bounce,hearth)
+    if weather == "rain":
+        c += color(ao/(2.+dist2(0,-4.32,1.24)),(.086,.355,.463))
+        c += color(ao/(1.+dist2(2.83,2.83,1.52)),(.076,.224,.364))
+    c += color(shade*lamp, lamps[lamps[:,2]>3][0,3:6]*high)
+    c += color(shade*fire, lamps[lamps[:,2]<1][0,3:6]*mantel)
     conical = lamps[lamps[:,8]>0]
-    c += color(shade*niche, (.53,.295,.088))
-    c += color(shade*picture, conical[conical[:,2]>2.1][0,3:6]*.53)
-    c += color(shade*garden, lamps[(lamps[:,8]==0) & (lamps[:,2]>1) & (lamps[:,2]<3)][0,3:6]*.55)
-    c += (.333+.551*shade)[:,None]*data[:,9:12]
+    c += color(shade*niche*oil, (.53,.295,.088))
+    c += color(shade*picture*oil, conical[conical[:,2]>2.1][0,3:6]*.53)
+    c += color(shade*garden*oil, lamps[(lamps[:,8]==0) & (lamps[:,2]>1) & (lamps[:,2]<3)][0,3:6]*.55)
+    c += (.333+.551*shade)[:,None]*data[:,9:12]*oil
     # Bounce from the wide reflecting surfaces: desk, workbench, velvet
     # and the back of the display cases. Keep contact with the floor.
     for x,y,z,reach,gain in [(2.28,2.05,.95,1.43,.15),(-1.88,3.05,1.19,1.69,.251),
@@ -217,25 +255,61 @@ def grade(directory, furniture):
                              (3.15,-1.92,.94,1.31,.105),(3.36,.1,1.63,1.11,.071),
                              (-1.14,-4.29,.715,1.20,.31),(.95,-4.47,.74,1.46,.086),
                              (0.,3.55,2.52,1.14,.135),(-2.39,-2.74,2.18,1.147,.119)]:
-        c += color(gain * np.square(np.maximum(0.,1.-dist2(x,y,z)/(reach*reach))) * ao,
+        c += color(gain * oil * np.square(np.maximum(0.,1.-dist2(x,y,z)/(reach*reach))) * ao,
                    (1.,.51,.22))
     # Diffuse light scattered through the sloping glass. The reflected
     # sky breaks up over the floor and fades into the foot of the case.
     x,y,z = p.T
-    pool = np.exp(-((x-.367+.116*(y-2.67))/.579)**2-((y-2.63)/1.12)**2)
-    pool *= .54+.46*np.sin((x+.132*y)*6.13)**2
-    pool *= np.exp(-z*z*6.28)
-    c += color(ao*pool,(.041,.318,.466))
-    c += color(ao/(1.+dist2(1.41,2.11,.45)),(.026,.058,.099))
-    c += color(shade*window,(.118,.498,.791))
-    c += color(shade*bay,(.111,.427,.612))
-    c += color(shade*roof,(.156,.620,.892))
+    spill = None
+    if weather == "rain":
+        pool = np.exp(-((x-.367+.116*(y-2.67))/.579)**2-((y-2.63)/1.12)**2)
+        pool *= .54+.46*np.sin((x+.132*y)*6.13)**2
+        pool *= np.exp(-z*z*6.28)
+        c += color(ao*pool,(.041,.318,.466))
+        c += color(ao/(1.+dist2(1.41,2.11,.45)),(.026,.058,.099))
+        c += color(shade*window,(.118,.498,.791))
+        c += color(shade*bay,(.111,.427,.612))
+        c += color(shade*roof,(.156,.620,.892))
+    elif weather == "moon":
+        c += color(ao/(2.+dist2(0,-4.32,1.24)),(.32,.68,1.68))
+        c += color(ao/(1.+dist2(2.83,2.83,1.52)),(.246,.463,1.17))
+        c += color(ao/(1.94+dist2(.37,2.32,.259)),(.153,.472,1.31))
+        c += color(shade*window,(.381,.742,1.83))
+        c += color(shade*bay,(.43,.88,1.99))
+        c += color(shade*roof,(.52,1.26,2.97))
+        # The older, more oblique roof panes transmit less light. The
+        # brightest shaft runs between the telescope and the chair.
+        beam = np.exp(-((x-.22+.067*y)/1.17)**2)
+        moon = moon*(.186+.814*beam)
+        c += color(shade*moon,(.562,1.036,2.94))
+        # A single distant source, including the actual bars and roof.
+        # Keep its mask separate for the silver sheen on cloth and wood.
+        spill = np.sqrt(moon*(.28+.72*shade))*(.54+.46*beam)
+    else:
+        # The air outside is black. Very little returns from the panes.
+        # A high fire reaches the lower half of the room and casts the
+        # shadows of the furniture through the orange pool on the boards.
+        c += color(shade*(window+bay+roof),(.046,.064,.109))
+        low = ao*np.exp(-((x-2.85)/4.3)**2-(y/3.82)**2-((z-.24)/1.14)**2)
+        high_fire = data[:,13]*(.38+.62*shade)
+        c += color(low,(.102,.044,.017))
+        c += color(high_fire,(.811,.251,.052))
+        spill = .092*low+1.195*high_fire
     # Compand irradiance into 8 bits per channel. This is data, not sRGB.
     light = np.sqrt(np.clip(c,0.,100.))
     pixels = np.zeros((SIZE*SIZE,3),np.uint8)
     pixels[a["texel"]] = np.uint8(np.clip(255.*light/(1.+light)+.5,0,255))
-    name = "inlay.png" if furniture else "light.png"
-    Image.fromarray(pixels.reshape(SIZE,SIZE,3)).save(ASSETS / name)
+    name = "inlay" if furniture else "light"
+    image = Image.fromarray(pixels.reshape(SIZE,SIZE,3))
+    if spill is not None:
+        # Inverse coverage. Even at full strength alpha is never zero,
+        # so the importer's bleed fix cannot replace valid RGB samples.
+        alpha = np.full(SIZE*SIZE,255,np.uint8)
+        alpha[a["texel"]] = np.uint8(255.5-224*np.clip(spill,0.,1.))
+        image.putalpha(Image.fromarray(alpha.reshape(SIZE,SIZE)))
+        name += "_"+weather
+    name += ".png"
+    image.save(ASSETS / name)
     print(name, "saved.")
 
 
@@ -249,4 +323,5 @@ if __name__ == "__main__":
         if "grade" not in sys.argv:
             bake(root, "draft" in sys.argv, props)
         if "trace" not in sys.argv:
-            grade(root, props)
+            for night in [w for w in NIGHTS if w in sys.argv] or NIGHTS:
+                grade(root, props, night)
