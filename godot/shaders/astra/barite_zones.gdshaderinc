@@ -1,41 +1,49 @@
-// The last three planes of an earlier termination run parallel to
-// today's table and shoulders. The difference of two clipped chord
-// lengths is the amount of precipitate a ray crosses, in mesh units.
+#include "res://shaders/astra/common/zoned.gdshaderinc"
+
+// Signed distance beneath the roof and the two bevelled shoulders
+// of the previous termination, measured in units of growth height.
 uniform int layer_kind = 0;
 uniform vec3 band;
 
-float older(vec3 margin_y, vec3 inverse, vec3 positive, float age, float reach) {
-    vec3 travel = (margin_y-vec3(age))*inverse;
-    float first = big3(mix(travel,vec3(-1.0),positive));
-    float last = small3(mix(vec3(100.0),travel,positive));
-    return max(0.0,min(reach,last)-max(0.0,first));
+float old_cap(vec3 point) {
+    vec2 h = (cuts.xy-point.x*vec2(1,-1)*profile.x)/profile.y;
+    return (min(radii.y,min(h.x,h.y))-point.y)/radii.y;
 }
 
-vec2 growth_band(vec3 p, vec3 d, float reach, float late, float width, float rough) {
-    vec3 dist = vec3(radii.y,(cuts.xy-p.x*vec2(1,-1)*profile.x)/profile.y)-p.y;
-    vec3 rate = vec3(d.y,d.y+vec2(1,-1)*d.x*profile.x/profile.y);
-    vec3 positive = step(vec3(0.0),rate);
-    vec3 inverse = safe3(rate);
-    float h = radii.y;
-    float start = h*(late+rough);
-    float end = start+h*width;
-    float a = older(dist,inverse,positive,start,reach);
-    float b = older(dist,inverse,positive,end,reach);
-    float c = older(dist,inverse,positive,end+0.052*h,reach);
-    float e = older(dist,inverse,positive,end+0.097*h,reach);
-    return max(vec2(a-b,c-e),vec2(0.0));
+float zone_density(float age, float width, float first, float seed, float grain) {
+    // Stretch the two common layers over the thickness of this tablet.
+    float level = 0.415+(age-first)*0.178/width;
+    if (level<0.24 || level>0.83) return 0.0;
+    vec3 column = vec3(0);
+    float base = growth_zones(level,grain,seed,vec3(1),vec3(0),column);
+    return column.r*(1.0-0.34*base);
 }
 
-vec2 strata(vec3 p, vec3 d, float reach, vec3 back, vec3 reflected, float extra, float seed, vec4 cloud, vec4 veil) {
-    if (layer_kind==0 || radii.y<0.165) return vec2(0.0);
-    float late = band.x;
+// Integrate on both the inward and reflected chords. A soft fringe
+// is most important for rays almost parallel to the oxide layer.
+float growth_band(vec3 p, vec3 d, float reach, float late, float width, float seed, float grain) {
+    vec3 mid = p+d*(0.5*reach);
+    vec3 delta = d*(reach*0.37);
+    float a = old_cap(mid-delta);
+    float b = old_cap(mid);
+    float c = old_cap(mid+delta);
+    if (min(a,min(b,c))>late+2.31*width) return 0.0;
+    float amount = 0.31*zone_density(a,width,late,seed,grain)
+                 + 0.38*zone_density(b,width,late,seed,grain)
+                 + 0.31*zone_density(c,width,late,seed,grain);
+    float fringe = 0.22*exp2(-abs((b-late)/width-0.57)*2.1);
+    return reach*(amount*0.78+fringe);
+}
+
+float strata(vec3 p, vec3 d, float reach, vec3 back, vec3 reflected, float extra, float seed, vec4 cloud, vec4 veil) {
+    if (layer_kind==0 || radii.y<0.165) return 0.0;
     float width = band.y+seed*band.z;
     width *= mix(0.64,1.0,smoothstep(0.16,0.70,radii.z/radii.x));
-    float shift_v = (seed-0.5)*0.084+(cloud.b-0.5)*0.063;
-    float ripple = (veil.b-0.46)*(layer_kind==1 ? 0.028 : 0.128);
-    vec2 g = growth_band(p,d,reach,late,width,shift_v+ripple);
+    float late = band.x+(seed-0.5)*0.084+(cloud.b-0.5)*0.066;
+    float ripple = (veil.b-0.46)*(layer_kind==1 ? 0.039 : 0.11);
+    float g = growth_band(p,d,reach,late+ripple,width,seed,cloud.b);
     if (extra>0.00001) {
-        g += growth_band(back,reflected,extra,late,width,shift_v+0.67*ripple);
+        g += growth_band(back,reflected,extra,late+0.67*ripple,width,seed,veil.b);
     }
-    return g;
+    return g*(layer_kind==1 ? 1.32 : 1.51);
 }

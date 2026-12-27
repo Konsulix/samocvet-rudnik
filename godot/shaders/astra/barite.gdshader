@@ -4,7 +4,7 @@ render_mode unshaded, cull_back;
 uniform highp sampler2D shape_map : filter_nearest, repeat_disable;
 uniform sampler2D satin : filter_linear_mipmap, repeat_enable;
 uniform sampler2D seams : filter_linear_mipmap, repeat_enable;
-uniform vec3 dye;
+uniform vec3 absorbance;
 uniform vec3 other_dye;
 uniform float phase;
 uniform sampler2D scan : filter_linear_mipmap, repeat_enable;
@@ -12,7 +12,7 @@ uniform sampler2D rock_map : filter_linear_mipmap, repeat_disable;
 uniform vec2 rock_span = vec2(0.0);
 uniform vec3 fresh;
 uniform vec3 crust;
-uniform float shift;
+uniform float host_shift;
 uniform int nearby;
 uniform vec4 pivots[48];
 uniform vec4 spins[48];
@@ -121,6 +121,7 @@ void fragment() {
     float lod = clamp(log2(pixel*437.0),0.0,5.25);
     float seed = COLOR.r;
     float haze = COLOR.g;
+    float clear = 1.0-smoothstep(0.065,0.83,haze);
     float wear = COLOR.b;
     float broken = 1.0-step(0.35,abs(UV.x-2.0));
     float lip = step(2.5,UV.x);
@@ -133,6 +134,7 @@ void fragment() {
     vec4 wav = textureLod(satin,tex*0.214-seed,lod*0.38);
     vec2 ripple = (skin.rg-0.5)*(0.038+0.16*wear+0.37*broken)+(wav.rg-0.5)*0.061;
     ripple += p.xy/radii.xy*(0.007+0.033*wear)*(seed-0.45);
+    ripple *= 1.0-0.55*clear;
     vec3 n = normalize(flat_n+vec3(ripple,0.54*ripple.x));
     vec3 d = refract(-view,n,1.0/INDEX);
     vec4 hit = leave(p,d);
@@ -160,8 +162,8 @@ void fragment() {
     vec4 behind = vec4(0.0);
     bool young = abs(UV.y-2.0)<0.25;
     float polarity = 1.0-2.0*COLOR.a;
-    vec3 colorant = mix(dye,other_dye,COLOR.a);
-    if (!young) behind = through(exit_site,spin_by(spin,outside),polarity,contact);
+    vec3 colorant = mix(absorbance,other_dye,COLOR.a);
+    if (!young) behind = through(exit_site,spin_by(spin,outside),polarity,clear,contact);
     vec3 sky = normalize(in_view(outside)+0.34*pose*exit_site);
     vec3 inward = normalize(in_view(reflection)+0.32*pose*site);
     vec3 wall = in_view(hit.xyz);
@@ -179,13 +181,12 @@ void fragment() {
     float layer_step = smoothstep(0.01,0.12,zone)*(1.0-smoothstep(0.18,0.39,zone));
     float scale = young ? 6.10 : (UV.y>0.5 ? 2.13 : 1.0);
     vec3 absorption = colorant*(1.19+0.35*frost+0.43*foot+0.65*layer_step)*scale;
-    vec2 strata_length = strata(p,d,hit.w,back,reflection,distance_in-hit.w,seed,cloud,veil);
-    float fraction = min(1.0,(strata_length.x+strata_length.y)/max(0.001,distance_in));
-    float ore = strata_length.x+1.23*strata_length.y;
+    float ore = strata(p,d,hit.w,back,reflection,distance_in-hit.w,seed,cloud,veil);
+    float fraction = min(1.0,ore/max(0.001,distance_in));
     vec3 density = absorption*path;
     if (layer_kind==1) {
-        float stain = ore*(0.78+0.74*cloud.b+0.43*veil.a);
-        density = density*(1.0-0.83*fraction)+vec3(0.83,6.51,15.2)*stain;
+        float stain = ore*(0.49+0.89*cloud.b+0.67*veil.a);
+        density = density*(1.0-0.83*fraction)+vec3(1.08,5.48,10.77)*stain;
     }
     vec3 pass = exp2(-density);
     float flash = (0.25+0.75*light)*pow(max(0.0,1.0-abs(hit.z)),2.0);
@@ -194,8 +195,13 @@ void fragment() {
     incoming += room(sky,0.053)*(0.13+0.12*turn);
     incoming += room(inward,0.029)*(0.054+0.15*turn);
     if (trapped) incoming *= 0.21+0.71*light;
+    // A clear basal face admits the dark gap between the banks. The rim
+    // remains bright from internal reflections at the narrow side facets.
+    float direct = (1.0-turn)*smoothstep(0.84,0.99,abs(hit.z));
+    incoming *= 1.0-0.59*clear*direct;
+    incoming += PEARL*(0.068*flash+0.029*turn)*clear;
     vec3 body = pass*mix(incoming,behind.rgb,behind.a);
-    float scattering = 1.0-exp2(-path*(0.025+0.23*haze+0.64*foot+frost*(0.028+0.93*haze)));
+    float scattering = 1.0-exp2(-path*(0.009+0.33*haze*haze+(0.74-0.45*clear)*foot+frost*(0.019+1.23*haze*haze)));
     vec3 milk = PEARL*(0.051+0.22*light+0.094*cloud.b+0.17*frost);
     body = mix(body,milk*mix(vec3(1.0),sqrt(pass),0.78),scattering*0.92);
     body += sqrt(pass)*(0.005+0.031*turn+0.096*flash);
@@ -222,7 +228,7 @@ void fragment() {
     }
     if (!young) {
         vec3 basal = vec3((seed-0.49)*0.43,(phase-0.52)*0.195,1.0);
-        float damage = 0.14+0.47*wear+0.86*haze;
+        float damage = 0.082+0.29*wear+0.78*haze;
         vec3 depths = silk(p,d,basal,(seed-0.52)*radii.z,clear_path,seed,lod,colorant);
         vec3 crossing = silk(p,d,vec3(0.05,0.78,1.0),(phase-0.47)*radii.y,
             clear_path,phase+seed,lod+0.5,colorant);
@@ -231,8 +237,8 @@ void fragment() {
     if (ore>0.0001) {
         if (layer_kind==1) {
             float rust = 1.0-exp2(-ore*(2.5+7.05*cloud.a+3.1*veil.b));
-            vec3 oxide = mix(vec3(0.23,0.036,0.009),vec3(0.72,0.29,0.049),cloud.b);
-            body = mix(body,oxide*(0.20+0.67*light+0.52*veil.a),rust*0.58);
+            vec3 oxide = mix(vec3(0.134,0.041,0.013),vec3(0.55,0.22,0.063),cloud.b);
+            body = mix(body,oxide*(0.20+0.67*light+0.52*veil.a),rust*0.52);
         } else {
             float fibrous = 1.0-exp2(-ore*(6.4+9.4*cloud.b+16.0*veil.a));
             vec3 nacre = PEARL*(0.13+0.32*light+0.26*cloud.b+0.27*veil.a);
@@ -245,11 +251,11 @@ void fragment() {
     vec3 spec = room(incidence,0.006+wear*0.038+0.19*broken)*(0.063+0.25*grazing);
     float fine = exp2(-abs(margin(p.xy)-inset*1.0594)/(pixel*0.62+0.00091));
     float reflected = 0.17+0.78*smoothstep(-0.57,0.76,incidence.y-0.34*incidence.x);
-    if (veins && abs(flat_n.z)>0.97) spec *= 0.65;
+    if (abs(flat_n.z)>0.97) spec *= (veins ? 0.56 : 0.90)-0.25*clear;
     vec3 lustre = mix(vec3(0.69,0.86,1.0),vec3(1.0,0.92,0.76),wav.b);
     spec += lustre*(grazing*0.073+(lip*0.081+bevel*0.015+fine*(0.088+0.27*skin.b))*reflected);
     spec /= 1.0+0.51*big3(spec);
-    float chalk = skin.a*(0.012+0.066*wear)+broken*(0.23+skin.b*0.29);
+    float chalk = skin.a*(0.012+0.066*wear)*(1.0-0.81*clear)+broken*(0.23+skin.b*0.29);
     body = mix(body,PEARL*(0.052+0.36*light+0.21*skin.b),chalk);
     float socket = 0.0;
     if (rock_span.x>0.0) {

@@ -8,7 +8,7 @@ uniform vec3 fresh;
 uniform vec3 crust;
 uniform vec3 fault;
 uniform vec2 rock_span;
-uniform float shift;
+uniform float host_shift;
 uniform bool split;
 uniform vec4 strata; // size of the fault, colour, second split, bed spacing
 #include "res://shaders/astra/barite_contact.gdshaderinc"
@@ -31,7 +31,7 @@ void fragment() {
     axis = axis*axis*axis*axis;
     axis /= max(0.001,axis.x+axis.y+axis.z);
     float seam = site.y-dot(fault.xy,site.xz)-fault.z;
-    vec3 uvw = vec3(site.x,seam*1.14,site.z)*0.82+vec3(shift,shift*0.56,0.27*shift);
+    vec3 uvw = vec3(site.x,seam*1.14,site.z)*0.82+vec3(host_shift,host_shift*0.56,0.27*host_shift);
     vec3 field = texture(scan,uvw.zy).rgb*axis.x + texture(scan,uvw.xz).rgb*axis.y
                + texture(scan,uvw.xy).rgb*axis.z;
     vec3 local = texture(scan,uvw.xy*0.43+uvw.z*vec2(0.17,0.62)).rgb;

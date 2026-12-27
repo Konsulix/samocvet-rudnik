@@ -87,7 +87,7 @@ vec4 bed_ray(vec3 start, vec3 ray, float polarity, inout float nearest) {
     if (polarity<0.0) top.x = detail.r>0.04 ? 1.0-detail.a : 0.0;
     if (top.x>0.06 && t<nearest) {
         vec2 uv = start.xz+t*ray.xz;
-        vec3 ore = textureLod(scan,uv*0.82+vec2(shift,0.27*shift),1.8).rgb;
+        vec3 ore = textureLod(scan,uv*0.82+vec2(host_shift,0.27*host_shift),1.8).rgb;
         vec3 bed = mix(fresh,crust,0.61+0.27*ore.r);
         float height = start.y+t*ray.y-(top.x-0.5)*2.5;
         float coverage = (1.0-smoothstep(0.0,0.12,height))*smoothstep(0.07,0.36,top.x);
@@ -100,7 +100,7 @@ vec4 bed_ray(vec3 start, vec3 ray, float polarity, inout float nearest) {
 
 // Only the first unobstructed neighbour is shaded. The actual glass
 // batch writes depth, so there is no transparency sorting or screen copy.
-vec4 through(vec3 start, vec3 v, float polarity, out float occlusion) {
+vec4 through(vec3 start, vec3 v, float polarity, float clear, out float occlusion) {
     float nearest = 6.0;
     vec4 other = bed_ray(start,v,polarity,nearest);
     float separation = 1.0;
@@ -110,6 +110,8 @@ vec4 through(vec3 start, vec3 v, float polarity, out float occlusion) {
     float thickness = 0.0;
     float frost = 0.0;
     float alternate = 0.0;
+    vec3 facet = vec3(0);
+    float inset = 0.0;
     for (int slot=0; slot<nearby; slot++) {
         int i = (neighbours[slot>>2]>>((slot&3)*6))&63;
         vec4 pivot = pivots[i];
@@ -141,6 +143,17 @@ vec4 through(vec3 start, vec3 v, float polarity, out float occlusion) {
         frost = pivot.w;
         alternate = bounds[i].w;
         up = pose*spin_by(undo(q),vec3(0,1,0));
+        if (clear>0.01) {
+            vec3 local = abs(impact)/h;
+            vec3 n = local.y>local.x ? vec3(0,1,0) : vec3(1,0,0);
+            if (local.z>max(local.x,local.y)) n = vec3(0,0,1);
+            vec2 k = abs(impact.xy)*trim.xy;
+            float corner = ((impact.x*impact.y>0.0) ? trim.z : trim.w)-k.x-k.y;
+            if (corner<0.001) n = vec3(trim.xy,0);
+            facet = pose*spin_by(undo(q),n*sign(impact));
+            inset = min(corner,min(h.x-abs(impact.x),h.y-abs(impact.y)));
+        }
+        if (enter<0.00001 && separation<0.0) break;
     }
     occlusion = 0.48*(1.0-smoothstep(-0.007,0.042,separation))
               + 0.52*(1.0-smoothstep(0.0,0.235,separation));
@@ -148,9 +161,15 @@ vec4 through(vec3 start, vec3 v, float polarity, out float occlusion) {
         vec3 limit = abs(impact)/size;
         float edge = smoothstep(0.89,0.99,max(limit.x,limit.y));
         vec3 fog = textureLod(satin,impact.xy*0.84+frost,1.7).bgr;
-        vec3 t = exp2(-mix(dye,other_dye,alternate)*thickness*(1.09+0.82*fog.r));
+        vec3 t = exp2(-mix(absorbance,other_dye,alternate)*thickness*(1.09+0.82*fog.r));
         float light = clamp(0.071+0.21*up.y*impact.y/size.y+0.15*fog.r+0.17*frost,0.026,0.57);
         vec3 color = t*light + sqrt(t)*(0.009+0.062*fog.g);
+        if (clear>0.01) {
+            float side = smoothstep(-0.74,0.90,facet.y-0.66*facet.x);
+            float rim = exp2(-abs(inset-0.044*size.x)/(0.007+0.005*fog.r));
+            vec3 rear = t*light*(0.24+0.87*side)+sqrt(t)*(0.025+0.36*rim)*side;
+            color = mix(color,rear,clear);
+        }
         other = vec4(color+edge*edge*(0.014+0.41*light),0.96*smoothstep(0.0,0.024,thickness));
     }
     return other;

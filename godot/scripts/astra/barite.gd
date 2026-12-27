@@ -133,7 +133,7 @@ static func _material(group: Habit, spar: Batch) -> ShaderMaterial:
     mat.set_shader_parameter("bounds",bounds)
     mat.set_shader_parameter("profiles",profiles)
     mat.set_shader_parameter("nearby",mini(NEIGHBORS,n-1))
-    mat.set_shader_parameter("dye",plan.dye)
+    mat.set_shader_parameter("absorbance",plan.dye)
     mat.set_shader_parameter("other_dye",plan.other)
     mat.set_shader_parameter("phase",plan.phase)
     mat.set_shader_parameter("layer_kind",plan.zone)

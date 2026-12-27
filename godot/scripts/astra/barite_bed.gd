@@ -346,5 +346,5 @@ func attach(parent: Node3D, gem: ShaderMaterial, crystals: PackedVector3Array) -
         mat.set_shader_parameter("scan",SCAN)
         mat.set_shader_parameter("fresh",Vector3(fresh.r,fresh.g,fresh.b))
         mat.set_shader_parameter("crust",Vector3(rind.r,rind.g,rind.b))
-        mat.set_shader_parameter("shift",offset)
+        mat.set_shader_parameter("host_shift",offset)
     batch.finish(parent,"Host",bed,"base")
