@@ -50,7 +50,7 @@ func _init(sd: int) -> void:
     shade = dice.randf()
     phase = dice.randf()
     host = dice.randi_range(0,2)
-    peacock = dice.randf() < (0.50 if form==Form.PLUME else 0.16)
+    peacock = dice.randf() < (0.345 if form==Form.PLUME else 0.11)
     sanguine = dice.randf() < 0.27
     var spare := dice.randf()
     # Keep the original wonder intervals in the 86-way draw. Narrow
@@ -59,10 +59,10 @@ func _init(sd: int) -> void:
         match dice.randi_range(1,86):
             78, 79, 80 when u>=0.40:
                 form = Form.PULSE
-                peacock = dice.randf()<0.16
+                peacock = dice.randf()<0.11
             81, 82 when u<0.66:
                 form = Form.FIELD
-                peacock = dice.randf()<0.38
+                peacock = dice.randf()<0.26
                 host = dice.randi_range(0,2)
                 sanguine = dice.randf()<0.27
                 spare = dice.randf()
@@ -87,7 +87,7 @@ func _init(sd: int) -> void:
     # Give the first burst a clear shoulder, away from moving ore and
     # field lines. Keep this roll independent of the coating.
     late.seed = sd^0x716ec093
-    sprout = rock.kind=="wide" and form in [Form.TABLES,Form.PLUME,Form.ROSE,Form.HOPPER] and late.randf()<0.059
+    sprout = rock.kind=="wide" and form in [Form.TABLES,Form.PLUME,Form.ROSE,Form.HOPPER] and late.randf()<0.19
     if not KEYS[form].is_empty(): badges[KEYS[form]] = NAMES[form]
     if peacock: badges["irid"] = "Rainbow film"
     if sanguine: badges["hematite_red"] = "Blood mica"

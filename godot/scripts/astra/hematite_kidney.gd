@@ -127,13 +127,13 @@ func slab(p: Vector3, frame: Basis, size: Vector3, film: float, moving: bool) ->
             var ridge := hills.get_noise_3dv(grain_pos)
             var chips := grain.get_noise_3dv(grain_pos)
             var fracture := q.x+q.y*shear+0.067*ridge-slip
-            var shelf := smoothstep(-0.053,0.042,fracture)
+            var shelf := smoothstep(-0.36,0.33,fracture) if not pulse else smoothstep(-0.053,0.042,fracture)
             var edge := 1.0-smoothstep(0.65,1.0,maxf(absf(u),absf(v)))
             # The two sides of the break have different inclinations.
             outline[k] = q*(1.0+ridge*(0.043 if pulse else 0.077))
             relief[k] = 0.022*ridge+0.004*chips
             var heel := thickness+q.dot(tilt)+0.19*(shelf-0.5)+0.12*ridge+0.052*chips
-            heel -= 0.13*absf(fracture)+0.055*(1.0-edge)
+            heel -= 0.13*sqrt(fracture*fracture+0.06)+0.055*(1.0-edge)
             section[k] = maxf(0.16,heel) if not pulse else 0.136+0.09*ridge+0.034*chips
             roof[k] = 0.11+0.34*sqrt(maxf(0.0,1.0-q.length_squared()))+0.054*ridge
     _mantle()
