@@ -156,7 +156,7 @@ void fragment() {
     float scale = (0.68+0.98*radius)*(0.97+0.16*wear);
     vec3 dye = mix(vec3(1.09,5.34,4.22),vec3(0.56,2.93,5.16),hot*hot);
     vec3 sigma = scale*dye*(0.51+0.79*fog+0.24*(1.0-band));
-    sigma += vec3(1.58,1.27,0.61)*lode*lode;
+    sigma += vec3(0.83,0.72,0.43)*lode*lode;
     float top = textureLod(bed_map,0.5+site.xz/cover,0.0).r;
     float contact = mix(0.29,1.0,smoothstep(-0.025,0.05+radius*0.49,site.y-top));
     vec3 lamp1 = backlight(to_view*out1);
@@ -200,7 +200,7 @@ void fragment() {
 #endif
     float density = 1.0-exp(-2.2*dist*scale);
     float scattering = (0.24+lit*0.71)*(0.38+fog+0.28*band+0.39*cloudy.a)*density;
-    body += resin*scattering*(0.76+0.24*t.r)*(1.02-0.71*lode);
+    body += resin*scattering*(0.76+0.24*t.r)*(1.04-0.39*lode);
     float cut_light = cap*(0.18+0.82*lit)*(0.21+0.79*seam_grain.b);
     body += vec3(0.28,0.018,0.002)*cut_light*density*(1.0-0.72*lode);
 #ifdef ONE_BLOOD
@@ -260,38 +260,29 @@ void fragment() {
     }
     if (mark==2 && id<major && radius>0.086)
         body += phantom(ancient,ray,dist,intact,generation,sigma);
-    float dust = 0.0;
-    vec3 sulfur = vec3(0);
     if (mark==1 && id<major && radius>0.067) {
-        // The soft orange rind crosses edges in object space. Its
-        // powder has separate grit along each face's two growth axes.
-        vec3 q = ancient*0.416+vec3(roll,roll*2.39,roll*3.71);
-        float scars = texture(fields,q.xy).b+texture(fields,q.zy).b+
-                texture(fields,q.xz*1.52).b;
-        vec4 salt = texture(fields,face*1.94);
-        vec4 grit = texture(fields,face*5.31);
-        float deposit = level+0.36*(scars-1.42)+0.28*(salt.b-0.48)
-                +0.19*(grit.a-0.14)+0.12*(roll-0.48);
-        dust = smoothstep(0.816,1.061,deposit)*(0.52+0.31*grit.r+0.16*salt.a);
-        sulfur = mix(vec3(0.42,0.047,0.004),vec3(0.77,0.297,0.012),
-                smoothstep(0.78,1.27,deposit))*(0.28+0.62*growth.r+0.39*grit.b);
-        vec3 crust = normalize(n+0.85*(u*(grit.r-0.5)+v*(grit.g-0.5)));
-        nview = normalize(mix(nview,to_view*rotate_q(spin,crust),dust));
+        bool down = dot(vec3(cell.x,1.0,cell.y),ray)<0.0;
+        float offset = 0.046*(generation-0.5);
+        // Keep the deeper generation behind the bright upper chase.
+        body = sun_dust(body,ancient,ray,dist,intact,generation,sigma,
+                (down ? 0.77 : 0.91)+offset,down ? 1.0 : -1.0,down ? 0.81 : 1.24);
+        body = sun_dust(body,ancient,ray,dist,intact,generation,sigma,
+                (down ? 0.91 : 0.77)+offset,down ? -1.0 : 1.0,down ? 1.24 : 0.81);
     }
     float fresnel = pow(1.0-nv,3.5);
     vec3 refl = reflection(reflect(-VIEW,nview),scuff);
     // The studio's punctual lamps used to add a second, unbounded
     // white GGX response. Keep a single strip reflection with a soft
     // shoulder. Only very narrow edges can catch its brightest part.
-    float flash = (0.19+0.91*fresnel+chip*0.64)*(0.56+0.61*ledge+0.34*growth.a);
+    float flash = (0.29+0.87*fresnel+chip*0.86)*(0.58+0.62*ledge+0.49*growth.a);
     vec3 spec = refl*flash;
     spec *= mix(vec3(1.0,0.72,0.59),vec3(1.0,0.95,0.9),max(chip,edge));
     spec /= 1.0+spec*mix(2.12,0.49,max(chip,edge));
-    spec *= 1.0-0.87*dust;
+    spec += vec3(0.65,0.49,0.31)*chip*chip*(0.018+0.21*ledge*ledge)*(0.29+0.71*nv);
     float shade = contact*(0.71+0.29*smoothstep(-0.17,0.29,bed_y(site)));
     NORMAL = nview;
-    ALBEDO = mix(resin*(0.051+0.072*wear)*(0.68+0.52*growth.b),sulfur,dust)*shade;
-    EMISSION = (body*(1.0-0.63*fresnel)*(1.0-dust)+spec)*shade;
-    ROUGHNESS = 0.207+0.208*scuff+0.46*dust;
+    ALBEDO = resin*(0.051+0.072*wear)*(0.68+0.52*growth.b)*shade;
+    EMISSION = (body*(1.0-0.63*fresnel)+spec)*shade;
+    ROUGHNESS = 0.207+0.208*scuff;
     SPECULAR = 0.0;
 }
