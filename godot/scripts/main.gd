@@ -1615,6 +1615,12 @@ func _go_mine(a: int) -> void:
 	Ov.toast("Back in %s" % Data.AREAS[a].n + (" · leftover ore sold for %s" % UI.coins(sold) if sold else ""))
 	Stones.tell_legends(self)
 
+func open_cabinet3d(preview: String = "") -> void:
+	var room := Cabinet3D.new()
+	room.weather = preview if not preview.is_empty() else String(args.get("weather",""))
+	_swap(room)
+	room.go.connect(go)
+
 func go(id: String) -> void:
 	match id:
 		"map":
@@ -1645,10 +1651,7 @@ func go(id: String) -> void:
 			var cb := Cabinet.new()
 			_swap(cb)
 			cb.go.connect(go)
-		"cabinet3d":
-			var room := Cabinet3D.new()
-			_swap(room)
-			room.go.connect(go)
+		"cabinet3d": open_cabinet3d()
 		"stones":
 			var m := Museum.new()
 			_swap(m)

@@ -15,6 +15,7 @@ const FLAME := preload("res://shaders/cabinet_fire.gdshader")
 const CRAFT := preload("res://shaders/cabinet_craft.gdshader")
 const GLAZING := preload("res://shaders/cabinet_glass.gdshader")
 const Finds := preload("res://scripts/screens/cabinet_finds.gd")
+const Weather := preload("res://scripts/screens/cabinet_weather.gd")
 # Map, material kind, grain contrast, relief, reflection, highlight focus.
 const FINISH := {
 	"Oak":    ["oak", 0, 1.33, .38, .092, 28.0],
@@ -39,6 +40,8 @@ const MOUSE := -1
 
 var house: Node3D
 var finds := Finds.new()
+var weather := ""
+var _night := Weather.RAIN
 var _camera: Camera3D
 var _back_flame: MeshInstance3D
 var _angle := Vector2(0, PITCH)
@@ -68,6 +71,8 @@ func _ready() -> void:
 	_vp = get_viewport()
 	RenderingServer.viewport_set_measure_render_time(_vp.get_viewport_rid(),true)
 	_tex_at_open = Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)
+	weather = Weather.enter(weather)
+	_night = Weather.NAMES.find(weather)
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	# Load only when requested. Nothing is streamed on the turn.
 	house = (load(DIR + "lodge.glb") as PackedScene).instantiate() as Node3D
@@ -91,7 +96,7 @@ func _ready() -> void:
 	for i in 3:
 		var path := "place_stones/mineral_case/plinth_%d/seat_%d" % [i,i]
 		seats.append(house.get_node(path) as Node3D)
-	finds.display(self,seats,Save.d.coll,_panning)
+	finds.display(self,seats,Save.d.coll,_panning,_night)
 
 
 func _panning() -> bool:
@@ -122,8 +127,16 @@ static func _tex(file: String) -> Texture2D:
 	return load(DIR + file + ".png") as Texture2D
 
 
+func _material(shader: Shader) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = shader
+	m.set_shader_parameter("night",_night)
+	return m
+
+
 func _fit_materials() -> void:
-	var light := _tex("light")
+	var suffix := "" if _night == Weather.RAIN else "_"+weather
+	var light := _tex("light"+suffix)
 	var materials := {}
 	for node: Node in house.get_children():
 		var mesh := node as MeshInstance3D
@@ -131,18 +144,22 @@ func _fit_materials() -> void:
 		var part := String(mesh.name)
 		var key := part if part.begins_with("Pane_") else part.get_slice("_", 0)
 		if not materials.has(key):
-			var m := ShaderMaterial.new()
+			var m: ShaderMaterial
 			if key.begins_with("Pane_"):
-				m.shader = GLASS
-				m.set_shader_parameter("runnels", _tex("runnels"))
+				m = _material(GLASS)
+				if _night == Weather.RAIN:
+					m.set_shader_parameter("runnels", _tex("runnels"))
+				elif _night == Weather.MOON:
+					m.set_shader_parameter("sky_map", _tex("sidereal"))
+				if _night != Weather.STORM:
+					m.set_shader_parameter("horizon", _tex("pines" if key == "Pane_5" else "valley"))
 				m.set_shader_parameter("vapour", _tex("draught"))
-				m.set_shader_parameter("horizon", _tex("pines" if key == "Pane_5" else "valley"))
 				m.set_shader_parameter("garden", key == "Pane_5")
 			elif key == "Lamp":
-				m.shader = BULB
+				m = _material(BULB)
 			else:
 				var desc: Array = FINISH[key]
-				m.shader = SURFACE
+				m = _material(SURFACE)
 				m.set_shader_parameter("surface", _tex(desc[0]))
 				m.set_shader_parameter("light_atlas", light)
 				m.set_shader_parameter("kind", desc[1])
@@ -153,15 +170,13 @@ func _fit_materials() -> void:
 			materials[key] = m
 		mesh.material_override = materials[key]
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var craft := ShaderMaterial.new()
-	craft.shader = CRAFT
+	var craft := _material(CRAFT)
 	craft.set_shader_parameter("oak", _tex("oak"))
 	craft.set_shader_parameter("hide", _tex("nap"))
 	craft.set_shader_parameter("slate", _tex("slate"))
 	craft.set_shader_parameter("prints", _tex("prints"))
-	craft.set_shader_parameter("light_atlas", _tex("inlay"))
-	var glass := ShaderMaterial.new()
-	glass.shader = GLAZING
+	craft.set_shader_parameter("light_atlas", _tex("inlay"+suffix))
+	var glass := _material(GLAZING)
 	glass.set_shader_parameter("ripples", _tex("lime"))
 	glass.render_priority = 4
 	var lens := glass.duplicate() as ShaderMaterial
@@ -234,9 +249,13 @@ func _lights() -> void:
 				extent = Vector2(1.40 if key.begins_with("stones") else .92, .57)
 				intensity = .18
 				strip = true
-		var m := ShaderMaterial.new()
-		m.shader = HALO
+		var m := _material(HALO)
 		m.render_priority = 5
+		if key == "hearth_lamp" and _night == Weather.STORM:
+			extent *= 1.29
+			intensity *= 1.62
+		elif key != "hearth_lamp" and _night != Weather.RAIN:
+			intensity *= .69
 		m.set_shader_parameter("strength", intensity)
 		m.set_shader_parameter("forward", offset)
 		m.set_shader_parameter("hot", key == "hearth_lamp")
@@ -244,11 +263,14 @@ func _lights() -> void:
 		_sheet(node as Node3D, extent, m).extra_cull_margin = extent.x*.5
 	var fire := house.get_node("firebox") as Node3D
 	for i in 3:
-		var m := ShaderMaterial.new()
-		m.shader = FLAME
+		var m := _material(FLAME)
 		m.set_shader_parameter("draught", _tex("draught"))
 		m.set_shader_parameter("layer", float(i))
 		var extent: Vector2 = [Vector2(1.0, .76), Vector2(.76,.68), Vector2(.81,.29)][i]
+		if _night == Weather.STORM:
+			extent *= Vector2(1.08,1.209)
+		elif _night == Weather.MOON:
+			extent *= Vector2(.95,.91)
 		var flame := _sheet(fire, extent, m)
 		flame.position = Vector3(0,extent.y*.5,.16-.124*i)
 		flame.rotation.y = (-.15 if i == 0 else .09)
@@ -355,7 +377,7 @@ func _measure() -> void:
 	if _previous_us == 0:
 		_back_flame.extra_cull_margin = 0.0
 		Diag.end("Cabinet3D open")
-		Diag.note("Cabinet3D first draw %.1f ms, %s" % [(now-_open_us)*.001, _memory()])
+		Diag.note("Cabinet3D first draw %.1f ms, %s, %s" % [(now-_open_us)*.001,weather,_memory()])
 		_previous_us = now
 		_report_us = now
 		return
@@ -380,8 +402,8 @@ func _measure() -> void:
 
 
 func _report(now: int) -> void:
-	Diag.note("Cabinet3D %.1f fps, slow >20ms %d/%d, >33ms %d, worst %.1f ms, %s, peak tex %.1f MiB" % [
-		1.0e6*_frames/maxi(1,now-_report_us),_over_20,_frames,_over_33,_worst_us*.001,
+	Diag.note("Cabinet3D %.1f fps, %s, slow >20ms %d/%d, >33ms %d, worst %.1f ms, %s, peak tex %.1f MiB" % [
+		1.0e6*_frames/maxi(1,now-_report_us),weather,_over_20,_frames,_over_33,_worst_us*.001,
 		_memory(),_peak_tex/1048576.])
 	Diag.note("Cabinet3D draws/tris 3D %d–%d/%d–%d, total draws/prims %d–%d/%d–%d. GPU %s, frame %s (avg/p95/max ms)" % [
 		_min_counts.x,_max_counts.x,_min_counts.y,_max_counts.y,

@@ -69,6 +69,14 @@ static func open() -> void:
 	v.add_child(_btn("Cabinet 3D", false, func():
 		Ov.close()
 		main().go("cabinet3d")))
+	v.add_child(_head("Cabinet weather · one visit"))
+	var nights := _row()
+	for sky: String in Cabinet3D.Weather.NAMES:
+		var choice := sky
+		nights.add_child(_btn(choice.capitalize(), false, func():
+			Ov.close()
+			main().open_cabinet3d(choice)))
+	v.add_child(nights)
 	# the mine
 	v.add_child(_head("Mine"))
 	var mines := _row()

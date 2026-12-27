@@ -6,6 +6,7 @@ extends RefCounted
 
 const PHOTO := preload("res://shaders/cabinet_find.gdshader")
 const CUT := preload("res://shaders/cabinet_cut.gdshader")
+const Weather := preload("res://scripts/screens/cabinet_weather.gd")
 const PX := 512
 const HALF := 7
 const STEP := .028
@@ -36,7 +37,7 @@ static func select(collection: Array) -> Array[Dictionary]:
 	return best
 
 
-func display(room: Control, seats: Array[Node3D], collection: Array, moving: Callable) -> void:
+func display(room: Control, seats: Array[Node3D], collection: Array, moving: Callable, night: int) -> void:
 	_start = Time.get_ticks_usec()
 	var best := select(collection)
 	if best.is_empty():
@@ -47,7 +48,7 @@ func display(room: Control, seats: Array[Node3D], collection: Array, moving: Cal
 	# Allocate the render buffers in a separate frame, before the worker
 	# has delivered the first (and potentially very complex) specimen.
 	var studio := SpecStudio.make(PX,Viewport.MSAA_4X,true)
-	_light_case(studio)
+	_light_case(studio,night)
 	studio.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	studio.vp.name = "Photographs"
 	room.add_child(studio.vp)
@@ -89,7 +90,7 @@ func display(room: Control, seats: Array[Node3D], collection: Array, moving: Cal
 			exposure.glow = glow
 		else:
 			studio.clear()
-		_mount(seat,st,exposure,i == 0)
+		_mount(seat,st,exposure,i == 0,night)
 		shown += 1
 		Diag.note("Cabinet3D slot %d, %s #%d at %.0f ms" % [
 			SLOTS[i],st.sid,int(st.id),(Time.get_ticks_usec()-_start)*.001])
@@ -99,7 +100,7 @@ func display(room: Control, seats: Array[Node3D], collection: Array, moving: Cal
 	complete = true
 
 
-static func _light_case(s: SpecStudio) -> void:
+static func _light_case(s: SpecStudio, night: int) -> void:
 	# Only this temporary viewport. The sky shared with the cards is
 	# read-only. Move the key above the find, just inside the glass.
 	s.env.ambient_light_energy = .264
@@ -115,6 +116,17 @@ static func _light_case(s: SpecStudio) -> void:
 	s._lights[2].light_color = Color("#ffc18c")
 	s._lights[2].light_energy = .75
 	s._lights[3].light_energy = .145
+	if night == Weather.MOON:
+		key.light_energy = 1.18
+		s._lights[1].look_at_from_position(Vector3(-1.6,2.6,3.8),Vector3.ZERO)
+		s._lights[1].light_color = Color("#99c8ff")
+		s._lights[1].light_energy = .99
+		s._lights[2].light_energy = .36
+	elif night == Weather.STORM:
+		s._lights[1].light_energy = .31
+		s._lights[2].look_at_from_position(Vector3(3.1,-.7,2.8),Vector3.ZERO)
+		s._lights[2].light_color = Color("#ff9149")
+		s._lights[2].light_energy = 1.35
 
 
 static func _stage(s: SpecStudio, p: Node3D, room: Control, moving: Callable) -> void:
@@ -317,7 +329,7 @@ static func _pack(photos: Array[Image]) -> Dictionary:
 	return {box=box,crop=crop,atlas=atlas,mask=mask,mean=sum/maxf(weight,1.)}
 
 
-static func _mount(seat: Node3D, stone: Dictionary, exposure: Dictionary, middle: bool) -> void:
+static func _mount(seat: Node3D, stone: Dictionary, exposure: Dictionary, middle: bool, night: int) -> void:
 	var find := Node3D.new()
 	find.name = "find"
 	find.set_meta(&"id",int(stone.id))
@@ -371,6 +383,7 @@ static func _mount(seat: Node3D, stone: Dictionary, exposure: Dictionary, middle
 		m.set_shader_parameter("mean",exposure.mean)
 		var place := Vector3(0.,centre,.077 if raised else .0)
 		_quad(find,"mineral",size,place,m)
+	m.set_shader_parameter("night",night)
 	m.render_priority = 2
 	var contact := _shade(mask,raised,false)
 	contact.set_shader_parameter("span",Vector2(.734/size.x,1.))
