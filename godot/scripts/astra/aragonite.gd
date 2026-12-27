@@ -7,7 +7,7 @@ const Well := preload("res://scripts/astra/aragonite_well.gd")
 const Breath := preload("res://scripts/astra/aragonite_breath.gd")
 const Molt := preload("res://scripts/astra/aragonite_molt.gd")
 const Marcasite := preload("res://scripts/astra/aragonite_marcasite.gd")
-const Eclipse := preload("res://scripts/astra/aragonite_eclipse.gd")
+const Cradle := preload("res://scripts/astra/aragonite_cradle.gd")
 const Branches := preload("res://scripts/astra/aragonite_branches.gd")
 const Sprays := preload("res://scripts/astra/aragonite_sprays.gd")
 const Bed := preload("res://scripts/astra/aragonite_bed.gd")
@@ -43,7 +43,7 @@ var badges := {}
 var pins := {}
 var hand := 1.0
 var rust := false
-var dawn := false
+var horizon := false
 
 static func build(seed_v: int) -> Node3D:
     return new()._grow(seed_v)
@@ -74,7 +74,7 @@ func _seat_pins(guest: bool) -> TriangleMesh:
     surface.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*Bed.SCALE)*facets)
     var eye := Vector3(-0.06,0.12,1.0).normalized()
     for id: String in pins:
-        if id=="ar_eclipse": continue
+        if id=="ar_cradle": continue
         var pin: Array = pins[id][0]
         var target: Vector3 = pin[0]
         for j in 25:
@@ -104,7 +104,7 @@ func _material() -> ShaderMaterial:
     mat.set_shader_parameter("cloud",CLOUD)
     mat.set_shader_parameter("phase",rng.randf())
     mat.set_shader_parameter("rust",rust)
-    mat.set_shader_parameter("dawn",dawn)
+    mat.set_shader_parameter("horizon",horizon)
     mat.set_shader_parameter("dye",DYE[tone]*_r(0.87,1.29))
     mat.set_shader_parameter("pearl",PEARL[tone])
     mat.set_shader_parameter("core_tint",HEART[tone])
@@ -122,25 +122,25 @@ static func roll(sd: int, layout: RandomNumberGenerator = null) -> Dictionary:
     var choice := "star" if x<0.22 else ("towers" if x<0.43 else "fan")
     if x>=0.64: choice="flower"
     if x>=0.80: choice="crest"
-    if x>=0.92: choice="eclipse"
-    if choice in ["flower","crest","eclipse"]: stain=false
+    if x>=0.92: choice="cradle"
+    if choice in ["flower","crest","cradle"]: stain=false
     var morning := lot.randf()<0.26 and choice=="towers"
-    var guest := lot.randf()<0.27 and choice not in ["star","eclipse"]
+    var guest := lot.randf()<0.27 and choice not in ["star","cradle"]
     # Take the next composition draw only after all the original rolls.
     # Geometry uses the untouched layout stream.
     var wonder := lot.randf()
     if choice=="star" and not stain and wonder<0.25: choice="well"
     if choice=="towers" and not stain and not morning and wonder<0.30: choice="breath"
     if choice=="flower" and not guest and wonder<0.30: choice="molt"
-    return {form=choice,rust=stain and not morning,dawn=morning,tone=shade,hand=sense,guest=guest}
+    return {form=choice,rust=stain and not morning,horizon=morning,tone=shade,hand=sense,guest=guest}
 
 func _grow(sd: int) -> Node3D:
     growth=Prism.new(sd)
     var draw := roll(sd,rng)
     rust=draw.rust
-    dawn=draw.dawn
+    horizon=draw.horizon
     form=draw.form
-    stone=Eclipse.new() if form=="eclipse" else Node3D.new()
+    stone=Cradle.new() if form=="cradle" else Node3D.new()
     stone.name=TITLE
     stone.set_meta("aragonite_seed",sd)
     tone=draw.tone
@@ -151,7 +151,7 @@ func _grow(sd: int) -> Node3D:
         "fan": _fan(sd)
         "flower": _flower(sd)
         "crest": _crest(sd)
-        "eclipse": _eclipse(sd)
+        "cradle": _cradle(sd)
         "well":
             well=Well.new(sd,growth,hand)
             _mark("ar_well","Bottomless",well.window,well.axis)
@@ -274,7 +274,7 @@ func _towers(sd: int) -> void:
     var width := _r(0.31,0.456)
     var lean := _r(0.06,0.34)
     var pose := _r(-0.48,0.42)
-    if dawn:
+    if horizon:
         width=0.44+(width-0.31)*0.53
         pose=-PI/6+pose*0.13
         lean*=0.51
@@ -297,7 +297,7 @@ func _towers(sd: int) -> void:
         var axis := (bed.frame*Vector3(row[2]*hand,1,row[3])).normalized()
         var radius: float = row[5]
         var reach: float = row[4]
-        if dawn and k==0: axis=Vector3(axis.x,1.0,clampf(axis.z,-0.09,0.06)).normalized()
+        if horizon and k==0: axis=Vector3(axis.x,1.0,clampf(axis.z,-0.09,0.06)).normalized()
         var site := bed.seat(row[0]*hand,row[1],radius*1.52)
         var buried := 0.63*radius+0.026
         var root := site-axis*buried
@@ -305,7 +305,7 @@ func _towers(sd: int) -> void:
         growth.grow(root,axis,reach+buried,radius,twist,Prism.TWIN if k<=3 else Prism.SPAR)
         if k==0:
             _mark("ar_triplet","Cyclic twins",site+axis*reach,axis)
-            if dawn: _mark("ar_dawn","Inner dawn",root+axis*0.67*(reach+buried)+Vector3.BACK*radius*0.83,Vector3.BACK)
+            if horizon: _mark("hidden_horizon","Hidden horizon",root+axis*0.67*(reach+buried)+Vector3.BACK*radius*0.83,Vector3.BACK)
             if rust: _mark("ar_russet","Iron tide",root+axis*(reach+buried)*growth.oxide_level(),Vector3.BACK)
         if k==1:
             _mark(IDS[tone],COLOURS[tone],site+axis*reach*0.47+Vector3.BACK*radius,Vector3.BACK)
@@ -371,8 +371,8 @@ func _crest(sd: int) -> void:
     for i in rng.randi_range(14,24):
         _sugar(_r(-0.83,0.83),_r(-0.31,0.64),_r(0.068,0.23),rng.randi_range(4,10))
 
-func _eclipse(sd: int) -> void:
-    var orbit := stone as Eclipse
+func _cradle(sd: int) -> void:
+    var orbit := stone as Cradle
     orbit.corona(sd,growth,hand)
     var mat := _material()
     var accent := SEA if tone in [ROSE,HONEY] else HONEY
@@ -380,6 +380,6 @@ func _eclipse(sd: int) -> void:
     mat.set_shader_parameter("pearl",PEARL[accent])
     mat.set_shader_parameter("core_tint",HEART[accent])
     orbit.satellite(sd,mat)
-    _mark("ar_eclipse","Eclipse",orbit.point,orbit.facet)
-    orbit.sun_pin=pins["ar_eclipse"][0]
+    _mark("ar_cradle","Sun cradle",orbit.point,orbit.facet)
+    orbit.sun_pin=pins["ar_cradle"][0]
     _mark(IDS[tone],COLOURS[tone],orbit.hue,Vector3.BACK)

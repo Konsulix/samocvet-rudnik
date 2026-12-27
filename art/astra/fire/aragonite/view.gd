@@ -43,7 +43,9 @@ func run() -> void:
         var compare: Array[Shader] = []
         if fields.size()>4:
             stone.process_mode=Node.PROCESS_MODE_DISABLED
+            if stone.has_method("satellite"): stone.call("_process",float(fields[4]))
             for part in stone.get_children():
+                if not part is MeshInstance3D: continue
                 var mat := part.get_active_material(0) as ShaderMaterial
                 var code := mat.shader.code
                 var common := "res://shaders/astra/aragonite_glass.gdshaderinc"

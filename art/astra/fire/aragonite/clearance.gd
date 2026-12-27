@@ -12,7 +12,7 @@ func _init() -> void:
     var fail := 0
     var end := int(OS.get_cmdline_user_args()[0])
     for sd in range(1,end+1):
-        if Stone.roll(sd).form!="eclipse": continue
+        if Stone.roll(sd).form!="cradle": continue
         count+=1
         var item := Stone.build(sd)
         var outside := 0.0
@@ -27,13 +27,13 @@ func _init() -> void:
                 for i in range(0,v.size(),3):
                     var ray := (v[i]+v[i+1]+v[i+2]).normalized()
                     inside=minf(inside,minf(ray.dot(v[i]),minf(ray.dot(v[i+1]),ray.dot(v[i+2]))))
-        var gap := inside-outside
+        var gap: float = inside-outside-item.travel
         if gap<least:
             worst=sd
             least=gap
         var first := moving.basis
         for i in 120: item.call("_process",1.0/60)
-        if gap<=0.0 or first.is_equal_approx(moving.basis) or not is_equal_approx(moving.basis.determinant(),1.0):
+        if gap<=0.0 or item.travel<0.035 or first.is_equal_approx(moving.basis) or not is_equal_approx(moving.basis.determinant(),1.0):
             print("BUMP ",sd," ",gap)
             fail+=1
         item.free()

@@ -15,7 +15,7 @@ func _init() -> void:
         row.seed=sd
         dest.store_line(JSON.stringify(row))
         counts[shape]=counts.get(shape,0)+1
-        for key in ["rust","dawn","guest"]:
+        for key in ["rust","horizon","guest"]:
             if row.get(key,false): counts[key]=counts.get(key,0)+1
     dest.close()
     print("CENSUS ",end," ",counts)

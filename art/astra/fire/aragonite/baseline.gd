@@ -32,7 +32,7 @@ func _init() -> void:
     for sd in range(1,97):
         var old: Array = [] if record else samples.get_var()
         var draw := Stone.roll(sd)
-        if draw.form not in ["star","fan","towers","flower","eclipse","crest"]:
+        if draw.form not in ["star","fan","towers","flower","cradle","crest"]:
             if record: samples.store_var([])
             print("NEW ",sd," ",draw.form)
             continue

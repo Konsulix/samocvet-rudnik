@@ -25,7 +25,7 @@ varying vec4 cell;
 
 #include "res://shaders/astra/common/optics.gdshaderinc"
 #include "res://shaders/astra/aragonite_ray.gdshaderinc"
-#include "res://shaders/astra/aragonite_dawn.gdshaderinc"
+#include "res://shaders/astra/aragonite_horizon.gdshaderinc"
 
 void vertex() {
     spin = CUSTOM1;
@@ -293,7 +293,7 @@ vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec
         body = healed(p,back,seed,lod,h,milk,body);
     }
     if (rust && radius>=0.054) body = precipitate(p,back,seed,lod,h,body);
-    if (dawn && abs(sizes.y)<0.1) {
+    if (horizon && abs(sizes.y)<0.1) {
         vec4 inv = vec4(-spin.xyz,spin.w);
         vec3 up = rotate_by(inv,normalize(vec3(0,1,0.28)));
         vec3 morning = sunrise(body,p,ray,far_wall.w,h,lod,TIME,up,rotate_by(inv,vec3(0,0,1)),veil);

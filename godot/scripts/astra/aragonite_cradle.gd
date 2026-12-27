@@ -9,6 +9,8 @@ var moon: MeshInstance3D
 var direction: Vector3
 var speed: float
 var turn := 0.0
+var travel := 0.0
+var clearance := 1.0
 var point := Vector3.ZERO
 var facet := Vector3.BACK
 var sun_pin := []
@@ -25,10 +27,12 @@ func _r(a: float,b: float) -> float:
 
 func _process(delta: float) -> void:
     if is_instance_valid(moon):
-        turn=fmod(turn+delta*speed,TAU)
-        moon.basis=Basis(direction,turn)
+        turn=fmod(turn+delta*speed,2.0*TAU)
+        var a := turn+offset
+        moon.position=tilt*Vector3(0.82*sin(a),0.94*cos(a),0.23*sin(a)*cos(a))*travel
+        moon.basis=Basis(tilt.z,0.36*sin(a))*Basis(direction,1.5*turn)
         if not sun_pin.is_empty():
-            sun_pin[0]=moon.basis*point
+            sun_pin[0]=moon.transform*point
             sun_pin[1]=moon.basis*facet
 
 func _orbit(a: float) -> Vector3:
@@ -45,7 +49,7 @@ func corona(sd: int,spines: Prism,hand: float) -> void:
     var incline := _r(-0.19,0.16)
     tilt=Basis(Vector3.UP,_r(-0.21,0.25))*Basis(Vector3.RIGHT,incline)
     direction=Vector3(_r(-0.41,0.33),1.0,_r(-0.26,0.26)).normalized()
-    speed=hand*_r(0.18,0.37)
+    speed=hand*_r(0.76,1.18)
     size_v=_r(0.337,0.392)
     var sheaves := Sprays.new(sd,spines,null,hand)
     var count := rng.randi_range(13,17)
@@ -97,7 +101,7 @@ func corona(sd: int,spines: Prism,hand: float) -> void:
             var root := _orbit(u)
             var across := tangent*_r(-0.39,0.46)+tilt.z*_r(-0.84,0.89)
             var dir := (across-out).normalized()
-            var reach := minf(_r(0.16,0.41),root.length()-size_v-0.20)
+            var reach := minf(_r(0.16,0.41),root.length()-size_v-0.27)
             var r := reach*_r(0.099,0.26)
             spines.grow(root,dir,reach,r,spin+j,Prism.LANCE if j%3==0 else Prism.SPAR,0.53)
         for face in [-1,1]:
@@ -108,6 +112,12 @@ func corona(sd: int,spines: Prism,hand: float) -> void:
             for k in rng.randi_range(3,8):
                 var v := dir.rotated(out,_r(-0.44,0.46))
                 spines.grow(p+out*_r(-0.06,0.08),v,length*_r(0.61,1.17),width*_r(0.29,0.58),spin,Prism.SPAR,0.57)
+    # A supporting plane through the nearest projected vertex bounds
+    # the whole triangle, including edges between the inward teeth.
+    var v := spines.glass.positions
+    for i in range(0,v.size(),3):
+        var radial := (v[i]+v[i+1]+v[i+2]).normalized()
+        clearance=minf(clearance,minf(radial.dot(v[i]),minf(radial.dot(v[i+1]),radial.dot(v[i+2]))))
 
 func satellite(sd: int,mat: ShaderMaterial) -> void:
     var sun := Prism.new(sd ^ 0x4ea2c3)
@@ -130,6 +140,9 @@ func satellite(sd: int,mat: ShaderMaterial) -> void:
     sun.bind(mat)
     sun.glass.finish(self,"InnerSun",mat,"crystal")
     moon=get_child(-1) as MeshInstance3D
+    var radius := 0.0
+    for v in sun.glass.positions: radius=maxf(radius,v.length())
+    travel=clampf(clearance-radius-0.022,0.0,0.158)
     var surface := TriangleMesh.new()
     const SCALE := 64.0
     surface.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*SCALE)*sun.glass.positions)

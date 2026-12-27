@@ -81,7 +81,7 @@ func validate(sd: int) -> void:
         var valid := false
         for key in surfaces:
             if (id=="ar_marcasite")!=(key=="Marcasite"): continue
-            if (id=="ar_eclipse")!=(key=="InnerSun"): continue
+            if (id=="ar_cradle")!=(key=="InnerSun"): continue
             var hit: Dictionary = surfaces[key].intersect_segment((p+n*0.002)*SCALE,(p-n*0.002)*SCALE)
             if not hit.is_empty():
                 valid=true
