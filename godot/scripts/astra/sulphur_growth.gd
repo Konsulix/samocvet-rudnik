@@ -394,55 +394,67 @@ func _upfall() -> void:
 # intersections of their planes lie on the same oblique line. Alternating
 # displacements out of each plane give the eight bonds their pucker.
 func _catena() -> void:
-    _rock(_r(0.88,1.01),_r(0.21,0.28),_r(0.63,0.75),_r(0.16,0.36),-0.09)
-    var across := Vector3(1,_r(0.25,0.59),_r(-0.24,0.12)).normalized()
+    _rock(_r(0.81,0.97),_r(0.2,0.28),_r(0.61,0.73),_r(0.19,0.42),-0.09)
+    var across := Vector3(1,_r(0.53,1.04),_r(0.06,0.44)).normalized()
     var up := Vector3(0,0.21,1).cross(across).normalized()
-    var side := _r(0.39,0.62)
-    var angle := _r(1.21,1.46)
-    var large := _r(0.54,0.64)
-    var small := large*_r(0.71,0.91)
-    var span := (large+small)*_r(0.48,0.53)
-    var start := Vector3(-0.084,0.51,0.0)-across*span*0.5
-    aspect = _r(1.51,1.87)
-    plump = _r(0.14,0.29)
+    var side := _r(0.54,0.82)
+    var angle := _r(1.23,1.54)
+    var large := _r(0.56,0.66)
+    var small := large*_r(0.77,0.93)
+    var span := (large+small)*_r(0.55,0.59)
+    var start := Vector3(-0.046,0.56,-0.05)-across*span*0.5
+    aspect = _r(1.71,1.98)
+    plump = _r(0.083,0.21)
+    damage *= 0.51
     for k in 2:
         var center := start+across*(k*span)
         var radius := small if k==0 else large
         var radial := up.rotated(across,side-k*angle)
         var normal := across.cross(radial)
-        var z := _r(0.074,0.141)
+        var z := _r(0.066,0.123)
         var turn := _r(-0.39,0.39)
         var yaw := _r(-1.06,1.06)
-        var width := _r(0.93,1.08)
+        var width := _r(0.94,1.16)
         var joints := PackedVector3Array()
         for i in 8:
-            var a := i*TAU/8.0+turn
+            var a := i*TAU/8.0+turn+_r(-0.059,0.059)
             var peak := normal*z*(1.0 if i%2==0 else -1.0)
             joints.append(center+radius*(across*cos(a)+radial*sin(a)*width+peak))
         for i in 8:
             var edge := joints[i]-joints[i-1]
-            var gem := _add(joints[i-1].lerp(joints[i],0.5),1.0,edge,yaw+_r(-0.39,0.39))
+            var center_bond := joints[i-1].lerp(joints[i],0.5)
+            var gem := _add(center_bond,1.0,edge,yaw+_r(-0.49,0.49),_r(0.91,1.22))
             # Both terminations enclose the shared joint, including
             # crystals whose tips were shortened by a secondary break.
             var limit := 0.0
             for q in gem.cuts: limit = maxf(limit,absf(q.y))
-            gem.radius = edge.length()*limit*_r(0.71,0.83)
+            gem.radius = edge.length()*limit*_r(0.65,0.79)
+            gem.honey = _r(0.54,0.75) if k==0 else gem.honey*0.26
             if k==1 and (not hero or gem.at.y>hero.at.y): hero = gem
-    var clearance := 5.0
-    for gem in crystals:
-        clearance = minf(clearance,gem.at.y-gem.first_touch(bed))
-    for gem in crystals: gem.at.y += 0.04-clearance
+    var clearance := INF
+    var feet: Array[Habit] = []
     for k in 2:
         var root := crystals[k*8]
-        for i in range(k*8+1,k*8+8):
+        var nearest := INF
+        for i in range(k*8,k*8+8):
             var gem := crystals[i]
-            if gem.at.y-gem.first_touch(bed)<root.at.y-root.first_touch(bed): root = gem
-        var surface := bed.on_sample(Vector2(root.at.x,root.at.z)*0.77)
+            var height := gem.at.y-gem.first_touch(bed)
+            if height<nearest:
+                root = gem
+                nearest = height
+        feet.append(root)
+        clearance = minf(clearance,nearest)
+    for gem in crystals: gem.at.y += 0.026-clearance
+    for root in feet:
+        var surface := bed.on_sample(Vector2(root.at.x,root.at.z)*0.81)
+        while bed.height(surface)< -2.0: surface = bed.on_sample(surface*0.79)
         var base := Vector3(surface.x,bed.height(surface),surface.y)
         var axis := root.at-base
         axis.x *= flip
-        var spur := _plant(surface.x*flip,surface.y,0.18,axis,_r(-1.4,1.4),0.94,0.55)
-        spur.radius = maxf(spur.radius,0.68*axis.length()/spur.pole)
-        spur.at = base.lerp(root.at,0.45)
+        var middle := base.lerp(root.at,0.45)
+        middle.x *= flip
+        var spur := _add(middle,0.137,axis,_r(-1.4,1.4),0.87)
+        spur.radius = maxf(spur.radius,0.74*axis.length()/spur.pole)
+    aspect = 1.27
     _train(Vector2(-0.61,0.16),Vector2(0.61,0.29),10,0.157,0.25)
     _train(Vector2(-0.57,-0.24),Vector2(0.63,-0.17),7,0.144,-0.38)
