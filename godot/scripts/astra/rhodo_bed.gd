@@ -38,15 +38,15 @@ func create(number: int, x_size: float, z_size: float, height: float, tilt: floa
     kind = 0 if vote<0.44 else (1 if vote<0.71 else 2)
     phase = Vector2(rng.randf(),rng.randf())
     layer = Vector3(rng.randf_range(-0.49,0.49),1,rng.randf_range(-0.36,0.36)).normalized()
-    slip = Vector3(rng.randf_range(-0.07,0.07),0.018,rng.randf_range(-0.067,0.067))
+    slip = Vector3(rng.randf_range(-0.044,0.044),0.013,rng.randf_range(-0.043,0.043))
     seam = rng.randf_range(-0.64,-0.19)*height
     coarse.seed = rng.randi()
     coarse.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-    coarse.frequency = rng.randf_range(3.0,5.9)
+    coarse.frequency = rng.randf_range(2.0,3.8)
     coarse.fractal_octaves = 3
     grit.seed = rng.randi()
     grit.noise_type = FastNoiseLite.TYPE_SIMPLEX
-    grit.frequency = rng.randf_range(13.0,21.0)
+    grit.frequency = rng.randf_range(10.0,16.0)
     grit.fractal_octaves = 3
     # The upper terrace is shallow, bottom broken from several directions.
     var hull := Hull.new()
@@ -78,8 +78,7 @@ func create(number: int, x_size: float, z_size: float, height: float, tilt: floa
         var shade := Color(rng.randf_range(0.33,0.85),rng.randf(),0.55,1.0)
         if i<2: shade.r = 0.31
         if normal.y< -0.36: shade.r = rng.randf_range(0.61,1.0)
-        for k in range(2,poly.size()):
-            section(poly[0],poly[k-1],poly[k],normal,shade)
+        section(poly,normal,shade)
     chart.stamp(ore,0)
 
 func weather(p: Vector3) -> Vector3:
@@ -89,22 +88,56 @@ func weather(p: Vector3) -> Vector3:
     var offset := coarse.get_noise_3d(p.x*0.36,stratum*3.89+0.12*ridge,p.z*0.54)
     var out := Vector3(p.x/width,(p.y+0.48*thick-strike*p.x)/thick,p.z/depth).normalized()
     var ramp := smoothstep(-0.27,0.22,offset)
-    var scar := out*(0.099*ridge + 0.036*fleck + 0.036*offset)
+    var scar := out*(0.076*ridge + 0.023*fleck + 0.029*offset)
     return p + scar + slip*(ramp-0.5)
 
-# Constant edge sampling on the unclipped faces prevents cracks at seams.
-func section(a: Vector3,b: Vector3,c: Vector3,n: Vector3,shade: Color) -> void:
-    const N := 15
-    var last := PackedVector3Array()
-    for y in range(N+1):
-        var row := PackedVector3Array()
-        for x in range(y+1):
-            var p := (a*(N-y)+b*(y-x)+c*x)/N
-            row.append(weather(p))
-            if x>0:
-                ore.triangle(last[x-1],row[x-1],row[x],n,shade)
-                if x<y: ore.triangle(last[x-1],last[x],row[x],n,shade)
-        last = row
+# Each fracture has an isotropic, jittered triangular net. Neighbouring
+# planes share exactly the same samples along their common edge.
+func section(poly: PackedVector3Array,n: Vector3,shade: Color) -> void:
+    const DX := 0.034
+    var u := n.cross(Vector3.UP if absf(n.y)<0.89 else Vector3.RIGHT).normalized()
+    var v := n.cross(u)
+    var center := poly[0]
+    var verts := PackedVector2Array()
+    var border := PackedVector2Array()
+    var bounds := Rect2()
+    for i in poly.size():
+        var p := poly[i]-center
+        var q := Vector2(p.dot(u),p.dot(v))
+        border.append(q)
+        bounds = bounds.expand(q)
+    for i in border.size():
+        var a := border[i-1]
+        var b := border[i]
+        var steps := maxi(1,roundi(a.distance_to(b)/DX))
+        for j in steps:
+            verts.append(a.lerp(b,float(j)/steps))
+    var row := 0
+    var y := bounds.position.y+DX*0.68
+    while y<bounds.end.y:
+        var x := bounds.position.x+DX*(0.62+0.5*(row%2))
+        while x<bounds.end.x:
+            var test := Vector2(x,y)+DX*Vector2(rng.randf_range(-0.25,0.25),rng.randf_range(-0.22,0.22))
+            var inside := true
+            for i in border.size():
+                var edge := border[i]-border[i-1]
+                if edge.cross(test-border[i-1])<DX*0.49*edge.length():
+                    inside = false
+                    break
+            if inside: verts.append(test)
+            x += DX
+        row += 1
+        y += DX*0.866
+    var indices := Geometry2D.triangulate_delaunay(verts)
+    var points := PackedVector3Array()
+    for q in verts:
+        points.append(weather(center+u*q.x+v*q.y))
+    for k in range(0,indices.size(),3):
+        var a := indices[k]
+        var b := indices[k+1]
+        var c := indices[k+2]
+        if absf((verts[c]-verts[a]).cross(verts[b]-verts[a]))>0.00000005:
+            ore.triangle(points[a],points[b],points[c],n,shade)
 
 func bed_at(x: float,z: float) -> float:
     return chart.sample(x,z).x
