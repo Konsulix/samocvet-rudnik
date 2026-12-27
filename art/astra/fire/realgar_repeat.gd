@@ -47,10 +47,15 @@ func _check() -> void:
             for i in first.get_child_count():
                 var a := first.get_child(i) as MeshInstance3D
                 var b := second.get_child(i) as MeshInstance3D
-                good = good and a.name==b.name and a.mesh.get_surface_count()==1
+                good = good and a.name==b.name and a.mesh.get_surface_count()==1 and b.mesh.get_surface_count()==1
+                if not good:
+                    break
                 good = good and a.mesh!=b.mesh and a.get_active_material(0)!=b.get_active_material(0)
                 var arrays := a.mesh.surface_get_arrays(0)
                 good = good and arrays==b.mesh.surface_get_arrays(0)
+                if not good or arrays.size()!=Mesh.ARRAY_MAX or arrays[Mesh.ARRAY_VERTEX]==null or arrays[Mesh.ARRAY_NORMAL]==null:
+                    good = false
+                    break
                 var pos: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
                 var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
                 good = good and pos.size()>0 and normals.size()==pos.size()

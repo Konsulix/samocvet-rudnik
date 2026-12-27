@@ -17,6 +17,10 @@ static var pigment: Shader = load("res://shaders/astra/realgar_blood.gdshader")
 static var stone: Shader = load("res://shaders/astra/realgar_bed.gdshader")
 static var companion: Shader = load("res://shaders/astra/realgar_guest.gdshader")
 
+# The headless dummy renderer can allocate the same RID twice when two
+# builds submit meshes at once. Keep geometry generation independent.
+static var _dummy_upload: Mutex = Mutex.new() if DisplayServer.get_name() == "headless" else null
+
 # The still level comes from gravity in the shader. Only acceleration
 # excites the common surface. A steady card turn should let it settle.
 class Reservoir extends Node3D:
@@ -51,8 +55,35 @@ class Reservoir extends Node3D:
 
 static func build(seed_v: int) -> Node3D:
     var plan := Group.new(seed_v)
-    var root: Node3D
     var glass := Batch.new()
+    var wall := Bed.new(plan)
+    var guest: Guest
+    if plan.guest:
+        guest = Guest.new(plan,wall.profile)
+    var rind: Molt
+    if plan.shape == Group.Form.MOLT:
+        rind = Molt.new(plan)
+        glass.rind_volume = rind.batch.volume()
+    for i in plan.bodies.size():
+        var prism := plan.bodies[i]
+        var divisions := 0
+        if i < plan.major and i < 21 and prism.radius >= 0.126:
+            divisions = 3 if i < plan.sections else (2 if prism.radius > 0.225 else 1)
+        prism.emit(glass, i, i < plan.major or prism.radius > 0.099, divisions)
+    if _dummy_upload:
+        _dummy_upload.lock()
+    var root := _assemble(plan,wall,guest,rind,glass)
+    if _dummy_upload:
+        _dummy_upload.unlock()
+    glass.set_mass(root, wall.batch, 1.47, 3.56)
+    Sites.new().locate(plan,guest,rind)
+    root.set_meta("astra_genes", plan.badges)
+    root.set_meta("grown", plan.pins)
+    root.set_meta("glow", Group.LIGHT[plan.palette])
+    return root
+
+static func _assemble(plan: Group, wall: Bed, guest: Guest, rind: Molt, glass: Batch) -> Node3D:
+    var root: Node3D
     var mat := ShaderMaterial.new()
     if plan.shape == Group.Form.TIDE:
         var vessel := Reservoir.new()
@@ -64,13 +95,6 @@ static func build(seed_v: int) -> Node3D:
         root = Node3D.new()
         mat.shader = resin
     root.name = TITLE
-    var wall := Bed.new(plan)
-    var guest: Guest
-    if plan.guest:
-        guest = Guest.new(plan,wall.profile)
-    var rind: Molt
-    if plan.shape == Group.Form.MOLT:
-        rind = Molt.new(plan)
     var depth := wall.profile.texture()
     var seats := _seats(plan)
     var host := ShaderMaterial.new()
@@ -89,12 +113,6 @@ static func build(seed_v: int) -> Node3D:
     mat.set_shader_parameter("major", plan.major)
     mat.set_shader_parameter("fields", FIELDS)
     mat.set_shader_parameter("hulls", _hulls(plan.bodies))
-    for i in plan.bodies.size():
-        var prism := plan.bodies[i]
-        var divisions := 0
-        if i < plan.major and i < 21 and prism.radius >= 0.126:
-            divisions = 3 if i < plan.sections else (2 if prism.radius > 0.225 else 1)
-        prism.emit(glass, i, i < plan.major or prism.radius > 0.099, divisions)
     glass.finish(root, "Realgar", mat, "crystal")
     if rind:
         var coat := ShaderMaterial.new()
@@ -104,7 +122,6 @@ static func build(seed_v: int) -> Node3D:
         coat.set_shader_parameter("cover",wall.profile.extent)
         coat.set_shader_parameter("fields",FIELDS)
         rind.batch.finish(root,"Pararealgar",coat,"realgar_molt")
-        glass.rind_volume = rind.batch.volume()
     if guest:
         var mineral := ShaderMaterial.new()
         mineral.shader = companion
@@ -113,11 +130,6 @@ static func build(seed_v: int) -> Node3D:
         mineral.set_shader_parameter("gold", guest.golden)
         mineral.set_shader_parameter("fields", FIELDS)
         guest.batch.finish(root, Group.GUEST_NAME[plan.guest], mineral, "realgar_"+Group.GUEST[plan.guest])
-    glass.set_mass(root, wall.batch, 1.47, 3.56)
-    Sites.new().locate(plan,guest,rind)
-    root.set_meta("astra_genes", plan.badges)
-    root.set_meta("grown", plan.pins)
-    root.set_meta("glow", Group.LIGHT[plan.palette])
     return root
 
 static func _seats(plan: Group) -> Array[PackedVector4Array]:
