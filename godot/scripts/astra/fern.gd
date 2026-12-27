@@ -20,6 +20,7 @@ const MINERALS := [
     ["191922", "3e2e2a", "674538", "703e23", "d49651", 0.21],
     ["486275", "abc4bf", "ffebc9", "8e564a", "fff6da", 0.55],
     ["7a2c20", "ec7440", "ffce7f", "306357", "ffde93", 0.64],
+    ["1e3753", "2e9fa8", "afe5ac", "7a453d", "f7d888", 0.69],
 ]
 
 const BADGES := [
@@ -27,22 +28,51 @@ const BADGES := [
     ["fern_carbon", "Carbon film"],
     ["fern_mica", "White mica"],
     ["fern_copper", "Copper"],
+    ["fern_peacock", "Peacock ore"],
 ]
+
+const HABITS := [
+    ["fern_plume", "Plume"],
+    ["fern_thicket", "Thicket"],
+    ["fern_crozier", "Crozier"],
+]
+
+## Separate rolls so changing the number of segments in a leaf does not
+## re-roll the rock, its mineralogy, or the choice of a later associate.
+static func plan(seed_v: int) -> Vector3i:
+    var dice := RandomNumberGenerator.new()
+    dice.seed = seed_v ^ 0x67BF371DE55
+    var style := [30, 54, 72, 88].bsearch(dice.randi_range(1, 100))
+    var habit := [31, 52, 70, 84, 93].bsearch(dice.randi_range(1, 100))
+    var host := 0
+    var from_outcrop := dice.randf()
+    match style:
+        0: host = 2 if from_outcrop < 0.22 else 0
+        1: host = 1
+        2: host = 2 if from_outcrop < 0.70 else 0
+        3: host = 0
+        4: host = 2
+    return Vector3i(habit, style, host)
 
 static func build(seed_v: int) -> Node3D:
     var root := Node3D.new()
     root.name = "Fern"
     var dice := RandomNumberGenerator.new()
-    dice.seed = seed_v ^ 0x67BF371DE55
-    var style := dice.randi_range(0, 3)
-    var host := [0, 1, 2, 0][style] as int
+    dice.seed = seed_v ^ 0xD5C2138B03
+    var recipe := plan(seed_v)
+    var growth := recipe.x % HABITS.size()
+    var style := recipe.y
+    var host := recipe.z
     var rock_rng := RandomNumberGenerator.new()
     rock_rng.seed = dice.randi()
     var botany := RandomNumberGenerator.new()
     botany.seed = dice.randi()
     var bed := Bedding.new(rock_rng)
     var plant := Frond.new(bed, botany)
-    plant.plume()
+    match growth:
+        0: plant.plume()
+        1: plant.thicket()
+        2: plant.fiddlehead()
     bed.bake()
     var strata := Strata.new(bed, rock_rng)
     strata.build()
@@ -75,11 +105,12 @@ static func build(seed_v: int) -> Node3D:
     press.set_shader_parameter("oxide", Color(palette[3]))
     press.set_shader_parameter("vein", Color(palette[4]))
     press.set_shader_parameter("metal", palette[5])
+    press.set_shader_parameter("iridescent", style == 4)
     press.set_shader_parameter("loss", dice.randf_range(0.49, 1.2))
     plant.cast.attach(root, "Frond", press)
-    var habit := "fern_plume"
+    var habit: String = HABITS[growth][0]
     var mineral: String = BADGES[style][0]
-    root.set_meta("astra_genes", {habit: "Plume", mineral: BADGES[style][1]})
+    root.set_meta("astra_genes", {habit: HABITS[growth][1], mineral: BADGES[style][1]})
     root.set_meta("grown", {habit: [[plant.pins.habit, Vector3.BACK]], mineral: [[plant.pins.mineral, Vector3.BACK]]})
     root.set_meta("glow", Color(HOSTS[host][3]))
     return root

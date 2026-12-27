@@ -15,6 +15,7 @@ uniform vec3 oxide : source_color;
 uniform vec3 vein : source_color;
 uniform float metal;
 uniform float loss;
+uniform bool iridescent;
 
 varying vec3 local;
 varying vec3 bx;
@@ -67,6 +68,13 @@ void fragment() {
     float glint = 0.51 + 0.43*slope + grain*0.31;
     vec3 shell = mix(deep, field, smoothstep(0.08,0.65,zone + slope*0.34 + 0.08*stem));
     shell = mix(shell, light, smoothstep(0.49,0.97,zone+glint*0.26+grain*0.33));
+    if (iridescent) {
+        // Interference of the reflected rays in a thin tarnish layer.
+        float c = clamp(dot(n,VIEW),0.0,1.0);
+        float path = (468.0 + 269.0*leaf.b + 88.0*COLOR.g)*sqrt(1.0-0.39*(1.0-c*c));
+        vec3 bands = 0.5+0.5*cos(6.283185*path/vec3(650.0,532.0,454.0));
+        shell *= 0.48 + 1.16*bands;
+    }
     shell = mix(shell, oxide, clamp(tarnish*0.84 + chips, 0.0, 1.0));
     shell = mix(shell, vein, relief*(1.0 - 0.61*chips));
     shell *= (1.0 - 0.32*groove*(1.0-stem)) * (1.0 - (0.46+0.18*stem)*edge);
