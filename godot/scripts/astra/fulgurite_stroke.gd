@@ -98,6 +98,9 @@ func _init(sd: int, recipe_only := false, integrity := 100) -> void:
         var rainbow := Rainbow.new()
         rainbow.area = film
         badges["irid"] = rainbow.label()
+    rare.seed = sd ^ 0x187fa
+    if form!=Form.PEAL and form!=Form.STILL and badges.size()<5 and rare.randf()<0.11:
+        badges["druzy"] = "Druzy"
     if recipe_only: return
     damage = 0 if integrity>=88 else 1 if integrity>=70 else 2 if integrity>=50 else 3
     match hue:

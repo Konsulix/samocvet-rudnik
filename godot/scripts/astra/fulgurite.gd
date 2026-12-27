@@ -85,7 +85,10 @@ static func build(seed_v: int, opts := {}) -> Node3D:
     var volume := shell.volume()
     root.set_meta("mass",{"rock":bed.piece.volume()*1.47 if bed else 0.0,
             "min":volume*2.20,"units":volume,"span":bounds.get_longest_axis_size()})
-    var bubbles := Sites.publish(root,seed_v,shell,bed,metal,PackedVector3Array(),strike.badges.has("bubbles"))
+    var bubbles := Sites.publish(root,seed_v,shell,bed,metal,strike)
+    if root.has_node("Druzy"):
+        var mass: Dictionary = root.get_meta("mass")
+        mass.span = bounds.merge(root.get_node("Druzy").mesh.get_aabb()).get_longest_axis_size()
     if not bubbles.is_empty(): strike.pins["bubbles"] = bubbles
     root.set_meta("astra_genes",strike.badges)
     root.set_meta("grown",strike.pins)

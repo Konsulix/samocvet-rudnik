@@ -7,6 +7,8 @@ const Survey := preload("res://scripts/astra/life_survey.gd")
 const Bubbles := preload("res://scripts/astra/common/bubbles.gd")
 const Bed := preload("res://scripts/astra/fulgurite_bed.gd")
 const Shell := preload("res://scripts/astra/fulgurite_shell.gd")
+const Stroke := preload("res://scripts/astra/fulgurite_stroke.gd")
+const Crust := preload("res://scripts/astra/fulgurite_druzy.gd")
 const SIDE := 96
 const SCALE := 64.0
 
@@ -21,10 +23,11 @@ var outlines := []
 var fraction := 0.0
 
 static func publish(root: Node3D, sd: int, shell: Shell, bed: Bed, metal: PackedVector3Array,
-        coat: PackedVector3Array, beads: bool) -> Array:
+        strike: Stroke) -> Array:
     root.set_meta("life_spots",[])
     root.set_meta("life_area",[])
-    if not bed and not Survey.enabled: return []
+    var beads := strike.badges.has("bubbles")
+    if not bed and not Survey.enabled and not strike.badges.has("druzy"): return []
     var pose := Transform3D(bed.frame if bed else Basis.IDENTITY,Vector3.ZERO)
     var vertices := pose*shell.verts if bed and bed.broad else shell.verts
     var glass := PackedVector3Array()
@@ -37,7 +40,10 @@ static func publish(root: Node3D, sd: int, shell: Shell, bed: Bed, metal: Packed
         rock = xf*bed.piece.positions
     parts.append(rock)
     if not metal.is_empty(): parts.append(pose*metal)
-    if not coat.is_empty(): parts.append(coat)
+    if strike.badges.has("druzy"):
+        var space := 196000-(glass.size()+metal.size()+rock.size())/3-(14080 if beads else 0)
+        var coat := Crust.new().grow(root,sd,strike,shell,pose,glass,space)
+        if not coat.is_empty(): parts.append(coat)
     Survey.publish(root,glass,parts)
     if not bed: return []
     var chart = new()
