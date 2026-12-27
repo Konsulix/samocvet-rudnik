@@ -9,11 +9,12 @@ float parabola(vec3 curve, float s) {
 }
 
 vec2 intersection(float a, float b, float c) {
-    if (abs(a)<0.00001) return vec2(-c/(b+0.0000001),-1.0);
+    if (abs(a)<0.00001) return vec2(abs(b)<0.000001 ? -1.0 : -c/b,-1.0);
     float det = b*b-4.0*a*c;
     if (det<0.0) return vec2(-1.0);
     float q = -0.5*(b+(b<0.0 ? -1.0 : 1.0)*sqrt(det));
-    vec2 k = vec2(q/a,c/(q+0.00000001));
+    if (abs(q)<0.000001) return vec2(-0.5*b/a,-1.0);
+    vec2 k = vec2(q/a,c/q);
     return vec2(min(k.x,k.y),max(k.x,k.y));
 }
 
@@ -70,12 +71,34 @@ void vane(vec3 p, vec3 d, vec3 units, vec3 bow, vec3 spine, float side, float ro
     vec3 gold = mix(vec3(0.96,0.23,0.025),vec3(1.25,0.62,0.13),key);
     vec3 metal = gold*(key*0.85+0.21+glint*0.78)*strength;
     metal += vec3(1.0,0.72,0.30)*room(r,0.076)*(0.29+0.11*stalk);
-    metal += vec3(0.96,0.79,0.42)*stalk*0.35;
+    float barrel = clamp(u/max(width,0.0001),-1.0,1.0);
+    float ridge = exp2(-5.3*abs(barrel+0.31));
+    metal *= 1.0-0.31*stalk*smoothstep(-0.11,0.87,barrel);
+    metal += vec3(0.96,0.79,0.42)*stalk*(0.14+0.68*ridge);
     nearest = t;
-    result = vec4(metal*exp2(-dye*(extra+t)*0.46),coverage);
+    result = vec4(metal*exp2(-dye*(extra+t)*0.53),coverage);
 }
 
-vec4 quill_ray(vec3 p, vec3 d, float reach, float pixel, float wind, float extra) {
+// At the exit face, test how much of a broad upper-left lamp is
+// screened by the minute barbs. Minification integrates the penumbra.
+float quill_shadow(vec3 back, vec3 d, vec3 units, vec3 bow, vec3 spine, float wind) {
+    vec3 lamp = spin_by(undo(spin),transpose(pose)*vec3(-0.51,0.69,0.51));
+    vec3 direction = normalize(0.43*lamp-0.73*d);
+    if (back.z*direction.z>0.0 || abs(direction.z)<0.22) return 0.0;
+    vec3 point = (back-direction*(back.z/direction.z))*units+vec3(0,0.5,0);
+    float bend = parabola(bow,point.y)-0.43*abs(point.x-parabola(spine,point.y));
+    point += direction*units*bend/(units.z*direction.z);
+    if (point.y<0.0 || point.y>1.0) return 0.0;
+    float u = point.x-parabola(spine,point.y);
+    if (abs(u)>0.646) return 0.0;
+    float ripple = sin(wind*1.37-7.4*point.y+0.31*sign(u));
+    float span = u*(1.03+0.077*ripple);
+    vec2 uv = vec2((clamp(0.5+span/1.30,0.052,0.948)+plume.w)*0.5,point.y+0.024*span*ripple);
+    return textureLod(vanes,uv,5.1).r*smoothstep(0.16,0.66,abs(back.z*units.z));
+}
+
+vec4 quill_ray(vec3 p, vec3 d, float reach, float pixel, float wind, float extra,
+        out float until, out float penumbra) {
     vec3 units = vec3(plume.x,0.659,1.0)/radii;
     float wave = 0.107*sin(wind);
     float crook = 0.52+0.157*cos(0.85*wind);
@@ -87,5 +110,7 @@ vec4 quill_ray(vec3 p, vec3 d, float reach, float pixel, float wind, float extra
     float nearest = reach;
     vane(p,d,units,bow,spine,1.0,roll,twist,wind,pixel,extra,nearest,result);
     vane(p,d,units,bow,spine,-1.0,roll,twist,wind,pixel,extra,nearest,result);
+    until = mix(reach,nearest,result.a);
+    penumbra = extra>0.0 ? 0.0 : quill_shadow(p+d*reach,d,units,bow,spine,wind);
     return result;
 }

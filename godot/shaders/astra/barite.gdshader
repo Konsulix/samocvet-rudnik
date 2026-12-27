@@ -225,14 +225,29 @@ void fragment() {
     float ridge = exp2(-rear/(0.0018+0.67*pixel));
     float seam = exp2(-abs(rear-0.028*radii.x)/(0.00083+pixel*0.38));
     body += sqrt(pass)*PEARL*(0.21+0.53*light)*(0.43*ridge+0.13*seam)*(0.16+1.00*veil.b);
+    float clear_path = hit.w;
+    bool feather = id==0 && abs(plume.x)>0.5;
+    if (feather) {
+        float wind = TIME*1.48+6.283185*phase;
+        float shadow;
+        if (turn>0.0) {
+            vec4 folded = quill_ray(back,reflection,distance_in-hit.w,pixel,wind,hit.w,clear_path,shadow);
+            body = mix(body,folded.rgb,folded.a*0.84);
+        }
+        vec4 vane_color = quill_ray(p,d,hit.w,pixel,wind,0.0,clear_path,shadow);
+        body *= 1.0-0.63*shadow;
+        float fog = clamp(clear_path*(0.12+0.19*frost+0.21*foot),0.0,0.23);
+        vec3 immersed = mix(vane_color.rgb,milk*sqrt(pass),fog);
+        body = mix(body,immersed,vane_color.a);
+    }
     if (!young) {
         // In the braid the laminae follow the crystal through each bend.
         vec3 along = bend.y>0.0 ? (back-front)/hit.w : d;
         vec3 basal = vec3((seed-0.49)*0.43,(phase-0.52)*0.195,1.0);
         float damage = 0.14+0.47*wear+0.86*haze;
-        vec3 depths = silk(front,along,basal,(seed-0.52)*radii.z,hit.w,seed,lod,colorant);
+        vec3 depths = silk(front,along,basal,(seed-0.52)*radii.z,clear_path,seed,lod,colorant);
         vec3 crossing = silk(front,along,vec3(0.05,0.78,1.0),(phase-0.47)*radii.y,
-            hit.w,phase+seed,lod+0.5,colorant);
+            clear_path,phase+seed,lod+0.5,colorant);
         body += depths*damage+crossing*haze;
         if (bend.y>0.0) {
             float joint = (mid.y-bend.x)/bend.y;
@@ -251,16 +266,6 @@ void fragment() {
             vec3 nacre = PEARL*(0.13+0.32*light+0.26*cloud.b+0.27*veil.a);
             body = mix(body,nacre*(0.63+0.37*sqrt(pass)),fibrous*0.78);
         }
-    }
-    bool feather = id==0 && abs(plume.x)>0.5;
-    if (feather) {
-        float wind = TIME*1.48+6.283185*phase;
-        if (turn>0.0) {
-            vec4 folded = quill_ray(back,reflection,distance_in-hit.w,pixel,wind,hit.w);
-            body = mix(body,folded.rgb,folded.a*0.89);
-        }
-        vec4 vane_color = quill_ray(p,d,hit.w,pixel,wind,0.0);
-        body = mix(body,vane_color.rgb,vane_color.a);
     }
     body /= 1.0+0.36*big3(body);
 
