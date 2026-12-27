@@ -8,6 +8,10 @@ const Batch := preload("res://scripts/astra/realgar_mesh.gd")
 const Bed := preload("res://scripts/astra/realgar_bed.gd")
 const Guest := preload("res://scripts/astra/realgar_guest.gd")
 const Sites := preload("res://scripts/astra/realgar_sites.gd")
+const Facets := preload("res://scripts/astra/common/facets.gd")
+const Druzy := preload("res://scripts/astra/common/druzy.gd")
+const Grains := preload("res://scripts/astra/common/grains.gd")
+const COAT := preload("res://shaders/astra/common/grains.gdshader")
 const Living := preload("res://scripts/astra/realgar_life.gd")
 const Sprout := preload("res://scripts/astra/common/sprout.gd")
 # GrowthLight loads these during assembly. Keep both in the resource cache.
@@ -90,6 +94,8 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
         guest = Guest.new(plan,wall.profile)
     for i in plan.bodies.size():
         var prism := plan.bodies[i]
+        if plan.badges.has("druzy") and i<plan.major and prism.radius>=0.075:
+            prism.growth = Facets.new(prism.origin,prism.axes,prism.radius)
         var divisions := 0
         if i < plan.major and i < 21 and prism.radius >= 0.126:
             divisions = 3 if i < plan.sections else (2 if prism.radius > 0.225 else 1)
@@ -108,7 +114,10 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     Sites.new().locate(plan,guest)
     root.set_meta("rock_share",plan.share)
     var living := Living.new()
-    living.publish(root,plan,glass,wall,guest,PackedVector3Array())
+    var mantle := PackedVector3Array()
+    if plan.badges.has("druzy"):
+        mantle = _druzy(root,plan,glass,wall,guest)
+    living.publish(root,plan,glass,wall,guest,mantle)
     if plan.badges.has("sprout"):
         if _dummy_upload: _dummy_upload.lock()
         var first: int = root.get_meta("life_geometry",[]).size()
@@ -131,6 +140,46 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
         if bridge.get("kinds")!=kinds: bridge.set("kinds",kinds)
         bridge.call("grow",root,seed_v,kinds)
     return root
+
+# Pale sulphur-tinted grains catch the red return from their host.
+# Their contact polygons have already been trimmed by chips and bevels.
+static func _druzy(root: Node3D, plan: Group, glass: Batch, wall: Bed,
+        guest: Guest) -> PackedVector3Array:
+    var gems: Array[Facets] = []
+    for i in plan.major:
+        var patch := plan.bodies[i].growth
+        if patch:
+            if i==plan.hero: gems.push_front(patch)
+            else: gems.append(patch)
+    var windows := {}
+    for key in plan.pins:
+        windows[key] = plan.pins[key][0][0]
+    var blockers := glass.faces()
+    if guest:
+        blockers.append_array(guest.spar.batch.positions if guest.spar else guest.batch.faces())
+    var screen := TriangleMesh.new()
+    screen.create_from_faces(blockers)
+    var grains := Batch.Triangles.new()
+    var reserved := func(p: Vector3, r: float) -> bool:
+        if grains.positions.size()>=72*640: return true
+        return wall!=null and p.y<wall.profile.sample_y(p)+r
+    var clear := func(p: Vector3) -> bool:
+        return screen.intersect_segment(p,p+Druzy.VIEW*5.0).is_empty()
+    var setting := {scale=1.53,density=-0.16,slope=-0.23,front=0.11,
+            tint=Vector3(1.0,0.84,0.68),bounce=0.58}
+    var frost := Druzy.new(plan.sd,grains,gems,windows,setting,reserved,clear)
+    if not frost.pin.is_empty():
+        plan.pins["druzy"] = [frost.pin]
+        if _dummy_upload: _dummy_upload.lock()
+        var cores := _seats(plan)[0]
+        var coat := Grains.material(cores,Vector3(1.0,0.26,0.083),setting,{shine=0.0,bounce=0.0})
+        Grains.finish(root,grains,coat)
+        if _dummy_upload: _dummy_upload.unlock()
+        var mass: Dictionary = root.get_meta("mass")
+        var volume := grains.volume()
+        mass.units += volume
+        mass.min += volume*2.65
+    return grains.positions
 
 static func _bud(root: Node3D, rng: RandomNumberGenerator, r: float, length_v: float,
         plan: Group) -> MeshInstance3D:

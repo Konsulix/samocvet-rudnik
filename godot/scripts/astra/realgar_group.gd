@@ -109,6 +109,9 @@ func _init(seed_v: int, make_bodies := true, integ := 100) -> void:
     late.seed = sd ^ 0x7f491ad
     if late.randf()<0.185 and not shape in [Form.TIDE,Form.STILLFALL] and mark!=1:
         badges["irid"] = "Rainbow film"
+    late.seed = hash([sd,"realgar:secondary"])
+    if late.randf()<0.12 and not shape in [Form.STILLFALL,Form.TIDE] and badges.size()<5:
+        badges["druzy"] = "Druzy"
     if not make_bodies:
         return
     facets.seed = hash([sd, "As4S4"])
