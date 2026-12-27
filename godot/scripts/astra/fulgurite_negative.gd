@@ -12,6 +12,7 @@ var base := Vector2.ZERO
 var step := 0.02
 var gap := PackedFloat32Array()
 var span := PackedFloat32Array()
+var front_heat := PackedFloat32Array()
 var field := PackedFloat32Array()
 var front := PackedInt32Array()
 var cuts := {}
@@ -32,6 +33,8 @@ func _init(strike: Stroke, glass: Shell, mat: ShaderMaterial) -> void:
     gap.fill(1.0)
     span.resize(CELLS)
     span.fill(-1.0)
+    front_heat.resize(CELLS)
+    front_heat.fill(-1.0)
     field.resize(CELLS)
     front.resize(CELLS)
     front.fill(-1)
@@ -58,13 +61,13 @@ func _init(strike: Stroke, glass: Shell, mat: ShaderMaterial) -> void:
             span[i] += broad*0.064+grain*0.017
             field[i] = minf(gap[i],span[i])
             if field[i]>0.0:
-                var vertex := pair(p,gap[i],span[i])
+                var vertex := pair(p,gap[i],span[i],front_heat[i])
                 front[i] = vertex
-                var melt := 0.141-gap[i]-0.089*broad-0.019*grain
+                var melt := front_heat[i]-0.049*broad-0.013*grain
                 depths.set_pixel(x,y,Color(shell.verts[vertex+1].z,shell.verts[vertex].z,field[i],melt))
             else:
                 var z := strike.dish(p)+0.033*broad
-                depths.set_pixel(x,y,Color(z-0.067,z+0.067,field[i],0.141-gap[i]))
+                depths.set_pixel(x,y,Color(z-0.067,z+0.067,field[i],front_heat[i]))
     for y in SIZE-1:
         for x in SIZE-1:
             var i := y*SIZE+x
@@ -92,16 +95,17 @@ func channel(a: Vector4, b: Vector4) -> void:
             var d := (v-delta*t).length()-width
             var i := y*SIZE+x
             gap[i] = minf(gap[i],d)
-            span[i] = maxf(span[i],0.395+0.69*width-d)
+            span[i] = maxf(span[i],0.364+0.83*width-d)
+            front_heat[i] = maxf(front_heat[i],0.082+width*0.792-d)
 
 # Two irregular faces. The turned-in lip is clear, and at its outer
 # edge the unmolten grains still adhere to the glass.
-func pair(p: Vector2, inside: float, outer: float) -> int:
+func pair(p: Vector2, inside: float, outer: float, heat: float) -> int:
     var i := shell.verts.size()
     var broad := shell.noise.get_noise_2dv(p*2.7+Vector2(phase,0.0))
     var crag := shell.noise.get_noise_2dv(p*6.67)
     var rough := shell.noise.get_noise_2dv(p*21.1)
-    var crust := smoothstep(0.073,0.194,inside+0.089*broad+0.056*crag+0.039*rough)
+    var crust := smoothstep(-0.052,0.059,-heat+0.081*broad+0.048*crag+0.034*rough)
     var rim := smoothstep(0.0,0.109,minf(inside,outer))
     var lip := 1.0-smoothstep(0.0,0.096,absf(inside-0.059))
     var half := 0.061+0.046*rim+0.043*lip+0.022*broad+0.008*crag
@@ -122,7 +126,7 @@ func crossing(a: int, b: int) -> int:
     if cuts.has(key): return cuts[key]
     var t := clampf(field[a]/(field[a]-field[b]),0.012,0.988)
     var p := position(a).lerp(position(b),t)
-    var i := pair(p,lerpf(gap[a],gap[b],t),lerpf(span[a],span[b],t))
+    var i := pair(p,lerpf(gap[a],gap[b],t),lerpf(span[a],span[b],t),lerpf(front_heat[a],front_heat[b],t))
     var r := shell.centers[4*i+3]
     var tint := shell.pigment[i]
     # Work in specimen coordinates so adjacent fragments of the same

@@ -143,7 +143,8 @@ func deform(sd: int) -> void:
         wave.y *= 0.47
     if form==Form.NEGATIVE:
         wave.y *= 0.26
-        length_v = g.randf_range(0.94,1.11)
+        length_v = g.randf_range(0.92,1.17)
+        spin *= 1.59
         for line in voids:
             for i in line.size():
                 var v := line[i]
@@ -553,31 +554,45 @@ func dish(p: Vector2) -> float:
     return -0.145*p.y+0.24*sin(phase*3.1)*(run*run-0.25)+0.091*p.x*p.y
 
 func negative() -> void:
-    var a := hollow(-0.31,0.698,0.159)
-    var b := hollow(0.213,0.486,0.132)
-    var c := hollow(-0.172,0.125,0.104)
-    var d := hollow(0.312,-0.099,0.089)
-    var e := hollow(0.021,-0.487,0.073)
-    var f := hollow(0.398,-0.733,0.042)
+    var left := 0.82+0.29*sin(phase*2.7)
+    var right := 0.96+0.22*cos(phase*1.67)
+    var bend := 0.135*sin(phase*1.46)
+    var a := hollow(-0.317,0.791,0.157)
+    var b := hollow(0.206+bend*0.49,0.521,0.137)
+    var c := hollow(-0.169+bend*0.57,0.164,0.109)
+    var d := hollow(0.319-bend*0.72,-0.099,0.088)
+    var e := hollow(-0.061,-0.496,0.066)
+    var f := hollow(0.361,-0.813,0.053)
     voids.append(PackedVector4Array([a,b,c,d,e,f]))
-    var g := hollow(-0.549,0.171,0.071)
-    var h := hollow(-0.482,-0.195,0.045)
-    var j := hollow(0.604,0.06,0.054)
-    voids.append(PackedVector4Array([child(c,0.086),g,h,hollow(-0.925,-0.41,0.013)]))
-    voids.append(PackedVector4Array([child(g,0.049),hollow(-0.846,0.36,0.033),hollow(-1.106,0.191,0.006)]))
-    var slope := rng.randf_range(0.29,0.667)
-    voids.append(PackedVector4Array([child(b,0.084),hollow(0.539,slope,0.064),hollow(0.735,slope-0.223,0.037),hollow(1.031,slope-0.184,0.006)]))
-    voids.append(PackedVector4Array([child(d,0.069),j,hollow(0.881,-0.174,0.042),hollow(0.78,-0.427,0.011)]))
-    voids.append(PackedVector4Array([child(e,0.051),hollow(-0.293,-0.511,0.036),hollow(-0.336,-0.827,0.011)]))
-    if rng.randf()<0.76:
-        voids.append(PackedVector4Array([child(h,0.036),hollow(-0.61,-0.497,0.008)]))
-    var mouth := pt(-0.67,1.392,0.531,0.329,0.054)
-    var elbow := pt(-0.46,1.092,0.203,0.25,0.053)
-    path([mouth,elbow,pt(-0.161,0.962,0.112,0.204,0.031),child(a,0.162)],
+    var g := hollow(-0.25-0.45*left,0.055+bend,0.069)
+    var h := hollow(-0.23-0.28*left,-0.219,0.046)
+    var j := hollow(0.26+0.37*right,-0.193,0.044)
+    voids.append(PackedVector4Array([child(c,0.084),g,h,hollow(-0.34-0.74*left,-0.473,0.014)]))
+    if rng.randf()<0.57:
+        voids.append(PackedVector4Array([child(g,0.054),hollow(-0.35-0.54*left,0.341,0.041),
+                hollow(-0.49-0.72*left,0.24,0.008)]))
+    else:
+        voids.append(PackedVector4Array([child(a,0.075),hollow(-0.62,0.61,0.055),
+                hollow(-0.81,0.694,0.033),hollow(-1.113,0.365,0.009)]))
+    var slope := rng.randf_range(0.299,0.688)
+    var fork := hollow(0.12+0.531*right,slope,0.057)
+    voids.append(PackedVector4Array([child(b,0.089),fork,hollow(0.04+0.578*right,slope-0.22,0.043),
+            hollow(0.044+0.941*right,slope-0.408,0.012)]))
+    voids.append(PackedVector4Array([child(d,0.059),j,hollow(0.483,-0.421,0.039),
+            hollow(0.819*right,-0.611,0.012)]))
+    if rng.randf()<0.67:
+        voids.append(PackedVector4Array([child(e,0.048),hollow(-0.364,-0.552,0.037),
+                hollow(-0.266,-0.754,0.022),hollow(-0.547,-0.897,0.006)]))
+    else:
+        voids.append(PackedVector4Array([child(fork,0.049),hollow(0.936*right,slope+0.11,0.027),
+                hollow(1.25*right,slope-0.054,0.008)]))
+    var mouth := pt(-0.711,1.528,0.538,0.349,0.054)
+    var elbow := pt(-0.457,1.23,0.197,0.246,0.053)
+    path([mouth,elbow,pt(-0.144,1.097,0.115,0.197,0.031),child(a,0.155)],
             Vector3(0.19,1.21,1.21),true)
-    var low := pt(0.34,-1.045,0.082,0.085)
-    path([child(f,0.108),low,pt(0.761,-1.26,0.15,0.068),pt(0.684,-1.563,0.11,0.003)],
+    var low := pt(0.19,-1.18,0.115,0.103)
+    path([child(f,0.124),low,pt(0.717,-1.352,0.15,0.073),pt(0.568,-1.713,0.11,0.003)],
             Vector3(-0.21,0.91,1.11))
-    spur(low,Vector3(-0.65,-0.32,-0.058),0.065,true)
-    spur(elbow,Vector3(-0.791,-0.19,-0.17),0.078,rng.randf()<0.57)
+    spur(low,Vector3(-0.785,-0.316,-0.077),0.076,true)
+    spur(elbow,Vector3(-0.769,-0.272,-0.191),0.086,rng.randf()<0.57)
     badge("fulgurite_negative","Negative",d)

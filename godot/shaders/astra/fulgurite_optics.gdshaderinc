@@ -211,10 +211,13 @@ vec3 plate_glass(vec3 n, vec3 v, float shadow, float cut, float lod, float pixel
     for (int i=1;i<=9;i++) {
         float u = float(i);
         float dist = u*(0.016+0.0039*u);
+        vec2 prev = hit;
         hit = clearance(site+d*dist);
         float gap = min(hit.x,hit.y);
         if (gap<=0.0) {
-            reach = mix(reach,dist,last/(last-gap));
+            float t = last/(last-gap);
+            reach = mix(reach,dist,t);
+            if (i>1) hit = mix(prev,hit,t);
             break;
         }
         last = gap;
@@ -231,14 +234,14 @@ vec3 plate_glass(vec3 n, vec3 v, float shadow, float cut, float lod, float pixel
     vec3 sky = to_view*mix(out_d,reflect(d,exit_n),tir);
     vec4 flow = textureLod(fields,proj(mix(site,end,0.57))*1.16,lod);
     float buried = smoothstep(-0.02,0.02,hit.x-hit.y);
-    vec3 density = absorption(site,end,reach*9.7,lod-0.79);
+    vec3 density = absorption(site,end,reach*11.7,lod-0.79);
     density *= 0.71+0.42*flow.a+0.48*tir*(1.0-buried);
     vec3 trans = exp(-density);
     vec3 window = 0.18*reflection(sky,0.13)+vec3(0.013,0.014,0.024)+0.067*halo*halo;
     float caustic = smoothstep(0.23,0.96,dot(to_view*exit_n,vec3(0.61,-0.5,-0.58))+0.5*(flow.g-0.5));
     float speck = sand_light(end,exit_n,lod);
-    vec3 grit = mix(vec3(0.94,1.0,1.06),sand*2.39,0.26)*(0.29+speck)*(0.19+1.35*caustic);
-    vec3 light = mix(window,grit,buried)*trans+sqrt(trans)*(0.045+0.12*flow.b+0.24*caustic);
+    vec3 grit = mix(vec3(0.94,1.0,1.06),sand*2.39,0.26)*(0.26+speck)*(0.15+0.81*caustic);
+    vec3 light = mix(window,grit,buried)*trans+sqrt(trans)*(0.041+0.096*flow.b+0.16*caustic);
     if (wire_count>0 && buried<0.5 && tir<0.5) {
         light = mix(light,metal*trans,wire_hit(end,out_d,0.57,pixel));
     }
