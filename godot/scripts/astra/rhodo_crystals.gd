@@ -160,14 +160,14 @@ func retain_record(hull: RefCounted, poly: PackedVector3Array, k: int, mid: Vect
     var axis := orient.transposed()*Vector3.UP
     var u := axis.cross(n).normalized()
     var v := n.cross(u)
-    plume_plane = Basis(u,v,n)
+    plume_plane = Basis(u,v,n)*Basis.from_euler(Vector3(0.13,-0.19,0.076))
     # Centre it a little closer to the seed than the glazing. The
     # longest diagonal of the patch defines the size of the old plate.
-    inclusion_center = mid*0.63
+    inclusion_center = mid*0.51
     var ext := Vector2.ZERO
     for p in poly:
         ext = ext.max(Vector2(absf((p-mid).dot(u)),absf((p-mid).dot(v))))
-    span = ext.clamp(Vector2(0.74,0.81),Vector2(1.37,1.35))*1.62
+    span = ext.clamp(Vector2(0.74,0.81),Vector2(1.37,1.35))*1.29
     record_point = base+orient*(mid-v*span.y*0.109)*size
 
 func finish(root: Node3D, bed: RefCounted, atlas: Texture2D) -> void:

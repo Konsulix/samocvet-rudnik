@@ -162,9 +162,9 @@ void fragment() {
     }
     if (wing) {
         float end_v = mid.y-0.14*abs(mid.x)+0.039*(film.r-0.5);
-        float lace = smoothstep(0.51+0.29*salt,0.985,end_v);
-        lace += 0.37*(1.0-smoothstep(0.01,0.042,abs(end_v-0.41-0.217*salt)));
-        body = mix(body,pale*(0.14+0.51*key+0.21*cloud.g),lace*back*0.89);
+        float lace = smoothstep(0.39+0.42*salt,0.985,end_v);
+        lace += 0.24*(1.0-smoothstep(0.01,0.042,abs(end_v-0.41-0.217*salt)));
+        body = mix(body,pale*(0.14+0.51*key+0.21*cloud.g),lace*back*0.76*(1.0-smoothstep(0.01,0.69,heart)));
     }
     vec3 normal_world = rotate_by(spin,n);
     float shade = lattice(site+normal_world*0.063).a;

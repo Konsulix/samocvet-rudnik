@@ -15,11 +15,15 @@ vec4 black_oxide(vec3 p, vec3 d, float reach, vec3 filter_v, float lod) {
     vec2 uv = at.xy/oxide_span+0.5;
     float edge = min(min(uv.x,uv.y),1.0-max(uv.x,uv.y));
     if (edge<=0.0) return vec4(0.0);
-    float grain = textureLod(oxide,uv,lod+0.29).b;
-    float stain = textureLod(oxide,uv,lod+1.79).b;
+    float grain = textureLod(oxide,uv,lod+0.53).b;
+    float stain = textureLod(oxide,uv,lod+2.01).b;
     float attenuation = smoothstep(0.0,0.043,min(t,reach-t))*smoothstep(0.0,0.015,edge);
-    vec3 manganese = mix(vec3(0.067,0.028,0.011),vec3(0.004,0.002,0.003),smoothstep(0.05,0.49,grain));
-    return vec4(manganese*exp2(-filter_v*t),attenuation*smoothstep(0.043,0.58,grain+0.53*stain));
+    vec3 manganese = mix(vec3(0.17,0.048,0.021),vec3(0.022,0.003,0.009),smoothstep(0.08,0.57,grain));
+    vec3 silk = textureLod(mist,at.xy*0.35+0.29,lod).rgb;
+    float veil = (0.03+0.14*silk.g)*min(t,1.3);
+    vec3 fluid = mix(manganese*exp2(-filter_v*t),vec3(0.41,0.064,0.107),veil);
+    float branch = smoothstep(0.081,0.67,grain+0.46*stain);
+    return vec4(fluid,attenuation*(0.913*branch+0.08*stain));
 }
 
 // Exact near and far event for each band. A ray travelling almost
@@ -31,15 +35,19 @@ vec2 interval(float u,float rate,float limit,float lo_layer,float hi_layer) {
 }
 
 vec4 snow(vec3 p,vec3 d,float reach,float inv_height,vec3 filter_v,float fleck,float shift) {
-    float q = p.y*inv_height+0.018*(fleck-0.44);
     float r = d.y*inv_height;
-    vec2 a = interval(q,r,reach,0.311+shift,0.414+shift+0.037*fleck);
-    vec2 b = interval(q,r,reach,0.527+shift,0.546+shift);
-    vec2 c = interval(q,r,reach,0.239+shift,0.251+shift);
+    float near = clamp((0.39+shift-p.y*inv_height)*sign(r)/max(0.0001,abs(r)),0.0,reach);
+    vec3 zone = p+d*near;
+    vec3 swirls = textureLod(mist,zone.xz*0.25+shift,1.36).rgb;
+    float q = p.y*inv_height+0.026*(fleck-0.44)+0.048*(swirls.r-0.46);
+    vec2 a = interval(q,r,reach,0.341+shift,0.399+shift+0.019*swirls.g);
+    vec2 b = interval(q,r,reach,0.521+shift,0.539+shift);
+    vec2 c = interval(q,r,reach,0.276+shift,0.285+shift);
     vec3 dist = vec3(a.y-a.x,b.y-b.x,c.y-c.x);
-    float span = dot(dist,vec3(1.0,2.1,1.79));
+    float span = dot(dist,vec3(1.0,1.65,1.39));
     float surface = min(a.y>a.x ? a.x : reach,min(b.y>b.x ? b.x : reach,c.y>c.x ? c.x : reach));
     vec3 color = mix(vec3(0.92,0.82,0.77),vec3(1.0,0.52,0.49),0.47*fleck);
     vec3 transmission = exp2(-filter_v*surface);
-    return vec4(color*(0.46+0.29*fleck)*transmission,1.0-exp2(-span*16.0));
+    float milk = 1.0-exp2(-span*(5.2+5.76*swirls.g));
+    return vec4(color*(0.38+0.21*fleck)*transmission,milk*(0.69+0.32*swirls.r));
 }

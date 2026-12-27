@@ -1,0 +1,135 @@
+## Geometry and repeatability checks. No viewport, no changes to the game.
+## --headless --path godot -s <absolute path> -- 1 144 [repeat]
+extends SceneTree
+
+const Stone = preload("res://scripts/astra/rhodochrosite.gd")
+const Plan = preload("res://scripts/astra/rhodo_plan.gd")
+
+var issues := 0
+var max_tri := 0
+var count := 0
+
+func fault(sd: int, what: String) -> void:
+    issues += 1
+    print("CHECK ",sd,": ",what)
+
+func contained(c: RefCounted, i: int, p: Vector3) -> bool:
+    var site: Vector4 = c.sites[i]
+    var q: Vector4 = c.spins[i]
+    var local := (p-Vector3(site.x,site.y,site.z))/site.w
+    var u := Quaternion(q.x,q.y,q.z,q.w)*local
+    for j in 8:
+        var cut: Vector4 = c.planes[8*i+j]
+        var side := u.dot(Vector3(cut.x,cut.y,cut.z))
+        if (j<6 and absf(side)>1.002) or (j>=6 and side>cut.w+0.002):
+            return false
+    return true
+
+# Compare against the actual displaced bed, using the same top-down
+# data as contact lighting. Test connected growths by traversal, since
+# one overhanging daughter can be completely clear of the host rock.
+func attachments(sd: int, gen: RefCounted) -> void:
+    var crystals: RefCounted = gen.crystals
+    var pts: PackedVector3Array = crystals.glass.positions
+    var ids: PackedVector2Array = crystals.glass.coords
+    var size: int = crystals.anchors.size()
+    var edge := PackedByteArray()
+    edge.resize(size*size)
+    var planted := PackedByteArray()
+    planted.resize(size)
+    var min_y := INF
+    for p: Vector3 in gen.bed.ore.positions: min_y = minf(min_y,p.y)
+    var below := 0.0
+    var lowest := PackedFloat32Array()
+    var minimum := PackedFloat32Array()
+    lowest.resize(size)
+    lowest.fill(INF)
+    minimum.resize(size)
+    minimum.fill(INF)
+    for k in pts.size():
+        var p := pts[k]
+        var i := int(ids[k].x)
+        below = minf(below,p.y-min_y)
+        var bed_y: float = gen.bed.bed_at(p.x,p.z)
+        lowest[i] = minf(lowest[i],p.y-bed_y)
+        minimum[i] = minf(minimum[i],p.y)
+        if p.y<=bed_y+0.006: planted[i]=1
+    if below< -0.02: fault(sd,"crystal below the host by %.4f" % (-below))
+    for k in range(0,pts.size(),3):
+        var id := int(ids[k].x)
+        if planted[id]: continue
+        var center := (pts[k]+pts[k+1]+pts[k+2])/3.0
+        if center.y<=gen.bed.bed_at(center.x,center.z)+0.006:
+            planted[id]=1
+            continue
+        for j in size:
+            if j==id or edge[id*size+j]: continue
+            if contained(crystals,j,pts[k]) or contained(crystals,j,center):
+                edge[id*size+j]=1
+                edge[j*size+id]=1
+    for step in size:
+        var changed := false
+        for i in size:
+            if planted[i]: continue
+            for j in size:
+                if planted[j] and edge[i*size+j]:
+                    planted[i]=1
+                    changed=true
+                    break
+        if not changed: break
+    for i in size:
+        if not planted[i]:
+            fault(sd,"unconfirmed contact %d, gap %.3f, y %.3f" % [i,lowest[i],minimum[i]])
+
+func verify(sd: int, again: bool) -> void:
+    var gen := Stone.new()
+    var made := gen.grow(sd)
+    var pins: Dictionary = made.get_meta("grown")
+    var names: Dictionary = made.get_meta("astra_genes")
+    if made.name!=Stone.TITLE or names.size()>5 or names.keys()!=pins.keys():
+        fault(sd,"inconsistent names")
+    var total := 0
+    var bounds := AABB()
+    for part: MeshInstance3D in made.get_children():
+        var shape := part.mesh as ArrayMesh
+        var box := shape.get_aabb()
+        if not box.is_finite() or not box.has_volume(): fault(sd,"invalid bounds "+str(part.name))
+        bounds = bounds.merge(box)
+        var size := shape.surface_get_array_len(0)
+        if size%3 or size<3: fault(sd,"triangle list "+str(part.name))
+        total += floori(size/3.0)
+    if total>=200000: fault(sd,"triangle budget")
+    max_tri = maxi(max_tri,total)
+    for k: String in pins:
+        var pair: Array = pins[k][0]
+        if not bounds.grow(0.01).has_point(pair[0]) or not pair[1].is_normalized():
+            fault(sd,"invalid pin "+k)
+    var mass: Dictionary = made.get_meta("mass")
+    if mass.units<=0.0 or not is_finite(mass.units): fault(sd,"invalid mass")
+    attachments(sd,gen)
+    if gen.plan.quartz and not names.has("rhodo_quartz"): fault(sd,"missing quartz")
+    if again:
+        var duplicate := Stone.new()
+        var copy := duplicate.grow(sd)
+        if gen.bed.ore.positions!=duplicate.bed.ore.positions or gen.crystals.glass.positions!=duplicate.crystals.glass.positions:
+            fault(sd,"non-repeatable matrix or crystal")
+        if gen.druse.grains.positions!=duplicate.druse.grains.positions or gen.bed.chart.data!=duplicate.bed.chart.data:
+            fault(sd,"non-repeatable contact")
+        if gen.plates and (gen.plates.layers.positions!=duplicate.plates.layers.positions or gen.plates.samples!=duplicate.plates.samples):
+            fault(sd,"non-repeatable plates")
+        if gen.slice and gen.slice.rock.positions!=duplicate.slice.rock.positions:
+            fault(sd,"non-repeatable polish")
+        for key in ["mass","astra_genes","grown","glow"]:
+            if made.get_meta(key)!=copy.get_meta(key): fault(sd,"non-repeatable "+key)
+        copy.free()
+    made.free()
+    count += 1
+
+func _init() -> void:
+    var args := OS.get_cmdline_user_args()
+    var started := Time.get_ticks_msec()
+    for sd in range(int(args[0]),int(args[1])+1):
+        verify(sd,args.has("repeat"))
+    print("RESULT ",count," seeds, ",issues," checks to inspect, peak ",max_tri," triangles, ",
+            Time.get_ticks_msec()-started," ms")
+    quit(1 if issues else 0)
