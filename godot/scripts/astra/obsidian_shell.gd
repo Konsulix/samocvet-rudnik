@@ -16,6 +16,7 @@ var axes: Vector3
 var curl := Vector4.ZERO
 var _id: int
 var _positions := PackedVector3Array()
+var _starts := PackedInt32Array()
 var _normals := PackedVector3Array()
 var _faces := PackedVector2Array()
 var _detail := PackedVector2Array()
@@ -234,6 +235,7 @@ func _patch(z: Vector3, x: Vector3, steps: int) -> void:
             _triangle(v,v+1+side,v+side)
 
 func shell(id: int, at: Vector3, pose: Basis, size: Vector3, steps: int) -> void:
+    _starts.append(_positions.size())
     center=at
     frame=pose
     axes=size
@@ -246,6 +248,13 @@ func shell(id: int, at: Vector3, pose: Basis, size: Vector3, steps: int) -> void
     _patch(Vector3.DOWN,Vector3.RIGHT,steps)
     _norm.clear()
     _bend.clear()
+
+func parts() -> Array[PackedVector3Array]:
+    var pieces: Array[PackedVector3Array]=[]
+    for i in _starts.size():
+        var end := _starts[i+1] if i+1<_starts.size() else _positions.size()
+        pieces.append(_positions.slice(_starts[i],end))
+    return pieces
 
 # Embed the core of a secondary spall in an existing fracture instead of
 # relying on the radius of the unbroken parent.

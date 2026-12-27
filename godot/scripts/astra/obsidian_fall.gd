@@ -13,6 +13,12 @@ var _cells := PackedVector2Array()
 var _radial := PackedVector2Array()
 var _indices := PackedInt32Array()
 
+func faces() -> PackedVector3Array:
+    var triangles := PackedVector3Array()
+    triangles.resize(_indices.size())
+    for i in _indices.size(): triangles[i]=_verts[_indices[i]]
+    return triangles
+
 func volume() -> float:
     var six := 0.0
     for i in range(0,_indices.size(),3):

@@ -7,6 +7,8 @@ const Layout := preload("res://scripts/astra/obsidian_layout.gd")
 const Tuff := preload("res://scripts/astra/obsidian_tuff.gd")
 const Fall := preload("res://scripts/astra/obsidian_fall.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
+const Sites := preload("res://scripts/astra/obsidian_sites.gd")
+const Survey := preload("res://scripts/astra/life_survey.gd")
 const N_CUTS := 21
 const DENSITY := 2.40
 
@@ -309,6 +311,7 @@ func _weigh(root: Node3D) -> void:
         min=units*DENSITY,rock=_bed.mesh.volume*1.47})
 
 func _make(seed_v: int, integrity: int) -> Node3D:
+    if Survey.prefetch.is_valid(): Survey.prefetch.call(seed_v)
     _rng.seed=seed_v ^ 0x5EBC7A5
     _impact.seed=seed_v ^ 0x47A2DC
     _level=int(integrity<88)+int(integrity<70)+int(integrity<50)
@@ -350,6 +353,9 @@ func _make(seed_v: int, integrity: int) -> Node3D:
         _fall.finish(root,pitch)
     _weigh(root)
     if layout.bed.is_empty(): Layout.Floater.publish(root)
+    var obstacles := []
+    if _fall: obstacles.append(_fall.faces())
+    Sites.new().publish(root,_glass,_bed.mesh,obstacles,false)
     if _body==Body.RAINBOW: root.set_meta("irid_area",1.0)
     root.set_meta("color_key",VARIETIES[_body] if _body in [Body.MAHOGANY,Body.SNOW,Body.GOLD] else "pitch")
     root.set_meta("composition","glassfall" if _body==Body.FALL else Layout.FORMS[layout.form])

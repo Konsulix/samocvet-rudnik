@@ -1,5 +1,5 @@
 ## Photograph real Reveal cards in a single short session. Each list item
-## is seed[:yaw_degrees[:pitch_degrees]]. Prefix + to open the callouts.
+## is seed[:yaw_degrees[:pitch_degrees[:condition[:life]]]]. Prefix + for callouts.
 ## Add frames=N to sample the animation every six frames from the first shot.
 extends SceneTree
 
@@ -52,12 +52,18 @@ func _run() -> void:
         _view=null
         var item := tag.trim_prefix("+").split(":")
         var sd := int(item[0])
-        reveal.show_card(sd,tag.begins_with("+"))
+        var garden := item.size()>4 and item[4]=="life"
+        var condition := int(item[3]) if item.size()>3 else 100
+        reveal.show_card(sd,tag.begins_with("+"),condition,garden)
         if not await _ready_card():
             quit(2)
             return
         await create_timer(0.57).timeout
-        if _stone.get_meta("astra_genes")!=gen.genes(sd) or not is_instance_valid(_view.live):
+        var specimen: Dictionary=_stone.get_meta("astra_genes").duplicate()
+        if garden:
+            for k: String in specimen.keys():
+                if k.begins_with("life_"): specimen.erase(k)
+        if specimen!=gen.genes(sd) or not is_instance_valid(_view.live):
             print("OBSIDIAN CARD mismatch ",tag," ",_stone.get_meta("astra_genes")," expected ",gen.genes(sd)," ",_view.live)
             await create_timer(2.0).timeout
             await RenderingServer.frame_post_draw
@@ -85,5 +91,5 @@ func _run() -> void:
                 push_error("Could not save card "+path+" "+error_string(err))
                 quit(2)
                 return
-            if i==0: print("OBSIDIAN CARD ",tag," ",shot.get_size()," ",_stone.get_meta("astra_genes")," OK")
+            if i==0: print("OBSIDIAN CARD ",tag," ",shot.get_size()," ",_stone.get_meta("astra_genes")," ",_stone.get_meta("mass",{}).get("units",0)," OK")
     quit()
