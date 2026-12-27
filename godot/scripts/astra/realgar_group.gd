@@ -477,31 +477,32 @@ func _one_blood() -> void:
         _foot(x,r(0.18,0.34),x+r(-0.19,0.27),r(0.14,0.48),r(-1,1),
                 r(0.103,0.213),tide*r(0.29,0.68),r(0.53,0.93))
 
-# A single large pinacoid is losing its daylight-altered rind.
-# Keep the smaller generations on the opposite, unexposed faces.
+# A broad prism opens along the side pinacoids while the central
+# spine and its two ends remain intact.
 func _day_molt() -> void:
-    spread = Vector3(r(0.86,1.08),r(0.47,0.65),r(0.57,0.78))
-    var len := r(1.71,2.08)
-    var lean := -hand*r(0.115,0.49)
-    var turn := hand*r(1.36,1.74)
-    var lead := _foot(-0.061*hand,-0.13,lean,r(-0.14,0.13),turn,
-            r(0.406,0.523),len,r(0.57,0.83),r(0.88,1.19))
+    spread = Vector3(r(0.91,1.15),r(0.47,0.65),r(0.57,0.78))
+    var len := r(1.94,2.33)
+    var lean := -hand*r(0.065,0.57)
+    var turn := hand*r(1.35,1.79)
+    var lead := _foot(0.21*hand,-0.057,lean,r(-0.155,0.07),turn,
+            r(0.369,0.494),len,r(0.44,0.71),r(0.89,1.32))
     for i in rng.randi_range(2,4):
         var tilt := lean-hand*r(0.07,0.49)
         var radius := r(0.133,0.24)
         _foot(-hand*r(0.26,0.48),r(-0.29,0.21),tilt,r(-0.38,0.34),
-                turn+r(-0.43,0.32),radius,len*r(0.33,0.73),r(0.62,0.93))
+                turn+r(-0.43,0.32),radius,len*r(0.19,0.47),r(0.62,0.93))
     for i in 3:
         var bud := lead.spot(Vector3(-hand*r(0.56,0.94),0.19,-0.19))
         var axis := lead.axes.rotated(lead.axes.z,hand*r(0.06,0.31))
-        _place(bud,axis,r(0.097,0.178),len*r(0.32,0.73),r(0.64,0.93))
+        _place(bud,axis,r(0.097,0.178),len*r(0.28,0.49),r(0.64,0.93))
     _foot(hand*0.44,-0.14,hand*r(0.46,0.94),-0.27,0.33,0.169,r(0.36,0.59),0.76)
     # Stepped tips where the laminae are still locked together.
     for i in rng.randi_range(4,8):
-        var x := r(-0.74,0.74)
-        var y := lead.high*r(0.48,0.74)
-        var bud := lead.spot(Vector3(x,y,lead.depth*r(0.63,0.94)))
-        var axis := lead.axes.rotated(lead.axes.x,r(0.04,0.39))
+        var x := r(-0.56,0.56)
+        var y := lead.high*r(0.69,0.85)
+        var side := -1.0 if i%2 else 1.0
+        var bud := lead.spot(Vector3(x,y,side*lead.depth*r(0.41,0.86)))
+        var axis := lead.axes.rotated(lead.axes.x,side*r(0.04,0.39))
         var width := r(0.071,0.144)
         _place(bud,axis,width,width*r(2.14,4.76),r(0.4,0.81))
     focus = 0.67

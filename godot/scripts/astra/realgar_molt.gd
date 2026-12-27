@@ -30,29 +30,34 @@ func _init(plan: Group) -> void:
     noise.frequency = 1.0
     noise.fractal_octaves = 3
     var host := plan.bodies[0]
-    var z := host.depth
-    # Intersect the actual bevels on both edges of the +Z pinacoid.
-    var left := host.planes[7]
-    var right := host.planes[9]
-    var x0 := (left.d-left.normal.z*z)/left.normal.x
-    var x1 := (right.d-right.normal.z*z)/right.normal.x
-    var count := rng.randi_range(3,4)
-    var spacing := r(0.96,1.255)/count
-    var skew := r(-0.11,0.14)
-    var waist := r(0.27,0.69)
-    for i in count:
-        var reach := (i+1)*spacing
-        _leaf(host,x0,x1,reach,skew,waist,float(i)/(count-1.0))
+    var main := rng.randi_range(2,3)
+    var counter := rng.randi_range(1,2)
+    for sign_z: float in [-1,1]:
+        # Intersect the actual bevels on both pinacoids. Reverse x
+        # along with z to keep a right-handed local frame.
+        var z := sign_z*host.depth
+        var left := host.planes[7 if z>0 else 8]
+        var right := host.planes[9 if z>0 else 6]
+        var x0 := sign_z*(left.d-left.normal.z*z)/left.normal.x
+        var x1 := sign_z*(right.d-right.normal.z*z)/right.normal.x
+        var count := main if z>0 else counter
+        var spacing := r(0.282,0.382)
+        var skew := r(-0.16,0.15)
+        var waist := r(0.23,0.76)
+        for i in count:
+            var reach := (i+1)*spacing
+            _leaf(host,x0,x1,reach,skew,waist,(i+1.0)/count,sign_z)
     _inspect()
 
 # The same cleavage has opened at several depths. Its ends are
 # still sealed in the parent and the intervening ridges catch light.
 func _leaf(host: Group.Habit, x0: float, x1: float, reach: float, skew: float,
-        waist: float, age: float) -> void:
+        waist: float, age: float, sign_z: float) -> void:
+    var frame := Basis(host.axes.x*sign_z,host.axes.y,host.axes.z*sign_z)
     var h := host.high*host.radius
-    var y0 := h*(r(0.14,0.192)+0.089*(1.0-age))
-    var y1 := h*(r(0.811,0.841)-0.055*(1.0-age))
-    var gauge := r(0.093,0.144)
+    var y0 := h*(r(0.171,0.223)+0.094*(1.0-age))
+    var y1 := h*(r(0.771,0.826)-0.07*(1.0-age))
+    var gauge := r(0.105,0.176)
     var shift := r(-0.11,0.09)
     var twist := r(-0.17,0.21)
     var z := host.depth*host.radius
@@ -61,7 +66,8 @@ func _leaf(host: Group.Habit, x0: float, x1: float, reach: float, skew: float,
         var rise := lerpf(y0,y1,t)
         var v := t+1.39*t*(1.0-t)*(0.5-waist+0.16*(age-0.5))
         var gap := pow(maxf(0,sin(v*PI)),0.98-0.25*age)
-        knots.append(Vector2(rise,z-0.18+(reach+0.18)*gap))
+        var embed := z*0.68
+        knots.append(Vector2(rise,z-embed+(reach+embed)*gap))
     var base := PackedVector3Array()
     var coat := PackedVector3Array()
     var sample := PackedColorArray()
@@ -96,15 +102,15 @@ func _leaf(host: Group.Habit, x0: float, x1: float, reach: float, skew: float,
             var x := along*(0.88+free*(0.22*fringe-0.23*age))
             x += (0.055*fringe*(u-0.5)+0.007*grit)*pow(lip,4.0)
             x += (center.y-z)*skew+free*(shift+twist*t)
-            var drop := along*host.lines.x+host.lines.y*z
+            var drop := sign_z*(along*host.lines.x+host.lines.y*z)
             var band := t*4.82+0.37*u+0.096*grain+age
             var fault := 1.0-smoothstep(0.0,0.136,absf(fposmod(band,1.0)-0.5))
             var rough := 0.004*grain+0.001*grit+0.003*fault
             var bevel := maxf(0.0,lip*COLS*0.5-COLS*0.5+1.0)
             var thick := gauge*(1.0+0.096*grain+0.061*grit-0.18*fault-0.31*bevel)
             var profile := center+edge*(rough+along*free*twist)-Vector2(drop,0.0)
-            var p := host.origin+host.axes*Vector3(x,profile.x,profile.y)
-            var n := host.axes*Vector3(0,edge.x,edge.y)
+            var p := host.origin+frame*Vector3(x,profile.x,profile.y)
+            var n := frame*Vector3(0,edge.x,edge.y)
             base.append(p-n*thick*0.5)
             coat.append(p+n*thick*0.5)
             sample.append(Color(age,t,clampf(fault,0.0,1.0),host.heat))
