@@ -63,6 +63,28 @@ func _bridge(a: PackedVector3Array, b: PackedVector3Array, tone: Color) -> void:
         _face(a[i-1],b[i-1],b[i],tone)
         _face(a[i-1],b[i],a[i],tone)
 
+# Average within one continuous patch only. By area so that the narrow
+# triangles at a suture do not leave a star of hard lighting edges.
+func _weather(start: int, blend: float, rim: PackedVector3Array = []) -> void:
+    var accum := {}
+    var edge := {}
+    for p in rim: edge[p]=true
+    for i in range(start,result.positions.size(),3):
+        var a := result.positions[i]
+        var b := result.positions[i+1]
+        var c := result.positions[i+2]
+        var v := (c-a).cross(b-a)
+        for j in 3:
+            var p := result.positions[i+j]
+            accum[p] = accum.get(p,Vector3.ZERO)+v
+    for i in range(start,result.positions.size()):
+        var p := result.positions[i]
+        var n := result.normals[i]
+        var avg: Vector3 = accum[p].normalized()
+        var w := blend*smoothstep(-.16,.47,avg.dot(n))
+        result.normals[i] = n.lerp(avg,w).normalized()
+        if edge.has(p): result.tints[i].a = .06
+
 func _circle(radius: float, y: float, outer := false) -> PackedVector3Array:
     var ring := PackedVector3Array()
     for i in N:
@@ -71,6 +93,7 @@ func _circle(radius: float, y: float, outer := false) -> PackedVector3Array:
     return ring
 
 func _shell() -> void:
+    var start := result.positions.size()
     # B is material class. 1 = fresh vein, 0.74 = thin oxide,
     # 0.5 = wall rock, 0.1 = exposed outer rind.
     var foot := _point(Vector2.ZERO,0.)
@@ -82,6 +105,7 @@ func _shell() -> void:
         var ring := _circle(.046*j,0.)
         _bridge(previous,ring,seam)
         previous = ring
+    _weather(start,.79)
     for level: Vector3 in [Vector3(.899,.036,.75),Vector3(.914,.044,.46),
             Vector3(.932,.043,.52),Vector3(.971,.019,.41)]:
         var ring := _circle(level.x,level.y)
@@ -90,6 +114,7 @@ func _shell() -> void:
     var lip := _circle(.998,.087,true)
     _bridge(previous,lip,Color(.66,.57,.34))
     previous = lip
+    start = result.positions.size()
     for j in 28:
         var arc := float(j)*PI/56.
         var ring := _circle(cos(arc),-size.y*sin(arc),true)
@@ -98,6 +123,7 @@ func _shell() -> void:
     foot = _outer(Vector2.ZERO,-size.y)
     for i in N:
         _face(foot,previous[i],previous[i-1],Color(.98,.56,.11))
+    _weather(start,.56)
 
 func _clip(poly: PackedVector2Array, n: Vector2, distance: float) -> PackedVector2Array:
     var out := PackedVector2Array()
@@ -151,6 +177,7 @@ func _island(poly: PackedVector2Array) -> void:
     var stone := Color(rng.randf_range(.27,.73),rng.randf_range(.22,.74),.5)
     var surface := _point(mid,relief)
     var previous := PackedVector3Array()
+    var start := result.positions.size()
     for j in 7:
         var next := PackedVector3Array()
         var t := (j+1.)/6. if j<5 else (1. if j==5 else 1.067)
@@ -165,6 +192,7 @@ func _island(poly: PackedVector2Array) -> void:
                 _face(surface,next[i-1],next[i],stone)
         else:
             _bridge(previous,next,stone if j<5 else Color(.76,.44,.72))
+        if j==4: _weather(start,.873,next)
         previous = next
     var base := _point(mid,-.079)
     for i in previous.size():

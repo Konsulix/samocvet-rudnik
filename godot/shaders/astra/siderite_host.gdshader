@@ -54,6 +54,9 @@ void fragment() {
     pigment *= (.68+.47*COLOR.g)*(1.-.51*crack);
     pigment += vec3(.045,.037,.03)*salt;
     pigment *= .805+.23*smoothstep(.16,.59,slabs.g+.28*sand.r);
+    // The mudstone is stained by carbonate and iron on the broken rim.
+    float halo = smoothstep(.016,.93,(1.-COLOR.a)*(1.36-.61*grain.r+.52*grit));
+    pigment = mix(pigment,pigment*vec3(.75,.49,.28)+vec3(.028,.011,.003),halo);
 
     vec2 mask = .5+site.xz/span;
     vec4 foot = textureLod(host,mask,.17);
@@ -81,8 +84,8 @@ void fragment() {
         vec3 vein = mix(vec3(.093,.029,.009),vec3(.711,.339,.084),cleft*cleft);
         vein *= .34+.68*smoothstep(.047,.495,light+.16*grit+.29*sand.g);
         ALBEDO = mix(oxide,vein,ore_fill)*shade;
-        ROUGHNESS = .52-.28*ore_fill;
-        SPECULAR = .24+.13*ore_fill;
+        ROUGHNESS = .61-.264*ore_fill;
+        SPECULAR = .194+.13*ore_fill;
         EMISSION = vein*ore_fill*(.046+.17*cleft)*shade;
     }
 }
