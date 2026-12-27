@@ -101,9 +101,19 @@ vec3 lost_vein(vec3 p, vec3 ray, vec3 normal, mat3 view, vec3 iron, float f, flo
     if (reverse_side) outgoing = reflect(outgoing,midplane);
     vec3 lamp = light_field(view*(outgoing+0.34*(p+nearest*ray)),2.17,0.85);
     float flakes = (0.62+0.47*stain.a+0.31*etch.b)*growth;
-    float depth = mix(0.138,0.077,edge)+length_in_ore*(0.38+0.51*stain.a);
+    // Follow the reflected ray into the virtual blade. As in blood
+    // mica, the oxide layers move at different rates beneath the rim.
+    vec3 inside = refract(ray,r,0.39);
+    float path = min(0.145,length_in_ore*0.84)/max(0.4,-dot(inside,r));
+    vec2 shift = vec2(dot(inside,x),1.6*dot(inside,y))*path*0.34;
+    vec4 near_ore = textureLod(steps,(uv+shift*0.23)*0.68+0.24,1.58);
+    vec4 deep_ore = textureLod(steps,(uv+shift*0.87)*1.12+0.65,2.4+5.0*path);
+    float band = smoothstep(0.29,0.77,0.61*near_ore.a+0.39*deep_ore.b);
+    float depth = mix(0.143,0.069,edge)+length_in_ore*(0.37+0.51*stain.a);
     depth += 0.34*max(0.0,behind-length_in_ore);
-    vec3 red = exp(-vec3(7.7,48.0,74.0)*depth)*(0.36+1.06*habit_seed);
+    depth *= 0.75+0.97*band+0.19*deep_ore.a;
+    vec3 red = exp(-vec3(8.35,44.0,72.0)*depth)*(0.39+0.91*habit_seed);
+    red += vec3(0.048,0.0046,0.002)*near_ore.b*(1.0-band);
     vec3 glint = mix(vec3(0.115,0.067,0.065),vec3(0.45,0.47,0.55),pow(1.0-facing,4.0));
     vec3 bright = lamp*glint*(table?0.73:1.04);
     if (!table) {
@@ -111,6 +121,6 @@ vec3 lost_vein(vec3 p, vec3 ray, vec3 normal, mat3 view, vec3 iron, float f, flo
         bright *= vec3(1.29,1.53,1.72)*(0.9+0.1*sin(loc.z*20.0+3.1*stain.a));
     }
     vec3 phantom = (red+bright/(1.0+bright*0.92))*flakes;
-    float coating = 0.756+0.113*trace;
+    float coating = (0.735+0.121*trace)*smoothstep(0.0,0.009,length_in_ore);
     return mix(silver,phantom*trace+0.029*iron,coating*(1.0-f));
 }
