@@ -3,6 +3,7 @@ extends RefCounted
 
 const TITLE := "Hematite"
 const Roll := preload("res://scripts/astra/hematite_plan.gd")
+const Wear := preload("res://scripts/astra/hematite_wear.gd")
 const Cut := preload("res://scripts/astra/hematite_cut.gd")
 const Growth := preload("res://scripts/astra/hematite_growth.gd")
 const Shadow := preload("res://scripts/astra/hematite_shadow.gd")
@@ -22,8 +23,12 @@ static var metal := load("res://shaders/astra/hematite.gdshader") as Shader
 static func genes(seed_v: int) -> Dictionary:
     return Roll.new(seed_v).badges
 
-static func build(seed_v: int) -> Node3D:
+static func rock_share(seed_v: int) -> Dictionary:
+    return Roll.new(seed_v).rock
+
+static func build(seed_v: int, opts := {}) -> Node3D:
     var plan := Roll.new(seed_v)
+    var wear := Wear.grade(clampi(int(opts.get("integ",100)),0,100))
     var cut := Cut.new(seed_v,plan)
     var group := Growth.new(seed_v,cut)
     var ascent: Ascent
@@ -60,6 +65,7 @@ static func build(seed_v: int) -> Node3D:
         if plan.form==Roll.Form.TABLES: group.small_tables(bed)
         if plan.form==Roll.Form.FIELD:
             group.main_position = Flux.new(seed_v,cut).grow(bed)
+    if wear: Wear.new().break_ore(cut,wear)
     var end := cut.body.positions.size()
     var parts := [cut.body]
     if bed:
@@ -77,6 +83,7 @@ static func build(seed_v: int) -> Node3D:
     mat.set_shader_parameter("steps",STEPS)
     mat.set_shader_parameter("phase",plan.phase)
     mat.set_shader_parameter("steel",plan.shade)
+    mat.set_shader_parameter("wear",float(wear))
     if plan.peacock: mat.set_shader_parameter("irid_area",1.0)
     field.bind(mat)
     if bed:
@@ -85,6 +92,18 @@ static func build(seed_v: int) -> Node3D:
         root.set_meta("matrix",Roll.ROCKS[plan.host])
     cut.body.finish(root,"Specularite",mat,"crystal")
     if ascent: ascent.finish(root)
+    # Sum signed tetrahedra of closed meshes in root space, before life.
+    var mineral := cut.body.volume()
+    if ascent: mineral += ascent.motes.body.volume()
+    var rock := bed.rock.volume() if bed else 0.0
+    var bounds := AABB()
+    for part in root.get_children():
+        if part is MeshInstance3D:
+            var box: AABB = part.get_aabb()
+            bounds = box if not bounds.has_volume() else bounds.merge(box)
+    root.set_meta("mass",{rock=rock,min=mineral,span=bounds.get_longest_axis_size(),
+            units=rock*2.7+mineral*5.26})
+    root.set_meta("rock_share",plan.rock)
     var points := Sites.locate(cut,field,parts,end,group.main_position,spar.centre if spar else Vector3.ZERO)
     root.set_meta("astra_genes",plan.badges)
     root.set_meta("grown",points)

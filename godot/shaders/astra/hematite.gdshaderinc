@@ -2,6 +2,7 @@ uniform sampler2D tent : repeat_enable, filter_linear_mipmap;
 uniform sampler2D steps : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float phase;
 uniform float steel;
+uniform float wear = 0.0;
 uniform float exposure = 1.0;
 uniform vec3 ground = vec3(0.19,0.11,0.065);
 #include "res://shaders/astra/hematite_shadow.gdshaderinc"
@@ -114,7 +115,7 @@ vec3 cut_ore(vec2 uv, float height, float seed, vec4 roughness, vec4 etch,
 // depths on the refracted path. The earlier, softer growth is seen
 // through the nearer sheet. Its projected position moves with the eye.
 vec3 blood_mica(vec2 uv, vec3 view_dir, vec3 n, vec3 t, vec3 b,
-        float thickness, float edge, float salt, float wear, float flare) {
+        float thickness, float edge, float salt, float erosion, float flare) {
     vec3 d = refract(-view_dir,n,0.39);
     float cosine = max(0.32,-dot(n,d));
     float path = min(0.14,thickness*2.0)/cosine;
@@ -126,10 +127,10 @@ vec3 blood_mica(vec2 uv, vec3 view_dir, vec3 n, vec3 t, vec3 b,
     float cleave = smoothstep(0.37,0.69,near_layer.a+0.22*(far_layer.b-0.5));
     float dense = smoothstep(0.34,0.72,far_layer.a+0.28*(near_layer.b-0.5));
     float depth = (0.32+0.61*cleave+0.39*dense+min(path*4.8,0.31))*(1.0-0.51*edge);
-    depth *= 0.86+0.29*wear;
-    vec3 transmitted = exp(-vec3(3.43,11.9,17.4)*depth);
+    depth *= 0.86+0.29*erosion;
+    vec3 transmitted = exp(-vec3(3.74,15.2,20.4)*depth);
     vec3 scatter = vec3(0.051,0.0024,0.0016)*(0.29+far_layer.a)*cleave;
-    return (transmitted*(0.39+0.39*flare+0.29*near_layer.b)+scatter)*(0.79+0.56*salt);
+    return (transmitted*(0.36+0.31*flare+0.26*near_layer.b)+scatter)*(0.79+0.56*salt);
 }
 
 void fragment() {
@@ -144,9 +145,10 @@ void fragment() {
     float role = basis_role.w;
     float bevel = 1.0-step(0.5,abs(role-1.0));
     float side = 1.0-step(0.5,abs(role-2.0));
+    bool broken = abs(role-3.0)<0.5;
     bool dome = abs(role-4.0)<0.5;
     bool section = abs(role-5.0)<0.5;
-    float worn = COLOR.g;
+    float worn = min(1.0,COLOR.g+0.12*wear);
     float salt = COLOR.r;
     float layer = COLOR.b;
     float radius = habit.x;
@@ -195,6 +197,10 @@ void fragment() {
     }
     if (dome) flow = slope*(0.047+0.041*worn)+0.025*(stain.ba-0.5);
     if (section) flow = slope*vec2(0.29,0.078);
+    if (broken) {
+        float ledge = sin((UV.x+0.38*UV.y)*18.0+salt*21.0+0.9*growth.a);
+        flow = 0.58*slope+0.44*(stain.ba-0.5)+vec2(0.39,0.15)*ledge;
+    }
     vec3 n = normalize(NORMAL+t*flow.x+b*flow.y);
     vec3 local_n = transpose(view)*NORMAL;
     vec3 key = transpose(view)*normalize(vec3(-0.49,0.78,0.58));
@@ -209,7 +215,7 @@ void fragment() {
     if (section) lod = 4.81;
     vec3 sky = light_field(ray+view*site*(dome?0.42:0.67),lod,dome?0.49:0.94);
     float open_ray = 1.0;
-    if (!section) sky = neighbour(sky,local_n,local_ray,view,lod,open_ray);
+    if (!section && !broken) sky = neighbour(sky,local_n,local_ray,view,lod,open_ray);
     vec3 graphite = mix(vec3(0.077,0.083,0.104),vec3(0.272,0.293,0.337),
         clamp(steel*0.54+salt*0.32+0.23*(1.0-cloud)+0.095*bevel,0.0,1.0));
     graphite *= mix(vec3(0.872,0.962,1.098),vec3(1.09,1.01,0.955),layer*0.92);
@@ -276,6 +282,15 @@ void fragment() {
         light = (body*(0.39+0.87*fill)+spec/(1.0+spec*0.49)+vec3(0.022,0.002,0.001))*trace;
     }
 #endif
+    if (broken) {
+        // Fresh, granular specular iron. Oxide follows the stepped fault.
+        float seam = sin(27.0*UV.y+8.0*UV.x+2.7*stain.a+growth.b);
+        float grit = clamp(0.41+0.86*(fine.b-0.44)+0.96*(growth.a-0.5),0.0,1.0);
+        float iron = smoothstep(0.32,0.71,grit+0.21*seam);
+        vec3 fresh = mix(vec3(0.032,0.023,0.025),vec3(0.091,0.017,0.008),grit);
+        light = mix(fresh,vec3(0.038,0.043,0.058)+sky*0.091,iron);
+        light *= (0.32+0.85*fill)*(0.42+grit+0.18*seam);
+    }
     light *= exposure*ao;
     NORMAL = n;
     ALBEDO = (role<0.5?0.018:0.049)*metal*ao;
@@ -289,6 +304,10 @@ void fragment() {
         METALLIC = 0.28;
     }
 #endif
+    if (broken) {
+        ROUGHNESS = 0.63+0.19*cloud;
+        METALLIC = 0.92;
+    }
     EMISSION = light;
     if (role>6.5) {
         float patina = 0.35*salt+0.36*layer+0.5*cloud+0.12*(fine.b-0.5);

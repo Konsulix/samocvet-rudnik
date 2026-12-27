@@ -1,6 +1,8 @@
 ## One immutable roll. Geometry and lighting have independent random streams.
 extends RefCounted
 
+const RockShare := preload("res://scripts/astra/common/rock_share.gd")
+
 enum Form { ROSE, TABLES, PLUME, KIDNEY, ASCENT, PULSE, FIELD, FALSE_MIRROR }
 const NAMES := ["Iron rose", "Specular iron", "Blade fan", "Kidney ore",
         "Rising ore", "Blood pulse", "Iron field", "False mirror"]
@@ -10,6 +12,7 @@ const ROCKS := ["Ochre breccia", "Green schist", "Rose jasper"]
 # Enable only once the game has a siderite species for the companion.
 const SIDERITE_ENABLED := false
 
+var rock := {}
 var form: Form
 var hand: float
 var surface: float
@@ -62,6 +65,8 @@ func _init(sd: int) -> void:
                 form = Form.FALSE_MIRROR
                 peacock = false
     if form in [Form.KIDNEY,Form.PULSE,Form.FALSE_MIRROR]: host = -1
+    if host<0: rock = {kind="none",open=0.0}
+    else: rock = RockShare.roll(sd^0x71254da3,Vector3(0.25,0.44,0.62))
     if host<0 or form==Form.ASCENT: sanguine = false
     siderite = SIDERITE_ENABLED and host>=0 and spare<0.26
     if not KEYS[form].is_empty(): badges[KEYS[form]] = NAMES[form]

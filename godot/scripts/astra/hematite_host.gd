@@ -59,6 +59,17 @@ func _init(sd: int, roll: Roll, top: float) -> void:
     if plan.form == Roll.Form.ASCENT: width *= 0.79
     depth = f(0.48,0.61)
     var thickness := f(0.19,0.32)
+    match String(plan.rock.kind):
+        "compact":
+            width *= 0.84
+            depth *= 0.87
+        "medium":
+            width *= 1.01
+            depth *= 1.16
+        "wide":
+            width *= 1.19
+            depth *= 1.54
+            thickness *= 0.89
     centre = Vector3(f(-0.13,0.13),level-thickness*0.68,f(-0.09,0.063))
     var normal := Vector3(f(-0.28,0.21),1.0,f(0.01,0.34)).normalized()
     var x := normal.cross(Vector3.BACK).normalized().rotated(normal,f(-0.27,0.28))
@@ -67,18 +78,19 @@ func _init(sd: int, roll: Roll, top: float) -> void:
     var across := axes.x.rotated(axes.y,1.26*plan.phase-0.64)
     across = across.rotated(axes.z,0.71*plan.shade-0.42)
     _fault = Plane(across,centre+axes.x*(0.13+0.29*plan.shade)*lead*width)
-    _block(centre,axes,Vector3(width,thickness,depth),0.036)
+    var spacing := clampf(0.036*sqrt(width*depth/0.43),0.036,0.054)
+    _block(centre,axes,Vector3(width,thickness,depth),spacing)
     # At the foot one fracture runs on into an exposed tongue. A second,
     # thinner slab is sometimes still wedged between the two pieces.
     var side := lead if rng.randf()<0.57 else -lead
     var lip := centre+axes*Vector3(width*side*f(0.24,0.56),-thickness*f(0.08,0.53),depth*f(0.38,0.74))
     var frame := axes.rotated(axes.z,side*f(-0.43,0.34)).rotated(axes.x,f(-0.58,0.09))
     var size := Vector3(width*f(0.34,0.64),thickness*f(0.47,0.81),depth*f(0.4,0.76))
-    _block(lip,frame,size,0.036)
+    _block(lip,frame,size,spacing)
     if rng.randf() < 0.73:
         var heel := centre+axes*Vector3(width*f(0.28,0.56)*-side,-thickness*f(0.35,0.7),depth*f(-0.55,0.18))
         var back := axes.rotated(axes.x,f(-0.39,0.26)).rotated(axes.z,side*f(0.09,0.46))
-        _block(heel,back,Vector3(width*f(0.31,0.53),thickness*0.69,depth*f(0.4,0.76)),0.045)
+        _block(heel,back,Vector3(width*f(0.31,0.53),thickness*0.69,depth*f(0.4,0.76)),spacing*1.21)
     _point_cache.clear()
     var crust: Color = TONES[plan.host][1].srgb_to_linear()
     stain = Vector3(crust.r,crust.g,crust.b)*0.69
