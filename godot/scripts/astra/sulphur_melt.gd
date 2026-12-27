@@ -43,13 +43,13 @@ func _shape(g: Growth) -> void:
     right = _patch(g.crystals[1-side],1)
     var rng := RandomNumberGenerator.new()
     rng.seed = g.order_seed ^ 0x4c6176
-    sag = rng.randf_range(-0.029,0.12)
-    bow = rng.randf_range(-0.12,0.142)
-    reach = rng.randf_range(0.52,0.76)
+    sag = rng.randf_range(-0.059,0.187)
+    bow = rng.randf_range(-0.158,0.18)
+    reach = rng.randf_range(0.35,0.64)
     var sign_x := g.flip
     var gap := rng.randf_range(-0.24,0.24)
-    blisters.append(Vector4(0.5-0.09*sign_x,gap,rng.randf_range(0.208,0.283),0.49))
-    blisters.append(Vector4(0.5+0.283*sign_x,-0.23-gap,rng.randf_range(0.069,0.108),0.25))
+    blisters.append(Vector4(0.5-0.057*sign_x,gap,rng.randf_range(0.239,0.35),0.41))
+    blisters.append(Vector4(0.5+0.292*sign_x,-0.39-gap,rng.randf_range(0.086,0.156),0.22))
     if rng.randf()<0.67:
         blisters.append(Vector4(0.5+0.25*sign_x,0.46-gap*0.26,0.062,0.124))
     var low := minf(left.y-heights.x,right.y-heights.y)-0.17
@@ -74,15 +74,16 @@ func _sample(p: Vector2) -> Color:
     var mid := lerpf(left.y,right.y,t)-sag*pull
     var h := lerpf(heights.x,heights.y,t)*lerpf(1.0,reach,pull)
     var v := (p.y-mid)/h
-    var hot := 0.14-0.051*pull
-    var z := lerpf(left.z,right.z,t)+pull*(bow+v*(0.059+0.137*(t-0.5)))
+    var hot := 0.134-0.067*pull
+    var fold := v*(0.071+0.207*(t-0.5))
+    var z := lerpf(left.z,right.z,t)+pull*(bow+fold+0.04*sin(v*4.6+t*3.1))
     var depth := _join(h-absf(p.y-mid),minf(p.x-a,b-p.x)+0.091,0.131)
     for hole in blisters:
-        var q := Vector2((t-hole.x)/hole.z,(v-hole.y)/hole.w)
+        var q := Vector2((t-hole.x)/hole.z,(v-hole.y+0.153*sin(6.7*t+v*1.94))/hole.w)
         var dist := (q.length()-1.0)*minf(hole.z*(b-a),hole.w*h)
         depth = _join(depth,dist,0.077)
     var r := minf(hot,depth)
-    return Color(z,maxf(-0.1,r*(2.0*hot-r)),t,pull)
+    return Color(z,maxf(-0.1,r*(2.0*hot-r)),t,v)
 
 func _read(i: int) -> Color:
     return field.get_pixel(i%N,floori(float(i)/N))

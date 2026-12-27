@@ -58,7 +58,7 @@ void fragment() {
     vec3 n = normalize(transpose(frame)*NORMAL);
     vec4 skin = texture(fields,site.xy*vec2(0.51,1.08)+site.z*0.49);
     vec3 warp = vec3(skin.rg-0.5,skin.b-0.5);
-    n = normalize(n+warp*0.046);
+    n = normalize(n+warp*0.093);
     vec3 d = refract(-eye,n,0.576);
     float length_in = chord(site,d);
     vec3 far_end = site+d*length_in;
@@ -69,23 +69,37 @@ void fragment() {
     vec3 outside = frame*v;
     float light = clamp(0.48+0.52*outside.y,0.0,1.0);
     vec4 patch = section_at(far_end);
-    vec3 sky = mix(vec3(0.087,0.045,0.029),vec3(0.92,1.02,1.09),light*light);
-    sky += 0.55*bank_light(outside);
-    float ground = smoothstep(0.041,0.52,-v.y+dot(v.xz,tilt));
-    sky = mix(sky,fresh,ground);
-    sky = mix(vec3(1.11,0.77,0.014),sky,smoothstep(0.01,0.22,patch.a));
-    if (trapped) sky *= vec3(0.59,0.44,0.23);
+    vec3 sky = mix(vec3(0.021,0.018,0.022),vec3(0.91,1.03,1.17),light*light);
+    sky *= 1.0-0.89*smoothstep(0.61,1.0,-outside.z);
+    sky += 0.76*bank_light(outside);
+    float fall = -v.y+dot(v.xz,tilt);
+    if (fall>0.04) {
+        vec2 floor_at = far_end.xz+v.xz*(far_end.y-dot(far_end.xz,tilt))/fall;
+        if (column(floor_at).r>-2.0) {
+            sky = fresh*textureLod(rock,floor_at*0.51-offset_uv,2.0).g;
+        }
+    }
+    // At a shallow angle the view through the bridge terminates in one
+    // of the yellow walls. The two sides of the liquid share this light.
+    float wall = abs(patch.b-0.5+v.x*0.41);
+    sky = mix(sky,vec3(1.1,0.77,0.016)*(0.47+0.55*light),smoothstep(0.36,0.54,wall));
+    if (trapped) sky *= vec3(0.44,0.31,0.19);
     vec3 mid = site+0.5*length_in*d;
-    vec4 haze = textureLod(fields,(mid.xy+mid.z*vec2(-0.2,0.46))*vec2(0.47,1.42),1.0);
-    float density = (0.73+0.48*haze.b)*(0.76+0.46*section_at(mid).a);
-    vec3 pass = exp(-vec3(3.87,16.9,37.0)*density*length_in);
+    vec4 bedded = section_at(mid);
+    vec2 flow = bedded.ba*vec2(0.35,0.46)+vec2(0.22,-1.7)*(mid.z-bedded.r);
+    vec4 haze = textureLod(fields,flow+offset_uv,1.3);
+    vec4 vein = textureLod(fields,flow*vec2(1.41,3.8)-offset_uv.yx,1.84);
+    float twist = smoothstep(0.13,0.88,0.72*haze.b+0.28*vein.b);
+    float density = 0.56+1.68*twist;
+    vec3 pass = exp(-vec3(4.21,8.76,43.0)*density*length_in);
     float up = clamp(0.62+0.51*(frame*n).y,0.0,1.0);
-    vec3 diffuse = vec3(1.13,0.41,0.019)*(0.24+0.96*up)*(0.82+0.29*haze.b);
-    vec3 body = sky*pass+diffuse*sqrt(pass)*(1.0-exp(-6.3*length_in));
+    vec3 diffuse = vec3(0.47,0.26,0.008)*(0.21+0.72*up)*(1.25-0.81*twist);
+    vec3 body = sky*pass+diffuse*sqrt(pass)*(1.0-exp(-8.1*length_in));
+    body += vec3(0.72,0.51,0.11)*(0.57*haze.a+0.67*vein.a)*sqrt(pass)*up;
     vec3 r = normalize(frame*(reflect(-eye,n)+0.29*site));
     float fresnel = pow(1.0-clamp(dot(eye,n),0.0,1.0),5.0);
-    vec3 gloss = bank_light(r)*(0.057+0.29*fresnel);
+    vec3 gloss = bank_light(r)*(0.048+0.18*fresnel);
     gloss += vec3(0.81,0.92,1.0)*(0.11*fresnel+0.026*smoothstep(0.5,1.0,r.y));
-    float ao = 0.64+0.36*smoothstep(0.0,0.39,section_at(site).a);
+    float ao = 1.0-0.48*smoothstep(0.32,0.51,abs(section_at(site).b-0.5));
     ALBEDO = ao*(body+gloss);
 }

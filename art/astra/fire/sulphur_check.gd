@@ -168,6 +168,38 @@ func check_poise(builder: Sulphur, sd: int) -> void:
         a.frame = old.basis
         a.at = old.origin
 
+func check_melt(builder: Sulphur, sd: int) -> void:
+    var melt := builder.melt
+    var seams := {}
+    for i in range(0,melt.indices.size(),3):
+        for k in 3:
+            var a := melt.indices[i+k]
+            var b := melt.indices[i+(k+1)%3]
+            if a==b: problem(sd,"coincident indices")
+            var key := Vector2i(mini(a,b),maxi(a,b))
+            seams[key] = seams.get(key,0)+(1 if a<b else -1)
+    if seams.values().any(func(v: int) -> bool: return v!=0):
+        problem(sd,"open melt")
+    for i in melt.points.size():
+        if not melt.points[i].is_finite() or not melt.normals[i].is_normalized():
+            problem(sd,"bad melt vertex")
+            break
+    for k in 2:
+        var gem := builder.growth.crystals[k]
+        var wet := false
+        for p in melt.points:
+            var q := (p-gem.at)*gem.frame/gem.radius
+            if gem.cuts[gem.plane_count].dot(q)>0.97: continue
+            var inside := true
+            for cut in gem.cuts:
+                if cut.dot(q)>1.0:
+                    inside = false
+                    break
+            if inside:
+                wet = true
+                break
+        if not wet: problem(sd,"dry cleft")
+
 func check(builder: Sulphur, root_node: Node3D, sd: int) -> void:
     var g := builder.growth
     if root_node.name!=Sulphur.TITLE: problem(sd,"title")
@@ -177,7 +209,8 @@ func check(builder: Sulphur, root_node: Node3D, sd: int) -> void:
         var mesh: ArrayMesh = child.mesh
         if not mesh.get_aabb().is_finite(): problem(sd,"bounds")
         if mesh.surface_get_material(0)==null: problem(sd,"material")
-        var vertices := mesh.surface_get_array_len(0)
+        var vertices := mesh.surface_get_array_index_len(0)
+        if vertices<=0: vertices = mesh.surface_get_array_len(0)
         if vertices%3!=0 or vertices<=0: problem(sd,"mesh count")
         total+=int(vertices/3.0)
     if total>=200000: problem(sd,"triangle limit")
@@ -191,6 +224,7 @@ func check(builder: Sulphur, root_node: Node3D, sd: int) -> void:
     check_pins(g,sd,builder.brass)
     connected(g,sd)
     if g.form==Growth.Form.POISE: check_poise(builder,sd)
+    if g.form==Growth.Form.DUCTILE: check_melt(builder,sd)
     print("SPEC ",sd," ",g.crystals.size()," ",total," ",g.badges.keys())
 
 func signature(node: Node3D) -> Array:
