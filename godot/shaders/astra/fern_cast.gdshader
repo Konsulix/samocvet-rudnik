@@ -1,11 +1,13 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+#include "res://shaders/astra/fern_parting.gdshaderinc"
 
 // The two faces of a pinnule meet at a raised costa. The secondary veins
 // fork on their way out to each lobe. Their relief fades with screen size.
 uniform sampler2D film : filter_linear_mipmap, repeat_enable;
 uniform sampler2D silt : filter_linear_mipmap, repeat_enable;
 uniform vec2 shift;
+uniform float angle;
 uniform vec3 deep : source_color;
 uniform vec3 field : source_color;
 uniform vec3 light : source_color;
@@ -38,7 +40,10 @@ void fragment() {
     vec2 p = local.xy*0.49 + shift;
     vec4 leaf = texture(film, p);
     vec4 dust = texture(film, p.yx*3.47);
-    vec4 part = texture(silt, p*0.79);
+    mat2 rot = mat2(vec2(cos(angle), sin(angle)), vec2(-sin(angle), cos(angle)));
+    vec2 plane = rot*local.xy*0.387 + shift;
+    vec4 part = texture(silt, plane);
+    vec3 fault = parting(plane,part);
     float v = abs(UV.x);
     float t = UV.y;
     float stem = step(0.5,UV2.x);
@@ -57,7 +62,7 @@ void fragment() {
     float zone = 0.29*COLOR.r+0.22*COLOR.g + 0.34*leaf.b + 0.27*part.b;
     float wear = 0.65*leaf.b + 0.22*dust.b + 0.28*part.b + 0.16*COLOR.b - 0.21*grain;
     float tarnish = smoothstep(0.66,1.04,wear) * loss;
-    float chips = smoothstep(0.99,1.21,wear+0.16*edge);
+    float chips = smoothstep(0.99,1.21,wear+0.16*edge+0.21*fault.y);
     float slope = dot(n, normalize(bx*0.73 + by*0.68));
     float glint = 0.51 + 0.43*slope + grain*0.31;
     vec3 shell = mix(deep, field, smoothstep(0.08,0.65,zone + slope*0.34 + 0.08*stem));
@@ -69,7 +74,7 @@ void fragment() {
     vec2 slopes = (leaf.rg-0.5) + 0.49*(dust.rg-0.5);
     vec3 bump = (bx*slopes.x + by*slopes.y) * (0.54 + 0.26*tarnish);
     NORMAL = normalize(n - bump + n*dot(bump,n));
-    ALBEDO = shell;
+    ALBEDO = shell*(1.0 - 0.66*fault.x - 0.13*fault.y);
     METALLIC = clamp(metal - 0.25*tarnish + 0.14*relief, 0.0, 0.95);
     ROUGHNESS = clamp(0.46 - metal*0.148 + 0.21*tarnish - 0.24*grain + 0.04*edge, 0.18, 0.83);
     SPECULAR = 0.43;

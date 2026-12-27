@@ -9,9 +9,9 @@ const Frond = preload("res://scripts/astra/fern_frond.gd")
 
 # Fresh split, old rind, healed seam, background tint.
 const HOSTS := [
-    ["263d49", "805037", "a48053", "43838e"],
-    ["bca27b", "83513c", "e6ce9e", "896141"],
-    ["4b303a", "955032", "bb7160", "7c4554"],
+    ["293a40", "624732", "877359", "43838e"],
+    ["a18a69", "6c4a34", "cfb691", "896141"],
+    ["493237", "74432d", "94694c", "7c4554"],
 ]
 
 # Low, mid, light, oxidation, vein, metal fraction.
@@ -58,7 +58,8 @@ static func build(seed_v: int) -> Node3D:
     matrix.set_shader_parameter("shale", Color(HOSTS[host][0]))
     matrix.set_shader_parameter("rind", Color(HOSTS[host][1]))
     matrix.set_shader_parameter("seam", Color(HOSTS[host][2]))
-    matrix.set_shader_parameter("angle", dice.randf() * TAU)
+    var angle := dice.randf() * TAU
+    matrix.set_shader_parameter("angle", angle)
     matrix.set_shader_parameter("wear", dice.randf_range(0.61, 1.0))
     strata.rock.attach(root, "Split", matrix)
     var press := ShaderMaterial.new()
@@ -66,6 +67,7 @@ static func build(seed_v: int) -> Node3D:
     press.set_shader_parameter("film", load("res://assets/astra/fern_film.png"))
     press.set_shader_parameter("silt", silt)
     press.set_shader_parameter("shift", shift)
+    press.set_shader_parameter("angle", angle)
     var palette: Array = MINERALS[style]
     press.set_shader_parameter("deep", Color(palette[0]))
     press.set_shader_parameter("field", Color(palette[1]))

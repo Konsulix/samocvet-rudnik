@@ -10,8 +10,8 @@ var frame := Vector4()
 var contact: ImageTexture
 
 func _init(rng: RandomNumberGenerator) -> void:
-    tilt = Vector2(rng.randf_range(0.055, 0.19) * (-1 if rng.randi() & 1 else 1),
-        rng.randf_range(-0.15, 0.015))
+    tilt = Vector2(rng.randf_range(0.14, 0.345) * (-1 if rng.randi() & 1 else 1),
+        rng.randf_range(-0.095, 0.10))
     fault = Vector2.from_angle(rng.randf_range(0.0, TAU))
     phase = Vector2(rng.randf() * TAU, rng.randf() * TAU)
 

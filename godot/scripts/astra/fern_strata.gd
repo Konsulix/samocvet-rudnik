@@ -61,7 +61,7 @@ func _outline() -> void:
         var support := -INF
         for p in hull:
             support = maxf(support, p.dot(n))
-        var margin := rng.randf_range(0.074, 0.18)
+        var margin := rng.randf_range(0.071, 0.161)
         if rng.randf() < 0.18:
             margin += rng.randf_range(0.0, 0.125)
         poly = _cut(poly, n, support + margin * breadth)
@@ -75,8 +75,8 @@ func _outline() -> void:
             rim.append(point)
             center += point
     center /= rim.size()
-    var ledges := _profile(16, 0.071, 0.0)
-    var crush := _profile(47, 0.029, 0.0)
+    var ledges := _profile(16, 0.055, 0.0)
+    var crush := _profile(47, 0.019, 0.0)
     var heel := _profile(7, 0.15, rng.randf_range(0.29, 0.41))
     var bottom := _profile(24, 0.061, 0.0)
     var seam := _profile(6, 0.56, 0.49)
@@ -85,7 +85,7 @@ func _outline() -> void:
     var step_b := _profile(37, 0.046, 0.0)
     var cleavage := _profile(5, 0.2, 0.44)
     for i in rim.size():
-        var offset := maxf(-0.058, ledges[i] + crush[i] + rng.randf_range(-0.014, 0.014))
+        var offset := maxf(-0.058, ledges[i] + crush[i] + rng.randf_range(-0.009, 0.009))
         rim[i] += (rim[i] - center).normalized() * offset * breadth
         depth.append(breadth * maxf(0.15, heel[i] + bottom[i] + rng.randf_range(-0.02, 0.02)))
         rust.append(clampf(seam[i] + grit[i], 0.0, 1.0))
@@ -105,7 +105,7 @@ func _split() -> void:
         for i in n:
             var t := (j + (rng.randf_range(-0.32, 0.32) if j != rings else 0.0)) / rings
             var p := center.lerp(rim[i], t)
-            var weather := smoothstep(0.74, 1.08, t) * (0.27 + 0.67 * rust[i])
+            var weather := smoothstep(0.78, 1.08, t) * (0.23 + 0.67 * rust[i])
             _point(p, 0.0, weather, 1.0, 1.0, rust[i] * t, 1.0)
         if j > 1:
             rock.join(n, true)
@@ -117,7 +117,7 @@ func _split() -> void:
 func _edge() -> PackedVector2Array:
     var n := rim.size()
     var base := PackedVector2Array()
-    var hinge := _profile(13, 0.095, 0.058)
+    var hinge := _profile(13, 0.146, 0.078)
     var shear := _profile(10, 0.12, -0.035)
     var scuff := _profile(23, 0.47, 0.40)
     var extra := _profile(14, 0.075, 0.0)
@@ -131,7 +131,7 @@ func _edge() -> PackedVector2Array:
     bands.append(1.0)
     for j in range(bands.size()):
         var t: float = bands[j]
-        var broken := _profile(rng.randi_range(12, 35), 0.046, 0.0)
+        var broken := _profile(rng.randi_range(12, 28), 0.034, 0.0)
         var break_tone := rng.randf_range(0.82, 1.11)
         var crevice := j % 3 == 2
         for i in n:
@@ -144,8 +144,8 @@ func _edge() -> PackedVector2Array:
                 inset -= 0.049 * active
                 shade -= 0.66 * active
             if j == 0:
-                level = clampf(hinge[i] * 0.6 + 0.072, 0.028, 0.16)
-                inset += maxf(0, hinge[i]) * 0.6
+                level = clampf(hinge[i] * 0.58 + 0.082, 0.016, 0.17)
+                inset += maxf(0, hinge[i]) * 0.65
             else:
                 level = 0.16 + level * 0.84
                 inset += shear[i] * level + extra[i] * (1.0 - level)
@@ -160,26 +160,66 @@ func _edge() -> PackedVector2Array:
         rock.join(n, true)
     return base
 
+## Join unequal courses on the reverse. Long strips all the way to a
+## common summit would turn every chip into a radial pleat.
+func _course(a: int, n: int, b: int, m: int) -> void:
+    var i := 0
+    var j := 0
+    while i < n or j < m:
+        rock.triangles.append(a + i % n)
+        rock.triangles.append(b + j % m)
+        if i < n and (i + 1) * m <= (j + 1) * n:
+            i += 1
+            rock.triangles.append(a + i % n)
+        else:
+            j += 1
+            rock.triangles.append(b + j % m)
+
 func _under(base: PackedVector2Array) -> void:
     var n := base.size()
-    var cut := _profile(9, 0.085, 0.0)
-    var deep := breadth * rng.randf_range(0.47, 0.67)
-    var offset := Vector2.from_angle(rng.randf() * TAU) * (0.26 * breadth)
-    var keel := center + offset
-    for j in range(1, 7):
-        var fracture := _profile(12 + j, 0.045, 0.0)
-        for i in n:
-            var t := (j + rng.randf_range(-0.37, 0.37)) / 7.0
-            var p := base[i].lerp(keel, t)
-            var h := lerpf(depth[i], deep, t) + breadth * (cut[i] + fracture[i]) * sin(t * PI)
-            _point(p, h, 0.31 + 0.44 * rust[i], 1.0, 0.0, rust[i], 0.93)
-        rock.join(n, true)
+    var grain := FastNoiseLite.new()
+    grain.seed = rng.randi() & 0x7fffffff
+    grain.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+    grain.frequency = 2.45
+    grain.fractal_octaves = 4
+    var deep := rng.randf_range(0.39, 0.55)
+    var axis := Vector2.from_angle(rng.randf() * TAU)
+    var keel := center + axis * (0.13 * breadth)
+    var strike := axis.rotated(rng.randf_range(0.81, 1.87))
+    var old := rock.points.size() - n
+    var count := n
+    for ring in range(1, 10):
+        var start := rock.points.size()
+        var size := maxi(7, roundi(n * (1.0 - ring * 0.10) / (1.0 + ring * 0.39)))
+        for j in size:
+            var f := (j + rng.randf_range(-0.20, 0.20)) * float(n) / size
+            var k := posmod(floori(f), n)
+            var k2 := (k + 1) % n
+            var t := 0.1 * (ring + rng.randf_range(-0.35, 0.35))
+            var boundary := base[k].lerp(base[k2], f - floorf(f))
+            var near := lerpf(depth[k], depth[k2], f - floorf(f))
+            var p := boundary.lerp(keel, t)
+            var v := (p - keel) / breadth
+            var noise := grain.get_noise_2dv(v)
+            var a := v.dot(axis)
+            var b := v.dot(strike)
+            var fault := smoothstep(-0.12, -0.052, a + noise * 0.12)
+            var flake := smoothstep(0.18, 0.26, b + noise * 0.22)
+            var split := (deep - maxf(0.0, absf(a - 0.13) - 0.29) * 0.18
+                - 0.13 * absf(b + 0.14) + 0.058 * fault + 0.066 * flake + 0.083 * noise)
+            var sink := lerpf(near, maxf(0.20, split) * breadth, smoothstep(0.0, 0.26, t))
+            var stain := clampf(0.34 + 0.46 * noise + 0.18 * a, 0.0, 1.0)
+            var shade := 0.89 + 0.10 * fault - 0.09 * flake + 0.09 * noise
+            _point(p, sink, stain + 0.10, 0.96, 0.0, stain, shade)
+        _course(old, count, start, size)
+        old = start
+        count = size
     var index := rock.points.size()
-    _point(keel, deep, 0.47, 1.0, 0.0, 0.3, 0.96)
-    for i in n:
-        rock.triangles.append(index - n + i)
+    _point(keel, breadth * (deep + 0.04), 0.44, 1.0, 0.0, 0.37, 0.97)
+    for i in count:
+        rock.triangles.append(old + i)
         rock.triangles.append(index)
-        rock.triangles.append(index - n + (i + 1) % n)
+        rock.triangles.append(old + (i + 1) % count)
 
 func build() -> void:
     _outline()
