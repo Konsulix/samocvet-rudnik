@@ -24,6 +24,7 @@ var slips: Array[Vector3] = []
 var cache: Dictionary[Vector3,Vector4] = {}
 var samples := PackedVector3Array()
 var normals := PackedVector3Array()
+var footprints: Dictionary[Vector3i,Array] = {}
 var rough: float
 var slope: float
 var ledge: Plane
@@ -164,6 +165,44 @@ func tint() -> Vector3:
     var c: Color = FRESH[tone].srgb_to_linear().lerp(RIND[tone].srgb_to_linear(),.54)
     return Vector3(c.r,c.g,c.b)*.58
 
+## A vertical face fits into very few pixels of the top-down atlas.
+## Bake the soft occlusion from little grains into nearby rock vertices.
+## Use a sparse grid only while growing, with no new texture or ray loop.
+const CELL := 9.
+
+func imprint(p: Vector3, r: float) -> void:
+    if p.y>.236 or r>.087: return
+    var reach := r*1.73+.023
+    var mark := Vector4(p.x,p.y,p.z,1./(reach*reach))
+    var a := Vector3i(((p-Vector3.ONE*reach)*CELL).floor())
+    var b := Vector3i(((p+Vector3.ONE*reach)*CELL).floor())
+    for i in range(a.x,b.x+1):
+        for j in range(a.y,b.y+1):
+            for k in range(a.z,b.z+1):
+                var cell := Vector3i(i,j,k)
+                if not footprints.has(cell): footprints[cell] = []
+                footprints[cell].append(mark)
+
+func _shadow_grains() -> void:
+    if footprints.is_empty(): return
+    var cache_ao: Dictionary[Vector3,float] = {}
+    for i in mesh.positions.size():
+        var p := mesh.positions[i]
+        if p.y<-.31: continue
+        if cache_ao.has(p):
+            mesh.tints[i].a *= cache_ao[p]
+            continue
+        var cell := Vector3i((p*CELL).floor())
+        if not footprints.has(cell): continue
+        var gap := 1.
+        for mark: Vector4 in footprints[cell]:
+            var delta := p-Vector3(mark.x,mark.y,mark.z)
+            gap = minf(gap,delta.length_squared()*mark.w)
+        var light := .324+.676*smoothstep(.094,.98,gap)
+        mesh.tints[i].a *= light
+        cache_ao[p] = light
+    footprints.clear()
+
 ## Local orthographic depth atlas. R is the upper surface of the rock,
 ## G the fraction covered by ore after filtering, B the highest facet.
 ## A small penumbra survives below grains too small for a box proxy.
@@ -212,6 +251,7 @@ func contact_map(ore: Surface, guest := PackedVector3Array()) -> ImageTexture:
     return ImageTexture.create_from_image(img)
 
 func finish(parent: Node3D, mat: ShaderMaterial) -> void:
+    _shadow_grains()
     mat.set_shader_parameter("strata",strike)
     mat.set_shader_parameter("shift",shift)
     mat.set_shader_parameter("lamination",[1.,.22,.63][tone])
