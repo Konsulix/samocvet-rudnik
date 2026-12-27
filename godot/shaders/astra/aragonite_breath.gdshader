@@ -53,16 +53,16 @@ void fragment() {
     float streak = exp2(-37.0*facing*facing);
     float neck = smoothstep(0.0,0.29,min(t,1.0-t));
     float relief = 0.53*grain.b+0.31*silk.b+0.16*dust.r;
-    float clear = 0.42*COLOR.r+0.27*COLOR.b+0.14*pressure+0.17*dust.g;
+    float clear = 0.27*COLOR.r+0.27*COLOR.b+0.14*pressure+0.25*dust.g;
     vec3 mineral = mix(core_tint,pearl,smoothstep(0.21,0.94,clear));
-    vec3 tint = exp2(-dye*(1.17-clear)*(0.47+0.23*COLOR.g));
-    vec3 body = mineral*tint*(0.14+0.74*light+0.24*relief);
-    body += mix(core_tint,pearl,relief)*(0.064+0.43*streak+0.12*pressure)*(0.10+0.96*relief);
-    body += pearl*(0.12*grazing*grazing+0.083*dust.a);
+    vec3 tint = exp2(-dye*(1.16-clear)*(0.68+0.33*COLOR.g));
+    vec3 body = mineral*tint*(0.089+0.62*light+0.18*relief);
+    body += mix(core_tint,pearl,relief)*(0.023+0.29*streak+0.084*pressure)*(0.11+0.97*relief);
+    body += pearl*(0.082*grazing*grazing+0.065*dust.a);
     vec3 r = reflect(-VIEW,n);
     float side = bank(r,vec3(-0.74,0.47,0.48),vec3(0.544,0,0.839),vec2(0.078,0.42));
     float top = bank(r,vec3(0.93,0.27,0.25),vec3(0.26,0,-0.966),vec2(0.042,0.57));
     vec3 gloss = (vec3(1,0.94,0.83)*side+vec3(0.76,0.90,1)*top)*(0.24+0.56*relief);
-    float occlusion = (0.32+0.68*neck)*(0.51+0.49*COLOR.b);
+    float occlusion = (0.19+0.81*neck)*(0.34+0.66*COLOR.b)*(0.46+0.68*COLOR.r);
     ALBEDO = (body+gloss)*occlusion;
 }

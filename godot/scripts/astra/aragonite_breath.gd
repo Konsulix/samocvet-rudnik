@@ -6,6 +6,8 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const Prism := preload("res://scripts/astra/aragonite_prisms.gd")
 const Bed := preload("res://scripts/astra/aragonite_bed.gd")
 var silk := Batch.new()
+var spurs: Prism
+var paths: Array[PackedVector3Array] = []
 var rng := RandomNumberGenerator.new()
 var fork: Vector3
 var peak: Vector3
@@ -18,6 +20,7 @@ func _r(a: float,b: float) -> float:
 
 func _init(sd: int,growth: Prism,bed: Bed,hand: float) -> void:
     rng.seed=sd ^ 0x5173630
+    spurs=Prism.new(sd ^ 0x1ac037)
     var foot := bed.seat(0.13*hand,_r(-0.15,0.12),0.60)
     axis=Vector3(-hand*_r(0.06,0.29),1.0,_r(-0.10,0.09)).normalized()
     span=_r(1.82,2.24)
@@ -30,7 +33,7 @@ func _init(sd: int,growth: Prism,bed: Bed,hand: float) -> void:
     growth.grow(head-axis*0.10,axis,length_v,r,spin,Prism.TWIN)
     peak=head+axis*(length_v-0.18)
     var frame := Prism.basis(axis,_r(-0.21,0.21))
-    var size := _r(0.70,0.87)
+    var size := _r(0.63,0.78)
     for k in 3:
         var a := TAU*k/3.0-PI/2.0
         var side := frame.x*cos(a)+frame.z*sin(a)
@@ -38,6 +41,8 @@ func _init(sd: int,growth: Prism,bed: Bed,hand: float) -> void:
         var lag := _r(-0.28,0.28)+k*0.55
         vanes.append(Vector4(side.x,side.y,side.z,lag))
         _arch(k,side,side.cross(axis),breadth)
+    for k in 3:
+        _outgrowth(k)
     # Both ends of the opening dissolve into clusters of real triplets.
     for end in 2:
         var base := foot-axis*0.19 if end==0 else head-axis*0.10
@@ -68,23 +73,61 @@ func _init(sd: int,growth: Prism,bed: Bed,hand: float) -> void:
             growth.grow(p-axis*0.08,bed.emerging(p,dir,h),h,h*_r(0.067,0.21),spin,Prism.SPAR,0.51)
 
 func _arch(k: int,side: Vector3,cross_v: Vector3,breadth: float) -> void:
-    var lean := _r(-0.36,0.36)
-    var twist := _r(-0.163,0.163)
-    var girth := _r(0.137,0.199)
+    var lean := _r(-0.54,0.58)
+    var twist := _r(-0.24,0.24)
+    var girth := _r(0.112,0.174)
     var phase := _r(0.0,TAU)
-    var count := rng.randi_range(17,26)
+    var count := rng.randi_range(14,20)
     for i in count:
         var a := phase+i*2.39
         var drift := _r(0.63,1.04) if i else 0.0
         var ridge := girth*(1.0 if i==0 else _r(0.137,0.53))
-        var reach := breadth+drift*girth*cos(a)*1.13
-        var lateral := twist+drift*girth*sin(a)
-        _column(k,side,cross_v,reach,lateral,lean,girth,ridge,phase+_r(-0.33,0.38))
+        var reach := breadth+drift*girth*cos(a)*1.41
+        var lateral := twist+drift*girth*sin(a)*1.19
+        var path := _column(k,side,cross_v,reach,lateral,lean,girth,ridge,phase+_r(-0.33,0.38))
+        if i==0: paths.append(path)
+
+# The daughter clusters begin at actual cross sections of the thick
+# central lamella. Several beds of plates grow against the main axis.
+func _outgrowth(k: int) -> void:
+    var trail := paths[k]
+    var side := Vector3(vanes[k].x,vanes[k].y,vanes[k].z)
+    var lateral := side.cross(axis)
+    var start := spurs.glass.positions.size()
+    var accent := rng.randi_range(7,15)
+    for i in rng.randi_range(7,12):
+        var j := accent if i==0 else rng.randi_range(3,21)
+        var shift := -1 if j>14 and rng.randf()<0.73 else 1
+        var along := (trail[j+shift]-trail[j-shift]).normalized()
+        var fan := _r(-1.27,1.27)
+        var out := side*cos(fan)+lateral*sin(fan)
+        var socket := trail[j]+out*_r(0.018,0.062)
+        var d := (along+out*_r(0.55,1.36)).normalized()
+        var length_v := _r(0.42,0.79) if i==0 else _r(0.23,0.56)
+        var width := length_v*_r(0.123,0.245)
+        var spin := _r(0,TAU)
+        spurs.grow(socket,d,length_v,width,spin,Prism.TWIN if width>0.073 else Prism.SPAR,0.18)
+        var f := Prism.basis(d,spin)
+        for m in rng.randi_range(4,11):
+            var a := _r(0,TAU)
+            var edge := f.x*cos(a)+f.z*sin(a)
+            var root := socket+edge*width*_r(0.36,0.69)
+            var dir := (d+edge*_r(0.09,0.53)).normalized()
+            var h := length_v*_r(0.43,1.35)
+            var r := width*_r(0.18,0.65)
+            spurs.grow(root,dir,h,r,spin,Prism.LANCE if m%3==2 else Prism.SPAR,0.54)
+    for i in range(start,spurs.glass.positions.size()):
+        spurs.glass.tints[i].a=k*0.5
+
+static func _knee(u: float) -> float:
+    var t := minf(u,1.0-u)
+    return 0.33*sin(u*PI)+0.67*minf(2.94*t,0.77+0.46*t)
 
 # A column is built as a single watertight prism. Cross sections stay
 # parallel so all six sides share their edges even at the sharpest bow.
 func _column(k: int,side: Vector3,cross_v: Vector3,reach: float,lateral: float,
-        lean: float,girth: float,radius: float,spin: float) -> void:
+        lean: float,girth: float,radius: float,spin: float) -> PackedVector3Array:
+    var path := PackedVector3Array()
     var last := PackedVector3Array()
     var base := _r(0.08,0.177)
     var seed_v := _r(0,1)
@@ -98,15 +141,16 @@ func _column(k: int,side: Vector3,cross_v: Vector3,reach: float,lateral: float,
     for j in steps+1:
         var t := float(j)/steps
         var u := t+lean*t*(1.0-t)
-        var arc := sin(u*PI)
+        var arc := _knee(u)
         var r := radius*(0.66+arc*0.33+0.083*sin(u*6.28+spin))
         var drift := lateral*arc+pitch*sin(2.0*u*PI)
         var centre := fork+axis*t*span+side*(base+arc*reach)+cross_v*drift
+        path.append(centre)
         var row := PackedVector3Array()
         for i in sides:
             var a := spin+TAU*i/sides
             row.append(centre+(cos(a)*side+sin(a)*cross_v)*r)
-        var tangent := PI*reach*cos(u*PI)*(1.0+lean*(1.0-2.0*t))/span
+        var tangent := (_knee(u+0.01)-_knee(u-0.01))*50.0*reach*(1.0+lean*(1.0-2.0*t))/span
         var colour := Color(seed_v,size,0.0,1.0)
         if j==0 or j==steps:
             var n := -axis if j==0 else axis
@@ -132,6 +176,7 @@ func _column(k: int,side: Vector3,cross_v: Vector3,reach: float,lateral: float,
         slope=tangent
         previous=centre
         t_last=t
+    return path
 
 func _vertex(pos: Vector3,n: Vector3,c: Color,u: float,t: float,slope: float,k: int) -> void:
     silk.vertex(pos,n,c,Vector2(u,t))
@@ -146,3 +191,12 @@ func finish(stone: Node3D,mat: ShaderMaterial) -> void:
     skin.set_shader_parameter("axis",axis)
     skin.set_shader_parameter("span",span)
     silk.finish(stone,"Lamellae",skin,"crystal")
+    var crystal := ShaderMaterial.new()
+    crystal.shader=load("res://shaders/astra/aragonite_spurs.gdshader")
+    for key in ["striae","cloud","phase","dye","pearl","core_tint","vanes"]:
+        crystal.set_shader_parameter(key,skin.get_shader_parameter(key))
+    crystal.set_shader_parameter("bend_axis",axis)
+    crystal.set_shader_parameter("bend_span",span)
+    crystal.set_shader_parameter("fork",fork)
+    spurs.bind(crystal)
+    spurs.glass.finish(stone,"Spurs",crystal,"crystal")

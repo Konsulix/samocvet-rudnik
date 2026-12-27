@@ -67,6 +67,7 @@ func _seat_pins() -> TriangleMesh:
     if breath:
         facets=facets.duplicate()
         facets.append_array(breath.silk.positions)
+        facets.append_array(breath.spurs.glass.positions)
     surface.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*Bed.SCALE)*facets)
     var eye := Vector3(-0.06,0.12,1.0).normalized()
     for id: String in pins:
