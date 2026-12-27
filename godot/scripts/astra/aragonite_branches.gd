@@ -127,6 +127,9 @@ func _blossom(p: Vector3,d: Vector3,r: float,age: float,terminal := false) -> vo
             if i%3==1:
                 width=minf(size*0.31,width*(1.0+flare*0.62))
                 if width>0.058: style=Prism.TWIN
+        # Thin forks can carry only a few distinct needles at card size.
+        # Preserve the larger corollas and the branch random stream.
+        if (r<0.043 and i%2==1) or (not terminal and i>=5): continue
         growth.grow(base+radial*0.21*r,dir,size,width,a,style,age*(1.0-0.49*flare))
 
 # Integrate the tip direction in a slightly precessing plane. Main arms
@@ -173,6 +176,7 @@ func _fork(start: Vector3,axis: Vector3,pivot: Vector3,length: float,radius: flo
         var target := path[-1]+across*head*_r(0.64,1.36)+last*head*_r(0.43,2.21)
         var v := target-foot
         var r := minf(0.22*v.length(),head*_r(0.16,0.38))
+        if i>=[9,5,2][order]: continue
         growth.grow(foot,v.normalized(),v.length(),r,a,Prism.SPAR,0.64)
     for k in range(1,steps):
         var t := float(k)/steps
@@ -187,6 +191,7 @@ func _fork(start: Vector3,axis: Vector3,pivot: Vector3,length: float,radius: flo
             var r := widths[k]*_r(0.17,0.35)
             var size := widths[k]*_r(1.25,2.74)
             var kind := Prism.SPAR if j%2==0 else Prism.HAIR
+            if j>1 or (order>0 and j>0) or (order==2 and k%2==0): continue
             growth.grow(edge,dir,size,r,offset+0.11*j,kind,0.38+0.32*t)
         if order<=1 and rng.randf()<0.16+0.24*t: _blossom(edge,v,widths[k]*0.64,0.67)
     if order>=2: return path

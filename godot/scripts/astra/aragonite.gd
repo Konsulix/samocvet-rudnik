@@ -31,6 +31,7 @@ const Bed := preload("res://scripts/astra/aragonite_bed.gd")
 const Prism := preload("res://scripts/astra/aragonite_prisms.gd")
 const SILK := preload("res://assets/astra/aragonite_silk.png")
 const CLOUD := preload("res://assets/astra/aragonite_cloud.png")
+static var glass_program: Shader = load("res://shaders/astra/aragonite.gdshader")
 const HONEY := 0
 const SEA := 1
 const FROST := 2
@@ -126,7 +127,7 @@ func _seat_pins(guest: bool) -> TriangleMesh:
 
 func _material() -> ShaderMaterial:
     var mat := ShaderMaterial.new()
-    mat.shader=load("res://shaders/astra/aragonite_molt.gdshader") if molt else load("res://shaders/astra/aragonite.gdshader")
+    mat.shader=load("res://shaders/astra/aragonite_molt.gdshader") if molt else glass_program
     mat.set_shader_parameter("striae",SILK)
     mat.set_shader_parameter("cloud",CLOUD)
     mat.set_shader_parameter("phase",rng.randf())
@@ -213,7 +214,7 @@ func _grow(sd: int, opts: Dictionary) -> Node3D:
             _mark("ar_well",well.window,well.axis)
             _mark(IDS[tone],well.hue,Vector3.BACK)
         "breath":
-            _foundation(sd,Vector3(_r(0.96,1.24),_r(0.48,0.68),_r(0.68,0.86)))
+            _foundation(sd,Vector3(_r(1.05,1.36),_r(0.48,0.68),_r(1.01,1.23)))
             breath=Breath.new(sd,growth,bed,hand)
             _mark("ar_breath",breath.fork,Vector3.BACK)
             _mark(IDS[tone],breath.peak,breath.axis)

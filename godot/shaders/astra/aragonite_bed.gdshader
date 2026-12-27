@@ -64,7 +64,7 @@ void fragment() {
     float s = bed-0.058*slip;
     float layer = abs(sin(s*9.31+shift));
     float gap = 1.0-smoothstep(0.012,0.21,layer);
-    float age = 0.41*COLOR.r+0.59*smoothstep(-0.49,-0.05,height);
+    float age = 0.21*COLOR.r+0.79*smoothstep(-0.53,0.02,height);
     float wear = smoothstep(0.15,0.95,age+0.19*(iron.r-0.25));
     float pores = mix(0.54,1.23,smoothstep(0.02,0.49,tex.g));
     float grain_v = clamp(0.74+1.34*iron.g,0.58,1.37);

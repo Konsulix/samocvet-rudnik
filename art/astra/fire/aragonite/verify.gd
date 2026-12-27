@@ -32,19 +32,22 @@ func validate(sd: int) -> void:
     var pins: Dictionary = item.get_meta("grown")
     var shape: String = item.get_meta("composition")
     forms[shape]=sd
-    for key in ["astra_genes","grown","glow","aragonite_seed","composition"]:
+    for key in ["astra_genes","grown","glow","aragonite_seed","composition","rock_share","mass","palette","astra_palette"]:
         check(item.get_meta(key)==twin.get_meta(key),sd,key)
     var bed := "free"
     if item.has_meta("rock_mineral"):
         bed=item.get_meta("rock_mineral")
         palettes[bed]=sd
         check(twin.get_meta("rock_mineral")==bed,sd,"different rock")
-    check(genes.size()>=2 and genes.size()<=5 and genes.size()==pins.size(),sd,"badge count")
+    check(Stone.genes(sd)==genes and genes.size()<=5 and genes.size()==pins.size(),sd,"badge count")
     check(item.get_child_count()==twin.get_child_count(),sd,"mesh count")
     var count := 0
     var surfaces := {}
-    for part: MeshInstance3D in item.get_children():
-        var other := twin.get_node(NodePath(part.name)) as MeshInstance3D
+    for i in item.get_child_count():
+        var part := item.get_child(i) as MeshInstance3D
+        if not part: continue
+        var other := twin.get_child(i) as MeshInstance3D
+        check(part.transform==other.transform,sd,"transform")
         check(part.mesh.get_surface_count()==1,sd,str(part.name))
         var arr := part.mesh.surface_get_arrays(0)
         var again := other.mesh.surface_get_arrays(0)
@@ -63,7 +66,7 @@ func validate(sd: int) -> void:
                 check(a==b,sd,u.name)
         var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
         count+=int(verts.size()/3.0)
-        if part.has_meta("base"): continue
+        if part.has_meta("sprout"): continue
         var surface := TriangleMesh.new()
         surface.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*SCALE)*verts)
         surfaces[part.name]=surface
@@ -80,6 +83,8 @@ func validate(sd: int) -> void:
         check(p.is_finite() and n.is_normalized(),sd,id+" position")
         var valid := false
         for key in surfaces:
+            if (id=="sprout")!=(key=="Limestone"): continue
+            if (id=="druzy")!=(key=="Druzy"): continue
             if (id=="ar_marcasite")!=(key=="Marcasite"): continue
             if (id=="ar_cradle")!=(key=="InnerSun"): continue
             var hit: Dictionary = surfaces[key].intersect_segment((p+n*0.002)*SCALE,(p-n*0.002)*SCALE)
@@ -104,9 +109,9 @@ func run() -> void:
     var picks := args[0].split(",",false)
     for sd in picks: await validate(int(sd))
     if args.has("sheet"):
-        check(picks.size()==6 and forms.size()==6,0,"incomplete forms")
+        check(forms.size()==10,0,"incomplete forms")
         check(palettes.size()==3,0,"incomplete rocks")
-        check(species.size()==14,0,"incomplete badges")
+        check(species.size()==17,0,"incomplete badges")
     print("VERIFY ",picks.size()," seeds ",forms.size()," forms ",palettes.size()," rocks ",
             species.size()," unique genes ",pin_count," pins, max ",tris," triangles, failures ",failed)
     quit(1 if failed>0 else 0)

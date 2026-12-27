@@ -235,8 +235,9 @@ func publish(root: Node3D,glass: PackedVector3Array,ends: PackedInt32Array,
         var v: PackedVector3Array = solids[i]
         var margin := 0.0
         if flexing and i<2: margin=0.16 if i==0 else 0.34
-        for j in range(0,v.size(),72):
-            _outline(field,v,j,mini(j+72,v.size()),margin)
+        var group := 216 if margin>0.0 else 72
+        for j in range(0,v.size(),group):
+            _outline(field,v,j,mini(j+group,v.size()),margin)
     root.set_meta("life_field",{outlines=field.outlines})
     var rock := (root.get_node("Limestone") as MeshInstance3D).get_aabb()
     var mask := Survey.Mask.new(field,rock.get_center(),maxf(rock.size.x,rock.size.z))
