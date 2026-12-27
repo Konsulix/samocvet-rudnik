@@ -9,8 +9,8 @@ const Host := preload("res://scripts/astra/siderite_host.gd")
 const Druzy := preload("res://scripts/astra/common/druzy.gd")
 const Facets := preload("res://scripts/astra/common/facets.gd")
 const Grains := preload("res://scripts/astra/common/grains.gd")
-const STYLE := {scale=1.41,density=.084,slope=-.2,front=.04,
-        tint=Vector3(1.,.839,.639),bounce=.34}
+const STYLE := {scale=1.23,density=-.128,slope=-.2,front=.04,
+        tint=Vector3(1.,.815,.581),bounce=.34}
 const SCALE := 24.
 const GRAIN_VERTS := 72 # Six sides, four triangles per side.
 
@@ -53,8 +53,8 @@ func _window(body: Habit, side: float) -> Facets:
     for j in range(1,rim.size()):
         var a := rim[j-1]
         var b := rim[j]
-        var ha := a.dot(bias)-.073
-        var hb := b.dot(bias)-.073
+        var ha := a.dot(bias)-.108
+        var hb := b.dot(bias)-.108
         if ha*hb<.0:
             var q := a.lerp(b,ha/(ha-hb))
             face.append(Vector3(q.x,q.y,.0))

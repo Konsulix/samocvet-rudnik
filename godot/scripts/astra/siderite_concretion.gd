@@ -4,7 +4,7 @@
 extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
-const N := 108
+const N := 92
 
 var result: Batch
 var rng: RandomNumberGenerator
@@ -131,8 +131,8 @@ func _shell() -> void:
     _bridge(previous,lip,Color(.66,.57,.34))
     previous = lip
     start = result.positions.size()
-    for j in 28:
-        var arc := float(j)*PI/56.
+    for j in 23:
+        var arc := float(j)*PI/46.
         var ring := _circle(cos(arc),-size.y*sin(arc),true)
         _bridge(previous,ring,Color(.98,.56,.11))
         previous = ring

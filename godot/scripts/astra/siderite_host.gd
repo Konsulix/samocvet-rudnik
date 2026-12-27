@@ -12,7 +12,7 @@ const FRESH := [Vector3(.115,.143,.172),Vector3(.384,.356,.288),Vector3(.091,.16
 const RIND := [Vector3(.044,.045,.045),Vector3(.143,.086,.051),Vector3(.052,.055,.041)]
 const ROCKS := ["shale","marl","chlorite"]
 const SCALE := 20.0
-const RES := 112
+const RES := 96
 
 var rng := RandomNumberGenerator.new()
 var relief := FastNoiseLite.new()
@@ -39,7 +39,7 @@ func _init(sd: int, size: Vector3, tilt: Vector2, orientation := Basis.IDENTITY)
     rng.seed = sd ^ 0x32840a99
     slope = tilt
     radii = size
-    step_size = size.x*.045
+    step_size = size.x*.052
     span = 2.95*maxf(radii.x,radii.z)
     relief.seed = rng.randi_range(-10000000,10000000)
     relief.noise_type = FastNoiseLite.TYPE_SIMPLEX

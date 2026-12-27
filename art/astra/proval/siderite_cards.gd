@@ -67,6 +67,20 @@ func _wake(sd: int) -> void:
             if part.material_override.get_shader_parameter("grow_h")>-999.: active+=1
     print("GROWTH ",sd," ",active,"/",count)
 
+func _perch(sd: int) -> void:
+    # The card advances the whole flock. Wait for a natural landing.
+    var visitors := []
+    for part in stone.get_children():
+        if String(part.get_meta("gene","")).begins_with("fly_") and part.has_method("update_pose"):
+            visitors.append(part.get("fly"))
+    if visitors.is_empty(): return
+    for i in 300:
+        for fly in visitors:
+            if fly.state==fly.SIT:
+                print("PERCH ",sd," ",fly.kind," ",fly.spot[2])
+                return
+        await process_frame
+
 func _run() -> void:
     change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
     var helper := load(get_script().resource_path.get_base_dir().path_join("siderite_reveal.gd"))
@@ -94,6 +108,7 @@ func _run() -> void:
             return
         await create_timer((5.3 if i==0 else .0)+seconds).timeout
         if stone.has_meta("sprout"): await _wake(sd)
+        if OS.get_cmdline_user_args().has("land"): await _perch(sd)
         for j in 4: await RenderingServer.frame_post_draw
         var pic := root.get_texture().get_image()
         if pic.get_size()!=Vector2i(390,844):
