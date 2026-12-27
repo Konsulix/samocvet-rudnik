@@ -1,0 +1,167 @@
+## Zinc blende. Two tetrahedra grow at different rates on the same cubic
+## lattice. A short or long threefold axis also permits tabular twins.
+extends RefCounted
+
+const Batch := preload("res://scripts/astra/batch.gd")
+const Poly := preload("res://scripts/astra/alex_poly.gd")
+const AXIS := Vector3(0.577350269, 0.577350269, 0.577350269)
+const SIDE := Vector3(-0.816496581, 0.40824829, 0.40824829)
+const FACE := [Vector3(1,1,1), Vector3(1,-1,-1), Vector3(-1,1,-1), Vector3(-1,-1,1)]
+const PAIR := [Vector3(1,1,0), Vector3(0,1,1), Vector3(1,0,1),
+        Vector3(1,-1,0), Vector3(0,1,-1), Vector3(-1,0,1)]
+const EYE := Vector3(0,0.205,1)
+
+var center: Vector3
+var frame: Basis
+var scale: float
+var stretch: float
+var salt: float
+var wear: float
+var tone: float
+var positive := Vector4.ZERO
+var negative := Vector4.ZERO
+var bevel: float
+var limit: float
+var cut := Vector4(0,1,0,8)
+var second := Vector4(0,1,0,8)
+var crystal := Poly.new()
+var original: int
+var rng := RandomNumberGenerator.new()
+
+static func orient(axis: Vector3, roll: float) -> Basis:
+    var canonical := Basis(AXIS.cross(SIDE), AXIS, SIDE).transposed()
+    return Basis(Quaternion(Vector3.UP,axis.normalized())) * Basis(Vector3.UP,roll) * canonical
+
+func _init(seed_v: int, origin: Vector3, attitude: Basis, size: float, aspect: float,
+        polarity: float, weather: float, shade: float, small := false) -> void:
+    rng.seed = seed_v
+    center = origin
+    frame = attitude
+    scale = size / 1.48
+    stretch = aspect
+    wear = clampf(weather + rng.randf_range(-0.096,0.107),0.015,1.0)
+    salt = rng.randf()
+    tone = shade
+    bevel = rng.randf_range(0.008,0.019) * (0.81 + 0.55*wear)
+    # The four inequalities on each side are not reciprocal. Leaving
+    # their offsets independent displaces the point away from the centre.
+    limit = rng.randf_range(1.48,1.75) + 0.17*polarity
+    for i in 4:
+        positive[i] = lerpf(1.86,2.77,polarity) + rng.randf_range(-0.123,0.118)
+        negative[i] = lerpf(1.71,1.018,polarity) + rng.randf_range(-0.105,0.115)
+        crystal.cut(FACE[i], positive[i])
+        crystal.cut(-FACE[i], negative[i])
+    if not small:
+        for n in PAIR:
+            crystal.cut(n,limit)
+            crystal.cut(-n,limit)
+    original = crystal.faces.size()
+    if not small and rng.randf()<0.45+0.69*wear:
+        var eye := frame.transposed()*EYE
+        var apex := AXIS if eye.dot(AXIS)>-0.1 else -AXIS
+        var direction := eye.rotated(AXIS,rng.randf_range(-1.75,1.75))
+        cut = _cleave(direction + apex*rng.randf_range(0.16,1.52),
+                       rng.randf_range(0.053,0.244)*(0.49+wear))
+        if rng.randf()<wear*0.91:
+            second = _cleave(eye.rotated(AXIS,rng.randf_range(-1.38,1.38))-apex*0.55,
+                              rng.randf_range(0.049,0.225))
+
+func _cleave(direction: Vector3, depth: float) -> Vector4:
+    var n := direction.normalized()
+    var d := maxf(0.57,crystal.support(n)-depth)
+    crystal.cut(n,d)
+    return Vector4(n.x,n.y,n.z,d)
+
+func deform(p: Vector3) -> Vector3:
+    return p + AXIS*((stretch-1.0)*p.dot(AXIS))
+
+func inverse(p: Vector3) -> Vector3:
+    return p + AXIS*((1.0/stretch-1.0)*p.dot(AXIS))
+
+func world(p: Vector3) -> Vector3:
+    return center + frame*deform(p)*scale
+
+func local(p: Vector3) -> Vector3:
+    return inverse(frame.transposed()*(p-center))/scale
+
+func support(d: Vector3) -> float:
+    return crystal.support(deform(frame.transposed()*d))*scale
+
+func reach(d: Vector3) -> float:
+    return crystal.reach(inverse(frame.transposed()*d))*scale
+
+func pin(direction := EYE) -> Array:
+    var axis := inverse(frame.transposed()*direction)
+    var hit := axis*crystal.reach(axis)
+    var best := -INF
+    var normal := direction
+    for plane in crystal.planes:
+        var dist := plane.distance_to(hit)
+        if dist>best:
+            best=dist
+            normal=(frame*inverse(plane.normal)).normalized()
+    return [world(hit),normal]
+
+func _push(batch: Batch, point: Vector3, n: Vector3, paint: Color, uv: Vector2, edge: float) -> void:
+    batch.local_vertex(point,frame*n,paint,uv)
+    batch.film.push_back(Vector2(edge,tone))
+
+func emit(batch: Batch, index: int, small := false) -> void:
+    batch.origin = center
+    batch.frame = frame
+    batch.rotation = frame.get_rotation_quaternion()
+    batch.height = stretch
+    batch.scale = scale
+    var uv := Vector2(index,salt)
+    var blends := {}
+    # Clip polygons share the same endpoints. Accumulate their face normals
+    # once, then interpolate only over the thin roll at each physical edge.
+    if not small:
+        for i in crystal.faces.size():
+            var n := inverse(crystal.planes[i].normal).normalized()
+            for a in crystal.faces[i]:
+                var key := Vector3i((a*32768.0).round())
+                blends[key] = blends.get(key,Vector3.ZERO) + n
+    for i in crystal.faces.size():
+        var poly := crystal.faces[i]
+        if poly.size()<3: continue
+        var n := inverse(crystal.planes[i].normal).normalized()
+        var mid := deform(Poly.mean(poly))
+        var kind := 0.0 if i<6 else 0.27 if i<14 else 0.53
+        if i>=original: kind=1.0
+        var color := Color(rng.randf(),wear,kind,1.0)
+        var rim := Color(color.r,wear,kind,0.0)
+        for j in poly.size():
+            var va := poly[j-1]
+            var vb := poly[j]
+            var a := deform(va)
+            var b := deform(vb)
+            var cross_v := (b-a).cross(mid-a)
+            if cross_v.length_squared()<1e-14: continue
+            if cross_v.dot(n)>0.0:
+                a=deform(vb)
+                b=deform(va)
+                va=poly[j]
+                vb=poly[j-1]
+            var depth := cross_v.length()/maxf(a.distance_to(b),0.00001)
+            if small:
+                _push(batch,a,n,color,uv,0.0)
+                _push(batch,b,n,color,uv,0.0)
+                _push(batch,mid,n,color,uv,depth)
+                continue
+            var k := clampf(bevel/maxf(depth,0.001),0.012,0.43)
+            var aa := a.lerp(mid,k)
+            var bb := b.lerp(mid,k)
+            var na: Vector3 = blends[Vector3i((va*32768.0).round())]
+            var nb: Vector3 = blends[Vector3i((vb*32768.0).round())]
+            na=n.lerp(na.normalized(),0.87).normalized()
+            nb=n.lerp(nb.normalized(),0.87).normalized()
+            _push(batch,a,na,rim,uv,0.0)
+            _push(batch,b,nb,rim,uv,0.0)
+            _push(batch,bb,n,color,uv,k*depth)
+            _push(batch,a,na,rim,uv,0.0)
+            _push(batch,bb,n,color,uv,k*depth)
+            _push(batch,aa,n,color,uv,k*depth)
+            _push(batch,aa,n,color,uv,k*depth)
+            _push(batch,bb,n,color,uv,k*depth)
+            _push(batch,mid,n,color,uv,depth)
