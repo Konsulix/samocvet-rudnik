@@ -12,6 +12,7 @@ var rng := RandomNumberGenerator.new()
 var ghosts := PackedVector4Array()
 var frame := Basis.IDENTITY
 var focus := Vector3.ZERO
+var back_depth := 0.0
 var hand := 1.0
 
 func _init(sd: int, shape: Cut) -> void:
@@ -28,6 +29,7 @@ func grow() -> void:
     var h := f(0.75,0.91)
     var w := h*f(0.87,1.08)
     var d := w*f(0.095,0.158)
+    back_depth = d*1.72
     focus = frame*Vector3(0.35*w*hand,0.14*h,d)
     _split(w,h,d)
     var root := frame*Vector3(hand*w*0.04,-h*0.74,d*0.52)
@@ -65,8 +67,12 @@ func _split(w: float, h: float, d: float) -> void:
         for i in 4:
             var back := axes.rotated(axes.z,side*f(-0.107,0.074)).rotated(axes.x,f(-0.091,0.091))
             var q := p+axes.x*w*side*f(0.02,0.14)-axes.z*d*(1.0+0.34*i)
-            cut.plate(q,back,w*f(0.38,0.49),h*f(0.77,1.02),d*0.51,Cut.Shape.TABULAR,2,
-                    0.0,0.0,0.88,rim)
+            var width := w*f(0.38,0.49)
+            var height := h*f(0.77,1.02)
+            if i==3:
+                _glass(q,back,width,height,d*0.51,rim)
+            else:
+                cut.plate(q,back,width,height,d*0.51,Cut.Shape.TABULAR,2,0.0,0.0,0.88,rim)
 
 func _glass(p: Vector3, axes: Basis, w: float, h: float, d: float, rim := PackedVector2Array()) -> void:
     var first := cut.body.positions.size()
@@ -134,3 +140,4 @@ func bind(mat: ShaderMaterial) -> void:
     mat.shader = program
     mat.set_shader_parameter("vein",ghosts)
     mat.set_shader_parameter("midplane",frame.z)
+    mat.set_shader_parameter("back_depth",back_depth)

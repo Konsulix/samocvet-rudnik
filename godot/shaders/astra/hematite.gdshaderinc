@@ -43,7 +43,7 @@ vec3 light_field(vec3 direction, float lod, float flag) {
 
 // Gradually exchange the environment for light returned by another face.
 // Alpha coverage and distance soften the silhouette of the secondary ray.
-vec3 neighbour(vec3 light, vec3 n, vec3 ray, mat3 view, float blur) {
+vec3 neighbour(vec3 light, vec3 n, vec3 ray, mat3 view, float blur, out float open_ray) {
     vec3 start = site*voxel.w+voxel.xyz+1.34*HEM_STEP*n;
     vec3 d = ray*HEM_STEP;
     vec4 near = vec4(0.0);
@@ -60,6 +60,7 @@ vec3 neighbour(vec3 light, vec3 n, vec3 ray, mat3 view, float blur) {
     vec3 bounce = light_field(view*(reflect(ray,other)+site*0.29),blur+1.14,0.91);
     float mirror = smoothstep(0.125,0.39,length(sum)/max(0.01,near.a));
     vec3 second = mix(ground*0.62,0.013+0.21*bounce,mirror);
+    open_ray = 1.0-min(near.a*1.18,0.96);
     return mix(light,second,min(near.a*1.18,0.96));
 }
 
@@ -165,7 +166,8 @@ void fragment() {
     if (dome) lod = 2.25+rough*1.34+1.37*(1.0-smoothstep(0.06,0.26,radius));
     if (section) lod = 4.81;
     vec3 sky = light_field(ray+view*site*(dome?0.48:0.58),lod,dome?0.49:0.91);
-    sky = neighbour(sky,local_n,local_ray,view,lod);
+    float open_ray;
+    sky = neighbour(sky,local_n,local_ray,view,lod,open_ray);
     vec3 graphite = mix(vec3(0.077,0.083,0.104),vec3(0.272,0.293,0.337),
         clamp(steel*0.54+salt*0.32+0.23*(1.0-cloud)+0.095*bevel,0.0,1.0));
     graphite *= mix(vec3(0.872,0.962,1.098),vec3(1.09,1.01,0.955),layer*0.92);
@@ -202,7 +204,7 @@ void fragment() {
     if (role < -0.5) {
         vec3 face_normal = transpose(view)*normalize(mix(NORMAL,n,0.11));
         vec3 outgoing = reflect(transpose(view)*(-VIEW),face_normal);
-        light = lost_vein(site,outgoing,face_normal,view,light,fresnel,trace);
+        light = mix(light,lost_vein(site,outgoing,face_normal,view,light,fresnel,trace),open_ray);
     }
 #endif
 #ifdef HEM_PULSE
