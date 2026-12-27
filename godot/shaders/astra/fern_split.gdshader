@@ -63,18 +63,23 @@ void fragment() {
         vec2 delta = local.xy-pocket.xy;
         float x = dot(delta,vec2(pocket.w,-pocket.z))/r2;
         float y = dot(delta,pocket.zw)/r2;
-        float d = abs(y-0.31*x*x+0.29*flake+0.125*value);
+        float d = abs(y-0.31*abs(x)*min(1.0,abs(x))+0.29*flake+0.125*value);
         float wash = (1.0-smoothstep(0.9,1.52,abs(x)))*front;
         float rust = (1.0-smoothstep(0.29,0.84,d))*wash;
         float core = (1.0-smoothstep(0.038,0.28,d))*wash;
         stone = mix(stone,rind*(0.68+0.91*oxide+0.56*flake),rust*0.68);
         stone *= 1.0 - 0.72*core - 0.13*rust;
+        float tail = (1.0-smoothstep(0.02,0.071,d))*(1.0-smoothstep(1.15,3.8,abs(x)))*front;
+        stone = mix(stone,seam,tail*0.51);
+        stone *= 1.0-0.56*tail;
     }
     vec2 uv = (local.xy - frame.xy)*frame.zw;
     vec2 offset = vec2(-0.005,0.008)*frame.zw;
     float cast = textureLod(negative,uv+offset,1.35).r;
     float contact = textureLod(negative,uv,1.5).r;
     vec2 stain = textureLod(negative,uv+2.6*offset,3.8).rg;
+    float trace = smoothstep(0.05,0.43,stain.r)*front*smoothstep(0.47,1.09,oxide+0.24*flake);
+    stone = mix(stone,rind*max(0.33,0.74+flake*0.56+value),trace*0.40);
     float ao = max(0.10, 1.0 - (0.49*cast + 0.34*contact + 0.23*stain.r + 0.65*stain.g)*front);
     vec2 slope = (plate.rg-0.5) + (dust.gr-0.5)*0.54;
     slope = slope*rot;

@@ -48,6 +48,7 @@ var bed: Bedding
 var rng: RandomNumberGenerator
 var pins := {}
 var lower := 0.0
+var embedded := true
 var fans := PackedVector3Array()
 
 func _init(strata: Bedding, random: RandomNumberGenerator) -> void:
@@ -78,8 +79,15 @@ func stipe(line: Axis, start: float, end: float, order: float, lift := 0.0) -> v
         var color := Color(t, hue, 0.5, 1.0)
         for u: float in STEM:
             var p := center + side * (u * radius)
-            var high := radius * (1.0 - u * u) * 0.78 + 0.0021 + order * 0.0021
-            cast.point(bed.at(p, high + lift + lower), Vector2(u, t), params, color)
+            var high := radius * (1.0 - u * u) * 0.64 + 0.0021 + order * 0.0021
+            high += radius * (0.036 * sin(61.0*t+u*5.2) + 0.045*sin(t*19.1))
+            high += lift + lower
+            if embedded and absf(u) > 0.98:
+                high = -0.0016
+            if embedded and i == 0:
+                p += line.direction(0.0) * (radius * (0.32*u + 0.26*u*u))
+                high = minf(high, 0.001)
+            cast.point(bed.at(p, high), Vector2(u, t), params, color)
         _link(i, STEM.size(), center - side * radius, center + side * radius)
 
 ## Ruffled margins and slightly offset veins, with unequal laminae on
@@ -89,6 +97,7 @@ func blade(line: Axis, width: float, node: float, lobes: int, point: float,
     var steps := maxi(11, lobes * 4 + 3)
     var tint := Color(node, r(0.03, 0.97) if hue < 0 else hue, r(0.16, 0.91), 1.0)
     var wave := r(-0.15, 0.15)
+    tint.a = 0.5 + wave
     var twist := r(-0.21, 0.21)
     var roll := r(-1.0, 1.0)
     var params := Vector2(BLADE, lobes)
@@ -110,7 +119,10 @@ func blade(line: Axis, width: float, node: float, lobes: int, point: float,
             var v := absf(u)
             var high := 0.0016 + ridge * (0.79 * (1.0 - v * v) + fold * u
                     + 0.34 * maxf(0.0, 1.0 - 5.9 * v) + 0.12 * sin(phase - 2.3 * v) * v)
-            cast.point(bed.at(p, lower + high), Vector2(u, t), params, tint)
+            high += lower
+            if embedded and (v > 0.98 or i == steps):
+                high = -0.0014
+            cast.point(bed.at(p, high), Vector2(u, t), params, tint)
         _link(i, FINGERS.size(), center - side * left, center + side * right)
 
 func _pinna(line: Axis, reach: float, span: float, node: float, sharp: float, wing := false) -> void:
@@ -366,6 +378,8 @@ func _fan(foot: Vector2, axis: Vector2, radius: float, spread: float, node: floa
             var p := foot + ray * maxf(0.0007, (0.012 + t) * len)
             var high := 0.002 + radius * (0.021 + 0.025 * ridge - 0.014 * u * u
                 + 0.009 * sin(10.0 * t + u * 3.9 + node)) * (1.0 - 0.81 * pow(t, 6.0))
+            if j == 8 or absf(u) > 0.99:
+                high = -0.0013
             cast.point(bed.at(p, lower + high), Vector2(u, t), params, color)
             if j == 0:
                 root = p

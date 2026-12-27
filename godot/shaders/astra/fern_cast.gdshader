@@ -59,14 +59,15 @@ void fragment() {
     float edge = smoothstep(0.74, 1.025, v);
     float rib = 1.0 - smoothstep(0.034, 0.155, v);
     float along = t * UV2.y;
-    float lateral = along - v*(0.94-0.31*v) + COLOR.b*0.21 + 0.095*UV.x;
-    float split = smoothstep(0.24,0.87,v);
-    float fork = thread(lateral+split*0.385,0.056);
+    // Phase is shared with the margin cuts of this particular pinnule.
+    float lateral = along + COLOR.a-0.5 - v*(0.85-0.35*v) + 0.191*step(0.0,UV.x);
+    float split = smoothstep(0.29,0.92,v);
+    float fork = thread(lateral+split*0.33,0.052);
     float branch = thread(lateral,0.069);
-    float twig = max(branch,fork*split*0.87)*smoothstep(0.07,0.42,v);
-    float groove = thread(lateral+0.115,0.081)*smoothstep(0.1,0.34,v);
-    float fibre = thread(UV.x*2.35 + t*0.49 + 0.072*part.b,0.092);
-    float relief = mix(0.205*twig + 0.36*rib, 0.135*fibre + 0.095*rib, stem);
+    float twig = max(branch,fork*split*0.85)*smoothstep(0.08,0.32,v);
+    float groove = thread(lateral+0.132,0.068)*smoothstep(0.1,0.34,v);
+    float fibre = thread(UV.x*2.71 + t*0.49 + 0.17*part.b,0.11);
+    float relief = mix(0.38*twig + 0.35*rib, 0.15*fibre + 0.065*rib, stem);
     if (UV2.x > 1.5) {
         float spoke = (0.5+0.5*UV.x)*UV2.y - 0.5;
         float first = smoothstep(0.05,0.68,t)*0.245;
@@ -119,14 +120,20 @@ void fragment() {
         float ore = clamp(0.38 + 0.5*leaf.b + 0.61*edge + 0.26*stem,0.0,1.0);
         shell = mix(shell,vec3(0.28,0.089,0.032)+vein*0.39,ore*rise*0.74);
     }
-    shell *= (1.0 - 0.32*groove*(1.0-stem)) * (1.0 - (0.46+0.18*stem)*edge);
-    shell *= max(0.16, 0.97 + 0.84*grain + 0.24*(part.a-0.5) + 0.15*stem);
+    float bed_fibre = thread(UV.x*3.1 + 0.38*t + 0.085*leaf.b,0.102);
+    shell *= (1.0 - 0.51*groove*(1.0-stem) - stem*0.35*bed_fibre) * (1.0 - (0.41+0.12*stem)*edge);
+    shell *= max(0.16, 0.88 + 0.72*grain + 0.25*(part.a-0.5) + 0.11*stem);
+    // Flecks of the original silt cling to the thinnest areas, with
+    // increasing coverage along oxidised rims and across the healed joint.
+    float remnant = smoothstep(0.97,1.27,wear+0.24*edge+0.17*fault.y) * min(loss,1.0);
+    if (rising) { remnant *= 0.26; }
+    shell = mix(shell,ground*max(0.28,part.a+0.37),remnant*0.86);
     vec2 slopes = (leaf.rg-0.5) + 0.49*(dust.rg-0.5);
     vec3 bump = (bx*slopes.x + by*slopes.y) * (0.54 + 0.26*tarnish);
     NORMAL = normalize(n - bump + n*dot(bump,n));
     ALBEDO = shell*(1.0 - 0.66*fault.x - 0.13*fault.y);
-    METALLIC = clamp(metal - 0.25*tarnish + 0.14*relief, 0.0, 0.95);
-    ROUGHNESS = clamp(0.46 - metal*0.148 + 0.21*tarnish - 0.24*grain + 0.04*edge, 0.18, 0.83);
+    METALLIC = clamp(metal - 0.29*tarnish + 0.14*relief - 0.45*remnant, 0.0, 0.95);
+    ROUGHNESS = clamp(0.485 - metal*0.148 + 0.23*tarnish - 0.23*grain + 0.21*remnant - 0.14*relief, 0.19, 0.87);
     SPECULAR = 0.43;
     AO = 1.0 - 0.42*edge;
     if (mould) {

@@ -82,6 +82,7 @@ func _peel() -> void:
     pins["mineral"] = _lift(pins["mineral"])
 
 func grow() -> void:
+    embedded = false
     side = -1.0 if rng.randi() & 1 else 1.0
     angle = r(0.57, 0.77)
     arch = r(0.35, 0.514)

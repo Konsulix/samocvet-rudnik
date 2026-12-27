@@ -21,7 +21,7 @@ const HOSTS := [
 const MINERALS := [
     ["79401a", "e9ad48", "ffe5a0", "754632", "fff0bc", 0.72],
     ["191922", "3e2e2a", "674538", "703e23", "d49651", 0.21],
-    ["486275", "abc4bf", "ffebc9", "8e564a", "fff6da", 0.55],
+    ["3a5164", "90adaf", "e1d3b6", "76483b", "f7e7c2", 0.54],
     ["7a2c20", "ec7440", "ffce7f", "306357", "ffde93", 0.64],
     ["1e3753", "2e9fa8", "afe5ac", "7a453d", "f7d888", 0.69],
 ]
@@ -126,6 +126,7 @@ static func build(seed_v: int) -> Node3D:
     press.shader = load("res://shaders/astra/fern_cast.gdshader") as Shader
     press.set_shader_parameter("film", load("res://assets/astra/fern_film.png"))
     press.set_shader_parameter("silt", silt)
+    press.set_shader_parameter("ground", Color(HOSTS[host][0]))
     press.set_shader_parameter("shift", shift)
     press.set_shader_parameter("angle", angle)
     var palette: Array = MINERALS[style]
@@ -143,7 +144,6 @@ static func build(seed_v: int) -> Node3D:
     if growth == 5:
         var imprint := press.duplicate() as ShaderMaterial
         imprint.set_shader_parameter("mould", true)
-        imprint.set_shader_parameter("ground", Color(HOSTS[host][0]))
         imprint.set_shader_parameter("negative", bed.contact)
         imprint.set_shader_parameter("frame", bed.frame)
         (plant as Reprise).negative.attach(root, "Counterpart", imprint)
