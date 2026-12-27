@@ -217,5 +217,9 @@ func _make(seed_v: int) -> Node3D:
     root.set_meta("face",true)
     root.set_meta("face_at",0.0)
     root.set_meta("sway",0.4)
-    root.set_meta("glow",GLOW[_body])
+    var glow: Color=GLOW[_body]
+    if _body==Body.ORACLE:
+        var cool := smoothstep(-0.51,0.36,sin(_centers[0].w*0.63))
+        glow=glow.lerp(Color("385767"),cool)
+    root.set_meta("glow",glow)
     return root
