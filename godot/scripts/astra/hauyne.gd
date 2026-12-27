@@ -56,6 +56,9 @@ static func build(seed_v: int) -> Node3D:
     if group.overgrowth:
         genes.hauyne_steps = "Overgrowth"
         pins.hauyne_steps = [group.overgrowth.pin(Vector3(0,0.15,1))]
+    for id in pins:
+        if id!="hauyne_rain":
+            pins[id][0] = batch.exposed(pins[id][0])
     guests.finish(root,genes,pins)
     root.set_meta("composition",Plan.FORMS[plan.form])
     root.set_meta("glow",Plan.AURAS[plan.heart])

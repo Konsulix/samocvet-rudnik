@@ -69,7 +69,7 @@ func _capture(sd: int) -> bool:
             push_error("Card did not appear for %d"%sd)
             return false
         await create_timer(0.66).timeout
-    await create_timer(2.5).timeout
+    await create_timer(4.5).timeout
     await RenderingServer.frame_post_draw
     var shot := root.get_texture().get_image()
     var path := target.replace("@",str(sd))

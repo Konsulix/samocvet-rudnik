@@ -27,6 +27,29 @@ func quad(a: int, b: int, c: int, d: int) -> void:
     tri(a,b,c)
     tri(a,c,d)
 
+## A front face may be buried under the next flake of the same mineral.
+## Project its callout outwards on the CPU, before arrays go to the renderer.
+func exposed(pin: Array) -> Array:
+    var p: Vector3 = pin[0]
+    var direction := (Vector3(0,0.68,5.7)-p).normalized()
+    var origin := p+direction*0.0004
+    var best := 0.0
+    var result := pin
+    for k in range(0,indices.size(),3):
+        var a := positions[indices[k]]
+        var b := positions[indices[k+1]]
+        var c := positions[indices[k+2]]
+        if maxf(a.z,maxf(b.z,c.z))<origin.z: continue
+        var hit: Variant = Geometry3D.ray_intersects_triangle(origin,direction,a,b,c)
+        if hit==null: continue
+        var depth := p.distance_squared_to(hit)
+        if depth<=best: continue
+        var normal := (c-a).cross(b-a).normalized()
+        if normal.dot(direction)<=0.01: continue
+        best = depth
+        result = [hit,normal]
+    return result
+
 func finish(parent: Node3D, label: String, mat: Material) -> void:
     if indices.is_empty():
         return

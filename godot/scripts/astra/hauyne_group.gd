@@ -66,6 +66,11 @@ func _sit(x: float, z: float, radius: float, lift: float, tall := 1.0,
         wear = _vary(0.021,0.075)
         habit = _vary(1.015,1.12)
     var growth := Habit.new(i,rng,center,orientation,radius,aspect,polish,wear,habit)
+    # Keep the actual sampled point inside the grain, even if a cleavage
+    # plane removed most of the underside of an unusually shallow crystal.
+    var reach := growth.shoulder(-normal).distance_to(center)
+    if lift*radius>reach*0.88:
+        growth.center = point+normal*reach*0.88
     stones.append(growth)
     return true
 

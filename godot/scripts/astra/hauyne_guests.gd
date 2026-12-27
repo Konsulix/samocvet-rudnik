@@ -102,6 +102,16 @@ func _patch(index: int, factor: float, primary: bool) -> void:
         var axis := (n+tip*spread*0.68+tangent*tilt*0.42).normalized()
         if head and mica:
             axis = (axis+FRONT*maxf(0.25-axis.dot(FRONT),0.0)).normalized()
+        if not mica and not head:
+            # A blade may start in a gap and emerge through the front face
+            # of the neighbouring crystal. Leave such narrow seams empty.
+            var clear := true
+            var reach := axis*weight*height
+            for stone in group.stones:
+                if minf(stone.clearance(base+reach*0.54),stone.clearance(base+reach*0.92))<width*weight*0.22:
+                    clear = false
+                    break
+            if not clear: continue
         var x := axis.cross(FRONT).normalized()
         var frame := Basis(x,axis,x.cross(axis)).rotated(axis,tilt+_vary(-0.54,0.54))
         if mica:
@@ -210,4 +220,4 @@ func finish(parent: Node3D, genes: Dictionary, grown: Dictionary) -> void:
     var title := "Phlogopite" if mica else "Sanidine"
     batch.finish(parent,title,mat)
     genes[key] = title
-    grown[key] = [pin]
+    grown[key] = [batch.exposed(pin)]
