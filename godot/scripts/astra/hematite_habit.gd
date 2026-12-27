@@ -8,6 +8,7 @@ const Floater := preload("res://scripts/astra/common/floater.gd")
 var cut: Cut
 var rng := RandomNumberGenerator.new()
 var end := 0
+var daughter := 0
 var focus := Vector3.ZERO
 
 func _init(sd: int, shape: Cut) -> void:
@@ -37,18 +38,32 @@ func _both(foot: Vector3, up: Vector3, length: float, width: float, spin: float,
         p = seat+up*length*0.24
     var thick := width*f(0.24,0.44) if main else width*f(0.13,0.31)
     var film := f(0.79,1.0) if cut.roll.peacock else 0.0
-    var red := f(0.78,1.0) if cut.roll.sanguine and not main else 0.0
+    # Mica favours one generation on the leading side of the spine.
+    var red := 0.0
+    if not main:
+        if cut.roll.sanguine and (daughter==0 or (p.z>0.0 and daughter%2==0)): red = f(0.77,0.96)
+        daughter+=1
+        length *= f(0.61,0.92)
+        thick *= 0.63 if red>0.0 else 0.86
     cut.plate(p,frame,width,0.5*length,thick,Cut.Shape.TABULAR,2,red,film)
     if main:
         focus = up*length*0.39
         end = cut.body.positions.size()
-    for i in (5 if main else 2):
+    for i in (6 if main else 3):
         var sign_d := -1.0 if i%2 else 1.0
         var edge := frame.x*width*f(-0.4,0.51)+up*length*f(-0.17,0.19)
         var q := p+edge+frame.z*thick*sign_d*f(0.76,1.02)
-        var size := width*f(0.48,0.95)
+        var size := width*f(0.36,0.92)
         var twin := frame.rotated(frame.z,f(-0.29,0.34)).rotated(up,f(-0.18,0.21))
-        cut.plate(q,twin,size,length*f(0.22,0.42),thick*f(0.22,0.47),Cut.Shape.TABULAR,2,red,film,0.85)
+        var pigment := red if i!=1 else 0.0
+        cut.plate(q,twin,size,length*f(0.22,0.42),thick*f(0.22,0.47),Cut.Shape.TABULAR,2,pigment,film,0.85)
+    if not main:
+        var root := p-up*length*0.16
+        for j in rng.randi_range(5,9):
+            var q := root+frame.x*f(-0.49,0.49)*width+up*length*f(-0.12,0.14)
+            var tiny := frame.rotated(frame.z,f(-0.72,0.67)).rotated(up,f(-0.91,0.52))
+            var r := width*f(0.24,0.65)
+            cut.plate(q,tiny,r,r*f(1.0,1.9),r*0.19,Cut.Shape.SCALE,1,red*f(0.26,0.92),film*0.68,0.78)
 
 # A stack of stepped hopper crystals. The opening is a real irregular
 # polygon, off-centre in the outer tablet and visible from either side.
@@ -61,16 +76,6 @@ func skeleton() -> Vector3:
     var h := f(0.79,0.99)
     var plate := PackedVector2Array([Vector2(-0.42,-1.0),Vector2(0.74,-0.84),Vector2(1.0,0.17),
             Vector2(0.25,1.0),Vector2(-0.77,0.82),Vector2(-1.0,-0.23)])
-    var path := PackedVector2Array()
-    for i in plate.size():
-        var a := plate[i]
-        var b := plate[(i+1)%plate.size()]
-        var t := f(0.18,0.73)
-        path.append(a)
-        path.append(a.lerp(b,t))
-        path.append(a.lerp(b,t+0.018)*f(0.85,0.98))
-        path.append(a.lerp(b,t+0.086)*f(0.89,0.98))
-        path.append(a.lerp(b,t+0.14))
     var count := rng.randi_range(4,6)
     var twist := hand*f(-0.23,0.29)
     var eye := Vector2(f(-0.16,0.18),f(-0.06,0.17))
@@ -78,6 +83,17 @@ func skeleton() -> Vector3:
         var k := float(j)/(count-1)
         var frame := base.rotated(n,twist*k)
         var layer := p+n*(0.092*(j-count/2.0))+base.x*w*(0.21*k-0.09)
+        var path := PackedVector2Array()
+        for i in plate.size():
+            var a := plate[i]
+            var b := plate[(i+1)%plate.size()]
+            var t := f(0.18,0.73)
+            path.append(a*f(0.92,1.05))
+            if rng.randf()>0.61: continue
+            path.append(a.lerp(b,t))
+            path.append(a.lerp(b,t+0.027)*f(0.89,0.97))
+            path.append(a.lerp(b,t+0.084)*f(0.92,0.98))
+            path.append(a.lerp(b,t+0.14))
         _frame(layer,frame,path,eye,Vector2(w,h),k)
     # Renewed growth along one shoulder and down into the matrix.
     focus = p+base.y*h*0.66+n*0.21
@@ -89,10 +105,13 @@ func skeleton() -> Vector3:
             var t := rng.randf()
             var pos := at+base.y*h*(start-t*0.67)+n*f(-0.11,0.17)
             var radial := (pos-p).slide(n).normalized()
-            var start_point := p+n*clampf((pos-p).dot(n),-0.084,0.057)
-            pos = cut.surface_point(0,full,start_point,radial)+radial*0.038
+            var mid := p+n*clampf((pos-p).dot(n),-0.092,0.051)
+            var start_point := mid+radial*1.52
+            var seat := cut.surface_point(0,full,start_point,-radial)
+            if seat==start_point: continue
+            pos = seat-radial*0.014
             var aim := base.rotated(n,side*f(-0.41,0.21)).rotated(base.y,f(-0.49,0.57))
-            var size := f(0.048,0.18)*(1.08-0.44*t)
+            var size := f(0.056,0.196)*(1.08-0.44*t)
             var film := f(0.42,0.87) if cut.roll.peacock else 0.0
             var red := 0.89 if cut.roll.sanguine and side==hand else 0.0
             cut.plate(pos,aim,size,size*f(1.08,2.19),size*f(0.17,0.42),Cut.Shape.TABULAR,1,red,film)
@@ -121,7 +140,7 @@ func _frame(p: Vector3, basis: Basis, path: PackedVector2Array, eye: Vector2, si
         else:
             for i in path.size():
                 var q := path[i]
-                var rim := outer*q*f(0.977,1.021)
+                var rim := outer*q*f(0.971,1.029)
                 var opening := inner*q+eye
                 var t := (radius-0.48)/0.52
                 var pt := opening.lerp(rim,t)*size

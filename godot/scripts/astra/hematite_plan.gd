@@ -25,6 +25,7 @@ var host: int
 var peacock: bool
 var sanguine: bool
 var siderite: bool
+var druzy: bool
 var badges := {}
 
 func _init(sd: int) -> void:
@@ -75,7 +76,11 @@ func _init(sd: int) -> void:
     else: rock = RockShare.roll(sd^0x71254da3,Vector3(0.25,0.44,0.62))
     if form in [Form.KIDNEY,Form.PULSE,Form.FALSE_MIRROR,Form.ASCENT]: sanguine = false
     siderite = SIDERITE_ENABLED and host>=0 and spare<0.26
+    var late := RandomNumberGenerator.new()
+    late.seed = sd^0x547241b5
+    druzy = form in [Form.TABLES,Form.PLUME,Form.ROSE,Form.FREE] and late.randf()<0.206
     if not KEYS[form].is_empty(): badges[KEYS[form]] = NAMES[form]
     if peacock: badges["irid"] = "Rainbow film"
     if sanguine: badges["hematite_red"] = "Blood mica"
+    if druzy: badges["druzy"] = "Druzy"
     if siderite: badges["hematite_spar"] = "Siderite"

@@ -16,6 +16,7 @@ static func locate(cut: Cut, field: Shadow, parts: Array, end: int, focus: Vecto
     var names := cut.roll.badges.keys()
     var main: String = Roll.KEYS[cut.roll.form]
     for name: String in names:
+        if name in ["druzy","sprout"]: continue
         var best := -INF
         var position := Vector3.ZERO
         var normal := Vector3.BACK

@@ -3,6 +3,7 @@ extends RefCounted
 
 const TITLE := "Hematite"
 const Roll := preload("res://scripts/astra/hematite_plan.gd")
+const Druzy := preload("res://scripts/astra/hematite_druzy.gd")
 const Wear := preload("res://scripts/astra/hematite_wear.gd")
 const Cut := preload("res://scripts/astra/hematite_cut.gd")
 const Habit := preload("res://scripts/astra/hematite_habit.gd")
@@ -109,6 +110,9 @@ static func build(seed_v: int, opts := {}) -> Node3D:
     root.set_meta("rock_share",plan.rock)
     if not bed: Roll.Floater.publish(root)
     var points := Sites.locate(cut,field,parts,end,group.main_position,spar.centre if spar else Vector3.ZERO)
+    if plan.druzy:
+        var sugar := Druzy.new()
+        sugar.grow(root,seed_v,cut,parts,field,points)
     root.set_meta("astra_genes",plan.badges)
     root.set_meta("grown",points)
     root.set_meta("composition",Roll.NAMES[plan.form])
