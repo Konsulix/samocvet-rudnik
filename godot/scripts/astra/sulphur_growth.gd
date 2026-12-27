@@ -4,11 +4,11 @@ extends RefCounted
 
 const Habit := preload("res://scripts/astra/sulphur_habit.gd")
 const Bed := preload("res://scripts/astra/sulphur_bed.gd")
-enum Form { MONARCH, TWINS, VENT, COMB, COIL, UPFALL }
+enum Form { MONARCH, TWINS, VENT, COMB, COIL, UPFALL, CATENA }
 enum Interior { CLEAR, EMBER, MILK }
 enum Guest { NONE, CELESTINE, ARAGONITE }
-const ID := ["monarch","twins","vent","comb","coil","upfall"]
-const LABEL := ["Monarch","Split peak","Fumarole","Sawtooth","Suncoil","Upfall"]
+const ID := ["monarch","twins","vent","comb","coil","upfall","catena"]
+const LABEL := ["Monarch","Split peak","Fumarole","Sawtooth","Suncoil","Upfall","Catena"]
 const WEIGHTS := [27,22,20,15,9,7]
 
 var rng := RandomNumberGenerator.new()
@@ -52,6 +52,13 @@ func _init(seed_v: int) -> void:
     interior = traits.rand_weighted(PackedFloat32Array([60,21,19]))
     guest = traits.rand_weighted(PackedFloat32Array([56,24,20]))
     hopper = form in [Form.MONARCH,Form.TWINS] and traits.randf()<0.27
+    # Keep every existing wonder and every hopper. Don't consume a
+    # single draw from either stream used to construct the old finds.
+    if form<Form.COIL and not hopper:
+        var wonders := RandomNumberGenerator.new()
+        wonders.seed = seed_v ^ 0x73386372
+        var roll := wonders.randi_range(0,99)
+        if roll<15 and roll%3==0: form = Form.CATENA
     if interior==Interior.EMBER:
         honey *= 0.46
         glow = glow.lerp(Color("70362a"),0.51)
@@ -75,6 +82,7 @@ func grow() -> void:
         Form.UPFALL:
             _upfall()
             direction = Vector3(0,0.17,1.0)
+        Form.CATENA: _catena()
     mark(ID[form],LABEL[form],_point(hero,direction+Vector3(flip*0.52,0.64,0)))
     if hopper:
         mark("hopper","Hopper",_lip())
@@ -82,6 +90,10 @@ func grow() -> void:
         var target := hero
         if form==Form.TWINS: target = crystals[1]
         if form==Form.COIL: target = crystals[3]
+        if form==Form.CATENA:
+            target = crystals[0]
+            for i in range(1,8):
+                if crystals[i].at.y>target.at.y: target = crystals[i]
         if form==Form.VENT:
             for other in crystals:
                 if other==hero: continue
@@ -377,3 +389,60 @@ func _upfall() -> void:
     _plant(-0.38,-0.039,0.207,Vector3(-0.72,1,-0.31),_r(0,TAU))
     _train(Vector2(-0.49,0.17),Vector2(0.53,0.08),11,0.154,0.26)
     _train(Vector2(-0.43,-0.21),Vector2(0.47,-0.26),6,0.128,-0.54)
+
+# Two interlocked crowns of S8. The centres of the crowns and the
+# intersections of their planes lie on the same oblique line. Alternating
+# displacements out of each plane give the eight bonds their pucker.
+func _catena() -> void:
+    _rock(_r(0.88,1.01),_r(0.21,0.28),_r(0.63,0.75),_r(0.16,0.36),-0.09)
+    var across := Vector3(1,_r(0.25,0.59),_r(-0.24,0.12)).normalized()
+    var up := Vector3(0,0.21,1).cross(across).normalized()
+    var side := _r(0.39,0.62)
+    var angle := _r(1.21,1.46)
+    var large := _r(0.54,0.64)
+    var small := large*_r(0.71,0.91)
+    var span := (large+small)*_r(0.48,0.53)
+    var start := Vector3(-0.084,0.51,0.0)-across*span*0.5
+    aspect = _r(1.51,1.87)
+    plump = _r(0.14,0.29)
+    for k in 2:
+        var center := start+across*(k*span)
+        var radius := small if k==0 else large
+        var radial := up.rotated(across,side-k*angle)
+        var normal := across.cross(radial)
+        var z := _r(0.074,0.141)
+        var turn := _r(-0.39,0.39)
+        var yaw := _r(-1.06,1.06)
+        var width := _r(0.93,1.08)
+        var joints := PackedVector3Array()
+        for i in 8:
+            var a := i*TAU/8.0+turn
+            var peak := normal*z*(1.0 if i%2==0 else -1.0)
+            joints.append(center+radius*(across*cos(a)+radial*sin(a)*width+peak))
+        for i in 8:
+            var edge := joints[i]-joints[i-1]
+            var gem := _add(joints[i-1].lerp(joints[i],0.5),1.0,edge,yaw+_r(-0.39,0.39))
+            # Both terminations enclose the shared joint, including
+            # crystals whose tips were shortened by a secondary break.
+            var limit := 0.0
+            for q in gem.cuts: limit = maxf(limit,absf(q.y))
+            gem.radius = edge.length()*limit*_r(0.71,0.83)
+            if k==1 and (not hero or gem.at.y>hero.at.y): hero = gem
+    var clearance := 5.0
+    for gem in crystals:
+        clearance = minf(clearance,gem.at.y-gem.first_touch(bed))
+    for gem in crystals: gem.at.y += 0.04-clearance
+    for k in 2:
+        var root := crystals[k*8]
+        for i in range(k*8+1,k*8+8):
+            var gem := crystals[i]
+            if gem.at.y-gem.first_touch(bed)<root.at.y-root.first_touch(bed): root = gem
+        var surface := bed.on_sample(Vector2(root.at.x,root.at.z)*0.77)
+        var base := Vector3(surface.x,bed.height(surface),surface.y)
+        var axis := root.at-base
+        axis.x *= flip
+        var spur := _plant(surface.x*flip,surface.y,0.18,axis,_r(-1.4,1.4),0.94,0.55)
+        spur.radius = maxf(spur.radius,0.68*axis.length()/spur.pole)
+        spur.at = base.lerp(root.at,0.45)
+    _train(Vector2(-0.61,0.16),Vector2(0.61,0.29),10,0.157,0.25)
+    _train(Vector2(-0.57,-0.24),Vector2(0.63,-0.17),7,0.144,-0.38)

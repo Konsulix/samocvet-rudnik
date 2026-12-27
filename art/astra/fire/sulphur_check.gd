@@ -57,15 +57,47 @@ func rim_contact(g: Growth, gem: Habit, sd: int, id: int) -> bool:
         if inside: return true
     return false
 
+# Oblique crystals can share an end well away from the segment between
+# their centres. Clip real faces in the neighbour's coordinate system.
+func overlap(a: Habit, b: Habit) -> bool:
+    var d := b.at-a.at
+    if d.length_squared()>4.84*(a.radius+b.radius)*(a.radius+b.radius): return false
+    if d.is_zero_approx(): return true
+    var p: Vector3 = a.surface(d)[0]
+    var q: Vector3 = b.surface(-d)[0]
+    if (p-q).dot(d)>=0.0: return true
+    var axis := d.normalized()
+    var reach := -INF
+    var first := INF
+    for face in a.faces:
+        for pt in face: reach = maxf(reach,axis.dot(a.point(pt)))
+    for face in b.faces:
+        for pt in face: first = minf(first,axis.dot(b.point(pt)))
+    if first>reach: return false
+    for face in a.faces:
+        var polygon := PackedVector3Array()
+        for pt in face: polygon.append((a.point(pt)-b.at)*b.frame/b.radius)
+        for plane in b.cuts:
+            polygon = Habit.clip(polygon,plane)
+            if polygon.is_empty(): break
+        if not polygon.is_empty(): return true
+    return false
+
 func connected(g: Growth, sd: int) -> void:
     var linked := {}
+    if g.form==Growth.Form.CATENA:
+        for i in 8:
+            for k in [0,8]:
+                if not overlap(g.crystals[k+i],g.crystals[k+(i+1)%8]):
+                    problem(sd,"open crown at "+str(k+i))
+            for j in range(8,16):
+                if overlap(g.crystals[i],g.crystals[j]):
+                    problem(sd,"fused crowns at "+str(i)+", "+str(j))
     for i in g.crystals.size():
         if g.form==Growth.Form.UPFALL and i<9:
             linked[i]=true
         elif rim_contact(g,g.crystals[i],sd,i):
             linked[i]=true
-    # A sufficient certificate of overlap: the intervals along the
-    # centre line intersect. Any remaining case merits visual inspection.
     var changed := true
     while changed:
         changed = false
@@ -75,11 +107,7 @@ func connected(g: Growth, sd: int) -> void:
             for j in g.crystals.size():
                 if not linked.has(j): continue
                 var b := g.crystals[j]
-                var d := b.at-a.at
-                if d.length_squared()>4.84*(a.radius+b.radius)*(a.radius+b.radius): continue
-                var p: Vector3 = a.surface(d)[0]
-                var q: Vector3 = b.surface(-d)[0]
-                if (p-q).dot(d)>=0.0:
+                if overlap(a,b):
                     linked[i]=true
                     changed = true
                     break
