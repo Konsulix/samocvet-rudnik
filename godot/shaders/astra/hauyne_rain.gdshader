@@ -31,33 +31,34 @@ void vertex() {
     vec4 root = wells[j];
     vec4 flow = flows[j];
     vec3 axis = normalize(vec3(flow.x,1.0,flow.y));
-    // 3.2 s per pulse. The wrist narrows as the heavy tip leaves,
+    // 3.2 s per pulse. The neck narrows as the heavy tip leaves,
     // the foot retracts and a travelling wave rounds the free drop.
     float t = fract(TIME*0.3125+flow.z);
-    float swell = smoothstep(0.0,0.28,t);
-    float draw = smoothstep(0.225,0.47,t);
-    float free_t = max(0.0,t-0.45);
+    float swell = smoothstep(0.0,0.22,t);
+    float draw = smoothstep(0.165,0.408,t);
+    float free_t = max(0.0,t-0.389);
     float ring = sin(62.0*free_t)*exp(-13.0*free_t);
-    float neck = draw*(1.0-smoothstep(0.46,0.61,t));
+    float neck = draw*(1.0-smoothstep(0.39,0.51,t));
     float size = root.w;
     float radius;
     float length_y;
     float taper;
     float height;
     if (UV.y<0.5) {
-        float recoil = smoothstep(0.47,0.64,t);
-        radius = size*(0.39+0.37*swell-0.29*draw+0.065*ring);
-        length_y = size*(0.61+0.39*swell+0.65*neck-0.58*recoil);
-        taper = -0.57*neck;
-        height = size*(-0.19+0.42*swell+0.89*neck-0.54*recoil);
+        float recoil = smoothstep(0.39,0.57,t);
+        radius = size*(0.37+(0.36*swell-0.42*draw+0.11*ring)*(1.0-recoil));
+        length_y = size*(0.50+0.37*(swell-recoil)+0.56*neck);
+        taper = -0.78*neck;
+        height = size*(-0.245+0.375*(swell-recoil)+0.73*neck);
     } else {
-        float flight = free_t*(1.14+free_t*(11.7+2.6*flow.w));
-        float stretched = 1.0+1.23*neck+0.21*ring;
+        float flight = free_t*(0.78+free_t*(7.95+1.68*flow.w));
+        float pull = draw*(1.0-smoothstep(0.41,0.72,t));
+        float stretched = 1.0+1.47*neck+0.44*pull+0.19*ring;
         float volume = swell*(1.0-smoothstep(1.34,2.95,flight));
         radius = size*volume*inversesqrt(stretched);
         length_y = size*volume*stretched;
-        taper = 0.63*neck+0.035*ring;
-        height = size*(-0.45+1.09*swell+4.08*draw)+flight;
+        taper = 0.41*neck+0.37*pull+0.035*ring;
+        height = size*(-0.45+1.09*swell+4.35*draw)+flight;
     }
     radius = max(0.00001,radius);
     length_y = max(0.00001,length_y);
