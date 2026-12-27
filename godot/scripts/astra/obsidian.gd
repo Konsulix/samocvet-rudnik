@@ -228,6 +228,7 @@ func _make(seed_v: int) -> Node3D:
         var pitch := ShaderMaterial.new()
         pitch.shader=load("res://shaders/astra/obsidian_drop.gdshader")
         _contacts(pitch)
+        pitch.set_shader_parameter("melt",load("res://assets/astra/obsidian_melt.png"))
         _fall.finish(root,pitch)
     root.set_meta("composition","glassfall" if _body==Body.FALL else Layout.FORMS[layout.form])
     var labels := genes(seed_v)

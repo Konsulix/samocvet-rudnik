@@ -8,35 +8,31 @@ float cycle(int i) {
     return fract(TIME*rhythm[i].w+rhythm[i].z);
 }
 
-// A bulge swells in the throat, pinches off, falls in slow motion,
-// rounds out under surface tension and is swallowed by the second flake.
-void pitch_shape(int i,bool bead,out vec3 middle,out vec3 axes,out float pull) {
+// Axial distances are positive down from the attachment. At pinch-off
+// the two sections share both position and tangent, then separate.
+// Shape = throat length, bead centre, vertical and horizontal radii.
+// Joint = throat radius, attachment, pear taper, root radius.
+void pitch_shape(int i,out vec4 shape,out vec4 joint) {
     float phase=cycle(i);
-    vec4 vent=vents[i];
-    float drop=vent.w;
+    float gap=vents[i].w;
     float size=rhythm[i].x;
-    float draw=rhythm[i].y*drop;
-    float growth=smoothstep(0.0,0.61,phase);
-    float snap=smoothstep(0.61,0.76,phase);
-    float pinch=smoothstep(0.33,0.61,phase)*(1.0-snap);
-    middle=vent.xyz;
-    if (bead) {
-        float t=max(0.0,(phase-0.61)/0.355);
-        float stretch=1.09+0.58*pinch+0.043*sin(23.0*t)*snap;
-        float contact=smoothstep(0.93,1.0,phase);
-        stretch*=1.0-0.53*contact;
-        float radius=size*(0.092+0.908*sqrt(growth))*(1.0-0.98*contact);
-        float wide=inversesqrt(stretch);
-        axes=radius*vec3(wide,stretch,wide);
-        float anchor=draw*(0.58+0.42*growth)+0.49*size*growth;
-        middle.y-=mix(anchor,drop,0.17*t+0.83*t*t);
-        pull=0.16*(1.0-snap)+0.28*pinch;
-    } else {
-        float reach=draw*(0.58+0.42*(growth-snap));
-        axes=vec3(2.07*size,reach*0.5,1.76*size);
-        middle.y-=0.5*reach;
-        pull=0.74*pinch;
-    }
+    float draw=rhythm[i].y*gap;
+    float fill=sqrt(smoothstep(0.0,0.61,phase));
+    float snap=smoothstep(0.61,0.742,phase);
+    float pinch=smoothstep(0.27,0.61,phase)*(1.0-snap);
+    float neck=draw*(0.72+0.28*(fill-snap));
+    float t=max(0.0,(phase-0.61)/0.355);
+    float contact=smoothstep(0.937,1.0,phase);
+    float stretch=(1.03+0.42*pinch+0.058*sin(24.0*t)*snap)*(1.0-0.62*contact);
+    float radius=size*(0.03+0.97*fill)*(1.0-0.98*contact);
+    float vertical=radius*stretch;
+    float wide=radius*inversesqrt(stretch);
+    float center=neck+vertical;
+    if (phase>0.61) center=mix(draw+1.45*size,gap,0.10*t+0.90*t*t);
+    float attached=smoothstep(0.0,0.075,phase)*(1.0-snap);
+    float bridge=radius*(0.73-0.38*fill)*smoothstep(0.0,0.075,phase)*(1.0-smoothstep(0.43,0.61,phase));
+    shape=vec4(neck,center,vertical,wide);
+    joint=vec4(bridge,attached,0.17*(1.0-snap)+0.26*pinch,2.13*size);
 }
 
 // Radial displacement and its analytic slope. Only the concave upper

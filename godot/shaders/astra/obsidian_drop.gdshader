@@ -4,94 +4,121 @@ render_mode unshaded, cull_back;
 #include "res://shaders/astra/obsidian_contact.gdshaderinc"
 #include "res://shaders/astra/obsidian_light.gdshaderinc"
 #include "res://shaders/astra/obsidian_fall.gdshaderinc"
+uniform sampler2D melt : filter_linear_mipmap,repeat_enable;
 
 varying vec3 local;
 varying flat vec3 origin;
-varying flat vec3 extent;
-varying flat float pull;
+varying flat vec4 shape;
+varying flat vec4 joint;
 varying flat mat3 frame;
 varying float occlusion;
 
-// Squared horizontal section in a unit box. This same function is
-// used for displacement, normal construction and the rear interface.
-float section(float y,float pinch,bool bead) {
-    if (bead) {
-        float v=1.0-pinch*y;
-        return (1.0-y*y)*v*v;
+// The two lathed meshes meet on the narrowest section. Match the squared
+// radii and their derivatives there. In the attached state a ray can
+// enter through the throat and leave through the swollen end or vice versa.
+float section(float axial,vec4 dims,vec4 neck) {
+    if (axial<=dims.x) {
+        float u=clamp(axial/dims.x,0.0,1.0);
+        float q=1.0-u;
+        float q4=q*q*q*q;
+        float u4=u*u*u*u;
+        float q8=q4*q4;
+        float tip=neck.x+0.135*neck.w*(1.0-neck.y);
+        float r=mix(tip,neck.w,q*q*q);
+        return r*r*(1.0-q8*q8)*(1.0-(1.0-neck.y)*u4*u4*u4);
     }
+    float y=clamp((dims.y-axial)/dims.z,-1.0,1.0);
     float q=0.5+0.5*y;
-    float u=1.0-q;
     float q4=q*q*q*q;
-    float u4=u*u*u*u;
-    float q8=q4*q4;
-    float radius=0.154*(1.0-pinch*u*u)+0.846*q*q*q;
-    return radius*radius*(1.0-q8*q8)*(1.0-u4*u4*u4);
+    float wide=dims.w*(1.0-neck.z*y);
+    float bulb=wide*wide*(1.0-y*y)*(1.0-q4*q4*neck.y);
+    return bulb+neck.x*neck.x*smoothstep(0.52,1.0,q);
 }
 
-vec3 gradient(vec3 p,float pinch,bool bead) {
-    float slope=(section(p.y-0.0007,pinch,bead)-section(p.y+0.0007,pinch,bead))*357.14285;
-    return vec3(p.x,slope,p.z);
+vec3 gradient(vec3 p,vec4 dims,vec4 neck) {
+    float a=section(-p.y-0.00036,dims,neck);
+    float b=section(-p.y+0.00036,dims,neck);
+    vec3 n=vec3(p.x,(b-a)*694.44444,p.z);
+    if (dot(n,n)<0.00000000001) n=vec3(0,1,0);
+    return normalize(n);
 }
 
 void vertex() {
     int cell=int(UV.x+0.5);
-    bool bead=(cell%2)==1;
-    vec3 center;
-    vec3 axes;
-    float taper;
-    pitch_shape(cell/2,bead,center,axes,taper);
-    origin=center;
-    extent=axes;
-    pull=taper;
-    float y=UV.y;
-    vec2 radial=UV2*sqrt(max(0.0,section(y,taper,bead)));
-    local=vec3(radial.x,y,radial.y);
-    VERTEX=center+axes*local;
-    NORMAL=normalize(gradient(local,taper,bead)/axes);
+    int slot=cell/2;
+    vec4 dims;
+    vec4 neck;
+    pitch_shape(slot,dims,neck);
+    origin=vents[slot].xyz;
+    shape=dims;
+    joint=neck;
+    float y=(cell%2)==1 ? dims.y-dims.z*UV.y : dims.x*(0.5-0.5*UV.y);
+    vec2 radial=UV2*sqrt(max(0.0,section(y,dims,neck)));
+    local=vec3(radial.x,-y,radial.y);
+    VERTEX=origin+local;
+    NORMAL=gradient(local,dims,neck);
     mat3 m=mat3(MODELVIEW_MATRIX);
     frame=mat3(normalize(m[0]),normalize(m[1]),normalize(m[2]));
     float gap;
     occlusion=close_to_bed(VERTEX,-1,gap)*close_to_glass(VERTEX,-1);
 }
 
-// Intersect the actual revolved profile, starting inside the mesh.
-// A finite cylinder and two caps bound the positive root.
-float leaving(vec3 p,vec3 d,float pinch,bool bead) {
+// Intersect the actual revolved profile. A finite cylinder and two caps
+// bound the positive root. Check the narrowest point first so a grazing
+// ray cannot jump the waist and re-enter the other half of the profile.
+float leaving(vec3 p,vec3 d,bool bead) {
     float a=max(0.000001,dot(d.xz,d.xz));
     float b=dot(p.xz,d.xz);
-    float h=b*b+a*(1.26-dot(p.xz,p.xz));
-    float t=(sqrt(max(0.0,h))-b)/a;
-    if (abs(d.y)>0.00001) t=min(t,(sign(d.y)-p.y)/d.y);
+    float h=b*b+a*(joint.w*joint.w-dot(p.xz,p.xz));
+    float hi=(sqrt(max(0.0,h))-b)/a;
+    if (abs(d.y)>0.00001) {
+        float top=0.0;
+        float bottom=shape.y+shape.z;
+        if (joint.x<=0.0) {
+            if (bead) top=shape.y-shape.z;
+            else bottom=shape.x;
+        }
+        hi=min(hi,((d.y>0.0 ? -top : -bottom)-p.y)/d.y);
+        float waist=(-shape.x-p.y)/d.y;
+        vec2 cross_section=p.xz+waist*d.xz;
+        if (waist>0.0 && dot(cross_section,cross_section)>joint.x*joint.x) hi=min(hi,waist);
+    }
     float lo=0.0;
-    float hi=min(t,3.0/length(d));
-    for (int j=0;j<9;j++) {
+    for (int j=0;j<10;j++) {
         float mid=0.5*(lo+hi);
         vec3 q=p+d*mid;
-        if (dot(q.xz,q.xz)>section(q.y,pinch,bead)) hi=mid;
+        if (dot(q.xz,q.xz)>section(-q.y,shape,joint)) hi=mid;
         else lo=mid;
     }
-    return 0.5*(lo+hi);
+    return max(0.0,0.5*(lo+hi));
 }
 
 void fragment() {
+    int slot=int(UV.x+0.5)/2;
     bool bead=(int(UV.x+0.5)%2)==1;
     vec3 n=normalize(NORMAL);
     vec3 mirror=reflect(-VIEW,n);
     float incidence=clamp(dot(n,VIEW),0.0,1.0);
     float fresnel=0.041+0.89*pow(1.0-incidence,5.0);
     vec3 inward=refract(-VIEW,n,1.0/1.49);
-    vec3 d=(inward*frame)/extent;
-    float path=leaving(local,d,pull,bead);
+    vec3 d=inward*frame;
+    float path=leaving(local,d,bead);
     vec3 far_point=local+path*d;
-    vec3 wall=normalize(frame*(gradient(far_point,pull,bead)/extent));
+    vec3 wall=normalize(frame*gradient(far_point,shape,joint));
     vec3 out_ray=refract(inward,-wall,1.49);
     float bounce=1.0-step(0.5,dot(out_ray,out_ray));
     vec3 travel=mix(out_ray,reflect(inward,wall),bounce);
-    vec3 start=origin+far_point*extent;
-    vec3 through=(vec3(0.14,0.12,0.106)+studio(travel,0.072)*0.63)*(1.0-0.68*bounce);
-    through=beyond(through,start,travel*frame,12);
-    vec3 density=vec3(8.63,16.9,27.2);
+    vec3 through=(vec3(0.062,0.054,0.049)+studio(travel,0.12)*0.23)*(1.0-0.68*bounce);
+    through=beyond(through,origin+far_point,travel*frame,12);
+    vec3 density=vec3(15.3,25.9,37.7);
     vec3 body=through*exp(-density*path*(1.0+0.35*bounce));
+    // The compressed strata bend into threads within the liquid lip.
+    vec3 point=(local+d*min(0.46*path,0.06))/rhythm[slot].x;
+    float u=length(point.xz)+0.23*point.x;
+    vec2 uv=vec2(0.44*u,0.079*point.y+cycle(slot));
+    vec4 stria=texture(melt,uv+cores[2].w*0.153);
+    float sheen=smoothstep(0.48,0.86,0.53*stria.r+0.35*stria.g+0.12*stria.b);
+    body+=vec3(0.38,0.139,0.031)*sheen*exp(-min(path,0.23)*6.0)*(1.0-exp(-path*41.0));
     vec3 spec=studio(mirror,0.027)*fresnel;
     spec=spec/(1.0+0.89*spec);
     ALBEDO=(spec+(1.0-fresnel)*body)*(0.18+0.82*occlusion);

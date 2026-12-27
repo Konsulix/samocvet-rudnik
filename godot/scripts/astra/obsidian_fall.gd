@@ -35,10 +35,10 @@ func _init(seed_v: int, surface: TriangleMesh, parts: Array[Dictionary]) -> void
             sites.append(Vector4(x,height,z,height-low.position.y))
     _pick(sites,aim,1.0)
     if _rng.randf()<0.83:
-        _pick(sites,aim,_rng.randf_range(0.49,0.72))
+        _pick(sites,aim,_rng.randf_range(0.44,0.68))
     for i in vents.size():
-        _revolve(i,false,32 if i==0 else 24,32 if i==0 else 22)
-        _revolve(i,true,36 if i==0 else 24,26 if i==0 else 18)
+        _revolve(i,false,40 if i==0 else 26,36 if i==0 else 24)
+        _revolve(i,true,40 if i==0 else 26,30 if i==0 else 22)
 
 func _pick(sites: PackedVector4Array, aim: Vector3, weight: float) -> void:
     var best := -INF
@@ -49,14 +49,14 @@ func _pick(sites: PackedVector4Array, aim: Vector3, weight: float) -> void:
         var score := -3.2*dx*dx-4.1*dz*dz+0.27*minf(1.05,v.w)
         if not vents.is_empty():
             var gap := absf(v.x-vents[0].x)
-            if gap<0.248: continue
+            if gap<0.291: continue
             score-=0.5*gap
         if score>best:
             chosen=v
             best=score
     if best==-INF: return
-    var radius := clampf(0.138*chosen.w,0.068,0.116)*weight
-    var draw := _rng.randf_range(0.44,0.55)*sqrt(weight)
+    var radius := clampf(0.157*chosen.w,0.078,0.149)*weight
+    var draw := _rng.randf_range(0.32,0.405)*sqrt(weight)
     var period := _rng.randi_range(755,942) if vents.is_empty() else _rng.randi_range(452,673)
     vents.append(chosen)
     rhythm.append(Vector4(radius,draw,_rng.randf(),float(period)/3600.0))
@@ -94,12 +94,17 @@ func _revolve(stream: int, bead: bool, slices: int, rows: int) -> void:
             width=sqrt(_neck(q))
             slope=(_neck(q-0.0001)-_neck(q+0.0001))*1250.0
         var pole := j==0 or j==rows
+        # Last ring and first ring meet at one section before release.
+        # The extra pole caps a section that collapses at pinch-off.
+        var axial := y
+        if bead and j==1: axial=1.0
+        if not bead and j==rows-1: axial=-1.0
         for i in (1 if pole else slices):
             var dir := Vector2.ZERO if pole else Vector2.from_angle(TAU*i/slices)
             _verts.append(center+axes*Vector3(width*dir.x,y,width*dir.y))
             var n := Vector3(dir.x*width,slope,dir.y*width)
             _normals.append((n/axes).normalized() if not pole else Vector3.UP*signf(y))
-            _cells.append(Vector2(2*stream+int(bead),y))
+            _cells.append(Vector2(2*stream+int(bead),axial))
             _radial.append(dir)
         if last>=0:
             for i in slices:
