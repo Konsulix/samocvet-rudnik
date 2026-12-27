@@ -3,6 +3,7 @@
 ## opposite planes and two accidental, independent cleavage surfaces.
 extends RefCounted
 
+const Plan = preload("res://scripts/astra/rhodo_plan.gd")
 const Hull = preload("res://scripts/astra/rhodo_hull.gd")
 const Batch = preload("res://scripts/astra/batch.gd")
 const LIMIT := 64
@@ -17,6 +18,12 @@ var normals := PackedVector3Array()
 var shade := 0.0
 var wear := 0.0
 var density := 1.0
+var record := Plan.Record.NONE
+var inclusion_center := Vector3.ZERO
+var plume_plane := Basis.IDENTITY
+var span := Vector2.ONE
+var record_point := Vector3.ZERO
+var record_normal := Vector3.UP
 
 func start(number: int, manganese: float) -> void:
     rng.seed = number
@@ -62,6 +69,7 @@ func add(hull: RefCounted, center: Vector3, orient: Basis, size: float, key := 0
     var best_normal := Vector3.ZERO
     var best_score := -INF
     var target := Vector3.ZERO
+    var front := 0
     for k in 6:
         var cut: Plane = hull.cuts[k*2]
         var dir := cut.normal/cut.d
@@ -93,6 +101,22 @@ func add(hull: RefCounted, center: Vector3, orient: Basis, size: float, key := 0
             target = center+orient*mid*size+normal*size*edge
             best_score = score
             best_normal = normal
+            front = k
+    var ceiling: float = hull.support(Vector3.UP)
+    planes[8*i+1].w = 1.0/maxf(0.01,ceiling)
+    if i==0 and record!=Plan.Record.NONE:
+        var patch: PackedVector3Array = hull.faces[front]
+        var face_center := orient.transposed()*(target-center)/size
+        retain_record(hull,patch,front,face_center,ceiling,center,orient,size)
+        var highest := target
+        for p in patch:
+            var at := center+orient*p*size
+            if at.y>highest.y: highest = at
+        if record==Plan.Record.SNOW:
+            for p in patch:
+                var at := center+orient*p*size
+                if at.y<highest.y: highest = at
+        target = target.lerp(highest,0.51)
     anchors.append(target)
     normals.append(best_normal)
     glass.frame = orient
@@ -105,6 +129,46 @@ func add(hull: RefCounted, center: Vector3, orient: Basis, size: float, key := 0
     spins.append(Vector4(-spin.x,-spin.y,-spin.z,spin.w))
     planes[8*i].w = length_max*size
     return i
+
+# Orient the older growth in the lattice before tracing. Project the
+# second callout away from the first without leaving the visible face.
+func retain_record(hull: RefCounted, poly: PackedVector3Array, k: int, mid: Vector3,
+        ceiling: float, base: Vector3, orient: Basis, size: float) -> void:
+    var n: Vector3 = hull.cuts[k].normal
+    record_normal = orient*n
+    record_point = base+orient*mid*size
+    if record==Plan.Record.SNOW:
+        var y := ceiling*0.39
+        var best := -INF
+        for i in hull.faces.size():
+            var patch: PackedVector3Array = hull.faces[i]
+            var section := PackedVector3Array()
+            for j in patch.size():
+                var p := patch[j-1]
+                var q := patch[j]
+                if (p.y-y)*(q.y-y)>=0.0: continue
+                section.append(p.lerp(q,(y-p.y)/(q.y-p.y)))
+            if section.size()<2: continue
+            var normal: Vector3 = orient*hull.cuts[i].normal
+            var score := section[0].distance_to(section[1])*(normal.z+normal.y*0.22)
+            if score>best:
+                best = score
+                record_normal = normal
+                record_point = base+orient*section[0].lerp(section[1],0.5)*size
+        return
+    if record!=Plan.Record.PLUME: return
+    var axis := orient.transposed()*Vector3.UP
+    var u := axis.cross(n).normalized()
+    var v := n.cross(u)
+    plume_plane = Basis(u,v,n)
+    # Centre it a little closer to the seed than the glazing. The
+    # longest diagonal of the patch defines the size of the old plate.
+    inclusion_center = mid*0.63
+    var ext := Vector2.ZERO
+    for p in poly:
+        ext = ext.max(Vector2(absf((p-mid).dot(u)),absf((p-mid).dot(v))))
+    span = ext.clamp(Vector2(0.74,0.81),Vector2(1.37,1.35))*1.62
+    record_point = base+orient*(mid-v*span.y*0.109)*size
 
 func finish(root: Node3D, bed: RefCounted, atlas: Texture2D) -> void:
     if sites.is_empty(): return
@@ -120,6 +184,12 @@ func finish(root: Node3D, bed: RefCounted, atlas: Texture2D) -> void:
     mat.set_shader_parameter("planes",planes)
     mat.set_shader_parameter("sites",sites)
     mat.set_shader_parameter("spins",spins)
+    mat.set_shader_parameter("record_kind",int(record))
+    if record==Plan.Record.PLUME:
+        mat.set_shader_parameter("oxide",load(ASSETS+"vessels.png"))
+        mat.set_shader_parameter("inclusion_center",inclusion_center)
+        mat.set_shader_parameter("plume_plane",plume_plane)
+        mat.set_shader_parameter("oxide_span",span)
     mat.set_shader_parameter("grade",shade)
     mat.set_shader_parameter("density",density)
     glass.finish(root,"Carbonate",mat,"crystal")

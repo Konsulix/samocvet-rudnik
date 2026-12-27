@@ -58,12 +58,14 @@ func wings(hand: float) -> void:
     var lean := rng.randf_range(0.079,0.177)
     var sweep := rng.randf_range(0.13,0.35)
     var pinions := rng.randi_range(7,9)
+    var tilt := rng.randf_range(0.153,0.331)
+    var bend := rng.randf_range(0.041,0.23)
     for k in 2:
         var side := hand if k==0 else -hand
         var forward := Vector3(0,0,1.0)
-        var height := reach*(1.0 if k==0 else rng.randf_range(0.83,0.983))
+        var height := reach*(1.0 if k==0 else rng.randf_range(0.79,0.97))
         var shoulder := Vector3(0.149*side,0.47,-0.139)
-        var angle := rng.randf_range(-0.15,0.13)
+        var angle := rng.randf_range(-0.085,0.068)+(bend if k==0 else -bend*0.57)
         var turn := Basis(Vector3.BACK,side*angle)
         for row in 3:
             var count := pinions-row
@@ -89,12 +91,15 @@ func wings(hand: float) -> void:
                     tip = Vector3(0.31+0.177*arc+0.217*t,0.694-0.743*t,0.146+rng.randf_range(-0.028,0.071))
                     width = rng.randf_range(0.107,0.164)
                     depth = rng.randf_range(0.061,0.096)
+                tip.x += arc*0.061+rng.randf_range(-0.063,0.041)
+                tip.z += tip.y*(tilt if k==0 else -0.51*tilt)+0.126*arc-0.041*t
+                tip.y *= rng.randf_range(0.954,1.048)
                 var stretch := Vector3(span*side,height,1.0)
                 root = shoulder+turn*(root*stretch)
                 tip = shoulder+turn*(tip*stretch)
                 tip += Vector3(rng.randf_range(-0.045,0.047),rng.randf_range(-0.042,0.039),rng.randf_range(-0.05,0.07))
                 var across := (tip-root).cross(forward).normalized()
-                var swivel := side*rng.randf_range(0.12,0.46)
+                var swivel := side*rng.randf_range(0.063,0.509)+angle*0.57
                 plate(root,tip,across,swivel,width,depth,row*0.41+rng.randf_range(0,0.153))
                 if row==0 and k==0 and i==1:
                     anchor = layers.origin+layers.frame*Vector3(0,0.37,0.057)*layers.scale

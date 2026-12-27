@@ -11,6 +11,7 @@ varying flat mat3 frame;
 #include "res://shaders/astra/common/optics.gdshaderinc"
 #include "res://shaders/astra/rhodo_ground.gdshaderinc"
 #include "res://shaders/astra/rhodo_ray.gdshaderinc"
+#include "res://shaders/astra/rhodo_records.gdshaderinc"
 
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
@@ -90,7 +91,7 @@ vec3 carbonate(vec3 v, vec3 n, float wear, float salt, float lod, vec2 id) {
     vec3 cloud = textureLod(mist,(mid.xy+mid.z*vec2(-0.31,0.52))*0.34+salt,lod).rgb;
     vec3 dust = textureLod(mist,(x.zy+x.x*vec2(0.43,0.77))*0.37-salt,lod+0.31).rgb;
     vec3 seed_pos = vec3(0.15*(salt-0.5),0.14*(salt-0.61),0.045);
-    float radius = 0.65+0.11*salt;
+    float radius = record_kind==3 ? 0.49+0.16*salt : 0.65+0.11*salt;
     vec2 span = volume_span(p-seed_pos,d,a,b,radius);
     float inner = inside(span,first);
     float shell = inside(volume_span(p-seed_pos,d,a,b,radius+0.037),first)-inner;
@@ -102,6 +103,12 @@ vec3 carbonate(vec3 v, vec3 n, float wear, float salt, float lod, vec2 id) {
     float depth = (length_v*0.61+inner*0.94)*scale;
     vec3 absorption = mix(vec3(0.12,0.96,0.69),vec3(0.35,3.92,2.84),grade_v);
     vec3 filter_v = exp2(-absorption*depth);
+    if (record_kind==3) {
+        vec3 rim_v = absorption*0.21+vec3(0.018,0.033,0.041);
+        vec3 heart = vec3(1.35,6.7,5.1);
+        filter_v = exp2(-scale*(rim_v*(length_v-inner)+heart*inner));
+    }
+    if (record_kind==2 && owner==0) filter_v = sqrt(filter_v);
     float scatter = (1.0-exp2(-travel*1.52))*(0.88-0.52*through.a);
     vec3 body = back*filter_v;
     float fill = 0.033+0.38*key*key+0.094*sky+0.085*(cloud.g-0.46);
@@ -115,6 +122,24 @@ vec3 carbonate(vec3 v, vec3 n, float wear, float salt, float lod, vec2 id) {
     vec2 split = fissure(p,d,first,a[1]+a[2]*0.55,0.77*salt-0.41,1.0-salt,lod);
     body += pearl*wear*(crack.x*exp2(-absorption*scale*crack.y)+split.x*exp2(-absorption*scale*split.y));
     body += vec3(0.92,0.47,0.48)*(0.058*cloud.b+0.04*dust.b)*wear*scatter;
+    if (record_kind==1) {
+        vec4 band = snow(p,d,first,planes[j+1].w,absorption*scale*0.61,cloud.g,0.116*(salt-0.51));
+        body = mix(body,band.rgb*(0.58+0.38*key)+0.11*body,band.a);
+    } else if (record_kind==2 && owner==0) {
+        vec4 stain = black_oxide(p,d,first,absorption*scale*0.49,lod);
+        if (second>0.0) {
+            vec4 echo = black_oxide(x,bounce,second,absorption*scale*0.49,lod);
+            body = mix(body,echo.rgb,0.64*echo.a);
+        }
+        body = mix(body,stain.rgb,stain.a);
+    } else if (record_kind==3) {
+        float core = smoothstep(0.01,0.39,inner);
+        vec3 glaze = vec3(1.0,0.42,0.56)*(0.56+0.44*cloud.r);
+        body += (1.0-core)*glaze*scatter*(0.17+0.23*key);
+        vec3 wine_v = vec3(0.135,0.0016,0.012)*(0.29+0.59*key+cloud.g*0.52);
+        body = mix(body,body*vec3(0.42,0.22,0.37)+wine_v,core*0.92);
+        body += glaze*min(0.4,shell)*(0.86+0.72*key);
+    }
     return body;
 }
 

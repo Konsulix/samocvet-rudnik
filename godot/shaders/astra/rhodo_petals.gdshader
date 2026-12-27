@@ -156,9 +156,15 @@ void fragment() {
         coord.x += (cloud.r-0.5)*0.024;
         if (salt<0.5) coord.x = 1.0-coord.x;
         vec2 thread = textureLod(threads,coord,clamp(log2(293.0*pixel),0.0,3.81)).rg;
-        float trace = wing ? thread.g : thread.r;
+        float trace = wing ? 0.71*thread.g : thread.r;
         vec3 extinction = exp2(-strength*dye*(at/hit.w));
         body += (0.129+0.25*key)*pale*extinction*min(0.89,trace*1.95)*smoothstep(0.0,0.26,rise);
+    }
+    if (wing) {
+        float end_v = mid.y-0.14*abs(mid.x)+0.039*(film.r-0.5);
+        float lace = smoothstep(0.51+0.29*salt,0.985,end_v);
+        lace += 0.37*(1.0-smoothstep(0.01,0.042,abs(end_v-0.41-0.217*salt)));
+        body = mix(body,pale*(0.14+0.51*key+0.21*cloud.g),lace*back*0.89);
     }
     vec3 normal_world = rotate_by(spin,n);
     float shade = lattice(site+normal_world*0.063).a;

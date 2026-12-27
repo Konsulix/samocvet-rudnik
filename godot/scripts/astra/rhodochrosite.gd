@@ -33,6 +33,7 @@ func grow(seed_v: int) -> Node3D:
     grade = plan.grade
     rng.seed = plan.shape_seed
     crystals.start(plan.crystal_seed,grade)
+    crystals.record = plan.zoning
     var width := rng.randf_range(0.99,1.13)
     var depth := rng.randf_range(0.64,0.83)
     var thick := rng.randf_range(0.55,0.73)
@@ -63,6 +64,10 @@ func grow(seed_v: int) -> Node3D:
         Plan.Form.ROSE: bloom()
         Plan.Form.WINGS: pinions()
         _: cabinet()
+    if plan.zoning!=Plan.Record.NONE:
+        var id: String = ["","rhodo_snow","rhodo_plume","rhodo_heart"][plan.zoning]
+        genes[id] = ["","Milk bands","Ink plume","Cherry heart"][plan.zoning]
+        grown[id] = [[crystals.record_point,crystals.record_normal]]
     bed.chart.stamp(crystals.glass,3)
     druse.grow(plan.vein_seed,bed,plan.quartz,-hand)
     if druse.reach>0.0:
@@ -128,7 +133,7 @@ func pinions() -> void:
     genes["rhodo_wings"] = "Glass wings"
     grown["rhodo_wings"] = [[plates.anchor,plates.normal]]
     bed.chart.stamp(plates.layers,3)
-    var center := Vector3(rng.randf_range(-0.26,0.156),rng.randf_range(-0.51,0.23),hand*rng.randf_range(0.54,0.842))
+    var center := Vector3(rng.randf_range(-0.34,0.197),hand*rng.randf_range(0.29,0.64),hand*rng.randf_range(0.407,0.821))
     planted(0,0.065,rng.randf_range(0.351,0.413),center,Vector3(0.91,1.083,0.862),0.404)
     for i in 4:
         var x := (1.0 if i%2==0 else -1.0)*rng.randf_range(0.28,0.57)
