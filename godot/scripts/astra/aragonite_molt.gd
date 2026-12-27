@@ -42,6 +42,7 @@ func _init(sd: int,growth: Prism,hand: float) -> void:
         _patch(-n,by[(i+2)%3],by[(i+1)%3])
     pearl=_point((Vector3.BACK-axis*0.36).normalized())
     _plume()
+    _laminae()
 
 func _point(n: Vector3) -> Vector3:
     var height := 1.0+0.012*noise.get_noise_3dv(n)
@@ -77,6 +78,56 @@ func _patch(side: Vector3,right: Vector3,up: Vector3) -> void:
 
 func _vertex(p: Vector3,n: Vector3) -> void:
     shell.vertex(p,n,Color.WHITE)
+
+# Incomplete shells lap over one another where the tablets start
+# to stand on edge. Each patch has a bevel and a buried underside.
+func _laminae() -> void:
+    var gap := _r(0.0,TAU)
+    var count := rng.randi_range(7,11)
+    for i in count:
+        var a := gap+TAU*(i+_r(-0.2,0.2))/count
+        var size := _r(0.43,1.14)
+        var z := _r(-0.175,0.065)
+        var slant := _r(-0.21,0.23)
+        for layer in rng.randi_range(2,4):
+            var start := a-size*0.5+_r(-0.082,0.09)
+            _patch_layer(start,size*_r(0.83,1.07),z-0.069*layer,slant,layer)
+
+func _patch_layer(start: float,width: float,lip: float,slant: float,rank: int) -> void:
+    var height := _r(0.079,0.128)-rank*0.015
+    var length_v := _r(0.28,0.49)
+    var steps := maxi(9,roundi(width*24.0))
+    var noise_phase := _r(0,TAU)
+    var last := PackedVector3Array()
+    # Cross section from the root, over the lip and back under the skin.
+    const U := [0.0,0.31,0.55,0.74,0.87,0.978,1.0,1.0,0.0]
+    const H := [0.0,0.19,0.37,0.56,0.79,1.0,0.9,0.0,0.0]
+    var tone := _r(0.44,0.96)
+    for i in steps+1:
+        var s := float(i)/steps
+        var a := start+s*width
+        var lateral := crown.x*cos(a)+crown.z*sin(a)
+        var tangent := crown.z*cos(a)-crown.x*sin(a)
+        var extent := smoothstep(0.0,0.24,minf(s,1.0-s))
+        var front := lip+slant*(s-0.5)+0.05*sin(a*8.0+noise_phase)+_r(-0.024,0.022)
+        var lift := (height+_r(-0.009,0.009))*extent
+        var row := PackedVector3Array()
+        for j in U.size():
+            var z: float = front-(1.0-U[j])*length_v
+            var n := (axis*z+lateral*sqrt(maxf(0.0001,1.0-z*z))).normalized()
+            var relief: float = -0.02+lift*H[j] if j<7 else -0.056
+            row.append(_point(n)+relief*n)
+        if i==0 or i==steps:
+            var side := tangent if i else -tangent
+            for j in range(1,row.size()-1):
+                shell.triangle(row[-1],row[j-1],row[j],side,Color(0,tone,0))
+        if i>0:
+            for j in row.size():
+                var outward := (row[j]-last[j]).cross(last[j]-last[j-1])
+                var c := Color(0.0,tone,1.0 if j==6 else (0.12 if j>6 else 0.66))
+                shell.triangle(last[j-1],row[j-1],last[j],-outward,c)
+                shell.triangle(last[j],row[j-1],row[j],-outward,c)
+        last=row
 
 # Encode the arrival of the growth front in vertex alpha. The leading
 # twin stays exposed throughout the cycle, carrying the colour callout.
