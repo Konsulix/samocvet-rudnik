@@ -56,17 +56,25 @@ func display(room: Control, seats: Array[Node3D], collection: Array, moving: Cal
 	await RenderingServer.frame_post_draw
 	await tree.process_frame
 	if not _here(room): return
+	# Keep these resources just for this batch. Two specimens of the
+	# same mineral can reuse shaders after the first model is gone.
+	var batch := {}
+	var primed := false
 	for i in best.size():
 		var seat := seats[SLOTS[i]]
 		var st := best[i]
 		var o := Spec.of_stone(st)
+		if o.has("astra") and not primed:
+			await _prime_life(room,moving,batch)
+			if not _here(room): return
+			primed = true
 		var pivot := await _prepare(studio,o,room,moving)
 		if not _here(room): return
 		if pivot == null: continue
 		var exposure := _small_cut(pivot,o)
 		if exposure.is_empty():
 			_pose(pivot,o)
-			await _stage(studio,pivot,room,moving)
+			await _stage(studio,pivot,room,moving,batch)
 			if not _here(room): return
 			# Let the card position its bubbles, shoots and little animals.
 			# Only THEN hold still while the lens moves.
@@ -129,16 +137,44 @@ static func _light_case(s: SpecStudio, night: int) -> void:
 		s._lights[2].light_energy = 1.35
 
 
-static func _stage(s: SpecStudio, p: Node3D, room: Control, moving: Callable) -> void:
+# The first Astra build asks for the two ground packs and the common
+# butterfly models all at once (LifePlants.prepare, LifeFlight.prepare).
+# Let the renderer take one scene at a time, before the worker requests
+# that very same set. The normal builder still owns the roll and pose.
+static func _prime_life(room: Control, moving: Callable, batch: Dictionary) -> void:
+	var paths: Array[String] = []
+	for kind: String in ["moss","fern"]:
+		var pack: String = SpecPlants.KINDS[kind][0]
+		paths.append("res://assets/plants/%s/%s.gltf" % [pack,pack])
+	for kind: String in Nature.FLIES[0]+Nature.FLIES[1]:
+		paths.append(SpecButterfly.DIR+String(SpecButterfly.MODELS[kind].file))
+	var tree := room.get_tree()
+	for path in paths:
+		if ResourceLoader.has_cached(path): continue
+		while _here(room) and moving.call(): await tree.process_frame
+		if not _here(room): return
+		if ResourceLoader.load_threaded_request(path) != OK: continue
+		# Balance each request even if the player leaves during the upload.
+		await tree.process_frame
+		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await tree.process_frame
+		batch[path] = ResourceLoader.load_threaded_get(path)
+		if not _here(room): return
+
+
+static func _stage(s: SpecStudio, p: Node3D, room: Control, moving: Callable, batch: Dictionary) -> void:
 	# The first draw can still compile pipelines specific to these meshes
 	# after the game's warm-up. Introduce one shader per frame, spending
 	# at most six extra frames on a specimen. Never edit shared materials.
 	var groups := {}
 	for item: Node in p.find_children("*","MeshInstance3D",true,false):
 		var mesh := item as MeshInstance3D
-		if not mesh.is_visible_in_tree() or not mesh.layers: continue
-		var material := mesh.material_override as ShaderMaterial
+		if not mesh.is_visible_in_tree() or not mesh.layers or not mesh.mesh: continue
+		if not mesh.mesh.get_surface_count(): continue
+		# Some builders attach the shader to the surface, others to the instance.
+		var material := mesh.get_active_material(0) as ShaderMaterial
 		var key := material.shader.get_rid() if material and material.shader else RID()
+		if key.is_valid(): batch[key] = material.shader
 		if not groups.has(key): groups[key] = {}
 		groups[key][mesh] = mesh.layers
 		mesh.layers = 0
