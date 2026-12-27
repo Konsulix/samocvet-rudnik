@@ -2,7 +2,15 @@
 ## pristine Astra finds without starting another copy of the game.
 extends RefCounted
 
-static func show_card(sd: int) -> void:
+const Life := preload("res://scripts/astra/our_life.gd")
+
+# The catalogue's plain pages isolate the stone, the last two screens
+# use the game's seed roll with the full life bridge.
+static func mineral_only() -> void:
+    Life.forced=true
+    Life.kinds=[]
+
+static func show_card(sd: int, integ: int) -> void:
     var st := Stones.roll(sd,Save.area(),0.8,1)
     st.kind="crystal"
     st.astra="olivine"
@@ -11,7 +19,7 @@ static func show_card(sd: int) -> void:
     st.legend=false
     st.erase("fx")
     st.erase("gm")
-    st.integ=100
+    st.integ=integ
     st.name_as="Olivine"
     st.value=Stones.price(st,Save.area(),1)
     Reveal.new().show_stone(st)
