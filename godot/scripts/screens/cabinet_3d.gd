@@ -131,6 +131,7 @@ func _ready() -> void:
 	life.shone.append_array(book.materials)
 	_dress()
 	wheel.mount(house.get_node("place_bench/machine") as MeshInstance3D, _night, _tex("draught"))
+	wheel.hand.dripped.connect(func() -> void: Sfx.play("cab_drip"))
 	for material: ShaderMaterial in [wheel.metal, wheel.hand.surface]:
 		life.lit.append(material)
 		life.shone.append(material)
@@ -413,6 +414,9 @@ func _tap(at: Vector2) -> void:
 		return
 	var id := places.hit(at)
 	if id.is_empty():
+		if wheel.hand.touch(_camera, at):
+			Sfx.buzz(6)
+			return
 		var thing := life.hit(from,dir)
 		var stone := _stone_at(at)
 		if not stone.is_empty():

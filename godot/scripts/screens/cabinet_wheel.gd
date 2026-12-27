@@ -37,8 +37,13 @@ func grip() -> Vector3:
 func _process(dt: float) -> void:
 	# Positive Z is the downstroke. The weight of the rim smooths
 	# the change of pace a little after the wrist passes the top.
-	var push := (grip().z - AXLE.z) / .37
-	speed = lerpf(speed, RATE * (1.0 + .31 * push), 1.0 - exp(-6.0 * dt))
+	if hand.released():
+		# Bearing drag and the load on the lap. No change of phase on
+		# release or on return: even the belt follows this coast.
+		speed = maxf(0.0, speed * exp(-.92 * dt) - .13 * dt)
+	else:
+		var push := (grip().z - AXLE.z) / .37
+		speed = lerpf(speed, RATE * (1.0 + .31 * push), 1.0 - exp(-6.0 * dt))
 	angle += speed * dt
 	_drive(dt)
 

@@ -9,6 +9,8 @@ uniform vec3 reach;
 uniform float pressure;
 uniform float seconds;
 uniform vec3 axle;
+uniform float touched = -1.;
+uniform float melt = 0.;
 
 varying vec3 world;
 varying vec3 rest;
@@ -16,17 +18,70 @@ varying vec3 local_view;
 varying vec3 local_normal;
 varying flat float bead;
 
+void flex(inout vec3 p, inout vec3 n, vec2 joint, float angle) {
+	float s = sin(angle), c = cos(angle);
+	mat2 bend = mat2(vec2(c,s),vec2(-s,c));
+	p.yz = joint + bend*(p.yz-joint);
+	n.yz = bend*n.yz;
+}
+
+// UV.x follows a finger from knuckle to pad. UV.y names the finger.
+// Uncurl from the last joints, with the thumb working in opposition.
+void release_grip(inout vec3 p, inout vec3 n, vec2 finger) {
+	float wave = touched*4.6-.61*p.x-.43*p.y;
+	float ripple = sin(wave*7.6)*smoothstep(.0,.32,wave)*(1.-smoothstep(.41,1.67,wave));
+	p += .013*ripple*n;
+	n = cabinet_dir(n + .24*ripple*vec3(.39,.73,-.34));
+	if (finger.y > .5) {
+		float u = finger.x;
+		float delay = .027*(5.-finger.y);
+		float open = smoothstep(.074+delay,.436+delay,touched)*(1.-smoothstep(2.49+delay,2.83+delay,touched));
+		if (finger.y > 4.5) {
+			flex(p,n,vec2(-.011,-.055),.63*open*smoothstep(.43,.75,u));
+			flex(p,n,vec2(.082,-.100),.66*open*smoothstep(.22,.57,u));
+			p.x += .048*open*smoothstep(.22,.87,u);
+		} else {
+			flex(p,n,vec2(-.070,.049),-.94*open*smoothstep(.63,.91,u));
+			flex(p,n,vec2(.015,.089),-1.11*open*smoothstep(.27,.53,u));
+			flex(p,n,vec2(.111,.032),-.82*open*smoothstep(.075,.32,u));
+			p.x += .033*(finger.y-2.5)*open*smoothstep(.2,1.,u);
+		}
+		// The fingertips pull back into their own knuckles as the
+		// first beads come loose, before the palm contracts.
+		float shrink = smoothstep(.02,.42,melt)*smoothstep(.13,.74,u);
+		vec3 root = vec3(.0745*finger.y-.176,.108,.031);
+		if (finger.y > 4.5) root = vec3(.117,.087,-.098);
+		p = mix(p, root, shrink);
+	}
+	// A travelling constriction from the palm to the narrow end. The
+	// surface stays closed while it recedes into the last of the drops.
+	float along = clamp((rest.y-.09)*1.84,.0,1.);
+	float pinch = smoothstep(.15+.49*along,.56+.42*along,melt);
+	vec3 pool = mix(vec3(-.059,.194,-.127), vec3(-.265,.374,-.185),smoothstep(.18,.67,melt));
+	pool = mix(pool,vec3(-.219,.570,-.138),smoothstep(.64,.99,melt));
+	p = mix(p, pool, pinch);
+}
+
 void vertex() {
 	rest = VERTEX;
 	bead = float(INSTANCE_CUSTOM.x == .5);
 	if (bead > .5) {
-		rest = rest*.032 + vec3(INSTANCE_CUSTOM.y, .48, .0);
+		// Pinch a little at the upper end. The larger beads keep
+		// quivering after they have seemingly come to a halt.
+		float wobble = sin(6.6*seconds + INSTANCE_CUSTOM.y*19.3);
+		float taper = .118 + .102*wobble;
+		VERTEX.xz *= 1.-VERTEX.y*taper;
+		VERTEX.x += .048*wobble*VERTEX.y*VERTEX.y;
+		NORMAL.y += taper * (1.-NORMAL.y*NORMAL.y);
+		NORMAL = cabinet_dir(NORMAL);
+		rest = rest*.068 + vec3(INSTANCE_CUSTOM.y, .48, .0);
 	} else {
-		float h = smoothstep(.08, .634, rest.y);
+		if (touched >= 0.) release_grip(VERTEX, NORMAL, UV);
+		float h = smoothstep(.08, .634, VERTEX.y);
 		float roll = sin(27.*rest.y + rest.z*11. + 4.1*seconds);
 		float surge = sin(15.*rest.y + 3.2*seconds - 1.4*roll);
 		VERTEX += NORMAL * ((.0018 + .0034*h)*surge + .0019*roll
-			+ .014*pressure*smoothstep(.04,.23,rest.y)*(1.-h));
+			+ .014*pressure*smoothstep(.04,.23,rest.y)*(1.-h))*(1.-melt);
 		// Still wrapped around the pin below. The narrow end lags and
 		// rolls back on itself. Tilt the normal with the moving curve.
 		VERTEX += h * reach;
@@ -71,7 +126,7 @@ vec3 fines(vec2 p) {
 	a += dot(a,a.yzx+33.33);
 	vec3 seed = fract((a.xxy+a.yzz)*a.zyx);
 	vec2 d = fract(p) - (.19+.62*seed.xy);
-	float size = .05+.096*seed.z*seed.z;
+	float size = .042+.094*seed.z*seed.z;
 	float grain = 1.-smoothstep(size*.41,size,length(d));
 	float air = smoothstep(.88,.96,seed.z);
 	float drop = 1.-smoothstep(.042,.12,length(d+vec2(.036,-.054)));
@@ -130,10 +185,22 @@ void fragment() {
 	sheen += fire*.46*glint(1.-dot(r,hearth),19.*blur);
 	// Light concentrated along the far wall of the water.
 	float lens = glint(dot(bent,normal)+.78+.14*wash.b,12.);
-	body += lens*vec3(.37,.237,.119)*(.31+load);
+	body += lens*vec3(.33,.209,.111)*(.31+load);
 	// Broken bands of the tall panes and timber across the moving skin.
-	sheen += sky*(.25*glint(r.y-.34*r.x-.41,11.*blur) + .17*max(0.,r.y));
-	sheen += gold*.47*glint(.27*r.z+r.y+.26,11.*blur)*(.47+.53*r.x);
+	if (bead > .5) {
+		// Two water/air interfaces. Through the curved far side a
+		// lamp above the drop has a second image below its centre.
+		vec3 entry = refract(-v,n,.748);
+		vec3 exit_ray = refract(entry,2.*dot(n,entry)*entry-n,1.336);
+		float lightwell = glint(1.-dot(exit_ray,post),9.);
+		body = mix(body,vec3(.058,.096,.097),.38);
+		body += gold*(1.17*lightwell + .23*max(0.,exit_ray.y));
+		body += sky*.28*max(0.,exit_ray.z);
+		sheen *= .84;
+	} else {
+		sheen += sky*(.25*glint(r.y-.34*r.x-.41,11.*blur) + .17*max(0.,r.y));
+		sheen += gold*.47*glint(.27*r.z+r.y+.26,11.*blur)*(.47+.53*r.x);
+	}
 	vec3 col = body*shade*(.69+.38*facing) + sheen*(.39+.61*shade);
 	col += edge*(light + .23*sky + gold*.20) + light*.09*load;
 	col += (gold*.58+sky*.27)*glint(facing-.105,16.)*shade;

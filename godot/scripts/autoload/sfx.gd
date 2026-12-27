@@ -221,6 +221,7 @@ const SAMPLES := {
 	fox_fires = {f = ["amb/seam/flame"], db = -15.0, pitch = 1.5},
 	# (27.12) the cabinet under a finger (CabinetLife, CabinetBook): from what the game has
 	cab_page = {f = ["bookFlip1"], db = -5.0},
+	cab_drip = {f = ["amb/fire/drip"], db = -11.0, pitch = 0.69, exact = true},
 	cab_fire = {f = ["amb/horse/flame", "amb/seam/flame"], all = true, db = -9.0, pitch = 0.9},
 	cab_lamp = {f = ["amb/barrow/chain_0", "amb/barrow/chain_1"], db = -17.0, pitch = 1.5},
 	cab_log = {f = ["impactPlank_medium_000", "chips-collide-1"], all = true, db = -9.0, pitch = 0.75},
