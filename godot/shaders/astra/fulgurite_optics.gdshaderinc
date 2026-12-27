@@ -419,9 +419,10 @@ void fragment() {
         if (irid_area>0.0) {
             float radius = abs(dot(film_plane.xyz,site)+film_plane.w);
             if (radius<1.53 || irid_area>=0.9999) {
-                vec3 oxide = rainbow(vec2(radius,1.0),uv*2.7,abs(dot(clean,view)),
-                        broad,fract(phase),0.83);
-                body += oxide*(0.39+0.65*COLOR.g);
+                vec3 oxide = rainbow(vec2(radius,1.0),uv*1.63,abs(dot(clean,view)),
+                        broad,fract(phase),0.32/(0.68+0.76*irid_area));
+                vec3 silver = vec3(dot(oxide,vec3(0.26,0.59,0.15)));
+                body += mix(silver,oxide,0.79)*(0.31+0.71*COLOR.g);
             }
         }
         EMISSION = body*(1.0-coat);

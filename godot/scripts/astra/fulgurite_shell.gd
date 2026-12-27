@@ -627,7 +627,7 @@ func burst(strike: Stroke) -> void:
 # Pick the actual face closest to a badge's target in the camera plane.
 # Bias toward a front-facing lip when two walls overlap in projection.
 static func anchor(ps: PackedVector3Array, ns: PackedVector3Array, target: Vector3,
-        view: Vector3, start: int, stop: int, tints := PackedColorArray()) -> Array:
+        view: Vector3, start: int, stop: int, tints := PackedColorArray(), glaze := false) -> Array:
     var best := INF
     var best_id := start
     for i in range(start,stop):
@@ -641,6 +641,9 @@ static func anchor(ps: PackedVector3Array, ns: PackedVector3Array, target: Vecto
         if not tints.is_empty():
             var tint := tints[i]
             if tint.b>0.38 and tint.b<0.44: continue
+            if glaze:
+                if tint.r>0.18 or tint.g<0.44 or tint.b>0.2 or facing<0.32: continue
+                cost += 0.068*(1.0-facing)+0.053*(1.0-tint.g)-0.25*depth
             cost += 0.021*tint.r-0.012*tint.b-0.013*facing
         else:
             cost -= 0.0012*facing
@@ -659,7 +662,7 @@ func pin_glass(strike: Stroke, plate: RefCounted) -> void:
         var shard := key=="stillfall"
         if shard: aim = xyz(strike.break_sites[0])
         strike.pins[key] = anchor(verts,norms,aim,view,
-                shards if shard else 0,verts.size() if shard else shards,pigment)
+                shards if shard else 0,verts.size() if shard else shards,pigment,key=="irid")
 
 # A flat face fan cannot parameterise a torn tube. Use the actual exposed
 # glass area to find the required width of a continuous weathering zone.
