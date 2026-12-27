@@ -6,6 +6,7 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const Grain := preload("res://scripts/astra/sphalerite_grain.gd")
 const Host := preload("res://scripts/astra/sphalerite_host.gd")
 const Harp := preload("res://scripts/astra/sphalerite_harp.gd")
+const Growth := preload("res://scripts/astra/sphalerite_growth.gd")
 const STONE := "res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"
 const MARBLE := "res://assets/textures/marble_rock_03/marble_rock_03_diff_1k.jpg"
 const NAMES := ["Ruby blende","Wild honey","Resin fire","Black jack","Cleiophane"]
@@ -39,6 +40,8 @@ var with_ribs: bool
 var throat: Vector3
 var spindle: Vector3
 var harp: Harp
+var bands: Vector4
+var layer_count := 0
 
 static func build(seed_v: int) -> Node3D:
     return new().generate(seed_v)
@@ -243,12 +246,41 @@ func _matrix(seed_v: int) -> void:
     var height := stream.randf_range(.51,.814)
     rock=Host.new(stream.randi(),rock_kind,bed,height)
     _seat()
+
+func _finish_rock() -> void:
+    if not rock: return
     surface=rock.texture_map()
     var mat := ShaderMaterial.new()
     mat.shader=load("res://shaders/astra/sphalerite_host.gdshader")
     _ground(mat)
     rock.mesh.finish(root,"Gangue",mat,"base")
     root.set_meta("matrix",rock_kind)
+
+func _secondary(seed_v: int) -> void:
+    var growth := Growth.new(seed_v)
+    if with_bands:
+        var target := gems[0] if form!=1 else gems[2]
+        var dip := Vector3(hand*_f(-.51,.49),1.,_f(-.07,.43)).normalized()
+        var cut := target.center + Grain.EYE*target.reach(Grain.EYE)*.47
+        bands=Vector4(dip.x,dip.y,dip.z,dip.dot(cut))
+        _badge("sph_iron","Iron bands",target.pin())
+    if with_ribs:
+        growth.terraces(gems)
+        layer_count=growth.layers
+        _badge("sph_steps","Terraces",growth.pin)
+    if form==4:
+        growth.shoulder(gems[1],Vector3(-hand,.69,.19),.76,_f(.127,.219),rng.randi_range(10,17))
+        if rng.randf()<.69:
+            growth.shoulder(gems[1],Vector3(hand,.68,-.08),.71,.105,9)
+    elif form==5:
+        growth.strings(harp.sockets,hand)
+        var ridge := Vector3(-hand,.05,.13)
+        growth.shoulder(gems[0],ridge,.89,_f(.116,.194),rng.randi_range(9,19))
+        growth.shoulder(gems[1],Vector3(hand,.18,.27),.69,_f(.12,.17),11)
+    elif form==3 or rng.randf()<.56:
+        growth.shoulder(gems[0],Vector3(-hand,.14,.41),_f(.46,.93),_f(.081,.201),rng.randi_range(6,15))
+    if rock: growth.pockets(rock,gems)
+    buds=growth.young
 
 func _material() -> ShaderMaterial:
     var mat := ShaderMaterial.new()
@@ -258,6 +290,8 @@ func _material() -> ShaderMaterial:
     mat.set_shader_parameter("colour",colour)
     mat.set_shader_parameter("extinction",DYE[colour])
     mat.set_shader_parameter("rising",form==4)
+    mat.set_shader_parameter("banded",with_bands)
+    mat.set_shader_parameter("section",bands)
     if form==4:
         mat.set_shader_parameter("throat",throat)
         mat.set_shader_parameter("spindle",spindle)
@@ -307,6 +341,8 @@ func generate(seed_v: int) -> Node3D:
     var tint_grain := gems[0] if form>=4 else gems[1]
     _badge("sph_"+COLOURS[colour],NAMES[colour],tint_grain.pin())
     _badge("sph_"+FORMS[form],HABITS[form],focal)
+    _secondary(seed_v)
+    _finish_rock()
     var batch := Batch.new()
     for i in gems.size():
         gems[i].emit(batch,i)

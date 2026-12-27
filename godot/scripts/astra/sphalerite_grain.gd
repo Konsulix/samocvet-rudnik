@@ -27,6 +27,9 @@ var second := Vector4(0,1,0,8)
 var crystal := Poly.new()
 var original: int
 var rng := RandomNumberGenerator.new()
+var source: int
+var habit: float
+var age: float
 
 static func orient(axis: Vector3, roll: float) -> Basis:
     var canonical := Basis(AXIS.cross(SIDE), AXIS, SIDE).transposed()
@@ -34,6 +37,9 @@ static func orient(axis: Vector3, roll: float) -> Basis:
 
 func _init(seed_v: int, origin: Vector3, attitude: Basis, size: float, aspect: float,
         polarity: float, weather: float, shade: float, small := false) -> void:
+    source = seed_v
+    habit = polarity
+    age = weather
     rng.seed = seed_v
     center = origin
     frame = attitude
@@ -89,6 +95,13 @@ func support(d: Vector3) -> float:
 
 func reach(d: Vector3) -> float:
     return crystal.reach(inverse(frame.transposed()*d))*scale
+
+func gap(p: Vector3) -> float:
+    var q := local(p)
+    var distance := -INF
+    for plane in crystal.planes:
+        distance=maxf(distance,plane.distance_to(q))
+    return distance*scale*minf(1.,stretch)
 
 func pin(direction := EYE) -> Array:
     var axis := inverse(frame.transposed()*direction)

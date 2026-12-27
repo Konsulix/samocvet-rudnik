@@ -35,13 +35,13 @@ vec3 counterflow(vec3 base, vec3 origin, vec3 direction, float reach, vec3 dye, 
     float reservoir=smoothstep(bank-.094,bank+.051,v-.17*r);
     float brim=1.-smoothstep(.006,.026,abs(v-.17*r-bank+.029*stream.b));
     float dune=(reservoir*(.42+.36*dust.r+stream.g)+.96*brim)*(1.-smoothstep(.28,.61,r));
-    float beads=clamp((dust.a+stream.a*.73)*1.9+.43*stream.g,0.,1.);
+    float beads=clamp((dust.a+stream.a*.67)*1.71+.38*stream.g,0.,1.);
     float wisps=1.-smoothstep(.035,.18,abs(r/width-.72+.18*(stream.r-.5)));
     float quantity=core*(.41+.38*stream.b)+plume*(.23+beads+stream.g)+wisps*.39;
-    float metal=clamp(quantity+dune,0.,1.)*touch;
+    float metal=clamp(quantity+dune*.82,0.,1.)*touch;
     vec3 transmittance=exp2(-dye*(t/unit*.41+.046));
-    vec3 brass=mix(vec3(.69,.26,.025),vec3(2.6,1.71,.39),dust.r*.63+stream.b*.36);
-    vec3 glint=vec3(2.9,2.25,1.28)*(beads+brim*.64+core*.39);
+    vec3 brass=mix(vec3(.27,.068,.011),vec3(1.47,.73,.11),dust.r*.63+stream.b*.36);
+    vec3 glint=vec3(2.4,1.62,.65)*(beads+brim*.52+core*.23);
     base=mix(base,transmittance*(brass+glint),metal*.94);
     // Outer grains reach the viewer at a different depth. Moving the
     // observer reveals their separation from the dense inner column.
