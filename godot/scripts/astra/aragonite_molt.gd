@@ -11,6 +11,7 @@ var noise := FastNoiseLite.new()
 var axis: Vector3
 var pearl: Vector3
 var tip: Vector3
+var leading := PackedVector3Array()
 var crown: Basis
 var shape: Basis
 var buds := PackedVector4Array()
@@ -162,7 +163,9 @@ func _plume() -> void:
         var emergence := 1.0 if i==0 else _r(0.68,0.93)
         var turn := spin+_r(-0.29,0.34)
         var end := _sprout(n,d,h,r,turn,Prism.TWIN,0.0,emergence)
-        if i==0: tip=end-d*r*0.86
+        if i==0:
+            tip=end-d*r*0.86
+            leading=spines.glass.positions.duplicate()
         old.append([n,d,h,r,turn,emergence])
     for row in old:
         _flush(row[0],row[1],row[2],row[3],row[4],row[5])

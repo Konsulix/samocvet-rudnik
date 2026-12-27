@@ -57,7 +57,7 @@ func _mark(id: String,label: String,where: Vector3,n: Vector3) -> void:
 
 # Resolve each chosen growth point to an actual exposed face in the
 # initial viewing direction. Narrow tips can end on either side of a seam.
-func _seat_pins() -> TriangleMesh:
+func _seat_pins(guest: bool) -> TriangleMesh:
     var surface := TriangleMesh.new()
     var facets := growth.glass.positions
     if branches:
@@ -66,12 +66,10 @@ func _seat_pins() -> TriangleMesh:
     if well:
         facets=facets.duplicate()
         facets.append_array(well.core.positions)
-    if breath:
-        facets=facets.duplicate()
-        facets.append_array(breath.silk.positions)
-        facets.append_array(breath.spurs.glass.positions)
+    # Pins must survive all phases. Target the permanent lead crystal
+    # and nacre, and the two fixed welds of the breathing twin.
     if molt:
-        facets=facets.duplicate()
+        facets=molt.leading.duplicate()
         facets.append_array(molt.shell.positions)
     surface.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*Bed.SCALE)*facets)
     var eye := Vector3(-0.06,0.12,1.0).normalized()
@@ -92,6 +90,11 @@ func _seat_pins() -> TriangleMesh:
             pin[0]=meet.lerp(middle,0.017)
             pin[1]=hit.normal
             break
+    if breath and guest:
+        facets=facets.duplicate()
+        facets.append_array(breath.silk.positions)
+        facets.append_array(breath.spurs.glass.positions)
+        surface.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*Bed.SCALE)*facets)
     return surface
 
 func _material() -> ShaderMaterial:
@@ -165,7 +168,7 @@ func _grow(sd: int) -> Node3D:
             _mark("ar_molt","Pearl molt",molt.pearl,Vector3.BACK)
             _mark(IDS[tone],COLOURS[tone],molt.tip,molt.axis)
     var mat := _material()
-    var surface := _seat_pins()
+    var surface := _seat_pins(draw.guest)
     if draw.guest:
         var blades := Marcasite.new(sd,bed,surface)
         blades.finish(stone,SILK)
