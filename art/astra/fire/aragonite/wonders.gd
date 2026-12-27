@@ -8,6 +8,7 @@ var failed := 0
 var counts := {}
 var anchors := 0
 var roots := 0
+var welded := 0
 var smallest := 10.0
 var triangles := 0
 var largest := 0
@@ -65,6 +66,30 @@ func _pearl(s: Stone,sd: int) -> void:
         smallest=minf(smallest,depth)
         roots+=1
 
+func _welds(s: Stone,sd: int,part: MeshInstance3D,arr: Array) -> void:
+    var mat := part.get_active_material(0) as ShaderMaterial
+    var joints: PackedVector4Array = mat.get_shader_parameter("welds")
+    var colours: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+    var g := s.breath.spurs.glass
+    var gaps := {}
+    for i in colours.size():
+        var index := roundi(colours[i].a*255.0)
+        if index>=joints.size() or index!=roundi(g.tints[i].a*255.0):
+            _issue("joint packing",sd,index)
+            return
+        if g.optical[4*i]!=0.0 or g.optical[4*i+1]!=0.0 or g.optical[4*i+2]!=0.0: continue
+        var joint := joints[index]
+        var p := Vector3(joint.x,joint.y,joint.z)
+        var k := floori(index/25.0)
+        if p!=s.breath.paths[k][index%25] or absf(joint.w-(index%25)/24.0)>0.00001:
+            _issue("joint position",sd,index)
+        gaps[index]=minf(gaps.get(index,INF),p.distance_to(g.positions[i]))
+    # Even the thinnest central prism has apothem >= 0.055 at all
+    # cross sections. Each welded tuft includes a root inside that radius.
+    for distance in gaps.values():
+        if distance>0.047: _issue("unsupported joint",sd,distance)
+        welded+=1
+
 func _test(sd: int) -> void:
     var s := Stone.new()
     var item := s._grow(sd)
@@ -76,6 +101,7 @@ func _test(sd: int) -> void:
         total+=int(verts.size()/3.0)
         if part.name in [&"Nacre",&"Lamellae",&"TwinDepth"]:
             _closed(verts,sd,part.name)
+        if part.name==&"Spurs": _welds(s,sd,part,arr)
     largest=maxi(largest,total)
     triangles+=total
     if total>199999: _issue("triangle count",sd,total)
@@ -112,6 +138,6 @@ func _init() -> void:
             if int(key)>last: list.append(int(key))
     for sd in list:
         if Stone.roll(sd).form in ["well","breath","molt"]: _test(sd)
-    print("CHECK ",counts," ",anchors," pins, ",roots," pearl roots, min ",smallest,", max ",largest,
+    print("CHECK ",counts," ",anchors," pins, ",welded," welds, ",roots," pearl roots, min ",smallest,", max ",largest,
         " tris, total ",triangles,", failures ",failed," ",issues)
     quit(1 if failed>0 else 0)
