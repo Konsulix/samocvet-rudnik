@@ -22,6 +22,7 @@ func _init(recipe: Plan) -> void:
         Plan.Form.BOMB: _bomb()
         Plan.Form.FAULT: _fault()
         Plan.Form.VOLUTE: _volute()
+        Plan.Form.TWIN: _twin()
         _: _rift()
     if plan.form in [Plan.Form.RIFT,Plan.Form.SHEAF]: _seeds()
 
@@ -248,3 +249,36 @@ func _volute() -> void:
         turn+=step*r.randf_range(0.82,1.08)
     for bud in buds:
         if gems.size()<Crystal.MAX_GEMS: gems.append(bud)
+
+# In a clear peridot an edge appears twice. Here both images are solid.
+# Each pair inherits the cut, wear and chips of the same mother crystal.
+func _twin() -> void:
+    var angle := r.randf_range(0.55,0.93)
+    var spin := r.randf_range(0.17,0.92)*hand
+    var frame := _habit(r.randf_range(-1.32,1.31),r.randf_range(-0.25,0.21),r.randf_range(-0.31,0.41))
+    var size := Vector3(r.randf_range(0.27,0.39),0.63,r.randf_range(0.21,0.38))
+    var style := r.randi_range(0,2)
+    var sd := r.randi()
+    var parent := Crystal.new(sd,Vector3.ZERO,frame,size,plan.wear,style)
+    gems.append(parent)
+    var factor := r.randf_range(0.58,0.71)
+    for end: float in [1.0,-1.0]:
+        var growth := frame*Basis(Vector3.RIGHT,PI if end<0.0 else 0.0)
+        var family := [0]
+        var tilt := spin*r.randf_range(0.71,1.36)
+        for generation in 4:
+            var next := []
+            var split := angle*r.randf_range(0.87,1.12)
+            var roll := tilt*(-1.0 if generation%2!=0 else 1.0)
+            for idx: int in family:
+                var previous := gems[idx]
+                var basis := growth if idx==0 else previous.axes
+                for sign_x: float in [-1.0,1.0]:
+                    var child := basis*Basis(Vector3.BACK,sign_x*split)*Basis(Vector3.UP,roll)
+                    var child_size := previous.size*factor
+                    var joint := basis.y*previous.size.y*0.71-basis.x*previous.size.x*0.34*sign_x
+                    var at := previous.centre+joint+child.y*child_size.y*0.68
+                    var gem := Crystal.new(sd,at,child,child_size,plan.wear,style)
+                    next.append(gems.size())
+                    gems.append(gem)
+            family=next

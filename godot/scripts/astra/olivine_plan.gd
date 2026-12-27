@@ -2,9 +2,9 @@
 ## Geometry generation never changes what goes in the catalogue.
 extends RefCounted
 
-enum Form { RIFT, SHEAF, BOMB, PALLASITE, FAULT, VOLUTE, FOLD }
-const FORMS := ["rift","sheaf","bomb","pallasite","fault","volute","fold"]
-const FORM_TAG := ["ol_rift","ol_fan","ol_bomb","ol_pallasite","ol_stillfall","ol_volute","ol_fold"]
+enum Form { RIFT, SHEAF, BOMB, PALLASITE, FAULT, VOLUTE, TWIN }
+const FORMS := ["rift","sheaf","bomb","pallasite","fault","volute","twin"]
+const FORM_TAG := ["ol_rift","ol_fan","ol_bomb","ol_pallasite","ol_stillfall","ol_volute","ol_twin"]
 const PALETTE := ["olivine_sun","olivine_moss","olivine_citron","olivine_reed"]
 const LABEL := {
     "olivine_sun":"Sun gold", "olivine_moss":"Olive grove",
@@ -13,7 +13,7 @@ const LABEL := {
     "ol_pallasite":"Pallasite", "ol_stillfall":"Stillfall", "ol_volute":"Endless whorl",
     "ol_lily":"Lily pads", "ol_honey":"Honey cap", "ol_fern":"Iron fern",
     "ol_dawn":"Buried dawn", "ol_spinel":"Wine spinel", "ol_enstatite":"Enstatite",
-    "ol_bloom":"Pressure bloom", "ol_fold":"Mantle fold"
+    "ol_bloom":"Pressure bloom", "ol_twin":"Double sight"
 }
 const DYE := [Vector3(1.76,0.88,5.51),Vector3(2.48,1.62,5.50),
         Vector3(1.25,0.92,6.21),Vector3(2.39,0.99,4.91)]
@@ -66,7 +66,7 @@ func _init(seed_v: int) -> void:
         if guest_roll<0.275: guest="ol_spinel"
         elif guest_roll<0.47: guest="ol_enstatite"
     if form==Form.SHEAF and heart.is_empty() and not capped and guest.is_empty():
-        if stream(0xd0c71).randf()<0.47: form=Form.FOLD
+        if stream(0xd0c71).randf()<0.47: form=Form.TWIN
     _badge(FORM_TAG[form])
     _badge(heart)
     if capped: _badge("ol_honey")

@@ -5,7 +5,6 @@ const TITLE := "Olivine"
 const Plan := preload("res://scripts/astra/olivine_plan.gd")
 const Group := preload("res://scripts/astra/olivine_group.gd")
 const Iron := preload("res://scripts/astra/olivine_iron.gd")
-const Fold := preload("res://scripts/astra/olivine_fold.gd")
 const Fern := preload("res://scripts/astra/olivine_fern.gd")
 const Guest := preload("res://scripts/astra/olivine_guest.gd")
 const Crystal := preload("res://scripts/astra/olivine_crystal.gd")
@@ -27,13 +26,6 @@ static func build(seed_v: int) -> Node3D:
         grown[Plan.FORM_TAG[plan.form]]=[space.metal_pin]
         grown[Plan.PALETTE[plan.palette]]=[space.pin]
         _mass(root,space.iron.volume(),space.glass_volume(),7.7)
-    elif plan.form==Plan.Form.FOLD:
-        var fold := Fold.new(plan)
-        var host := fold.bed.material()
-        fold.finish(root,_material(plan,fold.gems,host),host)
-        grown[Plan.FORM_TAG[plan.form]]=[fold.hinge_pin]
-        grown[Plan.PALETTE[plan.palette]]=[fold.body_pin]
-        _mass(root,fold.bed.slab.volume(),fold.batch.volume()+fold.buds.volume())
     else:
         _land(root,plan,grown)
     root.set_meta("composition",Plan.FORMS[plan.form])
@@ -128,6 +120,9 @@ static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
                     best=weight
                     mark=gems[i].pin()
         Plan.Form.VOLUTE: mark=gems[8].pin()
+        Plan.Form.TWIN:
+            mark=gems[1].pin(Vector3.UP*0.49)
+            swatch=gems[0].pin(Vector3.DOWN*0.18)
     grown[Plan.FORM_TAG[plan.form]]=[mark]
     grown[Plan.PALETTE[plan.palette]]=[swatch]
 
