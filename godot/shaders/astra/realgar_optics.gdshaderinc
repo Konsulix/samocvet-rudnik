@@ -186,10 +186,12 @@ void fragment() {
     vec2 slip_uv = vec2(mid.x+0.39*mid.z,mid.y+dot(cell.xy,mid.xz));
     vec4 seam_grain = textureLod(fields,slip_uv*vec2(0.18,0.32)+roll,2.1);
     float lode = smoothstep(0.33,0.89,seam_grain.b+0.34*mottled.a+0.28*(fog-0.5));
+    float book = smoothstep(0.21,0.71,cloudy.a+0.33*cloudy.b+0.11*mottled.a);
     float scale = (0.68+0.98*radius)*(0.97+0.16*wear);
     vec3 dye = mix(vec3(1.09,5.34,4.22),vec3(0.56,2.93,5.16),hot*hot);
     vec3 sigma = scale*dye*(0.51+0.79*fog+0.24*(1.0-band));
-    sigma += vec3(0.83,0.72,0.43)*lode*lode;
+    sigma += vec3(0.87,0.72,0.43)*lode*lode;
+    sigma += vec3(0.35,0.23,0.18)*book;
     // Two sulphide-rich lamellae separate a honey-red tip from a
     // dark, cloudy core. Sample along the refracted chord, never at UV.
     float milk = 0.0;
@@ -317,7 +319,6 @@ void fragment() {
         vec2 segment = texelFetch(hulls,ivec2(10,id),0).xy;
         ancient.y += segment.x;
         intact = segment.y;
-        level = (level*h+segment.x)/intact;
         generation = 0.47;
     }
     if (mark==2 && id<major && radius>0.086)
@@ -340,6 +341,8 @@ void fragment() {
     // shoulder. Only very narrow edges can catch its brightest part.
     float flash = (0.227+0.78*fresnel+chip*0.79)*(0.58+0.62*ledge+0.49*growth.a);
     vec3 spec = refl*flash;
+    float flash_line = smoothstep(0.26,0.67,abs(step_grain.r-0.5)+0.31*growth.a);
+    spec *= 0.81+0.32*step_grain.b+0.56*flash_line;
     spec *= mix(vec3(1.0,0.72,0.59),vec3(1.0,0.95,0.9),max(chip,edge));
     // Retain a translucent red shoulder beneath an oblique termination.
     spec *= mix(vec3(1),vec3(0.86,0.39,0.27),cap*(1.0-chip));
@@ -354,6 +357,8 @@ void fragment() {
     float shade = contact*(floating ? 1.0 : 0.71+0.29*smoothstep(-0.17,0.29,bed_y(site)));
     NORMAL = nview;
     ALBEDO = resin*(0.051+0.072*wear)*(0.68+0.52*growth.b)*shade;
+    body *= vec3(0.95,1.0,1.0);
+    body += vec3(0.11,0.031,0.009)*book*lit*exp(-sigma*dist*0.32);
     EMISSION = (body*(1.0-0.63*fresnel)+spec)*shade;
 #ifdef LIVING_DRUSE
     EMISSION += sprout_light(site,fresnel,transpose(to_view)*VIEW);

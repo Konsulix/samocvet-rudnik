@@ -159,7 +159,7 @@ func _fracture() -> void:
     for i in major:
         var body := bodies[i]
         if i in shards or (sections>0 and i<sections-1): continue
-        var support := shape==Form.WREATH or (shape==Form.CAGE and i<10)
+        var support := (shape==Form.WREATH and body.radius>0.11) or (shape==Form.CAGE and i<10)
         var exposed := i==hero or i<2 or fault.randf()<0.66
         var cut := condition if exposed else maxi(0,condition-1)
         if support: cut = mini(2,cut)
@@ -192,6 +192,9 @@ func _foot(x: float, z: float, lean: float, pitch: float, turn: float,
 # axis generator also roots short satellite teeth along its waist.
 func _loose(p: Vector3, axis: Vector3, length_v: float, size: float, turn: float,
         double_ended: bool) -> void:
+    if not bodies.is_empty():
+        # Keep the satellites subordinate to the two free ends.
+        length_v = minf(length_v,size*4.87)
     var body := _place(p,Habit.frame(axis,turn),size,length_v,r(0.65,0.93),r(1.03,1.42))
     if double_ended:
         var u := Vector3(1,0,body.lines.z)
@@ -218,8 +221,8 @@ func _feather() -> void:
             if i>0 and rng.randf()<0.11: continue
             var height := 0.13+0.78*t+hand_v*0.022
             var foot := spine.spot(Vector3(hand_v*0.41,spine.high*height,r(-0.15,0.15)))
-            var splay := hand_v*(opening+r(-0.069,0.07)+0.23*(1.0-t))
-            var side := spine.axes.x.rotated(spine.axes.y,az+0.32*t)
+            var splay := hand_v*(opening+r(-0.086,0.094)+0.29*(1.0-t))
+            var side := spine.axes.x.rotated(spine.axes.y,az+0.35*t+0.14*sin(6.7*t))
             var direction := (spine.axes.y*cos(splay)+side*sin(splay)).normalized()
             var length_v := longest*(0.39+0.63*sin((t*0.91+0.06)*PI))*r(0.84,1.15)
             var width := length_v*r(0.085,0.141)
@@ -227,8 +230,8 @@ func _feather() -> void:
                     r(0.42,0.78),r(0.89,1.39))
             if length_v<0.62 or rng.randf()<0.22: continue
             for j in rng.randi_range(2,4):
-                var u := 0.33+0.14*j
-                var start := blade.spot(Vector3(hand_v*0.52,blade.high*u,0))
+                var u := 0.27+0.091*j
+                var start := blade.spot(Vector3(hand_v*0.31,blade.high*u,0))
                 var fork := direction.rotated(blade.axes.z,-hand_v*r(0.3,0.68))
                 _place(start,Habit.frame(fork,az),width*r(0.29,0.53),
                         length_v*r(0.18,0.39),r(0.48,0.86))

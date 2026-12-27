@@ -100,6 +100,9 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
         if i < plan.major and i < 21 and prism.radius >= 0.126:
             divisions = 3 if i < plan.sections else (2 if prism.radius > 0.225 else 1)
             if plan.condition>=2 and i==plan.hero and not glass.fans: divisions = 3
+        # Leave room for secondary prisms, grains and the living crown
+        # even on very large double fans. Keep subdivision uniform per hull.
+        if glass.indices.size()>162000: divisions = mini(divisions,1)
         prism.emit(glass, i, i < plan.major or prism.radius > 0.099, divisions)
         glass.starts.append(glass.positions.size())
     var film := glass.interference(seed_v) if glass.fans else null
@@ -111,7 +114,7 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     if _dummy_upload:
         _dummy_upload.unlock()
     _weigh(root,wall,guest,glass)
-    Sites.new().locate(plan,guest)
+    Sites.new().locate(plan,guest,glass.fans)
     root.set_meta("rock_share",plan.share)
     var living := Living.new()
     var mantle := PackedVector3Array()

@@ -12,7 +12,7 @@ var screens := PackedVector4Array()
 var used := PackedVector3Array()
 var plan: Group
 
-func locate(group: Group, guest: Guest) -> void:
+func locate(group: Group, guest: Guest, fans: RefCounted = null) -> void:
     plan = group
     if plan.badges.is_empty():
         return
@@ -21,9 +21,10 @@ func locate(group: Group, guest: Guest) -> void:
         var c := gem.spot(Vector3.UP*gem.high*0.5)
         var span := gem.radius*(gem.high*0.5+1.86)
         screens.append(Vector4(c.x,c.y,c.z,span*span))
-    if plan.pins.has("irid"):
-        var p: Vector3 = plan.pins.irid[0][0]
-        used.append(p)
+    if plan.pins.has("irid") and fans:
+        var film := _film_pin(fans,plan.pins.irid[0])
+        plan.pins["irid"] = [film]
+        used.append(film[0])
     var best := plan.hero
     var shape := plan.shape
     if shape >= Group.Form.WREATH:
@@ -42,6 +43,31 @@ func locate(group: Group, guest: Guest) -> void:
         else:
             special = _choose(best,[0.0,0.84,0.62,0.51][plan.mark],true)
         plan.pins[Group.MARK[plan.mark]] = [special]
+
+# The largest coated face can lie behind a younger prism. Check
+# alternate fan centres, then a point half way to the coated margin.
+func _film_pin(fans: RefCounted, anchor: Array) -> Array:
+    var hit := _front(anchor[0])
+    if not hit.is_empty() and hit[1].distance_to(anchor[0])<0.003: return anchor
+    var best := -INF
+    var result := anchor
+    var vertices: PackedVector3Array = fans.positions
+    var normals: PackedVector3Array = fans.normals
+    var film: PackedVector2Array = fans.film
+    for i in range(0,vertices.size(),3):
+        if not film.is_empty() and film[i].y<=0.0: continue
+        var n := normals[i]
+        if n.dot(eye)<0.14: continue
+        var center := vertices[i]
+        var area := (vertices[i+1]-center).cross(vertices[i+2]-center).length()
+        var score := area*n.dot(eye)*(0.97+0.41*center.z)
+        if score<=best: continue
+        var p := center.lerp(vertices[i+1].lerp(vertices[i+2],0.5),0.38)
+        hit = _front(p)
+        if not hit.is_empty() and hit[1].distance_to(p)<0.003:
+            best = score
+            result = [p,n]
+    return result
 
 # Use a front-facing triangle of the actual companion. A point on the
 # axis of an imitated prism would miss the game's unequal calcite teeth.
