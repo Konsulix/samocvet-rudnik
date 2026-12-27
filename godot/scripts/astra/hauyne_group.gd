@@ -14,7 +14,7 @@ var overgrowth: Habit
 var rng := RandomNumberGenerator.new()
 var hand: float
 
-func _init(sd: int, blueprint: Plan) -> void:
+func _init(sd: int, blueprint: Plan, level: int) -> void:
     plan = blueprint
     rng.seed = sd ^ 0x126df5
     bed = Host.new(sd,plan.scale,plan.axes,plan.palette,plan.cleft)
@@ -26,6 +26,8 @@ func _init(sd: int, blueprint: Plan) -> void:
         Plan.Form.CHIMNEY: _chimney()
         Plan.Form.CALDERA: _caldera()
         Plan.Form.RAIN: _spring()
+    for stone in stones:
+        stone.damage(sd,level,1.0 if stone.index==0 else 0.67)
     if plan.overgrown:
         _second_growth()
 
@@ -70,6 +72,7 @@ func _sit(x: float, z: float, radius: float, lift: float, tall := 1.0,
     var reach := growth.shoulder(-normal).distance_to(center)
     if lift*radius>reach*0.88:
         growth.center = point+normal*reach*0.88
+    growth.attachment = point
     stones.append(growth)
     return true
 

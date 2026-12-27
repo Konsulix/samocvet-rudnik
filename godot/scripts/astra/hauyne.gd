@@ -11,11 +11,13 @@ const Guests := preload("res://scripts/astra/hauyne_guests.gd")
 const Breccia := preload("res://scripts/astra/hauyne_breccia.gd")
 const LIMIT := 32
 
-static func build(seed_v: int) -> Node3D:
+static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
+    var integrity := clampi(int(opts.get("integ",100)),0,100)
+    var level := 0 if integrity>=88 else (1 if integrity>=70 else (2 if integrity>=50 else 3))
     var root := Node3D.new()
     root.name = TITLE
     var plan := Plan.new(seed_v)
-    var group := Group.new(seed_v,plan)
+    var group := Group.new(seed_v,plan,level)
     var bed := group.bed
     var cluster := group.stones
     var batch := Batch.new()
@@ -67,6 +69,15 @@ static func _glass(stones: Array[Habit]) -> ShaderMaterial:
     mat.set_shader_parameter("field",load("res://assets/astra/hauyne_growth.png"))
     mat.set_shader_parameter("ash_field",load("res://assets/astra/hauyne_pores.png"))
     var data := {}
+    if not stones[0].breaks.is_empty():
+        mat.set_shader_parameter("damaged",true)
+        for k in 3:
+            var planes := PackedVector4Array()
+            planes.resize(LIMIT)
+            planes.fill(Vector4(0,0,0,2))
+            for s in stones:
+                if s.breaks.size()>k: planes[s.index] = s.breaks[k]
+            mat.set_shader_parameter("scar"+str(k),planes)
     for key in ["origin","rotation_q","stretch","positive","negative","cut","mates"]:
         var row := PackedVector4Array()
         row.resize(LIMIT)

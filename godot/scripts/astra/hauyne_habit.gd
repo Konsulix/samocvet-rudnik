@@ -21,6 +21,9 @@ var minus: Vector3
 var oct: float
 var cleavage: Vector4
 var growth := Hull.new()
+var original: int
+var breaks: Array[Vector4] = []
+var attachment: Vector3
 var quality: float
 var key: float
 var strength: float
@@ -32,6 +35,7 @@ func _init(id: int, rng: RandomNumberGenerator, location: Vector3, axes: Basis,
     index = id
     high = radius>0.25
     center = location
+    attachment = location
     frame = axes
     size = radius
     aspect = stretch
@@ -57,17 +61,37 @@ func _init(id: int, rng: RandomNumberGenerator, location: Vector3, axes: Basis,
     plus = plus*(1.0-wear)+Vector3.ONE*SQRT2*wear
     minus = minus*(1.0-wear)+Vector3.ONE*SQRT2*wear
     oct = oct*(1.0-wear)+SQRT3*wear
+    original = growth.planes.size()
+
+## Three adjacent cleavage planes bite progressively into one shoulder.
+## Always leave the original attachment inside the inner hull. Changes in
+## condition consume none of the layout, growth or optical random streams.
+func damage(sd: int, level: int, severity: float) -> void:
+    if level==0: return
+    var rng := RandomNumberGenerator.new()
+    rng.seed = sd ^ (0x4e12a6+index*7159)
+    var side := -1.0 if rng.randf()<0.5 else 1.0
+    var horizontal := rng.randf_range(0.39,1.18)*side
+    var slope := Vector3(horizontal,rng.randf_range(0.66,1.32),rng.randf_range(0.47,1.12))
+    var pivot := ((attachment-center)*frame)/(aspect*size)
+    var depth := [0.0,0.115,0.336,0.707][level] as float
+    for j in 3:
+        var axis := slope
+        if j==1: axis += Vector3(-side*0.68,0.41,-0.27)
+        if j==2: axis += Vector3(side*0.48,-0.84,0.39)
+        var n := ((axis*frame)*aspect).normalized()
+        var reach := growth.support(n)
+        var distance := reach*(1.0-depth*severity*(1.0 if j==0 else rng.randf_range(0.18,0.40)))
+        distance = maxf(distance,pivot.dot(n)+0.014)
+        growth.cut(n,distance)
+        var plane := Vector4(n.x,n.y,n.z,distance*(1.0-wear)+wear)
+        breaks.append(plane)
 
 func world(p: Vector3) -> Vector3:
     return center + frame*(aspect*p)*size
 
 func normal(n: Vector3) -> Vector3:
     return frame*(n/aspect).normalized()
-
-func socket(direction: Vector3) -> Vector3:
-    var axis := (direction*frame)/aspect
-    var distance := growth.reach(axis)*(1.0-wear)
-    return center+direction*(distance*size*0.95)
 
 func shoulder(direction: Vector3) -> Vector3:
     # The parallel body contains a ball of radius wear around every point
@@ -89,6 +113,8 @@ func clearance(at: Vector3) -> float:
     var v := (p-side).abs()-minus
     var h := maxf(a[a.max_axis_index()]-1.0,(a.x+a.y+a.z-oct)/SQRT3)
     h = maxf(h,maxf(u[u.max_axis_index()],v[v.max_axis_index()])/SQRT2)
+    for plane in breaks:
+        h = maxf(h,Vector3(plane.x,plane.y,plane.z).dot(p)-plane.w)
     return maxf(h,Vector3(cleavage.x,cleavage.y,cleavage.z).dot(p)-cleavage.w)*size
 
 func pin(towards: Vector3) -> Array:
@@ -132,6 +158,7 @@ func emit(batch: Batch) -> void:
         if poly.is_empty():
             continue
         var n := growth.planes[j].normal
+        var mark := 0.5 if j>=original else 0.0
         var pivot := Hull.mean(poly)*(1.0-wear)
         var face := fposmod(float(j)*0.618+key,1.0)
         var u := (poly[1]-poly[0]).normalized()
@@ -141,9 +168,9 @@ func emit(batch: Batch) -> void:
             var a := last*(1.0-wear)
             var b := point*(1.0-wear)
             var span := (pivot-a).cross((b-a).normalized()).length()
-            var i := _vertex(batch,pivot,n,u,v,face,span,0.0)
-            _vertex(batch,a,n,u,v,face,0.0,0.0)
-            _vertex(batch,b,n,u,v,face,0.0,0.0)
+            var i := _vertex(batch,pivot,n,u,v,face,span,mark)
+            _vertex(batch,a,n,u,v,face,0.0,mark)
+            _vertex(batch,b,n,u,v,face,0.0,mark)
             batch.tri(i,i+1,i+2)
             if edges.has([point,last]):
                 var other: Vector3 = edges[[point,last]]

@@ -106,6 +106,7 @@ void fragment() {
     float roll = COLOR.a*12.0;
     float wash = smoothstep(0.18,0.41,positive[i].w);
     float age = min(1.0,1.0-COLOR.b+wash*0.17);
+    bool scar = damaged && abs(COLOR.g-0.5)<0.18;
     vec4 etch = texture(field,UV*0.76);
     vec4 curls = texture(field,UV*0.28+roll*0.23);
     // Keep an unbroken reflection across a growth plane. Microscopic
@@ -117,6 +118,10 @@ void fragment() {
     float nick = smoothstep(0.48,0.77,curls.b*0.72+etch.a*0.31+etch.b*0.28+trim*0.12);
     scratches += (etch.rg-0.5)*nick*age*0.038;
     float pit = (0.28+0.72*etch.b)*(0.23+COLOR.r*0.72+trim*0.46);
+    if (scar) {
+        scratches += 0.21*(etch.rg-0.5)+0.083*(curls.rg-0.5);
+        age = 1.0;
+    }
     n = normalize(n + tangent*scratches.x + cross(n,tangent)*scratches.y
         + pit*(0.007+age*0.013)*turn(q,p));
     float nv = max(dot(n,v),0.002);
@@ -248,6 +253,15 @@ void fragment() {
     body_light += wash*vec3(0.027,0.052,0.097)*(0.14+etch.b*0.43);
     float etched = nick*age*(0.18+0.64*trim);
     body_light += vec3(0.036,0.052,0.064)*etched*(0.54+etch.a);
+    if (scar) {
+        // Fresh fracture scatters at the opening. A second bruised
+        // lamina sits below it, clipped by the end of the refracted chord.
+        float grit = smoothstep(0.26,0.82,etch.b+curls.a*0.31+etch.a*0.24);
+        float dust = 0.095+0.56*grit+0.24*etch.a+0.19*lip;
+        vec3 chips = vec3(0.42,0.55,0.66)*(0.12+turn_up*0.51+0.18*curls.b);
+        body_light = mix(body_light,chips,dust);
+        body_light += fractures(first,ray,wall.w,n,dot(first,n)-0.073,0.51,roll,absorb);
+    }
     body_light *= 1.0/(1.0+0.49*greatest(body_light));
     ALBEDO = (body_light*(1.0-glint)+sheen)*(0.17+0.83*shadow)*(0.36+0.64*touching);
 }
