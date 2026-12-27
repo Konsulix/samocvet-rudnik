@@ -19,6 +19,7 @@ uniform vec4 pockets[14];
 uniform int leader_count;
 uniform vec4 leader[17];
 uniform vec3 metal;
+uniform bool suspended = false;
 
 varying vec3 site;
 varying vec3 face;
@@ -35,6 +36,21 @@ void vertex() {
     center = CUSTOM0;
     axis = CUSTOM1;
     profile = vec4(UV,UV2);
+    if (suspended) {
+        // Keep the entire optical system in the rigid piece's rest
+        // frame. Only the transformed eye and lamps rotate relative to it.
+        float shard = 1.0-step(0.0,CUSTOM2.w);
+        float lag = abs(CUSTOM2.w);
+        float t = (0.84+0.29*shard)*TIME + lag + phase;
+        float angle = (0.018+0.163*shard)*sin(t*0.86);
+        float a = sin(angle);
+        float b = cos(angle);
+        mat3 turn = mat3(vec3(b,a,0.0),vec3(-a,b,0.0),vec3(0.0,0.0,1.0));
+        vec3 swing = vec3(0.012*sin(t),0.019*cos(t*0.92+lag),0.011*sin(t*0.69));
+        VERTEX = CUSTOM2.xyz+turn*(site-CUSTOM2.xyz)+swing*(1.0+1.12*shard);
+        NORMAL = turn*face;
+        to_view = to_view*turn;
+    }
 }
 
 vec2 proj(vec3 p) {

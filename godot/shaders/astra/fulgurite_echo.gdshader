@@ -22,11 +22,11 @@ void fragment() {
     float low = smoothstep(0.23,0.84,-r.y+0.19*r.z);
     float fire = pow(1.0-clamp(dot(n,VIEW),0.0,1.0),3.0);
     float flash = (0.28*low+0.97*rim+1.6*key+1.29*bar)*smoothstep(0.02,0.19,abs(r.y-0.06));
-    float pale = clamp(0.47*COLOR.r+0.58*(1.0-COLOR.b)+0.23*wear.g,0.0,1.0);
+    float pale = clamp(0.31*COLOR.r+0.46*(1.0-COLOR.b)+0.23*wear.g,0.0,1.0);
     vec3 alloy = mix(tint,vec3(1.0,0.91,0.73),pale*pale);
     vec3 patina = mix(vec3(0.23,0.09,0.027),tint,0.71)*tint;
-    float base = 0.25+0.38*UV.x+0.22*COLOR.g+0.14*UV.y;
+    float base = 0.085+0.14*UV.x+0.10*COLOR.g+0.06*UV.y;
     vec3 facet = mix(patina,alloy,0.19+0.71*UV.x);
-    ALBEDO = facet*base + alloy*(0.23+flash*(0.76+0.34*wear.g))
-            + vec3(1.0,0.9,0.71)*(0.43*fire+0.25*key+0.12*bar);
+    ALBEDO = facet*base + alloy*(0.023+flash*(0.075+0.425*UV.x+0.081*wear.g))
+            + vec3(1.0,0.9,0.71)*(0.13*fire+0.12*key+0.07*bar);
 }

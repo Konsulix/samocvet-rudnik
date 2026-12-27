@@ -149,8 +149,8 @@ func blade(bones: PackedVector4Array, order: float) -> void:
         var cuts := clampi(ceili(d.length()/0.061),1,7)
         for k in range(1,cuts):
             var p := a.lerp(b,float(k)/cuts)
-            var shear := span*rng.randf_range(-0.5,0.54)*minf(0.049,d.length()*0.32)
-            p.w *= rng.randf_range(0.36,1.24)
+            var shear := span*rng.randf_range(-0.59,0.61)*minf(0.066,d.length()*0.36)
+            p.w *= rng.randf_range(0.24,1.15)
             line.append(flake(xyz(p)+shear,p.w))
         line.append(b)
     budget -= 8*line.size()
@@ -173,7 +173,7 @@ func blade(bones: PackedVector4Array, order: float) -> void:
             for k in 4:
                 var n := ring[k]+ring[k-1]-2.0*c
                 var shade := Color(grade,rng.randf(),order,1)
-                var uv := Vector2(1.0 if k==1 or k==2 else 0.0,rand_grade(i,k))
+                var uv := Vector2(1.0 if k==1 or k==3 else 0.0,rand_grade(i,k))
                 metal.triangle(previous[k-1],previous[k],ring[k],n,shade,uv)
                 metal.triangle(previous[k-1],ring[k],ring[k-1],n,shade,uv)
         if i==0 or i==line.size()-1:

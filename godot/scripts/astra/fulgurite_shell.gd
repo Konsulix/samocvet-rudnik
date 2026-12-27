@@ -27,9 +27,13 @@ var rng := RandomNumberGenerator.new()
 var stones := 0
 var shards := 0
 var damage := 0
+var suspended := false
+var pivots_by_joint := {}
+var drift := PackedFloat32Array()
 
 func _init(sd: int, strike: Stroke) -> void:
     damage = strike.damage
+    suspended = strike.form==Stroke.Form.STILL
     for bolt in strike.bolts:
         var k := bolt.knots
         for end: int in [0,-1]:
@@ -151,7 +155,32 @@ func settle(start: int, cols: int, rows: int, ridge_col: int, outer: PackedFloat
                 outer[j] = verts[dst].distance_to(origin)
                 centers[dst*4+3] = outer[j]
 
+func moving_piece(start: int, pivot: Vector4) -> void:
+    drift.resize(4*verts.size())
+    for i in range(start,verts.size()):
+        drift[4*i] = pivot.x
+        drift[4*i+1] = pivot.y
+        drift[4*i+2] = pivot.z
+        drift[4*i+3] = pivot.w
+
 func sweep(bolt: Stroke.Bolt) -> void:
+    var start := verts.size()
+    var piece := routes.size()
+    channel(bolt)
+    if not suspended: return
+    # A branch and its grains must hang from the same pivot as their
+    # parent. The three broken trunks are built before any laterals.
+    var k := bolt.knots
+    var pivot: Vector4
+    if piece<3:
+        pivot = k[1]
+        pivot.w = 0.41+piece*2.39
+    else:
+        pivot = pivots_by_joint[xyz(k[0])]
+    for knot in k: pivots_by_joint[xyz(knot)] = pivot
+    moving_piece(start,pivot)
+
+func channel(bolt: Stroke.Bolt) -> void:
     var step := 0.034 if bolt.ribs else clampf(bolt.size*0.076,0.015,0.024)
     if bolt.fan_limb: step = 0.032
     var line := resample(bolt.knots,step)
@@ -591,7 +620,9 @@ func burst(strike: Stroke) -> void:
             var push := rng.randf_range(0.66,1.42) if i<3 else rng.randf_range(0.28,3.8)
             var p := xyz(target)+leader*sign_p*push*target.w*spread
             p += target.w*(axis*rng.randf_range(-0.34,0.32)+Vector3.BACK*rng.randf_range(-1.03,1.74))
+            var start := verts.size()
             spall(p,axis,target.w*pow(weight,0.76),weight*target.w)
+            moving_piece(start,Vector4(p.x,p.y,p.z,-0.23-fposmod(2.4*i+4.1*j,TAU)))
 
 # Pick the actual face closest to a badge's target in the camera plane.
 # Bias toward a front-facing lip when two walls overlap in projection.
@@ -654,6 +685,10 @@ func finish(parent: Node3D, mat: ShaderMaterial) -> void:
     data[Mesh.ARRAY_CUSTOM1] = axes
     var flags := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
     flags |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
+    if suspended:
+        mat.set_shader_parameter("suspended",true)
+        data[Mesh.ARRAY_CUSTOM2] = drift
+        flags |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
     var mesh := ArrayMesh.new()
     mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data,[],{},flags)
     mesh.surface_set_material(0,mat)
