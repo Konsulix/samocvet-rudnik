@@ -24,7 +24,7 @@ static func build(seed_v: int) -> Node3D:
     var bed := Batch.new()
     var spar := Batch.new()
     var rock: Bed
-    if plan.form != Plan.Form.ROSE:
+    if plan.form not in [Plan.Form.ROSE,Plan.Form.QUILL]:
         rock = Bed.new(plan)
         if plan.form not in [Plan.Form.ANTIPODES,Plan.Form.LOOM]:
             rock.seat(group)
@@ -90,4 +90,7 @@ static func _material(group: Habit, spar: Batch) -> ShaderMaterial:
     mat.set_shader_parameter("dye",plan.dye)
     mat.set_shader_parameter("other_dye",plan.other)
     mat.set_shader_parameter("phase",plan.phase)
+    if plan.form == Plan.Form.QUILL:
+        mat.set_shader_parameter("vanes",load("res://assets/astra/barite_vanes.png"))
+        mat.set_shader_parameter("plume",plan.quill)
     return mat

@@ -77,6 +77,8 @@ vec3 in_view(vec3 v) {
     return pose*spin_by(spin,v);
 }
 
+#include "res://shaders/astra/barite_quill.gdshaderinc"
+
 float margin(vec2 uv) {
     vec4 shoulder = cuts-uv.x*profile.x*CAP_X-uv.y*profile.y*CAP_Y;
     vec2 gap = radii.xy-abs(uv);
@@ -200,12 +202,23 @@ void fragment() {
         body += silk(p,d,vec3(-0.18,0.043,1.0),(seed-0.52)*radii.z,hit.w,seed,lod,colorant)*(0.22+haze);
         body += silk(p,d,vec3(0.05,0.78,1.0),(phase-0.47)*radii.y,hit.w,phase+seed,lod+0.5,colorant)*haze;
     }
+    bool feather = id==0 && abs(plume.x)>0.5;
+    if (feather) {
+        float wind = TIME*1.48+6.283185*phase;
+        if (turn>0.0) {
+            vec4 folded = quill_ray(back,reflection,distance_in-hit.w,pixel,wind,hit.w);
+            body = mix(body,folded.rgb,folded.a*0.89);
+        }
+        vec4 vane_color = quill_ray(p,d,hit.w,pixel,wind,0.0);
+        body = mix(body,vane_color.rgb,vane_color.a);
+    }
     body /= 1.0+0.36*big3(body);
 
     float grazing = pow(1.0-clamp(dot(view,n),0.0,1.0),5.0);
     vec3 spec = room(incidence,0.012+wear*0.043+0.23*broken)*(0.055+0.22*grazing);
     float fine = exp2(-abs(margin(front.xy)-inset*1.0594)/(pixel*0.62+0.00091));
     float reflected = 0.17+0.78*smoothstep(-0.57,0.76,incidence.y-0.34*incidence.x);
+    if (feather && abs(flat_n.z)>0.97) spec *= 0.65;
     spec += PEARL*(grazing*0.098+(lip*0.152+bevel*0.016+fine*(0.21+0.29*skin.b))*reflected);
     float chalk = skin.a*(0.012+0.066*wear)+broken*(0.23+skin.b*0.29);
     body = mix(body,PEARL*(0.052+0.36*light+0.21*skin.b),chalk);

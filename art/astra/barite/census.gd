@@ -16,7 +16,8 @@ func _init() -> void:
             if not found.has(k):
                 found[k] = []
             found[k].append(sd)
-        var host: String = "-" if plan.form == Plan.Form.ROSE else Plan.Rock.keys()[plan.rock]
+        var free := plan.form in [Plan.Form.ROSE,Plan.Form.QUILL]
+        var host: String = "-" if free else Plan.Rock.keys()[plan.rock]
         rows.append("%d,%s,%s" % [sd,host," ".join(plan.badges.keys())])
     if args.size()>1:
         var file := FileAccess.open(args[1],FileAccess.WRITE)

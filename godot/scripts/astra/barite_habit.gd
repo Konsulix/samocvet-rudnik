@@ -22,6 +22,7 @@ func _init(recipe: Plan) -> void:
         Plan.Form.ROSE: _rose()
         Plan.Form.ANTIPODES: _antipodes()
         Plan.Form.LOOM: _loom()
+        Plan.Form.QUILL: _quill()
     place_pins()
 
 
@@ -30,6 +31,9 @@ func place_pins() -> void:
     grown[Plan.COLORS[plan.color]] = [plates[0].pin(-0.15,0.27)]
     if plan.form == Plan.Form.ANTIPODES:
         grown[Plan.HABITS[plan.form]] = [plates[1].pin(0.0,0.64)]
+    if plan.form == Plan.Form.QUILL:
+        grown[Plan.HABITS[plan.form]] = [plates[0].pin(0.04*plan.mirror,0.12)]
+        grown[Plan.COLORS[plan.color]] = [plates[0].pin(-0.46*plan.mirror,0.56)]
     if plan.form == Plan.Form.LOOM:
         var face := plates[2]
         var t := face.bend.x+face.bend.y*1.5
@@ -52,6 +56,32 @@ func _blade(foot: Vector3, axes: Basis, size: Vector3, shape: float, angle: floa
         plan.haze + milk, plan.erosion)
     plates.append(p)
     return p
+
+
+# A single, doubly terminated window with a few narrow side tables.
+# Keep the middle of both broad cleavage faces open to the light.
+func _quill() -> void:
+    var s := plan.mirror
+    var a := frame(s*_range(17.0,39.0),_range(-18.0,-3.0),_range(-18.0,15.0))
+    var size := Vector3(_range(0.52,0.65),1.0,_range(0.198,0.284))
+    var cut := _range(0.31,0.67)
+    var angle := _range(33.0,53.0)
+    var host := Table.new(Vector3.ZERO,a,size,cuts,cut,angle,plan.haze,plan.erosion)
+    plates.append(host)
+    var side := -s if rng.randf()<0.5 else s
+    for j in 2:
+        var z := -1.0 if j==0 else 1.0
+        var n := rng.randi_range(1,4) if j==0 else rng.randi_range(0,3)
+        var at := _range(-0.31,0.21)
+        for i in n:
+            var u := float(i+1)/n
+            var h := (0.73-0.39*u)*_range(0.87,1.16)
+            var w := _range(0.18,0.26)*(1.0-0.42*u)
+            var p := a*Vector3(side*(size.x-w*0.68+0.18*u),at-u*0.11,z*size.z*_range(0.45,0.89))
+            var b := a*frame(side*_range(-9.0,7.0),_range(-5.0,6.0),_range(-14.0,18.0))
+            plates.append(Table.new(p,b,Vector3(w,h,_range(0.072,0.14)),cuts,
+                cut,angle,plan.haze+0.39,plan.erosion+0.24))
+        side = -side
 
 
 # A flat braid, not a twisting bundle. Each outer plate crosses the
