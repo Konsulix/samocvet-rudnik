@@ -59,7 +59,8 @@ static func build(seed_v: int) -> Node3D:
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",pins)
     root.set_meta("face",true)
-    root.set_meta("sway",0.48)
+    root.set_meta("face_at",0.0)
+    root.set_meta("sway",0.24 if plan.heart==Plan.Heart.FIRE else 0.39)
     return root
 
 static func _glass(stones: Array[Habit]) -> ShaderMaterial:
