@@ -77,8 +77,25 @@ vec3 studio(vec3 r) {
     float key = panel(r,vec3(-0.26,0.83,0.49),vec3(0.88,0.0,0.467),vec2(0.45,0.095),0.09);
     float thin = panel(r,vec3(0.515,-0.23,0.824),vec3(0.847,0,-0.53),vec2(0.029,0.54),0.107);
     float low = panel(r,vec3(-0.81,-0.41,0.41),vec3(0.452,0,0.899),vec2(0.12,0.068),0.093);
-    return bank_light(r)*0.63 + vec3(0.51,0.69,0.91)*(0.42*ceiling+0.21*wall+thin*3.1)
-            + vec3(1,0.88,0.74)*(key*6.2+low*4.4);
+    return bank_light(r)*0.91 + vec3(0.61,0.79,1.0)*(0.32*ceiling+0.09*wall+thin*5.7)
+            + vec3(1,0.91,0.81)*(key*9.2+low*6.4);
+}
+
+// The far windows are finite. A ray exiting a neighbouring facet or
+// bouncing off the cap sees a different part of each bank of light.
+vec3 transmitted(vec3 far_p, vec3 dir, vec3 wall, float bounced, float pixel) {
+    vec3 r = normalize(dir+far_p*0.29);
+    float falloff = smoothstep(-0.72,0.97,r.y-0.25*r.x);
+    float strip = abs(dot(r,vec3(0.895,-0.19,-0.404)));
+    float sky = 1.0-smoothstep(0.041,0.14+pixel,strip);
+    float ledge = abs(dot(r,vec3(0.16,0.99,-0.27)));
+    float white = 1.0-smoothstep(0.026,0.071+pixel,ledge);
+    float deep = 0.014+0.15*falloff*falloff;
+    float bias = clamp(dot(wall,vec3(-0.58,0.76,0.28)),0.0,1.0);
+    vec3 rear = mix(core_tint,pearl,0.31)*(deep+0.12*bias);
+    rear += vec3(0.68,0.85,1.0)*sky*(0.16+1.3*falloff);
+    rear += vec3(0.98,0.86,0.66)*white*(0.12+0.67*bounced);
+    return rear+studio(r)*(0.16+0.16*bounced);
 }
 
 vec3 cloud_at(vec3 p, float seed, float lod) {
@@ -131,7 +148,7 @@ vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec
     float gleam = exp2(-34.0*comb*comb);
     // Each fine needle is already a scatterer at card scale. Integrate
     // a short refracted chord and its fibres, with no second interface.
-    if (radius<=0.042) {
+    if (radius<=0.028) {
         float age = clamp(p.y/h,0.0,1.0);
         float chord = min(3.0,1.53*mix(1.0,sizes.z,age)/max(0.29,length(ray.xz)));
         vec3 dust = cloud_at(p+ray*chord*0.41,seed,lod);
@@ -140,11 +157,15 @@ vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec
         float strength = (0.10+band_v)*(0.58+0.61*seed)*(1.0-tint_v.b*0.35);
         vec3 glass = exp2(-dye*chord*strength*0.46);
         float back = max(0.0,0.26+0.54*n.y+0.31*n.x);
-        vec3 centre = mix(pearl,core_tint,0.64*band_v);
-        float soft = 0.11+0.48*light+0.28*back+0.15*gleam+0.13*dust.g;
-        float lustre = (0.11+0.31*gleam)*streak*streak+0.05*dust.r;
+        vec3 centre = mix(pearl,core_tint,0.32+0.54*band_v);
+        float soft = 0.056+0.41*light+0.24*back+0.14*gleam+0.13*dust.g;
+        float lustre = (0.06+0.38*gleam)*streak*streak+0.04*dust.r;
         vec3 fine_body = centre*sqrt(glass)*soft+pearl*lustre;
-        return fine_body*(0.11+0.89*smoothstep(0.07,0.83,age))*(0.63+0.48*seed);
+        vec3 rear = frame*reflect(ray,normalize(vec3(p.x,0.02,p.z)));
+        float flash = pow(max(0.0,rear.y),6.0);
+        vec3 clear = glass*(0.064+0.057*light+flash*1.23+0.47*back*back);
+        fine_body = mix(clear,fine_body,0.31+0.65*tint_v.r);
+        return fine_body*(0.24+0.76*smoothstep(0.01,0.65,age))*(0.75+0.54*seed);
     }
     vec4 far_wall = boundary(p,ray,h,sizes.z,sizes.w);
     float ground = 100.0;
@@ -167,7 +188,7 @@ vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec
     vec3 out_ray = ray;
     vec3 exit_n = far_wall.xyz;
     vec3 exit_p = back;
-    if (!buried && turn>0.0 && radius>=0.094) {
+    if (!buried && turn>0.0 && radius>=0.055) {
         vec4 second = boundary(back-0.004*far_wall.xyz,reflected,h,sizes.z,sizes.w);
         if (bed_dims.y>0.0) {
             float at = crossing(site+delta*far_wall.w,rotate_by(spin,reflected)*radius,second.w);
@@ -183,26 +204,25 @@ vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec
     // Near the critical angle a spread of microfacet slopes softens
     // the transition, particularly on the narrow re-entrant ridges.
     float incidence = dot(out_ray,exit_n);
-    float through = smoothstep(0.788,0.869,incidence);
-    float trapped = 1.0-smoothstep(0.72,0.788,incidence);
+    float through = smoothstep(0.788,0.849,incidence);
     if (through==0.0) outside = reflect(out_ray,exit_n);
     vec3 wall = frame*far_wall.xyz;
     float b = clamp(0.5+0.42*wall.y-0.34*wall.x+0.22*(frame*reflected).y,0.0,1.0);
-    float backlight = 0.012+0.51*b*b*b;
-    vec3 distant = frame*outside;
-    vec3 env = studio(distant);
-    vec3 incoming_light = pearl*(backlight+0.093*smoothstep(-0.46,0.81,distant.y));
-    incoming_light += env*(0.10*trapped+0.17*through)+pearl*(0.039*(1.0-trapped-through));
+    vec3 incoming_light;
     if (buried) {
 #ifdef AR_MOLT
         incoming_light = pearl*(0.21+0.64*max(0.0,wall.y));
 #else
         incoming_light = behind_foot(site+rotate_by(spin,exit_p-p)*radius);
 #endif
-    } else if (radius>=0.094 && through>0.0) {
+    } else {
         vec3 exit_site = site+rotate_by(spin,exit_p-p)*radius;
-        vec4 subject = beyond(exit_site,rotate_by(spin,outside),int(round(sizes.y)));
-        incoming_light = mix(incoming_light,subject.rgb,subject.a*0.93*through);
+        vec3 rear_p = studio_normal(exit_site);
+        incoming_light = transmitted(rear_p,frame*outside,wall,turn,pixel);
+        if (radius>=0.088 && through>0.0 && tint_v.r<0.93) {
+            vec4 subject = beyond(exit_site,rotate_by(spin,outside),int(round(sizes.y)));
+            incoming_light = mix(incoming_light,subject.rgb,subject.a*0.97*through);
+        }
     }
     // Sample at three fractions of the actual refracted chord. Cloud
     // scatter broadens the coloured heel and leaves clear lateral windows.
@@ -217,30 +237,30 @@ vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec
         silk_v = 0.56*silk_v+0.27*early.b+0.17*late.b;
     }
     float level = clamp(mid.y/h,0.0,1.0);
-    float cloudy = smoothstep(0.33,0.83,veil.r*0.72+chips.r*0.28);
+    float cloudy = smoothstep(0.48,0.84,veil.r*0.72+chips.r*0.28);
     float haze = tint_v.r;
     float root = 1.0-smoothstep(0.08,0.52,level);
     float strata = level+0.12*(veil.r-0.5)+0.035*(silk_v-0.5)+0.10*(seed-0.5);
     float band = 1.0-smoothstep(0.43,0.91,strata);
     band = clamp(band+0.27*(seed-0.46)+0.23*(veil.g-0.42),0.0,1.0);
-    float tint = (0.12+0.98*band+0.36*root+0.28*cloudy)*(1.12-0.36*tint_v.b);
-    float thickness = path*(0.39+0.5*min(radius,0.39))*(1.15-0.34*seed);
+    float tint = (0.19+0.72*band+0.32*root+0.28*cloudy)*(1.02-0.24*tint_v.b);
+    float thickness = path*(0.31+0.52*min(radius,0.39))*(1.15-0.34*seed);
     vec3 filter_v = exp2(-dye*tint*thickness);
-    float milk = clamp(0.036+0.32*haze+0.54*cloudy+0.51*fine+0.081*silk_v,0.0,0.93);
-    float scatter = 1.0-exp2(-milk*path*1.28);
+    float milk = 0.007+0.79*haze*haze+(0.14+0.68*haze)*cloudy+0.05*fine+0.10*root;
+    float scatter = 1.0-exp2(-milk*path*1.07);
     vec3 mineral = mix(pearl,core_tint,0.75*band+0.19*root);
     float fibres = smoothstep(0.18,0.81,0.72*silk_v+0.28*relief.b);
     float luminous = 0.098+0.62*light+0.25*b+0.12*gleam+0.18*cloudy;
     vec3 body = mix(filter_v*incoming_light,sqrt(filter_v)*mineral*luminous,scatter);
-    body += mineral*(0.10+0.35*gleam)*fibres*(0.19+0.49*milk);
+    body += mineral*(0.08+0.33*gleam)*fibres*(0.035+0.51*milk);
     // The local fibre fan gives a soft travelling streak below the
     // surface. Its centre slides across a chord when the stone turns.
     vec3 half_v = (view+vec3(-0.71,0.37,0.60))*frame;
     vec2 weave = normalize(half_v.zx+vec2(0.001));
     float cross_v = dot(mid.xz,vec2(weave.x,-weave.y))+0.168*(silk_v-0.58);
     float strand = exp2(-12.0*cross_v*cross_v)*smoothstep(0.12,0.47,path);
-    body += mix(mineral,pearl,0.49)*sqrt(filter_v)*strand*(0.054+0.24*gleam)*(0.28+0.93*fibres);
-    body += pearl*chips.a*chips.g*(0.08+0.56*b+0.14*gleam);
+    body += mix(mineral,pearl,0.49)*sqrt(filter_v)*strand*(0.028+0.19*gleam)*(0.16+0.73*fibres);
+    body += sqrt(filter_v)*pearl*chips.a*chips.g*(0.026+0.34*b+0.097*gleam);
     float inside = 1.0-smoothstep(0.013,0.083+pixel,abs(h-back.y));
     body += filter_v*pearl*inside*0.098;
     if (rust && radius>=0.054) body = precipitate(p,back,seed,lod,h,body);
@@ -265,7 +285,7 @@ void fragment() {
     vec2 coord = vec2(dot(p,tangent),dot(p,up))*vec2(0.46,0.19)+vec2(COLOR.g,phase);
     vec4 grain = texture(striae,coord);
     vec2 ripple = texture(striae,coord*0.37+0.28).rg;
-    float rough = clamp(0.13+0.54*wear+0.27*COLOR.r+0.65*(0.54-grain.a),0.02,1.0);
+    float rough = clamp(0.067+0.22*wear+0.38*COLOR.r+0.51*(0.54-grain.a),0.03,1.0);
     vec2 groove = (grain.rg-0.5)*vec2(0.19,0.26);
     vec2 bow = sin(coord*2.35)*0.016;
     bow.x += dot(p,tangent)*(0.026+0.036*COLOR.r);
@@ -277,13 +297,14 @@ void fragment() {
     vec3 body = interior(p,d,v,n,pixel,grain,COLOR,vec4(UV,UV2));
     vec3 key = normalize(vec3(-0.68,0.76,0.54));
     vec3 sun = rotate_by(spin,key*frame);
-    vec2 shadow = shelter(site,sun,rotate_by(spin,normal),int(round(UV.y)));
-    float contact = 0.21+0.79*shadow.x;
+    vec2 shadow = shelter(site,sun,rotate_by(spin,normal),int(round(UV.y)),UV.x<=0.028 ? 7 : 20);
+    float contact = 0.24+0.76*shadow.x;
 #ifdef AR_MOLT
     contact *= 0.35+0.65*smoothstep(0.99,1.26,length(to_pearl*site));
 #endif
     float warm = clamp(dot(n,key)*0.63+0.54,0.03,1.0)*shadow.y;
-    body *= mix(vec3(0.36,0.41,0.55),vec3(1.34,1.25,1.14),warm)*contact;
+    vec3 tone = mix(vec3(0.38,0.46,0.60),vec3(1.31,1.24,1.12),warm);
+    body *= mix(vec3(1.04),tone,0.39+0.61*COLOR.r)*contact;
     // A broad reflected bank spans many fine striations. Keep the
     // bowed facet and a fraction of the individual groove slopes.
     vec2 polish = mix(bow,slope,0.19+0.19*rough);
@@ -291,14 +312,9 @@ void fragment() {
     vec3 mirror = normalize(reflect(-v,face)-vec3(0.16*VERTEX.xy,0.0));
     vec3 reflection = studio(mirror);
     float facing = clamp(dot(n,v),0.0,1.0);
-    float fresnel = 0.076+0.43*pow(1.0-facing,4.7);
+    float fresnel = 0.069+0.76*pow(1.0-facing,4.7);
     float scratches = smoothstep(0.32,0.61,grain.a);
     float bright = (0.16+0.84*contact)*(0.58+0.42*shadow.y)*(0.89+0.32*scratches-0.16*rough);
     vec3 gloss = reflection*(bright*fresnel);
-    if (bed_dims.y>0.0 && COLOR.b>0.857 && UV2.y<0.24 && UV.x<0.065) {
-        float young = 0.41+0.38*smoothstep(0.011,0.055,UV.x)+0.14*COLOR.g;
-        body *= young*mix(vec3(1),patina*2.7,0.26);
-        gloss *= young*0.61;
-    }
-    ALBEDO = body*(1.0-0.73*fresnel)+gloss/(1.0+hi(gloss)*0.23);
+    ALBEDO = body*(1.0-0.73*fresnel)+gloss/(1.0+hi(gloss)*0.15);
 }

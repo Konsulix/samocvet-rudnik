@@ -47,10 +47,10 @@ vec4 boundary(vec3 p, vec3 d, float height, float tip, float crown) {
 
 // Penumbra of finite pillars, in specimen space. A wall lying off the
 // refracted path can still occlude the key light. Ignore the host itself.
-vec2 shelter(vec3 pos, vec3 sun, vec3 normal, int self) {
+vec2 shelter(vec3 pos, vec3 sun, vec3 normal, int self, int limit) {
     float gap = 1.0;
     float key = 1.0;
-    for (int j=0; j<min(n_cores,20); j++) {
+    for (int j=0; j<min(n_cores,limit); j++) {
         if (j==self) continue;
         vec4 c = cores[j];
         vec4 stem = poles[j];
@@ -74,6 +74,7 @@ vec2 shelter(vec3 pos, vec3 sun, vec3 normal, int self) {
         float mask = 1.0-smoothstep(0.64-0.46*size,1.18+size,dist);
         mask *= smoothstep(-0.2,0.78,depth)/(1.0+0.016*depth*depth);
         key = min(key,1.0-mask);
+        if (gap<0.015 && key<0.024) break;
     }
     return vec2(gap,key);
 }
@@ -139,6 +140,7 @@ vec4 beyond(vec3 eye, vec3 ray, int self) {
         vec3 light = exp2(-dye*(1.5-1.16*height));
         vec3 tint = mix(light,pearl,0.13+0.43*height);
         result = vec4(tint*(0.073+0.31*height+facet),smoothstep(0.001,0.060,far_t-t));
+        if (nearest<=0.0) break;
     }
     return result;
 }

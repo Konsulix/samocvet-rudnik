@@ -148,7 +148,7 @@ void fragment() {
     vec3 mid = p+ray*end_v.w*0.51;
     vec4 mist = textureLod(cloud,mid.zy*vec2(0.43,0.21)+mid.x*0.22+COLOR.g,lod);
     vec3 key = normalize(vec3(-0.68,0.76,0.54));
-    vec2 shadow = shelter(site,rotate_by(spin,key*frame),rotate_by(spin,normal),int(round(UV.y)));
+    vec2 shadow = shelter(site,rotate_by(spin,key*frame),rotate_by(spin,normal),int(round(UV.y)),20);
     float bright = clamp(0.55+0.67*dot(key,n),0.07,1.0);
     float age = smoothstep(0.03,1.0,mid.y/cell.w+0.2*(mist.r-0.5));
     float silk = 0.51*mist.b+0.49*grain.b;

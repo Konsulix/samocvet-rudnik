@@ -26,7 +26,9 @@ func _init(sd: int) -> void:
     # Match the mesh and shader precision. Worker and main-thread pow()
     # can differ in the last bit of the double on some CPUs.
     damage = PackedFloat32Array([pow(rng.randf(),0.55)])[0]
-    milk = rng.randf_range(0.04,0.64)
+    # One solution feeds the entire find. A small late generation still
+    # inherits a water-clear parent even at the edge of a spray.
+    milk = smoothstep(0.14,0.97,rng.randf())*0.91
     for i in 6:
         points.append(Vector2.from_angle(PI*(i-0.5)/3.0))
 
@@ -191,7 +193,7 @@ func grow(foot: Vector3, axis: Vector3, length: float, radius: float, spin: floa
         poles.append(Vector4(along.x,along.y,along.z,length))
     texture_id = Vector2(radius,id)
     habit = Vector2(tip,crown)
-    var fog := clampf(milk+_r(-0.15,0.21)+0.23*age,0.02,1.0)
+    var fog := clampf(milk+_r(-0.105,0.14)+0.082*age,0.0,1.0)
     pigment = Color(fog,rng.randf(),age,1.0)
     if kind==TWIN:
         _triple(glass.height,tip,crown)
