@@ -29,6 +29,11 @@ var host := Color("958777").srgb_to_linear()
 var rock: Host
 var surface: Texture2D
 var hand: float
+var rock_kind: int
+var with_spar: bool
+var with_lead: bool
+var with_bands: bool
+var with_ribs: bool
 
 static func build(seed_v: int) -> Node3D:
     return new().generate(seed_v)
@@ -163,24 +168,76 @@ func _ground(mat: ShaderMaterial) -> void:
         mat.set_shader_parameter("dip",rock.split)
     _hulls(mat)
 
+func _base_level(g: Grain) -> float:
+    # Seat a point strictly inside a crystal on a covered texel of the
+    # actual roof. A marginal, corner-only contact is too easy to miss.
+    var low := rock.footing(Vector2(g.center.x,g.center.z)).y + .76*g.reach(Vector3.DOWN)
+    for poly in g.crystal.faces:
+        for v in poly:
+            var delta := g.frame*g.deform(v)*g.scale*.72
+            if delta.y>=0.: continue
+            var point := g.center+delta
+            var site := rock.footing(Vector2(point.x,point.z))
+            if site.y>-.36: low=maxf(low,site.y-delta.y)
+    return low-.018
+
+func _join(g: Grain, start: int, end: int) -> void:
+    var best := INF
+    var shift := Vector3.ZERO
+    for i in range(start,end):
+        var other := gems[i]
+        var delta := other.center-g.center
+        if delta.length_squared()<.00001: return
+        var d := delta.normalized()
+        var need := delta.length()-.89*(g.reach(d)+other.reach(-d))
+        if need<=0.: return
+        if need<best:
+            best=need
+            shift=d*need
+    g.center+=shift
+
+func _seat() -> void:
+    if form==3:
+        for i in range(1,gems.size()): _join(gems[i],0,i)
+        return
+    if form==1:
+        # The succession of twins must descend together.
+        var offset := minf(0.,_base_level(gems[0])-gems[0].center.y)
+        for i in range(gems.size()-2):
+            gems[i].center.y+=offset
+            if i>0: _join(gems[i],i-1,i)
+    elif form==4:
+        var change := _base_level(gems[0])-gems[0].center.y
+        gems[0].center.y+=change
+        gems[1].center.y+=change
+    for i in gems.size():
+        if (form==1 and i<gems.size()-2) or (form==4 and i<2): continue
+        var g := gems[i]
+        var y := _base_level(g)
+        if y<-.10:
+            if i>0: _join(g,0,i)
+        else:
+            g.center.y=minf(g.center.y,y)
+
 func _matrix(seed_v: int) -> void:
-    if form==3: return
+    if form==3:
+        _seat()
+        return
     var stream := RandomNumberGenerator.new()
-    stream.seed=seed_v ^ 0x37b90a21
-    var chance := stream.randf()
-    var shape := 0 if chance<.41 else 1 if chance<.74 else 2
-    host=Host.COLOURS[shape].srgb_to_linear()
-    var sizes := [Vector2(1.21,.912),Vector2(1.19,.934),Vector2(1.44,.994),
-            Vector2.ZERO,Vector2(.957,.84),Vector2(1.49,.87)]
+    stream.seed=seed_v ^ 0x6ab5417
+    host=Host.COLOURS[rock_kind].srgb_to_linear()
+    var sizes := [Vector2(1.154,.912),Vector2(1.043,.849),Vector2(1.319,.992),
+            Vector2.ZERO,Vector2(.97,.84),Vector2(1.39,.87)]
     bed=sizes[form]*Vector2(stream.randf_range(.961,1.081),stream.randf_range(.89,1.09))
-    var height := stream.randf_range(.424,.707)
-    rock=Host.new(stream.randi(),shape,bed,height)
+    var height := stream.randf_range(.51,.814)
+    rock=Host.new(stream.randi(),rock_kind,bed,height)
+    _seat()
     surface=rock.texture_map()
     var mat := ShaderMaterial.new()
     mat.shader=load("res://shaders/astra/sphalerite_host.gdshader")
     _ground(mat)
     rock.mesh.finish(root,"Gangue",mat,"base")
-    root.set_meta("matrix",shape)
+    root.set_meta("matrix",rock_kind)
 
 func _material() -> ShaderMaterial:
     var mat := ShaderMaterial.new()
@@ -194,7 +251,7 @@ func _material() -> ShaderMaterial:
     _ground(mat)
     return mat
 
-func generate(seed_v: int) -> Node3D:
+func roll(seed_v: int) -> void:
     rng.seed=seed_v ^ 0x4ab4e71
     var p := rng.randf()
     form=0 if p<.27 else 1 if p<.49 else 2 if p<.74 else 3 if p<.88 else 4 if p<.95 else 5
@@ -203,6 +260,18 @@ func generate(seed_v: int) -> Node3D:
     weather=_f(.18,.84) if rng.randf()>.06 else .036
     phase=rng.randf()
     hand=-1. if rng.randf()<.5 else 1.
+    var traits := RandomNumberGenerator.new()
+    traits.seed=seed_v ^ 0x37b90a21
+    var chance := traits.randf()
+    rock_kind=0 if chance<.41 else 1 if chance<.74 else 2
+    var guest := traits.randf()
+    with_spar=form!=3 and guest<.36
+    with_lead=form!=3 and guest>=.36 and guest<.62
+    with_bands=form<4 and traits.randf()<.24
+    with_ribs=form<4 and traits.randf()<.34
+
+func generate(seed_v: int) -> Node3D:
+    roll(seed_v)
     match form:
         0: _keystone()
         1: _comb()

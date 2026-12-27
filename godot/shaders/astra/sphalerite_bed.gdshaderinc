@@ -28,11 +28,11 @@ vec3 broken(vec3 p, vec3 grain, vec3 joints, float rind, float cleavage) {
     float band=sin(43.*ridge+phase*12.+.73*iron)+.38*sin(114.*ridge+3.1*grain.r);
     float core=smoothstep(-1.11,1.27,band+1.6*(b-.16)+cleavage*.56-.37);
     vec3 dull=vec3(.021,.031,.042);
-    vec3 face=vec3(.135,.182,.205);
-    vec3 crust=vec3(.107,.082,.059);
+    vec3 face=vec3(.129,.164,.179);
+    vec3 crust=vec3(.113,.091,.068);
     if (rock_type==1) {
         dull=vec3(.125,.091,.068);
-        face=vec3(.52,.466,.378);
+        face=vec3(.435,.396,.331);
         crust=vec3(.279,.188,.107);
     } else if (rock_type==2) {
         dull=vec3(.07,.033,.024);

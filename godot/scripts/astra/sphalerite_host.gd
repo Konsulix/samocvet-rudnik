@@ -34,21 +34,21 @@ func _init(seed_v: int, shape: int, extent: Vector2, height: float) -> void:
     noise.noise_type=FastNoiseLite.TYPE_SIMPLEX_SMOOTH
     noise.frequency=1.0
     noise.fractal_type=FastNoiseLite.FRACTAL_NONE
-    drift=Vector2(_f(-.16,.16),_f(-.21,.21))
+    drift=Vector2(_f(-.192,.192),_f(-.09,.124))
     split=Vector3(_f(-.28,.28),1.,_f(-.27,.27)).normalized()
-    roof=_f(-.041,.039)
+    roof=_f(-.018,.069)
     var hull := Poly.new()
     var start := _f(0.,TAU)
-    var count := rng.randi_range(7,10)
+    var count := rng.randi_range(6,9)
     for i in count:
         var theta := start + TAU*float(i)/count + _f(-.128,.128)
         var r := Vector3(cos(theta),0.,sin(theta))
-        hull.cut(r+Vector3.UP*_f(-.21,.13),_f(.83,1.07))
+        hull.cut(r+Vector3.UP*_f(-.212,.126),_f(.838,1.055))
         # The lower cleavage planes remove unequal portions of the foot.
-        if rng.randf()<.82: hull.cut(r+Vector3.DOWN*_f(.49,.94),_f(1.13,1.38))
-        if rng.randf()<.78: hull.cut(r+Vector3.UP*_f(.35,.68),_f(1.09,1.34))
-    hull.cut(Vector3(_f(-.72,.72),-1.,_f(-.82,.82)),_f(.75,1.01))
-    hull.cut(Vector3(_f(-.84,.84),-1.,_f(-.58,.58)),_f(.89,1.19))
+        if rng.randf()<.78: hull.cut(r+Vector3.DOWN*_f(.49,.83),_f(1.11,1.39))
+        if rng.randf()<.67: hull.cut(r+Vector3.UP*_f(.35,.67),_f(1.13,1.37))
+    hull.cut(Vector3(_f(-.92,.92),-1.,_f(-.95,.95)),_f(.72,1.01))
+    hull.cut(Vector3(_f(-.97,.97),-1.,_f(-.72,.75)),_f(.82,1.19))
     hull.cut(Vector3(_f(-.23,.23),1.,_f(-.39,.31)),_f(.90,1.09))
     var scale_v := Vector3(size.x,thickness*.5,size.y)
     for i in hull.faces.size():
@@ -64,19 +64,20 @@ func _init(seed_v: int, shape: int, extent: Vector2, height: float) -> void:
 
 func _break(p: Vector3) -> Vector3:
     var q := Vector3(p.x*size.x,(p.y-1.)*thickness*.5,p.z*size.y)
-    var broad := noise.get_noise_3dv(q*2.83)
-    var slabs := noise.get_noise_3dv(q*Vector3(5.1,10.8,5.1)+Vector3(7,1,1))
-    var chips := noise.get_noise_3dv(q*20.8)
+    var broad := noise.get_noise_3dv(q*2.01)
+    var slabs := noise.get_noise_3dv(q*Vector3(3.9,7.44,3.8)+Vector3(7,1,1))
+    var chips := noise.get_noise_3dv(q*17.64)
     var side := smoothstep(.47,1.08,Vector2(p.x,p.z).length())
-    var level := split.dot(q)+.081*broad+.023*chips+phase*.31
-    var lip := smoothstep(-.029,.025,level+.17)-smoothstep(-.014,.028,level+.113)
-    var shear := .061*broad+.043*slabs+.028*chips+.083*lip
+    var level := split.dot(q)+.061*broad+.008*chips+phase*.245
+    var lip := smoothstep(-.051,.039,level+.27)-smoothstep(-.033,.048,level+.173)
+    var face := smoothstep(.16,.76,.53+.58*broad)*.67+.27
+    var shear := .036*broad+face*(.024*slabs+.014*chips)-.051*lip
     var tilt := Vector2(p.x,p.z).dot(drift)
     var drop := .5-.5*p.y
-    q.x+=p.x*shear+.035*slabs+(.245*tilt+.046*broad)*drop
-    q.z+=p.z*shear-.03*broad+.063*slabs*drop
-    q.y+=tilt*(.22+.78*side)+roof+drop*.114*broad
-    q.y+=(.033+.069*side)*broad+.052*slabs+.024*chips-.018*lip
+    q.x+=p.x*shear+.011*slabs+(.47*tilt+.027*broad)*drop
+    q.z+=p.z*shear-.014*broad+.016*slabs*drop
+    q.y+=tilt*(.51+.49*side)+roof+drop*.052*broad
+    q.y+=(.025+.021*side)*broad+face*(.016*slabs+.01*chips)-.013*lip
     return q
 
 func _patch(a: Vector3,b: Vector3,c: Vector3,normal: Vector3,paint: Color) -> void:
