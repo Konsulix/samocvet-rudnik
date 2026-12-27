@@ -3,10 +3,10 @@ extends RefCounted
 
 const Habit := preload("res://scripts/astra/realgar_habit.gd")
 
-enum Form { THRONE, TWINS, COMB, ROSE, ECLIPSE, TIME, CAGE }
-const FORM := ["throne", "scissors", "comb", "rosette", "eclipse", "still", "cage"]
+enum Form { THRONE, TWINS, COMB, ROSE, ECLIPSE, TIME, CAGE, TIDE }
+const FORM := ["throne", "scissors", "comb", "rosette", "eclipse", "still", "cage", "tide"]
 const FORM_NAME := ["Throne", "Scissor twin", "Comb", "Rosette", "Eclipse", "Stopped time",
-        "First bond"]
+        "First bond", "One blood"]
 const TONE := ["poppy", "carmine", "persimmon"]
 const TONE_NAME := ["Poppy red", "Carmine", "Persimmon"]
 const LIGHT := [Color("c13b21"), Color("a92744"), Color("db5b19")]
@@ -37,6 +37,7 @@ var sections := 0
 var phantom_section := 0
 var shards := PackedInt32Array()
 var focus := 0.7
+var tide := 0.0
 var badges := {}
 var pins := {}
 
@@ -71,6 +72,8 @@ func _init(seed_v: int) -> void:
         var draw := wonders.randf()
         if draw < 0.05:
             shape = Form.CAGE
+        elif draw >= 0.10 and draw < 0.15:
+            shape = Form.TIDE
     match shape:
         Form.THRONE: _throne()
         Form.TWINS: _scissors()
@@ -79,6 +82,7 @@ func _init(seed_v: int) -> void:
         Form.ECLIPSE: _eclipse()
         Form.TIME: _stopped()
         Form.CAGE: _cage()
+        Form.TIDE: _one_blood()
     major = bodies.size()
     _terraces()
     rooted = bodies.size()
@@ -433,6 +437,33 @@ func _bond(a: Vector3, b: Vector3, size: float, start: float, end: float, bridge
             a.distance_to(b)+(start+end)*size,r(0.64,1.11),r(1.12,1.74))
     prism.heat = clampf(prism.heat+(0.17 if bridge else -0.22),0.0,1.0)
 
+# One liquid pigment pressure across several completely separate
+# chambers. Place the outer heads above the same specimen-space datum.
+func _one_blood() -> void:
+    spread = Vector3(r(0.94,1.14),r(0.45,0.65),r(0.62,0.81))
+    dip *= 0.63
+    var len := r(1.63,1.99)
+    tide = len*r(0.42,0.55)
+    var lean := r(0.06,0.28)
+    var main := _foot(-0.15*hand,-0.063,hand*lean,r(-0.21,0.02),-hand*r(0.17,0.47),
+            r(0.363,0.463),len,r(0.63,0.92),r(0.96,1.34))
+    focus = (tide-main.origin.y)/(main.axes.y.y*main.radius*main.high)
+    var tall := -1.0 if rng.randf()<0.5 else 1.0
+    for side: float in [-1,1]:
+        var tilt := r(0.41,0.65)+side*lean*0.49
+        var x := hand*side*r(0.35,0.55)
+        var z := 0.089+side*r(0.065,0.186)
+        var height := tide+(r(0.43,0.76) if side==tall else r(0.25,0.47))
+        var rad := r(0.218,0.32)
+        _foot(x,z,tilt*side*hand,r(-0.12,0.19),-side*hand*r(0.17,0.71),
+                rad,(height-seat(x,z).y)/cos(tilt),r(0.56,0.89))
+    _foot(hand*r(0.12,0.45),-0.31,hand*r(0.08,0.35),-0.26,hand*r(0.16,0.68),
+            r(0.163,0.246),tide+r(0.18,0.64),r(0.53,0.84))
+    for i in rng.randi_range(2,4):
+        var x := r(-0.54,0.55)
+        _foot(x,r(0.18,0.34),x+r(-0.19,0.27),r(0.14,0.48),r(-1,1),
+                r(0.103,0.213),tide*r(0.29,0.68),r(0.53,0.93))
+
 # Thin parallel overgrowths share the parent's lattice. They advance
 # along the prism rather than fanning out from the matrix. Each new
 # lamella hides part of the one before it but leaves its step exposed.
@@ -455,7 +486,7 @@ func _terraces() -> void:
         var patches := 2 if host.radius>0.26 and pattern.randf()<0.83 else 1
         var where := -1.0 if pattern.randf()<0.5 else 1.0
         for side in patches:
-            var broad := side == 0 and pattern.randf() < 0.41 and shape != Form.ECLIPSE
+            var broad := side == 0 and pattern.randf() < 0.41 and shape != Form.ECLIPSE and shape != Form.TIDE
             var spin := 0.0 if broad else PI*0.5*where
             var frame := host.axes.rotated(host.axes.y, spin)
             var inward := host.depth if broad else 1.0

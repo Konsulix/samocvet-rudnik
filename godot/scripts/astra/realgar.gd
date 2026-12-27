@@ -12,6 +12,7 @@ const FIELDS := preload("res://assets/astra/realgar_fields.png")
 const SEATS := 16
 
 static var resin: Shader = load("res://shaders/astra/realgar.gdshader")
+static var pigment: Shader = load("res://shaders/astra/realgar_blood.gdshader")
 static var stone: Shader = load("res://shaders/astra/realgar_bed.gdshader")
 static var companion: Shader = load("res://shaders/astra/realgar_guest.gdshader")
 
@@ -21,7 +22,11 @@ static func build(seed_v: int) -> Node3D:
     root.name = TITLE
     var glass := Batch.new()
     var mat := ShaderMaterial.new()
-    mat.shader = resin
+    if plan.shape == Group.Form.TIDE:
+        mat.shader = pigment
+        mat.set_shader_parameter("tide", plan.tide)
+    else:
+        mat.shader = resin
     var wall := Bed.new(plan)
     var guest: Guest
     if plan.guest:
