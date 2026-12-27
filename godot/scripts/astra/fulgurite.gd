@@ -14,6 +14,7 @@ const Sand := preload("res://assets/astra/fulgurite_grit.png")
 const Relief := preload("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg")
 const Fields := preload("res://assets/astra/fulgurite_flow.png")
 static var melt_shader := load("res://shaders/astra/fulgurite.gdshader") as Shader
+static var negative_shader := load("res://shaders/astra/fulgurite_negative.gdshader") as Shader
 
 static func build(seed_v: int) -> Node3D:
     var strike := Stroke.new(seed_v)
@@ -21,7 +22,7 @@ static func build(seed_v: int) -> Node3D:
     for bolt: Stroke.Bolt in strike.bolts:
         shell.sweep(bolt)
     var mat := ShaderMaterial.new()
-    mat.shader = melt_shader
+    mat.shader = negative_shader if strike.form==Stroke.Form.NEGATIVE else melt_shader
     if strike.form==Stroke.Form.PEAL:
         Peal.new(seed_v,strike,shell)
     elif strike.form==Stroke.Form.NEGATIVE:
