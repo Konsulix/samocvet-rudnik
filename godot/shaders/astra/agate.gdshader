@@ -56,14 +56,14 @@ vec3 stone(vec3 p, vec3 w, float chip, vec4 mist, vec4 fine, vec3 grit) {
     float patch = 0.58 * mist.r + 0.34 * fine.g + 0.15 * grit.y;
     float old = smoothstep(0.13,0.81,patch + 0.44 - 0.69 * chip);
     vec3 clean = vec3(0.10,0.106,0.121);
-    vec3 skin = vec3(0.171,0.096,0.049);
+    vec3 skin = vec3(0.148,0.091,0.055);
     if (rock == 1) {
         clean = vec3(0.294,0.278,0.255);
         skin = vec3(0.184,0.147,0.103);
     }
     if (rock == 2) {
-        clean = vec3(0.091,0.061,0.062);
-        skin = vec3(0.181,0.066,0.034);
+        clean = vec3(0.066,0.051,0.053);
+        skin = vec3(0.116,0.056,0.039);
     }
     float flaw = 0.62 * fine.a + 0.81 * mist.a;
     float pores = 1.0 - smoothstep(0.13,0.57,flaw + 0.13 * old) * 0.74;
@@ -76,7 +76,11 @@ vec3 stone(vec3 p, vec3 w, float chip, vec4 mist, vec4 fine, vec3 grit) {
     host *= (0.21 + 2.93 * light) * (0.61 + 0.73 * patch);
     float feldspar = smoothstep(0.37,0.58,light + 0.16 * fine.a + 0.12 * grit.x);
     host += vec3(0.075,0.069,0.065) * feldspar * (0.3 + chip);
-    return host * pores * (1.0 - 0.65 * joint) * (0.73 + 0.48 * fine.g + 0.23 * grit.x);
+    // Chipped grains on fresh faces and pits in the older crust. Keep
+    // the low frequency shade of the scan independent of the microrelief.
+    float grain_edge = dot(grit.xy,vec2(-0.49,0.76));
+    float grit_light = 1.0 + 0.58 * grain_edge - 0.41 * dot(grit.xy,grit.xy);
+    return host * pores * (1.0 - 0.65 * joint) * (0.74 + 0.48 * fine.g) * grit_light;
 }
 
 // The wall turns inward behind the saw cut. A second, older surface is
@@ -209,9 +213,9 @@ vec3 chalcedony(vec3 p, vec3 d, float pixel, vec4 surface, float fog, float cloc
             float wrap = (1.0 - smoothstep(0.90,1.065,radius)) * smoothstep(0.004,0.074,wall.a);
             float strand = smoothstep(-0.057,0.057,dist.x - dist.y);
             float log_pos = clamp(1.11 - 1.06 * radius, 0.0, 0.99);
-            vec4 band = textureLod(years,vec2(log_pos,0.5),lod+0.72);
+            vec4 band = textureLod(years,vec2(log_pos,0.5),lod+1.23);
             band.rgb = mix(band.rgb, band.rgb * vec3(1.0,1.03,0.82) + vec3(0.038,0.069,0.072), strand);
-            stage.rgb *= 0.52;
+            stage.rgb = mix(stage.rgb * 0.50, core.rgb * 0.31, 0.44);
             stage = mix(stage,band,wrap);
             k = min(k,0.99);
         }
@@ -281,16 +285,24 @@ void fragment() {
         vec3 w = n*n;
         w = max(w*w, vec3(0.0001));
         w /= sum3(w);
-        vec2 face = p.xy + vec2(0.99,-0.87) * p.z;
-        vec3 grit = texture(lava_bump, face * 0.52 + phase).rgb * 2.0 - 1.0;
-        vec3 grain_n = frame * vec3(grit.x, grit.y, 0.69 * grit.y - 0.41 * grit.x);
-        NORMAL = normalize(mix(NORMAL,facet,0.63) + grain_n * 0.66 + perturbed * 0.29);
+        // Project the fractured scan onto the actual sides, so pores
+        // stay round even in profile. The finer cut crosses the bedding.
+        vec3 loc = p * 0.76 + phase;
+        vec2 a = texture(lava_bump,loc.xy).xy * 2.0 - 1.0;
+        vec2 b = texture(lava_bump,loc.zy).xy * 2.0 - 1.0;
+        vec2 c = texture(lava_bump,loc.xz).xy * 2.0 - 1.0;
+        vec2 detail = texture(lava_bump,uv.yx * 1.93 - phase).xy * 2.0 - 1.0;
+        vec3 relief_n = vec3(a,0.0)*w.z + vec3(0.0,b.y,b.x)*w.x + vec3(c.x,0.0,c.y)*w.y;
+        vec3 grit = vec3(a*w.z + b*w.x + c*w.y + 0.79*detail,0.0);
+        vec3 grain_n = relief_n + 0.78*vec3(detail.yx,0.58*detail.x-0.67*detail.y);
+        grain_n -= n * dot(n,grain_n);
+        NORMAL = normalize(mix(NORMAL,facet,0.63) + frame * grain_n * 1.08 + perturbed * 0.37);
         vec3 material = stone(p,w,UV2.x,mist,fine,grit);
         float ao = UV.x < 0.0 ? 1.0 : 1.0 - 0.72 * smoothstep(-0.128,0.025,cut);
         ao *= UV2.y;
         ALBEDO = material * ao;
-        ROUGHNESS = 0.91 + 0.07 * fine.g - 0.17 * UV2.x;
-        SPECULAR = 0.06 + 0.13 * UV2.x;
+        ROUGHNESS = clamp(0.89 + 0.07 * fine.g - 0.21 * UV2.x + 0.18 * grit.x,0.47,1.0);
+        SPECULAR = 0.065 + 0.15 * UV2.x;
     } else {
         float bud = nodule_0.w > 0.0 ? smoothstep(0.01,0.06,p.z - dot(bench.xy,p.xy) - bench.z) : 0.0;
         float chip = max(UV.y, pocket) * (1.0 - 0.82 * bud);
@@ -302,14 +314,31 @@ void fragment() {
         vec3 light = chalcedony(p,d,pixel,f,fog,TIME);
         float dry = min(1.16,0.45 * chip + 0.36 * wear + 0.34 * fine.a + 0.59 * side);
         float ao = (0.58 + 0.42 * edge) * (1.0 - pocket * 0.9) * (0.48 + 0.52 * UV2.y);
-        float fresnel = 0.035 + 0.95 * pow(1.0 - max(0.0,dot(NORMAL,VIEW)),5.0);
+        float fresnel = 0.035 + 0.95 * pow(1.0 - clamp(dot(NORMAL,VIEW),0.0,1.0),5.0);
         vec3 r = reflect(-VIEW,NORMAL);
         vec3 reflection = bank_light(r) * fresnel * (0.99 - 0.59 * dry);
         float window = panel(r,vec3(-0.41,0.54,0.735),vec3(0.873,0,0.487),vec2(0.20,0.028),0.053);
         reflection += vec3(0.84,0.92,1.0) * fresnel * window * (3.4 - 2.4 * dry);
+        // A bank with a sharp cut-off leaves a grey crescent on a
+        // small dome. Its unpolished skin sees a broad wash of sky.
+        if (nodule_0.w > 0.0) {
+            float skin = smoothstep(-0.012,0.034,p.z - dot(bench.xy,p.xy) - bench.z);
+            float sky = smoothstep(-0.48,1.0,r.y - 0.39*r.x);
+            reflection = mix(reflection,(0.35+botryoid)*sky*min(0.064,fresnel),skin);
+        }
+        float polish = 1.0;
+        if (woven) {
+            // In the troughs, each strand hides the lamps from its neighbour.
+            vec4 lane = textureLod(internal,p.xy * uv_scale + 0.5,0.0);
+            vec2 z = (vec2(p.z - 0.129) - lane.zw) * 9.0;
+            vec2 radius_sq = lane.xy * lane.xy + z * z;
+            polish = (1.0 - smoothstep(0.48,1.08,min(radius_sq.x,radius_sq.y)))
+                    * smoothstep(0.054,0.16,p.z);
+            reflection *= 0.33 * polish;
+        }
         ALBEDO = light * ao * 0.61;
         EMISSION = (light * vec3(0.235,0.28,0.34) + reflection * (0.54 + 0.46 * chip)) * ao;
-        ROUGHNESS = 0.165 + dry * 0.32 - 0.05 * bud;
-        SPECULAR = (0.24 - 0.1 * dry) * ao;
+        ROUGHNESS = 0.165 + dry * 0.32 - 0.021 * bud + 0.29 * (1.0 - polish);
+        SPECULAR = (0.24 - 0.1 * dry) * ao * (0.07 + 0.93 * polish);
     }
 }
