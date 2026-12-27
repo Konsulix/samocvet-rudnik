@@ -57,12 +57,19 @@ func _init(strike: Stroke, glass: Shell, mat: ShaderMaterial) -> void:
             var broad := shell.noise.get_noise_2dv(p*3.1)
             var grain := shell.noise.get_noise_2dv(p*17.0)
             for e in edges: span[i] = minf(span[i],e.z-e.x*p.x-e.y*p.y)
-            gap[i] += broad*0.018+grain*0.008
+            gap[i] += broad*0.026+grain*0.012
             span[i] += broad*0.064+grain*0.017
             field[i] = minf(gap[i],span[i])
+    keep_body()
+    for y in SIZE:
+        for x in SIZE:
+            var i := y*SIZE+x
+            var p := base+Vector2(x,y)*step
+            var broad := shell.noise.get_noise_2dv(p*3.1)
             if field[i]>0.0:
                 var vertex := pair(p,gap[i],span[i],front_heat[i])
                 front[i] = vertex
+                var grain := shell.noise.get_noise_2dv(p*17.0)
                 var melt := front_heat[i]-0.049*broad-0.013*grain
                 depths.set_pixel(x,y,Color(shell.verts[vertex+1].z,shell.verts[vertex].z,field[i],melt))
             else:
@@ -77,6 +84,36 @@ func _init(strike: Stroke, glass: Shell, mat: ShaderMaterial) -> void:
     frames(start,begin)
     mat.set_shader_parameter("plate",ImageTexture.create_from_image(depths))
     mat.set_shader_parameter("plate_uv",Vector3(base.x-0.5*step,base.y-0.5*step,1.0/(step*SIZE)))
+
+# Noise at the silhouette can leave a disconnected crumb. Flood by the
+# six edges of the actual triangulation before generating either face.
+func keep_body() -> void:
+    const NEIGHBOURS := [-1,1,-SIZE,SIZE,SIZE-1,1-SIZE]
+    var labels := PackedInt32Array()
+    labels.resize(CELLS)
+    var best := 0
+    var largest := 0
+    var queue := PackedInt32Array()
+    # The frame around the field lies entirely outside the break planes.
+    for start in range(SIZE+1,CELLS-SIZE-1):
+        if field[start]<=0.0 or labels[start]!=0: continue
+        queue.clear()
+        queue.append(start)
+        labels[start] = start
+        var k := 0
+        while k<queue.size():
+            var index := queue[k]
+            for hop: int in NEIGHBOURS:
+                var j := index+hop
+                if field[j]>0.0 and labels[j]==0:
+                    labels[j] = start
+                    queue.append(j)
+            k += 1
+        if queue.size()>largest:
+            largest = queue.size()
+            best = start
+    for i in CELLS:
+        if field[i]>0.0 and labels[i]!=best: field[i] = -step
 
 # Distance to the missing channel and to the outer boundary of the
 # frit. Restrict each segment to a small rectangle in the lattice.
