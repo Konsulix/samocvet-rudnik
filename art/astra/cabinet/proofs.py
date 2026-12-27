@@ -1,6 +1,7 @@
-"""Make the two hand-off files from cabinet_walk.tscn captures.
-python proofs.py sheet <walls> [compare] [step1]
-python proofs.py film  <frames> [fps] [step1]
+"""Make the hand-off files from cabinet_walk.tscn captures.
+python proofs.py sheet <walls> [compare] [step1|step2|step3]
+python proofs.py weather <parent of rain, moon, storm>
+python proofs.py film  <frames> [fps] [step1|step2|step3]
 python proofs.py check <walls>
 Only unmodified Godot frames go into the contact sheet and movie. The
 optional reference comparisons stay alongside the temporary captures.
@@ -64,6 +65,19 @@ def sheet(path, step, compare=False):
         out.save(path/"review.jpg",quality=96,subsampling=0)
 
 
+def weather(path):
+    """Same wall across a row. Do not edit or scale the captures."""
+    out = Image.new("RGB",(3*W+2*GAP,3*H+2*GAP),BACKGROUND)
+    for x,night in enumerate(("rain","moon","storm")):
+        for y,k in enumerate((1,3,5)):
+            with Image.open(path/night/f"wall_{k}.png") as im:
+                if im.size != (W,H):
+                    raise ValueError(f"{night} wall {k}: {im.size}")
+                out.paste(im,(x*(W+GAP),y*(H+GAP)))
+    out.save(HERE/"weather3.png",compress_level=7)
+    print("weather3.png",out.size,flush=True)
+
+
 def film(path, fps, step):
     import imageio_ffmpeg
     frames = sorted(path.glob("turn_*.jpg"))
@@ -98,11 +112,13 @@ def film(path, fps, step):
 
 
 if __name__ == "__main__":
-    version = 1 if "step1" in sys.argv else 2
+    version = 3 if "step3" in sys.argv else 1 if "step1" in sys.argv else 2
     if sys.argv[1] == "sheet":
         sheet(Path(sys.argv[2]),version,"compare" in sys.argv)
     elif sys.argv[1] == "check":
         sheet(Path(sys.argv[2]),0,True)
+    elif sys.argv[1] == "weather":
+        weather(Path(sys.argv[2]))
     elif sys.argv[1] == "film":
         film(Path(sys.argv[2]),int(sys.argv[3]) if len(sys.argv)>3 and sys.argv[3].isdigit() else 60,version)
     else:

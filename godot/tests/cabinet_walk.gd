@@ -5,6 +5,13 @@ extends "res://scripts/main.gd"
 
 var room: Cabinet3D
 const Specimens := preload("res://tests/cabinet_specimens.gd")
+const Weather := Cabinet3D.Weather
+const MAPS := {
+	"light.png": ["rain"], "inlay.png": ["rain"], "runnels.png": ["rain"],
+	"valley.png": ["rain","moon"], "pines.png": ["rain","moon"],
+	"light_moon.png": ["moon"], "inlay_moon.png": ["moon"], "sidereal.png": ["moon"],
+	"light_storm.png": ["storm"], "inlay_storm.png": ["storm"],
+}
 
 func _ready() -> void:
 	super._ready()
@@ -13,6 +20,8 @@ func _ready() -> void:
 	if args.has("live"):
 		if not Spec.warm_done: await Spec.warmed
 		await Specimens.measure(self, Specimens.heavy() if args.has("heavy") else Save.d.coll)
+	elif args.has("nights"):
+		await _nights()
 	elif args.has("series"):
 		await _gallery()
 	elif args.has("bench"):
@@ -27,6 +36,40 @@ func _ready() -> void:
 		await _proofs()
 	await _drain_previews()
 	get_tree().quit()
+
+
+func _assert_maps(expected: String) -> void:
+	for name_: String in MAPS:
+		var loaded := ResourceLoader.has_cached(Cabinet3D.DIR+name_)
+		assert(loaded == (expected in MAPS[name_]), "Wrong map on " + expected + ": " + name_)
+
+
+func _nights() -> void:
+	assert(screen is Cabinet)
+	if not Spec.warm_done: await Spec.warmed
+	await _drain_previews()
+	var original := JSON.stringify(Save.d.get("cabinet_weather"))
+	var out := String(args.out)
+	for preview: String in String(args.nights).split(","):
+		assert(preview in Weather.NAMES)
+		Admin.open()
+		for i in 12: await RenderingServer.frame_post_draw
+		var pick: Button
+		for button: Button in Ov.holder().find_children("*","Button",true,false):
+			if button.text == preview.capitalize(): pick = button
+		assert(pick != null and pick.is_visible_in_tree())
+		pick.pressed.emit()
+		room = screen as Cabinet3D
+		assert(room and not Ov.is_open() and room.weather == preview)
+		args.out = out.path_join(preview)
+		await _proofs()
+		assert(room.weather == preview)
+		assert(JSON.stringify(Save.d.get("cabinet_weather")) == original)
+		_assert_maps(preview)
+		go("museum")
+		await _drain_previews()
+		_assert_maps("")
+		print("TEST weather ",preview," through Admin, unchanged save, maps released")
 
 
 func _gallery() -> void:
@@ -106,6 +149,7 @@ func _measure_turn() -> void:
 	var built := (Time.get_ticks_usec()-t0)*.001
 	await RenderingServer.frame_post_draw
 	print("OPEN build %.2f ms, first draw %.2f ms" % [built,(Time.get_ticks_usec()-t0)*.001])
+	print("CONFIG weather ",room.weather,", collection ",(Save.d.coll as Array).size())
 	if args.has("heavy") or args.has("during") or args.has("pan"):
 		await _turn_while_building()
 	else:
@@ -187,7 +231,8 @@ func _round_trips(count: int) -> void:
 		await _drain_previews()
 		for j in 35: await RenderingServer.frame_post_draw
 		assert(not instance.get_ref() and not geo.get_ref() and not display.get_ref())
-		for asset: String in ["lodge.glb","light.png","oak.png","inlay.png","nap.png","prints.png","valley.png","pines.png"]:
+		_assert_maps("")
+		for asset: String in ["lodge.glb","oak.png","nap.png","prints.png","slate.png","draught.png","lime.png"]:
 			assert(not ResourceLoader.has_cached(Cabinet3D.DIR+asset), "Still cached: " + asset)
 		var left := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)
 		var detached := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
@@ -225,6 +270,7 @@ func _test_entry() -> void:
 	# Exercises the same button, go signal and canvas material hook as iOS.
 	assert(screen is Cabinet)
 	_assert_selection()
+	_assert_forecast()
 	if not Spec.warm_done: await Spec.warmed
 	if args.has("heavy"): Save.d.coll = Specimens.heavy()
 	Admin.open()
@@ -237,6 +283,8 @@ func _test_entry() -> void:
 	for i in 5: await RenderingServer.frame_post_draw
 	room = screen as Cabinet3D
 	assert(room != null and not Ov.is_open() and Diag.where == "Cabinet3D")
+	var initial_weather := room.weather
+	assert(initial_weather in Weather.NAMES)
 	assert(is_equal_approx(room._angle.x,0.0))
 	print("TEST Admin -> Cabinet3D ",get_window().size)
 	for item: Node in room.find_children("*","CanvasItem",true,false):
@@ -292,10 +340,12 @@ func _test_entry() -> void:
 	await _settled()
 	for i in 26: await RenderingServer.frame_post_draw
 	_assert_display()
+	assert(room.weather == initial_weather)
 	if room._frames > 0: room._report(room._previous_us)
 	Diag.show_card()
 	assert(Diag.full_text().contains("Cabinet3D first draw"))
 	assert(Diag.full_text().contains("Cabinet3D draws/tris 3D"))
+	assert(Diag.full_text().contains(", "+initial_weather+","))
 	Ov.close()
 	var nav := room.find_child("tab_atlas",true,false) as Button
 	assert(nav and nav.is_visible_in_tree())
@@ -387,8 +437,29 @@ func _assert_selection() -> void:
 	print("TEST empty through five: favourites first, then price, stable id")
 
 
+func _assert_forecast() -> void:
+	var now := 2000000000
+	for bad: Dictionary in [{},{sky=42,until=now+5},{sky="hail",until=now+5},
+			{sky="moon",until="yesterday"},{sky="storm",until=now+Weather.PERIOD+1}]:
+		assert(not Weather.active(bad,now))
+	var totals := {rain=0,moon=0,storm=0}
+	for last: String in Weather.NAMES:
+		var until := now+Weather.PERIOD
+		var record := {sky=last,until=float(until)}
+		assert(Weather.active(record,now) and Weather.active(record,until-1))
+		assert(not Weather.active(record,until) and not Weather.active(record,until+1))
+		for i in 1001:
+			var chosen := Weather.choose(last,i*.001)
+			assert(chosen != last and chosen in Weather.NAMES)
+			totals[chosen] += 1
+	assert(totals.rain > totals.moon and totals.rain > totals.storm)
+	print("TEST weather remembers four hours, no repetition, rain first ",totals)
+
+
 func _assert_display() -> void:
 	assert(room.finds.complete and not room.get_node_or_null("Photographs"))
+	_assert_maps(room.weather)
+	if args.get("weather","") in Weather.NAMES and not args.has("nights"): assert(room.weather == args.weather)
 	var best := Cabinet3D.Finds.select(Save.d.coll)
 	assert(room.finds.shown == best.size())
 	for i in 3:
