@@ -80,10 +80,13 @@ vec3 lost_vein(vec3 p, vec3 ray, vec3 normal, mat3 view, vec3 iron, float f, flo
     bool table = abs(loc.z)>radius;
     vec3 facet = z;
     if (!table) {
-        int side = scores.x==radius?0:(scores.y==radius?1:(scores.z==radius?2:3));
-        if (side==0) facet = x;
-        else facet = y+(side==1?0.38:(side==2?-0.38:bias))*x;
-        if (cut[side]>=edges[side]) facet += sign(planes[side]*loc.z)*BEVEL[side]*z;
+        // Fixed swizzles also work on mobile backends without dynamic
+        // vector component access.
+        vec4 slope = sign(planes*loc.z)*BEVEL*step(edges,cut);
+        if (scores.x==radius) facet = x+slope.x*z;
+        else if (scores.y==radius) facet = y+0.38*x+slope.y*z;
+        else if (scores.z==radius) facet = y-0.38*x+slope.z*z;
+        else facet = y+bias*x+slope.w*z;
     }
     facet = normalize(facet);
     if (dot(facet,ray)>0.0) facet = -facet;
