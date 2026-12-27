@@ -239,4 +239,6 @@ func finish(parent: Node3D) -> void:
     mat.shader = load("res://shaders/astra/hauyne_host.gdshader")
     bind(mat)
     mat.set_shader_parameter("pores",load("res://assets/astra/hauyne_pores.png"))
-    rock.finish(parent,TYPES[rock_type],mat)
+    var base := rock.finish(parent,TYPES[rock_type],mat)
+    base.set_meta("base",true)
+    parent.set_meta("rock_mineral",TYPES[rock_type].to_lower())

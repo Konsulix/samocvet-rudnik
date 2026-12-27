@@ -10,8 +10,10 @@ const FORMS := ["Vent","Saddle","Fault","Chimney","Caldera","Upward rain"]
 const HUES := ["Ultramarine","Zoned","Phantom"]
 const AURAS := [Color("334f89"),Color("236684"),Color("4a6093")]
 
+const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const ENABLE_COMPANIONS := false
 
+var share: Dictionary
 var broad := false
 var form := Form.VENT
 var heart := Heart.BLUE
@@ -90,6 +92,22 @@ func _init(sd: int) -> void:
         Form.RAIN:
             scale = Vector3(0.96,0.43,0.64)
     scale *= Vector3(rng.randf_range(0.92,1.1),rng.randf_range(0.81,1.21),rng.randf_range(0.91,1.15))
+    share = RockShare.roll(sd ^ 0x2fee84,Vector3(0.33,0.46,0.61))
+    if share.kind=="wide":
+        scale *= Vector3(1.24,1.0,1.23)
+    elif share.kind=="compact":
+        scale *= Vector3(0.883,1.0,0.87)
     axes = Basis.from_euler(Vector3(pitch,yaw,roll))
     if form in [Form.VENT,Form.SADDLE,Form.CHIMNEY] and not broad:
         overgrown = rng.randf()<0.28
+
+
+func badges() -> Dictionary:
+    var out := {}
+    if form==Form.RAIN: out.hauyne_rain = "Upward rain"
+    if heart==Heart.ZONED: out.zoned = "Zoned"
+    if heart==Heart.PHANTOM: out.phantom = "Phantom"
+    if overgrown: out.druzy = "Druzy"
+    if guest==Guest.SANIDINE: out.hauyne_sanidine = "Sanidine"
+    if guest==Guest.MICA: out.hauyne_mica = "Phlogopite"
+    return out

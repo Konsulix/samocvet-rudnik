@@ -9,7 +9,14 @@ const Group := preload("res://scripts/astra/hauyne_group.gd")
 const Rain := preload("res://scripts/astra/hauyne_rain.gd")
 const Guests := preload("res://scripts/astra/hauyne_guests.gd")
 const Breccia := preload("res://scripts/astra/hauyne_breccia.gd")
+const Sites := preload("res://scripts/astra/hauyne_sites.gd")
 const LIMIT := 32
+
+static func genes(seed_v: int) -> Dictionary:
+    return Plan.new(seed_v).badges()
+
+static func rock_share(seed_v: int) -> Dictionary:
+    return Plan.new(seed_v).share
 
 static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     var integrity := clampi(int(opts.get("integ",100)),0,100)
@@ -33,30 +40,33 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     glass.set_shader_parameter("hue",plan.color_shift)
     glass.set_shader_parameter("zone",plan.heart)
     glass.set_shader_parameter("slope",plan.hand)
-    batch.finish(root,"Haüyne",glass)
-    var genes := {}
+    batch.finish(root,"Haüyne",glass).set_meta("crystal",true)
+    var sites := Sites.new()
+    var badges := plan.badges()
     var pins := {}
     if plan.form==Plan.Form.RAIN:
         var rain := Rain.new(seed_v,group)
         rain.finish(root,group)
-        genes.hauyne_rain = "Upward rain"
+        sites.extra(rain.drops.faces())
         pins.hauyne_rain = [rain.pin]
     if plan.heart==Plan.Heart.ZONED:
-        genes.zoned = "Zoned"
         pins.zoned = [cluster[0].pin(Vector3(-0.31*plan.hand,-0.23,1.0))]
     elif plan.heart==Plan.Heart.PHANTOM:
-        genes.phantom = "Phantom"
         pins.phantom = [cluster[0].pin(Vector3(0.21*plan.hand,0.72,1.0))]
     if group.overgrowth:
-        genes.druzy = "Druzy"
         pins.druzy = [group.overgrowth.pin(Vector3(0,0.15,1))]
     for id in pins:
         if id!="hauyne_rain":
             pins[id][0] = batch.exposed(pins[id][0])
-    guests.finish(root,genes,pins)
+    guests.finish(root,badges,pins)
+    if guests.pin: sites.extra(guests.batch.faces())
+    sites.publish(root,batch,bed.rock)
+    root.set_meta("rock_share",plan.share)
+    root.set_meta("palette","ultramarine")
+    root.set_meta("astra_palette","Ultramarine")
     root.set_meta("composition","Resorbed" if plan.eroded else Plan.FORMS[plan.form])
     root.set_meta("glow",Plan.AURAS[plan.heart])
-    root.set_meta("astra_genes",genes)
+    root.set_meta("astra_genes",badges)
     root.set_meta("grown",pins)
     root.set_meta("face",true)
     root.set_meta("face_at",0.0)

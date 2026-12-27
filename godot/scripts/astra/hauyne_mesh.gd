@@ -2,6 +2,7 @@
 ## Every batch has one surface and the same vertex layout, including the host.
 extends RefCounted
 
+var box := AABB()
 var positions := PackedVector3Array()
 var normals := PackedVector3Array()
 var coords := PackedVector2Array()
@@ -50,9 +51,15 @@ func exposed(pin: Array) -> Array:
         result = [hit,normal]
     return result
 
-func finish(parent: Node3D, label: String, mat: Material) -> void:
+func faces() -> PackedVector3Array:
+    var result := PackedVector3Array()
+    result.resize(indices.size())
+    for i in indices.size(): result[i] = positions[indices[i]]
+    return result
+
+func finish(parent: Node3D, label: String, mat: Material) -> MeshInstance3D:
     if indices.is_empty():
-        return
+        return null
     var data := []
     data.resize(Mesh.ARRAY_MAX)
     data[Mesh.ARRAY_VERTEX] = positions
@@ -68,3 +75,5 @@ func finish(parent: Node3D, label: String, mat: Material) -> void:
     node.name = label
     node.mesh = mesh
     parent.add_child(node)
+    box = mesh.get_aabb()
+    return node
