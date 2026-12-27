@@ -22,6 +22,8 @@ var outline := PackedVector2Array()
 var losses := PackedVector2Array()
 var ink: Batch
 var broken_corner := -1
+var face_begin := 0
+var face_end := 0
 
 func _init(rng: RandomNumberGenerator, at: Vector3, basis: Basis, radii: Vector3,
         bend: float, iron: float, etch: float, detail: int) -> void:
@@ -134,7 +136,31 @@ func normal(p: Vector3, axis: Vector3) -> Vector3:
 
 func pin(uv: Vector2) -> Array:
     var p := inside(Vector3(uv.x,uv.y,1.0))
-    return [point(p),normal(p,Vector3.BACK)]
+    if face_begin==face_end: return [point(p),normal(p,Vector3.BACK)]
+    # Locate the real triangle in the unbent growth plane. Chipped
+    # ledges are recessed and a gouge may remove the target entirely.
+    var xy := Vector2(p.x,p.y)
+    var local := ink.optical
+    var v := ink.positions
+    var n := ink.normals
+    var best := INF
+    var near := face_begin
+    for i in range(face_begin,face_end,3):
+        var a := Vector2(local[4*i],local[4*i+1])
+        var b := Vector2(local[4*i+4],local[4*i+5])-a
+        var c := Vector2(local[4*i+8],local[4*i+9])-a
+        var q := xy-a
+        var determinant := b.cross(c)
+        if absf(determinant)>1e-10:
+            var x := q.cross(c)/determinant
+            var y := b.cross(q)/determinant
+            var z := 1.-x-y
+            if minf(z,minf(x,y))>=.0:
+                return [v[i]*z+v[i+1]*x+v[i+2]*y,(n[i]*z+n[i+1]*x+n[i+2]*y).normalized()]
+        if q.length_squared()<best:
+            best=q.length_squared()
+            near=i
+    return [v[near],n[near]]
 
 # Inverse frame for contacts and for seeing neighbouring faces through
 # the refracting shell. All coordinates here are in specimen space.
@@ -243,7 +269,8 @@ func emit(mesh: Batch, rng: RandomNumberGenerator, role := 0.0) -> void:
     ink = mesh
     ink.rotation = axes.get_rotation_quaternion()
     tint = Color(tone,wear,salt,role)
+    face_begin = ink.positions.size()
     var front := _cap(rng,1.0)
+    face_end = ink.positions.size()
     var back := _cap(rng,-1.0)
     _join(front,back,0.0)
-    ink = null

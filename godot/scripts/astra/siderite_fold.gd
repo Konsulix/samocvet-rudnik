@@ -42,6 +42,7 @@ var b: Vector3
 var tint: Color
 var damage := 0
 var gap := Vector2i(-1,-1)
+var looped := false
 
 func _init(mesh: Batch, stream: RandomNumberGenerator, tone: float, wear: float, sign_v: float) -> void:
     ink = mesh
@@ -71,6 +72,8 @@ func _section(st: Station, tangent: Vector3, across: Vector3) -> void:
     for xy in cross:
         var z := xy.y*st.thickness
         st.points.append(st.center+u*(xy.x*st.width+z*.237)+v*xy.x*st.skew+w*z)
+    # The callout attaches to a shoulder outside the animated arc.
+    if looped and absf(st.along-2.)*PI*.5<1.29: return
     var direction := Vector3(.0,.196,.981)
     if st.ambient>.50 and absf(w.dot(direction))>.32: ledges.append(st)
     var score := maxf(.0,st.center.y+.23)*(.23+.77*absf(w.dot(direction)))*st.ambient
@@ -187,6 +190,7 @@ func _loop_axis(t: float) -> Vector3:
     return frame*Vector3(sin(t)*cos(angle),-cos(t)*cos(angle),sin(angle))
 
 func mobius(orientation: Basis) -> void:
+    looped = true
     frame = orientation
     root = Vector3(.0,_f(.531,.642),-.127)
     reach = Vector2(_f(.694,.791),_f(.565,.712))

@@ -506,7 +506,7 @@ func _decorate(mat: ShaderMaterial, deposit: int) -> void:
         var best := -INF
         for i in large:
             var group := crystals[i]
-            var q: Vector3 = group.pin(Vector2(.24,-.154))[0]
+            var q := group.point(group.inside(Vector3(.24,-.154,1.)))
             var value := .673*group.size.y+q.z+.39*q.y+.215*group.axes.z.z
             if composition=="rose":
                 var bud: Vector3 = sites.siderite_rose[0][0]
