@@ -57,6 +57,9 @@ func _invert(root: Node3D) -> void:
     for i in range(first,root.get_child_count()):
         var part := root.get_child(i) as MeshInstance3D
         part.transform = joint
+        if part.has_meta("base"):
+            var mat := part.mesh.surface_get_material(0) as ShaderMaterial
+            mat.set_shader_parameter("overhang",true)
 
 func _seat_pins() -> void:
     # The envelope used to choose a label precedes the raised facets

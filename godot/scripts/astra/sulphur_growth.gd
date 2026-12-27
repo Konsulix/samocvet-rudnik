@@ -85,19 +85,20 @@ func grow() -> void:
         Form.CATENA: _catena()
         Form.POISE: _poise(false)
         Form.DUCTILE: _ductile()
+    var subject := hero
     var aim := direction+Vector3(flip*0.52,0.64,0)
+    if form==Form.CATENA:
+        subject = _outer_link(8,flip)
+        aim = Vector3(0.61*flip,0.38,1)
     if form==Form.POISE: aim = hero.frame.y+Vector3.BACK*0.13
-    mark(ID[form],LABEL[form],_point(hero,aim))
+    mark(ID[form],LABEL[form],_point(subject,aim))
     if hopper:
         mark("hopper","Hopper",_lip())
     if interior!=Interior.CLEAR:
         var target := hero
         if form==Form.TWINS: target = crystals[1]
         if form==Form.COIL: target = crystals[3]
-        if form==Form.CATENA:
-            target = crystals[0]
-            for i in range(1,8):
-                if crystals[i].at.y>target.at.y: target = crystals[i]
+        if form==Form.CATENA: target = _outer_link(0,-flip)
         if form==Form.VENT:
             for other in crystals:
                 if other==hero: continue
@@ -354,7 +355,10 @@ func _coil() -> void:
 # negative w instead identifies a pressure source in crystal coordinates.
 func path_frame(i: int) -> Vector4:
     if form==Form.POISE and i==0:
-        return Vector4(0,hero.pole,0,-1)
+        var pole := hero.pole
+        for plane in hero.cuts:
+            if plane.y>0.0: pole = minf(pole,1.0/plane.y)
+        return Vector4(0,pole,0,-1)
     if i>=turn_size: return Vector4.ZERO
     var first := maxi(i-1,0)
     var last := mini(i+1,turn_size-1)
@@ -472,13 +476,22 @@ func _catena() -> void:
         axis.x *= flip
         var middle := base.lerp(root.at,0.45)
         middle.x *= flip
-        var spur := _add(middle,0.137,axis,_r(-1.4,1.4),0.87)
+        var elongation := 0.87+0.28*smoothstep(0.29,0.61,axis.length())
+        var spur := _add(middle,0.137,axis,_r(-1.4,1.4),elongation)
         spur.radius = maxf(spur.radius,0.74*axis.length()/spur.pole)
     aspect = 1.27
     _train(Vector2(-0.61,0.16),Vector2(0.61,0.29),10,0.157,0.25)
     _train(Vector2(-0.57,-0.24),Vector2(0.63,-0.17),7,0.144,-0.38)
     _buds(0,rng.randi_range(3,4),-1.0)
     _buds(8,rng.randi_range(1,2),1.0)
+
+# Keep the callout thread outside the two crossings.
+func _outer_link(first: int, side: float) -> Habit:
+    var best := crystals[first]
+    var direction := Vector3(side,0.67,-0.13)
+    for i in range(first+1,first+8):
+        if direction.dot(crystals[i].at-best.at)>0.0: best = crystals[i]
+    return best
 
 # Only the exposed shoulder of one bond on each crown has nucleated a
 # second generation. Seat each bud just inside a real cleavage facet.

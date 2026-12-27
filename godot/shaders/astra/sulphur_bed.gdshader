@@ -10,6 +10,7 @@ uniform vec3 crust;
 uniform vec3 rust;
 uniform vec3 strata;
 uniform float bowl;
+uniform bool overhang;
 uniform vec2 radii;
 varying vec3 site;
 varying vec3 plane;
@@ -78,6 +79,12 @@ void fragment() {
     NORMAL = normalize(axes*bump);
     ALBEDO = tint;
     EMISSION = 0.046*tint;
+    if (overhang) {
+        // The underside picks up the filtered light of the yellow
+        // dipyramids below it. Keep the unoccupied rim in cool shade.
+        float bounce = upper*(0.15+0.85*cover.b)*(1.0-ao)*value;
+        EMISSION += vec3(0.079,0.049,0.006)*bounce*(0.53+0.47*ao);
+    }
     ROUGHNESS = 0.96;
     SPECULAR = 0.0;
     AO = 0.48+0.52*ao;
