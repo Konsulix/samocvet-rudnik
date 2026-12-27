@@ -3,6 +3,7 @@ extends RefCounted
 
 const TITLE := "Galena"
 const Surface := preload("res://scripts/astra/galena_mesh.gd")
+const Bed := preload("res://scripts/astra/galena_bed.gd")
 const Crystal := preload("res://scripts/astra/galena_crystal.gd")
 const Habit := Crystal.Habit
 const Layout := ["interlock","citadel","octahedra","hoppers"]
@@ -11,6 +12,7 @@ const Labels := ["Intergrowth","Citadel","Octahedra","Hoppers"]
 var rng := RandomNumberGenerator.new()
 var stones: Array[Crystal] = []
 var metal := Surface.new()
+var bed: Bed
 var genes := {}
 var pins := {}
 var centers := PackedVector4Array()
@@ -99,6 +101,8 @@ func _light(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("spans",spans)
     mat.set_shader_parameter("spins",spins)
     mat.set_shader_parameter("studio_map",load("res://assets/astra/galena_room.png"))
+    mat.set_shader_parameter("ground_color",bed.tint())
+    mat.set_shader_parameter("ground_amount",1.0)
 
 func _tag(id: String, label: String, p: Vector3, n: Vector3) -> void:
     genes[id] = label
@@ -124,6 +128,16 @@ func _make(seed_v: int) -> Node3D:
     _tag("galena_"+Layout[layout],Labels[layout],hero.world(Vector3(.1,.2,1.0)),hero.axes.z)
     if blue: _tag("galena_indigo","Indigo",hero.world(Vector3(-.52,.62,1.0)),hero.axes.z)
     for c in stones: c.grow(metal)
+    var breadth := _f(.932,1.121)
+    var dx := .0
+    if layout == 1:
+        breadth = 1.155
+        dx = -.153*side
+    bed = Bed.new(seed_v,breadth,_f(.29,.466),_f(.657,.822),dx)
+    var gangue := ShaderMaterial.new()
+    gangue.shader = load("res://shaders/astra/galena_bed.gdshader")
+    _light(gangue)
+    bed.finish(root,gangue)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/galena.gdshader")
     _light(mat)
@@ -133,6 +147,7 @@ func _make(seed_v: int) -> Node3D:
     mat.set_shader_parameter("seed_shift",rng.randf())
     metal.finish(root,"Lead",mat,"crystal")
     root.set_meta("composition",Layout[layout])
+    root.set_meta("matrix",Bed.NAMES[bed.tone])
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",pins)
     root.set_meta("glow",Color("3c416c") if blue else Color("374e65"))

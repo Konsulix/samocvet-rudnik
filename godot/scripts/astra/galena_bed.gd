@@ -1,0 +1,161 @@
+## A faulted fragment of gangue. Start with a lopsided set of large
+## fracture planes and deform their common edges only once. The same
+## triangles supply attachment sites for crystals growing on the crust.
+extends RefCounted
+
+const Section := preload("res://scripts/astra/galena_section.gd")
+const Batch := preload("res://scripts/astra/batch.gd")
+const FRESH := [Color("c49c79"),Color("c3bbb0"),Color("ad7761")]
+const RIND := [Color("84512f"),Color("827066"),Color("74392b")]
+const NAMES := ["ochre","spar","iron"]
+
+var rng := RandomNumberGenerator.new()
+var mesh := Batch.new()
+var tone: int
+var strike: Basis
+var shift: Vector3
+var dims: Vector3
+var center: Vector3
+var relief := FastNoiseLite.new()
+var detail := FastNoiseLite.new()
+var faults: Array[Plane] = []
+var slips: Array[Vector3] = []
+var cache: Dictionary[Vector3,Vector4] = {}
+var samples := PackedVector3Array()
+var normals := PackedVector3Array()
+var rough: float
+var slope: float
+
+func f(a: float,b: float) -> float:
+    return rng.randf_range(a,b)
+
+func _init(key: int, width: float, thickness: float, depth: float, x: float) -> void:
+    rng.seed = key ^ 0x7370223
+    tone = rng.randi_range(0,2)
+    slope = f(-.14,.14)
+    rough = f(.68,1.21)
+    dims = Vector3(width,thickness,depth)
+    center = Vector3(x,.045-thickness,f(-.06,.02))
+    shift = Vector3(rng.randf(),rng.randf(),rng.randf())
+    strike = Basis.from_euler(Vector3(f(-.41,.4),f(-.48,.48),f(-.45,.45)))
+    relief.seed = rng.randi()
+    relief.noise_type = FastNoiseLite.TYPE_SIMPLEX
+    relief.frequency = f(3.1,4.7)
+    relief.fractal_octaves = 4
+    relief.fractal_gain = .47
+    detail.seed = rng.randi()
+    detail.frequency = 14.8
+    detail.noise_type = FastNoiseLite.TYPE_SIMPLEX
+    detail.fractal_octaves = 3
+    for i in rng.randi_range(2,4):
+        var n := Vector3(f(-.37,.37),1.0,f(-.5,.51)) if i==0 else Vector3(1,f(-.63,.65),f(-.8,.85))
+        n = (strike*n).normalized()
+        var gap := f(-.103,.091) if i==0 else f(-.74,.72)
+        faults.append(Plane(n,center.dot(n)+gap))
+        slips.append(n.cross(Vector3(f(-1,1),f(-1,1),f(-1,1))).normalized()*f(.028,.079))
+    var stock := _outline()
+    for face in stock.faces:
+        var c := Section.centre(face.p)
+        var weather := f(.65,.94) if face.kind < .5 else f(.04,.31)
+        if face.n.y > .75: weather = f(.65,.96)
+        var base := (face.n/dims).normalized()
+        var color := Color(weather,rng.randf(),.5,1.0)
+        for i in face.p.size():
+            _divide(center+c*dims,center+face.p[i-1]*dims,center+face.p[i]*dims,base,color)
+    cache.clear()
+
+func _outline() -> Section:
+    var rock := Section.new()
+    var start := f(.0,TAU)
+    var sides := rng.randi_range(7,11)
+    for i in sides:
+        var a := start + TAU*(i+f(-.22,.22))/sides
+        var n := Vector3(cos(a),0,sin(a))
+        rock.cut(n+Vector3.UP*f(-.39,.23),f(.796,1.04),0.17)
+        if rng.randf() < .83:
+            rock.cut(n+Vector3.UP*f(.48,1.01),f(1.17,1.52),.68)
+        var m := n.rotated(Vector3.UP,f(-.32,.32))
+        rock.cut(m*f(.63,1.27)+Vector3.DOWN,f(.96,1.38),.83)
+    rock.cut(Vector3(f(-.4,.46),-1,f(-.5,.47)),f(.69,1.0),.91)
+    rock.cut(Vector3(slope,1,f(-.18,.24)),f(.83,1.1),.23)
+    return rock
+
+func _move(p: Vector3) -> Vector4:
+    if cache.has(p): return cache[p]
+    var site := strike*p
+    var a := relief.get_noise_3dv(site)
+    var b := detail.get_noise_3dv(site*Vector3(.92,1.79,.74))
+    var stria := relief.get_noise_3dv(site*Vector3(.42,3.8,.38))
+    var outward := (p-center)/dims
+    var move := (.097*a + .037*b + .044*stria) * rough
+    var v := p + move*outward
+    var dark := 1.0
+    for i in faults.size():
+        var s := faults[i].distance_to(p) + a*.038 + b*.014
+        v += slips[i]*(smoothstep(-.018,.018,s)-.5)
+        var g := smoothstep(.001,.036,absf(s))
+        dark *= .31 + .69*g
+        v -= outward*(1.0-g)*.037
+    var ao := clampf(.827+.56*a+.32*b+.26*stria,.36,1.0)*dark
+    var res := Vector4(v.x,v.y,v.z,ao)
+    cache[p] = res
+    return res
+
+func _mid(a: Vector3,b: Vector3) -> Vector3:
+    var avg := (a+b)*.5
+    # Reversed edges must give bit-identical midpoints.
+    var edge := a-b
+    if edge[edge.abs().max_axis_index()] < 0: edge = -edge
+    return avg + edge * (.146*detail.get_noise_3dv(avg*1.67))
+
+func _divide(a: Vector3,b: Vector3,c: Vector3,base: Vector3,color: Color) -> void:
+    var ab := a.distance_squared_to(b)
+    var bc := b.distance_squared_to(c)
+    var ca := c.distance_squared_to(a)
+    if maxf(ab,maxf(bc,ca)) > .0026:
+        if ab >= bc and ab >= ca:
+            var h := _mid(a,b)
+            _divide(a,h,c,base,color)
+            _divide(h,b,c,base,color)
+        elif bc >= ca:
+            var h := _mid(b,c)
+            _divide(b,h,a,base,color)
+            _divide(h,c,a,base,color)
+        else:
+            var h := _mid(c,a)
+            _divide(c,h,b,base,color)
+            _divide(h,a,b,base,color)
+        return
+    var x := _move(a)
+    var y := _move(b)
+    var z := _move(c)
+    var p := Vector3(x.x,x.y,x.z)
+    var q := Vector3(y.x,y.y,y.z)
+    var r := Vector3(z.x,z.y,z.z)
+    var n := (q-p).cross(r-p)
+    if n.length_squared() < 1e-16: return
+    var sample := (p+q+r)/3.0
+    n = n.normalized().lerp(base,0.43).normalized()
+    if sample.y > -.14 and n.y > -.06:
+        samples.append(sample)
+        normals.append(n)
+    color.b = clampf(.75+.25*n.dot(base),0.0,1.0)
+    color.a = x.w
+    mesh.vertex(p,n,color)
+    color.a = z.w
+    mesh.vertex(r,n,color)
+    color.a = y.w
+    mesh.vertex(q,n,color)
+
+func tint() -> Vector3:
+    var c: Color = FRESH[tone].srgb_to_linear().lerp(RIND[tone].srgb_to_linear(),.54)
+    return Vector3(c.r,c.g,c.b)*.58
+
+func finish(parent: Node3D, mat: ShaderMaterial) -> void:
+    mat.set_shader_parameter("strata",strike)
+    mat.set_shader_parameter("shift",shift)
+    mat.set_shader_parameter("fresh",FRESH[tone])
+    mat.set_shader_parameter("rind",RIND[tone])
+    mat.set_shader_parameter("fissure",load("res://assets/textures/marble_rock_03/marble_rock_03_diff_1k.jpg"))
+    mat.set_shader_parameter("marble",load("res://assets/textures/marble_cliff_05/marble_cliff_05_diff_1k.jpg"))
+    mesh.finish(parent,"Gangue",mat,"base")

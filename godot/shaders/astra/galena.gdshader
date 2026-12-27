@@ -101,7 +101,7 @@ void fragment() {
     float weather = (.3+.7*worn)*age;
     vec2 ripple = vec2(broad.ba-.5) * (.062+.124*worn) + (field.ba-.5)*.043;
     float scratch = (.31*field.a+.41*broad.a+.28*fine.a)-.46;
-    vec2 warp = UV*(.045+.15*worn) + ripple + slope*(.236+.33*weather);
+    vec2 warp = UV*(.043+.132*worn) + ripple + slope*(.173+.248*weather);
     warp += vec2(scratch,field.b-.47)*vec2(.06,.029);
     warp *= 1.0 - .66*fresh-.65*bevel;
     vec3 n = normalize(local_n+across*warp.x+cross(local_n,across)*warp.y);
@@ -123,10 +123,11 @@ void fragment() {
     float fold = clamp(.996+.54*scratch-.29*weather+.21*(broad.a-.44),.45,1.31);
     float root = mix(1.0,smoothstep(-.044,.105,site.y)*.86+.14,ground_amount);
     float visibility = root*ao*COLOR.a;
-    vec3 radiance = spec*visibility*fold*(incident+.023+.076*weather);
+    incident *= .78 / (1.0+.14*incident);
+    vec3 radiance = spec*visibility*fold*(incident+.021+.062*weather);
     NORMAL = normalize(view*n);
     METALLIC = 1.0;
     ROUGHNESS = clamp(.185+.048*blur+.044*weather-.051*bevel,.14,.56);
-    ALBEDO = spec*visibility*.054;
+    ALBEDO = spec*visibility*.031;
     EMISSION = radiance;
 }
