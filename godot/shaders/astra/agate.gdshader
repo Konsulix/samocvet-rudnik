@@ -14,6 +14,8 @@ uniform float horizon;
 uniform float vug;
 uniform float wear;
 uniform int rock;
+uniform sampler2D twin_path : repeat_disable, filter_linear;
+uniform bool woven = false;
 
 varying vec3 site;
 varying flat mat3 frame;
@@ -85,6 +87,20 @@ vec3 chalcedony(vec3 p, vec3 d, float pixel, vec4 surface, float fog) {
         vec4 cloud = textureLod(grain, uv * 0.68 + phase, lod * 0.47);
         float k = clock_at(q, wall, cloud);
         vec4 stage = textureLod(years, vec2(k, 0.5), lod);
+        if (woven) {
+            vec4 lane = textureLod(twin_path, q.xy * uv_scale + 0.5, 0.0);
+            vec2 z = (vec2(q.z - 0.129) - lane.zw) * 9.0;
+            vec2 dist = sqrt(lane.xy * lane.xy + z * z);
+            float radius = min(dist.x,dist.y) + 0.063 * (cloud.g - 0.5) + 0.09 * (cloud.r - 0.5);
+            float wrap = (1.0 - smoothstep(0.90,1.065,radius)) * smoothstep(0.004,0.074,wall.a);
+            float strand = smoothstep(-0.057,0.057,dist.x - dist.y);
+            float log_pos = clamp(1.11 - 1.06 * radius, 0.0, 0.99);
+            vec4 band = textureLod(years,vec2(log_pos,0.5),lod+0.72);
+            band.rgb = mix(band.rgb, band.rgb * vec3(1.0,1.03,0.82) + vec3(0.038,0.069,0.072), strand);
+            stage.rgb *= 0.52;
+            stage = mix(stage,band,wrap);
+            k = min(k,0.99);
+        }
         float milk = smoothstep(0.991, 1.058, k);
         vec3 ice = mix(vec3(0.016,0.042,0.075), vec3(0.75,0.87,0.83), cloud.r * cloud.g);
         stage.rgb = mix(stage.rgb, ice, milk);

@@ -26,13 +26,22 @@ static func traits(seed_v: int) -> Dictionary:
     var layers := rng.randi_range(4, 6)
     if shape == "rift" or hollow < 1.0:
         layers -= 1
+    var phase := rng.randf_range(0.0, 8.0)
+    rng.seed = seed_v ^ 0x300ac691
+    var episode := rng.randf()
+    var woven := shape == "rift" and episode < 0.28
+    if woven:
+        hollow = 1.4
+        layers = 3
     var chips := {}
+    if woven:
+        chips["agate_braid"] = "Time braid"
     if hollow < 1.0:
         chips["agate_cave"] = "Quartz cave"
     if iron:
         chips["agate_iron"] = "Carnelian"
     return {shape=shape, palette=palette, rock=rock, hollow=hollow, iron=iron,
-            layers=layers, chips=chips, phase=rng.randf_range(0.0, 8.0)}
+            layers=layers, chips=chips, phase=phase, woven=woven}
 
 static func genes(seed_v: int) -> Dictionary:
     return traits(seed_v).chips
@@ -41,7 +50,7 @@ static func build(seed_v: int) -> Node3D:
     var root := Node3D.new()
     root.name = TITLE
     var plan := traits(seed_v)
-    var section := Section.new(seed_v, plan.shape)
+    var section := Section.new(seed_v, plan.shape, plan.woven)
     var body := Body.new(seed_v, section, plan.hollow)
     var bands := Bands.new(seed_v, plan.palette, plan.iron, plan.layers)
     var mat := ShaderMaterial.new()
@@ -62,6 +71,12 @@ static func build(seed_v: int) -> Node3D:
     mat.set_shader_parameter("horizon", horizon)
     body.add(root, mat)
     var grown := {}
+    if plan.woven:
+        var image := Image.create_from_data(Section.N, Section.N, false, Image.FORMAT_RGBAF, section.braid.to_byte_array())
+        image.convert(Image.FORMAT_RGBAH)
+        mat.set_shader_parameter("twin_path", ImageTexture.create_from_image(image))
+        mat.set_shader_parameter("woven", true)
+        grown["agate_braid"] = [body.target(section.crossing)]
     if plan.hollow < 1.0:
         var quartz := Quartz.new(seed_v, body)
         quartz.add(root, plan.phase)

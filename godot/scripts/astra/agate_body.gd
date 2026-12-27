@@ -56,8 +56,9 @@ func _breaks(heel: Vector2) -> void:
     var under := Vector2.from_angle(rng.randf_range(0.0, TAU)) * rng.randf_range(0.11, 0.43)
     back_planes.append(Vector3(under.x, under.y, rng.randf_range(0.66, 0.89)))
     if s.form == "rift":
-        faults.append(Vector3(1.0, rng.randf_range(-0.40, 0.40), rng.randf_range(0.67, 0.92)))
-        faults.append(Vector3(-1.0, rng.randf_range(-0.55, 0.41), rng.randf_range(0.74, 0.94)))
+        var extra := 0.14 if not s.braid.is_empty() else 0.0
+        faults.append(Vector3(1.0, rng.randf_range(-0.40, 0.40), rng.randf_range(0.67, 0.92) + extra))
+        faults.append(Vector3(-1.0, rng.randf_range(-0.55, 0.41), rng.randf_range(0.74, 0.94) + extra))
     else:
         var n := heel.rotated(rng.randf_range(-0.95, 0.95))
         faults.append(Vector3(n.x, n.y, (n * span).length() * rng.randf_range(0.88, 1.31)))
@@ -183,6 +184,12 @@ func _relief() -> void:
         var weather := 1.0 - smoothstep(-0.095, 0.028, w)
         var window := lerpf(cut, basalt, weather)
         var age := s.age[ix]
+        if not s.braid.is_empty():
+            var lane := s.braid[ix]
+            var cut_a := 0.159 + lane.z - 0.094 * lane.x * lane.x
+            var cut_b := 0.159 + lane.w - 0.094 * lane.y * lane.y
+            var crest := maxf(maxf(cut_a, cut_b), 0.072 + 0.36 * rough)
+            window = lerpf(window, crest + 0.009 * saw, smoothstep(0.01, 0.102, w))
         # An open, steep lip into the last space left by the deposits.
         var basin := smoothstep(cavity - 0.027, cavity + 0.17 * s.depth + 0.015, age)
         if basin > 0.0:

@@ -27,7 +27,7 @@ func inspect() -> void:
                 " ", piece.get_meta("rock_mineral"), " ", piece.get_meta("astra_genes"), " ", ms, " ms")
         for yaw in turns:
             pivot.rotation = Vector3(deg_to_rad(pitch), deg_to_rad(float(yaw)), 0.0)
-            for i in 4:
+            for i in 2:
                 await RenderingServer.frame_post_draw
             var pic: Image = studio.vp.get_texture().get_image()
             var path := args[0].path_join(key + ("_" + yaw if turns.size() > 1 else "") + ".png")

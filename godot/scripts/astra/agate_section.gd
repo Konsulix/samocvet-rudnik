@@ -26,8 +26,10 @@ var cuts := PackedVector3Array()
 var bulbs := PackedVector3Array()
 var aspect := Vector2.ONE
 var offset := Vector2.ZERO
+var braid := PackedVector4Array()
+var crossing := 0
 
-func _init(seed_v: int, shape: String) -> void:
+func _init(seed_v: int, shape: String, woven: bool = false) -> void:
     rng.seed = seed_v ^ 0x7d91eba
     noise.seed = rng.randi() & 0x7fffffff
     noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -37,8 +39,79 @@ func _init(seed_v: int, shape: String) -> void:
     noise.fractal_gain = 0.49
     form = shape
     _layout()
+    if woven:
+        aspect.y = 0.408 + 0.39 * (aspect.y - 0.29)
     _section()
     _advance()
+    if woven:
+        _weave()
+
+func _weave() -> void:
+    # Cross sections of two deposits. Their centre lines exchange depth
+    # over and over. The same curves drive the cut and the optical volume.
+    var rate := rng.randf_range(5.71, 7.11)
+    var phase := rng.randf_range(-1.4, 1.4)
+    var phase_drift := rng.randf_range(0.06, 0.25)
+    var faces := PackedVector2Array()
+    for i in N:
+        var low := 2.0
+        var high := -2.0
+        for j in N:
+            var k := i + j * N
+            if wall[k] > 0.0:
+                low = minf(low, point(k).y)
+                high = maxf(high, point(k).y)
+        if high <= low:
+            high = offset.y + 0.19
+            low = offset.y - 0.19
+        faces.append(Vector2(low, high))
+    var best := INF
+    var tracks := PackedVector4Array()
+    for i in N:
+        var average := Vector2.ZERO
+        for j in range(-5, 6):
+            average += faces[clampi(i + j, 0, N - 1)] * (6 - absi(j))
+        average /= 36.0
+        var x := (i - CENTRE) * DX - offset.x
+        var centre := 0.5 * (average.x + average.y)
+        var width := maxf(0.20, (average.y - average.x) * 0.5)
+        var a := rate * x + phase + phase_drift * sin(5.3 * x + phase)
+        var track := Vector4(centre, width, 0.497 * width * sin(a), 0.077 * cos(a))
+        tracks.append(track)
+        var score := absf(track.z) + 0.19 * absf(x)
+        if score < best:
+            crossing = index(Vector2(x + offset.x, centre))
+            best = score
+    # Measure distances normal to each curve. Simply subtracting their
+    # heights shrinks the layers at each crossing and makes square bends.
+    braid.resize(COUNT)
+    for k in COUNT:
+        if wall[k] < -0.084:
+            braid[k] = Vector4(2.0, 2.0, 0.0, 0.0)
+            continue
+        var c := k % N
+        var p := point(k)
+        var axis := tracks[c]
+        var upper := 2.0
+        var lower := 2.0
+        var head := 0.0
+        var tail := 0.0
+        for j in range(maxi(c - 11, 0), mini(c + 12, N)):
+            var sample := tracks[j]
+            var dx := (j - c) * DX
+            var y := p.y - sample.x
+            var da := dx * dx + (y - sample.z) * (y - sample.z)
+            var db := dx * dx + (y + sample.z) * (y + sample.z)
+            if da < upper:
+                upper = da
+                head = sample.w
+            if db < lower:
+                lower = db
+                tail = -sample.w
+        var wave := noise.get_noise_2d(0.89 + p.x * 4.7, p.y * 4.7)
+        var r := 0.069 + 0.134 * axis.y + 0.028 * wave
+        braid[k] = Vector4(sqrt(upper) / r, sqrt(lower) / r,
+                lerpf(head, axis.w, 0.66), lerpf(tail, -axis.w, 0.66))
 
 func _layout() -> void:
     direction = 1.0 if rng.randf() < 0.5 else -1.0
