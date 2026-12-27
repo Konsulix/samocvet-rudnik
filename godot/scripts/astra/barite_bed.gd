@@ -8,8 +8,8 @@ const Habit := preload("res://scripts/astra/barite_habit.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const SCAN := preload("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg")
 const RELIEF := preload("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg")
-const FRESH := [Color("9e7860"),Color("676a75"),Color("b1a294")]
-const OXIDE := [Color("663c2d"),Color("473530"),Color("786353")]
+const FRESH := [Color("9e7860"),Color("78787f"),Color("b1a294")]
+const OXIDE := [Color("663c2d"),Color("52403a"),Color("786353")]
 const SPAN := Vector2(3.2,2.4)
 const ROWS := Vector2i(112,84)
 const STEP := 0.047
@@ -79,8 +79,7 @@ func _init(plan: Plan) -> void:
         if flaky:
             height *= teeth.randf_range(0.71,0.94)
             level *= 0.81
-        _block()
-        _ledges()
+        _ledges(_block())
     warp_cache.clear()
     survey.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*RAY_SCALE)*batch.positions)
 
@@ -113,11 +112,28 @@ func _vein(joint: Basis) -> void:
         var at := Vector3(flank*rng.randf_range(0.37,0.68)*width,0.0,
             rng.randf_range(0.57,0.73)*depth)
         var b := Basis(Vector3.UP,rng.randf_range(-0.46,0.63))*Basis(Vector3.RIGHT,slope*3.4)
+        at = _inset(vein,at,Vector3.ZERO)
         _erode(ledge,joint*b,joint*at,STEP*0.65)
         flank = -flank
 
 
-func _block() -> void:
+# Keep the heart of every ledge inside the block even at an oblique
+# break. The shared displacement then bends both sides of the contact.
+static func _inset(block: Solid, wish: Vector3, interior: Vector3) -> Vector3:
+    var direction := wish-interior
+    var distance := direction.length()
+    if distance<0.0001: return interior
+    direction /= distance
+    var reach := distance
+    for face in block.faces:
+        var slope := face.n.dot(direction)
+        if slope>0.0001:
+            var gap := face.n.dot(face.loop[0]-interior)
+            reach = minf(reach,(gap-0.032)/slope)
+    return interior+direction*maxf(0.0,reach)
+
+
+func _block() -> Solid:
     var rock := Solid.new(Vector3(width*1.35,height*1.75,depth*1.43))
     rock.cut(Vector3(-dip.x,1,-dip.y),0.073)
     rock.cut(Vector3(rng.randf_range(-0.22,0.21),-1,rng.randf_range(-0.27,0.24)),height)
@@ -139,9 +155,10 @@ func _block() -> void:
         var v := Vector3(a.x,teeth.randf_range(-0.82,0.84),a.y).normalized()
         rock.cut(v,rock.extent(v)-teeth.randf_range(0.043,0.151))
     _erode(rock,Basis.IDENTITY,Vector3.ZERO,STEP)
+    return rock
 
 
-func _ledges() -> void:
+func _ledges(rock: Solid) -> void:
     var count := rng.randi_range(2,5)
     var start := rng.randf_range(0.67,2.21)
     for i in count:
@@ -167,6 +184,7 @@ func _ledges() -> void:
             var a := Vector2.from_angle(2.84*j)
             var v := Vector3(a.x,teeth.randf_range(-0.81,0.81),a.y).normalized()
             spur.cut(v,spur.extent(v)-teeth.randf_range(0.021,0.069))
+        at = _inset(rock,at,Vector3.DOWN*height*0.42)
         _erode(spur,b,at,STEP*0.90)
 
 
