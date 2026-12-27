@@ -3,7 +3,8 @@
 extends RefCounted
 
 const Batch := preload("res://scripts/astra/realgar_mesh.gd")
-const SLOTS := 16
+const Facets := preload("res://scripts/astra/common/facets.gd")
+var growth: Facets
 
 var origin: Vector3
 var axes: Basis
@@ -239,6 +240,23 @@ func emit(batch: Batch, index: int, detailed := true, divisions := 0) -> void:
         var normal := axes * n
         var root := pts[ids[0]]
         var forward := n.dot((pts[ids[1]] - root).cross(pts[ids[2]] - root)) > 0
+        if f<14 and (growth or (batch.fans and detailed)):
+            var polygon := PackedVector3Array()
+            var center := Vector3.ZERO
+            for j in ids:
+                polygon.append(pts[j])
+                center += pts[j]
+            if growth: growth.add(polygon,n)
+            if batch.fans and detailed:
+                center /= ids.size()
+                batch.corners.clear()
+                for j in ids.size():
+                    var a := pts[ids[j if forward else j-1]]
+                    var b := pts[ids[j-1 if forward else j]]
+                    var begin := batch.positions.size()
+                    _facet(batch,center,a,b,normal,tone,uv,divisions)
+                    batch.wedge(spot(center),spot(a),spot(b),normal,uv,begin)
+                continue
         if divisions == 0:
             var first := batch.positions.size()
             for id in ids:

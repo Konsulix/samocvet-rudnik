@@ -21,6 +21,9 @@ func locate(group: Group, guest: Guest) -> void:
         var c := gem.spot(Vector3.UP*gem.high*0.5)
         var span := gem.radius*(gem.high*0.5+1.86)
         screens.append(Vector4(c.x,c.y,c.z,span*span))
+    if plan.pins.has("irid"):
+        var p: Vector3 = plan.pins.irid[0][0]
+        used.append(p)
     var best := plan.hero
     var shape := plan.shape
     if shape >= Group.Form.WREATH:
@@ -37,7 +40,7 @@ func locate(group: Group, guest: Guest) -> void:
             var level := (0.682*part.intact.y-part.intact.x)/part.high
             special = _choose(plan.phantom_section,clampf(level,0.23,0.84),true)
         else:
-            special = _choose(best,0.84 if plan.mark==1 else 0.62,true)
+            special = _choose(best,[0.0,0.84,0.62,0.51][plan.mark],true)
         plan.pins[Group.MARK[plan.mark]] = [special]
 
 # Use a front-facing triangle of the actual companion. A point on the

@@ -20,8 +20,8 @@ const TONE_NAME := ["Poppy red", "Carmine", "Persimmon"]
 const LIGHT := [Color("c13b21"), Color("a92744"), Color("db5b19")]
 const GUEST := ["", "orpiment", "calcite"]
 const GUEST_NAME := ["", "Orpiment", "Calcite"]
-const MARK := ["", "realgar_sunburn", "phantom"]
-const MARK_NAME := ["", "Sun dust", "Phantom"]
+const MARK := ["", "realgar_sunburn", "phantom", "zoned"]
+const MARK_NAME := ["", "Sun dust", "Phantom", "Zoned"]
 
 var share: Dictionary
 var sd: int
@@ -92,6 +92,11 @@ func _init(seed_v: int, make_bodies := true, integ := 100) -> void:
         share = {kind="none",open=0.0}
     else:
         share = RockShare.roll(sd ^ 0x542a18,Vector3(0.27,0.42,0.57))
+    # Keep the more legible deposits apart, especially in the liquid.
+    if shape==Form.TIDE:
+        mark = 0
+    elif t>=0.42 and t<0.56:
+        mark = 3
     if shape >= Form.WREATH:
         badges[FORM[shape]] = FORM_NAME[shape]
     if layout>=0.88 and layout<0.897:
@@ -100,6 +105,10 @@ func _init(seed_v: int, make_bodies := true, integ := 100) -> void:
         badges[GUEST[guest]] = GUEST_NAME[guest]
     if mark:
         badges[MARK[mark]] = MARK_NAME[mark]
+    var late := RandomNumberGenerator.new()
+    late.seed = sd ^ 0x7f491ad
+    if late.randf()<0.185 and not shape in [Form.TIDE,Form.STILLFALL] and mark!=1:
+        badges["irid"] = "Rainbow film"
     if not make_bodies:
         return
     facets.seed = hash([sd, "As4S4"])

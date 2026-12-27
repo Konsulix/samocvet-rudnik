@@ -92,6 +92,8 @@ void vertex() {
 }
 
 #include "res://shaders/astra/realgar_light.gdshaderinc"
+#include "res://shaders/astra/common/rainbow.gdshaderinc"
+#include "res://shaders/astra/common/zoned.gdshaderinc"
 
 #ifdef ONE_BLOOD
 #include "res://shaders/astra/realgar_meniscus.gdshaderinc"
@@ -185,6 +187,21 @@ void fragment() {
     vec3 dye = mix(vec3(1.09,5.34,4.22),vec3(0.56,2.93,5.16),hot*hot);
     vec3 sigma = scale*dye*(0.51+0.79*fog+0.24*(1.0-band));
     sigma += vec3(0.83,0.72,0.43)*lode*lode;
+    // Two sulphide-rich lamellae separate a honey-red tip from a
+    // dark, cloudy core. Sample along the refracted chord, never at UV.
+    float milk = 0.0;
+    float zone = 0.0;
+    if (mark==3 && id<major) {
+        zone = (mid.y+dot(mid.xz,cell.xy)+0.23*abs(mid.x)+0.19*abs(mid.z))/h;
+        if (id<sections) {
+            vec2 old_stem = texelFetch(hulls,ivec2(10,id),0).xy;
+            zone = (zone*h+old_stem.x)/old_stem.y;
+        }
+        vec3 bands = vec3(0.0);
+        milk = growth_zones(zone,fog,roll,vec3(2.42,1.96,2.24),vec3(-0.15,-0.45,0.04),bands);
+        vec3 amber = vec3(0.51,1.71,4.14)*scale*(0.68+0.74*fog);
+        sigma = max(vec3(0.13),mix(sigma,amber,smoothstep(0.53,0.78,zone))+bands);
+    }
     float top = floating ? -4.0 : textureLod(bed_map,0.5+site.xz/cover,0.0).r;
     float contact = mix(0.29,1.0,smoothstep(-0.025,0.05+radius*0.49,site.y-top));
     vec3 lamp1 = backlight(to_view*out1);
@@ -229,6 +246,14 @@ void fragment() {
     float density = 1.0-exp(-2.2*dist*scale);
     float scattering = (0.24+lit*0.71)*(0.38+fog+0.28*band+0.39*cloudy.a)*density;
     body += resin*scattering*(0.76+0.24*t.r)*(1.04-0.39*lode);
+    if (mark==3 && id<major) {
+        vec3 under = vec3(0.094,0.006,0.009)*(0.42+0.53*seam_grain.b+0.36*cloudy.a);
+        body = mix(body,under,milk*density*0.68);
+        float honey = smoothstep(0.68,0.83,zone);
+        body += vec3(0.25,0.046,0.002)*honey*density*(0.27+0.64*fog)*lit;
+        float trace = 1.0-smoothstep(0.009,0.056,abs(zone-0.577+0.032*(fog-0.5)));
+        body += vec3(0.76,0.21,0.038)*exp(-sigma*dist*0.31)*trace*(0.27+0.82*cloudy.b);
+    }
     float cut_light = cap*(0.18+0.82*lit)*(0.21+0.79*seam_grain.b);
     body += vec3(0.28,0.018,0.002)*cut_light*density*(1.0-0.72*lode);
 #ifdef ONE_BLOOD
@@ -311,6 +336,11 @@ void fragment() {
     spec *= mix(vec3(1.0,0.72,0.59),vec3(1.0,0.95,0.9),max(chip,edge));
     spec /= 1.0+spec*mix(2.12,0.49,max(chip,edge));
     spec += vec3(0.65,0.49,0.31)*chip*chip*(0.018+0.21*ledge*ledge)*(0.29+0.71*nv);
+    if (irid_area>0.0 && (UV2.y>0.0 || irid_area>=0.9999)) {
+        vec3 colors = rainbow(UV2,face*2.67,nv,growth.rgb,roll,0.96);
+        spec += colors*(0.46+0.72*ledge+0.52*refl);
+        body *= 1.0-0.24*min(1.0,high3(colors));
+    }
     float shade = contact*(floating ? 1.0 : 0.71+0.29*smoothstep(-0.17,0.29,bed_y(site)));
     NORMAL = nview;
     ALBEDO = resin*(0.051+0.072*wear)*(0.68+0.52*growth.b)*shade;

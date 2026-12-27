@@ -83,6 +83,7 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     if plan.shape!=Group.Form.FREE and Living.Survey.prefetch.is_valid():
         Living.Survey.prefetch.call(seed_v)
     var glass := Batch.new()
+    if plan.badges.has("irid"): glass.fans = Batch.Triangles.new()
     var wall := Bed.new(plan) if plan.shape!=Group.Form.FREE else null
     var guest: Guest
     if plan.guest:
@@ -92,14 +93,15 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
         var divisions := 0
         if i < plan.major and i < 21 and prism.radius >= 0.126:
             divisions = 3 if i < plan.sections else (2 if prism.radius > 0.225 else 1)
-            if plan.condition>=2 and i==plan.hero: divisions = 3
+            if plan.condition>=2 and i==plan.hero and not glass.fans: divisions = 3
         prism.emit(glass, i, i < plan.major or prism.radius > 0.099, divisions)
         glass.starts.append(glass.positions.size())
+    var film := glass.interference(seed_v) if glass.fans else null
     if _dummy_upload:
         _dummy_upload.lock()
     if guest and plan.guest == 2:
         guest.grow_calcite()
-    var root := _assemble(plan,wall,guest,glass)
+    var root := _assemble(plan,wall,guest,glass,film)
     if _dummy_upload:
         _dummy_upload.unlock()
     _weigh(root,wall,guest,glass)
@@ -166,7 +168,7 @@ static func _weigh(root: Node3D, wall: Bed, guest: Guest, glass: Batch) -> void:
     root.set_meta("mass",{rock=host*1.47, min=volume*3.56+other*density,
             span=bounds.get_longest_axis_size(), units=volume+other})
 
-static func _assemble(plan: Group, wall: Bed, guest: Guest, glass: Batch) -> Node3D:
+static func _assemble(plan: Group, wall: Bed, guest: Guest, glass: Batch, film: Batch.ThinFilm) -> Node3D:
     var root: Node3D
     var mat := ShaderMaterial.new()
     if plan.shape == Group.Form.TIDE:
@@ -196,6 +198,10 @@ static func _assemble(plan: Group, wall: Bed, guest: Guest, glass: Batch) -> Nod
         mat.set_shader_parameter("cover", wall.profile.extent)
     else:
         mat.set_shader_parameter("floating",true)
+    if film:
+        mat.set_shader_parameter("irid_area",film.area)
+        root.set_meta("irid_area",film.area)
+        plan.pins["irid"] = [film.pin]
     mat.set_shader_parameter("mark", plan.mark)
     mat.set_shader_parameter("sections",plan.sections)
     if plan.sections:
