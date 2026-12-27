@@ -38,9 +38,9 @@ vec3 lamps(vec3 r,float blur) {
     // of nearby softboxes splits the reflection on gently bowed faces.
     float u=.87*r.x+.36*r.y-.31*r.z;
     float v=.933*r.y-.317*r.x+.16*r.z;
-    float left=ribbon(u+.78,.069,.056+blur)*smoothstep(-.31,.53,r.z+.52*r.y);
-    float right=ribbon(u-.65,.04,.036+blur)*smoothstep(-.18,.21,r.z-.18*r.y);
-    float bank=ribbon(v-.758,.095,.073+blur)*smoothstep(-.22,.39,r.z+.27*r.x);
+    float left=ribbon(u+.78,.057,.044+blur)*smoothstep(-.31,.53,r.z+.52*r.y);
+    float right=ribbon(u-.65,.034,.033+blur)*smoothstep(-.18,.21,r.z-.18*r.y);
+    float bank=ribbon(v-.758,.071,.061+blur)*smoothstep(-.22,.39,r.z+.27*r.x);
     float back=ribbon(v-.33*r.z-.25,.054,.043+blur)*smoothstep(.15,.83,-r.z);
     float flag=1.-.91*ribbon(v-.72-.29*u,.07,.045+blur);
     float fill=smoothstep(.03,.94,v);
@@ -127,7 +127,7 @@ void fragment() {
     }
     float lod=clamp(log2(332.*max(length(dFdx(cell)),length(dFdy(cell)))),.47,3.8);
     vec3 dye=extinction*(.713+.67*UV2.y);
-    if (rising && id<2 && colour!=3) dye*=1.33;
+    if (rising && id<2 && colour!=3) dye*=1.57;
     vec3 body;
     if (id<24) {
         body=transmit(cell,n,eye,id,spin,view,dye,haze,salt,wear,lod);
@@ -138,7 +138,7 @@ void fragment() {
     polish=mix(polish,.77,fresnel)*(1.-.49*bloom-.19*scar);
     vec3 reflection=light*polish*(.81+.37*raw.b+.53*edge+.41*stripes);
     if (id>=24) reflection*=.28+.32*salt;
-    reflection/=1.+1.78*max(0.,hi(reflection)-.171)*(1.-edge);
+    reflection/=1.+2.34*max(0.,hi(reflection)-.117)*(1.-edge);
     vec3 color=body*(1.-polish)*(.88+.21*grain.b)+reflection;
     float contact=bed.x>0. ? mix(.14,1.,smoothstep(-.02,.108,site.y-floor_data(site.xz).x)) : 1.;
     if (id<24) contact*=mix(.21,1.,contacts(site,id))*root_shade(site);
