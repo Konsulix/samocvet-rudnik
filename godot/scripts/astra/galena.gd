@@ -149,10 +149,11 @@ func _light(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("roots",growth.roots)
     mat.set_shader_parameter("guests",company.near)
     mat.set_shader_parameter("roof",contact_map)
+    mat.set_shader_parameter("roof_scale",Bed.ROOF_SCALE)
     mat.set_shader_parameter("ground_amount",1.0)
 
 func _backdrop(mat: ShaderMaterial) -> void:
-    mat.set_shader_parameter("substrate",load("res://assets/textures/marble_cliff_05/marble_cliff_05_diff_1k.jpg"))
+    mat.set_shader_parameter("substrate",load("res://assets/textures/rock_04/rock_04_diff_1k.jpg"))
     mat.set_shader_parameter("strata",bed.strike)
     mat.set_shader_parameter("shift",bed.shift)
     mat.set_shader_parameter("slip",load("res://assets/astra/galena_slip.png"))

@@ -6,8 +6,8 @@ extends RefCounted
 const Section := preload("res://scripts/astra/galena_section.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const Surface := preload("res://scripts/astra/galena_mesh.gd")
-const FRESH := [Color("a79075"),Color("a4a39f"),Color("957766")]
-const RIND := [Color("756049"),Color("706960"),Color("694337")]
+const FRESH := [Color("a18868"),Color("97918b"),Color("916656")]
+const RIND := [Color("70533b"),Color("706960"),Color("643d30")]
 const NAMES := ["ochre","spar","iron"]
 
 var rng := RandomNumberGenerator.new()
@@ -38,7 +38,7 @@ func _init(key: int, width: float, thickness: float, depth: float, x: float) -> 
     rng.seed = key ^ 0x7370223
     tone = rng.randi_range(0,2)
     slope = f(-.14,.14)
-    rough = f(.79,1.17)
+    rough = f(.84,1.24)
     var joint := RandomNumberGenerator.new()
     joint.seed = key ^ 0x218b62b7
     var azimuth := joint.randf()*TAU
@@ -55,7 +55,7 @@ func _init(key: int, width: float, thickness: float, depth: float, x: float) -> 
     relief.fractal_octaves = 3
     relief.fractal_gain = .40
     detail.seed = rng.randi()
-    detail.frequency = 14.8
+    detail.frequency = 11.6
     detail.noise_type = FastNoiseLite.TYPE_SIMPLEX
     detail.fractal_octaves = 3
     for i in rng.randi_range(2,4):
@@ -123,19 +123,20 @@ func _move(p: Vector3) -> Vector4:
     var b := detail.get_noise_3dv(site*Vector3(.92,1.79,.74))
     var stria := relief.get_noise_3dv(site*Vector3(.42,3.8,.38))
     var outward := (p-center)/dims
-    var move := (.048*a + .011*b + (.014 if tone==0 else .008)*stria) * rough
+    var flake := smoothstep(-.09,.12,stria+.27*b)-.5
+    var move := (.061*a + .022*b + (.041 if tone==0 else .021)*flake) * rough
     var v := p + move*outward
     var line := ledge.distance_to(p)+.053*a+.017*stria
     var ramp := smoothstep(-.072,.066,line)-.5
     v.y += dip.dot(p) + throw_y*ramp
-    var dark := 1.-minf(1.,9.*throw_y)*.4*(1.-smoothstep(.007,.062,absf(line)))
+    var dark := 1.-minf(1.,9.*throw_y)*.163*(1.-smoothstep(.007,.062,absf(line)))
     for i in faults.size():
-        var s := faults[i].distance_to(p) + a*.032 + b*.009
+        var s := faults[i].distance_to(p) + a*.061 + b*.023
         v += slips[i]*(smoothstep(-.018,.018,s)-.5)
         var g := smoothstep(.002,.041,absf(s))
-        dark *= .27 + .73*g
-        v -= outward*(1.0-g)*.028
-    var ao := clampf(.85+.29*a+.16*b+.14*stria,.43,1.0)*dark
+        dark *= .75 + .25*g
+        v -= outward*(1.0-g)*(.026+.017*b)
+    var ao := clampf(.87+.24*a+.127*b+.16*stria,.57,1.0)*dark
     var res := Vector4(v.x,v.y,v.z,ao)
     cache[p] = res
     return res
@@ -151,7 +152,7 @@ func _divide(a: Vector3,b: Vector3,c: Vector3,base: Vector3,color: Color) -> voi
     var ab := a.distance_squared_to(b)
     var bc := b.distance_squared_to(c)
     var ca := c.distance_squared_to(a)
-    if maxf(ab,maxf(bc,ca)) > .0026:
+    if maxf(ab,maxf(bc,ca)) > .0038:
         if ab >= bc and ab >= ca:
             var h := _mid(a,b)
             _divide(a,h,c,base,color)
@@ -231,9 +232,10 @@ func _shadow_grains() -> void:
 ## Local orthographic depth atlas. R is the upper surface of the rock,
 ## G the fraction covered by ore after filtering, B the highest facet.
 ## A small penumbra survives below grains too small for a box proxy.
-const W := 192
-const H := 144
-const S := 72.0
+const W := 224
+const H := 176
+const S := 68.
+const ROOF_SCALE := Vector2(S/W,S/H)
 
 func _project(pixels: PackedByteArray, pos: PackedVector3Array, indices: PackedInt32Array, rock: bool) -> void:
     var indexed := not indices.is_empty()
@@ -242,7 +244,7 @@ func _project(pixels: PackedByteArray, pos: PackedVector3Array, indices: PackedI
         var b := pos[indices[i+1] if indexed else i+1]
         var c := pos[indices[i+2] if indexed else i+2]
         if maxf(a.y,maxf(b.y,c.y)) < -.49: continue
-        var p := Vector2(a.x,a.z)*S + Vector2(95.5,71.5)
+        var p := Vector2(a.x,a.z)*S + Vector2(W-.999,H-.999)*.5
         var u := Vector2(b.x-a.x,b.z-a.z)*S
         var v := Vector2(c.x-a.x,c.z-a.z)*S
         var area := u.cross(v)
@@ -282,6 +284,6 @@ func finish(parent: Node3D, mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("lamination",[1.,.22,.63][tone])
     mat.set_shader_parameter("fresh",FRESH[tone])
     mat.set_shader_parameter("rind",RIND[tone])
-    mat.set_shader_parameter("fissure",load("res://assets/textures/marble_rock_03/marble_rock_03_diff_1k.jpg"))
-    mat.set_shader_parameter("marble",load("res://assets/textures/marble_cliff_05/marble_cliff_05_diff_1k.jpg"))
+    mat.set_shader_parameter("relief",load("res://assets/textures/rock_04/rock_04_nor_gl_1k.jpg"))
+    mat.set_shader_parameter("stone",load("res://assets/textures/rock_04/rock_04_diff_1k.jpg"))
     mesh.finish(parent,"Gangue",mat,"base")

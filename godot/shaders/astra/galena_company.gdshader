@@ -76,12 +76,12 @@ vec3 beyond(vec3 p, vec3 d, mat3 view, float blur) {
     }
     float floor_t = max(0.,p.y/max(.06,-d.y));
     vec3 spot = p+d*floor_t;
-    float height = textureLod(roof,.5+spot.xz*vec2(.375,.5),1.).r-.65;
+    float height = textureLod(roof,.5+spot.xz*roof_scale,1.).r-.65;
     floor_t = max(0.,(p.y-height)/max(.06,-d.y));
     if (d.y<-.01 && height>-.52 && floor_t<hit && floor_t<1.6) {
         spot = p+floor_t*d;
         vec3 local = strata*spot+shift;
-        vec3 chalk = textureLod(substrate,local.xz*vec2(.54,.58)*1.62,blur).rgb;
+        vec3 chalk = textureLod(substrate,local.xz*vec2(.91,.97),blur).rgb;
         return (.36+2.35*chalk*chalk)*ground_color;
     }
     if (hit<5.) {
@@ -174,7 +174,7 @@ void fragment() {
     float fresnel = mix(f0*f0,1.,pow(1.-cos_a,5.));
     vec3 reflectance = beyond(site,reflect(-eye,n),view,1.06+1.6*quality.g);
     vec3 inside = through(-eye,n,index,view);
-    float h = textureLod(roof,.5+site.xz*vec2(.375,.5),.0).r-.65;
+    float h = textureLod(roof,.5+site.xz*roof_scale,.0).r-.65;
     float foot = .18+.82*smoothstep(-.012,.108,site.y-h);
     float ao = foot*quality.a*contact(site);
     float clean = smoothstep(.39,.71,etch.b+.14*etch.a+.16*quality.g);

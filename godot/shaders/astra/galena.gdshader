@@ -36,17 +36,17 @@ vec3 ground_hit(vec3 sky, vec3 origin, vec3 dir, float blur, inout float first) 
     if (ground_amount<.5 || dir.y>=-.058) return sky;
     float t = max(.0,-origin.y/dir.y);
     vec3 p = origin+t*dir;
-    vec3 ground = textureLod(roof,.5+p.xz*vec2(.375,.5),1.).rgb;
+    vec3 ground = textureLod(roof,.5+p.xz*roof_scale,1.).rgb;
     t = (ground.r-.65-origin.y)/dir.y;
     if (t<=.0 || t>first || t>2.) return sky;
     p = origin+t*dir;
-    vec2 uv = p.xz*vec2(.375,.5);
+    vec2 uv = p.xz*roof_scale;
     ground = textureLod(roof,.5+uv,1.36).rgb;
     float weight = smoothstep(.18,.51,ground.r)*(1.-smoothstep(.324,.5,max(abs(uv.x),abs(uv.y))));
     weight *= 1.-smoothstep(.041,.183,abs(ground.r-.65-p.y));
     vec3 spot = strata*p+shift;
-    vec3 chalk = textureLod(substrate,spot.xz*vec2(.54,.58)*1.62,blur+1.+t*1.1).rgb;
-    vec3 bed = ground_color*(.41+4.06*chalk*chalk)*(1.-.72*ground.g);
+    vec3 chalk = textureLod(substrate,spot.xz*vec2(.91,.97),blur+1.+t*1.1).rgb;
+    vec3 bed = ground_color*(.46+4.33*chalk*chalk)*(1.-.72*ground.g);
     if (weight>.62) first = t;
     return mix(sky,bed+.13*sky,.61*weight);
 }
@@ -235,7 +235,7 @@ void fragment() {
     f0 *= 1.0-.192*cleave*(1.-fresh);
     vec3 spec = mix(f0,vec3(.87),fresnel);
     float fold = clamp(1.0+(.18+.21*age)*scratch+.073*(broad.b-.46),.85,1.13);
-    vec2 plane = .5+site.xz*vec2(.375,.5);
+    vec2 plane = .5+site.xz*roof_scale;
     float top = textureLod(roof,plane,.16).r-.65;
     float root = mix(1.0,smoothstep(-.014,.078,site.y-top)*.80+.20,ground_amount);
     float above = textureLod(roof,plane+local_n.xz*vec2(.006,.008),.29).b*2.8022-.5;
