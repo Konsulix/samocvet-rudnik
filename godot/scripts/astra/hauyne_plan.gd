@@ -12,10 +12,14 @@ const AURAS := [Color("334f89"),Color("236684"),Color("4a6093")]
 
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
+const Iris := preload("res://scripts/astra/common/iris_veil.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const ENABLE_COMPANIONS := false
 
 var share: Dictionary
+const COAT_CHANCE := 0.12
+var film := false
+var iris := false
 var broad := false
 var form := Form.VENT
 var heart := Heart.BLUE
@@ -61,6 +65,14 @@ func _init(sd: int) -> void:
         elif inclusion<0.33:
             heart = Heart.PHANTOM
         eroded = rng.randf()<0.22 and form!=Form.FREE
+    if not broad and form!=Form.RAIN:
+        var effect := RandomNumberGenerator.new()
+        effect.seed = sd ^ 0x379ccc
+        iris = form!=Form.HOPPER and heart!=Heart.PHANTOM and effect.randf()<0.135
+        # Same first draw as Rainbow.coat. Only the exact percentage
+        # needs the finished face areas.
+        effect.seed = sd ^ 0x7f491ad
+        film = not iris and effect.randf()<COAT_CHANCE
     var accessory := rng.randf()
     if ENABLE_COMPANIONS and form!=Form.FREE and accessory<0.34:
         guest = Guest.SANIDINE
@@ -119,6 +131,8 @@ func badges() -> Dictionary:
     if form==Form.RAIN: out.hauyne_rain = "Upward rain"
     if heart==Heart.ZONED: out.zoned = "Zoned"
     if heart==Heart.PHANTOM: out.phantom = "Phantom"
+    if iris: out[Iris.KEY] = Iris.LABEL
+    if film: out.irid = "Rainbow film"
     if overgrown: out.druzy = "Druzy"
     if guest==Guest.SANIDINE: out.hauyne_sanidine = "Sanidine"
     if guest==Guest.MICA: out.hauyne_mica = "Phlogopite"

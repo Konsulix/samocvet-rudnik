@@ -1,6 +1,6 @@
 // Work in units of one crystal radius. Heights are paired across opposite
 // faces. This keeps a complete convex exit test at four groups of slabs.
-uniform vec4 origin[32];
+uniform vec4 grain_center[32];
 uniform vec4 rotation_q[32];
 uniform vec4 stretch[32];    // xyz scales, {111} support
 uniform vec4 positive[32];   // {110} supports, rounding
@@ -30,7 +30,7 @@ float greatest(vec3 x) {
 // a soft circular proxy for the extra blue seen behind another grain.
 vec2 overlap(vec3 position, vec3 travel, float span, int j) {
     if (j<0) return vec2(1.0,0.0);
-    vec4 next = origin[j];
+    vec4 next = grain_center[j];
     vec3 delta = position-next.xyz;
     float t = clamp(-dot(travel,delta),0.0,span+0.38*next.w);
     float occlusion = 1.0-smoothstep(0.57,0.97,length(delta+travel*t)/next.w);

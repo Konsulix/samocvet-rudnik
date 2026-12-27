@@ -43,11 +43,21 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     glass.set_shader_parameter("density",plan.opacity)
     glass.set_shader_parameter("hue",plan.color_shift)
     glass.set_shader_parameter("zone",plan.heart)
-    glass.set_shader_parameter("slope",plan.hand)
-    batch.finish(root,"Haüyne",glass).set_meta("crystal",true)
+    glass.set_shader_parameter("handedness",plan.hand)
     var sites := Sites.new()
     var badges := plan.badges()
     var pins := {}
+    if plan.iris:
+        Plan.Iris.bind(glass,"veil_clouds","veil_scratches")
+        glass.set_shader_parameter("has_iris",true)
+        pins.iris_veil = [cluster[0].pin(Vector3(0,0.11,1))]
+    if plan.film:
+        var coating := batch.coat(seed_v,Plan.COAT_CHANCE)
+        glass.set_shader_parameter("irid_area",coating.area)
+        root.set_meta("irid_area",coating.area)
+        badges.irid = coating.label()
+        pins.irid = [coating.pin]
+    batch.finish(root,"Haüyne",glass).set_meta("crystal",true)
     if plan.form==Plan.Form.HOPPER:
         var rim := cluster[1]
         for s in cluster:
@@ -99,14 +109,14 @@ static func _glass(stones: Array[Habit]) -> ShaderMaterial:
             for s in stones:
                 if s.breaks.size()>k: planes[s.index] = s.breaks[k]
             mat.set_shader_parameter("scar"+str(k),planes)
-    for key in ["origin","rotation_q","stretch","positive","negative","cut","mates"]:
+    for key in ["grain_center","rotation_q","stretch","positive","negative","cut","mates"]:
         var row := PackedVector4Array()
         row.resize(LIMIT)
         data[key] = row
     for s in stones:
         var q := s.frame.get_rotation_quaternion()
         var i := s.index
-        data.origin[i] = Vector4(s.center.x,s.center.y,s.center.z,s.size)
+        data.grain_center[i] = Vector4(s.center.x,s.center.y,s.center.z,s.size)
         data.rotation_q[i] = Vector4(q.x,q.y,q.z,q.w)
         data.stretch[i] = Vector4(s.aspect.x,s.aspect.y,s.aspect.z,s.oct)
         data.positive[i] = Vector4(s.plus.x,s.plus.y,s.plus.z,s.wear)

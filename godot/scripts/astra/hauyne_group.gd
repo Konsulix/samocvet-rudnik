@@ -203,6 +203,7 @@ func _hopper() -> void:
             stones.append(rib)
         var tip := stones.back() as Habit
         for sign_x: float in [-1.0,1.0]:
+            if rng.randf()<0.54: continue
             var corner := along*sign_x
             var bud := tip.shoulder((corner+axis*0.27).normalized())
             stones.append(Habit.new(stones.size(),rng,bud,bearing,thickness*_vary(0.39,0.87),

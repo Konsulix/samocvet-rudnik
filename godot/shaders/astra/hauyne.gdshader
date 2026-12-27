@@ -6,11 +6,17 @@ render_mode unshaded, cull_back;
 #include "res://shaders/astra/common/zoned.gdshaderinc"
 #include "res://shaders/astra/common/phantom.gdshaderinc"
 
+#include "res://shaders/astra/common/iris_veil.gdshaderinc"
+#include "res://shaders/astra/common/rainbow.gdshaderinc"
+uniform bool has_iris = false;
+uniform sampler2D veil_clouds : repeat_enable, filter_linear_mipmap;
+uniform sampler2D veil_scratches : repeat_enable, filter_linear_mipmap;
 uniform bool has_rock = true;
 uniform int zone;
 uniform float hue;
-uniform float slope;
+uniform float handedness;
 
+varying vec2 film_fan;
 varying vec3 place;
 varying vec3 outer;
 varying vec3 to_camera;
@@ -18,6 +24,7 @@ varying flat int stone;
 varying flat mat3 basis;
 
 void vertex() {
+    film_fan = CUSTOM0.xy;
     place = VERTEX;
     outer = NORMAL;
     stone = int(UV2.x+0.5);
@@ -101,7 +108,7 @@ void fragment() {
     int i = stone;
     vec4 q = rotation_q[i];
     vec4 inv = vec4(-q.xyz,q.w);
-    vec3 p = turn(inv,(place-origin[i].xyz)/origin[i].w);
+    vec3 p = turn(inv,(place-grain_center[i].xyz)/grain_center[i].w);
     vec3 v = normalize(to_camera);
     vec3 n = normalize(outer);
     float roll = COLOR.a*12.0;
@@ -154,10 +161,10 @@ void fragment() {
     vec3 segment = vec3(0);
     if (has_rock) {
         a = to_bed*place/stone_size;
-        segment = (to_bed*turn(q,d))*(wall.w*origin[i].w)/stone_size;
+        segment = (to_bed*turn(q,d))*(wall.w*grain_center[i].w)/stone_size;
         float clearance = max(section(a).x,0.0001);
         bed = touch(a,segment,clearance,reach);
-        shadow = smoothstep(0.0,0.56*origin[i].w,clearance);
+        shadow = smoothstep(0.0,0.56*grain_center[i].w,clearance);
     }
     float cos_a = dot(d,wall.xyz);
     float critical = 1.0-smoothstep(CRITICAL-0.004,CRITICAL+0.004,cos_a);
@@ -178,7 +185,7 @@ void fragment() {
         }
         vec3 echo = light_field(basis*turn(q,route),0.115)*spill;
         if (has_rock) {
-            vec3 next = to_bed*turn(q,fold)*origin[i].w*again.w/stone_size;
+            vec3 next = to_bed*turn(q,fold)*grain_center[i].w*again.w/stone_size;
             vec4 lava = touch(a+segment,next,max(0.0001,section(a+segment).x),far_t);
             echo = mix(echo,lava.rgb,lava.a);
             again.w *= mix(1.0,far_t,lava.a);
@@ -194,12 +201,12 @@ void fragment() {
     path = mix(path,reach*wall.w,bed.a);
     source = mix(source,bed.rgb,bed.a);
     wall.w *= mix(1.0,reach,bed.a);
-    vec3 axis = normalize(vec3(0.39*slope,0.96,0.12+0.19*sin(roll)));
+    vec3 axis = normalize(vec3(0.39*handedness,0.96,0.12+0.19*sin(roll)));
     vec3 first = turn(q,p);
     vec3 ray = turn(q,d);
     vec2 pair = mates[i].xy;
-    vec2 one = overlap(place,ray,wall.w*origin[i].w,int(pair.x));
-    vec2 two = overlap(place,ray,wall.w*origin[i].w,int(pair.y));
+    vec2 one = overlap(place,ray,wall.w*grain_center[i].w,int(pair.x));
+    vec2 two = overlap(place,ray,wall.w*grain_center[i].w,int(pair.y));
     float touching = min(one.x,two.x);
     source *= mix(vec3(1.0),vec3(0.16,0.29,0.69),max(one.y,two.y));
     vec3 mid = first+ray*(0.47*wall.w);
@@ -245,7 +252,7 @@ void fragment() {
     body_light += blue_light*gather*exp(-absorb*inner_t);
     // Diffuse return from the light-facing part of a buried veil. Its
     // orientation (and hence brightness) differs between neighbouring grains.
-    float scatter = smoothstep(0.27,0.71,cloud.b+0.14*cloud.a-0.17*(mid.y-mid.x*slope));
+    float scatter = smoothstep(0.27,0.71,cloud.b+0.14*cloud.a-0.17*(mid.y-mid.x*handedness));
     vec3 mist = mix(vec3(0.18,0.41,0.82),vec3(0.077,0.6,0.63),green);
     body_light += mist*scatter*exp(-absorb*wall.w*0.32)*(0.031+0.138*turn_up)*smoothstep(0.0,0.32,wall.w);
     float silt = smoothstep(0.54,0.84,rind.b+0.18*rind.a+0.09*vein.a);
@@ -255,8 +262,25 @@ void fragment() {
     body_light += fractures(p,d,wall.w,slant,0.28*sin(roll),age,roll,absorb);
     body_light += fractures(p,d,wall.w,normalize(vec3(-0.84,0.38,0.29+0.18*cos(roll))),-0.23,age,roll*0.33,absorb);
     if (zone==2) body_light = frost(body_light,first,ray,wall.w,axis,absorb,roll,p,d,i);
+    if (has_iris && i==0 && wall.w>0.05) {
+        // A healed feather sits behind the entry face. The shared
+        // interference field is evaluated only along the unobstructed ray.
+        vec3 across = normalize(vec3(handedness,0.0,-0.23));
+        vec3 start = first+vec3(0,1.02,0);
+        float seed = 0.11+0.78*COLOR.a;
+        vec4 veil = iris_veil(veil_clouds,veil_scratches,2.0,vec3(0.39,0.57,0.78),1.41,
+            start,ray,wall.w,across,seed,true,0.61+age);
+        vec3 path_in = exp(-absorb*min(0.56*wall.w,0.51)*0.54);
+        body_light = mix(body_light,veil.rgb*path_in+body_light*0.52,veil.a*0.89);
+    }
     if (age>0.17) body_light = cinders(body_light,first,ray,wall.w,roll,age,absorb);
     sheen *= (1.0-wash*0.31)*(1.0+0.67*COLOR.g*smoothstep(0.6,3.8,lamp));
+    if (irid_area>0.0) {
+        vec3 grain = vec3(curls.b,etch.b,etch.a);
+        float gain = mix(0.92,0.31,smoothstep(0.35,0.99,irid_area));
+        vec3 film = rainbow(film_fan,UV*3.2,nv,grain,COLOR.r,gain);
+        sheen += film*(0.66+0.47*turn_up)*(0.94-0.31*nick);
+    }
     body_light += wash*vec3(0.027,0.052,0.097)*(0.14+etch.b*0.43);
     float etched = nick*age*(0.18+0.64*trim);
     body_light += vec3(0.036,0.052,0.064)*etched*(0.54+etch.a);
