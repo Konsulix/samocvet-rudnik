@@ -28,36 +28,44 @@ vec3 bank(vec3 r) {
 }
 
 vec3 wine(vec3 p, float h, vec3 view, vec3 n, float seed, float kind) {
+    vec4 wood = texture(satin,vec2(p.x+0.34*p.z,p.z+0.85*p.y)*0.113+seed);
+    n = normalize(n+vec3(wood.g-0.5,wood.r-0.5,wood.r-0.5)*0.092);
     vec3 ray = refract(-view,n,0.47);
     vec3 d = axes(ray);
     vec3 lengths = (0.881-axes(p)*sign(d))/max(abs(d),vec3(0.00001));
     float chord = min((ray.y>0.0 ? h-p.y : p.y)/max(0.0001,abs(ray.y)),
         min(lengths.x,min(lengths.y,lengths.z)));
     chord = clamp(chord,0.0,2.0);
-    vec3 tint = exp2(-vec3(0.91,5.92,9.82)*chord*(0.68+0.76*seed));
     vec3 back = p+chord*ray;
+    vec3 radial = abs(axes(p+ray*chord*0.31));
+    float dist = max(radial.x,max(radial.y,radial.z))+0.084*(wood.b-0.5);
+    float skin = smoothstep(0.31,0.72,dist+0.29*(seed-0.47));
+    float gold = exp2(-abs(dist-0.37-0.31*seed)*23.0);
+    vec3 tint = exp2(-vec3(1.33,5.92,9.82)*chord*(0.78+0.76*seed)*(1.26-0.59*skin));
     float stem = smoothstep(0.12,0.86,back.y/h);
-    float scatter = 0.19+0.20*seed+0.23*stem;
-    float surface = 0.57+0.40*(frame*n).y;
-    vec3 body = (vec3(0.26,0.009,0.003)+vec3(0.65,0.094,0.009)*tint*scatter*2.7)*surface;
-    body += vec3(0.71,0.17,0.019)*smoothstep(0.80,0.98,length(back.xz))*0.29;
-    body *= 1.0-0.58*step(2.5,kind);
+    float scatter = 0.18+0.16*seed+0.25*stem+0.093*wood.a;
+    float surface = 0.57+0.42*(frame*n).y;
+    vec3 body = (vec3(0.132,0.003,0.003)+vec3(0.75,0.091,0.007)*tint*scatter*3.1)*surface;
+    body += vec3(0.68,0.10,0.004)*(0.039+0.22*skin+0.17*gold)*(0.42+0.89*wood.b);
+    body *= 1.0-0.66*step(2.5,kind);
     float edge = 1.0-step(0.18,abs(kind-1.0));
     vec3 spec = bank(frame*reflect(-view,n));
-    return body+spec*(0.16+0.16*edge)+edge*vec3(0.072,0.026,0.019);
+    return body+spec*(0.065+0.098*edge)+edge*vec3(0.019,0.009,0.006);
 }
 
 vec3 brass(vec3 p, vec3 view, vec3 n, float seed) {
     vec2 uv = vec2(p.x+0.71*p.y,p.z-0.83*p.y);
-    vec4 film = texture(satin,uv*0.23+seed);
-    vec4 rib = texture(satin,vec2(p.y,p.x+0.45*p.z)*0.12+seed);
-    float tarnish = smoothstep(0.45,0.87,film.b+0.09*rib.a);
-    n = normalize(n+vec3(rib.g,rib.r,film.r)*0.14-0.07);
+    vec4 film = texture(satin,uv*0.18+seed);
+    vec4 rib = texture(satin,vec2(p.y,p.x+0.45*p.z)*0.091+seed);
+    float tarnish = smoothstep(0.35,0.78,film.b+0.22*rib.a);
+    n = normalize(n+(vec3(rib.g,rib.r,film.r)-0.5)*0.21);
     vec3 r = frame*reflect(-view,n);
-    vec3 ore = mix(vec3(0.87,0.54,0.155),vec3(0.96,0.81,0.47),seed);
-    ore = mix(ore,vec3(0.18,0.12,0.084),tarnish*0.81);
-    vec3 radiance = bank(r);
-    return ore*(0.13+0.57*radiance+0.071*rib.a)*(0.86+0.23*film.b)+vec3(0.015,0.018,0.022);
+    vec3 ore = mix(vec3(0.90,0.54,0.155),vec3(0.96,0.77,0.366),seed);
+    ore = mix(ore,vec3(0.171,0.104,0.082),tarnish*0.76);
+    float stripe = smoothstep(0.811,0.889,abs(r.x-0.27*r.z));
+    vec3 radiance = bank(r)*(0.69+0.57*stripe);
+    float groove = 0.89+0.42*rib.a-0.29*film.a;
+    return ore*(0.067+0.87*radiance+0.24*stripe)*groove+vec3(0.012,0.011,0.019);
 }
 
 void fragment() {

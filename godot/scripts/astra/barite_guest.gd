@@ -130,14 +130,15 @@ func _barrel(p: Vector3,axes: Basis,r: float) -> void:
     batch.height = h
     var hollow := rng.randf()<0.47
     var pigment := Color(rng.randf(),rng.randf(),0.0,1.0)
-    var rings := [Vector2(0.83,0),Vector2(1.0,0.11),Vector2(1.0,h-0.18),
-        Vector2(0.87,h-0.03),Vector2(0.78,h)]
+    var tip := 0.71+0.179*pigment.g
+    var rings := [Vector2(0.83,0),Vector2(1.0,0.11),Vector2(1.0,h-0.20),
+        Vector2(0.92,h-0.046),Vector2(tip,h)]
     if hollow:
         rings.append_array([Vector2(0.53,h),Vector2(0.48,h-0.08),Vector2(0.38,h-0.15)])
     var v := PackedVector3Array()
     for i in 6:
         var xy := Vector2.from_angle(i*TAU/6)
-        v.append(Vector3(xy.x,0,xy.y)*_range(0.95,1.04))
+        v.append(Vector3(xy.x,0,xy.y)*_range(0.90,1.09))
     for j in rings.size()-1:
         var a: Vector2 = rings[j]
         var b: Vector2 = rings[j+1]
