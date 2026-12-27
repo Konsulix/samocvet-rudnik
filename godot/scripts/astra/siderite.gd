@@ -183,9 +183,8 @@ func _nodule(seed_v: int) -> void:
     var garden: Vector3 = frame*face.position
     var spine := palm*_tilt(_f(-11.,22.),-hand*_f(5.,29.),hand*_f(3.,29.))
     var radius := _f(.403,.574)
-    var heart := _grow(garden+frame.y*.136,spine,Vector3(radius*.831,radius,.165),
+    _grow(garden+frame.y*.136,spine,Vector3(radius*.831,radius,.165),
             .115,-.178,7)
-    _badge("septaria","Septaria",heart.pin(Vector2(.24,-.07)))
     for i in rng.randi_range(2,4):
         var seed_at := at+Vector2.from_angle(rng.randf()*TAU)*_f(.295,.447)
         var seat := rock.sample_at(seed_at.x,seed_at.y)
@@ -195,8 +194,25 @@ func _nodule(seed_v: int) -> void:
         _grow(frame*seat.position+frame.y*h*.097,frame_v,Vector3(.66*h,h,.32*h),
                 h*_f(-.24,.32),_f(-.1,.12),5)
     large = crystals.size()
+    # Point out the exposed honey seam away from the crown. Leave the
+    # crown itself available for the inclusion or weathering marker.
+    var joint := [garden,frame.y]
+    var best := -INF
     for loc in rock.section.junctions:
-        if loc.distance_to(at)<.32 or rng.randf()<.58: continue
+        if loc.distance_to(at)<.32: continue
+        if rng.randf()<.58:
+            var hit := rock.sample_at(loc.x,loc.y)
+            if hit.is_empty(): continue
+            var p: Vector3 = frame*hit.position
+            var normal: Vector3 = frame*hit.normal
+            var gap := 1.
+            for body in crystals:
+                gap = minf(gap,Vector2(p.x-body.center.x,p.y-body.center.y).length()-body.size.y)
+            var score := .42*p.y+.24*normal.z+minf(.414,gap)-.52*absf(loc.length()-.526)
+            if score>best:
+                best = score
+                joint = [p,normal]
+            continue
         var radius_v := _f(.044,.144)
         for i in rng.randi_range(4,11):
             var xz := loc+Vector2.from_angle(rng.randf()*TAU)*_f(.0,radius_v*.91)
@@ -206,6 +222,7 @@ func _nodule(seed_v: int) -> void:
             var frame_v := palm*_tilt(_f(-61.,64.),_f(-41.,42.),_f(-88.,87.))
             var root: Vector3 = frame*seat.position+frame.y*h*.057
             _grow(root,frame_v,Vector3(.79*h,h,.33*h),.24*h,_f(-.34,-.096),3 if h>.085 else 1)
+    _badge("septaria","Septaria",joint)
 
 func _folds() -> void:
     var growth := Fold.new(bodies,rng,iron,rough,hand)
@@ -215,7 +232,7 @@ func _folds() -> void:
     else:
         growth.weave(_tilt(_f(-11.,22.),hand*_f(8.,28.),hand*_f(-19.,22.)))
         _badge("siderite_loom","Stone loom",growth.pin)
-    fold_pin = growth.pin
+    fold_pin = growth.coating_pin()
     # Separate islands of old saddles root the return and the crossing
     # blades. Keep the centre of the loop entirely open.
     for sign_v: float in [-1.,1.]:
@@ -294,14 +311,24 @@ func _decorate(mat: ShaderMaterial, deposit: int) -> void:
         var best := -INF
         for i in large:
             var group := crystals[i]
-            var q: Vector3 = group.pin(Vector2.ZERO)[0]
-            var value := .673*group.size.y+q.z+.39*q.y+.215*group.axes.z.z-.29*absf(q.x)
+            var q: Vector3 = group.pin(Vector2(.24,-.154))[0]
+            var value := .673*group.size.y+q.z+.39*q.y+.215*group.axes.z.z
+            if composition=="rose":
+                var bud: Vector3 = sites.siderite_rose[0][0]
+                value += minf(.47,Vector2(q.x-bud.x,q.y-bud.y).length())
             if value>best:
                 index = i
                 best = value
     mat.set_shader_parameter("deposit",deposit)
     mat.set_shader_parameter("focal",index)
     var uv := Vector2(.53,.32) if deposit==2 else Vector2(.24,-.154)
+    if deposit==2:
+        var salt := crystals[index].salt
+        uv.x = .508+.174*salt-.119*(salt-.43)
+    if deposit==3:
+        var salt := crystals[index].salt
+        var offset := (-.156+.157*phase)*(-1. if salt<.5 else 1.)
+        uv = Vector2(.048+offset,.048-offset)
     var pin := crystals[index].pin(uv)
     if not fold_pin.is_empty(): pin=fold_pin
     match deposit:

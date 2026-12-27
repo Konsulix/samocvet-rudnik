@@ -185,6 +185,7 @@ func _inspect(sd: int) -> void:
             hosts+=1
         else:
             pieces.append_array(_components(verts,child.name))
+    var pins := PackedVector3Array()
     for key in genes:
         _test(grown.has(key) and not grown[key].is_empty(),sd,"pin "+key)
         if not grown.has(key): continue
@@ -192,9 +193,12 @@ func _inspect(sd: int) -> void:
             var p: Vector3 = entry[0]
             var n: Vector3 = entry[1]
             _test(p.is_finite() and n.is_normalized(),sd,"normal "+key)
+            for other in pins:
+                _test(p.distance_to(other)>.04,sd,"separate label "+key)
+            pins.append(p)
             var found := false
             for a in pieces:
-                if a.label=="host": continue
+                if (a.label=="host")!=(key=="septaria"): continue
                 var q := p*SCALE
                 if not a.box.grow(.16).has_point(q): continue
                 if not a.surface.intersect_segment(q+n*.18,q-n*.18).is_empty():

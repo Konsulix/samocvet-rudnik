@@ -28,7 +28,7 @@ var hand: float
 var cross := PackedVector2Array()
 var pin := []
 var flanks: Array[Transform3D] = []
-var focus := Vector3.ZERO
+var ledges: Array[Station] = []
 var pin_score := 0.0
 var frame: Basis
 var root: Vector3
@@ -70,13 +70,33 @@ func _section(st: Station, tangent: Vector3, across: Vector3) -> void:
         var z := xy.y*st.thickness
         st.points.append(st.center+u*(xy.x*st.width+z*.237)+v*xy.x*st.skew+w*z)
     var direction := Vector3(.0,.196,.981)
+    if st.ambient>.50 and absf(w.dot(direction))>.32: ledges.append(st)
     var score := maxf(.0,st.center.y+.23)*(.23+.77*absf(w.dot(direction)))*st.ambient
     if score>pin_score:
         pin_score = score
         var outward := w if w.dot(direction)>.0 else -w
         var index := 6 if w.dot(direction)>.0 else 6+(cross.size()>>1)
         pin = [st.points[index],outward]
-        focus = st.center
+
+# An oxide or ivory label belongs at a different spot from the label
+# for the shape. Use the actual step near |x|=.58, after seating the loop.
+func coating_pin() -> Array:
+    var best := -INF
+    var tag := pin
+    var eye := Vector3(.0,.196,.981)
+    for st in ledges:
+        var front := st.basis.z.dot(eye)>.0
+        var index := 4 if front else 4+(cross.size()>>1)
+        var p := st.points[index]
+        var n := st.basis.z if front else -st.basis.z
+        var offset: Vector3 = p-pin[0]
+        var distance := offset.slide(eye.normalized()).length()
+        var score := .34*p.y+.66*p.z+.43*n.dot(eye)+.93*minf(.716,distance)
+        score += .22*st.ambient
+        if score>best:
+            best = score
+            tag = [p,n]
+    return tag
 
 func _write(st: Station, vertex: Vector3, p: Vector2, n: Vector3) -> void:
     tint.r = st.tone
