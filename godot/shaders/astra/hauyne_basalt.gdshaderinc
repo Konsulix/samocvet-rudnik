@@ -1,5 +1,6 @@
 // Both passes look up the same material in the rock's local coordinates.
 uniform sampler2D boulder : filter_linear, repeat_disable;
+uniform float grid_edge;
 uniform mat3 to_bed;
 uniform vec3 stone_size;
 uniform vec4 etch_offset;

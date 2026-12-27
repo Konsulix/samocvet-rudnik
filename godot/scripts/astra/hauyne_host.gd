@@ -6,7 +6,7 @@ const Batch := preload("res://scripts/astra/hauyne_mesh.gd")
 const Habit := preload("res://scripts/astra/hauyne_habit.gd")
 const LAVA := "res://assets/textures/rock_04/rock_04_"
 const BLOCK := "res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"
-const STEPS := 56
+const STEPS := 40
 const EDGE := STEPS+1
 const WIDTH := 3*EDGE
 const LAMP := Vector3(-0.45,0.78,0.44)
@@ -227,6 +227,7 @@ func shade(stones: Array[Habit], shadows: PackedVector4Array) -> void:
 
 func bind(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("boulder",radii)
+    mat.set_shader_parameter("grid_edge",float(EDGE))
     mat.set_shader_parameter("to_bed",frame.transposed())
     mat.set_shader_parameter("stone_size",extent)
     mat.set_shader_parameter("etch_offset",Vector4(offset.x,offset.y,offset.z,size_factor))

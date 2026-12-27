@@ -101,7 +101,7 @@ func _seats(root: Node3D, top: TriangleMesh, box: AABB) -> void:
         var row: Array = seats[k]
         row.append((steps[k]-0.51)*pitch)
         area.append(row)
-        if k%3==0 and (k/GRID)%3==0: spaced.append(row)
+        if (k%GRID)%3==0 and (k/GRID)%3==0: spaced.append(row)
     root.set_meta("life_area",area)
     root.set_meta("life_spots",spaced)
     root.set_meta("rock_open",float(open)/maxi(1,surface))

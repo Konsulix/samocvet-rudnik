@@ -14,8 +14,8 @@ vec4 section(vec3 p) {
     }
     float radius = max(0.0001,abs(c.x));
     vec2 grid = vec2(face,c.x<0.0 ? 1.0 : 0.0);
-    vec2 coord = grid*57.0+vec2(28.5)+28.0*c.yz/radius;
-    vec4 stamp = textureLod(boulder,coord/vec2(171.0,114.0),0.0);
+    vec2 coord = (grid+0.5)*grid_edge+0.5*(grid_edge-1.0)*c.yz/radius;
+    vec4 stamp = textureLod(boulder,coord/(grid_edge*vec2(3.0,2.0)),0.0);
     return vec4(radius-stamp.r*(255.0/172.0),stamp.gba);
 }
 

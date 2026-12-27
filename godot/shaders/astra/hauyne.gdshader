@@ -257,7 +257,7 @@ void fragment() {
         // Fresh fracture scatters at the opening. A second bruised
         // lamina sits below it, clipped by the end of the refracted chord.
         float grit = smoothstep(0.26,0.82,etch.b+curls.a*0.31+etch.a*0.24);
-        float dust = 0.095+0.56*grit+0.24*etch.a+0.19*lip;
+        float dust = 0.062+0.47*grit+0.19*etch.a+0.17*lip;
         vec3 chips = vec3(0.42,0.55,0.66)*(0.12+turn_up*0.51+0.18*curls.b);
         body_light = mix(body_light,chips,dust);
         body_light += fractures(first,ray,wall.w,n,dot(first,n)-0.073,0.51,roll,absorb);
