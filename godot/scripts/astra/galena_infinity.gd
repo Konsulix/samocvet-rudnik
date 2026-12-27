@@ -1,183 +1,193 @@
-## Three orthogonal families of communicating shafts. A shaft always
-## pierces the entire cube. Each of its eight neighbours repeats the
-## construction, twice, on a progressively finer cleavage lattice.
+## Three generations of communicating cubic windows in a fractured
+## crystal. The cuts share a lattice, but not a width, a depth or a rim.
+## Only the connected shell is emitted, with no overlapping internal faces.
 extends RefCounted
 
 const Surface := preload("res://scripts/astra/galena_mesh.gd")
 const Crystal := preload("res://scripts/astra/galena_crystal.gd")
 const AXIS := [Vector3.RIGHT,Vector3.UP,Vector3.BACK]
+const N := 27
+const ROW := N+2
+const PLANE := ROW*ROW
+const STEP := [1,ROW,PLANE]
+const START := PLANE+ROW+1
+const NEIGHBOURS := [1,-1,ROW,-ROW,PLANE,-PLANE]
+
 var rng := RandomNumberGenerator.new()
 var mesh: Surface
 var crystal: Crystal
 var marks: Array[PackedFloat32Array] = []
-var apertures: Array[PackedFloat32Array] = []
-var spalls := {}
-var skins: Array[Vector4] = []
+var solid := PackedByteArray()
 
 func f(a: float,b: float) -> float:
     return rng.randf_range(a,b)
 
 func _grid() -> void:
-    # Each ternary division can have a different width and drift.
-    # Shared ordinates keep the shafts aligned at block boundaries.
-    for i in 3:
-        var w := f(.397,.477)
-        var s := f(-.043,.043)
-        var cell := PackedFloat32Array([-1.0,s-w,s+w,1.0])
-        var cuts := PackedFloat32Array()
-        var holes := PackedFloat32Array()
-        for j in 3:
-            var h := f(.326,.434)
-            var o := f(-.052,.052)+.5
-            cuts.append(cell[j])
-            cuts.append(lerpf(cell[j],cell[j+1],o-h*.5))
-            cuts.append(lerpf(cell[j],cell[j+1],o+h*.5))
-            for k in 3: holes.append(f(.114,.334))
-        cuts.append(1.0)
-        marks.append(cuts)
-        apertures.append(holes)
-    for i in 8:
-        if rng.randf()<.42: continue
-        var a := Vector3i(8 if i&1 else 0,8 if i&2 else 0,8 if i&4 else 0)
-        spalls[a] = true
-        var j := rng.randi_range(0,2)
-        var along := -1 if a[j]>0 else 1
-        for k in rng.randi_range(1,3):
-            a[j] += along
-            spalls[a] = true
-    for face in 6:
-        skins.append(Vector4(f(-.85,.85),f(-.85,.85),f(.46,1.39),f(.045,.147)))
+    for axis in 3:
+        var cut := PackedFloat32Array([-1.,1.])
+        for depth in 3:
+            var split := PackedFloat32Array()
+            for j in range(1,cut.size()):
+                var size := f(.33,.455) if depth==0 else f(.177,.517)
+                var offset := .5 + f(-.21,.21)*(1.-size)
+                split.append(cut[j-1])
+                split.append(lerpf(cut[j-1],cut[j],offset-size*.5))
+                split.append(lerpf(cut[j-1],cut[j],offset+size*.5))
+            split.append(1.)
+            cut = split
+        marks.append(cut)
+    solid.resize(PLANE*ROW)
+    for z in N:
+        for y in N:
+            var at := START+y*ROW+z*PLANE
+            for x in N: solid[at+x] = 1
 
-func _present(index: Vector3i) -> bool:
-    if index.x<0 or index.x>8 or index.y<0 or index.y>8 or index.z<0 or index.z>8:
-        return false
-    if spalls.has(index): return false
-    var m := index/3
-    if int(m.x==1)+int(m.y==1)+int(m.z==1)>1: return false
-    return int(index.x%3==1)+int(index.y%3==1)+int(index.z%3==1)<=1
+# x,y describe the window on the face. z is its depth along the shaft.
+func _cut(axis: int, x: int, y: int, w: int, h: int, z: int, end: int) -> void:
+    var sx: int = STEP[(axis+1)%3]
+    var sy: int = STEP[(axis+2)%3]
+    var sz: int = STEP[axis]
+    var left := maxi(x,0)
+    var right := mini(x+w,N)
+    for k in range(maxi(z,0),mini(N,end)):
+        var at := START+k*sz
+        for j in range(maxi(y,0),mini(y+h,N)):
+            var line := at+j*sy
+            for i in range(left,right): solid[line+i*sx] = 0
 
-func _loop(at: Vector3,u: Vector3,v: Vector3) -> PackedVector3Array:
-    return PackedVector3Array([at-u-v,at+u-v,at+u+v,at-u+v])
+func _windows(axis: int) -> void:
+    # Preserve the three main lines of sight. A different recession on
+    # each side exposes a succession of failed growth fronts in the throat.
+    _cut(axis,9,9,9,9,0,N)
+    for i in 2:
+        for j in 4:
+            var depth := rng.randi_range(3,10)
+            var lo := rng.randi_range(6,10)
+            var hi := rng.randi_range(15,21)
+            var thick := rng.randi_range(1,4)
+            for k in thick:
+                var edge := 8-k if j<2 else 18+k
+                var start := 0 if i==0 else N-depth
+                var stop := depth if i==0 else N
+                if j%2==0: _cut(axis,edge,lo,1,hi-lo,start,stop)
+                else: _cut(axis,lo,edge,hi-lo,1,start,stop)
+                depth = maxi(1,depth-rng.randi_range(1,4))
+                lo += rng.randi_range(0,2)
+                hi -= rng.randi_range(0,1)
+    # Part of the younger set healed. Others merged with their neighbours
+    # or open to a side passage only after crossing the first shelf.
+    for row in 3:
+        for col in 3:
+            if row==1 and col==1: continue
+            if rng.randf()<.19: continue
+            var x := 9*col+rng.randi_range(2,4)
+            var y := 9*row+rng.randi_range(2,4)
+            var w := rng.randi_range(2,5)
+            var h := rng.randi_range(2,5)
+            _cut(axis,x,y,w,h,0,N)
+            for i in 2:
+                var lip := rng.randi_range(1,5)
+                _cut(axis,x-rng.randi_range(0,1),y-rng.randi_range(0,2),
+                    w+rng.randi_range(1,3),h+rng.randi_range(1,3),
+                    0 if i==0 else N-lip,lip if i==0 else N)
+    # The smallest tunnels concentrate in families on one side of a ledge.
+    for j in 9:
+        var chance := f(.07,.53)
+        for i in 9:
+            if rng.randf()>chance: continue
+            var dx := 3*i+1
+            var dy := 3*j+1
+            _cut(axis,dx,dy,1,1,0,N)
+            if rng.randf()<.38: _cut(axis,dx,dy,1,2,N-rng.randi_range(1,7),N)
+    # Let neighbouring blocks end at different levels. These are cuts
+    # in the volume, so a shelf broken off carries its small windows away.
+    for i in 2:
+        for k in rng.randi_range(7,15):
+            var depth := rng.randi_range(1,3)
+            _cut(axis,rng.randi_range(-5,24),rng.randi_range(-5,24),
+                rng.randi_range(3,15),rng.randi_range(3,13),
+                0 if i==0 else N-depth,depth if i==0 else N)
 
-func _rim(at: Vector3,u: Vector3,v: Vector3,cut: Vector4) -> PackedVector3Array:
-    return PackedVector3Array([
-        at-u-v+v*cut.x,at-u-v+u*cut.x,at+u-v-u*cut.y,at+u-v+v*cut.y,
-        at+u+v-v*cut.z,at+u+v-u*cut.z,at-u+v+u*cut.w,at-u+v-v*cut.w])
+func _fracture(corner: int, length: int, width: int, deep: int) -> void:
+    # En echelon cleavage. The longest cut runs out along an edge,
+    # progressively thinning and exposing the small passages from within.
+    for j in rng.randi_range(3,6):
+        _cut(2,N-length if corner&1 else 0,N-width if corner&2 else 0,
+            length,width,N-deep if corner&4 else 0,N if corner&4 else deep)
+        length = mini(N-3,length+rng.randi_range(1,4))
+        width = maxi(1,width-rng.randi_range(1,4))
+        deep = maxi(1,deep-rng.randi_range(1,3))
 
-func _band(a: PackedVector3Array,b: PackedVector3Array,c: Color,n: Vector3) -> void:
-    for k in a.size():
-        mesh.patch(PackedVector3Array([a[k-1],a[k],b[k],b[k-1]]),n,c)
+func _connected() -> void:
+    var largest := PackedInt32Array()
+    for start in solid.size():
+        if solid[start]!=1: continue
+        var piece := PackedInt32Array([start])
+        solid[start] = 0
+        var next := 0
+        while next<piece.size():
+            var p := piece[next]
+            next += 1
+            for offset: int in NEIGHBOURS:
+                var k := p+offset
+                if solid[k]:
+                    piece.append(k)
+                    solid[k] = 0
+        if piece.size()>largest.size(): largest = piece
+    for i in largest: solid[i] = 1
 
-func _shaft(a: PackedVector3Array,b: PackedVector3Array,c: Color) -> void:
-    for k in a.size():
-        var p := a[k-1]
-        var q := a[k]
-        mesh.facet(p,q,b[k],b[k-1],(q-p).cross(b[k]-p),c)
-
-func _lip(axis: int, n: Vector3, left: int, low: int, width: int) -> void:
+func _pane(axis: int, side: int, depth: int, left: int, low: int, width: int, height: int) -> void:
     var j := (axis+1)%3
     var k := (axis+2)%3
-    var u: Vector3 = AXIS[j]
-    var v := n.cross(u)
-    var x := marks[j]
-    var y := marks[k]
-    var p := n+u*((x[left]+x[left+width])*.5)
-    p[k] = (y[low]+y[low+width])*.5
-    var dx := (x[left+width]-x[left])*.5
-    var dy := (y[low+width]-y[low])*.5
-    var large := width==3
-    var r := f(.031,.054) if large else f(.012,.026)
-    var cut := Vector4(f(.018,.081),f(.015,.095),f(.02,.088),f(.031,.091))
-    cut[rng.randi_range(0,3)] = f(.096,.272)
-    var a := _rim(p-n*.009,u*(dx+r),v*(dy+r),cut)
-    var color := Color(fposmod(crystal.phase+n.dot(Vector3(.19,.26,.45)),1.0),crystal.wear,.34,.92)
-    var h := f(.022,.067) if large else f(.008,.025)
-    var steps := rng.randi_range(3,5) if large else rng.randi_range(1,2)
-    var b := _rim(p+n*h,u*(dx+.85*r),v*(dy+.85*r),cut)
-    _shaft(a,b,color)
-    var over := r*.85
-    for s in steps:
-        over -= (r+minf(dx,dy)*.184)/steps*f(.71,1.31)
-        a = b
-        cut = cut.lerp(Vector4.ONE*.02,f(.06,.32))
-        b = _rim(p+n*h,u*(dx+over),v*(dy+over),cut)
-        color.b = .6
-        color.r = fposmod(color.r+.074,1.0)
-        _band(a,b,color,n)
-        h -= (r+minf(dx,dy)*.26)/steps
-        a = b
-        over -= r*.075
-        b = _rim(p+n*h,u*(dx+over),v*(dy+over),cut)
-        color.b = .34
-        color.a *= .9
-        _shaft(a,b,color)
-    a = _rim(p+n*(h-.012),u*(dx+.008),v*(dy+.008),Vector4.ONE*.022)
-    _shaft(b,a,color)
+    var p := Vector3.ZERO
+    p[axis] = marks[axis][depth]
+    p[j] = marks[j][left]
+    p[k] = marks[k][low]
+    var u: Vector3 = AXIS[j]*(marks[j][left+width]-p[j])
+    var v: Vector3 = AXIS[k]*(marks[k][low+height]-p[k])
+    var n: Vector3 = AXIS[axis]*side
+    var outer := p[axis]*side
+    var exposure := .57+.43*smoothstep(-.16,.85,outer)
+    var phase := fposmod(crystal.phase+n.dot(Vector3(.19,.26,.45))+outer*1.86,1.)
+    var kind := .0 if outer>.87 else (.34 if outer>.62 else .725)
+    var tint := Color(phase,crystal.wear,kind,exposure)
+    mesh.patch(PackedVector3Array([p,p+u,p+u+v,p+v]),n,tint)
 
-## Secondary growth reaches several cells of a common face. A few
-## further ledges occur at the corners. Every aperture continues
-## through the new growth, aligned with the shaft behind it.
-func _lift(k: int, n: Vector3, p: Vector3, u: Vector3, v: Vector3) -> float:
-    var front := skins[k*2+int(n[k]>0.)]
-    var x := p.dot(u)
-    var y := p.dot(v)
-    var d := maxf(absf(x-front.x),.86*absf(y-front.y))
-    var tiers := floorf(3.41*(1.-smoothstep(.0,front.z,d)))
-    var h := tiers*front.w/3.
-    if maxf(absf(x),absf(y))>.81 and rng.randf()<.33: h += f(.016,.083)
-    return h
-
-func _cell(index: Vector3i) -> void:
-    var lo := Vector3.ZERO
-    var hi := Vector3.ZERO
-    var aperture := Vector3.ZERO
-    for i in 3:
-        lo[i] = marks[i][index[i]]
-        hi[i] = marks[i][index[i]+1]
-        aperture[i] = apertures[i][index[i]]
-    var c := (lo+hi)*.5
-    var r := (hi-lo)*.5
-    var small := aperture*r
-    var grain := clampf(crystal.wear + f(-.099,.089),.04,.98)
-    for k in 3:
-        for sign_n: int in [-1,1]:
-            var n: Vector3 = AXIS[k]*sign_n
-            var u: Vector3 = AXIS[(k+1)%3]
-            var v := n.cross(u)
-            var p := c+n*r
-            var distance := p.abs()[p.abs().max_axis_index()]
-            var exposure := lerpf(.178,.812,smoothstep(.44,1.02,distance))
-            var color := Color(fposmod(crystal.phase+n.dot(Vector3(.19,.26,.45)),1.0),grain,.66,exposure)
-            var mouth := _loop(p,u*small,v*small)
-            if not _present(index+Vector3i(n)):
-                var outside := absf(p[k]) > .9999
-                var a := _loop(p,u*r,v*r)
-                if outside:
-                    color.a = 1.0
-                    color.b = .0
-                    var elevation := _lift(k,n,p,u,v)
-                    if elevation>.001:
-                        var extra := n*elevation
-                        var out := _loop(p+extra,u*r,v*r)
-                        _shaft(a,out,Color(color.r,color.g,.34,.847))
-                        a = out
-                        p += extra
-                        color.r = fposmod(color.r+2.7*elevation,1.0)
-                        color.g *= .73
-                    var raised := _loop(p,u*small*1.29,v*small*1.29)
-                    _band(a,raised,color,n)
-                    mouth = _loop(p-n*.006,u*small,v*small)
-                    color.b = .956
-                    _shaft(raised,mouth,color)
-                    if absf(p[k])>1.001:
-                        var throat := _loop(c+n*(r-Vector3.ONE*.007),u*small,v*small)
-                        _shaft(mouth,throat,color)
-                        mouth = throat
-                else:
-                    _band(a,mouth,color,n)
-            color.b = .725
-            color.a = exposure*.265
-            _shaft(mouth,_loop(c+small*n,u*small,v*small),color)
+func _shell(axis: int) -> void:
+    # A rectangle may span many cells. Coplanar parts share their
+    # finish and tangent across T-junctions for uninterrupted reflections.
+    var sx: int = STEP[(axis+1)%3]
+    var sy: int = STEP[(axis+2)%3]
+    var sz: int = STEP[axis]
+    var mask := PackedInt32Array()
+    mask.resize(N*N)
+    for depth in N+1:
+        var at := START+depth*sz
+        var seen := false
+        for y in N:
+            var p := at+y*sy
+            for x in N:
+                var k := p+x*sx
+                var diff := solid[k-sz]-solid[k]
+                mask[y*N+x] = diff
+                if diff: seen = true
+        if not seen: continue
+        for y in N:
+            for x in N:
+                var k := y*N+x
+                var side := mask[k]
+                if not side: continue
+                var w := 1
+                while x+w<N and mask[k+w]==side: w += 1
+                var h := 0
+                while y+h<N:
+                    var scan := k+h*N
+                    var run := 0
+                    while run<w and mask[scan+run]==side: run += 1
+                    if run<w: break
+                    for i in w: mask[scan+i] = 0
+                    h += 1
+                _pane(axis,side,depth,x,y,w,h)
 
 func grow(seed_v: int, shape: Crystal, surface: Surface) -> void:
     crystal = shape
@@ -185,17 +195,11 @@ func grow(seed_v: int, shape: Crystal, surface: Surface) -> void:
     rng.seed = seed_v ^ 0x11a5b74d
     mesh.place(crystal.origin,crystal.axes,crystal.extent,crystal.body)
     _grid()
-    for x in 9:
-        for y in 9:
-            for z in 9:
-                var index := Vector3i(x,y,z)
-                if _present(index): _cell(index)
-    for k in 3:
-        for s: int in [-1,1]:
-            var n: Vector3 = AXIS[k]*s
-            _lip(k,n,3,3,3)
-            for x: int in [1,4,7]:
-                for y: int in [1,4,7]:
-                    if x==4 and y==4: continue
-                    if ((x==4 or y==4) and rng.randf()<.42) or rng.randf()<.22:
-                        _lip(k,n,x,y,1)
+    for k in 3: _windows(k)
+    var broken := rng.randi_range(6,7)
+    _fracture(broken,rng.randi_range(6,12),rng.randi_range(6,10),rng.randi_range(5,11))
+    for corner in 8:
+        if corner==broken or rng.randf()<.41: continue
+        _fracture(corner,rng.randi_range(1,7),rng.randi_range(2,5),rng.randi_range(2,7))
+    _connected()
+    for k in 3: _shell(k)

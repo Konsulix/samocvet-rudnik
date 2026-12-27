@@ -8,6 +8,7 @@ uniform mat3 strata;
 uniform vec3 shift;
 uniform vec4 axes_to_tips[4];
 uniform float metal_tone = 0.5;
+uniform bool perforated = false;
 uniform bool has_split = false;
 uniform vec4 clefts[9]; // lower corners of the missing {100} plates
 #include "res://shaders/astra/common/rainbow.gdshaderinc"
@@ -218,6 +219,10 @@ void fragment() {
     float group_ao;
     incident = returned_light(incident,d,closest,blur,group_ao);
     float exposure = 1.;
+    if (perforated && abs(owner)<.2) {
+        vec3 p0 = abs(unspin(spins[0],site-centers[0].xyz)/spans[0].xyz);
+        exposure = .18+.82*smoothstep(.35,1.02,max(p0.x,max(p0.y,p0.z)));
+    }
     if (fault>.5) incident = self_mirror(incident,d,view,blur,exposure);
     vec3 lead = mix(vec3(.497,.527,.591),vec3(.293,.413,.59),metal_tone);
     lead = mix(lead,vec3(.744,.782,.85),fresh*.88);

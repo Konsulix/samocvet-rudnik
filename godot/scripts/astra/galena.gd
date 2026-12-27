@@ -202,7 +202,7 @@ func _make(seed_v: int, integ := 100) -> Node3D:
     if split: hero.wear = maxf(.74,hero.wear)
     if layout==3: pins["hopper"] = [[hero.world(Vector3(.097,.616,.77)),hero.axes.z]]
     if layout==4: pins["galena_infinity"] = [[hero.world(Vector3(.131,.443,.972)),hero.axes.z]]
-    metal.fan = blue
+    metal.fan = blue and layout!=4
     for c in stones:
         if layout == 4 and c == hero:
             InfinityOre.new().grow(seed_v,c,metal)
@@ -249,6 +249,7 @@ func _make(seed_v: int, integ := 100) -> Node3D:
     mat.set_shader_parameter("metal_tone",temper)
     mat.set_shader_parameter("irid_area",film.area)
     mat.set_shader_parameter("has_split",split)
+    mat.set_shader_parameter("perforated",layout==4)
     if split: mat.set_shader_parameter("clefts",hero.clefts)
     mat.set_shader_parameter("seed_shift",rng.randf())
     metal.finish(root,"Lead",mat,"crystal")

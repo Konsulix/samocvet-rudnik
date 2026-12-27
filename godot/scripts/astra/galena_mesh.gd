@@ -83,7 +83,7 @@ func oxidize(layer: Rainbow, sd: int) -> void:
     var triangles := Batch.new()
     for i in indices:
         triangles.vertex(pos[i],normals[i],colors[i],Vector2(along[4*i+3],0))
-    layer.coat(sd,triangles,1.0,.37)
+    layer.coat(sd,triangles,1.0,.37 if fan else 1.0)
     if not triangles.film.is_empty():
         film.resize(pos.size())
         for i in indices.size(): film[indices[i]] = triangles.film[i]
