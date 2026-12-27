@@ -22,8 +22,13 @@ var max_bodies := 0
 
 func _init() -> void:
     var args := OS.get_cmdline_user_args()
-    var total := int(args[0]) if args.size() else 48
-    for sd in range(1,total+1):
+    var list: Array = []
+    if args.size() and args[0].contains(","):
+        for key in args[0].split(",",false):
+            list.append(int(key))
+    else:
+        list = range(1,(int(args[0]) if args.size() else 48)+1)
+    for sd: int in list:
         var plan := Group.new(sd)
         var bed := Bed.new(plan)
         var guest: Guest
@@ -34,7 +39,7 @@ func _init() -> void:
         _inspect(plan,bed)
         if loose > old:
             loose_seeds += 1
-    print("CHECK seeds=",total," prisms=",checked," peak=",max_bodies," loose=",loose,
+    print("CHECK seeds=",list.size()," prisms=",checked," peak=",max_bodies," loose=",loose,
             " seeds_with_loose=",loose_seeds," invalid=",invalid," hidden=",hidden,
             "/",pins," buried=",buried," fused=",fused,"/",sections)
     quit(1 if invalid+loose+fused else 0)

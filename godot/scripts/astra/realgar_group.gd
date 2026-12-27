@@ -338,15 +338,15 @@ func _stopped() -> void:
 func _cage() -> void:
     spread = Vector3(r(0.78,1.08),r(0.40,0.61),r(0.57,0.74))
     dip *= 0.46
-    var across := r(0.48,0.66)
-    var rise := r(0.56,0.86)
-    var corner := r(0.78,0.93)
+    var across := r(0.46,0.61)
+    var rise := r(0.59,0.84)
+    var corner := r(0.76,0.94)
     var turn := r(0.28,1.31)
     var pitch := r(0.89,1.4) if rng.randf()<0.56 else r(-0.13,0.54)
     var frame := Basis(Vector3.UP,turn*hand).rotated(Vector3.RIGHT,pitch)
     frame = frame.rotated(Vector3.BACK,hand*r(0.14,0.84))
-    var shear := r(-0.24,0.24)
-    var scale := Vector3(r(0.91,1.11),r(0.86,1.24),r(0.87,1.08))
+    var shear := r(-0.36,0.36)
+    var scale := Vector3(r(0.93,1.13),r(0.91,1.16),r(0.79,1.06))
     var knot := PackedVector3Array()
     for sign_x: float in [-1,1]:
         knot.append(Vector3(sign_x*across,rise,0))
@@ -355,10 +355,14 @@ func _cage() -> void:
     for i in 4:
         knot.append(Vector3(corner*(-1 if i<2 else 1),r(-0.084,0.084),
                 corner*(-1 if i%2==0 else 1)))
+    var drift := RandomNumberGenerator.new()
+    drift.seed = hash([sd,"cage strain"])
     var floor_id := 0
     for i in knot.size():
         var p := frame*knot[i]
         p.x += shear*p.y
+        p += Vector3(drift.randf_range(-0.11,0.11),drift.randf_range(-0.11,0.11),
+                drift.randf_range(-0.14,0.14))
         knot[i] = p*scale
         if knot[i].y < knot[floor_id].y:
             floor_id = i
@@ -366,38 +370,67 @@ func _cage() -> void:
     var offset := seat(-0.68*low.x,-0.86*low.z)-Vector3.UP*(low.y+0.013)
     for i in knot.size():
         knot[i] += offset
-    var stout := r(0.118,0.169)
+    var stout := r(0.129,0.171)
     for i in 2:
         var a := knot[i*2]
         var b := knot[i*2+1]
-        _bond(a,b,stout*r(1.03,1.37),r(1.21,2.14),r(1.28,2.22),false)
+        _bond(a,b,stout*r(1.15,1.52),r(1.21,2.14),r(1.28,2.22),false)
     for i in 4:
         var arm := knot[4+i]
         for j in 2:
             var inner := knot[(i>>1) if j==0 else (2+i%2)]
-            var size := stout*r(0.66,1.17)
-            _bond(inner,arm,size,r(0.77,1.26),r(1.13,2.09),true)
+            var size := stout*r(0.61,1.14)
+            _bond(inner,arm,size,r(0.86,1.76),r(1.32,2.39),true)
     hero = 0 if knot[0].z+knot[1].z > knot[2].z+knot[3].z else 1
     focus = 0.57
-    # One corner overgrows its neighbour. Let a few untwinned tips
-    # break the facets of the cage without filling its open chambers.
-    var exposed := 0
-    for i in 4:
-        if knot[i].y+0.45*knot[i].z > knot[exposed].y+0.45*knot[exposed].z:
-            exposed = i
-    var outward := (knot[exposed]-offset).normalized()
-    var tilt := bodies[exposed>>1].axes.y*(1 if exposed%2 else -1)
-    for i in rng.randi_range(3,6):
-        var y := (outward+tilt*r(-0.21,0.87)+Vector3(r(-0.33,0.33),
-                r(0.04,0.64),r(-0.66,0.55))).normalized()
-        var rad := stout*r(0.39,0.92)
-        _place(knot[exposed]-y*0.09+tilt*r(-0.19,0.12),Habit.frame(y,r(-0.65,0.59)),
-                rad,rad*r(3.9,6.21),r(0.54,0.88))
+    # A bloom of secondary growth follows one end of the cage. A few
+    # weaker terminations at the other nodes leave the apertures open.
+    var richest := 4
+    for i in range(5,8):
+        if knot[i].y+0.21*knot[i].z > knot[richest].y+0.21*knot[richest].z:
+            richest = i
+    for k in 9:
+        var i := richest if k == 0 else k - 1
+        if i == floor_id or (k>0 and i == richest):
+            continue
+        var rich := i == richest
+        var outward := (knot[i]-offset).normalized()
+        var spine := bodies[2+(i-4)*2+rng.randi_range(0,1)] if i>=4 else bodies[i>>1]
+        var prong := spine.axes.y*(-1 if i<4 and i%2==0 else 1)
+        var line := (outward+prong*r(0.19,1.8)+Vector3.UP*r(0.08,0.91)).normalized()
+        var fan := Habit.frame(line,r(-1.18,1.18))
+        var count := rng.randi_range(7,11) if rich else rng.randi_range(2,5)
+        var head := stout*(r(1.11,1.55) if rich else r(0.52,1.08))
+        for j in count:
+            var a := TAU*j/count
+            var side := cos(a)*fan.x+sin(a)*fan.z
+            var f := 0.0 if j==0 else r(0.35,1.0)
+            var y := (line+side*f*r(0.25,1.07)).normalized()
+            var size := head*(1.0-f*0.62)
+            var pos := knot[i]+side*f*head*0.63-y*size*0.86
+            var len := size*(r(2.84,4.76) if rich else r(2.26,3.54))
+            var gem := _place(pos,Habit.frame(y,r(-0.71,0.79)),size,len,r(0.53,0.93))
+            gem.heat = clampf(gem.heat+(0.22 if i>=4 else -0.084),0.0,1.0)
+    # Uneven books run partway along the ten struts. Root each
+    # plate inside the prism that gave rise to it.
+    for i in 10:
+        var host := bodies[i]
+        var p := host.spot(Vector3.UP*host.high*0.5)
+        var direction := (p-offset).slide(host.axes.y).normalized()
+        var s := r(0.1,0.36)
+        var arc := r(-0.3,0.31)
+        var turn_plate := host.axes.rotated(host.axes.y,r(-0.43,0.43))
+        for j in rng.randi_range(2,4):
+            var side := direction.rotated(host.axes.y,arc+0.46*j)
+            var foot := host.spot(Vector3.UP*host.high*s)+side*host.radius*0.62
+            var size := host.radius*r(0.42,0.86)
+            var plate := turn_plate.rotated(host.axes.y.cross(side),r(0.01,0.21))
+            _place(foot,plate,size,host.radius*host.high*r(0.32,0.76),r(0.44,0.88))
 
 func _bond(a: Vector3, b: Vector3, size: float, start: float, end: float, bridge: bool) -> void:
     var y := (b-a).normalized()
     var prism := _place(a-y*(start*size),Habit.frame(y,r(-0.79,0.79)),size,
-            a.distance_to(b)+(start+end)*size,r(0.61,1.06),r(0.76,1.38))
+            a.distance_to(b)+(start+end)*size,r(0.64,1.11),r(1.12,1.74))
     prism.heat = clampf(prism.heat+(0.17 if bridge else -0.22),0.0,1.0)
 
 # Thin parallel overgrowths share the parent's lattice. They advance
@@ -411,6 +444,8 @@ func _terraces() -> void:
     cut.seed = hash([sd,"steps"])
     for i in major:
         var host := bodies[i]
+        if shape == Form.CAGE and i>=10:
+            continue
         if host.radius < 0.136 or host.high < 2.19:
             continue
         if shape == Form.TIME and i != 0:

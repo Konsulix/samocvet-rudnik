@@ -93,13 +93,25 @@ func _attach() -> void:
         if i >= plan.rooted:
             var neck := body.origin + body.axes.y*body.radius*0.47+Vector3.UP*0.096
             var contact := neck
-            for attempt in 6:
-                var top := profile.sample_y(contact)
-                if top > -0.34:
-                    contact.y = top
-                    break
-                contact *= 0.91
-            body.origin += contact-neck+Vector3.UP*minf(0.081,0.11-body.radius*0.52)
+            if plan.shape >= Group.Form.CAGE:
+                # On a narrow pedestal the ledge can lie below the
+                # heel cut. Put a point on the axis inside solid rock.
+                for attempt in 12:
+                    var top := profile.sample_y(contact)
+                    var bed := plan.seat(contact.x,contact.z).y-0.36*plan.spread.y
+                    if top-maxf(bed,profile.sample_y(contact,true)) > 0.057:
+                        contact.y = top
+                        break
+                    contact *= 0.84
+                body.origin = contact-Vector3.UP*0.026-body.axes.y*body.radius*body.high*0.07
+            else:
+                for attempt in 6:
+                    var top := profile.sample_y(contact)
+                    if top > -0.34:
+                        contact.y = top
+                        break
+                    contact *= 0.91
+                body.origin += contact-neck+Vector3.UP*minf(0.081,0.11-body.radius*0.52)
             profile.ground_shadow(contact, body.radius, 1.0)
         # A real heel ends in the matrix, even on a very oblique
         # plate. Do not let a buried end reappear on the underside.
