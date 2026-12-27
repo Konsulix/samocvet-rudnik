@@ -461,24 +461,25 @@ func peal() -> void:
 # Ball lightning leaves only a rind. Leaders crawl around an empty
 # volume, bifurcate, and occasionally strike another hot path sideways.
 func ball() -> void:
-    var entry := pt(-0.41,1.26,0.42,0.302,0.052)
-    var north := pt(-0.08,0.982,0.095,0.214,0.046)
+    var entry := pt(-0.37,1.24,0.55,0.341,0.079)
+    var north := pt(-0.08,0.989,0.149,0.228,0.043)
     var south := pt(0.145,-0.981,-0.03,0.128,0.057)
     var drop := pt(0.048,-1.27,0.078,0.074)
-    var count := rng.randi_range(5,6)
+    var count := rng.randi_range(6,7)
     var around := TAU/count
-    var turn := rng.randf_range(-0.54,0.34)
+    var turn := rng.randf_range(0.19,0.58)*flip
+    var shear := rng.randf_range(0.34,0.61)*flip
     var storm: Array[PackedVector4Array] = []
     for i in count:
         var az := turn+around*i+rng.randf_range(-0.12,0.12)
-        var width := 0.184 if i==0 else rng.randf_range(0.091,0.141)
+        var width := 0.195 if i==0 else rng.randf_range(0.096,0.156)
         var nodes := PackedVector4Array([child(north,width)])
         var sign_p := -1.0 if rng.randf()<0.5 else 1.0
         for j in range(1,8):
             var u := (float(j)+rng.randf_range(-0.29,0.29))/8.0
-            sign_p *= -1.0
-            var phi := az+around*(sign_p*rng.randf_range(0.058,0.27)+0.085*sin(6.7*u+phase))
-            var r := sin(PI*u)*rng.randf_range(0.963,1.071)
+            if rng.randf()<0.76: sign_p *= -1.0
+            var phi := az+around*sign_p*rng.randf_range(0.056,0.265)+shear*sin(5.4*u+phase)
+            var r := sin(PI*u)*rng.randf_range(0.921,1.099)
             var size := width*(1.0-0.45*u)
             nodes.append(pt(r*sin(phi),cos(PI*u),r*cos(phi),size,0.034))
         nodes.append(child(south,width*0.49))
@@ -488,7 +489,7 @@ func ball() -> void:
     leader.append(pt(0.541,-1.348,0.11,0.041))
     leader.append(pt(0.42,-1.653,0.139,0.003))
     leader.insert(0,entry)
-    path(leader,Vector3(0.108,0.959,1.29),true).ribs = 39
+    path(leader,Vector3(0.108,0.959,1.36),true).ribs = 38
     badge("fulgurite_ball","Ball lightning",storm[0][4])
     for i in range(1,count):
         var limb := storm[i].duplicate()
@@ -498,13 +499,20 @@ func ball() -> void:
         if i%2==1 and i>1:
             limb.remove_at(limb.size()-1)
             limb[-1] = child(storm[i-1][7],limb[-1].w)
-        path(limb,Vector3(0.021,0.985,rng.randf_range(0.97,1.28))).ribs = 18
+        path(limb,Vector3(0.021,0.985,rng.randf_range(1.09,1.46))).ribs = 17
     for i in count:
         var next := (i+1)%count
         var first := rng.randi_range(2,4)
         bridge(storm[i][first],storm[next][first+rng.randi_range(0,1)])
         if first<=3 and rng.randf()<0.79:
             bridge(storm[next][6],storm[i][rng.randi_range(5,6)])
+        var root_v := storm[i][rng.randi_range(2,6)]
+        var radial := Vector3(root_v.x,root_v.y,root_v.z).normalized()
+        var direction := Vector3.UP.cross(radial).normalized()
+        var stroke := direction*rng.randf_range(0.26,0.61)*(-1 if i%2 else 1)
+        stroke += radial*rng.randf_range(-0.13,0.284)+Vector3.DOWN*rng.randf_range(0.11,0.49)
+        stroke.x *= flip
+        spur(root_v,stroke,rng.randf_range(0.039,0.068),rng.randf()<0.71)
     spur(drop,Vector3(-0.61,-0.25,0.23),0.053,true)
     if rng.randf()<0.77: spur(north,Vector3(0.64,0.31,-0.19),0.076,true)
 
@@ -518,4 +526,4 @@ func bridge(a: Vector4, b: Vector4) -> void:
         point = point.normalized()*rng.randf_range(0.955,1.064)
         nodes.append(Vector4(point.x,point.y,point.z,width*rng.randf_range(0.53,0.94)))
     nodes.append(child(b,width*0.81))
-    path(nodes,Vector3(0.053,0.94,0.96)).ribs = 10
+    path(nodes,Vector3(0.053,0.94,1.08)).ribs = 10

@@ -152,7 +152,7 @@ func settle(start: int, cols: int, rows: int, ridge_col: int, outer: PackedFloat
                 centers[dst*4+3] = outer[j]
 
 func sweep(bolt: Stroke.Bolt) -> void:
-    var step := 0.031 if bolt.ribs else clampf(bolt.size*0.076,0.015,0.024)
+    var step := 0.034 if bolt.ribs else clampf(bolt.size*0.076,0.015,0.024)
     var line := resample(bolt.knots,step)
     var s := float(bolt.seed_v % 2597)*0.073
     var rows := line.size()
@@ -351,6 +351,10 @@ func sweep(bolt: Stroke.Bolt) -> void:
                 var wash := smoothstep(0.19,0.76,roll+0.32*offset+0.18*ruffle)
                 dust *= 1.0-0.62*wash
             dust *= 1.0-0.97*worn
+            if bolt.ribs:
+                # The inside of the lattice is lit through the gaps.
+                var open_sky := smoothstep(-0.86,0.48,spoke.dot(c))
+                shade *= lerpf(0.32,1.0,open_sky)
             vertex(skin,Color(dust,shade,0.0,0.5+roll*0.47),pivot,ro,axis,ri)
             if optics:
                 section[-1] = Vector2(th,strip+i+0.5)
