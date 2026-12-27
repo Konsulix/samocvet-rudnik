@@ -15,8 +15,6 @@ const MAPS := {
 
 func _ready() -> void:
 	super._ready()
-	if args.has("aa"):
-		get_viewport().msaa_3d = Viewport.MSAA_2X if int(args.aa) == 2 else Viewport.MSAA_4X
 	if args.has("live"):
 		if not Spec.warm_done: await Spec.warmed
 		await Specimens.measure(self, Specimens.heavy() if args.has("heavy") else Save.d.coll)
@@ -33,6 +31,7 @@ func _ready() -> void:
 			if not Spec.warm_done: await Spec.warmed
 			go("cabinet3d")
 		room = screen as Cabinet3D
+		_smooth()
 		await _proofs()
 	await _drain_previews()
 	# The test quits while the tab click, album reveals and music are
@@ -41,6 +40,14 @@ func _ready() -> void:
 		if player is AudioStreamPlayer: (player as AudioStreamPlayer).stop()
 	for i in 4: await RenderingServer.frame_post_draw
 	get_tree().quit()
+
+
+## aa=0|2|4 replaces the room's own smoothing, to compare the look and the cost.
+func _smooth() -> void:
+	if not args.has("aa"): return
+	var modes := {0: Viewport.MSAA_DISABLED, 2: Viewport.MSAA_2X, 4: Viewport.MSAA_4X}
+	get_viewport().msaa_3d = modes[int(args.aa)]
+	get_viewport().use_debanding = int(args.aa) > 0
 
 
 func _assert_maps(expected: String) -> void:
@@ -151,6 +158,7 @@ func _measure_turn() -> void:
 	if args.has("cuts"): Save.d.coll = Specimens.old_cuts(Save.d.coll)
 	go("cabinet3d")
 	room = screen as Cabinet3D
+	_smooth()
 	var built := (Time.get_ticks_usec()-t0)*.001
 	await RenderingServer.frame_post_draw
 	print("OPEN build %.2f ms, first draw %.2f ms" % [built,(Time.get_ticks_usec()-t0)*.001])
@@ -292,6 +300,12 @@ func _test_entry() -> void:
 	assert(initial_weather in Weather.NAMES)
 	assert(is_equal_approx(room._angle.x,0.0))
 	print("TEST Admin -> Cabinet3D ",get_window().size)
+	# The same screen again, as when another weather is picked in Admin.
+	go("cabinet3d")
+	room = screen as Cabinet3D
+	for i in 5: await RenderingServer.frame_post_draw
+	assert(get_viewport().msaa_3d == Viewport.MSAA_4X and get_viewport().use_debanding)
+	print("TEST smoothing survives opening the room again")
 	for item: Node in room.find_children("*","CanvasItem",true,false):
 		assert((item as CanvasItem).material != null, "Bare canvas item " + str(item))
 	var names := ["stones","desk","fire","door","garden","jewels","tapestry","bench",
@@ -372,6 +386,7 @@ func _test_entry() -> void:
 	inventory.pressed.emit()
 	for i in 10: await RenderingServer.frame_post_draw
 	assert(screen is Cabinet)
+	assert(get_viewport().msaa_3d == Viewport.MSAA_DISABLED and not get_viewport().use_debanding)
 	print("TEST Diag -> Atlas -> Inventory -> original Cabinet OK")
 
 

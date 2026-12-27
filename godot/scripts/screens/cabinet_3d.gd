@@ -64,12 +64,24 @@ var _draw_ms: Array[float] = []
 var _min_counts := Vector4i.ZERO
 var _max_counts := Vector4i.ZERO
 var _peak_tex := 0.
+# Picking a weather in Admin opens the next room before this one is freed.
+static var _open_rooms := 0
+static var _msaa_before := Viewport.MSAA_DISABLED
+static var _deband_before := false
 
 
 func _ready() -> void:
 	Diag.begin("Cabinet3D open")
 	_vp = get_viewport()
 	RenderingServer.viewport_set_measure_render_time(_vp.get_viewport_rid(),true)
+	# The room is drawn by the main viewport: smooth edges and no bands in
+	# the dark only while it is open, other screens keep their settings.
+	if _open_rooms == 0:
+		_msaa_before = _vp.msaa_3d
+		_deband_before = _vp.use_debanding
+	_open_rooms += 1
+	_vp.msaa_3d = Viewport.MSAA_4X
+	_vp.use_debanding = true
 	_tex_at_open = Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)
 	weather = Weather.enter(weather)
 	_night = Weather.NAMES.find(weather)
@@ -427,6 +439,10 @@ static func _distribution(values: Array[float]) -> String:
 
 
 func _exit_tree() -> void:
+	_open_rooms -= 1
+	if _open_rooms == 0:
+		_vp.msaa_3d = _msaa_before
+		_vp.use_debanding = _deband_before
 	RenderingServer.viewport_set_measure_render_time(_vp.get_viewport_rid(),false)
 	if RenderingServer.frame_post_draw.is_connected(_measure):
 		RenderingServer.frame_post_draw.disconnect(_measure)
