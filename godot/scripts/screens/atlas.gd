@@ -43,6 +43,7 @@ const FACTS := {
 	olivine = "(Mg,Fe)₂SiO₄ · hardness 6.5 · brought up from the mantle in Etna's lava bombs",
 	realgar = "As₄S₄ · hardness 1.5 · light turns it slowly to yellow dust: keep it in the dark",
 	hematite = "Fe₂O₃ · hardness 6 · black as iron, yet its streak on stone is blood-red",
+	hauyne = "sodium-calcium silicate · hardness 5.5–6 · the volcanoes' own blue, first found on Vesuvius",
 	simetite = "Sicilian amber · from the Simeto river · glows blue under the sun, red against it",
 	quartz = "SiO₂ · hardness 7 · the Urals' miners took clear crystals for ice that never melts",
 	calcite = "CaCO₃ · hardness 3 · fizzes in acid and doubles whatever you look at through it",

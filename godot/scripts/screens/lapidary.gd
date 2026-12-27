@@ -26,12 +26,12 @@ const MOHS := {quartz = 7.0, smoky = 7.0, amethyst = 7.0, japan_quartz = 7.0, mo
 	celestine = 3.0, barite = 3.0, sphalerite = 3.5, rhodochrosite = 4.0, natrolite = 5.0, cinnabar = 2.5,
 	proustite = 2.5, vivianite = 1.5, apatite = 5.0, sulphur = 2.0, aragonite = 3.5, olivine = 6.5, realgar = 1.5,
 	wulfenite = 3.0, vanadinite = 3.0, crocoite = 2.5, dioptase = 5.0, tourmaline = 7.0, alexandrite = 8.5,
-	whewellite = 2.5}
+	whewellite = 2.5, hauyne = 5.5}
 ## the rough's shape by species
 const PRISM := ["quartz", "smoky", "amethyst", "japan_quartz", "morion", "enhydro", "beryl", "aquamarine", "emerald",
 	"tourmaline", "apatite", "natrolite", "vanadinite", "aragonite", "celestine", "sapphire", "ruby"]
 const CUBE := ["fluorite"]
-const DODECA := ["garnet", "pyrope", "rhodochrosite"]
+const DODECA := ["garnet", "pyrope", "rhodochrosite", "hauyne"]
 const OCTA := ["cuprite", "diamond", "alexandrite"]
 
 const CENTRE := Vector3(0, -0.27, 0)    # the gem's middle (the rough is laid round it)

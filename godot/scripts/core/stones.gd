@@ -380,8 +380,11 @@ static func astra_mark(st: Dictionary) -> bool:
 	var sid := String(st.get("sid", ""))
 	if not ASTRA_OF.has(sid): return false
 	if bool(st.get("legend", false)) or st.has("fx") or String(st.get("cut", "")) != "" or st.get("gulp", false) \
-			or String(st.get("kind", "")) == "fossil" or st.has("jewel"):
+			or st.has("jewel"):
 		return false
+	# (27.12) her fulgurite and fern are rolled as fossils: hers are priced by their genes and weighed by their model, as
+	# any crystal (settle, price) — ours, the legends, stay fossils
+	if String(st.get("kind", "")) == "fossil": st.kind = "crystal"
 	if String(st.get("form", "")) == "skull":
 		if not AstraSpecies.on_skull(sid): return false   # (her skull has not this mineral yet: ours)
 		st.astra = "skull"
@@ -560,7 +563,7 @@ const DENSITY := {gold = 19.3, nativecu = 8.9, acanthite = 7.2, galena = 7.5, ci
 	smithsonite = 4.4, garnet = 4.1, pyrope = 3.7, ruby = 4.0, sapphire = 4.0, diamond = 3.5, fluorite = 3.2, apatite = 3.2,
 	tourmaline = 3.1, olivine = 3.3, dioptase = 3.3, jadeite = 3.3, erythrite = 3.1, rhodochrosite = 3.7, vivianite = 2.7,
 	amber = 1.1, simetite = 1.1, opal = 2.1, hyalite = 2.1, sulphur = 2.07, gypsum = 2.3, chrysocolla = 2.2, obsidian = 2.4,
-	cavansite = 2.3, natrolite = 2.2, whewellite = 2.2, realgar = 3.5}
+	cavansite = 2.3, natrolite = 2.2, whewellite = 2.2, realgar = 3.5, hauyne = 2.45}
 const ROCK_D := 2.7
 ## grams a unit of the model's mass (tests/mass_calib: the mean price of the finds at each depth stays as it was)
 const MASS_K := 570.0

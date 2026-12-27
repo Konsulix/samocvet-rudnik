@@ -36,6 +36,12 @@
    "v": 45,
    "r": 1
   },
+  "hauyne": {
+   "n": "Haüyne",
+   "c": "#2a4cc8",
+   "v": 400,
+   "r": 3
+  },
   "simetite": {
    "n": "Simetite",
    "c": "#a82a14",
@@ -1642,7 +1648,7 @@
     "olivine": 8,
     "realgar": 6,
     "hematite": 5,
-    "simetite": 1.2
+    "hauyne": 1.2
    },
    "steps": 3,
    "tasks": [
@@ -3284,6 +3290,7 @@
   "olivine": "grain",
   "realgar": "prism",
   "hematite": "blade",
+  "hauyne": "dodeca",
   "simetite": "fossil",
   "ammonite": "fossil",
   "petrified_wood": "fossil",

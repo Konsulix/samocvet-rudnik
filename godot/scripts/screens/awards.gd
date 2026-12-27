@@ -347,6 +347,7 @@ static func genes_of(s: Dictionary) -> Array:
 ## (21.12) Astra's stones: our genome from the seed knows nothing of them (a pink fluorite of hers read "Colourless").
 ## Their genes are what her stone grew — kept when its card is first built (saw_astra) — put in our tags.
 const ASTRA_PAL := {"fluorite": {"Green": 0, "Violet": 1, "Blue": 2, "Honey": 3, "Clear": 4, "Wild rose": 5}}
+const ASTRA_OB := {"obsidian_snow": "snowflake", "obsidian_mahogany": "mahogany", "irid": "rainbow", "obsidian_tears": "tears"}
 const ASTRA_LIFE := {"life_moss": "tr:moss", "life_lichen": "acc:lichen", "life_ferns": "acc:fronds", "life_flowers": "acc:flowers"}
 static func _astra_genes(s: Dictionary) -> Array:
 	var rec: Variant = (Save.d.get("astra_g", {}) as Dictionary).get(str(int(s.get("id", 0))))
@@ -366,6 +367,7 @@ static func _record_tags(s: Dictionary, rec: Dictionary) -> Array:
 	for k: String in rec:
 		if k.begins_with("_") or Stones.astra_plain(sid, k): continue
 		var nm := String(rec[k])
+		if sid == "obsidian" and ASTRA_OB.has(k): out.append("ob:" + String(ASTRA_OB[k]))   # (Fifty Shades of Black)
 		if k == "planet": out.append("planet:" + nm)
 		elif pal.has(nm): out.append("pal:%s:%d" % [sid, int(pal[nm])])
 		elif ASTRA_LIFE.has(k): out.append(String(ASTRA_LIFE[k]))
@@ -376,10 +378,11 @@ static func _record_tags(s: Dictionary, rec: Dictionary) -> Array:
 		elif AstraSpecies.HOPPERS.has(k): out.append("hopper:" + sid)
 		elif AstraSpecies.MISTRESS.has(k): out.append("mistress:" + String(AstraSpecies.MISTRESS[k]))
 		elif SpecGenome.ACC_N.has(k): out.append("acc:" + k)                      # (crust, … — A Rolling Stone)
-		elif Data.SP.has(k) and k != sid and not traits.has(k) and not k in ["morion", "smoky"]:                                         # (a companion: Old Friends, Matchmaker)
+		elif Data.SP.has(k) and k != sid and not traits.has(k) and not k in ["morion", "smoky", "amber"]:                                         # (a companion: Old Friends, Matchmaker)
 			var pr: Array = [sid, k]
 			pr.sort()
 			out.append("pair:%s+%s" % pr)
+	if sid == "obsidian" and not rec.keys().any(func(k: String) -> bool: return ASTRA_OB.has(k)): out.append("ob:black")
 	# what our life layer grew on it — which flower, which mushroom, which butterfly: by its seed, as the bridge picks
 	# them (life_plants.gd, life_flight.gd) — Rock Garden, Fairy Ring, Pinned by Nature
 	var sd := int(s.get("astra_seed", s.get("id", 0)))
