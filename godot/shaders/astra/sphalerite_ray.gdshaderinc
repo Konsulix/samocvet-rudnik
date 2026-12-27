@@ -1,5 +1,6 @@
 uniform bool banded;
 uniform vec4 section;
+#include "res://shaders/astra/common/zoned.gdshaderinc"
 
 // Exact line integral of an iron-rich seam along the first chord. Thin
 // Zn-rich boundaries scatter through the overlying thickness of blende.
@@ -15,7 +16,10 @@ vec3 iron_seam(vec3 body, vec3 dye, vec3 p, vec3 ray, float reach, float unit,
     ore+=.56*(clamp(b,.148,.194)-clamp(a,.148,.194));
     ore+=.64*(clamp(b,-.205,-.177)-clamp(a,-.205,-.177));
     float soot=ore/(unit*span);
-    vec3 dark=exp2(-vec3(2.89,3.8,4.3)*soot);
+    vec3 iron=vec3(2.65,3.44,3.91);
+    float milk=growth_zones(.49+.5*(start+stop),vein,phase,vec3(1.4,1.68,1.82),
+            vec3(.12,.22,.33),iron);
+    vec3 dark=exp2(-iron*soot);
     vec3 seam=body*dark+vec3(.009,.005,.009)*(1.-dark);
     vec4 depth=(vec4(-.161,-.091,.119,.205)-start)*sign(rate)/span;
     vec4 glow=exp2(-7.*abs(depth)/unit);
@@ -25,7 +29,7 @@ vec3 iron_seam(vec3 body, vec3 dye, vec3 p, vec3 ray, float reach, float unit,
     float pale=clamp(b,.108,.146)-clamp(a,.108,.146);
     pale+=clamp(b,-.175,-.14)-clamp(a,-.175,-.14);
     float foil=1.-exp2(-7.3*pale/(unit*span));
-    vec3 gold=vec3(.77,.337,.078)*(.33+.95*grain);
+    vec3 gold=vec3(.77,.337,.078)*(.33+.95*grain+.14*milk);
     float bury=exp2(-3.55*max(0.,abs(start)-.19)/span/unit);
     return seam+gold*(foil*(.068+.26*bury)+glint*.93)*exp2(-.064*dye);
 }
@@ -214,9 +218,9 @@ vec3 transmit(vec3 p, vec3 n, vec3 eye, int id, vec4 spin, mat3 view,
         float line=dot(mirror,vec3(.69,.62,-.35))+.27*q.y-.19*q.x+.085*(deep.r-.5);
         vec3 slit=exp2(-abs(line-vec3(.253,.296,.345))*vec3(19.,23.,26.));
         vec3 flare=exp2(-dye*(.137+.61*first.w))*slit*(.52+1.71*deep.r+.83*deep.g);
-        float red=colour==0 ? .7 : 1.;
-        body*=mix(1.03,.72,smoothstep(.09,.69,core.y)*red);
-        body+=flare*red*(1.-.59*haze)*smoothstep(.03,.46,first.w);
+        float strength=colour==0 || colour==4 ? .63 : (colour==1 ? .57 : .88);
+        body*=mix(1.03,.72,smoothstep(.09,.69,core.y));
+        body+=flare*strength*(1.-.59*haze)*smoothstep(.03,.46,first.w);
     }
     if (rising && id<2) {
         float unit=origins[id].w;

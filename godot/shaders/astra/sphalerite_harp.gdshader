@@ -23,14 +23,16 @@ void fragment() {
     // the reflection of the warm ore below. The narrow glint travels
     // along the wire when it rings, even at sub-pixel displacement.
     float band=r.y-.36*r.x+.19*stroke+.15*(UV.x-.5);
-    float bank=smoothstep(.09,.44,band);
-    float strip=1.-smoothstep(.038,.19,abs(band-.53));
+    float bank=smoothstep(.17,.55,band);
+    float strip=1.-smoothstep(.032,.16,abs(band-.53));
     float flash=exp2(-26.*abs(r.x+.18*r.y+1.43*(UV.x-.42)+stroke+.31*(COLOR.r-.5)));
-    vec3 alloy=mix(vec3(.78,.49,.21),vec3(.81,.73,.58),.25+.71*COLOR.r);
-    vec3 bounce=vec3(.24,.102,.041)*smoothstep(.23,.66,-band);
-    vec3 light=bounce+vec3(.037,.045,.06)+vec3(.64,.74,.96)*bank;
-    light+=vec3(1.47,1.34,1.08)*strip+vec3(1.9,1.81,1.59)*flash;
-    ALBEDO=alloy*(1.-.72*socket);
+    vec3 alloy=mix(vec3(.81,.47,.16),vec3(.83,.73,.54),.05+.81*COLOR.r);
+    vec3 bounce=vec3(.23,.103,.057)*smoothstep(.23,.66,-band);
+    vec3 light=bounce+vec3(.017,.024,.038)+vec3(.27,.34,.49)*bank;
+    light+=vec3(1.28,1.18,.92)*strip+vec3(1.5,1.31,1.18)*flash;
+    float flag=abs(UV.x-.5-.17*r.x+.32*(COLOR.g-.5));
+    light*=.17+.83*smoothstep(.01,.19,flag);
+    ALBEDO=.39*alloy*(1.-.72*socket);
     METALLIC=.99;
     ROUGHNESS=.168+.21*socket;
     SPECULAR=.51;

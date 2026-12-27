@@ -146,17 +146,18 @@ func _guest(pins: Dictionary, guest: Associate) -> void:
         if hit!=null:
             p=hit
             n=other
-    pins["sph_galena" if guest.lead else "sph_dolomite"]=[[p,n]]
+    pins[Associate.GALENA_KEY if guest.lead else Associate.SPAR_KEY]=[[p,n]]
     marked.append(p)
 
 func resolve(pins: Dictionary, colour: String, habit: String, layers: int, zone: Vector4,
         guest: Associate) -> void:
     first_layer=grains.size()-layers
-    if pins.has("sph_iron"): section=Plane(Vector3(zone.x,zone.y,zone.z),zone.w)
+    if pins.is_empty(): return
+    if pins.has("zoned"): section=Plane(Vector3(zone.x,zone.y,zone.z),zone.w)
     if guest: _guest(pins,guest)
-    for i in grains.size(): _faces(grains[i],i,pins.has("sph_iron"))
-    if layers>0: _pick(pins,"sph_steps",Role.STEPS)
-    if pins.has("sph_iron"): _pick(pins,"sph_iron",Role.IRON)
+    for i in grains.size(): _faces(grains[i],i,pins.has("zoned"))
+    if layers>0: _pick(pins,"hopper",Role.STEPS)
+    if pins.has("zoned"): _pick(pins,"zoned",Role.IRON)
     if habit in ["sph_harp","sph_hourglass"]: marked.append(pins[habit][0][0])
-    else: _pick(pins,habit,Role.HABIT)
-    _pick(pins,colour,Role.COLOUR)
+    elif pins.has(habit): _pick(pins,habit,Role.HABIT)
+    if pins.has(colour): _pick(pins,colour,Role.COLOUR)

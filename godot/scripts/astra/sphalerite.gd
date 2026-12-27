@@ -9,19 +9,23 @@ const Harp := preload("res://scripts/astra/sphalerite_harp.gd")
 const Growth := preload("res://scripts/astra/sphalerite_growth.gd")
 const Associate := preload("res://scripts/astra/sphalerite_associate.gd")
 const Sites := preload("res://scripts/astra/sphalerite_sites.gd")
+const RockShare := preload("res://scripts/astra/common/rock_share.gd")
+const Atypical := preload("res://scripts/astra/common/atypical.gd")
+const Floater := preload("res://scripts/astra/common/floater.gd")
 const STONE := "res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"
 const MARBLE := "res://assets/textures/marble_rock_03/marble_rock_03_diff_1k.jpg"
-const NAMES := ["Ruby blende","Wild honey","Resin fire","Black jack","Cleiophane"]
+const NAMES := ["Ruby blende","","","Black jack","Cleiophane"]
 const COLOURS := ["ruby","honey","orange","black","green"]
 const DYE := [Vector3(1.18,5.34,6.93),Vector3(0.82,2.08,6.71),
         Vector3(0.89,3.48,7.19),Vector3(4.09,7.8,9.33),Vector3(2.07,1.10,4.52)]
 const GLOW := [Color("982e3d"),Color("aa6b2e"),Color("99412a"),Color("774446"),Color("637641")]
-const FORMS := ["keystone","comb","pocket","burr","hourglass","harp"]
-const HABITS := ["Tetrahedron","Comb twin","Ore pocket","Intergrowth","Rising sand","Fault harp"]
+const FORMS := ["keystone","comb","pocket","burr","hourglass","harp","calyx","floater"]
+const FORM_KEYS := ["","","","","sph_hourglass","sph_harp",Atypical.KEY,"floater"]
+const HABITS := ["","","","","Rising sand","Fault harp",Atypical.LABEL,"Floater"]
 
 var rng := RandomNumberGenerator.new()
 var layout := RandomNumberGenerator.new()
-var root := Node3D.new()
+var root: Node3D
 var gems: Array[Grain] = []
 var buds: Array[Grain] = []
 var labels := {}
@@ -36,6 +40,9 @@ var rock: Host
 var surface: Texture2D
 var hand: float
 var rock_kind: int
+var share: Dictionary
+var palette: String
+var condition := 100
 var with_spar: bool
 var with_lead: bool
 var with_bands: bool
@@ -48,8 +55,34 @@ var layer_count := 0
 var guest: Associate
 var bud_roots := PackedVector4Array()
 
-static func build(seed_v: int) -> Node3D:
-    return new().generate(seed_v)
+static func build(seed_v: int, opts := {}) -> Node3D:
+    var specimen := new()
+    specimen.condition=clampi(int(opts.get("integ",100)),0,100)
+    return specimen.generate(seed_v)
+
+static func genes(seed_v: int) -> Dictionary:
+    var specimen := new()
+    specimen.roll(seed_v)
+    return specimen.labels
+
+static func _form(seed_v: int, p: float) -> int:
+    # Preserve the old signature intervals at their upper ends. Give
+    # the rest back to ordinary finds, with one shared odd habit.
+    if p>=.979: return 5
+    if p>=.925 and p<.95: return 4
+    var ordinary := 0 if p<.27 or p>=.95 else 1 if p<.49 else 2 if p<.74 or p>=.92 else 3
+    var choice := Atypical.choose(p,.855,.065,[6],ordinary)
+    if choice!=6 and Floater.occurs(seed_v,.08): return 7
+    return choice
+
+static func _share(seed_v: int, shape: int) -> Dictionary:
+    if shape==7: return {"kind":"none","open":0.0}
+    return RockShare.roll(seed_v ^ 0x597c26,Vector3(.16,.29,.45))
+
+static func rock_share(seed_v: int) -> Dictionary:
+    var stream := RandomNumberGenerator.new()
+    stream.seed=seed_v ^ 0x4ab4e71
+    return _share(seed_v,_form(seed_v,stream.randf()))
 
 func _f(low: float, high: float) -> float:
     return rng.randf_range(low,high)
@@ -59,7 +92,7 @@ func _p(low: float, high: float) -> float:
 
 func _badge(key: String, caption: String, pin: Array) -> void:
     labels[key]=caption
-    pins[key]=[pin]
+    if not pin.is_empty(): pins[key]=[pin]
 
 func _grow(p: Vector3, axis: Vector3, spin: float, size: float,
         elongation: float, polarity: float, tone := -1.0) -> Grain:
@@ -121,7 +154,7 @@ func _pocket() -> void:
               _f(.164,.262),_f(.83,1.12),_f(.19,.79))
 
 func _burr() -> void:
-    # A matrix-free clump. Partial penetration twins are concentrated on
+    # A compact clump. Partial penetration twins are concentrated on
     # one shoulder, leaving two large uninterrupted triangular faces.
     var axis := Vector3(-_p(.21,1.14)*hand,.91,_f(-.53,.39)).normalized()
     var other := Vector3(.59*hand,_p(-.21,.66),.76).normalized()
@@ -157,6 +190,36 @@ func _harp() -> void:
             -_f(.144,.607)*hand,_p(.436,.554),_f(1.51,2.06),_f(.621,.883))
     _grow(Vector3(-.94*hand,.28,.09),Vector3(-.77*hand,.94,.02),1.23,_p(.242,.493),1.26,.55)
     _grow(Vector3(.923*hand,.19,.03),Vector3(.68*hand,.94,.132),-.79,_p(.289,.424),1.19,.66)
+
+# Open calyx of splayed contact twins. Their thin [111] axes point
+# across the rim. A low common foot leaves a shadowed hollow in front.
+func _calyx() -> void:
+    var stem := Vector3(hand*_p(-.34,.4),1.,_p(.51,1.05)).normalized()
+    var side := stem.cross(Vector3.BACK).normalized()
+    var base := Vector3(0.,.32,-.17)
+    var spin := _p(-.31,.42)
+    _grow(base,stem,spin,.836,.83,.47)
+    var count := layout.randi_range(7,10)
+    var loop := _p(.47,.615)
+    for i in count:
+        var azimuth := spin+TAU*(i+_p(-.11,.11))/count
+        var across := side.rotated(stem,azimuth)
+        var axis := (across-stem*_p(.26,.65)).normalized()
+        var high := .47-.24*across.z+_p(-.135,.098)
+        var center := base+stem*high+across*(loop+_p(-.084,.071))
+        var facing := Grain.orient(axis,0.)*Grain.SIDE
+        var roll := facing.signed_angle_to(axis.cross(stem),axis)-PI*.5+_f(-.36,.32)
+        _grow(center,axis,roll,_f(.545,.797),_p(.262,.451),_p(.61,.95))
+    _grow(base+Vector3(.67*hand,-.088,.36),Vector3(.46*hand,.73,.4),spin,.397,.91,.73)
+
+func _free_grain(foot: Vector3, axis: Vector3, length: float, radius: float,
+        roll: float, _double_ended: bool) -> void:
+    var center := foot+axis*(length*.5)
+    var aspect := clampf(length/(2.*radius),.71,1.84)
+    _grow(center,axis,roll,radius*1.21,aspect,_f(.19,.62))
+
+func _floater() -> void:
+    Floater.grow(layout,_free_grain,_p(1.947,2.52),_p(.716,.955),layout.randi_range(0,4))
 
 func _hulls(mat: ShaderMaterial) -> void:
     var origins := PackedVector4Array()
@@ -229,8 +292,13 @@ func _join(g: Grain, start: int, end: int) -> void:
     g.center+=shift
 
 func _seat() -> void:
-    if form==3:
+    if form==3 or form==6 or form==7:
         for i in range(1,gems.size()): _join(gems[i],0,i)
+        if rock:
+            var delta := INF
+            for g in gems:
+                delta=minf(delta,g.center.y-_base_level(g))
+            for g in gems: g.center.y-=delta+.09
         return
     if form==1:
         # The succession of twins must descend together.
@@ -257,15 +325,17 @@ func _seat() -> void:
                 g.center.y-=.284*g.scale
 
 func _matrix(seed_v: int) -> void:
-    if form==3:
+    if form==7:
         _seat()
         return
     var stream := RandomNumberGenerator.new()
     stream.seed=seed_v ^ 0x6ab5417
     host=Host.COLOURS[rock_kind].srgb_to_linear()
     var sizes := [Vector2(1.154,.912),Vector2(1.043,.849),Vector2(1.319,.992),
-            Vector2.ZERO,Vector2(.97,.84),Vector2(1.39,.87)]
+            Vector2(1.135,.895),Vector2(.97,.84),Vector2(1.39,.87),Vector2(1.22,1.)]
     bed=sizes[form]*Vector2(stream.randf_range(.961,1.081),stream.randf_range(.89,1.09))
+    if share.kind=="wide": bed*=Vector2(1.19,1.32)
+    elif share.kind=="compact": bed*=Vector2(.94,.926)
     var height := stream.randf_range(.51,.814)
     rock=Host.new(stream.randi(),rock_kind,bed,height)
     _seat()
@@ -292,11 +362,11 @@ func _secondary(seed_v: int) -> void:
         var dip := Vector3(hand*_f(-.51,.49),1.,_f(-.07,.43)).normalized()
         var cut := target.center + Grain.EYE*target.reach(Grain.EYE)*.47
         bands=Vector4(dip.x,dip.y,dip.z,dip.dot(cut))
-        _badge("sph_iron","Iron bands",target.pin())
+        pins.zoned=[target.pin()]
     if with_ribs:
         growth.terraces(gems)
         layer_count=growth.layers
-        _badge("sph_steps","Terraces",growth.pin)
+        pins.hopper=[growth.pin]
     if form==4:
         growth.shoulder(gems[1],Vector3(-hand,.69,.19),.76,_f(.127,.219),rng.randi_range(10,17))
         if rng.randf()<.69:
@@ -306,14 +376,13 @@ func _secondary(seed_v: int) -> void:
         var ridge := Vector3(-hand,.05,.13)
         growth.shoulder(gems[0],ridge,.89,_f(.116,.194),rng.randi_range(9,19))
         growth.shoulder(gems[1],Vector3(hand,.18,.27),.69,_f(.12,.17),11)
-    elif form==3 or rng.randf()<.56:
+    elif form==3 or (form!=7 and rng.randf()<.56):
         growth.shoulder(gems[0],Vector3(-hand,.14,.41),_f(.46,.93),_f(.081,.201),rng.randi_range(6,15))
     if with_spar or with_lead:
         guest=Associate.new()
         guest.build(seed_v,rock,gems,with_lead)
         growth.avoid=guest.foot
-        _badge("sph_galena" if with_lead else "sph_dolomite",
-                "Galena" if with_lead else "Saddle spar",guest.pin)
+        pins[Associate.GALENA_KEY if with_lead else Associate.SPAR_KEY]=[guest.pin]
     # A short list of the largest buds rooted directly on a facet. The
     # grains on the host have their own shadows baked into the height map.
     var heavy := growth.young.duplicate()
@@ -351,7 +420,8 @@ func _material() -> ShaderMaterial:
 func roll(seed_v: int) -> void:
     rng.seed=seed_v ^ 0x4ab4e71
     var p := rng.randf()
-    form=0 if p<.27 else 1 if p<.49 else 2 if p<.74 else 3 if p<.88 else 4 if p<.95 else 5
+    form=_form(seed_v,p)
+    share=_share(seed_v,form)
     p=rng.randf()
     colour=0 if p<.26 else 1 if p<.5 else 2 if p<.74 else 3 if p<.91 else 4
     weather=_f(.18,.84) if rng.randf()>.06 else .036
@@ -361,13 +431,21 @@ func roll(seed_v: int) -> void:
     traits.seed=seed_v ^ 0x37b90a21
     var chance := traits.randf()
     rock_kind=0 if chance<.41 else 1 if chance<.74 else 2
-    var association := traits.randf()
-    with_spar=form!=3 and association<.36
-    with_lead=form!=3 and association>=.36 and association<.62
-    with_bands=form<4 and traits.randf()<.24
-    with_ribs=form<4 and traits.randf()<.34
+    var association := Associate.choose(traits.randf()) if form!=7 else ""
+    with_spar=association==Associate.SPAR_KEY
+    with_lead=association==Associate.GALENA_KEY
+    with_bands=(form<4 or form==7) and traits.randf()<.19
+    with_ribs=form<4 and traits.randf()<.15
+    labels.clear()
+    palette="sph_"+COLOURS[colour]
+    if not NAMES[colour].is_empty(): _badge(palette,NAMES[colour],[])
+    if form>=4: _badge(FORM_KEYS[form],HABITS[form],[])
+    if with_bands: _badge("zoned","Zoned",[])
+    if with_ribs: _badge("hopper","Hopper",[])
+    if with_lead or with_spar: _badge(association,"Galena" if with_lead else "Saddle spar",[])
 
 func generate(seed_v: int) -> Node3D:
+    root=Node3D.new()
     roll(seed_v)
     layout.seed=seed_v ^ 0x580635d
     match form:
@@ -377,19 +455,19 @@ func generate(seed_v: int) -> Node3D:
         3: _burr()
         4: _hourglass()
         5: _harp()
+        6: _calyx()
+        7: _floater()
     _matrix(seed_v)
     var focal := gems[0].pin()
     if form==5:
         harp=Harp.new()
         harp.build(seed_v ^ 0x7aff39,root,gems[0],gems[1])
         focal=harp.pin
-    elif form==4:
+    elif form==4 or form==6:
         focal=gems[1].pin()
-    elif form==1:
-        focal=gems[2].pin()
     var tint_grain := gems[0] if form>=4 else gems[1]
-    _badge("sph_"+COLOURS[colour],NAMES[colour],tint_grain.pin())
-    _badge("sph_"+FORMS[form],HABITS[form],focal)
+    if labels.has(palette): pins[palette]=[tint_grain.pin()]
+    if form>=4: pins[FORM_KEYS[form]]=[focal]
     _secondary(seed_v)
     _finish_rock()
     var batch := Batch.new()
@@ -399,7 +477,19 @@ func generate(seed_v: int) -> Node3D:
         g.emit(batch,24,true)
     batch.finish(root,"Blende",_material(),"crystal")
     var sites := Sites.new(gems,buds,rock,root)
-    sites.resolve(pins,"sph_"+COLOURS[colour],"sph_"+FORMS[form],layer_count,bands,guest)
+    sites.resolve(pins,palette,FORM_KEYS[form],layer_count,bands,guest)
+    var bounds := AABB()
+    for child: MeshInstance3D in root.get_children():
+        var box := child.get_aabb()
+        bounds=bounds.merge(box) if bounds.has_volume() else box
+    # Game volume conventions: closed, oriented shells before display
+    # scaling. Count ZnS and gangue separately, never the metal or guest.
+    var volume := batch.volume()
+    root.set_meta("mass",{rock=rock.mesh.volume()*1.47 if rock else 0.,min=volume*4.06,
+            units=volume,span=bounds.get_longest_axis_size()})
+    root.set_meta("rock_share",share)
+    root.set_meta("palette",palette)
+    if not rock: Floater.publish(root)
     root.name=TITLE
     root.set_meta("astra_genes",labels)
     root.set_meta("grown",pins)

@@ -6,6 +6,14 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const Grain := preload("res://scripts/astra/sphalerite_grain.gd")
 const Host := preload("res://scripts/astra/sphalerite_host.gd")
 const Poly := preload("res://scripts/astra/alex_poly.gd")
+const SADDLE_SPAR := false
+const GALENA_KEY := "sph_galena"
+const SPAR_KEY := "sph_dolomite"
+
+# The only companion draw and the only builder for the temporary galena.
+static func choose(roll: float) -> String:
+    if roll<.36: return SPAR_KEY if SADDLE_SPAR else ""
+    return GALENA_KEY if roll<.62 else ""
 
 var rng := RandomNumberGenerator.new()
 var mesh := Batch.new()
@@ -201,4 +209,4 @@ func build(seed_v: int, host: Host, gems: Array[Grain], galena: bool) -> void:
 func finish(parent: Node3D, mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("galena",lead)
     mat.set_shader_parameter("pocket",foot)
-    mesh.finish(parent,"Galena" if lead else "Dolomite",mat,"sph_galena" if lead else "sph_dolomite")
+    mesh.finish(parent,"Galena" if lead else "Dolomite",mat,GALENA_KEY if lead else SPAR_KEY)
