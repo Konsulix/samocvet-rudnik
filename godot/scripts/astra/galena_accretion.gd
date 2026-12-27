@@ -64,9 +64,9 @@ func _group(at: Vector3, n: Vector3, basis: Basis, r: float, count: int, flat: b
     var j := (i+rng.randi_range(1,2))%3
     var k := 3-i-j
     var way := -1.0 if rng.randf() < .5 else 1.0
-    var p := at + n*r*f(-.09,.21)
+    var p := at + n*r*f(-.228,.038)
     var size := Vector3.ONE*r
-    if flat: size[i] *= f(.39,.73)
+    if flat: size[i] *= f(.32,.68)
     var turn := basis*_skew(f(.007,.088))
     var trim := f(.042,.32)
     _bud(p,turn,size,f(.78,.97),trim)
@@ -144,23 +144,28 @@ func _shoulders() -> void:
             var c := primaries[tip_ids[id]]
             var room := _space(p)
             if room < .09: continue
-            var rank := f(.0,.68) + minf(.39,room) + (.44 if pick < 2 else -.13)*p.z
-            rank += minf(.18,c.extent.y*.48) - maxf(.0,p.y-.78)
+            var seam := _gap(p,tip_ids[id])
+            var rank := f(.0,.51) + minf(.39,room) + (.33 if pick < 2 else -.13)*p.z
+            rank += minf(.18,c.extent.y*.48) - maxf(.0,p.y-.572)
+            rank += .47*(1.-smoothstep(.059,.234,seam))
+            rank -= .25*smoothstep(.57,.98,tip_normals[id].dot(FRONT))
             if rank > score:
                 best = id
                 score = rank
         if best < 0: continue
         var crystal := primaries[tip_ids[best]]
-        var r := minf(.101,crystal.extent.y*f(.092,.251))
-        _group(tip_positions[best],tip_normals[best],crystal.axes,r,rng.randi_range(1,4),rng.randf()<.57)
+        var r := minf(.095,crystal.extent.y*f(.092,.242))
+        var exposed := smoothstep(.08,.27,_gap(tip_positions[best],tip_ids[best]))
+        r *= 1.-.33*exposed
+        _group(tip_positions[best],tip_normals[best],crystal.axes,r,rng.randi_range(2,5),rng.randf()<.51+.43*exposed)
 
 func _understory() -> void:
     if bed.samples.is_empty(): return
-    var patches := rng.randi_range(4,7)
+    var patches := rng.randi_range(5,7)
     for i in patches:
         var at := -1
         var high := -INF
-        var r := f(.054,.126)
+        var r := f(.052,.109)
         for trial in 52:
             var index := rng.randi_range(0,bed.samples.size()-1)
             var q := bed.samples[index]
@@ -168,7 +173,8 @@ func _understory() -> void:
             var clear := _gap(q)
             if clear < -.21*r or clear > .254: continue
             var rating := rng.randf()*.23-absf(.72*r-clear)*1.61
-            rating += .26*q.z if i<3 else -.06*q.z
+            rating += .26*q.z if i<4 else -.06*q.z
+            rating -= .23*smoothstep(.55,.79,q.z)
             if rating > high:
                 high = rating
                 at = index
@@ -186,9 +192,9 @@ func _understory() -> void:
             _bud(q,axis*_skew(.085),Vector3.ONE*sr,.69,f(.064,.41))
         # Discontinuous druse on this patch of crust. Each foot is the
         # barycentre of a different deformed triangle in the matrix.
-        var left := rng.randi_range(6,24)
+        var left := rng.randi_range(13,28)
         var next := rng.randi_range(0,bed.samples.size()-1)
-        for j in mini(bed.samples.size(),620):
+        for j in mini(bed.samples.size(),860):
             if left == 0: break
             next = (next+59)%bed.samples.size()
             var q := bed.samples[next]

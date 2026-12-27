@@ -38,14 +38,16 @@ func _init(seed_v: int, variant: int, host: Growth) -> void:
 func _locate() -> void:
     # Search the actual front ledges. Allow the sphalerite to occupy
     # a step partway up the galena, keeping clear of the main mirrors.
-    var side := f(-.67,.67)
-    var want := f(.128,.393) if kind==1 else f(.017,.144)
+    var side := f(-.57,.57)
+    side += signf(side)*.09
+    var want := f(.12,.433) if kind==1 else f(.017,.144)
     var high := -INF
     var bed := surface.bed
     for attempt in 465:
         var rock := attempt<340 or surface.tip_ids.is_empty()
         var p: Vector3
         var n: Vector3
+        var source := -1
         if rock:
             if bed.samples.is_empty(): continue
             var i := rng.randi_range(0,bed.samples.size()-1)
@@ -55,12 +57,18 @@ func _locate() -> void:
             var i := rng.randi_range(0,surface.tip_ids.size()-1)
             p = surface.tip_positions[i]
             n = surface.tip_normals[i]
+            source = surface.tip_ids[i]
         if p.z<.055 or p.y<-.107 or n.y<-.34 or n.dot(FRONT)<-.16: continue
         var top := p+n*.092+Vector3.UP*(.20 if kind==2 else .054)
         var free := minf(surface._gap(top),surface._gap(top+FRONT*.225))
         free = minf(free,surface._gap(top+FRONT*.441))
-        var weight := .34*n.dot(FRONT) + .22*n.y + .32*p.z
-        weight += .31 if (kind==2)==rock else .0
+        var weight := .28*n.dot(FRONT) + .33*n.y + .27*p.z
+        weight += (.26 if kind==1 else .185) if (kind==2)==rock else .0
+        var seam := surface._gap(p,source)
+        weight += .37*(1.-smoothstep(.057,.274,absf(seam-.053)))
+        weight -= .57*smoothstep(.51,.81,p.z)
+        if kind==1: weight -= .35*maxf(0.,.77-n.y)*smoothstep(.42,.75,p.z)
+        if not rock and kind==1: weight -= .25*smoothstep(.5,.91,n.dot(FRONT))
         weight -= .61*absf(p.x-side)+1.2*absf(p.y-want)
         weight += .81*minf(.084,surface._space(top)) + 3.2*minf(.122,free)
         weight -= 2.*maxf(.0,absf(p.x)-.687)
@@ -103,33 +111,49 @@ func _emit(stock: Section, dims: Vector3, upper: float, index: int, light: float
                     normal = root_n
                     mark = pos
 
+## Exact radius to the first of the cube or tetrahedral faces along d.
+func _reach(d: Vector3, short: float, long: float) -> float:
+    var a := d.x+d.y+d.z
+    var b := Vector3.ONE*a-2.*d
+    return 1./maxf(d.abs()[d.abs().max_axis_index()],maxf(
+        maxf(a,-b[b.min_axis_index()])/short,maxf(-a,b[b.max_axis_index()])/long))
+
 func _blende() -> void:
-    var r := f(.118,.158)
-    var support := pad+pad_n*r*.275
+    var r := f(.113,.149)
+    var support := pad+pad_n*r*.182
     var common := Basis.from_euler(Vector3(f(-.9,.8),f(.11,1.9),f(-.4,.62)))
     var u := Vector3.RIGHT.slide(pad_n).normalized()
     if absf(pad_n.x)>.91: u = Vector3.BACK.slide(pad_n).normalized()
     var v := pad_n.cross(u)
     var start := f(.0,TAU)
-    var arm := u*(-1.0 if pad.x>0 else 1.0)
-    var second := support+arm*r*1.153+v*r*f(-.31,.49)
-    var total := rng.randi_range(10,19)
+    var arm := (u*(-1.0 if pad.x>0 else 1.0)+v*f(-.72,.72)).normalized()
+    var total := rng.randi_range(11,21)
+    var parents: Array[Vector3] = []
+    var axes: Array[Basis] = []
+    var cuts: Array[Vector3] = []
+    var twin := common*Basis(Vector3.ONE.normalized(),PI/3.)
     for j in total:
         var theta := start + j*2.39996
         var edge := 1.0 - float(j)/total
-        var size := r if j==0 else r*f(.39,.75)*(.43+.61*edge)
-        var shift := u*cos(theta)+v*sin(theta)
-        var p := support
-        if j==1:
-            p = second
-            size = r*f(.69,.87)
-        elif j>1:
-            var use_second := j%3==0
-            p = second if use_second else support
-            p += (shift*r*f(.76,.977) + pad_n*r*f(-.48,.46))*(.729 if use_second else 1.)
-        var turn := common*Basis.from_euler(Vector3(f(-.39,.42),f(-.84,.93),f(-.46,.57)))
+        var size := r if j==0 else r*f(.31,.645)*(.32+.69*edge)
+        if j==1: size = r*f(.61,.893)
+        var turn := twin if j%2 else common
+        if j>1: turn *= Basis.from_euler(Vector3(f(-.39,.42),f(-.84,.93),f(-.46,.57)))
         var short := f(1.033,1.341)
         var long := f(1.61,2.271)
+        var p := support
+        if j>0:
+            var ref := 1 if j>2 and j%2 else 0
+            var d := arm if j==1 else (u*cos(theta)+v*sin(theta)+pad_n*f(-.64,.35)).normalized()
+            if j==2: d = -arm
+            var h := cuts[ref]
+            var span := _reach(axes[ref].transposed()*d,h.x,h.y)*h.z
+            span += _reach(turn.transposed()*(-d),short,long)*size
+            p = parents[ref]+d*span*f(.724,.91)
+        if j<2:
+            parents.append(p)
+            axes.append(turn)
+            cuts.append(Vector3(short,long,size))
         _start_grain(p,turn,size,short,j)
         var stock := Section.new()
         for i in 8:
@@ -139,21 +163,23 @@ func _blende() -> void:
 
 func _teeth() -> void:
     var r := f(.081,.109)
-    var long := f(3.49,4.35)
+    var long := f(3.41,4.52)
     var axis := (Vector3.UP*.83+pad_n*.42+Vector3(f(-.33,.33),0,.072)).normalized()
     var base := Vector3.RIGHT.slide(axis).normalized()
     var across := base.cross(axis)
-    var count := rng.randi_range(11,19)
+    var count := rng.randi_range(9,17)
+    var opening := f(.54,1.13)
+    var tall := f(.39,.79)
     for j in count:
         var ring := float(j)/count
         var phi := j*2.39996
         var radial := base*cos(phi)+across*sin(phi)
         var size := r if j==0 else r*f(.68,.95)*(1.0-.49*ring)
-        var h := long if j==0 else long*f(.67,1.06)
+        var h := long if j==0 else long*f(tall,1.)
         var p := pad+pad_n*(.16*size)
         if j>0: p += radial*r*f(.46,1.04)
         var aim := axis
-        if j>0: aim = (axis+radial*(.39+ring*1.35)).normalized()
+        if j>0: aim = (axis+radial*(.27+ring*1.4)*opening).normalized()
         var q := Basis(Quaternion(Vector3.UP,aim))*Basis(Vector3.UP,f(.0,TAU))
         _start_grain(p,q,size,h,j)
         var stock := Section.new()
