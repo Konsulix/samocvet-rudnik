@@ -47,7 +47,7 @@ void fragment() {
 		vec3 lit = c.rgb * (1.-.43*contact);
 		// A trace of reflected colour on the boards just behind it.
 		vec2 q = UV-vec2(.5,.53);
-		float halo = .22*(1.-smoothstep(.01,.25,dot(q,q)));
+		float halo = .083*(1.-smoothstep(.01,.25,dot(q,q)));
 		ALBEDO = mix(glint,lit,min(1.,c.a*12.));
 		ALPHA = (c.a+(1.-c.a)*halo)*presence;
 	}

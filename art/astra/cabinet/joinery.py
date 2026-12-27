@@ -15,6 +15,7 @@ from carpenter import (Frame, V, X, Y, Z, WORLD, box, solid, beam, panel, bridge
                        NIGHT, HEART, BROWN, COPPER, FLOOR, LIME, MORTAR, PANE)
 import fittings
 import hearth
+import cases
 
 R = 4.4
 AP = R * math.cos(math.pi/8)
@@ -35,7 +36,7 @@ def wall(k):
     return radial(45*(k-1))
 
 
-def fittings_for_later():
+def anchors():
     # Footprints at the middle of the base. The tapestry hangs clear of the dado.
     anchors = [("stones", -.33, 0), ("desk", -.775, 0), ("fire", -.85, 0),
                ("door", -.10, 0), ("garden", 1.30, STEP), ("jewels", -.245, 0),
@@ -130,11 +131,10 @@ def wall_finish(k):
     else:
         dado(f, a, b)
         if k == 8:
-            lime(a, -.90, .84, H+.016)
-            lime(.90, b, .84, H+.016)
-            lime(-.90, .90, .84, 1.42)
-            lime(-.90, .90, 2.12, H+.016)
-            fittings.niches(f)
+            lime(a, -1.02, .84, H+.016)
+            lime(1.02, b, .84, H+.016)
+            lime(-1.02, 1.02, .84, 1.375)
+            lime(-1.02, 1.02, 2.22, H+.016)
         else:
             lime(a, b, .84, H+.016)
     box(f, (a,b), (-.106,.151), (H,EAVES), OAK, .012)
@@ -275,7 +275,7 @@ def garden():
 
 def build():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    fittings_for_later()
+    anchors()
     floor()
     for k in range(1, 9):
         rng.seed(17377+k)
@@ -293,14 +293,18 @@ def build():
     section(3)
     rng.seed(1684)
     hearth.build(wall(3))
-    # Two reading lights over the yet-unbuilt cabinets, kept above their footprints.
+    # Picture lights clear the books on the cornices.
     section(6)
-    fittings.picture_light(wall(6), 2.285, "jewels")
+    fittings.picture_light(wall(6), 2.459, "jewels")
     section(1)
     fittings.picture_light(wall(1), 2.784, "stones")
     for i,k in enumerate((6,7)):
         section(k)
         fittings.sconce(radial(22.5+45*(k-1), R-.120), 0., 1.99, "west", i)
+    rng.seed(96012)
+    cases.stones(wall(1))
+    rng.seed(84151)
+    cases.bays(wall(8))
     export(HERE.parents[2]/"godot/assets/cabinet3d", Path(sys.argv[sys.argv.index("--")+1]))
 
 

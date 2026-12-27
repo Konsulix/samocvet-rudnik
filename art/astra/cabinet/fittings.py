@@ -7,16 +7,17 @@ from carpenter import (V, X, Y, Z, WORLD, Frame, box, panel, beam, rod, sweep, p
 CLOTH = ("Damask", (.355, .064, .079))
 
 
-def star(f, x, y, z, r, mat, points=4, angle=0):
-    # A compass rose with alternating long and short points.
-    for i in range(points):
-        a = i*tau/points+angle
-        t = r if not i%2 else r*.71
-        along = V((sin(a),0,cos(a)))
-        across = V((cos(a),0,-sin(a)))
-        p = V((x,y,z))
-        panel(f, [p-along*r*.05-across*r*.143, p-along*r*.05+across*r*.143,
-                  p+along*t], mat, cast=False, density=.45)
+def quartz(f, x, y, z, r):
+    # A small hand-cut stone on a dark mortised field.
+    for sign, k in [(-1,.51),(1,.51),(0,.91)]:
+        def point(u,v):
+            return (x + (u*k+sign*(.39+.22*v))*r, y, z + (v*k-.57)*r)
+        for side, mat in [(-1,GOLD),(1,COPPER)]:
+            p = [point(0.,0.), point(.245*side, .21), point(.245*side, .97),
+                 point(0., 1.36),point(0.,.86)]
+            if side < 0:
+                p.reverse()
+            panel(f, p, mat, cast=False)
 
 
 def knee(f, jamb, hand, top, reach, drop, depth, small=False):
@@ -103,9 +104,9 @@ def window(f):
         sweep(f,arc(radius),w,yy,m)
         for s in (-1,1):
             box(f, (s*radius-w/2,s*radius+w/2), yy, (.568,spring), m,.004)
-    # Keystone with deep-cut compass.
+    # A quartz seal is repeated on the lintel.
     profile(f,[(-.095,2.77),(.095,2.77),(.133,2.964),(-.133,2.964)],(-.101,.01),OAK,.009)
-    star(f,0,-.103,2.864,.072,GOLD,8)
+    quartz(f,0,-.106,2.864,.081)
     box(f, (-1.48,1.48), (-.183,.187), (.528,.619), OAK,.011)
     box(f, (-1.42,1.42), (-.108,.050), (.476,.543), HEART,.008)
     for s in (-1,1):
@@ -174,49 +175,7 @@ def door(f):
     for x in (.202,.451):
         turned(f,(x,-.057,1.078),(x,-.098,1.078),
                [(0,.019),(.31,.031),(.79,.029),(1,.016)],BRONZE)
-    star(f,0,-.096,2.188,.067,GOLD,8)
-
-
-def niches(f):
-    box(f,(-.90,.90),(.277,.326),(1.411,2.12),("Lime",(.23,.115,.084)))
-    for a,b,y,z0,z1,m in [(-1.12,1.12,-.20,1.34,1.43,OAK),
-                          (-1.078,1.078,-.169,1.301,1.346,HEART),
-                          (-1.125,1.125,-.169,2.10,2.233,OAK),
-                          (-1.152,1.152,-.202,2.222,2.263,HEART),
-                          (-1.20,1.20,-.236,2.254,2.314,OAK)]:
-        box(f,(a,b),(y,.31),(z0,z1),m,.008)
-    for z, d, l in ((1.406,-.202,1.108),(2.131,-.171,1.105),(2.266,-.238,1.17)):
-        box(f,(-l,l),(d,d+.01),(z-.004,z+.004),COPPER,.001)
-    for x in (-.99,-.31,.31,.99):
-        h = .09 if abs(x)>.5 else .05
-        box(f,(x-h,x+h),(-.125,.30),(1.43,2.10),OAK,.007)
-        box(f,(x-h*.57,x+h*.57),(-.132,-.118),(1.495,2.03),HEART,.004)
-        for z in (1.459,2.068):
-            box(f,(x-h-.011,x+h+.011),(-.151,.214),(z-.029,z+.029),HEART,.006)
-            rivet(f,x,-.152,z,.012,COPPER)
-    for i,x in enumerate((-.65,0.,.65)):
-        lo,hi = ((-.90,-.36),(-.26,.26),(.36,.90))[i]
-        for side,hand in ((lo,1),(hi,-1)):
-            knee(f,side,hand,2.10,.215,.233,(-.116,-.036),True)
-        # Layered stone blocks, flat tops at the agreed anchor height.
-        box(f,(x-.174,x+.174),(.011,.248),(1.43,1.458),STONE,.006)
-        box(f,(x-.142,x+.142),(.033,.222),(1.458,1.488),tint(STONE,.63),.004)
-        box(f,(x-.16,x+.16),(.020,.24),(1.488,1.50),GOLD,.003)
-        box(f,(x-.129,x+.129),(.020,.040),(1.466,1.478),COPPER,.003)
-        star(f,x,-.174,2.174,.053,GOLD,8)
-        turned(f,(x,.033,2.098),(x,.033,2.029),
-               [(0,.026),(.37,.042),(.84,.070),(1,.077)],COPPER,12,cast=False)
-        turned(f,(x,.033,2.031),(x,.033,2.010),
-               [(0,.061),(.65,.044),(1,.024)],GLASS,12,cast=False)
-        source("niche_lamp_"+str(i),f((x,.035,2.003)),(.53,.295,.088),.048,.09,1)
-    for x in (-.95,.95):
-        # A stepped console in side elevation. Leave the bench clear.
-        side = Frame(f((x,0,0)),f.y,-f.x,Z)
-        profile(side,[(-.180,1.34),(-.170,1.288),(-.144,1.278),(-.126,1.213),
-                      (-.081,1.153),(-.077,1.087),(-.053,1.056),(.0,1.056),(.0,1.34)],
-                (-.054,.054),OAK,.007)
-        box(f,(x-.075,x+.075),(-.151,-.028),(1.254,1.305),HEART,.008)
-        rivet(f,x,-.077,1.102,.015,COPPER)
+    quartz(f,0,-.099,2.188,.083)
 
 
 def lantern(f, h, center=False):

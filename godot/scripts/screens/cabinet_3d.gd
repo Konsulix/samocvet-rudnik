@@ -1,6 +1,6 @@
 class_name Cabinet3D
 extends Control
-## The empty house. The geometry, lamp locations, light atlas and twelve
+## The study. The geometry, lamp locations, light atlas and twelve
 ## attachment points are made together in art/astra/cabinet/joinery.py.
 ## Camera3D uses the main viewport, with Chrome in the canvas above it.
 
@@ -12,11 +12,14 @@ const GLASS := preload("res://shaders/cabinet_night.gdshader")
 const BULB := preload("res://shaders/cabinet_lamp.gdshader")
 const HALO := preload("res://shaders/cabinet_glare.gdshader")
 const FLAME := preload("res://shaders/cabinet_fire.gdshader")
+const CRAFT := preload("res://shaders/cabinet_craft.gdshader")
+const GLAZING := preload("res://shaders/cabinet_glass.gdshader")
+const Finds := preload("res://scripts/screens/cabinet_finds.gd")
 # Map, material kind, grain contrast, relief, reflection, highlight focus.
 const FINISH := {
 	"Oak":    ["oak", 0, 1.70, .52, .126, 28.0],
-	"Floor":  ["oak", 1, 1.47, .52, .343, 57.0],
-	"Blue":   ["oak", 2, 1.39, .38, .050, 21.0],
+	"Floor":  ["oak", 1, 1.54, .52, .301, 57.0],
+	"Blue":   ["oak", 2, 1.69, .47, .055, 21.0],
 	"Lime":   ["lime", 3, 1.11, .38, .012, 12.0],
 	"Slate":  ["slate", 4, 1.51, .77, .067, 22.0],
 	"Iron":   ["slate", 5, 1.17, .27, .33, 39.0],
@@ -27,7 +30,7 @@ const FINISH := {
 
 const EYE := 1.60
 const BACK := 1.75
-const PITCH := 0.048
+const PITCH := -0.035
 const LOW := -0.19
 const HIGH := 0.33
 const BRAKE := Vector2(3.63, 7.8)
@@ -35,6 +38,7 @@ const IDLE := -2
 const MOUSE := -1
 
 var house: Node3D
+var finds := Finds.new()
 var _camera: Camera3D
 var _back_flame: MeshInstance3D
 var _angle := Vector2(0, PITCH)
@@ -51,10 +55,18 @@ var _over_20 := 0
 var _over_33 := 0
 var _worst_us := 0
 var _report_us := 0
+var _vp: Viewport
+var _gpu_ms: Array[float] = []
+var _draw_ms: Array[float] = []
+var _min_counts := Vector4i.ZERO
+var _max_counts := Vector4i.ZERO
+var _peak_tex := 0.
 
 
 func _ready() -> void:
 	Diag.begin("Cabinet3D open")
+	_vp = get_viewport()
+	RenderingServer.viewport_set_measure_render_time(_vp.get_viewport_rid(),true)
 	_tex_at_open = Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	# Load only when requested. Nothing is streamed on the turn.
@@ -75,6 +87,11 @@ func _ready() -> void:
 	_pose()
 	_bars()
 	RenderingServer.frame_post_draw.connect(_measure)
+	var seats: Array[Node3D] = []
+	for i in 3:
+		var path := "place_stones/mineral_case/plinth_%d/seat_%d" % [i,i]
+		seats.append(house.get_node(path) as Node3D)
+	finds.display(self,seats,Save.d.coll)
 
 
 func _bars() -> void:
@@ -124,10 +141,28 @@ func _fit_materials() -> void:
 				m.set_shader_parameter("relief", desc[3])
 				m.set_shader_parameter("gloss", desc[4])
 				m.set_shader_parameter("sharp", desc[5])
-				if key == "Blue": m.set_shader_parameter("charts", _tex("charts"))
 			materials[key] = m
 		mesh.material_override = materials[key]
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var craft := ShaderMaterial.new()
+	craft.shader = CRAFT
+	craft.set_shader_parameter("oak", _tex("oak"))
+	craft.set_shader_parameter("hide", _tex("lime"))
+	craft.set_shader_parameter("slate", _tex("slate"))
+	craft.set_shader_parameter("prints", _tex("lime"))
+	craft.set_shader_parameter("light_atlas", _tex("inlay"))
+	var glass := ShaderMaterial.new()
+	glass.shader = GLAZING
+	glass.set_shader_parameter("ripples", _tex("lime"))
+	glass.render_priority = 4
+	for anchor: Node in house.get_children():
+		if not String(anchor.name).begins_with("place_"): continue
+		for node: Node in anchor.find_children("*","MeshInstance3D",true,false):
+			var mesh := node as MeshInstance3D
+			var key := String(mesh.name)
+			mesh.material_override = glass if key.begins_with("glass_") else craft
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if key.begins_with("cradle_"): mesh.visible = false
 
 
 static func _sheet(parent: Node3D, extent: Vector2, m: Material) -> MeshInstance3D:
@@ -142,9 +177,8 @@ static func _sheet(parent: Node3D, extent: Vector2, m: Material) -> MeshInstance
 
 
 func _lights() -> void:
-	for node: Node in house.get_children():
+	for node: Node in house.find_children("*_lamp*","Node3D",true,false):
 		var key := String(node.name)
-		if not key.contains("_lamp"): continue
 		var extent := Vector2(.56,.56)
 		var intensity := .42
 		var offset := .062
@@ -170,6 +204,7 @@ func _lights() -> void:
 				strip = true
 		var m := ShaderMaterial.new()
 		m.shader = HALO
+		m.render_priority = 5
 		m.set_shader_parameter("strength", intensity)
 		m.set_shader_parameter("forward", offset)
 		m.set_shader_parameter("hot", key == "hearth_lamp")
@@ -295,6 +330,17 @@ func _measure() -> void:
 	var us := now - _previous_us
 	_previous_us = now
 	_frames += 1
+	_draw_ms.append(us*.001)
+	var gpu := RenderingServer.viewport_get_measured_render_time_gpu(_vp.get_viewport_rid())
+	if gpu > 0.: _gpu_ms.append(gpu)
+	var counts := Vector4i(
+		_vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_DRAW_CALLS_IN_FRAME),
+		_vp.get_render_info(Viewport.RENDER_INFO_TYPE_VISIBLE,Viewport.RENDER_INFO_PRIMITIVES_IN_FRAME),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+	_min_counts = counts if _frames == 1 else _min_counts.min(counts)
+	_max_counts = counts if _frames == 1 else _max_counts.max(counts)
+	_peak_tex = maxf(_peak_tex,Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED))
 	_worst_us = maxi(us, _worst_us)
 	if us > 20000: _over_20 += 1
 	if us > 33333: _over_33 += 1
@@ -302,17 +348,32 @@ func _measure() -> void:
 
 
 func _report(now: int) -> void:
-	Diag.note("Cabinet3D %.1f fps, slow >20ms %d/%d, >33ms %d, worst %.1f ms, %s" % [
-		1.0e6*_frames/maxi(1,now-_report_us), _over_20, _frames, _over_33, _worst_us*.001,
-		_memory()])
+	Diag.note("Cabinet3D %.1f fps, slow >20ms %d/%d, >33ms %d, worst %.1f ms, %s, peak tex %.1f MiB" % [
+		1.0e6*_frames/maxi(1,now-_report_us),_over_20,_frames,_over_33,_worst_us*.001,
+		_memory(),_peak_tex/1048576.])
+	Diag.note("Cabinet3D draws/tris 3D %d–%d/%d–%d, total draws/prims %d–%d/%d–%d. GPU %s, frame %s (avg/p95/max ms)" % [
+		_min_counts.x,_max_counts.x,_min_counts.y,_max_counts.y,
+		_min_counts.z,_max_counts.z,_min_counts.w,_max_counts.w,_distribution(_gpu_ms),_distribution(_draw_ms)])
 	_report_us = now
 	_frames = 0
 	_over_20 = 0
 	_over_33 = 0
 	_worst_us = 0
+	_peak_tex = 0.
+	_gpu_ms.clear()
+	_draw_ms.clear()
+
+
+static func _distribution(values: Array[float]) -> String:
+	if values.is_empty(): return "n/a"
+	var total := 0.
+	for value in values: total += value
+	values.sort()
+	return "%.2f/%.2f/%.2f" % [total/values.size(),values[int(.95*values.size())],values.back()]
 
 
 func _exit_tree() -> void:
+	RenderingServer.viewport_set_measure_render_time(_vp.get_viewport_rid(),false)
 	if RenderingServer.frame_post_draw.is_connected(_measure):
 		RenderingServer.frame_post_draw.disconnect(_measure)
 	if _frames > 0:

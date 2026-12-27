@@ -2,28 +2,30 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cnqvl1owahliv"
-path="res://.godot/imported/charts.png-06546682d9d2bcb2d51d2d0ea97e084b.ctex"
+uid="uid://cfms14l5qs34k"
+path.bptc="res://.godot/imported/inlay.png-0ef3654ecbe22a48d407237fe510cbdd.bptc.ctex"
+path.astc="res://.godot/imported/inlay.png-0ef3654ecbe22a48d407237fe510cbdd.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
-source_file="res://assets/cabinet3d/charts.png"
-dest_files=["res://.godot/imported/charts.png-06546682d9d2bcb2d51d2d0ea97e084b.ctex"]
+source_file="res://assets/cabinet3d/inlay.png"
+dest_files=["res://.godot/imported/inlay.png-0ef3654ecbe22a48d407237fe510cbdd.bptc.ctex", "res://.godot/imported/inlay.png-0ef3654ecbe22a48d407237fe510cbdd.astc.ctex"]
 
 [params]
 
-compress/mode=3
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

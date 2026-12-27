@@ -1,0 +1,150 @@
+shader_type spatial;
+render_mode unshaded, fog_disabled, shadows_disabled;
+#include "res://shaders/cabinet.gdshaderinc"
+
+// One draw for a whole object, including its hardware. The light is
+// baked at its place, only the reflections and fire pulse need the eye.
+uniform sampler2D oak : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D hide : filter_linear_mipmap, repeat_enable;
+uniform sampler2D slate : filter_linear_mipmap, repeat_enable;
+uniform sampler2D prints : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D light_atlas : filter_linear, repeat_disable;
+
+varying vec3 world;
+varying flat int finish;
+varying float across;
+
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+	float packed = floor(COLOR.a * 255.+.5);
+	finish = int(floor(packed/16.));
+	across = mod(packed,16.)/15.;
+}
+
+float highlight(vec3 r, vec3 d, float focus) {
+	float k = max(0.,1.-dot(r,cabinet_dir(d)));
+	float lobe = 1./(1.+focus*k);
+	return lobe*lobe/(1.+.39*dot(d,d));
+}
+
+float line(float d, float hardness) {
+	float y = 1./(1.+hardness*abs(d));
+	return y*y;
+}
+
+void fragment() {
+	vec3 data = texture(light_atlas, UV2).rgb;
+	vec3 light = data / max(vec3(.055), 1.-data);
+	vec3 base = COLOR.rgb;
+	vec3 map;
+	float depth = .22;
+	float contrast = .77;
+	float polish = .042;
+	float focus = 38.;
+	float edge = smoothstep(.389,.502,abs(across-.5));
+	if (finish == 0) {
+		map = texture(oak,UV).rgb;
+		contrast = 1.32;
+		depth = .36;
+		polish = .156;
+		base += vec3(.145,.129,.097)*edge*smoothstep(.22,.77,map.r);
+		base += vec3(.071,.098,.083)*max(0.,map.r-.51);
+	} else if (finish == 1 || finish == 2 || finish == 8 || finish == 11) {
+		map = texture(slate,UV).rgb;
+		contrast = finish == 8 ? 1.6 : .81;
+		depth = finish == 8 ? .63 : (finish == 11 ? .005 : .093);
+		polish = finish == 2 ? .377 : (finish == 8 ? .073 : .804);
+		focus = 61.;
+	} else if (finish == 6) {
+		base *= texture(prints,UV).rgb;
+		map = texture(hide,UV*vec2(11.,5.5)).rgb;
+		contrast = .46;
+		depth = .17;
+		polish = .021;
+	} else {
+		map = texture(hide,UV*1.93).rgb;
+		if (finish == 3) {
+			polish = .32;
+			focus = 22.;
+			contrast = 1.24;
+			depth = .54;
+		} else if (finish == 4 || finish == 13) {
+			polish = .053;
+			contrast = 1.37;
+		} else if (finish == 12) {
+			polish = .54;
+			contrast = .31;
+			depth = .045;
+		}
+	}
+	vec3 view = mat3(INV_VIEW_MATRIX)*VIEW;
+	vec3 normal = mat3(INV_VIEW_MATRIX)*NORMAL;
+	vec2 slopes = (map.gb-vec2(.5))*depth;
+	vec3 n = cabinet_dir(normal+mat3(INV_VIEW_MATRIX)*(TANGENT*slopes.x+BINORMAL*slopes.y));
+	float rim = 1.-clamp(dot(view,n),0.,1.);
+	vec3 r = reflect(-view,n);
+	vec3 lamp = vec3(0.,3.451,0.)-world;
+	vec3 fire = vec3(3.57,.521,0.)-world;
+	vec3 reading = vec3(2.28,1.205,-2.14)-world;
+	vec3 task = vec3(-1.85,1.42,-3.04)-world;
+	float df = dot(fire,fire);
+	float flame = hearth_pulse(TIME);
+	float flicker = 1.+(flame-1.)/(1.+df*.68);
+	float dip = dot(n-normal,cabinet_dir(lamp+fire*(2./(.6+df))));
+	float pattern = max(.21,1.+(map.r-.5)*contrast);
+	float key = clamp(.24+.78*light.r,.18,1.28);
+	vec3 col = base * pattern * light * max(.33,1.+dip*1.81);
+	vec3 spec = vec3(1.,.736,.483)*highlight(r,lamp,focus)*1.49;
+	spec += vec3(1.,.527,.205)*highlight(r,fire,focus)*flame*2.35;
+	spec += vec3(1.,.673,.328)*(
+		highlight(r,reading,focus)+highlight(r,task,focus)+
+		highlight(r,vec3(-1.6,2.,3.77)-world,focus)+
+		highlight(r,vec3(-3.65,2.,1.51)-world,focus)+
+		highlight(r,vec3(1.6,2.,3.77)-world,focus))*.86;
+	spec += vec3(.451,.658,1.)*highlight(r,vec3(0.,2.2,5.9)-world,14.);
+	if (finish == 1 || finish == 2) {
+		// Dark brass bellies against the floor, broad skylight in the
+		// upper curves. Narrow bands catch each turned lip separately.
+		float gold = finish == 1 ? .84 : .31;
+		vec3 hue = mix(vec3(.694,.651,.63),vec3(1.,.704,.298),
+			clamp((base.r-base.b)*3.9,0.,1.));
+		float stripe = line(r.y+.257*r.x-.37,13.);
+		float room = line(r.y-.13*r.z+.14,17.);
+		float split = line(r.y-.316*r.z-.07,15.);
+		col *= (.39+.28*max(0.,r.y));
+		col += base*(.087+map.r*.161)*key;
+		col += hue * key * gold * (1.67*stripe+.53*smoothstep(.84,.99,r.y)+.55*split+.03);
+		col += key*(.026+gold*.12)*hue*(max(0.,n.y)+edge*.39);
+		col += vec3(.636,.774,1.)*(room*.234+rim*rim*.22) * key;
+	} else if (finish == 4 || finish == 13 || finish == 3) {
+		// Warm nap at a tangent, a cooler edge on the leather.
+		col += (base+vec3(.11,.08,.08))*key*rim*rim*(finish == 3 ? .54 : .69);
+		if (finish == 3) col += vec3(.14,.11,.08)*key*edge*.46*pattern;
+	} else if (finish == 7) {
+		float stem = abs(UV.x-.5);
+		float vein = abs(fract((UV.y+stem*.48)*7.)-.5);
+		col = base * (.211+light*.71) * (.79+.32*map.r);
+		col += base*vec3(.92,.89,.51)*(.04+.64*smoothstep(.33,.51,stem)+
+			.51*(1.-smoothstep(.0,.038,stem))+.21*(1.-smoothstep(.0,.084,vein)));
+	} else if (finish == 9) {
+		// Exposed wicks and the bulbs under the reflectors.
+		col = base*vec3(2.63,2.13,1.84);
+		col += vec3(.4,.324,.09)*(1.-rim);
+	} else if (finish == 11) {
+		float beam = line(.233+r.x*.16+r.y,16.);
+		float slab = smoothstep(-.25,.84,-r.y);
+		col = base*(vec3(.57)+.47*light)*(1.+slab*1.36);
+		col += base*beam*1.8 + vec3(.089,.115,.172)*(rim+slab*.31);
+		col += vec3(.86,.95,1.)*line(r.x+r.y*.773-.46,19.);
+	} else if (finish == 12) {
+		col += vec3(.097,.168,.143)*rim*rim;
+		col += vec3(.494,.621,.759)*line(r.y+.28*r.x-.51,16.);
+	}
+	col += spec*polish*key*clamp(.65+.77*map.r,.43,1.33);
+	col *= flicker*wick_pulse(TIME,world.x+world.z);
+	vec2 uv = SCREEN_UV-.5;
+	col *= 1.04-.46*dot(uv,uv);
+	col = cabinet_rolloff(col);
+	col += vec3(.011,.013,.024)*max(0.,1.-col.r);
+	ALBEDO = cabinet_linear(col);
+}

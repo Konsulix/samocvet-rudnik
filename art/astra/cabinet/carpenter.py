@@ -10,21 +10,22 @@ import bmesh
 import math
 import random
 from collections import defaultdict
+from contextlib import contextmanager
 import numpy as np
-from mathutils import Vector as V
+from mathutils import Matrix, Vector as V
 
 X, Y, Z = V((1, 0, 0)), V((0, 1, 0)), V((0, 0, 1))
 ORIGIN = V((0, 0, 0))
 SIZE = 2048
 # Base colours are painter's swatches, in display space. The shader does
 # the conversion at the very end. Keep headroom for the worn bevels.
-OAK = ("Oak", (.542, .366, .235))
-HEART = ("Oak", (.426, .287, .183))
-BROWN = ("Oak", (.289, .190, .135))
-RUSSET = ("Oak", (.496, .308, .178))
-LIGHT = ("Oak", (.645, .46, .275))
-FLOOR = ("Floor", (.319, .244, .203))
-NIGHT = ("Blue", (.118, .177, .270))
+OAK = ("Oak", (.425, .310, .239))
+HEART = ("Oak", (.352, .247, .192))
+BROWN = ("Oak", (.225, .154, .125))
+RUSSET = ("Oak", (.394, .260, .175))
+LIGHT = ("Oak", (.544, .404, .266))
+FLOOR = ("Floor", (.316, .241, .198))
+NIGHT = ("Blue", (.123, .190, .291))
 LIME = ("Lime", (.381, .409, .367))
 STONE = ("Slate", (.339, .321, .332))
 MORTAR = ("Slate", (.166, .138, .122))
@@ -37,7 +38,13 @@ GLASS = ("Lamp", (1.0, .66, .32))
 PANE = ("Pane", (1.0, 1.0, 1.0))
 COAL = ("Coal", (.099, .069, .067))
 WOOD = {"Oak", "Floor", "Blue", "Coal"}
-UNLIT = {"Lamp", "Pane"}
+UNLIT = {"Lamp", "Pane", "Glass"}
+# Opaque surfaces on any one movable thing form a single draw. The high
+# nibble of alpha describes the finish, the low nibble runs across a cut.
+FINISH = {"Oak": 0, "Brass": 1, "Iron": 2, "Hide": 3, "Velvet": 4,
+          "Paper": 5, "Print": 6, "Leaf": 7, "Slate": 8, "Lamp": 9,
+          "Glass": 10, "Jewel": 11, "Enamel": 12, "Wool": 13, "Bone": 14,
+          "Reed": 15}
 rng = random.Random(10237)
 
 
@@ -56,13 +63,25 @@ class Frame:
     def __call__(self, p):
         return self.base + self.axis(p)
 
+    def at(self, point, turn=0):
+        c, s = math.cos(turn), math.sin(turn)
+        return Frame(self(point), c*self.x+s*self.y, c*self.y-s*self.x, self.z)
+
+    def matrix(self):
+        a = Matrix((self.x, self.y, self.z)).transposed().to_4x4()
+        a.translation = self.base
+        return a
+
 
 WORLD = Frame()
 meshes = defaultdict(list)
 charts = []
+detail = []
 triangles = []
 sources = []
 sector = ""
+mounts = {}
+active = ""
 
 
 def section(label):
@@ -72,20 +91,37 @@ def section(label):
     sector = "_" + str(label) if label else ""
 
 
+@contextmanager
+def thing(name, frame, parent=""):
+    """Make an individually addressable object with a useful local pivot.
+
+    Modelling, contact shadows and lamp placement are all in world metres.
+    Convert to the hierarchy only once, at export. A nested thing inherits
+    its parent, so lifting the lantern would lift its wick and light too.
+    """
+    global active
+    outer = active
+    assert name not in mounts and name not in meshes, name
+    parent = parent or outer
+    assert not parent or parent in mounts, parent
+    mounts[name] = (parent, frame)
+    active = name
+    try:
+        yield frame
+    finally:
+        active = outer
+
+
 def socket(name, point, face_in=False):
-    o = bpy.data.objects.new(name, None)
-    bpy.context.scene.collection.objects.link(o)
-    o.empty_display_type = 'ARROWS'
-    o.empty_display_size = .08
-    o.location = point
-    if face_in and point.xy.length > .001:
-        # Blender +Y becomes Godot -Z.
-        o.rotation_euler.z = math.atan2(point.x, -point.y)
+    # Blender +Y becomes Godot -Z.
+    turn = math.atan2(point.x, -point.y) if face_in and point.xy.length > .001 else 0
+    with thing(name, WORLD.at(point, turn)):
+        pass
 
 
-def source(name, p, rgb, radius, falloff=.0, down=0):
+def source(name, p, rgb, radius, falloff=.0, down=0, reach=0):
     # The emitter centre is also used for the corresponding halo in Godot.
-    sources.append([*p, *rgb, radius, falloff, down])
+    sources.append([*p, *rgb, radius, falloff, down, reach])
     socket(name, p)
 
 
@@ -97,7 +133,8 @@ def uv_basis(n, grain):
     return t, n.cross(t)
 
 
-def face(points, normal, m, grain, shade, lane, offset, density, cast, uv=None, zone=""):
+def face(points, normal, m, grain, shade, lane, offset, density, cast, uv=None, zone="",
+         normals=None):
     """Register one flat surface. A near-zero-width strip just needs a
     single row of samples along its length (a pin head gets one texel)."""
     name = m[0]
@@ -118,9 +155,10 @@ def face(points, normal, m, grain, shade, lane, offset, density, cast, uv=None, 
             uv = [(a/meter+offset, v/meter+lane*.123) for a, v in s]
     idx = -1
     if name not in UNLIT:
-        idx = len(charts)
+        atlas = detail if active else charts
+        idx = len(atlas)
         base = points[0] + t*(u0-s[0][0]) + b*(v0-s[0][1])
-        charts.append([*base, *(du*t), *(dv*b), *normal, du, dv, density])
+        atlas.append([*base, *(du*t), *(dv*b), *normal, du, dv, density])
         if cast:
             if len(points) > 4 and name == "Slate":
                 # The perimeter of a dressed block has small indentations.
@@ -135,13 +173,9 @@ def face(points, normal, m, grain, shade, lane, offset, density, cast, uv=None, 
     # Fourth vertex channel is the distance across a face. The shader
     # uses it to catch the worn lips, even at grazing incidence.
     cross = [v if dv > .067 else .5 for u,v in local]
-    if name == "Blue":
-        # A constant bearing per plank, decoded at the vertices to sample
-        # the chart across any number of boards. All knots stay independent.
-        center = sum(points,V((0,0,0)))
-        k = round(4*math.atan2(center.x,center.y)/math.pi) % 8
-        cross = [k/8.] * len(points)
-    if name == "Lamp":
+    if active:
+        cross = [(16*FINISH[name]+round(15*q))/255. for q in cross]
+    elif name == "Lamp":
         # UV and alpha describe position relative to the flame in units of
         # lantern radii. Zero alpha tags the flat downlights and reflectors.
         cross = [0.] * len(points)
@@ -152,7 +186,7 @@ def face(points, normal, m, grain, shade, lane, offset, density, cast, uv=None, 
             cross = [.5+.3*p.z for p in r]
     if not zone and name in ("Oak", "Iron", "Brass"):
         zone = sector
-    meshes[name+zone].append((idx, [tuple(p) for p in points], uv, local, color, cross))
+    meshes[active or name+zone].append((idx, [tuple(p) for p in points], uv, local, color, cross, normals))
 
 
 def solid(frame, verts, polys, mat, grain=Z, bevel=0, cast=True, rough=0, density=1.,
@@ -196,13 +230,13 @@ def solid(frame, verts, polys, mat, grain=Z, bevel=0, cast=True, rough=0, densit
     bm.free()
 
 
-def panel(frame, verts, mat, grain=Z, uv=None, density=1., cast=True, zone=""):
+def panel(frame, verts, mat, grain=Z, uv=None, density=1., cast=True, zone="", normals=None):
     """One-sided plane, wound CCW looking at the finished side."""
     p = [frame(v) for v in verts]
     # Area-weighted normal also works when the first corner is concave.
     n = sum(((a-p[0]).cross(b-p[0]) for a,b in zip(p[1:],p[2:])), V((0,0,0))).normalized()
     face(p, n, mat, frame.axis(grain), 1., rng.randrange(8), rng.random(),
-         density, cast, uv, zone)
+         density, cast, uv, zone, [frame.axis(d) for d in normals] if normals else None)
 
 
 CUBE = [(0,1,3,2), (4,5,7,6), (0,1,5,4), (1,3,7,5), (2,3,7,6), (0,2,6,4)]
@@ -304,12 +338,12 @@ def sweep(frame, path, width, y, mat=OAK, **kw):
         panel(frame, strips[-1], m, **kw)
 
 
-def pack():
+def pack(regions):
     """Deterministic shelf pack. Texture coordinates go from first sample
     centre to last, no cross-talk between islands (linear, no mip)."""
     def trial(ppm):
         rects = []
-        for i, c in enumerate(charts):
+        for i, c in enumerate(regions):
             a, b, k = c[-3:]
             # Small bevels don't need multiple rows across, even at a corner.
             def px(d):
@@ -339,26 +373,36 @@ def pack():
             layout[i] = (row[0], row[2], w, h, int(rotate))
             row[0] += w
         return layout
-    for ppm in range(100, 19, -3):
+    for ppm in range(145, 19, -3):
         packed = trial(ppm)
         if packed:
-            print("Atlas:", len(charts), "faces at", ppm, "samples/m,",
+            print("Atlas:", len(regions), "faces at", ppm, "samples/m,",
                   sum(w*h for x,y,w,h,r in packed), "samples")
             return packed
     raise RuntimeError("Too many faces in the light atlas")
 
 
 def export(out, temp):
-    packed = pack()
     temp.mkdir(parents=True, exist_ok=True)
-    np.savez(temp / "surfaces.npz", layout=np.asarray(packed, np.int32),
-             charts=np.asarray(charts, np.float32), triangles=np.asarray(triangles, np.float32),
-             lights=np.asarray(sources, np.float32))
+    house, furniture = pack(charts), pack(detail) if detail else []
+    for regions, layout, path in [(charts, house, "surfaces"), (detail, furniture, "detail")]:
+        if regions:
+            np.savez(temp / (path+".npz"), layout=np.asarray(layout, np.int32),
+                     charts=np.asarray(regions, np.float32), triangles=np.asarray(triangles, np.float32),
+                     lights=np.asarray(sources, np.float32))
+    nodes = {}
+    total = 0
     for group, surfaces in meshes.items():
-        points, polygons, grain, light, colors = [], [], [], [], []
-        for idx, p, uv, st, color, cross in surfaces:
+        movable = group in mounts
+        packed = furniture if movable else house
+        points, polygons, grain, light, colors, smooth = [], [], [], [], [], []
+        custom = any(s[-1] for s in surfaces)
+        for idx, p, uv, st, color, cross, normals in surfaces:
             polygons.append(tuple(range(len(points), len(points)+len(p))))
             points.extend(p)
+            if custom:
+                # Zero tells Blender to keep the polygon's own normal.
+                smooth.extend(normals or [(0,0,0)]*len(p))
             grain.extend((u, 1-v) for u, v in uv)
             colors.extend([(*color, a) for a in cross])
             if idx == -1:
@@ -369,18 +413,44 @@ def export(out, temp):
                 if turn:
                     s, t = t, s
                 light.append(((x+.5+s*(w-1))/SIZE, 1-(y+.5+t*(h-1))/SIZE))
+        if movable:
+            frame = mounts[group][1]
+            mat = np.asarray((frame.x, frame.y, frame.z), np.float32).T
+            points = (np.asarray(points,np.float32)-np.asarray(frame.base,np.float32)) @ mat
+            if custom:
+                smooth = np.asarray(smooth, np.float32) @ mat
         m = bpy.data.meshes.new(group)
         m.from_pydata(points, [], polygons)
         m.update()
+        if custom:
+            m.normals_split_custom_set_from_vertices(smooth)
         for label, coords in [("Surface", grain), ("Illumination", light)]:
             uv = m.uv_layers.new(name=label)
             uv.uv.foreach_set("vector", np.asarray(coords, np.float32).reshape(-1))
         c = m.color_attributes.new(name="Tint", type="FLOAT_COLOR", domain="POINT")
         c.data.foreach_set("color", np.asarray(colors, np.float32).reshape(-1))
         m.color_attributes.active_color_index = 0
-        o = bpy.data.objects.new(group, m)
+        nodes[group] = m
+        count = len(points)-2*len(polygons)
+        total += count
+        print(group, count, "triangles")
+    print("Scene:", len(nodes), "meshes,", total, "triangles")
+    objects = {}
+    for name in list(mounts) + [n for n in nodes if n not in mounts]:
+        o = bpy.data.objects.new(name, nodes.get(name))
         bpy.context.scene.collection.objects.link(o)
-        print(group, len(points)-2*len(polygons), "triangles")
+        objects[name] = o
+        if name in mounts:
+            parent, pivot = mounts[name]
+            xf = pivot.matrix()
+            if parent:
+                o.parent = objects[parent]
+                xf = mounts[parent][1].matrix().inverted() @ xf
+            o.matrix_basis = xf
+            if not o.data:
+                o.empty_display_type = 'ARROWS'
+                o.empty_display_size = .08
+    bpy.context.view_layer.update()
     out.mkdir(parents=True, exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=str(out/"lodge.glb"), export_format='GLB', export_yup=True,
                               export_animations=False, export_texcoords=True,

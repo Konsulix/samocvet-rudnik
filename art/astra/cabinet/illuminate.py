@@ -57,7 +57,7 @@ def samples(n):
 
 
 def trace(scene, lamps, p, n, seed, draft):
-    result = np.zeros((len(p),9),F)
+    result = np.zeros((len(p),12),F)
     rng = np.random.default_rng(seed)
     # Cosine-weighted ambient occlusion, shorter and longer reach.
     # Rotate the low discrepancy pattern at every sample to avoid stripes.
@@ -77,9 +77,16 @@ def trace(scene, lamps, p, n, seed, draft):
     result[:,0] /= np.maximum(.001,weight)
     # Analytic falloff, area samples on each emitter. Sources clustered
     # in the same fixture share a channel so grading doesn't require rays.
+    pmin, pmax = p.min(axis=0), p.max(axis=0)
     for light in lamps:
-        source, r, soft, cone = light[:3], *light[6:]
-        if source[2] > 3:
+        source, r, soft, cone, reach = light[:3], *light[6:]
+        if reach:
+            # Furniture lamps have their own reach and colour. Most atlas
+            # tiles lie completely outside each of these small pools.
+            channel = 9
+            if np.any((source < pmin-reach) | (source > pmax+reach)):
+                continue
+        elif source[2] > 3:
             channel, reach = 1, 10.
         elif source[2] < 1:
             channel, reach = 2, 8.
@@ -98,13 +105,16 @@ def trace(scene, lamps, p, n, seed, draft):
             intensity *= np.clip(d[on,2]*inv*1.35+.10,0.,1.)**1.6
         if not len(intensity):
             continue
-        count = (3 if draft else 15) if channel in (3,4) else (5 if draft else 28)
+        count = (3 if draft else 17) if channel in (3,4,9) else (5 if draft else 28)
         vis = np.zeros(len(intensity), F)
         o = p[on]
         delta = d[on]
         for offset in samples(count)*r:
             vis += scene.run(o,delta+offset,dists=np.full(len(o),.997,F),query="OCCLUDED") == -1
-        result[on,channel] += intensity*vis/count
+        if channel == 9:
+            result[on,9:12] += (intensity*vis/count)[:,None]*light[3:6]
+        else:
+            result[on,channel] += intensity*vis/count
     # A distant moon through the actual mullions, slight penumbra from
     # its angular size. Lower and cooler than the lights inside the house.
     sky = np.array([-.090,-1.,.770],F)
@@ -133,16 +143,16 @@ def trace(scene, lamps, p, n, seed, draft):
     return result
 
 
-def bake(directory, draft):
+def bake(directory, draft, furniture):
     t0 = time.perf_counter()
-    a = np.load(directory / "surfaces.npz")
+    a = np.load(directory / ("detail.npz" if furniture else "surfaces.npz"))
     scene = rtcore_scene.EmbreeScene()
     mesh = mesh_construction.TriangleMesh(scene,a["triangles"])
     scene.run(np.zeros((1,3),F), np.ones((1,3),F))  # commit the shared scene
     ix,p,n = texels(a)
     lamps = a["lights"]
     print(len(p), "samples", "draft" if draft else "full", flush=True)
-    data = np.zeros((len(p),9),np.float16)
+    data = np.zeros((len(p),12),np.float16)
     stride = 49152
     def batch(i):
         s = slice(i,i+stride)
@@ -153,48 +163,65 @@ def bake(directory, draft):
         for i,_ in enumerate(pool.map(batch,range(0,len(p),stride))):
             if i%10 == 0:
                 print(round(100*i*stride/len(p)), "%", round(time.perf_counter()-t0,1), "s", flush=True)
-    np.savez(directory / "channels.npz", data=data, texel=ix.astype(np.int32), p=p.astype(np.float16),
+    path = "local.npz" if furniture else "channels.npz"
+    np.savez(directory / path, data=data, texel=ix.astype(np.int32), p=p.astype(np.float16),
              lamps=lamps)
     print("Baked in %.1f s" % (time.perf_counter()-t0), flush=True)
 
 
-def grade(directory):
-    a = np.load(directory / "channels.npz")
+def grade(directory, furniture):
+    a = np.load(directory / ("local.npz" if furniture else "channels.npz"))
     p, lamps = a["p"].astype(F),a["lamps"]
-    ao, lamp, fire, niche, picture, garden, moon, window, bay = a["data"].astype(F).T
+    data = a["data"].astype(F)
+    ao, lamp, fire, niche, picture, garden, moon, window, bay = data[:,:9].T
+    lamps = lamps[lamps[:,9] == 0]
     def color(mask, values):
         return mask[:,None] * np.asarray(values,F)
     # Approximate the second bounce from the fireplace and the night air.
     dist2 = lambda x,y,z: (p[:,0]-x)**2+(p[:,1]-y)**2+(p[:,2]-z)**2
     bounce = 1/(.64+dist2(3.26,0,.62))
-    ambient = (.056,.047,.064)
+    ambient = (.066,.058,.081)
     c = color(ao*ao,ambient)
-    c += color(ao*bounce,(1.00,.288,.070))
-    c += color(ao/(2.+dist2(0,-4.32,1.24)),(.09,.24,.74))
+    c += color(ao*bounce,(.88,.313,.115))
+    c += color(ao/(2.+dist2(0,-4.32,1.24)),(.12,.22,.52))
     c += color(ao/(1.+dist2(2.83,2.83,1.52)),(.085,.20,.63))
     shade = .14+.86*np.clip(ao,0,1)**1.92
     c += color(shade*lamp, lamps[lamps[:,2]>3][0,3:6])
     c += color(shade*fire, lamps[lamps[:,2]<1][0,3:6])
     conical = lamps[lamps[:,8]>0]
-    c += color(shade*niche, conical[conical[:,2]<2.1][0,3:6])
+    c += color(shade*niche, (.53,.295,.088))
     c += color(shade*picture, conical[conical[:,2]>2.1][0,3:6])
     c += color(shade*garden, lamps[(lamps[:,8]==0) & (lamps[:,2]>1) & (lamps[:,2]<3)][0,3:6])
+    c += (.42+.58*shade)[:,None]*data[:,9:12]
+    # Bounce from the wide reflecting surfaces: desk, workbench, velvet
+    # and the back of the display cases. Keep contact with the floor.
+    for x,y,z,reach,gain in [(2.28,2.05,.95,1.65,.18),(-1.88,3.05,1.19,1.95,.25),
+                             (0,3.43,1.79,1.98,.24),(-2.51,-2.61,1.32,1.65,.22),
+                             (-2.86,2.86,1.70,1.35,.105)]:
+        c += color(gain * np.square(np.maximum(0.,1.-dist2(x,y,z)/(reach*reach))) * ao,
+                   (1.,.51,.22))
     # Soften the pool towards the far wall. The spilt light already
     # in the room is warmer there. Keep the shadow of each glazing bar.
     pool = np.clip(1.-.145*(p[:,1]+1)-.37*np.maximum(p[:,2],0),.024,1.27)
-    c += color(shade*moon*pool*np.clip(moon*2.15-.12,0,1),(.62,2.92,7.44))
-    c += color(shade*window,(.15,.42,1.3))
-    c += color(shade*bay,(.091,.284,.92))
+    c += color(shade*moon*pool*np.clip(moon*2.15-.12,0,1),(.55,1.28,2.74))
+    c += color(shade*window,(.15,.39,1.18))
+    c += color(shade*bay,(.119,.257,.73))
     # Compand irradiance into 8 bits per channel. This is data, not sRGB.
     light = np.sqrt(np.clip(c,0.,100.))
     pixels = np.zeros((SIZE*SIZE,3),np.uint8)
     pixels[a["texel"]] = np.uint8(np.clip(255.*light/(1.+light)+.5,0,255))
-    Image.fromarray(pixels.reshape(SIZE,SIZE,3)).save(ASSETS / "light.png")
-    print("Light atlas saved.")
+    name = "inlay.png" if furniture else "light.png"
+    Image.fromarray(pixels.reshape(SIZE,SIZE,3)).save(ASSETS / name)
+    print(name, "saved.")
 
 
 if __name__ == "__main__":
     root = Path(sys.argv[1])
-    if "grade" not in sys.argv:
-        bake(root, "draft" in sys.argv)
-    grade(root)
+    for props in [False, True]:
+        if props and ("house" in sys.argv or not (root/"detail.npz").exists()):
+            continue
+        if not props and "furniture" in sys.argv:
+            continue
+        if "grade" not in sys.argv:
+            bake(root, "draft" in sys.argv, props)
+        grade(root, props)

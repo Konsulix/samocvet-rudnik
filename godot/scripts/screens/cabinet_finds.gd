@@ -156,7 +156,12 @@ static func _mount(seat: Node3D, stone: Dictionary, photos: Array[Image], glow: 
 	find.set_meta(&"sid",String(stone.sid))
 	seat.add_child(find)
 	var width := .756 if middle else .703
-	if Museum.cut_ok(stone): width *= .83
+	var riser := 0.
+	if Museum.cut_ok(stone):
+		var cradle := seat.get_parent().get_node("cradle_" + String(seat.name).get_slice("_",1)) as Node3D
+		cradle.visible = true
+		width *= .83
+		riser = .15
 	var unit := minf(width/box.size.x, .92/box.size.y)
 	var size := Vector2(crop.size)*unit
 	var foot := (box.end.y-crop.position.y)*unit
@@ -166,7 +171,7 @@ static func _mount(seat: Node3D, stone: Dictionary, photos: Array[Image], glow: 
 	m.set_shader_parameter("angle_step",STEP)
 	m.set_shader_parameter("glint",glow)
 	m.render_priority = 2
-	_quad(find,"mineral",size,Vector3.UP*(foot-size.y*.5-.006),m)
+	_quad(find,"mineral",size,Vector3.UP*(foot-size.y*.5-.006+riser),m)
 	var contact := ShaderMaterial.new()
 	contact.shader = PHOTO
 	contact.set_shader_parameter("shadow",true)
