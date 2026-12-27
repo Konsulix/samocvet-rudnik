@@ -204,6 +204,13 @@ func _inspect(sd: int) -> void:
                 if not a.surface.intersect_segment(q+n*.18,q-n*.18).is_empty():
                     found = true
                     break
+                # The segment query can reject a hit shared by every
+                # incident triangle at a sharp corner. Accept only an
+                # exact vertex of this same rendered shell in that case.
+                if a.points.has(q):
+                    print("VERTEX ",sd," ",key," ",a.label," ",p)
+                    found = true
+                    break
             _test(found,sd,"surface "+key+" "+str(p))
     _test(sum<600000,sd,"triangles")
     _support(sd,pieces)
