@@ -11,7 +11,7 @@ var failures := 0
 var worst := 0
 var count := 0
 var slowest := 0
-const EXAMPLES := [365,63,33,170,81,561,84,315,207,431,554,740]
+const EXAMPLES := [365,63,33,170,81,561,84,315,207,431,554,359]
 
 func _init() -> void:
     run.call_deferred()
