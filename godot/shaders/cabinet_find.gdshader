@@ -5,9 +5,11 @@ render_mode unshaded, fog_disabled, shadows_disabled, depth_draw_never;
 // specimen, moved round it. CabinetFinds uses this same angular spacing.
 uniform sampler2D plates : source_color, filter_linear, repeat_disable;
 uniform float angle_step = 0.028;
+uniform float offset = 0.0;
 uniform float presence = 0.0;
 uniform vec3 glint : source_color = vec3(.38, .52, .6);
 uniform bool shadow = false;
+uniform bool back = false;
 varying flat float frame;
 
 void vertex() {
@@ -17,7 +19,7 @@ void vertex() {
 	// Bearing relative to THIS plinth. No link to screen UV, yaw wrap,
 	// time, or tilt. Parallax comes from the actual eye's translation.
 	float a = atan(x, max(.001,z));
-	frame = clamp(7.+a/angle_step, 0., 14.);
+	frame = clamp(7.+(a-offset)/angle_step, 0., 14.);
 	if (!shadow) {
 		// The recorded angles already include foreshortening.
 		VERTEX.x /= max(.94,cos(a));
@@ -34,7 +36,7 @@ void fragment() {
 		vec2 p = (UV-.5)*2.;
 		float d = dot(p,p);
 		ALBEDO = vec3(.0015,.0006,.002);
-		ALPHA = (1.-smoothstep(.07,1.,d))*.85*presence;
+		ALPHA = (1.-smoothstep(.07,1.,d))*(back ? .46 : .88)*presence;
 	} else {
 		float low = floor(frame);
 		float w = fract(frame);
@@ -45,8 +47,8 @@ void fragment() {
 		// unchanged, including the highlights of the card's studio.
 		float contact = smoothstep(.85,1.,UV.y);
 		float top = 1.-smoothstep(.0,.68,UV.y);
-		vec3 lit = c.rgb * (1.-.59*contact);
-		lit *= vec3(1.,.992,.951)+vec3(.21,.158,.092)*top;
+		vec3 lit = c.rgb * (1.-.65*contact);
+		lit *= vec3(.838,.828,.78)+vec3(.32,.273,.185)*top;
 		lit += vec3(.058,.034,.011)*top*top;
 		// A trace of reflected colour on the boards just behind it.
 		vec2 q = UV-vec2(.5,.53);

@@ -31,7 +31,7 @@ void fragment() {
 	float cut = 1.-smoothstep(.0,.008,min(edge.x,edge.y));
 	float streak = abs(UV.x-.76*UV.y+.65*r.x+.19);
 	float scratch = (1.-smoothstep(.054,.096,streak))*.4;
-	float f = .012+.068*rim*rim+.088*blue+.162*warm*warm+.056*cut+.084*scratch;
+	float f = .009+.068*rim*rim+.072*blue+.144*warm*warm+.056*cut+.069*scratch;
 	if (lens) f = .135 + rim*rim*.18 + .147*(1.-smoothstep(.0,.154,streak));
 	vec3 hue = mix(vec3(.371,.559,.827),vec3(1.,.658,.222),warm);
 	ALBEDO = cabinet_linear(hue);
