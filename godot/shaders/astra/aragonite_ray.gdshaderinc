@@ -54,6 +54,9 @@ vec2 shelter(vec3 pos, vec3 sun, vec3 normal, int self) {
         if (j==self) continue;
         vec4 c = cores[j];
         vec4 stem = poles[j];
+#ifdef AR_MOLT
+        stem.w = max(c.w,stem.w*exposure(births[j],front));
+#endif
         vec3 delta = pos-c.xyz;
         float z = dot(delta,stem.xyz);
         float start = 0.51*c.w;
@@ -109,6 +112,9 @@ vec4 beyond(vec3 eye, vec3 ray, int self) {
         if (j==self) continue;
         vec4 base = cores[j];
         vec4 stem = poles[j];
+#ifdef AR_MOLT
+        stem.w *= exposure(births[j],front);
+#endif
         vec3 delta = eye-base.xyz;
         float pos = dot(delta,stem.xyz);
         float speed = dot(ray,stem.xyz);

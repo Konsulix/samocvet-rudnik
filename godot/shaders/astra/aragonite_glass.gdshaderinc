@@ -51,7 +51,8 @@ void vertex() {
     // The nacre front overtakes each little tablet at its own latitude.
     // Only the axial dimension changes; refraction uses the current cap,
     // current facet slopes and current length in basal radii.
-    float reach = 0.055+0.945*exposure(COLOR.a,TIME,phase);
+    front = 0.411-0.284*sin(TIME*0.62+phase*6.283);
+    float reach = exposure(COLOR.a,front);
     vec3 travel = rotate_by(spin,vec3(0.0,cell.y*UV.x,0.0));
     VERTEX -= travel*(1.0-reach);
     site = VERTEX;
