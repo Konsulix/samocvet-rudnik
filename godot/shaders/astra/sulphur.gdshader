@@ -175,6 +175,30 @@ vec3 infuse(vec3 p, vec3 d, float span, vec4 h, vec4 trait, float lod, float pha
         vec3 warmth = body*vec3(1.04,0.34,0.07)+light;
         body = mix(body,warmth,molten);
     }
+    if (path.w<0.0) {
+        // A bruised volume between two brittle poles. Clip two incipient
+        // cleavages to the stressed part of this refracted segment.
+        vec3 rel = p-path.xyz;
+        float nearest = -dot(rel,d);
+        vec3 off = rel+nearest*d;
+        float half_span = sqrt(max(0.0,0.31-dot(off,off)));
+        vec2 zone = clamp(vec2(nearest-half_span,nearest+half_span),vec2(0),vec2(span));
+        float crushed = chord_length(zone);
+        if (crushed>0.0) {
+            vec3 q = rel+d*clamp(nearest,0.0,span);
+            float stress = 1.0-smoothstep(0.04,0.53,length(q));
+            vec3 tilt_a = vec3(0.51-0.7*trait.z,1,-0.41);
+            vec3 tilt_b = vec3(-0.49,1,0.27+0.28*phase);
+            vec2 a = stratum(zone,vec2(dot(rel,tilt_a),dot(d,tilt_a)),-0.24,0.013);
+            vec2 b = stratum(zone,vec2(dot(rel,tilt_b),dot(d,tilt_b)),-0.39,0.008);
+            vec4 patch = textureLod(fields,(q.xy+q.z*vec2(0.38,0.71))*0.84+shift,lod);
+            float planes = chord_length(a)+chord_length(b);
+            vec3 absorb = exp(-vec3(3.2,12.7,21.0)*crushed*stress*(0.62+patch.b));
+            body = body*absorb+vec3(0.72,0.16,0.003)*(1.0-absorb)*stress;
+            float powder = (1.0-exp(-16.0*planes))*(0.24+0.82*patch.b+0.8*patch.a);
+            body += vec3(1.0,0.94,0.67)*powder*exp(-density*zone.x)*smoothstep(0.0,0.13,crushed);
+        }
+    }
     vec2 dust = feather(p,d,normalize(vec3(0.32,0.38,1.0)),trait.z*0.29-0.21,span,1.0,shift,lod);
     vec2 trail = feather(p,d,normalize(vec3(-0.55,0.92,-0.62)),phase-0.49,span,1.45,shift.yx,lod+0.16);
     vec3 particles = dust.x*exp(-density*dust.y)+trail.x*exp(-density*trail.y);
@@ -254,6 +278,7 @@ void fragment() {
     gloss += (marks.a+0.5*pits.a)*rough*vec3(0.16,0.13,0.11)*(1.0+0.6*r.y);
     float depth = site.y-column(site.xz).x;
     float ao = contact*(0.24+0.76*smoothstep(-0.011,min(0.19,UV.y*0.52),depth));
+    if (path.w<0.0) ao *= 0.61+0.39*smoothstep(0.0,0.18,length(cell-path.xyz));
     if (hollow && cell.z*s.z> -0.15) {
         vec2 pit = abs((cell.xy-aperture.xy)/aperture.zw);
         float deep = 1.0-smoothstep(-0.21,1.0,cell.z*s.z);

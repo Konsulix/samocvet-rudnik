@@ -350,9 +350,11 @@ func _coil() -> void:
     _train(Vector2(-0.59,-0.09),Vector2(0.56,0.25),9,0.206,0.53)
     _train(Vector2(-0.29,0.24),Vector2(0.52,-0.25),7,0.115,-0.17)
 
-# Local derivative of distance along the spiral. A ray segment crossing
-# an old core sees its share of the same travelling pocket of hot resin.
+# Positive w encodes distance along the spiral. At a load-bearing tip,
+# negative w instead identifies a pressure source in crystal coordinates.
 func path_frame(i: int) -> Vector4:
+    if form==Form.POISE and i==0:
+        return Vector4(0,hero.pole,0,-1)
     if i>=turn_size: return Vector4.ZERO
     var first := maxi(i-1,0)
     var last := mini(i+1,turn_size-1)
@@ -510,7 +512,7 @@ func _poise(upper: bool) -> void:
     var yaw := _r(-1.28,1.27)
     var axis := Vector3(_r(0.08,0.48),1,_r(-0.26,0.071))
     var r := s*_r(0.356,0.46)
-    hero = _plant(-s*_r(0.02,0.21),-0.052,r,axis,yaw,1.0,0.63)
+    hero = _plant(-s*_r(0.02,0.21),-0.052,r,axis,yaw,1.0,0.71 if upper else 0.63)
     for i in 2:
         var side := -1.0 if i==0 else 1.0
         var out := Vector3(side*_r(0.59,1.41),1,_r(-0.36,0.42))

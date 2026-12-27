@@ -31,11 +31,15 @@ func _make(seed_v: int) -> Node3D:
     if growth.form==Growth.Form.DUCTILE:
         melt = Melt.new()
         melt.build(growth,root)
-    _glass(root)
+    if growth.form==Growth.Form.POISE:
+        cap = Growth.new(seed_v ^ 0x746970)
+        joint = cap.counterweight(growth)
+        _glass(root,cap.hero,joint)
+        _invert(root)
+    else:
+        _glass(root)
     _seat_pins()
     if melt: growth.anchors["sulphur_ductile"] = [melt.pin]
-    if growth.form==Growth.Form.POISE:
-        _invert(root,seed_v)
     root.set_meta("astra_genes",growth.badges)
     root.set_meta("grown",growth.anchors)
     root.set_meta("glow",growth.glow)
@@ -43,15 +47,13 @@ func _make(seed_v: int) -> Node3D:
 
 # Local coordinates are shared by the mesh, its optical hull, its host
 # profile and the contact shadows. Turn these together at the very end.
-func _invert(root: Node3D, seed_v: int) -> void:
-    cap = Growth.new(seed_v ^ 0x746970)
-    joint = cap.counterweight(growth)
+func _invert(root: Node3D) -> void:
     var upper := new()
     upper.growth = cap
     var first := root.get_child_count()
     Seeds.new().make(cap,root)
     cap.bed.finish_map()
-    upper._glass(root)
+    upper._glass(root,growth.hero,joint.inverse())
     for i in range(first,root.get_child_count()):
         var part := root.get_child(i) as MeshInstance3D
         part.transform = joint
@@ -93,7 +95,7 @@ func _neighbours(gem: Habit) -> Vector4:
         metric[i] = 0.0
     return ids
 
-func _glass(root: Node3D) -> void:
+func _glass(root: Node3D, opposite: Habit = null, relative := Transform3D.IDENTITY) -> void:
     var crystals := growth.crystals
     var bed := growth.bed
     var mat := ShaderMaterial.new()
@@ -121,6 +123,19 @@ func _glass(root: Node3D) -> void:
         for j in 3:
             var k := gem.plane_count+j
             scars.append(gem.cuts[k] if k<gem.cuts.size() else Vector3.ZERO)
+    if opposite:
+        # A ray leaving the pole can enter its opposite number. Bring
+        # that crystal's optical envelope into this outcrop's frame.
+        var at := relative*opposite.at
+        var inv := (relative.basis*opposite.frame).get_rotation_quaternion().inverse()
+        var peers := neighbours[0]
+        peers.w = centers.size()
+        neighbours[0] = peers
+        centers.append(Vector4(at.x,at.y,at.z,opposite.radius))
+        axes.append(Vector4(inv.x,inv.y,inv.z,inv.w))
+        habit.append(opposite.main)
+        trims.append(opposite.stops)
+        traits.append(Vector4(opposite.honey,opposite.haze,0,0))
     mat.set_shader_parameter("habit",habit)
     mat.set_shader_parameter("trims",trims)
     mat.set_shader_parameter("inclusions",traits)
