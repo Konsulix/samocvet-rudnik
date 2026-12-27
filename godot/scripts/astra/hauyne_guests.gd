@@ -157,7 +157,7 @@ func _blade(p: Vector3, frame: Basis, width: float, height: float, main: bool) -
 
 func _book(p: Vector3, frame: Basis, radius: float, height: float, main: bool) -> void:
     var plates := rng.randi_range(8,15) if radius>0.07 else rng.randi_range(4,8)
-    var center := p-frame.y*height*0.31
+    var center := p-frame.y*height*0.39
     var axis := frame.y
     var slope := frame.x*_vary(-0.48,0.46)+frame.z*_vary(-0.39,0.39)
     var corners := PackedVector2Array()
@@ -183,8 +183,9 @@ func _book(p: Vector3, frame: Basis, radius: float, height: float, main: bool) -
         var layer := (j+0.5)/plates
         var shift := (axis+slope)*height*layer
         var u := frame.rotated(axis,_vary(-0.054,0.054)+phase*layer)
-        var anchor := center+shift
-        var r := radius*(1.15-0.29*layer)*_vary(0.89,1.06)
+        var shear := smoothstep(0.45+phase,0.53+phase,layer)
+        var anchor := center+shift+u.x*(radius*phase*1.72*shear)
+        var r := radius*(1.12-0.20*layer+phase*shear)*_vary(0.86,1.08)
         var half := axis*height*_vary(0.514,0.69)/plates
         var paint := Color(key,_vary(0.22,0.96),1.0,1.0)
         var uv := Vector2(key,layer)
@@ -192,8 +193,10 @@ func _book(p: Vector3, frame: Basis, radius: float, height: float, main: bool) -
         batch.point(anchor-half,-axis,uv,Vector2(layer,0.0),paint)
         var top := batch.positions.size()
         for v in shape:
-            var edge := (u.x*v.x+u.z*v.y*breadth)*r*_vary(0.93,1.027)
-            var flake := axis*layer*v.x*v.x*r*0.048
+            var tear := 1.0-0.30*shear*smoothstep(0.18,0.95,v.y-0.64*v.x)
+            var edge := (u.x*v.x+u.z*v.y*breadth)*r*_vary(0.88,1.054)*tear
+            var curl := maxf(v.x+v.y*0.41,0.0)
+            var flake := axis*layer*r*(0.042*v.x*v.x+0.13*shear*curl*curl)
             batch.point(anchor+edge+half+flake,axis,v*0.35+uv,Vector2(layer,1.0),paint)
             batch.point(anchor+edge-half+flake,-axis,v*0.35+uv,Vector2(layer,0.0),paint)
         paint.b = 0.0

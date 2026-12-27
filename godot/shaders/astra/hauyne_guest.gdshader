@@ -13,15 +13,22 @@ void fragment() {
     float facing = abs(dot(n,VIEW));
     if (sheets) {
         float open = smoothstep(0.01,0.83,UV2.x);
-        vec3 amber = mix(vec3(0.075,0.039,0.015),vec3(0.27,0.159,0.064),COLOR.r);
-        float patina = smoothstep(0.19,0.79,texture_data.b+0.41*(strata-0.49));
-        vec3 foil = amber*(0.34+0.91*patina+0.46*COLOR.g);
+        vec3 amber = mix(vec3(0.071,0.043,0.024),vec3(0.23,0.137,0.058),COLOR.r);
+        vec4 scuff = texture(veins,UV*vec2(1.7,10.3));
+        float patina = smoothstep(0.21,0.75,texture_data.b+0.41*(strata-0.49));
+        vec3 foil = amber*(0.34+0.83*patina+0.46*COLOR.g);
+        foil *= 0.62+0.68*scuff.b+0.42*scuff.a;
+        // The freshly peeled lip catches the studio, even when the broad
+        // sheet below it faces away from the lamps.
+        vec3 facet = normalize(cross(dFdx(VERTEX),dFdy(VERTEX)));
+        facet *= sign(dot(facet,n));
+        n = normalize(mix(n,facet,0.69*COLOR.b)+vec3(scuff.rg-0.5,0.0)*0.20);
         float splits = smoothstep(0.49,0.99,UV2.y);
         float edge = 0.21+0.49*UV2.y+0.29*splits;
         ALBEDO = foil*(0.37+0.63*open)*mix(edge,1.0,COLOR.b)*(1.0-0.67*crack);
         METALLIC = mix(0.18,0.39,COLOR.b);
-        ROUGHNESS = 0.46+0.13*(1.0-COLOR.b)+0.12*texture_data.g;
-        SPECULAR = 0.16;
+        ROUGHNESS = 0.34+0.15*(1.0-COLOR.b)+0.21*texture_data.g;
+        SPECULAR = 0.22;
     } else {
         float rim = smoothstep(0.61,0.96,UV2.x);
         float growth = 0.37+0.56*strata+0.48*texture_data.b+0.062*rim;
