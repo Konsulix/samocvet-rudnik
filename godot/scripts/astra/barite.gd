@@ -5,6 +5,7 @@ const TITLE := "Barite"
 const Plan := preload("res://scripts/astra/barite_plan.gd")
 const Habit := preload("res://scripts/astra/barite_habit.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
+const Bed := preload("res://scripts/astra/barite_bed.gd")
 const SATIN := preload("res://assets/astra/barite_satin.png")
 const NEIGHBORS := 12
 static var _glass: Shader = load("res://shaders/astra/barite.gdshader")
@@ -22,6 +23,10 @@ static func build(seed_v: int) -> Node3D:
     var bed := Batch.new()
     var spar := Batch.new()
     var mat := _material(group,spar)
+    if plan.form != Plan.Form.ROSE:
+        var rock := Bed.new(plan)
+        rock.attach(root,mat,spar.positions)
+        bed = rock.batch
     spar.finish(root,"Tablets",mat,"crystal")
     root.set_meta("astra_genes",plan.badges)
     root.set_meta("grown",group.grown)

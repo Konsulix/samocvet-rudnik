@@ -5,6 +5,12 @@ uniform sampler2D shape_map : filter_nearest, repeat_disable;
 uniform sampler2D satin : filter_linear_mipmap, repeat_enable;
 uniform vec3 dye;
 uniform float phase;
+uniform sampler2D scan : filter_linear_mipmap, repeat_enable;
+uniform sampler2D rock_map : filter_linear_mipmap, repeat_disable;
+uniform vec2 rock_span = vec2(0.0);
+uniform vec3 fresh;
+uniform vec3 crust;
+uniform float shift;
 uniform int nearby;
 uniform vec4 pivots[12];
 uniform vec4 spins[12];
@@ -181,5 +187,12 @@ void fragment() {
     spec += PEARL*(grazing*0.098+(lip*0.152+bevel*0.016+fine*(0.21+0.29*skin.b))*reflected);
     float chalk = skin.a*(0.012+0.066*wear)+broken*(0.23+skin.b*0.29);
     body = mix(body,PEARL*(0.052+0.36*light+0.21*skin.b),chalk);
-    ALBEDO = body*(1.0-0.76*contact)+spec*(1.0-0.53*chalk-0.43*contact);
+    float socket = 0.0;
+    if (rock_span.x>0.0) {
+        float top = textureLod(rock_map,0.5+site.xz/rock_span,0.0).r;
+        float gap = site.y - 2.5*(top-0.5);
+        socket = 1.0-smoothstep(-0.032,0.28,gap+0.044*(skin.b-0.48));
+    }
+    float shade = (1.0-0.76*contact)*(1.0-0.86*socket);
+    ALBEDO = body*shade+spec*(1.0-0.53*chalk)*(0.35+0.65*shade);
 }

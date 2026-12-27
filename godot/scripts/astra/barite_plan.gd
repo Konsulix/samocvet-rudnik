@@ -2,6 +2,7 @@
 extends RefCounted
 
 enum Form { TABLET, CREST, ROSE }
+enum Rock { SANDSTONE, SLATE, LIMESTONE }
 
 const HABITS := ["barite_tablet","barite_crest","barite_rose"]
 const COLORS := ["barite_blue","barite_honey","barite_pearl","barite_pink","barite_teal"]
@@ -20,6 +21,7 @@ const GLOWS := [Color("335caa"),Color("aa5b2a"),Color("55728d"),Color("a84c65"),
 var sd: int
 var form: Form
 var color: int
+var rock: Rock
 var dye: Vector3
 var glow: Color
 var haze: float
@@ -45,6 +47,11 @@ func _init(seed_v: int) -> void:
     dye = DYES[color]*Vector3(r.randf_range(0.85,1.18),r.randf_range(0.78,1.18),
         r.randf_range(0.80,1.20))*r.randf_range(0.83,1.35)
     glow = GLOWS[color]
+    var host := dice(0x507bc).randf()
+    match color:
+        0,4: rock = Rock.SANDSTONE if host < 0.62 else Rock.LIMESTONE
+        2: rock = Rock.SLATE if host < 0.51 else Rock.SANDSTONE
+        _: rock = Rock.SLATE if host < 0.68 else Rock.LIMESTONE
     haze = r.randf_range(0.04,0.87)
     if color == 2:
         haze = r.randf_range(0.55,0.97)

@@ -71,11 +71,30 @@ vec3 safe3(vec3 a) {
     return (2.0*step(vec3(0),a)-1.0)/max(abs(a),vec3(0.00001));
 }
 
+// Correct the ray-plane intersection for the relief of the host.
+vec4 bed_ray(vec3 start, vec3 ray, inout float nearest) {
+    vec4 result = vec4(0.0);
+    if (rock_span.x<=0.0 || ray.y>0.0 || start.y+ray.y*nearest>0.27) return result;
+    float inv = 1.0/max(-ray.y,0.001);
+    float t = clamp(start.y*inv,0.0,nearest);
+    float ref = textureLod(rock_map,0.5+(start.xz+t*ray.xz)/rock_span,0.0).r;
+    t = clamp((start.y-(ref-0.5)*2.5)*inv,0.0,nearest);
+    vec2 top = textureLod(rock_map,0.5+(start.xz+t*ray.xz)/rock_span,0.0).rg;
+    if (top.x>0.06 && t<nearest) {
+        vec2 uv = start.xz+t*ray.xz;
+        vec3 ore = textureLod(scan,uv*0.82+vec2(shift,0.27*shift),1.8).rgb;
+        vec3 bed = mix(fresh,crust,0.61+0.27*ore.r);
+        result = vec4(bed*(0.07+0.95*ore.g)*(1.0-0.83*top.y),1.0);
+        nearest = t;
+    }
+    return result;
+}
+
 // Only the first unobstructed neighbour is shaded. The actual glass
 // batch writes depth, so there is no transparency sorting or screen copy.
 vec4 through(vec3 start, vec3 v, int id, out float occlusion) {
     float nearest = 6.0;
-    vec4 other = vec4(0.0);
+    vec4 other = bed_ray(start,v,nearest);
     float separation = 1.0;
     vec3 impact = vec3(0);
     vec3 up = vec3(0,1,0);
@@ -115,7 +134,7 @@ vec4 through(vec3 start, vec3 v, int id, out float occlusion) {
     }
     occlusion = 0.48*(1.0-smoothstep(-0.007,0.042,separation))
               + 0.52*(1.0-smoothstep(0.0,0.235,separation));
-    if (nearest<5.0) {
+    if (thickness>0.0) {
         vec3 limit = abs(impact)/size;
         float edge = smoothstep(0.89,0.99,max(limit.x,limit.y));
         vec3 fog = textureLod(satin,impact.xy*0.84+frost,1.7).bgr;
