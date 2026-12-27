@@ -3,6 +3,7 @@ render_mode unshaded, cull_back;
 
 uniform sampler2D shape_map : filter_nearest, repeat_disable;
 uniform sampler2D satin : filter_linear_mipmap, repeat_enable;
+uniform sampler2D seams : filter_linear_mipmap, repeat_enable;
 uniform vec3 dye;
 uniform vec3 other_dye;
 uniform float phase;
@@ -91,7 +92,8 @@ float margin(vec2 uv) {
 // own depth, most visibly through the edge of a thick crystal.
 vec3 silk(vec3 p, vec3 d, vec3 plane, float level, float len, float seed, float lod, vec3 colorant) {
     float divisor = dot(plane,d);
-    float t = (level-dot(plane,p))/(divisor+0.00001);
+    if (abs(divisor)<0.0001) return vec3(0.0);
+    float t = (level-dot(plane,p))/divisor;
     if (t<=0.0 || t>=len) return vec3(0.0);
     vec3 impact = p+d*t;
     vec2 coord = impact.xy+impact.z*vec2(0.25,1.12);
@@ -100,9 +102,14 @@ vec3 silk(vec3 p, vec3 d, vec3 plane, float level, float len, float seed, float 
     float sheet = smoothstep(0.49,0.82,0.74*veins.b+0.58*fleck.b-0.17);
     float airy = sheet*(veins.a*0.56+0.19*fleck.a+0.065);
     float reach = smoothstep(0.0,0.028,min(t,len-t));
-    vec3 lit = in_view(reflect(d,normalize(plane)));
+    vec3 lit = in_view(reflect(normalize(d),normalize(plane)));
     float gleam = 0.18+0.79*smoothstep(-0.15,0.86,lit.y-0.35*lit.x);
-    return exp2(-colorant*t)*airy*PEARL*reach*gleam;
+    vec2 inclusion = coord*vec2(0.495,0.433)+vec2(seed,phase+0.71*seed);
+    float fog = textureLod(seams,inclusion,lod).r;
+    float sheen = pow(max(0.0,dot(lit,vec3(-0.42,0.46,0.78))),6.0);
+    vec3 split = mix(vec3(0.71,0.87,1.0),vec3(1.0,0.88,0.59),veins.b);
+    vec3 fissure = split*fog*(0.28+0.59*fleck.b)*(0.27+1.03*gleam+2.25*sheen);
+    return exp2(-colorant*t)*(airy*PEARL*gleam+fissure)*reach;
 }
 
 void fragment() {
@@ -209,8 +216,20 @@ void fragment() {
     float seam = exp2(-abs(rear-0.028*radii.x)/(0.00083+pixel*0.38));
     body += sqrt(pass)*PEARL*(0.21+0.53*light)*(0.43*ridge+0.13*seam)*(0.16+1.00*veil.b);
     if (!young) {
-        body += silk(p,d,vec3(-0.18,0.043,1.0),(seed-0.52)*radii.z,hit.w,seed,lod,colorant)*(0.22+haze);
-        body += silk(p,d,vec3(0.05,0.78,1.0),(phase-0.47)*radii.y,hit.w,phase+seed,lod+0.5,colorant)*haze;
+        // In the braid the laminae follow the crystal through each bend.
+        vec3 along = bend.y>0.0 ? (back-front)/hit.w : d;
+        vec3 basal = vec3((seed-0.49)*0.43,(phase-0.52)*0.195,1.0);
+        float damage = 0.14+0.47*wear+0.86*haze;
+        vec3 depths = silk(front,along,basal,(seed-0.52)*radii.z,hit.w,seed,lod,colorant);
+        vec3 crossing = silk(front,along,vec3(0.05,0.78,1.0),(phase-0.47)*radii.y,
+            hit.w,phase+seed,lod+0.5,colorant);
+        body += depths*damage+crossing*haze;
+        if (bend.y>0.0) {
+            float joint = (mid.y-bend.x)/bend.y;
+            float offset = abs(joint-clamp(round(joint),0.0,bend.z));
+            float stress = exp2(-offset*(12.0+15.0*cloud.a));
+            body += sqrt(pass)*PEARL*(0.16+stress)*cloud.a*(0.12+0.36*veil.b);
+        }
     }
     if (ore>0.0001) {
         if (layer_kind==1) {

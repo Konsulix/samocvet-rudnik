@@ -10,6 +10,7 @@ const Growth := preload("res://scripts/astra/barite_growth.gd")
 const Pins := preload("res://scripts/astra/barite_pins.gd")
 const Guest := preload("res://scripts/astra/barite_guest.gd")
 const SATIN := preload("res://assets/astra/barite_satin.png")
+const SEAMS := preload("res://assets/astra/barite_seams.png")
 const NEIGHBORS := 12
 static var _glass: Shader = load("res://shaders/astra/barite.gdshader")
 
@@ -94,6 +95,7 @@ static func _material(group: Habit, spar: Batch) -> ShaderMaterial:
     mat.set_shader_parameter("knots",knots)
     mat.set_shader_parameter("loom",plan.form == Plan.Form.LOOM)
     mat.set_shader_parameter("satin",SATIN)
+    mat.set_shader_parameter("seams",SEAMS)
     mat.set_shader_parameter("pivots",pivots)
     mat.set_shader_parameter("spins",spins)
     mat.set_shader_parameter("bounds",bounds)
