@@ -10,6 +10,7 @@ const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const Sites := preload("res://scripts/astra/obsidian_sites.gd")
 const Survey := preload("res://scripts/astra/life_survey.gd")
 const Sprout := preload("res://scripts/astra/common/sprout.gd")
+const Coat := preload("res://scripts/astra/obsidian_druzy.gd")
 const N_CUTS := 21
 const DENSITY := 2.40
 
@@ -111,11 +112,13 @@ static func genes(seed_v: int) -> Dictionary:
     var kind := _roll(seed_v)
     if kind>Body.PITCH: labels[VARIETIES[kind]]=NAMES[kind]
     if kind==SPROUT: labels["sprout"]="Living druse"
+    if kind>=Body.PITCH and kind<=Body.RAINBOW and Coat.occurs(seed_v): labels["druzy"]="Druzy"
     return labels
 
 static func rock_share(seed_v: int) -> Dictionary:
     if Layout.choose(seed_v) in [Layout.Form.FLAKE,Layout.Form.FLOAT]: return {kind="none",open=0.0}
-    return RockShare.roll(seed_v ^ 0x705DAB,Vector3(0.35,0.47,0.61))
+    # This stream leaves the original twelve gallery footprints at medium.
+    return RockShare.roll(seed_v ^ 0x70753B,Vector3(0.35,0.47,0.61))
 
 static func build(seed_v: int, opts := {}) -> Node3D:
     return new()._make(seed_v,clampi(int(opts.get("integ",100)),0,100))
@@ -326,6 +329,7 @@ func _weigh(root: Node3D) -> void:
     var box: AABB=root.get_node("Glass").get_aabb()
     if root.has_node("Matrix"): box=box.merge(root.get_node("Matrix").get_aabb())
     if root.has_node("Pitch"): box=box.merge(root.get_node("Pitch").get_aabb())
+    if root.has_node("Druzy"): box=box.merge(root.get_node("Druzy").get_aabb())
     root.set_meta("mass",{span=box.size[box.size.max_axis_index()],units=units,
         min=units*DENSITY,rock=_bed.mesh.volume*1.47})
 
@@ -370,13 +374,11 @@ func _make(seed_v: int, integrity: int) -> Node3D:
         _contacts(pitch)
         pitch.set_shader_parameter("melt",load("res://assets/astra/obsidian_melt.png"))
         _fall.finish(root,pitch)
-    _weigh(root)
     if layout.bed.is_empty(): Layout.Floater.publish(root)
     var obstacles := []
     if _fall: obstacles.append(_fall.faces())
     var sites := Sites.new()
     var labels := genes(seed_v)
-    sites.publish(root,_glass,_bed.mesh,obstacles,labels.has("sprout"))
     if _body==Body.RAINBOW: root.set_meta("irid_area",1.0)
     root.set_meta("color_key",VARIETIES[_body] if _body in [Body.MAHOGANY,Body.SNOW,Body.GOLD] else "pitch")
     root.set_meta("composition","glassfall" if _body==Body.FALL else Layout.FORMS[layout.form])
@@ -384,13 +386,13 @@ func _make(seed_v: int, integrity: int) -> Node3D:
     for gene in labels:
         var target: Vector3=layout.glass[0].at
         match gene:
-            "sprout":
-                var span: float=root.get_meta("mass").span
-                var tint := Color(0.98,0.415,0.145) if _bed.kind!=1 else Color(0.53,0.73,0.94)
-                var seat := Sprout.grow(root,seed_v,_bud,span*0.045,tint)
-                if not seat.is_empty():
-                    marks[gene]=[seat]
-                    sites.fit_buds(root)
+            "sprout": continue
+            "druzy":
+                var coat := Coat.new()
+                var patch := coat.grow(root,seed_v,_glass,_bed,target,marks)
+                if not patch.is_empty():
+                    marks[gene]=[patch]
+                    obstacles.append(coat.grains.positions)
                 continue
             "atypical": target=layout.glass[-1].at
             "floater": target+=layout.glass[0].pose.y*layout.glass[0].size.y*0.68
@@ -410,6 +412,15 @@ func _make(seed_v: int, integrity: int) -> Node3D:
                 elif layout.form==Layout.Form.ROSE: target=layout.glass[6].at
                 else: target+=layout.glass[0].pose.y*layout.glass[0].size.y*0.15
         marks[gene]=[_glass.pin(target)]
+    _weigh(root)
+    sites.publish(root,_glass,_bed.mesh,obstacles,labels.has("sprout"))
+    if labels.has("sprout"):
+        var span: float=root.get_meta("mass").span
+        var tint := Color(0.98,0.415,0.145) if _bed.kind!=1 else Color(0.53,0.73,0.94)
+        var seat := Sprout.grow(root,seed_v,_bud,span*0.045,tint)
+        if not seat.is_empty():
+            marks["sprout"]=[seat]
+            sites.fit_buds(root)
     root.set_meta("astra_genes",labels)
     root.set_meta("grown",marks)
     if not layout.bed.is_empty(): root.set_meta("matrix",_bed.kind)
