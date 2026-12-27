@@ -22,8 +22,9 @@ void vertex() {
 }
 
 void fragment() {
-    vec3 n = normalize(wall);
-    vec3 axis = abs(n);
+    vec3 plane = normalize(COLOR.rgb*2.0-1.0);
+    vec3 n = normalize(mix(plane,wall,0.33));
+    vec3 axis = abs(plane);
     axis = axis*axis*axis*axis;
     axis /= max(0.001,axis.x+axis.y+axis.z);
     float seam = site.y-dot(fault.xy,site.xz)-fault.z;
@@ -33,16 +34,16 @@ void fragment() {
     vec3 local = texture(scan,uvw.xy*0.43+uvw.z*vec2(0.17,0.62)).rgb;
     float grain = dot(field,vec3(0.35,0.52,0.13));
     float speck = 0.21+0.79*smoothstep(0.22,0.69,grain);
-    float exposure = COLOR.r+0.59*(local.r-0.44)+0.41*(field.r-0.51);
+    float exposure = COLOR.a+0.79*(local.r-0.44)+0.54*(field.r-0.51);
     float skin = smoothstep(0.17,0.81,exposure);
     vec3 pigment = mix(fresh,crust,skin);
-    pigment *= 0.82+0.32*COLOR.g;
+    pigment *= 0.69+0.33*UV.x;
     pigment = mix(pigment,vec3(0.40,0.24,0.12),smoothstep(0.15,0.37,local.r-local.b)*0.52);
     float cut = seam + 0.103*(field.g-0.46) + 0.12*(local.g-0.42);
     float crack = smoothstep(0.009,0.040,abs(cut));
     float rib = 1.0-smoothstep(0.002,0.020,abs(cut-0.046));
     pigment = mix(pigment,fresh*1.64,rib*(0.39+0.39*field.r));
-    pigment *= (0.44+0.56*crack)*(0.35+0.85*grain)*speck*1.69;
+    pigment *= (0.42+0.58*crack)*(0.29+0.84*grain)*speck*1.61;
 
     vec2 uv = 0.5+site.xz/rock_span;
     vec2 top = textureLod(rock_map,uv,0.0).rg;
@@ -53,7 +54,7 @@ void fragment() {
     vec2 dy = texture(bump,uvw.xz).xy-0.5;
     vec2 dz = texture(bump,uvw.xy).xy-0.5;
     vec3 tooth = vec3(0,dx.y,dx.x)*axis.x + vec3(dy.x,0,dy.y)*axis.y + vec3(dz,0)*axis.z;
-    NORMAL = normalize(pose*(n+tooth*(1.25+0.61*skin)));
+    NORMAL = normalize(pose*(n+tooth*(1.46+0.63*skin)));
     ALBEDO = pigment*(1.0-0.86*shadow);
     ROUGHNESS = 0.86+0.12*skin;
     SPECULAR = 0.18*(1.0-0.82*shadow);

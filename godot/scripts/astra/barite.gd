@@ -22,9 +22,12 @@ static func build(seed_v: int) -> Node3D:
     root.name = TITLE
     var bed := Batch.new()
     var spar := Batch.new()
-    var mat := _material(group,spar)
+    var rock: Bed
     if plan.form != Plan.Form.ROSE:
-        var rock := Bed.new(plan)
+        rock = Bed.new(plan)
+        rock.seat(group)
+    var mat := _material(group,spar)
+    if rock:
         rock.attach(root,mat,spar.positions)
         bed = rock.batch
     spar.finish(root,"Tablets",mat,"crystal")

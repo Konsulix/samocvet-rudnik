@@ -84,7 +84,10 @@ vec4 bed_ray(vec3 start, vec3 ray, inout float nearest) {
         vec2 uv = start.xz+t*ray.xz;
         vec3 ore = textureLod(scan,uv*0.82+vec2(shift,0.27*shift),1.8).rgb;
         vec3 bed = mix(fresh,crust,0.61+0.27*ore.r);
-        result = vec4(bed*(0.07+0.95*ore.g)*(1.0-0.83*top.y),1.0);
+        float height = start.y+t*ray.y-(top.x-0.5)*2.5;
+        float coverage = (1.0-smoothstep(0.0,0.12,height))*smoothstep(0.07,0.36,top.x);
+        coverage *= smoothstep(0.0,0.15,-ray.y)*smoothstep(0.0,0.36,nearest-t);
+        result = vec4(bed*(0.27+1.1*ore.g)*(1.0-0.68*top.y),coverage*0.77);
         nearest = t;
     }
     return result;

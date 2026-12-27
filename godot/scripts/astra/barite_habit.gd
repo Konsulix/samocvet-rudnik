@@ -20,6 +20,10 @@ func _init(recipe: Plan) -> void:
         Plan.Form.TABLET: _tablet()
         Plan.Form.CREST: _crest()
         Plan.Form.ROSE: _rose()
+    place_pins()
+
+
+func place_pins() -> void:
     grown[Plan.HABITS[plan.form]] = [plates[0].pin(0.0,0.87)]
     grown[Plan.COLORS[plan.color]] = [plates[0].pin(-0.15,0.27)]
 

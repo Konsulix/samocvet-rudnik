@@ -193,6 +193,7 @@ void fragment() {
         float gap = site.y - 2.5*(top-0.5);
         socket = 1.0-smoothstep(-0.032,0.28,gap+0.044*(skin.b-0.48));
     }
-    float shade = (1.0-0.76*contact)*(1.0-0.86*socket);
-    ALBEDO = body*shade+spec*(1.0-0.53*chalk)*(0.35+0.65*shade);
+    body = mix(body,(0.041+0.19*veil.b+0.073*skin.a)*mix(sqrt(pass),PEARL,0.31),socket*0.64);
+    float shade = (1.0-0.72*contact)*(1.0-0.72*socket);
+    ALBEDO = body*shade+spec*(1.0-0.53*chalk)*(0.33+0.67*shade);
 }

@@ -4,6 +4,7 @@ extends RefCounted
 
 const Solid := preload("res://scripts/astra/barite_solid.gd")
 const Plan := preload("res://scripts/astra/barite_plan.gd")
+const Habit := preload("res://scripts/astra/barite_habit.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const SCAN := preload("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg")
 const RELIEF := preload("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg")
@@ -29,6 +30,7 @@ var offset: float
 var fresh: Color
 var rind: Color
 var warp_cache := {}
+var stone_uv := Vector2.ZERO
 
 
 func _init(plan: Plan) -> void:
@@ -104,7 +106,10 @@ func _erode(solid: Solid, axes: Basis, pos: Vector3, step: float) -> void:
         center = pos + axes*(center/face.loop.size())
         var n := axes*face.n
         var age := clampf(0.49+0.48*n.y+rng.randf_range(-0.32,0.31),0,1)
-        var shade := Color(age,rng.randf(),rng.randf(),1.0)
+        # The projection basis is that of the entire break plane.
+        # Small displaced triangles must not each carry a new photograph.
+        var shade := Color(0.5+0.5*n.x,0.5+0.5*n.y,0.5+0.5*n.z,age)
+        stone_uv = Vector2(rng.randf(),rng.randf())
         var a := pos+axes*face.loop[-1]
         for point in face.loop:
             var b := pos+axes*point
@@ -128,9 +133,9 @@ func _split(a: Vector3,b: Vector3,c: Vector3,shade: Color,limit: float) -> void:
         if n.length_squared() < 1e-16:
             return
         n = n.normalized()
-        batch.vertex(u,n,shade)
-        batch.vertex(v,n,shade)
-        batch.vertex(w,n,shade)
+        batch.vertex(u,n,shade,stone_uv)
+        batch.vertex(v,n,shade,stone_uv)
+        batch.vertex(w,n,shade,stone_uv)
     elif ab >= bc and ab >= ca:
         var m := (a+b)*0.5
         _split(a,m,c,shade,limit)
@@ -156,9 +161,9 @@ func _warp(v: Vector3) -> Vector3:
     var h := v.y-Vector2(v.x,v.z).dot(fault)-level+0.051*a+0.018*b
     var lip := smoothstep(-0.031,0.035,h)
     var rift := 1.0-smoothstep(0.005,0.077,absf(h))
-    var u := v + radial*(0.092*a+0.043*b+0.017*c-0.058*rift)
+    var u := v + radial*(0.060*a+0.022*b+0.009*c-0.052*rift)
     u += (lip-0.5)*Vector3(0.067,0.014,-0.064)
-    u += Vector3(b,c,a)*0.017
+    u += Vector3(b,c,a)*0.009
     warp_cache[key] = u
     return u
 
@@ -172,6 +177,22 @@ func surface(xz: Vector2, below := false) -> Array:
     if hit.is_empty():
         return []
     return [hit.position/RAY_SCALE,hit.normal]
+
+
+func seat(group: Habit) -> void:
+    for p in group.plates:
+        var foot := p.center - p.axes.y*p.half.y
+        var point := Vector2(foot.x,foot.z)
+        var at := surface(point)
+        for i in 4:
+            if not at.is_empty():
+                break
+            point *= 0.83
+            at = surface(point)
+        if not at.is_empty():
+            var inside := minf(0.131,0.22*p.half.y)
+            p.center += at[0]-foot-Vector3.UP*inside
+    group.place_pins()
 
 
 func _map(crystals: PackedVector3Array) -> ImageTexture:
