@@ -17,6 +17,7 @@ const RAY_SCALE := 22.0
 static var _surface: Shader = load("res://shaders/astra/barite_bed.gdshader")
 
 var batch := Batch.new()
+var material := ShaderMaterial.new()
 var survey := TriangleMesh.new()
 var cast := TriangleMesh.new()
 var noise := FastNoiseLite.new()
@@ -278,7 +279,7 @@ func _map(crystals: PackedVector3Array) -> ImageTexture:
 
 
 func attach(parent: Node3D, gem: ShaderMaterial, crystals: PackedVector3Array) -> void:
-    var bed := ShaderMaterial.new()
+    var bed := material
     bed.shader = _surface
     var relief := _map(crystals)
     bed.set_shader_parameter("bump",RELIEF)

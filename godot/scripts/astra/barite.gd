@@ -8,6 +8,7 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const Bed := preload("res://scripts/astra/barite_bed.gd")
 const Growth := preload("res://scripts/astra/barite_growth.gd")
 const Pins := preload("res://scripts/astra/barite_pins.gd")
+const Guest := preload("res://scripts/astra/barite_guest.gd")
 const SATIN := preload("res://assets/astra/barite_satin.png")
 const NEIGHBORS := 12
 static var _glass: Shader = load("res://shaders/astra/barite.gdshader")
@@ -38,13 +39,22 @@ static func build(seed_v: int) -> Node3D:
         rock.attach(root,mat,spar.positions)
         bed = rock.batch
     spar.finish(root,"Tablets",mat,"crystal")
-    Pins.fit(group.grown,spar.positions,rock)
+    var guest: Guest
+    if rock and plan.guest!=Plan.Guest.NONE:
+        guest = Guest.new(plan,rock)
+        guest.attach(root,mat,group.grown,SATIN)
+    Pins.fit(group.grown,spar.positions,rock,guest)
     root.set_meta("astra_genes",plan.badges)
     root.set_meta("grown",group.grown)
     root.set_meta("glow",plan.glow)
     root.set_meta("composition",Plan.HABITS[plan.form])
     # Discount the intersecting roots before applying the specific gravity.
     spar.set_mass(root,bed,0.97 if plan.form == Plan.Form.ROSE else 1.26,4.48)
+    if guest:
+        var mass: Dictionary = root.get_meta("mass")
+        var volume := guest.batch.volume()
+        mass.min += volume
+        mass.units += volume*(6.9 if guest.red else 4.2)
     return root
 
 

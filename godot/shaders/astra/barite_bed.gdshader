@@ -10,6 +10,7 @@ uniform vec3 fault;
 uniform vec2 rock_span;
 uniform float shift;
 uniform bool split;
+#include "res://shaders/astra/barite_contact.gdshaderinc"
 
 varying vec3 site;
 varying vec3 wall;
@@ -66,7 +67,7 @@ void fragment() {
     vec2 dz = texture(bump,uvw.xy).xy-0.5;
     vec3 tooth = vec3(0,dx.y,dx.x)*axis.x + vec3(dy.x,0,dy.y)*axis.y + vec3(dz,0)*axis.z;
     NORMAL = normalize(pose*(n+tooth*(1.46+0.63*skin)));
-    ALBEDO = pigment*(1.0-0.86*shadow);
+    ALBEDO = pigment*(1.0-0.86*shadow)*guest_shadow(site);
     ROUGHNESS = 0.86+0.12*skin;
     SPECULAR = 0.18*(1.0-0.82*shadow);
     AO = 1.0-0.51*shadow;

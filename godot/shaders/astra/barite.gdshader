@@ -33,6 +33,7 @@ varying vec3 site;
 varying vec4 cell;
 
 #include "res://shaders/astra/barite_ray.gdshaderinc"
+#include "res://shaders/astra/barite_contact.gdshaderinc"
 
 const float INDEX = 1.64;
 const vec3 PEARL = vec3(0.94,0.96,1.0);
@@ -217,9 +218,9 @@ void fragment() {
             vec3 oxide = mix(vec3(0.23,0.036,0.009),vec3(0.72,0.29,0.049),cloud.b);
             body = mix(body,oxide*(0.20+0.67*light+0.52*veil.a),rust*0.58);
         } else {
-            float fibrous = 1.0-exp2(-ore*(8.1+11.7*cloud.b+15.0*veil.a));
-            vec3 nacre = PEARL*(0.19+0.38*light+0.26*cloud.b+0.24*veil.a);
-            body = mix(body,nacre*(0.75+0.25*sqrt(pass)),fibrous*0.94);
+            float fibrous = 1.0-exp2(-ore*(6.4+9.4*cloud.b+16.0*veil.a));
+            vec3 nacre = PEARL*(0.13+0.32*light+0.26*cloud.b+0.27*veil.a);
+            body = mix(body,nacre*(0.63+0.37*sqrt(pass)),fibrous*0.78);
         }
     }
     bool feather = id==0 && abs(plume.x)>0.5;
@@ -251,6 +252,6 @@ void fragment() {
         socket = 1.0-smoothstep(-0.032,young ? 0.14 : 0.28,gap+0.044*(skin.b-0.48));
     }
     body = mix(body,(0.041+0.19*veil.b+0.073*skin.a)*mix(sqrt(pass),PEARL,0.31),socket*0.64);
-    float shade = (1.0-0.72*contact)*(1.0-0.72*socket);
+    float shade = (1.0-0.72*contact)*(1.0-0.72*socket)*guest_shadow(site);
     ALBEDO = body*shade+spec*(1.0-0.53*chalk)*(0.33+0.67*shade);
 }

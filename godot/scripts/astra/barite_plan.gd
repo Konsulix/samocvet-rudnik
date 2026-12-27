@@ -4,12 +4,15 @@ extends RefCounted
 enum Form { TABLET, CREST, ROSE, ANTIPODES, LOOM, QUILL }
 enum Rock { SANDSTONE, SLATE, LIMESTONE }
 enum Zone { NONE, IRON, SILK }
+enum Guest { NONE, VANADINITE, CHALCOPYRITE }
 
 const HABITS := ["barite_tablet","barite_crest","barite_rose","barite_antipodes","barite_loom","barite_quill"]
 const COLORS := ["barite_blue","barite_honey","barite_pearl","barite_pink","barite_teal"]
 const STRATA := ["","barite_iron","barite_silk"]
+const GUESTS := ["","barite_vanadinite","barite_chalcopyrite"]
 const LABELS := {
     "barite_iron":"Iron crown", "barite_silk":"Silk belt",
+    "barite_vanadinite":"Vanadinite", "barite_chalcopyrite":"Chalcopyrite",
     "barite_tablet":"High table", "barite_crest":"Cockscomb", "barite_rose":"Spar rose",
     "barite_antipodes":"Antipodes", "barite_loom":"Stone loom", "barite_quill":"Living quill",
     "barite_blue":"Cornflower", "barite_honey":"Wild honey", "barite_pearl":"Nacre",
@@ -27,6 +30,7 @@ var form: Form
 var color: int
 var rock: Rock
 var zone := Zone.NONE
+var guest := Guest.NONE
 var dye: Vector3
 var other: Vector3
 var joint := Basis.IDENTITY
@@ -98,6 +102,12 @@ func _init(seed_v: int) -> void:
             zone = Zone.IRON
         elif color!=2 and layer<0.42:
             zone = Zone.SILK
-    for key in [HABITS[form],COLORS[color],STRATA[zone]]:
+    if form in [Form.TABLET,Form.CREST,Form.LOOM]:
+        var friend := dice(0x267d13).randf()
+        if friend<0.19:
+            guest = Guest.VANADINITE
+        elif friend<0.32:
+            guest = Guest.CHALCOPYRITE
+    for key in [HABITS[form],COLORS[color],STRATA[zone],GUESTS[guest]]:
         if not key.is_empty():
             badges[key] = LABELS[key]

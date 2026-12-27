@@ -63,10 +63,15 @@ func verify(sd: int) -> Vector4i:
                 var id := roundi(attr[i*4+3])
                 if not parts.has(id): parts[id] = Part.new()
                 for j in 3: parts[id].points.append(v[i+j])
+        elif m.name=="Guests":
+            var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+            for i in range(0,v.size(),3):
+                var id := -2-roundi(uv[i].y)
+                if not parts.has(id): parts[id] = Part.new()
+                for j in 3: parts[id].points.append(v[i+j])
         else:
-            var id := -1 if m.name=="Host" else -2
-            parts[id] = Part.new()
-            parts[id].points = v
+            parts[-1] = Part.new()
+            parts[-1].points = v
     for part: Part in parts.values():
         part.prepare()
     var start := -1 if parts.has(-1) else 0

@@ -3,6 +3,7 @@
 extends RefCounted
 
 const Bed := preload("res://scripts/astra/barite_bed.gd")
+const Guest := preload("res://scripts/astra/barite_guest.gd")
 const SCALE := Bed.RAY_SCALE
 const EYE := Vector3(0,0.19988322,0.97981973)
 const UP := Vector3(0,0.97981973,-0.19988322)
@@ -37,7 +38,7 @@ static func _locate(mesh: TriangleMesh, point: Vector3, prior: PackedVector3Arra
     return marker
 
 
-static func fit(grown: Dictionary, spar: PackedVector3Array, bed: Bed) -> void:
+static func fit(grown: Dictionary, spar: PackedVector3Array, bed: Bed, guest: Guest) -> void:
     var crystal: TriangleMesh
     var blockers: Array[TriangleMesh] = []
     if bed:
@@ -47,8 +48,14 @@ static func fit(grown: Dictionary, spar: PackedVector3Array, bed: Bed) -> void:
         crystal = TriangleMesh.new()
         crystal.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*SCALE)*spar)
     var prior := PackedVector3Array()
+    var guest_blocks: Array[TriangleMesh] = []
+    if guest:
+        blockers.append(guest.survey)
+        guest_blocks.assign([crystal,bed.survey])
     for key in grown:
-        var pin := _locate(crystal,grown[key][0][0],prior,blockers)
+        var is_guest: bool = guest != null and key==guest.key
+        var pin := _locate(guest.survey if is_guest else crystal,grown[key][0][0],prior,
+            guest_blocks if is_guest else blockers)
         if not pin.is_empty():
             grown[key] = [pin]
             prior.append(pin[0])
