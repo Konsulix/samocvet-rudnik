@@ -77,8 +77,11 @@ func _init() -> void:
         if arg.begins_with("integ="): integ = int(arg.get_slice("=",1))
     for sd in range(first,last+1):
         if not need.is_empty() and not Galena.genes(sd).has(need): continue
-        seen_count += 1
         var g := Galena.new()
+        if args.has("seam"):
+            g.roll_find(sd)
+            if g.layout!=2 or g.floating or not g.broad_seam: continue
+        seen_count += 1
         var metal := Tracker.new()
         g.metal = metal
         var node := g._make(sd,integ)

@@ -226,6 +226,19 @@ func _free_body(foot: Vector3, axis: Vector3, length: float, r: float, roll: flo
     var scale_v := Vector3(1.,_f(.844,1.18),_f(.885,1.11))
     _block(center,frame,r,habit,scale_v)
 
+# The low octahedra can stand apart from the summit. Sink their
+# centres into the exact exposed shelf under each foot. An inscribed
+# sphere still reaches the rock after the small wear cuts.
+func _seat_octahedra() -> void:
+    var support := TriangleMesh.new()
+    support.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*48.)*bed.mesh.positions)
+    for i in range(1,stones.size()):
+        var c := stones[i]
+        var p := c.origin
+        var hit := support.intersect_ray(Vector3(p.x,2.,p.z)*48.,Vector3.DOWN)
+        if not hit.is_empty():
+            c.origin.y = minf(p.y,hit.position.y/48.+c.extent.y*.438)
+
 func _register() -> void:
     tablets.resize(8)
     centers.resize(8)
@@ -323,6 +336,20 @@ func _make(seed_v: int, integ := 100) -> Node3D:
         # the adjoining crystals without rearranging the composition.
         for i in mini(stones.size(),stage+1):
             stones[i].damage = stage if i==0 else maxi(1,stage-i)
+    var breadth := _f(.932,1.121)
+    var dx := .0
+    if layout == 1:
+        breadth = _f(.887,1.047)
+        dx = -.045*side
+    if layout == 2: breadth = _f(.869,1.031)
+    var share := _share(seed_v)
+    var margin := Vector2(1.09,1.12)
+    if share.kind=="compact": margin = Vector2(.958,.952)
+    elif share.kind=="wide": margin = Vector2(1.223,1.31)
+    if badges.has("sprout"): margin = Vector2(1.325,1.406)
+    if not floating:
+        bed = Bed.new(seed_v,breadth*margin.x,_f(.295,.435),_f(.674,.809)*margin.y,dx)
+        if broad_seam and layout==2: _seat_octahedra()
     _register()
     var hero := stones[0]
     hero.split = split
@@ -342,19 +369,6 @@ func _make(seed_v: int, integ := 100) -> Node3D:
     if blue:
         metal.oxidize(film,seed_v)
         pins["irid"] = [film.pin]
-    var breadth := _f(.932,1.121)
-    var dx := .0
-    if layout == 1:
-        breadth = _f(.887,1.047)
-        dx = -.045*side
-    if layout == 2: breadth = _f(.869,1.031)
-    var share := _share(seed_v)
-    var margin := Vector2(1.09,1.12)
-    if share.kind=="compact": margin = Vector2(.958,.952)
-    elif share.kind=="wide": margin = Vector2(1.223,1.31)
-    if badges.has("sprout"): margin = Vector2(1.325,1.406)
-    if not floating:
-        bed = Bed.new(seed_v,breadth*margin.x,_f(.295,.435),_f(.674,.809)*margin.y,dx)
     growth = Accretion.new(seed_v,stones,metal,bed,age)
     growth.grow()
     company = Company.new(seed_v,guest,growth)
