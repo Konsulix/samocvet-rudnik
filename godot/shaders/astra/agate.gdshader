@@ -4,6 +4,7 @@ render_mode cull_back, specular_schlick_ggx, diffuse_burley;
 uniform mat3 frame_basis;
 uniform sampler2D field : repeat_disable, filter_linear;
 uniform sampler2D years : source_color, repeat_disable, filter_linear_mipmap;
+uniform vec4 core : source_color;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform sampler2D lava : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D lava_bump : repeat_enable, filter_linear_mipmap;
@@ -70,12 +71,12 @@ vec3 stone(vec3 p, vec3 w, float chip, vec4 mist, vec4 fine, vec3 grit) {
     float crack = abs(seam + 0.29 + 0.041 * fine.b);
     float joint = 1.0 - smoothstep(0.0,0.018,crack);
     float halo = 1.0 - smoothstep(0.006,0.089,crack);
-    vec3 core = mix(clean,skin,old);
-    core = mix(core,vec3(0.178,0.126,0.076),halo * smoothstep(0.14,0.82,mist.g));
-    core *= (0.21 + 2.93 * light) * (0.61 + 0.73 * patch);
+    vec3 host = mix(clean,skin,old);
+    host = mix(host,vec3(0.178,0.126,0.076),halo * smoothstep(0.14,0.82,mist.g));
+    host *= (0.21 + 2.93 * light) * (0.61 + 0.73 * patch);
     float feldspar = smoothstep(0.37,0.58,light + 0.16 * fine.a + 0.12 * grit.x);
-    core += vec3(0.075,0.069,0.065) * feldspar * (0.3 + chip);
-    return core * pores * (1.0 - 0.65 * joint) * (0.73 + 0.48 * fine.g + 0.23 * grit.x);
+    host += vec3(0.075,0.069,0.065) * feldspar * (0.3 + chip);
+    return host * pores * (1.0 - 0.65 * joint) * (0.73 + 0.48 * fine.g + 0.23 * grit.x);
 }
 
 // The growth fronts have a shallow curvature in z. A polished face cuts
@@ -200,18 +201,23 @@ vec3 chalcedony(vec3 p, vec3 d, float pixel, vec4 surface, float fog, float cloc
             stage = mix(stage,band,wrap);
             k = min(k,0.99);
         }
-        float milk = smoothstep(0.991, 1.058, k);
-        vec3 ice = mix(vec3(0.016,0.042,0.075), vec3(0.75,0.87,0.83), cloud.r * cloud.g);
-        stage.rgb = mix(stage.rgb, ice, milk);
-        stage.a = mix(stage.a, 0.34 + 0.32 * cloud.g, milk);
+        if (k > 0.976) {
+            float milk = smoothstep(0.976, 1.026 + 0.05 * core.a, k);
+            float floc = smoothstep(0.26,0.84,0.53 * cloud.r + 0.47 * cloud.g);
+            float silk = 1.0 - smoothstep(0.002,0.037,abs(cloud.r - 0.44 - 0.11 * cloud.g));
+            vec3 ice = core.rgb * (0.52 + floc * 0.91);
+            ice += vec3(0.49,0.58,0.61) * (0.27 * floc * floc + 0.23 * silk) * core.a;
+            stage.rgb = mix(stage.rgb, ice, milk);
+            stage.a = mix(stage.a, 0.13 + 0.46 * core.a + 0.21 * cloud.g, milk);
+        }
         float scatter = (4.6 + 149.0 * stage.a * stage.a) * fog;
         scatter *= 0.52 + 0.75 * cloud.g + 0.87 * cloud.a;
         vec3 absorption = (vec3(1.0) - sqrt(stage.rgb)) * vec3(17.0,14.0,12.0);
         if (winter) {
-            float core = smoothstep(0.985,1.15,k);
-            stage.rgb = mix(stage.rgb, vec3(0.009,0.082,0.173) * (0.32 + cloud.g + 0.56 * cloud.r), core);
-            scatter = mix(scatter,2.4 + 0.94 * cloud.g,core);
-            absorption = mix(absorption,vec3(3.54,1.65,1.01),core);
+            float clear = smoothstep(0.985,1.15,k);
+            stage.rgb = mix(stage.rgb, vec3(0.009,0.082,0.173) * (0.32 + cloud.g + 0.56 * cloud.r), clear);
+            scatter = mix(scatter,2.4 + 0.94 * cloud.g,clear);
+            absorption = mix(absorption,vec3(3.54,1.65,1.01),clear);
         }
         vec3 atten = exp2(-(absorption + scatter) * delta);
         float light = (0.34 + cloud.r * 0.79 + 0.29 * cloud.b) * exp2(-t * 5.2);

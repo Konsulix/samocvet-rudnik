@@ -80,6 +80,7 @@ static func build(seed_v: int) -> Node3D:
     mat.set_shader_parameter("lava", STONE)
     mat.set_shader_parameter("lava_bump", BUMP)
     mat.set_shader_parameter("years", bands.log_map)
+    mat.set_shader_parameter("core", bands.core)
     mat.set_shader_parameter("uv_scale", section.texture_scale)
     mat.set_shader_parameter("rock", plan.rock)
     mat.set_shader_parameter("wear", body.polish)

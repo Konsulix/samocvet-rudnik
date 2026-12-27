@@ -15,13 +15,20 @@ const RAMPS := [
 
 var rng := RandomNumberGenerator.new()
 var log_map: ImageTexture
+var core: Color
+var milkiness: float
 var iron_middle := 0.0
-var pearl := 0.0
-var layers := 0
 
 func _init(seed_v: int, palette: int, iron: bool, n: int) -> void:
+    # Fluids change between episodes. Keep a dark interruption even in
+    # heavily clouded specimens, and preserve the colour of the last fill.
+    rng.seed = seed_v ^ 0x7f613020
+    milkiness = 0.62 * pow(rng.randf(), 2.64)
+    var gap := rng.randi_range(0, n - 1)
+    var amber := rng.randf()
+    core = _sample(palette, minf(0.82, rng.randf_range(0.16, 0.69) + 0.33 * milkiness))
+    core.a = rng.randf_range(0.08, 0.96)
     rng.seed = seed_v ^ 0x632ecf8
-    layers = n
     var flux := PackedFloat32Array([0.0])
     var total := 0.0
     for i in n:
@@ -53,7 +60,6 @@ func _init(seed_v: int, palette: int, iron: bool, n: int) -> void:
             fog = 0.99
             stripe = 0.178
             quiet = false
-            pearl = flux[i] + width * (0.17 if reverse else 0.83)
         if ochre == i:
             iron_middle = flux[i] + width * 0.47
             milk = 0.74
@@ -81,8 +87,15 @@ func _init(seed_v: int, palette: int, iron: bool, n: int) -> void:
                 a = 0.92
             var tab := 4 if i == ochre else palette
             if tab == 4:
-                c = 0.79 * c + 0.12
+                c = 0.79 * c + 0.077 + 0.11 * amber
+            else:
+                var veil := milkiness * (1.0 if i != gap else 0.14)
+                c += veil * maxf(0.0, 0.92 - c) * (0.78 + 0.26 * throb)
+                a += 0.42 * veil * maxf(0.0, 0.79 - a)
             var value := _sample(tab, c)
+            if tab == 4:
+                value.g *= 0.83 + 0.33 * amber
+                value.b *= 0.94 + 0.32 * amber
             value.a = a
             image.set_pixel(j, 0, value)
     image.generate_mipmaps()
