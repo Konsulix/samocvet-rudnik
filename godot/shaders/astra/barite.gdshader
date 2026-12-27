@@ -67,6 +67,30 @@ vec3 in_view(vec3 v) {
     return pose*spin_by(spin,v);
 }
 
+float margin(vec2 uv) {
+    vec4 shoulder = cuts-uv.x*profile.x*CAP_X-uv.y*profile.y*CAP_Y;
+    vec2 gap = radii.xy-abs(uv);
+    return min(small4(shoulder),min(gap.x,gap.y));
+}
+
+// An older lamina cuts the refracted chord. Its patches move at their
+// own depth, most visibly through the edge of a thick crystal.
+vec3 silk(vec3 p, vec3 d, vec3 plane, float level, float len, float seed, float lod) {
+    float divisor = dot(plane,d);
+    float t = (level-dot(plane,p))/(divisor+0.00001);
+    if (t<=0.0 || t>=len) return vec3(0.0);
+    vec3 impact = p+d*t;
+    vec2 coord = impact.xy+impact.z*vec2(0.25,1.12);
+    vec4 veins = textureLod(satin,coord*1.12+vec2(seed,-seed),lod);
+    vec4 fleck = textureLod(satin,coord*0.52-0.79*seed,lod+0.15);
+    float sheet = smoothstep(0.49,0.82,0.74*veins.b+0.58*fleck.b-0.17);
+    float airy = sheet*(veins.a*0.56+0.19*fleck.a+0.065);
+    float reach = smoothstep(0.0,0.028,min(t,len-t));
+    vec3 lit = in_view(reflect(d,normalize(plane)));
+    float gleam = 0.18+0.79*smoothstep(-0.15,0.86,lit.y-0.35*lit.x);
+    return exp2(-dye*t)*airy*PEARL*reach*gleam;
+}
+
 void fragment() {
     int id = int(round(cell.w));
     vec3 p = cell.xyz;
@@ -86,8 +110,8 @@ void fragment() {
     }
     vec4 skin = textureLod(satin,tex*0.68+vec2(seed,phase),lod);
     vec4 wav = textureLod(satin,tex*0.214-seed,lod*0.38);
-    vec2 ripple = (skin.rg-0.5)*(0.052+0.17*wear+0.35*broken)+(wav.rg-0.5)*0.073;
-    ripple += p.xy/radii.xy*(0.002+0.014*wear)*(seed-0.45);
+    vec2 ripple = (skin.rg-0.5)*(0.038+0.16*wear+0.37*broken)+(wav.rg-0.5)*0.061;
+    ripple += p.xy/radii.xy*(0.007+0.033*wear)*(seed-0.45);
     vec3 n = normalize(flat_n+vec3(ripple,0.54*ripple.x));
     vec3 d = refract(-view,n,1.0/INDEX);
     vec4 hit = leave(p,d);
@@ -117,7 +141,7 @@ void fragment() {
     vec3 inward = normalize(in_view(reflection)+0.32*pose*site);
     vec3 wall = in_view(hit.xyz);
     float light = clamp(0.49+0.32*wall.y-0.21*wall.x+0.22*sky.y,0.04,1.0);
-    vec3 incidence = normalize(in_view(reflect(-view,n))+0.38*pose*site);
+    vec3 incidence = normalize(in_view(reflect(-view,n))+0.56*pose*site);
 
     vec3 mid = p+0.53*hit.w*d;
     vec4 cloud = textureLod(satin,(mid.xy+mid.z*vec2(-0.52,0.97))*0.54+seed,lod+0.3);
@@ -125,26 +149,37 @@ void fragment() {
     float layer = mid.y/radii.y;
     float frost = smoothstep(0.49,0.91,cloud.b+0.31*(veil.b-0.47));
     float foot = 1.0-smoothstep(-1.0,-0.24,layer+0.29*(cloud.b-0.5));
-    float path = min(3.0,distance_in)*(0.82+0.48*seed+0.48*(cloud.b-0.52));
-    vec3 absorption = dye*(1.18+0.28*frost+0.36*foot);
+    float path = min(3.0,distance_in)*(0.91+0.54*seed+0.32*(cloud.b-0.52));
+    float zone = margin(mid.xy)/radii.x+0.061*(cloud.b-0.48);
+    float layer_step = smoothstep(0.01,0.12,zone)*(1.0-smoothstep(0.18,0.39,zone));
+    vec3 absorption = dye*(1.26+0.35*frost+0.43*foot+0.65*layer_step);
     vec3 pass = exp2(-absorption*path);
     float flash = (0.25+0.75*light)*pow(max(0.0,1.0-abs(hit.z)),2.0);
-    vec3 incoming = PEARL*(0.035+0.23*light+0.085*veil.b+0.13*flash);
-    incoming += room(sky,0.083)*(0.19+0.094*turn);
-    incoming += room(inward,0.038)*(0.069+0.17*turn);
-    if (trapped) incoming *= 0.32+0.64*light;
+    float bank = clamp(0.52+0.41*sky.y-0.19*sky.x+0.22*wall.y-0.16*wall.x,0.0,1.0);
+    vec3 incoming = PEARL*(0.012+0.41*pow(bank,3.0)+0.029*veil.b+0.25*flash);
+    incoming += room(sky,0.053)*(0.13+0.12*turn);
+    incoming += room(inward,0.029)*(0.054+0.15*turn);
+    if (trapped) incoming *= 0.21+0.71*light;
     vec3 body = pass*mix(incoming,behind.rgb,behind.a);
-    float scattering = 1.0-exp2(-path*(0.09+0.63*haze+1.93*foot+frost*(0.28+3.1*haze)));
-    vec3 milk = PEARL*(0.087+0.25*light+0.22*cloud.b+0.28*frost);
-    body = mix(body,milk*mix(vec3(1.0),sqrt(pass),0.64),scattering*0.89);
-    body += sqrt(pass)*(0.014+0.063*turn+0.08*flash);
-    body += PEARL*path*(0.065+0.28*haze)*cloud.a;
-    body /= 1.0+0.31*big3(body);
+    float scattering = 1.0-exp2(-path*(0.025+0.23*haze+0.64*foot+frost*(0.028+0.93*haze)));
+    vec3 milk = PEARL*(0.051+0.22*light+0.094*cloud.b+0.17*frost);
+    body = mix(body,milk*mix(vec3(1.0),sqrt(pass),0.78),scattering*0.92);
+    body += sqrt(pass)*(0.005+0.031*turn+0.096*flash);
+    float inset = (radii.z-profile.z)*profile.w;
+    float rear = abs(margin(back.xy)-inset);
+    float ridge = exp2(-rear/(0.0018+0.67*pixel));
+    float seam = exp2(-abs(rear-0.028*radii.x)/(0.00083+pixel*0.38));
+    body += sqrt(pass)*PEARL*(0.25+0.61*light)*(0.54*ridge+0.13*seam)*(0.21+0.86*veil.b);
+    body += silk(p,d,vec3(-0.18,0.043,1.0),(seed-0.52)*radii.z,hit.w,seed,lod)*(0.22+haze);
+    body += silk(p,d,vec3(0.05,0.78,1.0),(phase-0.47)*radii.y,hit.w,phase+seed,lod+0.5)*haze;
+    body /= 1.0+0.36*big3(body);
 
     float grazing = pow(1.0-clamp(dot(view,n),0.0,1.0),5.0);
-    vec3 spec = room(incidence,0.012+wear*0.073+0.18*broken)*(0.059+0.29*grazing);
-    spec += PEARL*(grazing*0.14+(lip*0.27+bevel*0.092)*(0.55+0.45*incidence.y));
-    float chalk = skin.a*(0.025+0.16*wear)+broken*(0.31+skin.b*0.32);
-    body = mix(body,PEARL*(0.09+0.52*light+0.32*skin.b),chalk);
-    ALBEDO = body*(1.0-0.57*contact)+spec*(1.0-0.53*chalk-0.32*contact);
+    vec3 spec = room(incidence,0.012+wear*0.043+0.23*broken)*(0.055+0.22*grazing);
+    float fine = exp2(-abs(margin(p.xy)-inset*1.0594)/(pixel*0.62+0.00091));
+    float reflected = 0.17+0.78*smoothstep(-0.57,0.76,incidence.y-0.34*incidence.x);
+    spec += PEARL*(grazing*0.098+(lip*0.152+bevel*0.016+fine*(0.21+0.29*skin.b))*reflected);
+    float chalk = skin.a*(0.012+0.066*wear)+broken*(0.23+skin.b*0.29);
+    body = mix(body,PEARL*(0.052+0.36*light+0.21*skin.b),chalk);
+    ALBEDO = body*(1.0-0.76*contact)+spec*(1.0-0.53*chalk-0.43*contact);
 }

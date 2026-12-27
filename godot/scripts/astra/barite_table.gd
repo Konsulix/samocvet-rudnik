@@ -31,8 +31,8 @@ func _init(pos: Vector3, basis: Basis, radii: Vector3, rng: RandomNumberGenerato
     mist = clampf(haze + rng.randf_range(-0.15,0.16),0.0,1.0)
     wear = clampf(erosion + rng.randf_range(-0.14,0.14),0.0,1.0)
     slope = Vector2.from_angle(deg_to_rad(angle))
-    var depth := half.z*rng.randf_range(0.35,0.68)
-    var width := minf(half.x*rng.randf_range(0.14,0.29), depth*rng.randf_range(0.72,1.36))
+    var depth := half.z*rng.randf_range(0.29,0.73)
+    var width := minf(half.x*rng.randf_range(0.065,0.19), depth*rng.randf_range(0.49,1.12))
     bevel = Vector2(half.z-depth, width/depth)
     var corner := minf(slope.x*half.x,slope.y*half.y)
     var heel := rng.randf_range(0.70,1.18)
@@ -55,8 +55,8 @@ func shape(rng: RandomNumberGenerator) -> void:
             outline.cut(Vector3(n.x,n.y,s*bevel.y), distance + bevel.x*bevel.y, 1)
             if half.y > 0.29 and (i < 4 or half.z > 0.07):
                 # A second, narrower form between prism and basal face.
-                var rate := bevel.y*2.35
-                var start := half.z - 0.17*(half.z-bevel.x)
+                var rate := bevel.y*1.90
+                var start := half.z - 0.066*(half.z-bevel.x)
                 var rim := distance-(start-bevel.x)*bevel.y
                 outline.cut(Vector3(n.x,n.y,s*rate),rim+start*rate,3)
     if half.y < 0.11:

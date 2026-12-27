@@ -113,15 +113,16 @@ vec4 through(vec3 start, vec3 v, int id, out float occlusion) {
         frost = pivot.w;
         up = pose*spin_by(undo(q),vec3(0,1,0));
     }
-    occlusion = 1.0-smoothstep(-0.02,0.136,separation);
+    occlusion = 0.48*(1.0-smoothstep(-0.007,0.042,separation))
+              + 0.52*(1.0-smoothstep(0.0,0.235,separation));
     if (nearest<5.0) {
         vec3 limit = abs(impact)/size;
-        float edge = smoothstep(0.72,1.0,max(limit.x,limit.y));
-        vec3 fog = textureLod(satin,impact.xy*0.52+frost,2.1).bgr;
-        vec3 t = exp2(-dye*thickness*(0.89+0.74*fog.r));
-        float light = clamp(0.19+0.36*up.y*impact.y/size.y+0.23*fog.r+0.13*frost,0.07,0.84);
-        vec3 color = t*light + sqrt(t)*(0.025+0.088*fog.g);
-        other = vec4(color+edge*edge*(0.023+0.18*light),0.94*smoothstep(0.0,0.042,thickness));
+        float edge = smoothstep(0.89,0.99,max(limit.x,limit.y));
+        vec3 fog = textureLod(satin,impact.xy*0.84+frost,1.7).bgr;
+        vec3 t = exp2(-dye*thickness*(1.09+0.82*fog.r));
+        float light = clamp(0.071+0.21*up.y*impact.y/size.y+0.15*fog.r+0.17*frost,0.026,0.57);
+        vec3 color = t*light + sqrt(t)*(0.009+0.062*fog.g);
+        other = vec4(color+edge*edge*(0.014+0.41*light),0.96*smoothstep(0.0,0.024,thickness));
     }
     return other;
 }
