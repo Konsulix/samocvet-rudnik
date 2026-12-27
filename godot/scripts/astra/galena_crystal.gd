@@ -18,6 +18,7 @@ var phase: float
 var rng := RandomNumberGenerator.new()
 var body := -1
 var split := false
+var clefts := PackedVector4Array()
 
 func _init(at: Vector3, basis: Basis, size: Vector3, growth: Habit, weather: float, key: int) -> void:
     origin = at
@@ -68,11 +69,13 @@ func _mirror_fault(stock: Section) -> void:
     var y := rng.randf_range(.874,1.521)
     var depth := rng.randf_range(.513,.787)
     var run := rng.randf_range(.33,.86)
+    clefts.resize(9)
     for i in count:
         var t := (i+rng.randf_range(.21,.88))/count
         var u := x*(1.-run*t) + rng.randf_range(-.117,.041)
         var v := y*(1.-(.99-run*.43)*t) + rng.randf_range(-.086,.096)
         var corner := Vector3(side*(1.-u),1.-v,1.-t*depth)
+        clefts[i] = Vector4(1.-u,1.-v,corner.z,side)
         stock.notch(AABB(outer,corner-outer).abs())
     for face in stock.faces:
         if face.kind==.34: face.kind = .218

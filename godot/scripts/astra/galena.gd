@@ -224,6 +224,7 @@ func _make(seed_v: int) -> Node3D:
     mat.set_shader_parameter("metal_tone",temper)
     mat.set_shader_parameter("bloom_extent",1.0 if blue else 0.0)
     mat.set_shader_parameter("has_split",split)
+    if split: mat.set_shader_parameter("clefts",hero.clefts)
     mat.set_shader_parameter("seed_shift",rng.randf())
     metal.finish(root,"Lead",mat,"crystal")
     root.set_meta("composition",Layout[layout])

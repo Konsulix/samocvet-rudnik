@@ -1,10 +1,11 @@
 shader_type spatial;
-render_mode cull_back, specular_schlick_ggx;
+render_mode cull_back, unshaded;
 
 #include "res://shaders/astra/galena_light.gdshaderinc"
 uniform sampler2D slip : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float metal_tone = 0.5;
 uniform bool has_split = false;
+uniform vec4 clefts[9]; // lower corners of the missing {100} plates
 uniform float bloom_extent = 0.0;
 uniform float seed_shift;
 
@@ -81,6 +82,47 @@ vec3 reflect_group(vec3 ro, vec3 rd, vec3 surface, mat3 view, float blur, out fl
     return sky;
 }
 
+// A step can mirror another wall of its own fracture. Follow the
+// connected empty interval, starting at the deepest applicable cut when
+// the ray travels outwards. The first unbroken plane ends the interval.
+vec3 self_mirror(vec3 sky, vec3 ray, mat3 view, float blur, out float exposure) {
+    vec3 hand = vec3(clefts[0].w,1.,1.);
+    vec4 q = spins[0];
+    vec3 p = unspin(q,site-centers[0].xyz)*hand/spans[0].xyz;
+    vec3 d = unspin(q,ray)*hand;
+    vec3 inv = sign(d+vec3(.0000001))/max(vec3(.00001),abs(d));
+    vec3 cap = (sign(d)-p)*inv;
+    float outside = min(min(cap.x,cap.y),cap.z);
+    vec3 axis = vec3(.0,1.,.0);
+    float limit = .0;
+    float near = 0.;
+    for (int i=0;i<9;i++) {
+        vec4 cut = clefts[d.z>0.0?8-i:i];
+        if (abs(cut.w)<.5) continue;
+        vec3 delta = cut.xyz-p;
+        vec3 t = delta*inv;
+        vec3 a = mix(vec3(-5.),t,step(vec3(.0),d));
+        vec3 b = mix(t,vec3(5.),step(vec3(.0),d));
+        float start = max(max(a.x,a.y),a.z);
+        float end = min(min(b.x,b.y),b.z);
+        if (start<limit+.002 && end>limit) {
+            limit = end;
+            axis = step(b,vec3(end));
+        }
+        near = max(near,min(min(-delta.x,-delta.y),-delta.z));
+    }
+    float depth = clamp(1.-max(max(p.x,p.y),p.z),.0,.95);
+    exposure = 1.-.65*depth;
+    if (limit<outside-.001 && limit>.0003) {
+        vec3 n = unspin(vec4(-q.xyz,q.w),hand*axis);
+        vec3 next = reflect(ray,n);
+        vec3 hit = site+ray*limit*spans[0].x;
+        vec3 wall = vec3(.018,.021,.027)+room(next,hit,view,blur+1.)*vec3(.28,.321,.41);
+        sky = mix(sky,wall,.96*smoothstep(.001,.08,outside-limit));
+    }
+    return sky;
+}
+
 void fragment() {
     mat3 m = mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX);
     mat3 view = m*inversesqrt(dot(m[0],m[0]));
@@ -112,10 +154,12 @@ void fragment() {
     float cosine = clamp(dot(n,eye),0.0,1.0);
     float fresnel = pow(1.0-cosine,5.0);
     vec3 d = reflect(-eye,n);
-    float blur = 1.08+1.52*worn+2.86*weather+.47*patina;
+    float blur = 1.17+1.79*worn+2.84*weather+.47*patina;
     blur *= 1.0-.54*fresh-.37*bevel;
     float ao;
     vec3 incident = reflect_group(site,d,local_n,view,blur,ao);
+    float exposure = 1.;
+    if (fault>.5) incident = self_mirror(incident,d,view,blur,exposure);
     vec3 lead = mix(vec3(.391,.43,.486),vec3(.408,.512,.71),metal_tone);
     lead = mix(lead,vec3(.613,.659,.733),fresh);
     vec3 f0 = mix(lead,vec3(.184,.20,.245),weather*.87);
@@ -132,14 +176,13 @@ void fragment() {
     float above = textureLod(roof,plane+local_n.xz*vec2(.006,.008),.29).b*2.8022-.5;
     float shade = smoothstep(.031,.149,above-site.y)*smoothstep(.06,.68,local_n.y);
     root *= 1.0-.52*shade;
-    if (owner>=-.5) root *= root_shadow(site);
+    if (owner>=-.5 && fault<.5) root *= root_shadow(site);
     root *= guest_shadow(site);
     float visibility = root*ao*COLOR.a;
-    incident *= (.762+.531*fault) / (1.0+.212*incident);
-    vec3 radiance = spec*visibility*fold*(incident+.021+.062*weather);
-    NORMAL = normalize(view*n);
-    METALLIC = 1.0;
-    ROUGHNESS = clamp(.185+.048*blur+.044*weather-.051*bevel,.14,.56);
-    ALBEDO = spec*visibility*.031;
-    EMISSION = radiance;
+    float up = smoothstep(.19,.91,(view*n).y);
+    incident *= (.715+.159*fault+.21*bevel) / (1.0+.25*incident);
+    incident += vec3(.165,.173,.216)*up;
+    vec3 radiance = spec*visibility*fold*exposure*(incident+.037+.073*weather);
+    radiance /= 1.0+(.71-.51*bevel)*radiance;
+    ALBEDO = radiance;
 }
