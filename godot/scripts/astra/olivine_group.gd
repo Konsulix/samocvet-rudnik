@@ -51,6 +51,12 @@ func _rift() -> void:
         angles.z*=0.58
         angles.y*=0.54
         size.x=maxf(size.x,0.59)
+    elif plan.heart=="ol_bloom":
+        style=2
+        angles.z*=0.49
+        angles.y*=0.66
+        size.x=0.68+0.59*(size.x-0.51)
+        size.z=maxf(size.z,0.43)
     _rise(-0.18,-0.05,size,angles,style,0.49)
     var root := r.randf_range(0.38,0.58)*(-1 if r.randf()<0.54 else 1)
     var side := r.randf_range(0.12,0.38)

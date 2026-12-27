@@ -80,6 +80,12 @@ static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
             mat.set_shader_parameter("heart_mode",3)
             basis=lead.axes.transposed()*Basis(u,v,w.normalized())*Basis(Vector3.BACK,tilt*0.095)
             offset=Vector3(0,0.043,0.0)
+        elif plan.heart=="ol_bloom":
+            mat.set_shader_parameter("heart_mode",4)
+            basis=Basis(Vector3.BACK,tilt)*Basis(Vector3.RIGHT,0.29*plan.hand)
+            basis*=Basis(Vector3.UP,(plan.tint-0.5)*0.63)
+            offset=Vector3(0.048*plan.hand,0.13,0.094)
+            _bloom(plan,mat)
         else:
             mat.set_shader_parameter("heart_mode",1)
         mat.set_shader_parameter("heart_frame",basis)
@@ -116,6 +122,37 @@ static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
         Plan.Form.VOLUTE: mark=gems[8].pin()
     grown[Plan.FORM_TAG[plan.form]]=[mark]
     grown[Plan.PALETTE[plan.palette]]=[swatch]
+
+# All the fractures are parts of spheres through the same chrome inclusion.
+# A second, steeper crown opens towards the observer. Their edges overlap
+# in a different order from every direction, resolved in the glass shader.
+static func _bloom(plan: Plan, mat: ShaderMaterial) -> void:
+    var r := plan.stream(0xfa033)
+    var axes := PackedVector4Array()
+    var shells := PackedVector4Array()
+    var count := r.randi_range(6,9)
+    var inner := r.randi_range(4,6)
+    var fullness := r.randf_range(0.93,1.14)
+    var slope := r.randf_range(-0.15,0.11)
+    for row in 2:
+        var n := count if row==0 else inner
+        for i in n:
+            var phi := TAU*(i+r.randf_range(-0.113,0.113)+0.48*row)/n
+            var u := Vector2.from_angle(phi)
+            var reach := r.randf_range(0.76,1.03) if row==0 else r.randf_range(0.41,0.64)
+            var breadth := reach*fullness*r.randf_range(1.81,2.50)/n
+            var bend := r.randf_range(1.08,1.75)
+            var forward := r.randf_range(0.17,0.45)+slope+0.37*row
+            var twist := r.randf_range(-0.24,0.20)
+            var xy := u*forward+u.orthogonal()*twist
+            var c := Vector3(xy.x,xy.y,-1.0)*bend
+            axes.append(Vector4(u.x,u.y,reach,breadth))
+            shells.append(Vector4(c.x,c.y,c.z,c.length()))
+    mat.set_shader_parameter("film_count",axes.size())
+    axes.resize(15)
+    shells.resize(15)
+    mat.set_shader_parameter("film_axes",axes)
+    mat.set_shader_parameter("film_shell",shells)
 
 static func _material(plan: Plan, gems: Array[Crystal], host: ShaderMaterial) -> ShaderMaterial:
     var mat := ShaderMaterial.new()

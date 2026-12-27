@@ -36,6 +36,7 @@ float plane_at(vec3 p,vec3 ray,vec3 n,float offset) {
 }
 
 #include "res://shaders/astra/olivine_inside.gdshaderinc"
+#include "res://shaders/astra/olivine_bloom.gdshaderinc"
 
 vec3 healed(vec3 body,vec3 p,vec3 ray,float limit,vec3 sigma,vec3 n,float offset,
             float key,float wear,float lod) {
@@ -211,6 +212,7 @@ void fragment() {
     if (heart_mode==1 && id==0) body=pads(body,p,ray,wall.w,sigma,size.x*pixel);
     if (heart_mode==2 && id==0) body=iron_fern(body,p,ray,wall.w,sigma,pixel);
     if (heart_mode==3 && id==0) body=buried_dawn(body,p,ray,wall.w,sigma,pixel);
+    if (heart_mode==4 && id==0) body=pressure_bloom(body,p,ray,wall.w,sigma,pixel);
     if (chip>0.01) {
         vec2 st=pos*vec2(0.62,1.28)+vec2(0.33-key,UV.x-0.68);
         vec4 pit=textureLod(growth,st*vec2(0.92,1.23),lod);

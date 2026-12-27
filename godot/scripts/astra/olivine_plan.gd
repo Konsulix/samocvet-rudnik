@@ -12,7 +12,8 @@ const LABEL := {
     "ol_rift":"Mantle rift", "ol_fan":"Crystal fan", "ol_bomb":"Lava bomb",
     "ol_pallasite":"Pallasite", "ol_stillfall":"Stillfall", "ol_volute":"Endless whorl",
     "ol_lily":"Lily pads", "ol_honey":"Honey cap", "ol_fern":"Iron fern",
-    "ol_dawn":"Buried dawn", "ol_spinel":"Wine spinel", "ol_enstatite":"Enstatite"
+    "ol_dawn":"Buried dawn", "ol_spinel":"Wine spinel", "ol_enstatite":"Enstatite",
+    "ol_bloom":"Pressure bloom"
 }
 const DYE := [Vector3(1.76,0.88,5.51),Vector3(2.48,1.62,5.50),
         Vector3(1.25,0.92,6.21),Vector3(2.39,0.99,4.91)]
@@ -58,6 +59,9 @@ func _init(seed_v: int) -> void:
         elif inside<0.43: heart="ol_fern"
         elif form==Form.RIFT and inside<0.58: heart="ol_dawn"
         capped=heart!="ol_dawn" and stream(0x31fd4).randf()<0.22
+        # A flower of conchoidal fractures needs an open, unzoned window.
+        if form==Form.RIFT and heart.is_empty() and not capped and stream(0xb10a3).randf()<0.28:
+            heart="ol_bloom"
         _badge(heart)
         if capped: _badge("ol_honey")
     if form in [Form.RIFT,Form.SHEAF]:
