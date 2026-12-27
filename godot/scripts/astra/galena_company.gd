@@ -46,7 +46,7 @@ func _locate() -> void:
     var want := f(.12,.433) if kind==1 else f(.017,.144)
     var high := -INF
     var bed := surface.bed
-    for attempt in 465:
+    for attempt in (340 if kind==2 else 465):
         var rock := attempt<340 or surface.tip_ids.is_empty()
         var p: Vector3
         var n: Vector3
@@ -74,7 +74,8 @@ func _locate() -> void:
         if kind==1: weight -= .35*maxf(0.,.77-n.y)*smoothstep(.42,.75,p.z)
         if not rock and kind==1: weight -= .25*smoothstep(.5,.91,n.dot(FRONT))
         weight -= .61*absf(p.x-side)+1.2*absf(p.y-want)
-        weight += .81*minf(.084,surface._space(top)) + 3.2*minf(.122,free)
+        if kind==1: weight += .81*minf(.084,surface._space(top))
+        weight += 3.2*minf(.122,free)
         weight -= 2.*maxf(.0,absf(p.x)-.687)
         if not rock and kind==2: weight -= .26
         weight += f(-.109,.115)

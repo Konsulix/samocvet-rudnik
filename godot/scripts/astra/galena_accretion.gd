@@ -34,7 +34,7 @@ func _skew(angle: float) -> Basis:
 ## A truncated cube directly from its corners. For the youngest grains
 ## skip the eight tiny octahedral facets which are below a card pixel.
 func _bud(p: Vector3, axes: Basis, size: Vector3, light: float, clip: float) -> void:
-    bed.imprint(p,size[size.max_axis_index()])
+    if bed: bed.imprint(p,size[size.max_axis_index()])
     metal.place(p,axes,size,-1)
     var phase := rng.randf()
     var c := Color(phase,clampf(age+f(-.21,.36),.12,.94),.0,light)
@@ -207,6 +207,7 @@ func _understory() -> void:
             left -= 1
 
 func grow() -> void:
+    # Ground colonies are independent of later damage to the upper body.
+    if bed: _understory()
     _shoulders()
-    _understory()
     roots.resize(12)

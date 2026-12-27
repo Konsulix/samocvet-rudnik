@@ -68,9 +68,9 @@ func _impact(stock: Section) -> void:
     var u := .148+.096*phase
     var front := Vector3.BACK
     var up := Vector3.UP
-    var n := (up+front*(.84+.312*phase)+side*u).normalized()
-    var amount := .114+.056*phase
-    if damage>=2: amount += .285
+    var n := (up+front*(.84+.312*phase)+side*(u+.48)).normalized()
+    var amount := .117+.067*phase
+    if damage>=2: amount += .351
     if damage>=3: amount += .174
     stock.cut(n,stock.support(n)-amount,.286)
     n = (side+up*(.54+.53*phase)-front*.23).normalized()
@@ -83,7 +83,7 @@ func _impact(stock: Section) -> void:
         # Keep the centre of each remaining hopper inside its cut plane.
         var slope := Vector3(.093*sign_x,1.,.139+.086*phase)
         stock.cut(slope,.238+.148*phase,.286)
-        stock.cut(Vector3(.41*sign_x,.35,1.),.738+.114*phase,.286)
+        stock.cut(Vector3(.41*sign_x,.35,1.),1.082+.077*phase if habit==Habit.WELL else .738+.114*phase,.286)
 
 func _mirror_fault(stock: Section) -> void:
     # A fracture chases a stack of parallel {100} planes in from an
@@ -212,6 +212,29 @@ func _ledge(mesh: Surface, poly: PackedVector3Array, n: Vector3, shade: Color) -
         focus += rise
     mesh.patch(edge,n,shade)
 
+# Broad fracture across the crown. Each surviving strip ends at an
+# unequal, straight cleavage step, with a bright vertical return.
+func _scar(mesh: Surface, poly: PackedVector3Array, n: Vector3, shade: Color) -> void:
+    var direction := Vector3.RIGHT.slide(n).normalized()*(-1. if phase<.5 else 1.)
+    var rest := poly
+    var steps := rng.randi_range(4,7)
+    var center := Section.centre(poly)
+    var origin_x := direction.dot(center)
+    for i in steps:
+        var d := origin_x+lerpf(-.83,.87,(i+rng.randf_range(.24,.76))/steps)
+        var low := Section.clip(rest,direction,d)
+        var high := Section.clip(rest,-direction,-d)
+        if low.size()<3 or high.size()<3: continue
+        mesh.patch(low,n,shade)
+        var lift := n*rng.randf_range(.026,.127)
+        var cap := PackedVector3Array()
+        var middle := Section.centre(high)
+        for p in high: cap.append(p.lerp(middle,.007)+lift)
+        _bridge(mesh,high,cap,Color(shade.r,.05,.34,.71))
+        shade.r = fposmod(shade.r+.19,1.)
+        rest = cap
+    mesh.patch(rest,n,shade)
+
 func _wide(poly: PackedVector3Array) -> bool:
     var area := Vector3.ZERO
     for i in poly.size(): area += poly[i-1].cross(poly[i])
@@ -250,7 +273,11 @@ func grow(mesh: Surface) -> void:
                 var plane: Vector3 = AXIS[k]*(1 if i&1 else -1)
                 plane += AXIS[(k+1)%3]*(1 if i&2 else -1)
                 stock.cut(plane,cut-rng.randf_range(.023,.055),.946)
+    # A missing face must not consume the next face's draws. In
+    # particular the steps on the other five wells survive a broken lip.
+    var key := rng.seed
     for f in stock.faces:
+        rng.seed = key ^ hash(f.n) ^ hash(f.kind)
         var face_seed := fposmod(phase+f.n.dot(Vector3(0.173,0.426,0.30)),1.0)
         var c := Color(face_seed,wear,f.kind,1.0)
         if f.kind==.218:
@@ -259,7 +286,9 @@ func grow(mesh: Surface) -> void:
         if f.kind==.286:
             c.g = .048
             c.r = fposmod(face_seed*1.41,.99)
-            if damage>=2 and _wide(f.p):
+            if damage==3 and f.n.y>.90:
+                _scar(mesh,f.p,f.n,c)
+            elif damage>=2 and _wide(f.p):
                 _ledge(mesh,f.p,f.n,c)
             else:
                 mesh.patch(f.p,f.n,c)
