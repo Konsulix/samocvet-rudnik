@@ -66,6 +66,14 @@ static func open() -> void:
 	sc.add_child(v)
 	v.add_child(Ov.text("%s · open to %d m · iron %d · %s %d · %s" % [Data.AREAS[a].n, Data.depth_m(a, int(Save.d.depth[a])),
 		int(Save.d.fe), String(Data.ore(a).n).to_lower(), int(Save.d.ore), UI.coins(Save.d.coins)], 12))
+	v.add_child(_head("Cabinet weather · one visit"))
+	var nights := _row()
+	for sky: String in Cabinet3D.Weather.NAMES:
+		var choice := sky
+		nights.add_child(_btn(choice.capitalize(), false, func():
+			Ov.close()
+			main().open_cabinet(choice)))
+	v.add_child(nights)
 	# the mine
 	v.add_child(_head("Mine"))
 	var mines := _row()

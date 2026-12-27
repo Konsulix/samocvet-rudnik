@@ -824,7 +824,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("atab="): tab = a.substr(5)    # for a look: `-- screen=awards atab=coll`
 	backfill()
-	var bg := Bg.new()
+	var bg := Atlas.SlateBg.new()
 	bg.size = size
 	bg.name = "Bg"
 	add_child(bg)
@@ -1881,12 +1881,3 @@ func _open_first() -> void:
 			best = e
 	if not best.is_empty(): _sheet(best)
 
-## the cabinet's back wall behind, dim
-class Bg extends Control:
-	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Color("#120d09"))
-		var t := Kit.tex_at("res://assets/cabinet/room.png")
-		var k := maxf(size.x / t.get_width(), size.y / t.get_height()) * 1.25
-		var s := Vector2(t.get_size()) * k
-		draw_texture_rect(t, Rect2((size - s) * Vector2(0.75, 0.3), s), false, Color(0.32, 0.27, 0.22))
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.03, 0.02, 0.35))

@@ -1441,7 +1441,7 @@ func _arc_told() -> void:
 	var rows := [
 		["Keepers at their worst", "%d / %d" % [furious, bosses], "Fight them again from the Atlas: Furious, then Undying"],
 		["Stones in the atlas", "%d / %d" % [found, kinds], "Every mine still gives finds - the old veins too"],
-		["Awards", "", "Collections, feats and secrets: the cups in the Inventory"]]
+		["Awards", "", "Collections, feats and secrets: the mantelpiece in the Cabinet"]]
 	for row: Array in rows:
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation", 0)

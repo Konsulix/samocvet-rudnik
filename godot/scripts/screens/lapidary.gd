@@ -241,6 +241,10 @@ var _alpine := false
 var _grotto := false
 const Vault = preload("res://scripts/astra/lap_vault.gd")
 var _vault: Vault
+const Study = preload("res://scripts/screens/lap_study.gd")
+var _study: Study                  # the cabinet itself behind the stone (27.12); `lapi_room=vault` - the old vault
+var _arriving := false             # the lens on its way from the middle of the room to the bench
+var _svc: SubViewportContainer
 var _room: ShaderMaterial
 var _bench_finish: Texture2D
 var _task_light: Light3D
@@ -427,10 +431,16 @@ func _ready() -> void:
 				bg.offset_bottom = -TRAY_WORK
 				bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			else:
-				_room.shader = load("res://shaders/lap_vault.gdshader")
-				_vault = Vault.new()
-				_root.add_child(_vault)
-				bg.texture = _vault.get_texture()
+				if "lapi_room=vault" in OS.get_cmdline_user_args():
+					_room.shader = load("res://shaders/lap_vault.gdshader")
+					_vault = Vault.new()
+					_root.add_child(_vault)
+					bg.texture = _vault.get_texture()
+				else:
+					_room.shader = load("res://shaders/lap_study.gdshader")
+					_study = Study.new()
+					_root.add_child(_study)
+					bg.texture = _study.get_texture()
 			bg.stretch_mode = TextureRect.STRETCH_SCALE
 		else:
 			bg.texture = load(BG)
@@ -456,6 +466,7 @@ func _ready() -> void:
 	# the 3D renders at the screen's real pixel density (a stretched container drew it
 	# at point size: on a 3x phone the machine and the stone came out blurred)
 	_dens = maxf(1.0, _root.get_viewport().get_final_transform().get_scale().x)
+	_svc = svc
 	svc.stretch = false
 	svc.position = Vector2.ZERO
 	svc.size = vs * _dens
@@ -601,8 +612,9 @@ func _ready() -> void:
 	# (test keys: lapi_cut=<id> chooses it; with lapi_auto the cut begins by itself)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("lapi_cut="): _apply_cut(a.split("=")[1])
+	if _study: _arrive_at_bench()
 	if auto >= 0.0:
-		get_tree().create_timer(1.5).timeout.connect(_start_cutting)
+		get_tree().create_timer(3.2 if _study else 1.5).timeout.connect(_start_cutting)
 	if "lapi_drag" in OS.get_cmdline_user_args(): _test_drag.call_deferred()
 	# (test key lapi_poke=S) a real tap on the ghost hand S seconds in
 	for arg in OS.get_cmdline_user_args():
@@ -614,6 +626,29 @@ func _ready() -> void:
 				ev.pressed = true
 				ev.position = at
 				_input_at(ev))
+
+## The lens goes from the middle of the cabinet to the bench; the tray, the names and the stone come when it is there.
+func _arrive_at_bench() -> void:
+	_arriving = true
+	_svc.modulate.a = 0.0
+	var late: Array[Control] = []
+	for n in _root.get_children():
+		if n is Control and n != _bgt and n != _svc and not n is ColorRect:
+			late.append(n)
+			(n as Control).modulate.a = 0.0
+	var rest_y := _drawer.position.y
+	_drawer.position.y = _vs().y
+	_bgt.modulate = Color.BLACK
+	_study.follow()
+	await RenderingServer.frame_post_draw
+	if not is_inside_tree(): return
+	var tw := create_tween()
+	tw.tween_property(_bgt, "modulate", Color.WHITE, 0.22)
+	tw.parallel().tween_property(_study, "arrive", 1.0, 1.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_callback(func() -> void: _arriving = false)
+	tw.tween_property(_svc, "modulate:a", 1.0, 0.25)
+	tw.parallel().tween_property(_drawer, "position:y", rest_y, 0.40).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	for c in late: tw.parallel().tween_property(c, "modulate:a", 1.0, 0.22).set_delay(0.0 if c == _drawer else 0.22)
 
 ## (test key lapi_drag) a finger drags the stone sideways for a second and lets go: it turns after it, then settles
 func _test_drag() -> void:
@@ -703,6 +738,7 @@ func _light_bench(w: Node3D) -> void:
 	_bounce.omni_range = 0.38
 	_bounce.omni_attenuation = 0.65
 	w.add_child(_bounce)
+	if _study: return       # (the cabinet has its own bench)
 	var table := MeshInstance3D.new()
 	var tm := PlaneMesh.new()
 	tm.size = Vector2(2.65, 2.5)
@@ -754,7 +790,7 @@ func _survey() -> Transform3D:
 func _track_cut() -> void:
 	if not _room: return
 	if _choosing:
-		if _vault: _cam.transform = _survey()
+		if _vault or _study: _cam.transform = _survey()
 		return
 	var approach := smoothstep(1.0, float(FRAME_CUT[0]), _zoom)
 	var k := approach * (1.0 - smoothstep(0.0, 0.68, _final))
@@ -763,12 +799,12 @@ func _track_cut() -> void:
 	if _grotto:
 		yaw = 0.17 * k
 		pitch = -0.085 * k
-	if _vault:
+	if _vault or _study:
 		yaw = 0.119 * k
 		pitch = -0.057 * k
 	var orbit := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -pitch)
 	var end := Transform3D(orbit * Basis.looking_at(CAM_AT - CAM_POS), _stone_at + orbit * (CAM_POS - _stone_at))
-	_cam.transform = _survey().interpolate_with(end, approach) if _vault else end
+	_cam.transform = _survey().interpolate_with(end, approach) if (_vault or _study) else end
 
 func _light_work(dt: float) -> void:
 	_elapsed += dt
@@ -830,6 +866,7 @@ func _build_scene() -> void:
 	_cam.transform = Transform3D(Basis.looking_at(CAM_AT - CAM_POS, Vector3.UP), CAM_POS)
 	w.add_child(_cam)
 	if _vault: _vault.build(env, _room, _vp.size, _cam)
+	if _study: _study.build(_room, _vp.size, _cam)
 	_light_bench(w)
 	# The original instrument, with its feet on the new worktop.
 	if ResourceLoader.exists(MACHINE) and not ("lapi_painted" in OS.get_cmdline_user_args()):
@@ -845,6 +882,10 @@ func _build_scene() -> void:
 			if nd: _parts[e[0]] = [nd, e[1], e[2], nd.quaternion]
 		_stone_at = _machine.transform * STONE_IN
 		_hand = _machine.find_child("Hand", true, false) as Node3D
+		if _study and _hand:
+			# (the water hand of the cabinet turns this crank)
+			_hand.free()
+			_hand = null
 		if _hand:
 			_hand_rest = _hand.position
 			_hand_b0 = _hand.basis
@@ -896,6 +937,7 @@ func _build_scene() -> void:
 						bm.set_surface_override_material(k, m1)
 						_belt_mats.append(m1)
 		for n in _machine.find_children("*", "MeshInstance3D", true, false): (n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if _study: _study.lay(_machine)
 	# the lap is painted (the background): here only an unseen disc on its top that catches the stone's shadow
 	elif _painted:
 		var dc := MeshInstance3D.new()
@@ -1131,7 +1173,11 @@ func _process(dt: float) -> void:
 		if _burn_t > BURN_OUT + BURN_HOLD + BURN_IN: _burn_t = -1.0
 		elif _burn_t < BURN_OUT + BURN_HOLD: _flare = maxf(_flare, 0.7)   # (the fire left alone burns high)
 	_flare = move_toward(_flare, 0.0, dt * 0.9)
-	_crank += dt * _crank_v
+	if _study:
+		# one shaft: the cabinet's wheel, with the water hand on it, turns everything here
+		_crank_v = _study.room.wheel.speed
+		_crank = _study.room.wheel.angle
+	else: _crank += dt * _crank_v
 	if _hum: _hum_turn()
 	for k in _parts:
 		var e: Array = _parts[k]
@@ -1260,6 +1306,10 @@ func _input_at(e: InputEvent) -> void:
 	elif e is InputEventScreenDrag:
 		rel = (e as InputEventScreenDrag).relative
 		pos = (e as InputEventScreenDrag).position
+	if _arriving: return
+	if down and _study and _study.touch(pos, _dens): 
+		Sfx.buzz(6)
+		return
 	if down and _on_hand(pos):
 		_poke_hand()
 		return
@@ -1928,7 +1978,7 @@ func _draw_orbits(c: Vector2, k: float) -> void:
 
 func _draw_rays() -> void:
 	if not _over:
-		if _room: _draw_air()
+		if _room and not _study: _draw_air()
 		return
 	var c := _scr(_holder.position)
 	var k := smoothstep(0.08, 0.87, _final)
@@ -2506,7 +2556,7 @@ func _set_mode(choosing: bool) -> void:
 
 ## Close in on the wheel and begin the cut.
 func _start_cutting() -> void:
-	if not _choosing: return
+	if not _choosing or _arriving: return
 	_heat_hold = -1.0
 	_hot = true
 	for a in OS.get_cmdline_user_args():
@@ -2521,7 +2571,7 @@ func _start_cutting() -> void:
 	_goal = Quaternion.IDENTITY
 	var tw := create_tween()
 	var f0 := _frame_now()
-	if _vault: _cam.transform = Transform3D(Basis.looking_at(CAM_AT - CAM_POS), CAM_POS)
+	if _vault or _study: _cam.transform = Transform3D(Basis.looking_at(CAM_AT - CAM_POS), CAM_POS)
 	var f1 := _frame_of(FRAME_CUT)
 	# Interpolate one projected point, rather than both ends of a crop:
 	# the crystal no longer sweeps out of frame behind the gauge.
@@ -2544,6 +2594,8 @@ func _frame_of(f: Array) -> Array:
 	if f == FRAME_CHOOSE:
 		var mid := _vs()*0.5
 		var fit := clampf((_vs().y - 526.0) / 318.0, 0.45, _vs().x / 390.0)
+		# (in the cabinet a little further off and to the right: the hand on its crank is in the picture)
+		if _study: return [fit * 0.86 * 844.0 / _vs().y, mid, Vector2(mid.x + 30.0, _vs().y - 445.0 - 162.0 * fit)]
 		return [fit * 844.0 / _vs().y, mid, Vector2(mid.x, _vs().y - 445.0 - 162.0 * fit)]
 	var p := f[1] as Vector2
 	if p == Vector2.ZERO:
@@ -2580,7 +2632,7 @@ func _set_frame(z: float, p: Vector2, at: Vector2) -> void:
 	if _room:
 		var focus := smoothstep(1.0, float(FRAME_CUT[0]), z)
 		_room.set_shader_parameter("focus", focus)
-		if not _vault: _room.set_shader_parameter("height_ratio", (vs.y - TRAY_WORK) / lerpf(vs.y - TRAY_OPEN, vs.y * 0.88, focus))
+		if not _vault and not _study: _room.set_shader_parameter("height_ratio", (vs.y - TRAY_WORK) / lerpf(vs.y - TRAY_OPEN, vs.y * 0.88, focus))
 	elif _bgt:
 		(_bgt.material as ShaderMaterial).set_shader_parameter("focus", smoothstep(1.0,3.8,z))
 		_bgt.pivot_offset = Vector2.ZERO

@@ -219,6 +219,21 @@ const SAMPLES := {
 	# time»; a second and a half cut from it now, `amb/horse/flame`)
 	steed_blow = {f = ["amb/copper/snort_0", "amb/horse/flame", "roar_06"], all = true, db = -8.0, pitch = 0.7},
 	fox_fires = {f = ["amb/seam/flame"], db = -15.0, pitch = 1.5},
+	# (27.12) the cabinet under a finger (CabinetLife, CabinetBook): from what the game has
+	cab_page = {f = ["bookFlip1"], db = -5.0},
+	cab_drip = {f = ["cab_drip"], db = -11.0, exact = true},
+	cab_fire = {f = ["amb/horse/flame", "amb/seam/flame"], all = true, db = -9.0, pitch = 0.9},
+	cab_lamp = {f = ["amb/barrow/chain_0", "amb/barrow/chain_1"], db = -17.0, pitch = 1.5},
+	cab_log = {f = ["impactPlank_medium_000", "chips-collide-1"], all = true, db = -9.0, pitch = 0.75},
+	cab_switch = {f = ["switch_002"], db = -8.0, pitch = 1.1},
+	cab_iron = {f = ["metalLatch"], db = -12.0, pitch = 1.15},
+	cab_wood = {f = ["bookPlace1", "bookPlace2", "bookPlace3"], db = -10.0, pitch = 0.85},
+	cab_cloth = {f = ["bookFlip1"], db = -15.0, pitch = 0.6},
+	cab_leaf = {f = ["bookFlip1"], db = -20.0, pitch = 1.7},
+	cab_door = {f = ["impactPlank_medium_000"], db = -8.0, pitch = 0.6},
+	cab_drawer = {f = ["bookPlace2"], db = -7.0, pitch = 0.6},
+	cab_glass = {f = ["bfh1_glass_hit_01", "bfh1_glass_hit_02"], db = -20.0, pitch = 1.3},
+	cab_geode = {f = ["reveal_1"], db = -14.0, pitch = 0.9},
 	glass_tap = {f = ["bfh1_glass_hit_01", "bfh1_glass_hit_02"], db = -18.0, pitch = 1.5},
 	# (2.12) the surge of the dragon fire (CardDragon): a bowl note and a glitter of chimes over it, soft
 	dragon_ring = {f = ["bowl_ping", "magical_5"], all = true, db = -16.0, pitch = 1.3},

@@ -1,6 +1,6 @@
 class_name Museum
 extends Control
-## The inventory (for now the old museum): glass cases with the specimens you kept, jewellery and the workshop
+## The stones (opened from the cabinet, Cabinet3D): glass cases with the specimens you kept, jewellery and the workshop
 ## that makes it from cut stones. Every species ever found is in the atlas (Atlas), not here.
 ## Any piece opens in 3D; kept stones can be cut (a gamble on their value) or sold.
 
@@ -18,6 +18,7 @@ var _favs := []         # the favourites as last laid out: a heart tapped on a c
 
 static var _round_mat: ShaderMaterial
 static var start_tab := "spc"
+static var start_open := -1     # the stone whose card opens at once (tapped in the cabinet's case)
 
 func _ready() -> void:
 	size = get_viewport_rect().size
@@ -30,6 +31,22 @@ func _ready() -> void:
 		if a.begins_with("sort="): sort = a.substr(5)
 	Ov.closed.connect(_favs_moved)
 	render()
+	var tapped := start_open
+	start_open = -1
+	for st: Dictionary in Save.d.coll:
+		if tapped >= 0 and int(st.id) == tapped:
+			_open_stone.call_deferred(st)
+			_back_to_case()
+			break
+
+## The card of a stone from the cabinet's case is closed: back to the room, not to the grid of all stones. Cutting it, or
+## another window over this one, stays here.
+func _back_to_case() -> void:
+	await Ov.closed
+	await get_tree().create_timer(.12).timeout
+	if is_queued_for_deletion() or Ov.is_open(): return
+	if get_tree().root.find_children("*", "Lapidary", true, false).size(): return
+	go.emit("museum")
 
 static func fav_ids() -> Array:
 	return Save.d.coll.filter(func(st: Dictionary) -> bool: return bool(st.get("fav", false))).map(func(st: Dictionary) -> int: return int(st.id))

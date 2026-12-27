@@ -24,7 +24,7 @@ func _ready() -> void:
 	l = Lapidary.new()
 	l.stone = {id = 7, sid = "quartz", kind = "crystal", gi = 2, traits = [], legend = false, g = 300, tier = 1, value = 100, integ = 100, area = 0}
 	get_tree().root.add_child.call_deferred(l)
-	await wait(1.0)
+	await wait(2.6)   # (the lens comes to the bench first)
 	l._start_cutting()
 	await wait(0.4)
 	say("before the note")
