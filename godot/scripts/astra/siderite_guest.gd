@@ -54,7 +54,8 @@ func _site(bodies: Batch) -> void:
         var normal: Vector3 = bed*hit.normal
         var axis := (Vector3.UP*.78+bed.y*.426+Vector3.BACK*.14+normal*.197+
                 Vector3.RIGHT*sign_v*_f(.26,.64)).normalized()
-        var score := .42*normal.dot(axis)+.59*normal.dot(eye)+.71*p.z
+        var score := .93*normal.dot(axis)+.36*normal.dot(eye)+.58*p.z
+        score -= 2.8*maxf(0.,r-.704)
         score += .22 if sign_v==first else .0
         score -= .68*absf(absf(p.x)-.546)
         for t: float in [.088,.44,.76,.978]:
@@ -135,6 +136,14 @@ func _quartz(sd: int) -> void:
     var frame := Transform3D(_axes(direction,_f(-.37,.48)),base-direction*main_length*.078)
     piece = Piece.new(Quartz,sd,main_length*.567,frame)
     mesh = piece.facets()
+    # Keep quartz's own ray and geometry. Its per-prism haze is
+    # the distinguishing feature of the milky variety.
+    var mat := piece.mesh.surface_get_material(0) as ShaderMaterial
+    var traits: PackedVector4Array = mat.get_shader_parameter("traits")
+    for i in int(mat.get_shader_parameter("count")):
+        traits[i].z = .784+.32*traits[i].z
+    mat.set_shader_parameter("traits",traits)
+    mat.set_shader_parameter("quartz_tint",.481)
     var best := -INF
     for i in range(0,mesh.positions.size(),3):
         var n := mesh.normals[i]

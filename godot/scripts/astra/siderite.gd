@@ -31,6 +31,7 @@ var bodies := Batch.new()
 var crystals: Array[Habit] = []
 var sites := {}
 var labels_by_id := {}
+var damage := 0
 var iron: float
 var rough: float
 var phase: float
@@ -99,8 +100,11 @@ static func _labels(choice: Dictionary) -> Dictionary:
     if choice.guest: labels[GUESTS[choice.guest][0]] = GUESTS[choice.guest][1]
     return labels
 
-static func build(seed_v: int) -> Node3D:
-    return new()._make(seed_v)
+static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
+    var integ := clampi(int(opts.get("integ",100)),0,100)
+    var builder := new()
+    builder.damage = 0 if integ>=88 else (1 if integ>=70 else (2 if integ>=50 else 3))
+    return builder._make(seed_v)
 
 func _f(low: float, high: float) -> float:
     return rng.randf_range(low,high)
@@ -112,6 +116,13 @@ static func _tilt(pitch: float, yaw: float, roll: float) -> Basis:
 func _grow(at: Vector3, axes: Basis, size: Vector3, bend: float, shade: float,
         detail: int) -> Habit:
     var body := Habit.new(cutter,at,axes,size,bend,iron+shade,rough+cutter.randf_range(-.12,.14),detail)
+    if damage and detail>=5:
+        var stage := damage
+        if composition in ["sheaf","rose","comb"]:
+            if at.y<.46: stage=0
+            elif body.salt<.38: stage=maxi(0,stage-1)
+        elif not crystals.is_empty(): stage=maxi(0,stage-1)
+        if stage: body.fracture(stage)
     crystals.append(body)
     body.emit(bodies,cutter,minf(222.,crystals.size())/255.)
     return body
@@ -353,7 +364,7 @@ func _offsets(parent: Habit, side: float) -> void:
         var child := parent.axes*_tilt(_f(-12.,9.),lean+_f(-7.,6.),_f(-11.,12.))
         var length_v := parent.size.y*scale_v*_f(.84,1.18)
         var size := Vector3(length_v*_f(.69,1.07),length_v,length_v*_f(.18,.38))
-        _grow(parent.point(q),child,size,-.22*length_v,.06-.047*j,3)
+        _grow(parent.point(parent.inside(q)),child,size,-.22*length_v,.06-.047*j,3)
         scale_v *= .845
 
 # Patchy late growth on the exposed ledges. Shallow chips, small

@@ -68,7 +68,8 @@ void vertex() {
     }
     cell = CUSTOM0.xyz;
     habit = vec4(UV,UV2.x,CUSTOM0.w);
-    snips = mod(floor(UV2.y/vec4(262144.,4096.,64.,1.)),64.)/128.;
+    vec4 codes = mod(floor(UV2.y/vec4(262144.,4096.,64.,1.)),64.);
+    snips = min(codes,vec4(47.))/128.+max(vec4(.0),codes-47.)/14.;
 }
 
 #include "res://shaders/astra/siderite_ray.gdshaderinc"

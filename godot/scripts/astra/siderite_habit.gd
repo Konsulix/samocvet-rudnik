@@ -21,6 +21,7 @@ var mark: Vector2
 var outline := PackedVector2Array()
 var losses := PackedVector2Array()
 var ink: Batch
+var broken_corner := -1
 
 func _init(rng: RandomNumberGenerator, at: Vector3, basis: Basis, radii: Vector3,
         bend: float, iron: float, etch: float, detail: int) -> void:
@@ -32,19 +33,54 @@ func _init(rng: RandomNumberGenerator, at: Vector3, basis: Basis, radii: Vector3
     tone = clampf(iron, 0.0, 1.0)
     wear = clampf(etch, 0.0, 1.0)
     finest = detail
-    # Four independent truncations, stored losslessly as one float.
-    # A rare large spall can take off most of one corner.
-    var bits := 0
-    var scar := rng.randi_range(0,3) if rng.randf()<0.19+0.52*wear else -1
+    # Natural growth terminations. Reserve large losses for the
+    # player's condition. Keep their randomness off the layout stream.
     for i in 4:
-        var cut := rng.randf_range(0.012,0.062+0.12*wear)
-        if i==scar:
-            cut += rng.randf_range(0.093,0.31)*(.4+.6*wear)
-        var code := clampi(roundi(cut*128.0),1,63)
-        bits = bits*64+code
-        snips[i] = float(code)/128.0
-    mark = Vector2(size.z,float(bits))
+        snips[i] = rng.randf_range(.012,.065+.095*wear)
     face_center = Vector2(rng.randf_range(-.58,.5),rng.randf_range(-.54,.56))
+    _outline()
+
+func fracture(stage: int) -> void:
+    # Find the high, camera-facing termination in root space. The
+    # SAME fracture deepens with damage, without moving the parent.
+    var high := -INF
+    for i in 4:
+        var q: Vector2 = CORNERS[i]
+        var height := point(Vector3(q.x,q.y,.0)).dot(Vector3(.0,1.,.251))
+        if height>high:
+            broken_corner = i
+            high = height
+    var loss := [0.,.267,.724,1.279]
+    snips[broken_corner] = loss[stage]*(.947+.137*salt)
+    if stage==3:
+        snips[(broken_corner+1)%4] = .307+.151*salt
+        face_center *= .29
+    wear = minf(1.,wear+.054*stage)
+    _outline()
+
+const CORNERS := [Vector2(1,1),Vector2(-1,1),Vector2(-1,-1),Vector2(1,-1)]
+
+func inside(p: Vector3) -> Vector3:
+    var uv := Vector2(p.x,p.y)
+    for i in 4:
+        var n: Vector2 = CORNERS[i]
+        var distance := n.dot(uv)
+        if distance>1.91-snips[i]: uv *= (1.91-snips[i])/distance
+    return Vector3(uv.x,uv.y,p.z)
+
+func _outline() -> void:
+    # The four 6-bit cuts share one lossless float. Above 47 the
+    # interval expands for the large, freshly broken cleavage.
+    var bits := 0
+    for i in 4:
+        var code := roundi(snips[i]*128.)
+        if code>47: code=mini(63,47+roundi((snips[i]-47./128.)*14.))
+        bits = bits*64+code
+        snips[i] = minf(47.,code)/128.+maxf(.0,code-47.)/14.
+    mark = Vector2(size.z,float(bits))
+    outline.clear()
+    losses.clear()
+    var detail := finest
     var rim := PackedVector2Array([
         Vector2(1,1-snips.x), Vector2(1-snips.x,1),
         Vector2(-1+snips.y,1), Vector2(-1,1-snips.y),
@@ -52,19 +88,21 @@ func _init(rng: RandomNumberGenerator, at: Vector3, basis: Basis, radii: Vector3
         Vector2(1-snips.w,-1), Vector2(1,-1+snips.w)])
     # Break small notches across several ledges in the same place.
     # No extra calls on the main stream when a corner needs more cuts.
-    var fracture := RandomNumberGenerator.new()
-    fracture.seed = bits ^ int(salt*16777216.)
+    var grit_rng := RandomNumberGenerator.new()
+    grit_rng.seed = bits ^ int(salt*16777216.)
     for i in 8:
         var count := detail if i%2==1 else maxi(1,roundi(snips[i>>1]*detail))
+        var damaged := i==broken_corner*2
+        if damaged: count=detail*2
         var spacing := PackedFloat32Array()
         for j in count: spacing.append(float(j)/count)
         var chip := -1.0
         var radius := 0.0
         var depth := 0.0
-        if i%2==1 and detail>3 and fracture.randf()<.12+.72*wear:
-            chip = fracture.randf_range(.184,.856)
-            radius = fracture.randf_range(.036,.091)
-            depth = fracture.randf_range(.064,.192)*(.61+wear)
+        if damaged or (i%2==1 and detail>3 and grit_rng.randf()<.08+.39*wear):
+            chip = grit_rng.randf_range(.184,.856)
+            radius = grit_rng.randf_range(.036,.091)
+            depth = grit_rng.randf_range(.064,.192)*(.61+wear)
             for f: float in [-1.,-.51,-.14,.36,1.]:
                 var location := chip+f*radius
                 var gap := 1.
@@ -76,9 +114,11 @@ func _init(rng: RandomNumberGenerator, at: Vector3, basis: Basis, radii: Vector3
             var loss := 0.0
             var grit := 0.0
             if detail>=3 and i%2==1:
-                grit = wear*fracture.randf_range(.0,.016)
+                grit = wear*grit_rng.randf_range(.0,.016)
+            if damaged:
+                grit = grit_rng.randf_range(.021,.119)*smoothstep(.0,.16,minf(t,1.-t))
             if absf(t-chip)<radius:
-                loss = depth*(1.-absf(t-chip)/radius)*fracture.randf_range(.649,1.18)
+                loss = depth*(1.-absf(t-chip)/radius)*grit_rng.randf_range(.649,1.18)
             losses.append(Vector2(minf(.135,loss*.54+grit),loss+grit*.62))
 
 func point(p: Vector3) -> Vector3:
@@ -93,7 +133,7 @@ func normal(p: Vector3, axis: Vector3) -> Vector3:
     return (axes*Vector3(a,b,axis.z/size.z-DX*a-DY*b)).normalized()
 
 func pin(uv: Vector2) -> Array:
-    var p := Vector3(uv.x,uv.y,1.0)
+    var p := inside(Vector3(uv.x,uv.y,1.0))
     return [point(p),normal(p,Vector3.BACK)]
 
 # Inverse frame for contacts and for seeing neighbouring faces through
