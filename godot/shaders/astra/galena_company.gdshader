@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_back, specular_schlick_ggx;
+render_mode cull_back, unshaded;
 
 #include "res://shaders/astra/galena_light.gdshaderinc"
 uniform sampler2D slip : repeat_enable, filter_linear_mipmap;
@@ -127,8 +127,8 @@ vec3 through(vec3 incoming, vec3 normal, float index, mat3 view) {
     vec3 pass = vec3(1.);
     vec3 light = vec3(.0);
     float yellow = quality.b;
-    vec3 tinted = mix(vec3(.165,1.13,3.97),vec3(.579,3.52,6.48),yellow);
-    vec3 honey = mix(vec3(.65,.293,.051),vec3(.347,.035,.008),yellow);
+    vec3 tinted = mix(vec3(.329,1.37,3.82),vec3(.94,3.36,6.27),yellow);
+    vec3 honey = mix(vec3(.211,.075,.009),vec3(.093,.016,.005),yellow);
     for (int j=0;j<3;j++) {
         vec3 n;
         float t;
@@ -147,13 +147,13 @@ vec3 through(vec3 incoming, vec3 normal, float index, mat3 view) {
         float fissure = 1.-smoothstep(.012,.065+.035*t,crossing);
         float basal = 1.-smoothstep(.02,.84,level);
         float length_in = t*extent.x;
-        vec3 sigma = tinted*(4.08+.69*cloud.a);
-        vec3 scatter = honey*(.18+.34*veil);
+        vec3 sigma = tinted*(4.75+1.29*cloud.a+.92*veil);
+        vec3 scatter = honey*(.065+.28*veil);
         if (calcite) {
-            float density = 1.43+6.6*basal+4.4*veil+1.57*quality.g;
-            sigma = mix(vec3(.78,.89,1.11),vec3(.84,.9,.95),quality.b)*density;
-            vec3 tint = mix(vec3(.839,.749,.597),vec3(.668,.741,.825),quality.b);
-            scatter = tint*(.41+.36*veil+.22*basal);
+            float density = 1.27+7.82*basal+4.18*veil+1.31*quality.g;
+            sigma = mix(vec3(.57,.76,1.31),vec3(.86,.87,.96),quality.b)*density;
+            vec3 tint = mix(vec3(.679,.55,.384),vec3(.439,.558,.662),quality.b);
+            scatter = tint*(.28+.47*veil+.19*basal);
         }
         vec3 tr = exp(-sigma*length_in);
         vec3 face = to_root(n);
@@ -163,7 +163,7 @@ vec3 through(vec3 incoming, vec3 normal, float index, mat3 view) {
         vec3 out_d = refract(d,-n,index);
         if (dot(out_d,out_d)>.1) {
             vec3 last = site+to_root(p-point)*extent.x;
-            light += pass*beyond(last,to_root(out_d),view);
+            light += pass*beyond(last,to_root(out_d),view)*(calcite?.83:.68);
             pass *= .0;
             break;
         }
@@ -171,7 +171,18 @@ vec3 through(vec3 incoming, vec3 normal, float index, mat3 view) {
         d = reflect(d,n);
         p += d*.00009;
     }
-    return light+pass*(calcite?vec3(.54,.56,.63):vec3(1.09,.73,.407));
+    return light+pass*(calcite?vec3(.189,.215,.266):vec3(.492,.34,.156));
+}
+
+float contact(vec3 p) {
+    float least = .09;
+    for (int i=0;i<8;i++) {
+        vec4 c = centers[i];
+        if (c.w<=.0) break;
+        float distance = gap_to(unspin(spins[i],p-c.xyz),spans[i].xyz,c.w);
+        least = min(least,distance);
+    }
+    return mix(.29,1.,smoothstep(-.037,.067,least));
 }
 
 void fragment() {
@@ -182,7 +193,7 @@ void fragment() {
     vec3 n = normalize(facet_n);
     vec4 etch = texture(slip,point.xy*.33+point.z*vec2(.2,.07)+quality.r);
     vec3 grain = to_root(vec3(etch.rg-.5,etch.a-.46));
-    n = normalize(n+grain*(.038+.091*quality.g));
+    n = normalize(n+grain*(.056+.119*quality.g));
     float cos_a = clamp(dot(eye,n),0.,1.);
     float f0 = (index-1.)/(index+1.);
     float fresnel = mix(f0*f0,1.,pow(1.-cos_a,5.));
@@ -190,12 +201,9 @@ void fragment() {
     vec3 inside = through(-eye,n,index,view);
     float h = textureLod(roof,.5+site.xz*vec2(.375,.5),.0).r-.65;
     float foot = .18+.82*smoothstep(-.012,.108,site.y-h);
-    float local = calcite ? .61+.39*smoothstep(-.09,.33,point.y/habit) : 1.;
-    float ao = foot*local*quality.a;
+    float local = calcite ? .43+.57*smoothstep(-.09,.44,point.y/habit) : 1.;
+    float ao = foot*local*quality.a*contact(site);
+    reflectance *= .77/(1.+.165*reflectance);
     vec3 radiance = mix(inside,reflectance,fresnel);
-    NORMAL = normalize(view*n);
-    ALBEDO = (calcite?vec3(.069,.067,.059):vec3(.033,.009,.001))*ao;
-    EMISSION = radiance*ao;
-    SPECULAR = calcite?.28:.48;
-    ROUGHNESS = .139+.113*quality.g;
+    ALBEDO = (radiance+vec3(.011,.009,.006))*ao;
 }

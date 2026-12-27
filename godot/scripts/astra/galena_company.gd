@@ -104,22 +104,29 @@ func _emit(stock: Section, dims: Vector3, upper: float, index: int, light: float
                     mark = pos
 
 func _blende() -> void:
-    var r := f(.15,.199)
-    var support := pad+pad_n*r*.44
+    var r := f(.118,.158)
+    var support := pad+pad_n*r*.275
     var common := Basis.from_euler(Vector3(f(-.9,.8),f(.11,1.9),f(-.4,.62)))
     var u := Vector3.RIGHT.slide(pad_n).normalized()
     if absf(pad_n.x)>.91: u = Vector3.BACK.slide(pad_n).normalized()
     var v := pad_n.cross(u)
     var start := f(.0,TAU)
-    var total := rng.randi_range(8,15)
+    var arm := u*(-1.0 if pad.x>0 else 1.0)
+    var second := support+arm*r*1.153+v*r*f(-.31,.49)
+    var total := rng.randi_range(10,19)
     for j in total:
         var theta := start + j*2.39996
         var edge := 1.0 - float(j)/total
-        var size := r if j==0 else r*f(.48,.84)*(.45+.56*edge)
+        var size := r if j==0 else r*f(.39,.75)*(.43+.61*edge)
         var shift := u*cos(theta)+v*sin(theta)
         var p := support
-        if j>0:
-            p += shift*r*f(.89,1.01) + pad_n*r*f(-.39,.38)
+        if j==1:
+            p = second
+            size = r*f(.69,.87)
+        elif j>1:
+            var use_second := j%3==0
+            p = second if use_second else support
+            p += (shift*r*f(.76,.977) + pad_n*r*f(-.48,.46))*(.729 if use_second else 1.)
         var turn := common*Basis.from_euler(Vector3(f(-.39,.42),f(-.84,.93),f(-.46,.57)))
         var short := f(1.033,1.341)
         var long := f(1.61,2.271)
@@ -131,8 +138,8 @@ func _blende() -> void:
         _emit(stock,Vector3.ONE,long,j,1.0 if j==0 else f(.64,.99))
 
 func _teeth() -> void:
-    var r := f(.088,.119)
-    var long := f(3.35,4.28)
+    var r := f(.081,.109)
+    var long := f(3.49,4.35)
     var axis := (Vector3.UP*.83+pad_n*.42+Vector3(f(-.33,.33),0,.072)).normalized()
     var base := Vector3.RIGHT.slide(axis).normalized()
     var across := base.cross(axis)
@@ -144,7 +151,7 @@ func _teeth() -> void:
         var size := r if j==0 else r*f(.68,.95)*(1.0-.49*ring)
         var h := long if j==0 else long*f(.67,1.06)
         var p := pad+pad_n*(.16*size)
-        if j>0: p += radial*r*f(.47,.95)
+        if j>0: p += radial*r*f(.46,1.04)
         var aim := axis
         if j>0: aim = (axis+radial*(.39+ring*1.35)).normalized()
         var q := Basis(Quaternion(Vector3.UP,aim))*Basis(Vector3.UP,f(.0,TAU))
