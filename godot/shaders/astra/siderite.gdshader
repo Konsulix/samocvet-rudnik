@@ -10,7 +10,7 @@ uniform sampler2D ore : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D host : repeat_disable, filter_linear_mipmap;
 uniform vec3 fresh;
 uniform vec3 crust;
-uniform float span;
+uniform float bed_span;
 uniform vec4 frames[32];
 uniform int count;
 uniform mat3 to_bed;
@@ -101,7 +101,7 @@ vec3 studio(vec3 r, float rough) {
 // varieties differ in transmitted light, not just in the surface tint.
 vec3 absorption(float iron) {
     float bronze = smoothstep(.44,.55,iron)*(1.-smoothstep(.66,.83,iron))*(1.-smoothstep(.18,.47,red));
-    vec3 k = mix(vec3(.79,1.63,3.98),vec3(3.84,6.51,9.12),iron*iron);
+    vec3 k = mix(vec3(.956,1.917,4.27),vec3(3.91,6.54,9.12),iron*iron);
     k += vec3(-.25,.875,.84)*red;
     k += vec3(.32,-.53,.58)*bronze;
     return k;
@@ -167,7 +167,7 @@ vec3 carbonate(vec3 v, vec3 n, float iron, float etch, float seed, float lod, in
     vec3 behind = vec3(1.,.856,.693)*(.096+.91*sky*sky+.23*light);
     behind += studio(look,.23)*(.141+.18*tir);
     behind *= 1.0-.71*reflected;
-    if (filter_v.r>.015 && habit.y>.124) {
+    if (!plume && filter_v.r>.015 && habit.y>.124) {
         vec3 probe = site+rotate_axis(spin,(ray*far.w+mirror*turn)*axes);
         vec3 air = rotate_axis(spin,look*axes);
         vec4 wall = beyond(probe,air,owner);
@@ -193,9 +193,11 @@ vec3 carbonate(vec3 v, vec3 n, float iron, float etch, float seed, float lod, in
     vec3 plane = normalize(vec3(normal_xy,1./habit.z-dot(normal_xy,vec2(.31,-.29))));
     body = parting(body,attenuation,fault.z,ray,axes*plane,etch);
     if (deposit==2 && habit.y>.145) {
-        body = banded(body,p,r,far.w,seed,density,mist,light,false);
+        body = banded(body,p,r,far.w,seed,density,mist,light,false,k);
     } else if (plume) {
         body = iron_fan(body,p,r,far.w,seed,lod,density,k,reflect(-v,n));
+    } else if (deposit==4 && habit.y>.152) {
+        body = zoned_color(body,p,r,far.w,seed,dust,path,false);
     }
     return body;
 }
@@ -257,8 +259,10 @@ vec3 folded_body(vec3 v, vec3 n, float iron, float etch, float seed, float lod) 
     vec3 plane = normalize(vec3(.31/habit.x,.0,1./habit.z-.07347/habit.x));
     result = parting(result,beer,hit*2.*(print_v.a-.50196),incoming,axes*plane,etch);
     if (deposit==2) {
-        result = banded(result,vec3(cell.x,0.,0.),vec3(rate.x,0.,0.),reach,seed,
-                1./(.063+.693*habit.x),salt.r,light,true);
+        result = banded(result,vec3(cell.x,0.,cell.z),vec3(rate.x,0.,rate.y),reach,seed,
+                1./(.063+.693*habit.x),salt.r,light,true,k);
+    } else if (deposit==4) {
+        result = zoned_color(result,cell,vec3(rate.x,0.,rate.y),reach,seed,dust,depth,true);
     }
     return result;
 }
@@ -284,7 +288,6 @@ void fragment() {
     float lod = clamp(log2(.44*1024.*max(length(dFdx(cell.xy)),length(dFdy(cell.xy)))),0.,4.7);
     float frost = smoothstep(.173,.49,.69*rough.b+.31*grit.b+.12*wear);
     float iron = COLOR.r;
-    if (deposit==3 && int(round(COLOR.a*255.))-1==focal) iron *= .69;
     float etch = clamp(wear*(.63+.42*frost)+.093*rough.b,.04,1.);
     vec2 slope = (rough.rg-.5)+.18*(grit.gr-.5);
     vec3 perturb = axes*vec3(slope.x-slope.y,slope.x+slope.y,.34*slope.x);
@@ -313,6 +316,8 @@ void fragment() {
     float split_face = mix(.55+.16*grit.b+.14*face,1.,prism);
     vec3 gloss = lights*pearl*f*mix(.74,1.,prism);
     gloss /= 1.+1.86*max(gloss.r,max(gloss.g,gloss.b));
+    float foil = panel(dot(refl,vec3(.817,.575,.047))-.834,.012,.057+.08*etch);
+    gloss += vec3(.108,.151,.19)*foil*smoothstep(-.32,.37,refl.z);
     if (deposit==1 && (habit.y>.131 || folded)) {
         gloss = tarnish(gloss,rough,refl,nv,seed,etch,body,uv);
     }
@@ -323,7 +328,7 @@ void fragment() {
     vec3 color = body*(1.0-f)*split_face+gloss;
     color += vec3(.038,.027,.015)*etch*frost*(.12+face*face);
     vec3 local = to_bed*site;
-    vec4 foot = textureLod(host,.5+local.xz/span,.6);
+    vec4 foot = textureLod(host,.5+local.xz/bed_span,.6);
     float level = (foot.r/max(foot.a,.01)-.53)/.63;
     float shade = mix(1.,.276+.724*smoothstep(-.04,.23,local.y-level),foot.a);
     float scale_v = smoothstep(.042,.32,habit.y);

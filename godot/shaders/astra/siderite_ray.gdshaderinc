@@ -105,12 +105,12 @@ vec4 beyond(vec3 source, vec3 direction, int owner) {
     vec4 result = vec4(0.);
     if (p.y<.24 || d.y<-.01) {
         float t = clamp(p.y/max(-d.y,.0001),0.,2.);
-        vec4 wall = textureLod(host,.5+(p.xz+d.xz*t)/span,1.18);
+        vec4 wall = textureLod(host,.5+(p.xz+d.xz*t)/bed_span,1.18);
         float floor_v = (wall.r/max(.01,wall.a)-.53)/.63;
         if (p.y < floor_v || d.y<-.01) {
             t = clamp((p.y-floor_v)/max(-d.y,.0001),0.,3.);
             vec3 q = p+t*d;
-            wall = textureLod(host,.5+q.xz/span,.44);
+            wall = textureLod(host,.5+q.xz/bed_span,.44);
             if (wall.a>.29 && t<2.5) {
                 best = t;
                 vec3 grit = textureLod(ore,q.xz*.79,1.45).rgb;

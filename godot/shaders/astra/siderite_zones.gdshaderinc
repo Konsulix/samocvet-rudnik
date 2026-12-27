@@ -1,109 +1,130 @@
-// The first generation of carbonate traps a fan of acicular iron oxide.
-// Intersect three oblique planes in the sheared, unbent *physical* frame,
-// then evaluate finite, tapered needles only within that part of the ray.
-vec4 needles(vec3 start, vec3 ray, float reach, vec3 plane, vec2 root_v,
-             float tilt, float salt, float lod, float density, vec3 k, vec3 light) {
-    float speed = dot(plane,ray);
-    float t = (salt*.29-dot(plane,start))*sign(speed)/max(.00001,abs(speed));
-    if (t<=.0 || t>=reach) return vec4(0.);
-    vec2 g = start.xy+ray.xy*t-root_v;
-    g.x -= .013*sin(9.*g.y+salt);
-    float length_v = length(g);
-    if (g.y<=.0 || length_v>=.991) return vec4(0.);
-    float theta = atan(g.x,g.y)-tilt;
-    float arc = (theta+.879)*13.2;
-    float blade = floor(arc);
-    vec3 hash = fract(sin(vec3(11.13,77.46,41.28)*(blade+salt*13.72))*vec3(437.2,563.8,218.9));
-    float height = (.472+.162*salt+.358*hash.y)*(1.-.626*theta*theta);
-    float along = length_v/max(.02,height);
-    float width = (.0062+.014*hash.x*hash.x)*(1.-.83*along);
-    float cross_v = (fract(arc)-.24-.52*hash.z)*length_v/13.2;
-    float aa = .00163*exp2(lod);
-    float fillet = 1.-smoothstep(width-aa,width+aa,abs(cross_v));
-    float sector = (1.-smoothstep(.674,.956,abs(theta)))*smoothstep(.0,.032,min(t,reach-t));
-    float alpha = fillet*smoothstep(-.003,aa,height-length_v)*mix(.53,1.,hash.x);
-    float glint = smoothstep(.67,.971,.55*hash.y+.35*light.y+.48*light.z-.21*light.x);
-    float glancing = smoothstep(-aa,aa,cross_v);
-    vec3 oxide = vec3(.033,.014,.006)*(.43+hash.z);
-    oxide += vec3(.87,.488,.144)*(.047+.94*glint)*glancing;
-    // At the root several needles project to the same pixel. Use a
-    // single half-lit tuft there instead of flickering angular hashes.
-    float limit = clamp(10.2*aa,.042,.163);
-    float separate = smoothstep(.19*limit,limit,length_v);
-    vec3 root_v2 = vec3(.057,.023,.009)+vec3(.17,.088,.023)*smoothstep(-.67,.91,light.z);
-    oxide = mix(root_v2,oxide,separate);
-    return vec4(oxide*exp(-k*t*density),sector*mix(.784,alpha,separate));
-}
+#include "res://shaders/astra/common/rutile.gdshaderinc"
+#include "res://shaders/astra/common/phantom.gdshaderinc"
+#include "res://shaders/astra/common/rainbow.gdshaderinc"
+#include "res://shaders/astra/common/zoned.gdshaderinc"
 
+// The shared hairs lie in the same sheared coordinate system as the
+// saddle. Three of the near needles are thicker. Resolve their curved
+// surface at macro scale, with a different normal on every cylinder.
 vec3 iron_fan(vec3 body, vec3 p, vec3 r, float travel, float seed, float lod,
               float density, vec3 k, vec3 light) {
     vec3 start = vec3(.5*(p.x-p.y),.5*(p.x+p.y),p.z+habit.w*(bend(p.xy)+.23));
     vec3 ray = vec3(.5*(r.x-r.y),.5*(r.x+r.y),r.z);
-    float hand = seed<.5 ? -1. : 1.;
-    start.x *= hand;
-    ray.x *= hand;
-    vec2 stem = vec2(-.156+.157*phase,-.355+.102*seed);
-    float lean = -.157+.341*phase;
-    vec4 far_v = needles(start,ray,travel,vec3(-.22,-.16,1.),stem,-.24+lean,.087,lod,density,k,light);
-    vec4 mid = needles(start,ray,travel,vec3(.317,-.34,1.),stem+vec2(.067,.038),.357+lean,.52,lod,density,k,light);
-    vec4 near = needles(start,ray,travel,vec3(-.219,-.19,1.),stem+vec2(-.022,.032),.058+lean,.845,lod,density,k,light);
-    body = mix(body,far_v.rgb,far_v.a);
-    body = mix(body,mid.rgb,mid.a);
-    return mix(body,near.rgb,near.a);
-}
-
-// Integrate occupation and incident light separately. A crossing under
-// the front face scatters more light back than one at the end of the
-// chord. The second integral is exponential with optical path length.
-vec2 band_light(vec2 start, vec2 inv, float radius, float distance_v, float density) {
-    vec2 h = abs(inv)*radius;
-    vec2 lo = start-h;
-    vec2 hi = start+h;
-    float enter = clamp(max(lo.x,lo.y),.0,distance_v)*density;
-    float leave = max(enter,min(distance_v,min(hi.x,hi.y))*density);
-    vec2 weights = exp(-vec2(enter,leave)*17.3);
-    return vec2(leave-enter,weights.x-weights.y);
-}
-
-// Two intervals of cloudy carbonate between nested rhomb sections.
-// A dark pulse of iron was deposited just outside the first seam.
-vec3 banded(vec3 color, vec3 p, vec3 r, float distance_v, float seed,
-            float density, float noise_v, float incident, bool folded) {
-    float core = .508+.174*seed+.043*(noise_v-.5);
-    if (folded) {
-        core = .572+.04*seed+.068*(noise_v-.5);
-    } else {
-        p.xy += vec2(.119,-.161)*(seed-.43);
+    // A unit is 72% of the half-width. Translate the foot to y=0.
+    vec3 scale_v = vec3(1.,habit.y/habit.x,habit.z/habit.x)/.72;
+    start = start*scale_v;
+    float height = 2.*scale_v.y;
+    start.y += scale_v.y;
+    ray *= scale_v;
+    float speed = length(ray);
+    float reach = travel*speed;
+    vec3 d = ray/max(.0001,speed);
+    vec3 end = start+d*reach;
+    if (max(start.y,end.y)<.06*height || min(start.y,end.y)>.96*height ||
+            min(abs(start.x),abs(end.x))>1.16 && start.x*end.x>.0) return body;
+    float aa = clamp(.00165*exp2(lod),.0014,.029);
+    vec4 hair = rutile(start,d,reach,aa,axes,.38);
+    vec3 beer = exp(-k*min(.31,density*.31*travel));
+    body = mix(body,hair.rgb*beer,hair.a);
+    float nearest = reach;
+    for (int i=0;i<3;i++) {
+        int id = i*6;
+        vec4 a = needles[id];
+        vec3 line = stems[id].xyz;
+        vec3 offset = start-a.xyz;
+        vec3 perp = line-d*dot(line,d);
+        float s = clamp(dot(offset,perp)/max(.00001,dot(perp,perp)),0.,1.);
+        vec3 delta = line*s-offset;
+        float t = dot(delta,d);
+        if (t<=.0 || t>=nearest) continue;
+        vec3 miss = t*d-delta;
+        float radius = a.w*(1.-.83*smoothstep(.35,1.,s));
+        float distance_v = length(miss);
+        if (distance_v>radius+aa) continue;
+        vec3 axis = normalize(line);
+        vec3 view_side = normalize(axis*dot(d,axis)-d);
+        vec3 normal = normalize(axes*(miss+view_side*sqrt(max(.0000001,radius*radius-dot(miss,miss)))));
+        vec3 key = normalize(vec3(-.72,.56,.47));
+        float diffuse = smoothstep(-.32,.81,dot(normal,key));
+        float shine = max(.0,dot(reflect(axes*d,normal),key));
+        float glint = pow(shine,12.)+.29*pow(shine,3.);
+        vec3 metal = mix(rutile_shade,rutile_lit,diffuse);
+        metal += rutile_flash*glint*(1.46+.47*seed+.24*light.y);
+        float cover = 1.-smoothstep(max(.0,radius-aa),radius+aa,distance_v);
+        cover *= min(1.,1.61*radius/aa)*smoothstep(.0,.064,min(t,reach-t));
+        if (cover>.5) nearest = t;
+        body = mix(body,metal*exp(-k*t*density*.76/speed),cover);
     }
-    vec2 inv = (step(vec2(0),r.xy)*2.-1.)/max(abs(r.xy),vec2(.00001));
-    vec2 start = -p.xy*inv;
-    vec2 inner = band_light(start,inv,core-.029,distance_v,density);
-    vec2 rim = band_light(start,inv,core+.034,distance_v,density);
-    vec2 ledge = band_light(start,inv,core+.105,distance_v,density);
-    vec2 flake = band_light(start,inv,core+.134,distance_v,density);
-    vec2 iron = max(vec2(.0),ledge-rim);
-    vec2 milk = max(vec2(.0),rim-inner+.82*(flake-ledge));
-    vec3 seam = mix(vec3(.337,.17,.072),vec3(.96,.847,.645),.25+.75*noise_v);
-    float scatter = .43+.52*smoothstep(.16,.675,noise_v);
-    float weight = scatter*(.836*milk.y+.16*(1.-exp(-3.8*milk.x)));
-    vec3 oxide = exp(-vec3(1.9,3.2,4.9)*iron.x)*(1.-.33*iron.y);
-    return mix(color*oxide,seam*(.41+.49*incident),weight);
+    return body;
 }
 
-// Interference on an uneven weathering front. Only the specular return
-// is coloured. Incidence and local film thickness both change the hue.
+// An older rhomb enclosed by later growth. Project each of its two
+// intersections separately. A ghost seen through a thick corner loses
+// both contrast and its blue component on the way back to the eye.
+vec4 old_shell(vec3 q, float radius, float t, vec3 k, float density, float seed) {
+    vec2 gap = abs(vec2(radius)-abs(q.xy));
+    float edge = min(gap.x,gap.y);
+    vec3 grain = textureLod(silt,.31*q.xy+.11*q.z+seed,1.8).rgb;
+    float foot = max(.0,.75-.5*(q.x+q.y));
+    vec4 layer = phantom_layer(foot,edge,max(gap.x,gap.y),grain,vec3(.86,.724,.511),.59);
+    float rim = 1.-smoothstep(.048,.186,edge);
+    layer.a *= (.085+.88*rim)*smoothstep(.0,.073,t*density);
+    layer.rgb *= exp(-k*(.61*t*density));
+    return layer;
+}
+
+vec3 banded(vec3 color, vec3 p, vec3 r, float distance_v, float seed,
+            float density, float noise_v, float incident, bool folded, vec3 k) {
+    float radius = .537+.106*seed+.037*(noise_v-.5);
+    vec3 extent = vec3(radius,radius,.49+.103*seed);
+    if (!folded) {
+        p.xy += vec2(.141,-.137)*(seed-.43);
+        p.z += habit.w*(bend(p.xy)+.23);
+    }
+    vec3 inv = (step(vec3(0.),r)*2.-1.)/max(abs(r),vec3(.00001));
+    vec3 mid = -p*inv;
+    vec3 h = extent*abs(inv);
+    vec3 lo = mid-h;
+    vec3 hi = mid+h;
+    float entry = max(lo.z,max(lo.x,lo.y));
+    float exit_v = min(hi.z,min(hi.x,hi.y));
+    float chord = min(distance_v,exit_v)-max(.0,entry);
+    if (chord<=.0) return color;
+    vec4 near = vec4(.0);
+    vec4 far = vec4(.0);
+    if (entry>.0) near = old_shell(p+r*entry,radius,entry,k,density,seed);
+    if (exit_v<distance_v) far = old_shell(p+r*exit_v,radius,exit_v,k,density,seed);
+    vec4 pair = phantom_pair(near,far,chord*density*2.7);
+    return mix(color*.84,pair.rgb*(.54+.53*incident),pair.a);
+}
+
+// Integrate three points on the transmitted chord. Iron-rich brown
+// seams separate a cloudy pale foot, a clear belt and a darker tip.
+vec3 zoned_color(vec3 color, vec3 p, vec3 r, float reach, float seed, vec3 grain,
+                 float depth, bool folded) {
+    vec3 dye = vec3(0.);
+    float milk = .0;
+    for (int i=0;i<3;++i) {
+        vec3 q = p+r*(reach*(.17+.33*float(i)));
+        float level = folded ? .5+.5*q.x : .5+dot(q.xy,vec2(.191,.309));
+        milk += growth_zones(level,grain.r,seed,vec3(1.97,2.94,3.81),vec3(.69,1.61,2.39),dye);
+    }
+    float turn = 1.-exp(-3.28*depth);
+    vec3 base = color*exp(-dye*turn*.34);
+    vec3 pearl = vec3(.52,.373,.21)*(.49+.66*grain.g);
+    return mix(base,pearl,.243*milk*turn);
+}
+
+// A continuous feathered front follows the terraces. Broad, coherent
+// changes of thickness replace the old islands of oxidised surface.
 vec3 tarnish(vec3 light, vec3 g, vec3 r, float cosine, float seed, float etch, inout vec3 body, vec2 uv) {
-    vec2 coord = uv*.174+seed+phase;
-    vec3 map = texture(silt,coord).rgb;
-    float actual = .78*map.r+.16*g.b+.06*map.g;
-    float wet = smoothstep(.349,.644,actual+.187*cell.x+.053*g.g+.089*cell.y);
-    float thickness = 212.+76.*actual+26.*cell.y+26.*seed;
-    float projected = sqrt(.68+.32*cosine*cosine);
-    vec3 phase_v = thickness*projected*23.46/vec3(638.,527.,442.);
-    vec3 spectrum = .5+.5*cos(phase_v+.09);
-    float strike = smoothstep(-.796,.627,r.y-.321*r.x+.136*r.z);
-    vec3 iridescence = (.078+pow(spectrum,vec3(1.29))*vec3(.63,.724,.943));
-    vec3 oxide = iridescence*(.026+.087*strike+.073*(1.-cosine));
-    body *= 1.-wet*(.771-.169*etch);
-    return mix(light,oxide+light*(.519+.74*iridescence),wet*(.88-.17*etch));
+    vec2 coord = uv*.61+vec2(phase,seed*.39);
+    float level = .5-.42*uv.x+.095*uv.y;
+    float sweep = smoothstep(-.12,.13,irid_area-level);
+    vec3 grain = vec3(.46+.12*g.b,.29+.053*g.r,.0);
+    vec3 wave = rainbow(vec2(level,irid_area),coord,cosine,grain,.36*seed+.27*phase,.89);
+    float strike = smoothstep(-.71,.89,r.y-.33*r.x+.53*r.z);
+    vec3 film = wave*vec3(.38,.487,.687)*(.39+.63*strike+.36*(1.-cosine));
+    body *= 1.-sweep*(.49-.12*etch);
+    return light*(1.-.34*sweep)+film;
 }

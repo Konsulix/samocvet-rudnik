@@ -8,6 +8,9 @@ const Habit := preload("res://scripts/astra/siderite_habit.gd")
 const Host := preload("res://scripts/astra/siderite_host.gd")
 const Fold := preload("res://scripts/astra/siderite_fold.gd")
 const Guest := preload("res://scripts/astra/siderite_guest.gd")
+const Rutile := preload("res://scripts/astra/common/rutile.gd")
+const DEPOSITS := ["","irid","phantom",Rutile.KEY,"zoned"]
+const LABELS := ["","Rainbow film","Phantom",Rutile.LABEL,"Zoned"]
 const STEPS := preload("res://assets/astra/siderite_steps.png")
 const SILT := preload("res://assets/astra/siderite_silt.png")
 
@@ -52,9 +55,10 @@ static func recipe(seed_v: int) -> Dictionary:
     elif shade>=.26: hue = "chestnut"
     var deposit_roll := pick.randf()
     var mineral := 0
-    if deposit_roll<.18: mineral=1
-    elif deposit_roll<.35: mineral=2
-    elif deposit_roll<.61 and form in ["saddles","septaria"]: mineral=3
+    if deposit_roll>=.052 and deposit_roll<.18: mineral=1
+    elif deposit_roll>=.226 and deposit_roll<.35: mineral=2
+    elif deposit_roll>=.414 and deposit_roll<.61 and form in ["saddles","septaria"]: mineral=3
+    elif deposit_roll>=.804 and deposit_roll<.93: mineral=4
     var neighbour := pick.randf()
     var other := 1 if neighbour<.244 else (2 if neighbour<.402 else 0)
     return {shape=form, color=hue, deposit=mineral, guest=other}
@@ -304,6 +308,40 @@ func _apron() -> void:
             var grade := 3 if r>.116 else (2 if r>.064 else 1)
             _grow(foot,frame,dim,_f(-.24,.32)*r,hue+_f(-.102,.095),grade)
 
+func _fan(mat: ShaderMaterial, body: Habit) -> void:
+    var height := 2.*body.size.y/(.72*body.size.x)
+    var sd := int(phase*16777216.)
+    Rutile.bind(mat,sd,Basis.IDENTITY,height,hand,{thick=2.15,tilt=1.09,width=.94})
+    var hair: PackedVector4Array = mat.get_shader_parameter("needles")
+    var stems: PackedVector4Array = mat.get_shader_parameter("stems")
+    var bows: PackedVector4Array = mat.get_shader_parameter("bends")
+    var thickness := body.size.z/(.72*body.size.x)
+    for i in Rutile.N:
+        var a := hair[i]
+        var b := stems[i]
+        var spread := clampf((a.y+b.y)/height,.22,.924)
+        var edge := 2.26*minf(spread,1.-spread)
+        var x := clampf(a.x+b.x,-edge,edge)
+        var z := clampf(a.z+b.z,-.708,.72)*thickness
+        a.z *= thickness
+        if i in [0,6,12]:
+            var u := i/6.
+            a = Vector4(-hand*(.255-.054*u),height*(.278+.019*u),(.29+.067*u)*thickness,.023+.008*body.salt)
+            x = hand*(-.591+.49*u)
+            spread = .847-.149*absf(u-1.)+.059*phase
+            z = thickness*(.36+.107*u)
+            bows[i] = Vector4.ZERO
+            b.w = -1.
+        hair[i] = a
+        stems[i] = Vector4(x-a.x,height*spread-a.y,z-a.z,b.w)
+    mat.set_shader_parameter("needles",hair)
+    mat.set_shader_parameter("stems",stems)
+    mat.set_shader_parameter("bends",bows)
+    mat.set_shader_parameter("rutile_shade",Vector3(.012,.006,.003))
+    mat.set_shader_parameter("rutile_lit",Vector3(.671,.342,.096))
+    mat.set_shader_parameter("rutile_line",Vector3(.65,.39,.11))
+    mat.set_shader_parameter("rutile_flash",Vector3(1.,.809,.441))
+
 func _decorate(mat: ShaderMaterial, deposit: int) -> void:
     if deposit==0: return
     var index := 0
@@ -321,20 +359,21 @@ func _decorate(mat: ShaderMaterial, deposit: int) -> void:
                 best = value
     mat.set_shader_parameter("deposit",deposit)
     mat.set_shader_parameter("focal",index)
-    var uv := Vector2(.53,.32) if deposit==2 else Vector2(.24,-.154)
-    if deposit==2:
+    var uv := Vector2(.24,-.154)
+    if deposit==1:
+        var area := .439+.434*phase
+        mat.set_shader_parameter("irid_area",area)
+        specimen.set_meta("irid_area",area)
+        uv = Vector2(.48,.073)
+    elif deposit==2:
         var salt := crystals[index].salt
-        uv.x = .508+.174*salt-.119*(salt-.43)
-    if deposit==3:
-        var salt := crystals[index].salt
-        var offset := (-.156+.157*phase)*(-1. if salt<.5 else 1.)
-        uv = Vector2(.048+offset,.048-offset)
+        uv = Vector2(.537+.106*salt-.141*(salt-.43),.259)
+    elif deposit==3:
+        _fan(mat,crystals[index])
+        uv = Vector2(.087-.113*hand,.087+.113*hand)
     var pin := crystals[index].pin(uv)
     if not fold_pin.is_empty(): pin=fold_pin
-    match deposit:
-        1: _badge("siderite_oxide","Peacock film",pin)
-        2: _badge("siderite_lace","Ivory bands",pin)
-        3: _badge("goethite","Goethite fan",pin)
+    _badge(DEPOSITS[deposit],LABELS[deposit],pin)
 
 func _make(seed_v: int) -> Node3D:
     rng.seed = seed_v ^ 0x7f31ab57

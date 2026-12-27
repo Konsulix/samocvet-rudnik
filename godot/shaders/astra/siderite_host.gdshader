@@ -8,7 +8,7 @@ uniform sampler2D host : repeat_disable, filter_linear_mipmap;
 uniform vec3 fresh;
 uniform vec3 crust;
 uniform vec3 layers;
-uniform float span;
+uniform float bed_span;
 uniform float seam;
 uniform mat3 to_bed;
 
@@ -58,7 +58,7 @@ void fragment() {
     float halo = smoothstep(.016,.93,(1.-COLOR.a)*(1.36-.61*grain.r+.52*grit));
     pigment = mix(pigment,pigment*vec3(.75,.49,.28)+vec3(.028,.011,.003),halo);
 
-    vec2 mask = .5+site.xz/span;
+    vec2 mask = .5+site.xz/bed_span;
     vec4 foot = textureLod(host,mask,.17);
     float level = (foot.r/max(foot.a,.025)-.53)/.63;
     float cover = foot.g*.47+.34*textureLod(host,mask,1.38).g+.19*textureLod(host,mask,2.7).g;

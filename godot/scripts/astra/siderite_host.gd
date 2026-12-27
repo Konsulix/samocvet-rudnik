@@ -227,7 +227,7 @@ func finish(parent: Node3D, crystals: Batch, stone: ShaderMaterial, guests: Batc
         mat.set_shader_parameter("fresh",fresh)
         mat.set_shader_parameter("crust",crust)
         mat.set_shader_parameter("host",profile)
-        mat.set_shader_parameter("span",span)
+        mat.set_shader_parameter("bed_span",span)
     if section:
         var transform := Transform3D(frame,Vector3.ZERO)
         blocks.positions = transform*blocks.positions
