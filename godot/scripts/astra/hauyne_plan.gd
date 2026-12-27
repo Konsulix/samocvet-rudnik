@@ -121,7 +121,8 @@ func _init(sd: int) -> void:
         var young := RandomNumberGenerator.new()
         young.seed = sd ^ 0xaefd5b
         var pulse := young.randf()
-        sprout = pulse>=0.745 and pulse<0.82
+        # About 5% of all finds, as in the other species (a common gene).
+        sprout = pulse>=0.745 and pulse<0.935
     if share.kind=="wide":
         scale *= Vector3(1.24,1.0,1.23)
         # A vent or a saddle otherwise hides the entire near shelf behind

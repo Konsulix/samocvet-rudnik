@@ -51,10 +51,11 @@ void vertex() {
         taper = -0.78*neck;
         height = size*(-0.245+0.375*(swell-recoil)+0.73*neck);
     } else {
-        float flight = free_t*(0.78+free_t*(7.95+1.68*flow.w));
+        // (the owner, 27.12) four or five in sight at once, as large as when they leave: a slower climb, no thinning before the card's edge
+        float flight = free_t*(0.62+free_t*(5.7+0.9*flow.w));
         float pull = draw*(1.0-smoothstep(0.41,0.72,t));
         float stretched = 1.0+1.47*neck+0.44*pull+0.19*ring;
-        float volume = swell*(1.0-smoothstep(0.61,1.67,flight));
+        float volume = swell*(1.0-smoothstep(1.95,2.45,flight));
         radius = size*volume*inversesqrt(stretched);
         length_y = size*volume*stretched;
         taper = 0.41*neck+0.37*pull+0.035*ring;
