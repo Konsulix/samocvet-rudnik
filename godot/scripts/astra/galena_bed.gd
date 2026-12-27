@@ -152,6 +152,13 @@ func _divide(a: Vector3,b: Vector3,c: Vector3,base: Vector3,color: Color) -> voi
     var ab := a.distance_squared_to(b)
     var bc := b.distance_squared_to(c)
     var ca := c.distance_squared_to(a)
+    # The upper ledges carry grains and plant roots. The underside
+    # only needs to resolve the broad fracture. Decide independently
+    # on each shared edge to avoid cracks across the transition.
+    if maxf(ab,maxf(bc,ca))<=.0121:
+        if a.y<-.305 and b.y<-.305: ab = 0.
+        if b.y<-.305 and c.y<-.305: bc = 0.
+        if c.y<-.305 and a.y<-.305: ca = 0.
     if maxf(ab,maxf(bc,ca)) > .00334:
         if ab >= bc and ab >= ca:
             var h := _mid(a,b)
@@ -179,7 +186,7 @@ func _divide(a: Vector3,b: Vector3,c: Vector3,base: Vector3,color: Color) -> voi
     if sample.y > -.14 and n.y > -.06:
         samples.append(sample)
         normals.append(n)
-    color.b = clampf(.75+.25*n.dot(base),0.0,1.0)
+    # The final slope colour is computed in _blend_face.
     color.a = x.w
     mesh.vertex(p,n,color)
     color.a = z.w
@@ -219,7 +226,9 @@ func _shadow_grains() -> void:
             mesh.tints[i].a *= cache_ao[p]
             continue
         var cell := Vector3i((p*CELL).floor())
-        if not footprints.has(cell): continue
+        if not footprints.has(cell):
+            cache_ao[p] = 1.
+            continue
         var gap := 1.
         for mark: Vector4 in footprints[cell]:
             var delta := p-Vector3(mark.x,mark.y,mark.z)
