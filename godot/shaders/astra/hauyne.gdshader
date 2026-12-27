@@ -3,7 +3,6 @@ render_mode unshaded, cull_back;
 #include "hauyne_ray.gdshaderinc"
 #include "hauyne_basalt.gdshaderinc"
 #include "hauyne_contact.gdshaderinc"
-#include "hauyne_flame.gdshaderinc"
 
 uniform int zone;
 uniform float hue;
@@ -54,7 +53,7 @@ vec3 cinders(vec3 body_color, vec3 p, vec3 d, float length_in, float roll, float
     float spot = 1.0-smoothstep(0.17,0.61,grit.a);
     float edge = smoothstep(0.54,0.93,grit.g);
     float dust = spot*smoothstep(0.0,0.08,min(t,length_in-t))*(0.15+age*0.63);
-    if (zone>=2) dust *= 0.39;
+    if (zone==2) dust *= 0.39;
     vec3 flake = vec3(0.12,0.061,0.029)*edge*exp(-absorb*t);
     return mix(body_color,flake,dust);
 }
@@ -104,7 +103,6 @@ void fragment() {
     vec4 curls = texture(field,UV*0.28+roll*0.23);
     vec2 scratches = (etch.rg-0.5)*(0.031+0.12*age);
     scratches += (curls.gr-0.5)*smoothstep(0.08,0.82,etch.b)*(0.033+0.12*age);
-    if (zone==3 && i==0) scratches *= 0.32;
     vec3 tangent = normalize(cross(n,abs(n.y)<0.89 ? vec3(0,1,0) : vec3(1,0,0)));
     float trim = 1.0-smoothstep(0.0,0.066,UV2.y);
     float nick = smoothstep(0.48,0.77,curls.b*0.72+etch.a*0.31+etch.b*0.28+trim*0.12);
@@ -205,10 +203,6 @@ void fragment() {
     body_light += fractures(p,d,wall.w,slant,0.28*sin(roll),age,roll,absorb);
     body_light += fractures(p,d,wall.w,normalize(vec3(-0.84,0.38,0.29+0.18*cos(roll))),-0.23,age,roll*0.33,absorb);
     if (zone==2) body_light = frost(body_light,first,ray,wall.w,axis,absorb,roll,p,d,i);
-    if (zone==3 && i==0) {
-        body_light *= vec3(0.71,0.41,0.39);
-        body_light += burn(first,ray,wall.w,absorb,roll,slope);
-    }
     if (age>0.17) body_light = cinders(body_light,first,ray,wall.w,roll,age,absorb);
     front *= (1.0-wash*0.36)*(1.0-0.18*COLOR.g);
     body_light += wash*vec3(0.026,0.068,0.16)*(0.14+etch.b*0.47);

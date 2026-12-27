@@ -3,13 +3,16 @@
 extends RefCounted
 
 enum Form { VENT, SADDLE, VEIN, CHIMNEY, CALDERA, RAIN }
-enum Heart { BLUE, LAGOON, RIME, FIRE }
+enum Heart { BLUE, ZONED, PHANTOM }
 enum Guest { NONE, SANIDINE, MICA }
 
 const FORMS := ["Vent","Saddle","Fault","Chimney","Caldera","Upward rain"]
-const HUES := ["Ultramarine","Lagoon","Rime","Cold fire"]
-const AURAS := [Color("3659c9"),Color("1276ba"),Color("476bc2"),Color("1454c4")]
+const HUES := ["Ultramarine","Zoned","Phantom"]
+const AURAS := [Color("334f89"),Color("236684"),Color("4a6093")]
 
+const ENABLE_COMPANIONS := false
+
+var broad := false
 var form := Form.VENT
 var heart := Heart.BLUE
 var guest := Guest.NONE
@@ -29,10 +32,11 @@ func _init(sd: int) -> void:
     var rng := RandomNumberGenerator.new()
     rng.seed = sd ^ 0x58ab13
     var composition := rng.randf()
-    if composition<0.05:
+    if composition<0.024:
         form = Form.RAIN
     elif composition<0.12:
-        heart = Heart.FIRE
+        # Ordinary vent, in the old broad-face pose.
+        broad = true
     elif composition<0.32:
         form = Form.SADDLE
     elif composition<0.55:
@@ -44,16 +48,16 @@ func _init(sd: int) -> void:
     var rock := rng.randf()
     palette = 0 if rock<0.42 else (1 if rock<0.76 else 2)
     var inclusion := rng.randf()
-    if heart!=Heart.FIRE and form!=Form.RAIN:
+    if not broad and form!=Form.RAIN:
         if inclusion<0.19:
-            heart = Heart.LAGOON
+            heart = Heart.ZONED
         elif inclusion<0.33:
-            heart = Heart.RIME
+            heart = Heart.PHANTOM
         eroded = rng.randf()<0.22
     var accessory := rng.randf()
-    if accessory<0.34:
+    if ENABLE_COMPANIONS and accessory<0.34:
         guest = Guest.SANIDINE
-    elif accessory<0.62:
+    elif ENABLE_COMPANIONS and accessory<0.62:
         guest = Guest.MICA
     hand = -1.0 if rng.randf()<0.5 else 1.0
     opacity = rng.randf_range(0.76,1.32)
@@ -65,7 +69,7 @@ func _init(sd: int) -> void:
     var roll := rng.randf_range(0.06,0.35)*hand
     match form:
         Form.VENT:
-            scale = Vector3(0.91,0.47,0.67) if heart==Heart.FIRE else Vector3(0.995,0.48,0.74)
+            scale = Vector3(0.91,0.47,0.67) if broad else Vector3(0.995,0.48,0.74)
         Form.SADDLE:
             scale = Vector3(0.83,0.47,0.62)
             roll *= -1.1
@@ -87,5 +91,5 @@ func _init(sd: int) -> void:
             scale = Vector3(0.96,0.43,0.64)
     scale *= Vector3(rng.randf_range(0.92,1.1),rng.randf_range(0.81,1.21),rng.randf_range(0.91,1.15))
     axes = Basis.from_euler(Vector3(pitch,yaw,roll))
-    if form in [Form.VENT,Form.SADDLE,Form.CHIMNEY] and heart!=Heart.FIRE:
+    if form in [Form.VENT,Form.SADDLE,Form.CHIMNEY] and not broad:
         overgrown = rng.randf()<0.28

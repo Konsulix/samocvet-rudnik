@@ -55,9 +55,8 @@ func _sit(x: float, z: float, radius: float, lift: float, tall := 1.0,
     if radius<0.18: wear += _vary(0.0,0.11)
     var polish := clampf(plan.purity+_vary(-0.13,0.14),0.14,0.99)
     var habit := clampf(plan.cut+_vary(-0.085,0.085),0.98,1.32)
-    if plan.heart==Plan.Heart.FIRE and i==0:
-        # Turn a broad, nearly clear rhombus towards the default view. Side
-        # facets divide the plume into multiple images as the card turns.
+    if plan.broad and i==0:
+        # A broad {110} face aimed at the viewer.
         var face := Basis(Vector3(0,1,1).normalized(),Vector3(0,-1,1).normalized(),Vector3.RIGHT)
         var pose := Vector3(_vary(-0.31,-0.035),_vary(-0.19,0.19),_vary(-0.38,0.38))
         orientation = Basis.from_euler(pose)*face
@@ -83,9 +82,9 @@ func _tail(count: int, begin: Vector2, end: Vector2, largest: float) -> void:
 
 func _vent() -> void:
     var r := _vary(0.68,0.83)
-    if plan.heart!=Plan.Heart.FIRE:
+    if not plan.broad:
         r = minf(0.76*plan.scale.x,r*(0.84 if plan.eroded else 0.93))
-    var lower := 0.47 if plan.heart==Plan.Heart.FIRE else 0.37
+    var lower := 0.47 if plan.broad else 0.37
     _sit(_vary(-0.29,0.03),_vary(-0.21,0.08),r,_vary(lower,0.51),_vary(1.0,1.16))
     _tail(rng.randi_range(5,11),Vector2(0.38,0.12),Vector2(1.34,0.53),_vary(0.16,0.29))
     if rng.randf()<0.57:

@@ -24,7 +24,7 @@ static func build(seed_v: int) -> Node3D:
     var guests := Guests.new(seed_v,group)
     bed.shade(cluster,guests.shadows)
     Breccia.new(seed_v,group)
-    bed.finish(root,cluster[0] if plan.heart==Plan.Heart.FIRE else null)
+    bed.finish(root)
     var glass := _glass(cluster)
     bed.bind(glass)
     glass.set_shader_parameter("density",plan.opacity)
@@ -39,34 +39,26 @@ static func build(seed_v: int) -> Node3D:
         rain.finish(root,group)
         genes.hauyne_rain = "Upward rain"
         pins.hauyne_rain = [rain.pin]
-    if plan.heart==Plan.Heart.FIRE:
-        glass.set_shader_parameter("plume",load("res://assets/astra/hauyne_flame.res"))
-        genes.hauyne_fire = "Cold fire"
-        pins.hauyne_fire = [cluster[0].pin(Vector3(0,0.17,1))]
-    elif plan.heart==Plan.Heart.LAGOON:
-        genes.hauyne_lagoon = "Lagoon"
-        pins.hauyne_lagoon = [cluster[0].pin(Vector3(-0.31*plan.hand,-0.23,1.0))]
-    elif plan.heart==Plan.Heart.RIME:
-        genes.hauyne_rime = "Rime"
-        pins.hauyne_rime = [cluster[0].pin(Vector3(0.21*plan.hand,0.72,1.0))]
-    if plan.eroded:
-        genes.hauyne_pillows = "Resorbed"
-        var index := 1 if cluster.size()>1 and cluster[1].size>0.22 else 0
-        pins.hauyne_pillows = [cluster[index].pin(Vector3(-0.57*plan.hand,0.22,1.0))]
+    if plan.heart==Plan.Heart.ZONED:
+        genes.zoned = "Zoned"
+        pins.zoned = [cluster[0].pin(Vector3(-0.31*plan.hand,-0.23,1.0))]
+    elif plan.heart==Plan.Heart.PHANTOM:
+        genes.phantom = "Phantom"
+        pins.phantom = [cluster[0].pin(Vector3(0.21*plan.hand,0.72,1.0))]
     if group.overgrowth:
-        genes.hauyne_steps = "Overgrowth"
-        pins.hauyne_steps = [group.overgrowth.pin(Vector3(0,0.15,1))]
+        genes.druzy = "Druzy"
+        pins.druzy = [group.overgrowth.pin(Vector3(0,0.15,1))]
     for id in pins:
         if id!="hauyne_rain":
             pins[id][0] = batch.exposed(pins[id][0])
     guests.finish(root,genes,pins)
-    root.set_meta("composition",Plan.FORMS[plan.form])
+    root.set_meta("composition","Resorbed" if plan.eroded else Plan.FORMS[plan.form])
     root.set_meta("glow",Plan.AURAS[plan.heart])
     root.set_meta("astra_genes",genes)
     root.set_meta("grown",pins)
     root.set_meta("face",true)
     root.set_meta("face_at",0.0)
-    root.set_meta("sway",0.24 if plan.heart==Plan.Heart.FIRE else 0.39)
+    root.set_meta("sway",0.39)
     return root
 
 static func _glass(stones: Array[Habit]) -> ShaderMaterial:
