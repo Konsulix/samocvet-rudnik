@@ -1,0 +1,132 @@
+shader_type spatial;
+render_mode cull_back, specular_schlick_ggx;
+
+#include "res://shaders/astra/galena_light.gdshaderinc"
+uniform sampler2D slip : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform float metal_tone = 0.5;
+uniform float bloom_extent = 0.0;
+uniform float seed_shift;
+
+varying vec3 site;
+varying flat vec3 local_n;
+varying flat vec3 across;
+varying flat float owner;
+
+void vertex() {
+    site = VERTEX;
+    local_n = NORMAL;
+    across = CUSTOM0.xyz;
+    owner = CUSTOM0.w;
+}
+
+vec4 corners(vec3 a) {
+    float s = a.x+a.y+a.z;
+    return vec4(s,vec3(s)-2.0*a);
+}
+
+// Take one more specular bounce in the eight largest neighbouring
+// crystals. Combine the cube slabs with the four pairs of {111} planes.
+vec3 reflect_group(vec3 ro, vec3 rd, vec3 surface, mat3 view, float blur, out float ao) {
+    float first = 8.0;
+    float alpha = 0.0;
+    vec3 hit_normal = vec3(0.0,1.0,0.0);
+    float gap = 1.0;
+    for (int i=0; i<8; i++) {
+        vec4 c = centers[i];
+        if (c.w<=0.0) break;
+        if (abs(owner-float(i))<0.24) continue;
+        vec4 box = spans[i];
+        vec4 q = spins[i];
+        vec3 p = unspin(q,ro-c.xyz);
+        vec3 d = unspin(q,rd);
+        float dist = gap_to(p,box.xyz,c.w);
+        gap = min(gap,dist/(0.023+0.32/box.w));
+        vec3 inv = sign(d+vec3(0.0000001))/max(vec3(.00001),abs(d));
+        vec3 mid = -inv*p;
+        vec3 radius = abs(inv)*box.xyz;
+        vec3 near = mid-radius;
+        vec3 far = mid+radius;
+        float start = max(max(near.x,near.y),near.z);
+        float finish = min(min(far.x,far.y),far.z);
+        if (finish<=max(0.001,start) || start>=first) continue;
+        vec3 n = -sign(d)*step(vec3(start),near);
+        if (c.w<2.48) {
+            vec4 r = corners(d/box.xyz);
+            vec4 v = sign(r+vec4(0.0000001))/max(vec4(.00001),abs(r));
+            vec4 center_t = -corners(p/box.xyz)*v;
+            vec4 half_t = c.w*abs(v);
+            vec4 a = center_t-half_t;
+            vec4 b = center_t+half_t;
+            float begin = max(max(a.x,a.y),max(a.z,a.w));
+            if (begin>start) n = normalize(sign(p+d*begin)/box.xyz);
+            start = max(start,begin);
+            finish = min(finish,min(min(b.x,b.y),min(b.z,b.w)));
+        }
+        if (finish>start && start>0.0005 && start<first) {
+            first = start;
+            hit_normal = unspin(vec4(-q.xyz,q.w),n);
+            alpha = smoothstep(0.0,0.047+start*0.09*blur,finish-start);
+        }
+    }
+    ao = mix(0.083,1.0,smoothstep(-0.09,0.92,gap));
+    vec3 sky = room(rd,ro,view,blur);
+    if (alpha>0.0) {
+        vec3 bounce = reflect(rd,hit_normal);
+        vec3 radiance = room(bounce,ro+rd*first,view,blur+1.24);
+        float open = smoothstep(-0.21,0.14,dot(bounce,surface)+0.13*first);
+        vec3 reflected = vec3(0.017,0.025,0.038)+radiance*vec3(0.36,0.42,0.51)*mix(0.15,0.9,open);
+        sky = mix(sky,reflected,alpha*(1.0-smoothstep(0.22,1.5,first)));
+    }
+    return sky;
+}
+
+void fragment() {
+    mat3 m = mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX);
+    mat3 view = m*inversesqrt(dot(m[0],m[0]));
+    vec3 eye = normalize(transpose(view)*VIEW);
+    float phase = COLOR.r;
+    float worn = COLOR.g;
+    float bevel = smoothstep(.83,.90,COLOR.b);
+    float fresh = smoothstep(.26,.32,COLOR.b)*(1.0-smoothstep(.48,.57,COLOR.b));
+    vec2 offset = vec2(phase,seed_shift);
+    vec2 p = UV*(.62 + .18*phase) + offset;
+    vec4 field = texture(slip,p);
+    vec4 broad = texture(slip,p*.387+offset.yx);
+    vec4 fine = texture(slip,p*3.1+phase);
+    float film = .67*broad.b+.43*field.b+.19*fine.b-.11;
+    float age = smoothstep(.30,.87,film+.38*worn-.17);
+    age *= (1.0-.89*fresh)*(1.0-.34*bevel);
+    float patina = smoothstep(.29,.83,film+phase*.14)*bloom_extent*(1.0-fresh);
+    vec2 slope = .51*(broad.rg-.5)+.78*(field.rg-.5)+.35*(fine.rg-.5);
+    float weather = (.3+.7*worn)*age;
+    vec2 ripple = vec2(broad.ba-.5) * (.062+.124*worn) + (field.ba-.5)*.043;
+    float scratch = (.31*field.a+.41*broad.a+.28*fine.a)-.46;
+    vec2 warp = UV*(.045+.15*worn) + ripple + slope*(.236+.33*weather);
+    warp += vec2(scratch,field.b-.47)*vec2(.06,.029);
+    warp *= 1.0 - .66*fresh-.65*bevel;
+    vec3 n = normalize(local_n+across*warp.x+cross(local_n,across)*warp.y);
+    float cosine = clamp(dot(n,eye),0.0,1.0);
+    float fresnel = pow(1.0-cosine,5.0);
+    vec3 d = reflect(-eye,n);
+    float blur = 1.08+1.52*worn+2.86*weather+.47*patina;
+    blur *= 1.0-.54*fresh-.37*bevel;
+    float ao;
+    vec3 incident = reflect_group(site,d,local_n,view,blur,ao);
+    vec3 lead = mix(vec3(.391,.43,.486),vec3(.408,.512,.71),metal_tone);
+    lead = mix(lead,vec3(.613,.659,.733),fresh);
+    vec3 f0 = mix(lead,vec3(.184,.20,.245),weather*.87);
+    float depth = film + .16*(1.0-cosine)+.12*scratch;
+    vec3 oxide = mix(vec3(.222,.102,.28),vec3(.052,.126,.41),smoothstep(.41,.70,depth));
+    oxide = mix(oxide,vec3(.056,.353,.411),smoothstep(.72,.93,depth));
+    f0 = mix(f0,oxide,patina);
+    vec3 spec = mix(f0,vec3(.93),fresnel);
+    float fold = clamp(.996+.54*scratch-.29*weather+.21*(broad.a-.44),.45,1.31);
+    float root = mix(1.0,smoothstep(-.044,.105,site.y)*.86+.14,ground_amount);
+    float visibility = root*ao*COLOR.a;
+    vec3 radiance = spec*visibility*fold*(incident+.023+.076*weather);
+    NORMAL = normalize(view*n);
+    METALLIC = 1.0;
+    ROUGHNESS = clamp(.185+.048*blur+.044*weather-.051*bevel,.14,.56);
+    ALBEDO = spec*visibility*.054;
+    EMISSION = radiance;
+}
