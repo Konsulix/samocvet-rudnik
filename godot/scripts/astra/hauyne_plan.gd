@@ -55,8 +55,8 @@ func _init(sd: int) -> void:
     elif accessory<0.62:
         guest = Guest.MICA
     hand = -1.0 if rng.randf()<0.5 else 1.0
-    opacity = rng.randf_range(0.79,1.22)
-    color_shift = rng.randf_range(-0.25,0.27)
+    opacity = rng.randf_range(0.76,1.32)
+    color_shift = rng.randf_range(-0.26,0.33)
     purity = 0.21+0.78*pow(rng.randf(),1.42)
     cut = rng.randf_range(1.015,1.265)
     var pitch := rng.randf_range(0.08,0.32)
@@ -64,7 +64,7 @@ func _init(sd: int) -> void:
     var roll := rng.randf_range(0.06,0.35)*hand
     match form:
         Form.VENT:
-            scale = Vector3(0.91,0.47,0.67)
+            scale = Vector3(0.91,0.47,0.67) if heart==Heart.FIRE else Vector3(0.995,0.48,0.74)
         Form.SADDLE:
             scale = Vector3(0.83,0.47,0.62)
             roll *= -1.1
@@ -74,14 +74,14 @@ func _init(sd: int) -> void:
             pitch = rng.randf_range(0.23,0.45)
             cleft = Vector2(0.21,0.32*hand)
         Form.CHIMNEY:
-            scale = Vector3(0.52,0.92,0.54)
+            scale = Vector3(0.51,0.97,0.58)
             pitch = rng.randf_range(-0.06,0.16)
-            roll = rng.randf_range(0.18,0.40)*hand
+            roll = rng.randf_range(0.16,0.46)*hand
         Form.CALDERA:
-            scale = Vector3(1.06,0.58,0.82)
-            pitch = rng.randf_range(0.47,0.80)
+            scale = Vector3(1.05,0.66,0.86)
+            pitch = rng.randf_range(0.57,0.85)
             roll = rng.randf_range(0.16,0.44)*hand
-            cleft = Vector2(0.54,0.0)
+            cleft = Vector2(0.47,0.0)
         Form.RAIN:
             scale = Vector3(0.96,0.43,0.64)
     scale *= Vector3(rng.randf_range(0.92,1.1),rng.randf_range(0.81,1.21),rng.randf_range(0.91,1.15))

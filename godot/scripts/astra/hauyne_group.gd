@@ -39,8 +39,9 @@ func _sit(x: float, z: float, radius: float, lift: float, tall := 1.0,
         normal = bed.frame*Vector3(hand*x,level*0.52,z).normalized()
     var center := point+normal*lift*radius
     if free:
+        var allowance := 0.065 if plan.form==Plan.Form.CALDERA else 0.36
         for older in stones:
-            if older.clearance(center)<0.36*radius:
+            if older.clearance(center)<allowance*radius:
                 return false
     var aspect := Vector3(_vary(0.87,1.08),tall*_vary(0.92,1.08),_vary(0.83,1.09))
     var orientation := Basis.from_euler(Vector3(_vary(-0.74,0.64),_vary(-1.5,1.5),_vary(-0.9,0.9)))
@@ -74,6 +75,8 @@ func _tail(count: int, begin: Vector2, end: Vector2, largest: float) -> void:
 
 func _vent() -> void:
     var r := _vary(0.68,0.83)
+    if plan.heart!=Plan.Heart.FIRE:
+        r = minf(0.76*plan.scale.x,r*(0.84 if plan.eroded else 0.93))
     var lower := 0.47 if plan.heart==Plan.Heart.FIRE else 0.37
     _sit(_vary(-0.29,0.03),_vary(-0.21,0.08),r,_vary(lower,0.51),_vary(1.0,1.16))
     _tail(rng.randi_range(5,11),Vector2(0.38,0.12),Vector2(1.34,0.53),_vary(0.16,0.29))
@@ -103,27 +106,29 @@ func _vein() -> void:
     _tail(7,Vector2(-1.04,-0.36),Vector2(0.78,-0.59),0.16)
 
 func _chimney() -> void:
-    var r := _vary(0.49,0.63)
-    _sit(_vary(-0.49,-0.16),0.26,r,0.37,_vary(0.89,1.12))
-    _sit(0.89,0.55,r*_vary(0.48,0.80),0.37,1.1,0.83)
-    var count := rng.randi_range(4,7)
+    var r := _vary(0.46,0.60)
+    _sit(_vary(-0.48,-0.08),_vary(-0.12,0.26),r,0.36,_vary(0.96,1.27))
+    var shoulder := _vary(0.27,0.68)
+    _sit(0.84,_vary(0.73,1.13),r*_vary(0.39,0.63),0.31,1.05,shoulder)
+    var count := rng.randi_range(5,9)
+    var fall := _vary(0.75,1.4)
     for j in count:
         var t := float(j)/count
-        var height := 0.81-1.42*t
-        var x := lerpf(0.94,-0.71,t)+_vary(-0.31,0.31)
-        _sit(x,1.0,_vary(0.13,0.285)*(1.0-t*0.54),0.35,1.09,height,true)
-    for j in 12:
+        var height := shoulder+0.22-fall*t+_vary(-0.12,0.12)
+        var x := lerpf(0.83,-0.51,t)+_vary(-0.34,0.34)
+        _sit(x,1.0,_vary(0.084,0.237)*(1.0-t*0.37),_vary(0.12,0.33),1.09,height,true)
+    for j in 17:
         var t := rng.randf()
-        _sit(0.91-1.57*t+_vary(-0.29,0.29),1.0,_vary(0.04,0.109),0.16,1.0,0.83-1.5*t,true)
+        _sit(0.82-1.41*t+_vary(-0.35,0.35),1.0,_vary(0.029,0.084),0.12,1.0,shoulder+0.24-fall*t,true)
 
 func _caldera() -> void:
-    _sit(-0.3,-0.22,_vary(0.32,0.44),0.42,1.16)
-    for j in 74:
+    _sit(-0.3,-0.22,_vary(0.29,0.38),0.42,1.16)
+    for j in 110:
         var a := rng.randf()*TAU
-        var d := 0.99*sqrt(rng.randf())
-        var r := _vary(0.177,0.312) if j<24 else _vary(0.069,0.17)
-        _sit(d*cos(a),d*sin(a),r,_vary(0.17,0.51),_vary(0.83,1.22),1.0,true)
-        if stones.size()>=24: break
+        var d := 0.83*sqrt(rng.randf())
+        var r := _vary(0.158,0.265) if j<30 else _vary(0.054,0.147)
+        _sit(d*cos(a),d*sin(a),r,_vary(0.14,0.45),_vary(0.87,1.19),1.0,true)
+        if stones.size()>=26: break
 
 func _spring() -> void:
     _sit(-0.16,0.03,0.58,0.32,1.04)

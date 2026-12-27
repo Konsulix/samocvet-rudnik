@@ -53,7 +53,8 @@ vec3 cinders(vec3 body_color, vec3 p, vec3 d, float length_in, float roll, float
     vec4 grit = texture(ash_field,h*vec2(0.49,0.71)+roll);
     float spot = 1.0-smoothstep(0.17,0.61,grit.a);
     float edge = smoothstep(0.54,0.93,grit.g);
-    float dust = spot*smoothstep(0.0,0.08,min(t,length_in-t))*(0.22+age*0.79);
+    float dust = spot*smoothstep(0.0,0.08,min(t,length_in-t))*(0.15+age*0.63);
+    if (zone>=2) dust *= 0.39;
     vec3 flake = vec3(0.12,0.061,0.029)*edge*exp(-absorb*t);
     return mix(body_color,flake,dust);
 }
@@ -73,7 +74,7 @@ vec3 frost(vec3 color, vec3 point, vec3 ray, float reach, vec3 normal, vec3 abso
     vec2 band = slice_layer(h,rate,0.19,reach);
     vec3 a = point+ray*(band.x+band.y)*0.5;
     vec4 ice = texture(field,vec2(a.x+0.23*a.y,a.z-a.y*0.36)*0.63+roll);
-    float tip = (id==0 ? 0.21 : 0.33)+0.49*(ice.b-0.44)+0.092*ice.a+0.13*cos(roll);
+    float tip = (id==0 ? 0.255 : 0.33)+0.49*(ice.b-0.44)+0.092*ice.a+0.095*cos(roll);
     band = slice_layer(h,rate,tip,reach);
     // Clip the interval on BOTH sides to an earlier growth front. Even
     // in the whale-blue cap, a thin rim of clear glass surrounds the milk.
@@ -85,7 +86,7 @@ vec3 frost(vec3 color, vec3 point, vec3 ray, float reach, vec3 normal, vec3 abso
     float cloud = 1.0-exp(-span*(1.9+5.6*ice.b));
     float milk = 0.18+0.32*ice.b+0.17*ice.a+0.09*h;
     vec3 fog = vec3(0.99,1.07,1.13)*milk*exp(-absorb*entry*0.81);
-    float depth = id==0 ? 0.81 : 0.59+0.24*sin(roll*1.25);
+    float depth = id==0 ? 0.78 : 0.59+0.24*sin(roll*1.25);
     return mix(color,fog,cloud*depth);
 }
 
