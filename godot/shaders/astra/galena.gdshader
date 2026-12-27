@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_back, unshaded;
 
 #include "res://shaders/astra/galena_light.gdshaderinc"
+#include "res://shaders/astra/common/sprout.gdshaderinc"
 uniform sampler2D slip : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D substrate : repeat_enable, filter_linear_mipmap;
 uniform mat3 strata;
@@ -193,6 +194,7 @@ vec3 self_mirror(vec3 sky, vec3 ray, mat3 view, float blur, out float exposure) 
 }
 
 void fragment() {
+    if (grow_on>.5 && (grow_h< -999. || site.y>grow_h)) discard;
     mat3 m = mat3(VIEW_MATRIX)*mat3(MODEL_MATRIX);
     mat3 view = m*inversesqrt(dot(m[0],m[0]));
     vec3 eye = normalize(transpose(view)*VIEW);
@@ -271,5 +273,6 @@ void fragment() {
     radiance += fill*.261*COLOR.a*(1.-root*ao);
     // A gentle shoulder keeps the shape of the softboxes at a glancing angle.
     radiance = radiance*(.54+.35*smoothstep(vec3(.39),vec3(2.),radiance))/(1.0+.76*radiance);
+    if (grow_on>.5) radiance += sprout_light(site,fresnel,eye);
     ALBEDO = radiance;
 }

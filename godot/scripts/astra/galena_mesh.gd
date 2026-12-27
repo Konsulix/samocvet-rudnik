@@ -10,8 +10,11 @@ var along := PackedFloat32Array()
 var indices := PackedInt32Array()
 
 const Batch := preload("res://scripts/astra/batch.gd")
+const Facets := preload("res://scripts/astra/common/facets.gd")
 const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 var fan := false
+var sugar := false
+var hosts: Array[Facets] = []
 var film := PackedVector2Array()
 
 var origin := Vector3.ZERO
@@ -24,6 +27,7 @@ func place(p: Vector3, axes: Basis, size: Vector3, number: int) -> void:
     frame = axes
     half = size
     body = number
+    if sugar and body>=0: hosts.append(Facets.new(p,axes,size[size.max_axis_index()]))
 
 func vertex(p: Vector3, n: Vector3, u: Vector3, st: Vector2, c: Color) -> void:
     pos.append(p)
@@ -44,6 +48,11 @@ func patch(points: PackedVector3Array, outward: Vector3, shade: Color) -> void:
     u[i] = 1.0
     u = u.slide(n).normalized()
     var v := n.cross(u)
+    if sugar and body>=0 and shade.b<.83 and n.dot(frame.transposed()*Vector3(0,.21,1))>.0:
+        var host := hosts[-1]
+        var poly := PackedVector3Array()
+        for p in points: poly.append(p*half/host.radius)
+        host.add(poly,n)
     var normal := frame * n
     var tangent := frame * u
     var start := pos.size()

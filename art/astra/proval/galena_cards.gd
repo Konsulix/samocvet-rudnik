@@ -2,6 +2,7 @@
 ## Use --resolution 390x844 --fixed-fps 12 --disable-vsync -s <this file>
 ## -- save=astra_galena quiet area=0 reveal=FIRST astra=galena
 ## shot=user://astra_galena.png after=3600 cards=FIRST,SECOND,... dest=FOLDER
+## Append _79, _59, _27 etc. to later seeds to set the condition.
 ## Prefix later seeds with + for callouts. Optional phases=N takes successive
 ## frames of the studio's normal sway. No camera, lighting or pose overrides.
 extends SceneTree
@@ -32,7 +33,8 @@ func _run() -> void:
             helper.call("close")
             await create_timer(.61).timeout
             stone = null
-            helper.call("reveal",int(key.trim_prefix("+")),key.begins_with("+"))
+            var args := key.trim_prefix("+").split("_")
+            helper.call("reveal",int(args[0]),key.begins_with("+"),int(args[1]) if args.size()>1 else 100)
         var start := Time.get_ticks_msec()
         while not is_instance_valid(stone) or not root.find_children("*","Boot",true,false).is_empty():
             if Time.get_ticks_msec()-start>85000:
@@ -44,6 +46,19 @@ func _run() -> void:
             var path: String = get_script().resource_path.get_base_dir().path_join("galena_reveal.gd")
             helper = load(path) as GDScript
         await create_timer(5.42 if i==0 else 3.64).timeout
+        var buds := []
+        if stone.has_meta("sprout"):
+            for part in stone.get_children():
+                if part.has_meta("sprout"): buds.append(part.material_override)
+            for pressed: bool in [true,false]:
+                var tap := InputEventMouseButton.new()
+                tap.position = Vector2(193,361)
+                tap.global_position = tap.position
+                tap.button_index = MOUSE_BUTTON_LEFT
+                tap.pressed = pressed
+                root.push_input(tap,true)
+            await create_timer(5.65).timeout
+            print("PULSE ",key," ",buds.map(func(m: ShaderMaterial): return m.get_shader_parameter("grow_h")))
         for phase in phases:
             if phase: await create_timer(.81).timeout
             await RenderingServer.frame_post_draw
@@ -55,6 +70,9 @@ func _run() -> void:
             if err!=OK or pic.get_size()!=Vector2i(390,844):
                 quit(2)
                 return
+        if not buds.is_empty() and OS.get_cmdline_user_args().has("reset"):
+            await create_timer(11.).timeout
+            print("RETURN ",key," ",buds.map(func(m: ShaderMaterial): return m.get_shader_parameter("grow_h")))
     if helper:
         helper.call("close")
         node_added.disconnect(_observe)

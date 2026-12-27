@@ -14,6 +14,8 @@ func _init() -> void:
         if g.floating: label = "floater "+label
         if g.blue: label += " irid"
         if g.split: label += " split"
+        if g.badges.has("druzy"): label += " druzy"
+        if g.badges.has("sprout"): label += " sprout"
         if g.guest>0: label += " "+Galena.Company.TYPES[g.guest]
         if args.has("qualities"):
             print("FIND ",sd,"  ",label,"  age=%.3f  tone=%.3f"%[g.age,g.temper])

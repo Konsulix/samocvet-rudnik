@@ -16,6 +16,7 @@ const ENABLE_SPHALERITE := false
 const MASS_K := 7.5
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
+const Late := preload("res://scripts/astra/galena_late.gd")
 const Ground := preload("res://scripts/astra/galena_ground.gd")
 const Survey := preload("res://scripts/astra/life_survey.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
@@ -254,6 +255,12 @@ func roll_find(seed_v: int) -> void:
     if floating: badges["floater"] = "Floater"
     if blue: badges["irid"] = "Rainbow film"
     if guest>0: badges[Company.TYPES[guest]] = Company.LABELS[guest]
+    if not floating:
+        district.seed = seed_v ^ 0x10a812
+        if layout!=4 and district.randf()<.126: badges["druzy"] = "Druzy"
+        district.seed = seed_v ^ 0x957aea
+        if district.randf()<.115 and _share(seed_v).kind=="wide" and badges.size()<5:
+            badges["sprout"] = "Living druse"
 
 func _make(seed_v: int, integ := 100) -> Node3D:
     roll_find(seed_v)
@@ -284,6 +291,7 @@ func _make(seed_v: int, integ := 100) -> Node3D:
     if layout==4: pins["galena_infinity"] = [[hero.world(Vector3(.131,.443,.972)),hero.axes.z]]
     if layout==5: pins[Atypical.KEY] = [[hero.origin,hero.axes*Vector3.ONE.normalized()]]
     if floating: pins["floater"] = [[hero.origin,hero.axes.z]]
+    metal.sugar = badges.has("druzy")
     metal.fan = blue and layout!=4
     for c in stones:
         if layout == 4 and c == hero:
@@ -305,6 +313,7 @@ func _make(seed_v: int, integ := 100) -> Node3D:
     var margin := Vector2(1.09,1.12)
     if share.kind=="compact": margin = Vector2(.958,.952)
     elif share.kind=="wide": margin = Vector2(1.223,1.31)
+    if badges.has("sprout"): margin = Vector2(1.325,1.406)
     if not floating:
         bed = Bed.new(seed_v,breadth*margin.x,_f(.295,.435),_f(.674,.809)*margin.y,dx)
     growth = Accretion.new(seed_v,stones,metal,bed,age)
@@ -321,6 +330,7 @@ func _make(seed_v: int, integ := 100) -> Node3D:
         company.finish(root,clear)
         pins[Company.TYPES[guest]] = [[company.mark,company.normal]]
     var rock := PackedVector3Array()
+    var late := Late.new()
     if bed:
         var gangue := ShaderMaterial.new()
         gangue.shader = load("res://shaders/astra/galena_bed.gdshader")
@@ -329,6 +339,9 @@ func _make(seed_v: int, integ := 100) -> Node3D:
         rock = bed.mesh.positions
         var parts := [metal.triangles(),rock]
         if guest: parts.append(company.mesh.positions)
+        if metal.sugar:
+            late.coat(root,seed_v,metal,bed,stones,pins,parts)
+            if not late.dust.positions.is_empty(): parts.append(late.dust.positions)
         Ground.publish(root,metal,bed,parts)
     else:
         Floater.publish(root)
@@ -359,6 +372,13 @@ func _make(seed_v: int, integ := 100) -> Node3D:
         var sites := Sites.new(metal,company.mesh.positions,rock,bounds)
         sites.place(pins,hero)
         hidden = sites.misses
+    if metal.sugar:
+        if late.anchor.is_empty(): hidden.append("druzy")
+        else: pins["druzy"] = [late.anchor]
+    if badges.has("sprout"):
+        var seat := late.garden(root,seed_v,temper,film.area)
+        if seat.is_empty(): hidden.append("sprout")
+        else: pins["sprout"] = [seat]
     root.set_meta("composition","floater" if floating else Layout[layout])
     root.set_meta("matrix",Bed.NAMES[bed.tone] if bed else "none")
     # Keep the mouths in view during the idle motion. The
