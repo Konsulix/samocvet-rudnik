@@ -10,6 +10,7 @@ class Bolt:
     var flange: float
     var size: float
     var seed_v: int
+    var ribs: int
 
 var rng := RandomNumberGenerator.new()
 var bolts: Array[Bolt] = []
@@ -18,7 +19,7 @@ var pins := {}
 var dye := Vector3(3.6,0.46,0.72)
 var sand := Vector3(0.52,0.34,0.19)
 var glow := Color("548384")
-enum Form { ROOT, FLUTE, FORK, TRACE, RETURN, STILL, PEAL }
+enum Form { ROOT, FLUTE, FORK, TRACE, RETURN, STILL, PEAL, BALL }
 var form: Form
 var phase: float
 var polish: float
@@ -46,6 +47,7 @@ func _init(sd: int) -> void:
     rare.seed = sd ^ 0x5ca4b
     var draw := rare.randf()
     if draw<0.03: form = Form.PEAL
+    elif draw<0.06: form = Form.BALL
     var tone := rng.randf()
     hue = 0 if tone<0.29 else 1 if tone<0.52 else 2 if tone<0.70 else 3 if tone<0.89 else 4
     match hue:
@@ -75,6 +77,7 @@ func _init(sd: int) -> void:
         Form.RETURN: return_stroke()
         Form.STILL: stillfall()
         Form.PEAL: peal()
+        Form.BALL: ball()
         _: root()
     deform(sd)
     if form==Form.FORK or form==Form.TRACE:
@@ -129,6 +132,11 @@ func deform(sd: int) -> void:
         spin = (0.58+0.78*spin)*flip
         lean *= 0.54
         length_v = g.randf_range(0.94,1.14)
+    if form==Form.BALL:
+        spin = g.randf_range(0.19,0.73)*flip
+        lean *= 0.28
+        length_v = g.randf_range(0.89,1.06)
+        wave.y *= 0.47
     if form==Form.STILL:
         length_v = g.randf_range(0.93,1.21)
         spin *= 1.37
@@ -429,7 +437,7 @@ func stillfall() -> void:
     spur(foot,Vector3(-0.53,-0.19,0.07),0.058,true)
     if rng.randf()<0.61: spur(j,Vector3(-0.17,-0.44,0.14),0.044)
 
-# The actual bends locate three successive pressure fronts. A stem of
+# The actual bends locate successive pressure fronts. A stem of
 # exposed glass is visible between them, all the way down to the forks.
 func peal() -> void:
     var lean := rng.randf_range(-0.14,0.16)
@@ -449,3 +457,65 @@ func peal() -> void:
     spur(g,Vector3(0.81,-0.47,0.14),0.073,true)
     spur(h,Vector3(-0.65,-0.39,-0.091),0.059,true)
     if rng.randf()<0.63: spur(toe,Vector3(0.56,-0.19,-0.08),0.039)
+
+# Ball lightning leaves only a rind. Leaders crawl around an empty
+# volume, bifurcate, and occasionally strike another hot path sideways.
+func ball() -> void:
+    var entry := pt(-0.41,1.26,0.42,0.302,0.052)
+    var north := pt(-0.08,0.982,0.095,0.214,0.046)
+    var south := pt(0.145,-0.981,-0.03,0.128,0.057)
+    var drop := pt(0.048,-1.27,0.078,0.074)
+    var count := rng.randi_range(5,6)
+    var around := TAU/count
+    var turn := rng.randf_range(-0.54,0.34)
+    var storm: Array[PackedVector4Array] = []
+    for i in count:
+        var az := turn+around*i+rng.randf_range(-0.12,0.12)
+        var width := 0.184 if i==0 else rng.randf_range(0.091,0.141)
+        var nodes := PackedVector4Array([child(north,width)])
+        var sign_p := -1.0 if rng.randf()<0.5 else 1.0
+        for j in range(1,8):
+            var u := (float(j)+rng.randf_range(-0.29,0.29))/8.0
+            sign_p *= -1.0
+            var phi := az+around*(sign_p*rng.randf_range(0.058,0.27)+0.085*sin(6.7*u+phase))
+            var r := sin(PI*u)*rng.randf_range(0.963,1.071)
+            var size := width*(1.0-0.45*u)
+            nodes.append(pt(r*sin(phi),cos(PI*u),r*cos(phi),size,0.034))
+        nodes.append(child(south,width*0.49))
+        storm.append(nodes)
+    var leader := storm[0].duplicate()
+    leader.push_back(drop)
+    leader.append(pt(0.541,-1.348,0.11,0.041))
+    leader.append(pt(0.42,-1.653,0.139,0.003))
+    leader.insert(0,entry)
+    path(leader,Vector3(0.108,0.959,1.29),true).ribs = 39
+    badge("fulgurite_ball","Ball lightning",storm[0][4])
+    for i in range(1,count):
+        var limb := storm[i].duplicate()
+        if i%2==0:
+            limb.remove_at(0)
+            limb[0] = child(storm[i-1][1],limb[0].w)
+        if i%2==1 and i>1:
+            limb.remove_at(limb.size()-1)
+            limb[-1] = child(storm[i-1][7],limb[-1].w)
+        path(limb,Vector3(0.021,0.985,rng.randf_range(0.97,1.28))).ribs = 18
+    for i in count:
+        var next := (i+1)%count
+        var first := rng.randi_range(2,4)
+        bridge(storm[i][first],storm[next][first+rng.randi_range(0,1)])
+        if first<=3 and rng.randf()<0.79:
+            bridge(storm[next][6],storm[i][rng.randi_range(5,6)])
+    spur(drop,Vector3(-0.61,-0.25,0.23),0.053,true)
+    if rng.randf()<0.77: spur(north,Vector3(0.64,0.31,-0.19),0.076,true)
+
+func bridge(a: Vector4, b: Vector4) -> void:
+    var width := minf(0.076,minf(a.w,b.w)*0.67)
+    var nodes := PackedVector4Array([child(a,width)])
+    for i in range(1,4):
+        var mid := a.lerp(b,0.25*i)
+        var point := Vector3(mid.x,mid.y,mid.z)
+        point.y += rng.randf_range(-0.159,0.159)
+        point = point.normalized()*rng.randf_range(0.955,1.064)
+        nodes.append(Vector4(point.x,point.y,point.z,width*rng.randf_range(0.53,0.94)))
+    nodes.append(child(b,width*0.81))
+    path(nodes,Vector3(0.053,0.94,0.96)).ribs = 10

@@ -152,10 +152,11 @@ func settle(start: int, cols: int, rows: int, ridge_col: int, outer: PackedFloat
                 centers[dst*4+3] = outer[j]
 
 func sweep(bolt: Stroke.Bolt) -> void:
-    var line := resample(bolt.knots,clampf(bolt.size*0.076,0.015,0.024))
+    var step := 0.031 if bolt.ribs else clampf(bolt.size*0.076,0.015,0.024)
+    var line := resample(bolt.knots,step)
     var s := float(bolt.seed_v % 2597)*0.073
     var rows := line.size()
-    var cols := clampi(roundi(bolt.size*218.0),8,71)
+    var cols := bolt.ribs if bolt.ribs else clampi(roundi(bolt.size*218.0),8,71)
     var ridge_col := roundi((cols-1)*0.215)
     var ends := bolt.cleft
     var hollow := bolt.mouth or ends.z>0.0
@@ -188,6 +189,7 @@ func sweep(bolt: Stroke.Bolt) -> void:
     var break_width := rng.randf_range(0.2,0.6)
     var break_depth := rng.randf_range(0.05,0.39)
     var main := xyz(line[-1]-line[0]).normalized()
+    var azimuth := 0.0
     for i in rows:
         var c := xyz(line[i])
         var rad := line[i].w
@@ -238,6 +240,12 @@ func sweep(bolt: Stroke.Bolt) -> void:
             opening = ends.z*sqrt(smoothstep(0.0,1.0,width))
             opening *= 1.0+0.28*noise.get_noise_1d(3.2*run+s)+0.097*noise.get_noise_1d(16.0*run+s)
         var seam := bolt.azimuth+0.68*offset+0.073*noise.get_noise_1d(twist*3.1)
+        if bolt.ribs:
+            # The openings follow the outside of the ball around the
+            # back too. Unwrap the angle across the atlas seam.
+            var angle := atan2(side.dot(c),front.dot(c))
+            azimuth += wrapf(angle-azimuth,-PI,PI)
+            seam += azimuth
         if hollow:
             opening = maxf(opening,1.59*fused)
             if opening>0.31:
