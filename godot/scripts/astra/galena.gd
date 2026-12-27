@@ -6,10 +6,11 @@ const Surface := preload("res://scripts/astra/galena_mesh.gd")
 const Bed := preload("res://scripts/astra/galena_bed.gd")
 const Accretion := preload("res://scripts/astra/galena_accretion.gd")
 const InfinityOre := preload("res://scripts/astra/galena_infinity.gd")
+const Wing := preload("res://scripts/astra/galena_wing.gd")
 const Crystal := preload("res://scripts/astra/galena_crystal.gd")
 const Habit := Crystal.Habit
-const Layout := ["interlock","citadel","octahedra","hoppers","infinity"]
-const Labels := ["Intergrowth","Citadel","Octahedra","Hoppers","Infinity"]
+const Layout := ["interlock","citadel","octahedra","hoppers","infinity","leadwing"]
+const Labels := ["Intergrowth","Citadel","Octahedra","Hoppers","Infinity","Leadwing"]
 
 var rng := RandomNumberGenerator.new()
 var stones: Array[Crystal] = []
@@ -91,8 +92,15 @@ func _infinity() -> void:
     var r := _f(.552,.63)
     var main := _block(Vector3(-.071*side,r*.868,-.068),a,r)
     main.cut = 3.0
-    _block(Vector3(.472*side,.127,.266),a*_tilt(22,-8,-21),r*_f(.34,.495))
+    _block(Vector3(.517*side,.08,.189),a*_tilt(22,-8,-21),r*_f(.294,.411))
     _block(Vector3(-.487*side,.071,.282),a*_tilt(12,-12,7),r*_f(.24,.374))
+
+func _shoulder() -> void:
+    var a := _tilt(_f(7,21),-side*_f(19,38),side*_f(12,21))
+    var r := _f(.363,.432)
+    _block(Vector3(-.276*side,r*.71,.045),a,r)
+    _block(Vector3(.242*side,.171,-.08),a*_tilt(-8,9,24),r*.728)
+    _block(Vector3(-.07*side,.116,.371),a,r*.48)
 
 func _register() -> void:
     centers.resize(8)
@@ -127,7 +135,8 @@ func roll_find(seed_v: int) -> void:
     elif roll < .51: layout = 1
     elif roll < .69: layout = 2
     elif roll < .85: layout = 3
-    else: layout = 4
+    elif roll < .93: layout = 4
+    else: layout = 5
     blue = rng.randf() < .235
     temper = rng.randf()
     age = _f(.034,.12) if rng.randf()<.055 else _f(.26,.914)
@@ -143,6 +152,7 @@ func _make(seed_v: int) -> Node3D:
         2: _octahedra()
         3: _hoppers()
         4: _infinity()
+        5: _shoulder()
     _register()
     var hero := stones[0]
     _tag("galena_"+Layout[layout],Labels[layout],hero.world(Vector3(.1,.2,1.0)),hero.axes.z)
@@ -154,6 +164,12 @@ func _make(seed_v: int) -> Node3D:
             c.grow(metal)
     var breadth := _f(.932,1.121)
     var dx := .0
+    if layout == 5:
+        breadth = .88
+        dx = -.118*side
+        var wing := Wing.new()
+        wing.grow(seed_v,hero.origin+Vector3(0,.086,-.171),side,metal,age)
+        _tag("galena_leadwing","Leadwing",wing.mark,wing.mark_normal)
     if layout == 1:
         breadth = 1.155
         dx = -.153*side
