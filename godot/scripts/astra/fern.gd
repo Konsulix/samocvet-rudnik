@@ -18,10 +18,10 @@ const HOSTS := [
 
 # Low, mid, light, oxidation, vein, metal fraction.
 const MINERALS := [
-    ["79401a", "e9ad48", "ffe5a0", "754632", "fff0bc", 0.72],
+    ["815329", "e5b968", "ffeab1", "754632", "fff0bc", 0.72],
     ["191922", "3e2e2a", "674538", "703e23", "d49651", 0.21],
-    ["3a5164", "90adaf", "e1d3b6", "76483b", "f7e7c2", 0.54],
-    ["7a2c20", "ec7440", "ffce7f", "306357", "ffde93", 0.64],
+    ["546b76", "afc5c6", "e1d3b6", "76483b", "f7e7c2", 0.54],
+    ["914629", "ed8850", "ffce91", "306357", "ffde93", 0.64],
     ["1e3753", "2e9fa8", "afe5ac", "7a453d", "f7d888", 0.69],
 ]
 
@@ -56,7 +56,7 @@ static func recipe(seed_v: int) -> Dictionary:
     var feature := dice.randf()
     var odd := not reprise and Atypical.choose(feature,0.0,0.066,[1],0)==1
     var twin := not reprise and feature>=0.066 and feature<0.146
-    var rich := style==4 and dice.randf()<0.186
+    var rich := style==4 and dice.randf()<0.186 and habit not in [6,9]
     var guest := 0
     var extra := 0
     if not reprise and not twin:
@@ -89,14 +89,15 @@ static func _press(mat: ShaderMaterial, spec: Dictionary, shift: Vector2, angle:
     for i in 5:
         mat.set_shader_parameter(["deep","field","light","oxide","vein"][i],Color(palette[i]))
     mat.set_shader_parameter("metal",palette[5])
-    mat.set_shader_parameter("film",load("res://assets/astra/fern_film.png"))
+    mat.set_shader_parameter("film",preload("res://assets/astra/fern_film.png"))
     mat.set_shader_parameter("shift",shift)
     mat.set_shader_parameter("angle",angle)
     mat.set_shader_parameter("loss",loss)
     mat.set_shader_parameter("irid_area",1.0 if spec.plan.y==4 else 0.0)
     mat.set_shader_parameter("ammolite",spec.rich)
 
-static func _seat_pair(l: MeshInstance3D, r: MeshInstance3D, rng: RandomNumberGenerator) -> void:
+static func _seat_pair(l: MeshInstance3D, r: MeshInstance3D, rng: RandomNumberGenerator,
+        left: PackedVector3Array, right: PackedVector3Array) -> void:
     # Turn the second piece over like a page. Reflection of X here and
     # reversal of relief at the cut reproduce a single mating interface.
     var yaw := rng.randf_range(0.095,0.26)
@@ -109,12 +110,10 @@ static func _seat_pair(l: MeshInstance3D, r: MeshInstance3D, rng: RandomNumberGe
     var a := -INF
     var b := INF
     # Use the actual rim. A rotated AABB leaves a conspicuous gulf.
-    for p: Vector3 in l.get_meta("edge"): a = maxf(a,(l.basis*p).x)
-    for p: Vector3 in r.get_meta("edge"): b = minf(b,(r.basis*p).x)
+    for p: Vector3 in left: a = maxf(a,(l.basis*p).x)
+    for p: Vector3 in right: b = minf(b,(r.basis*p).x)
     l.position = Vector3(-a-0.034,-lhs.get_center().y,0.0)
     r.position = Vector3(-b+0.034,-rhs.get_center().y+rng.randf_range(-0.12,0.12),0.0)
-    l.remove_meta("edge")
-    r.remove_meta("edge")
 
 static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     var root := Node3D.new()
@@ -144,13 +143,26 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
         guests.append(guest)
     var shift := Vector2(dice.randf(),dice.randf())
     var angle := dice.randf()*TAU
-    var loss := dice.randf_range(0.43,0.91)+grade*0.093
+    var loss := dice.randf_range(0.43,0.88)+grade*0.10
     var mat := ShaderMaterial.new()
-    mat.shader = load("res://shaders/astra/fern_split.gdshader")
+    mat.shader = preload("res://shaders/astra/fern_split.gdshader")
     _press(mat,spec,shift,angle,loss)
-    mat.set_shader_parameter("silt",load("res://assets/astra/fern_silt.png"))
-    mat.set_shader_parameter("grit",load("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"))
-    mat.set_shader_parameter("shale",Color(HOSTS[host][0]))
+    mat.set_shader_parameter("silt",preload("res://assets/astra/fern_silt.png"))
+    mat.set_shader_parameter("grit",preload("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"))
+    # Same rock families, subtly different cuts and weathering even on
+    # a plain carbon find. No colour chips for these shade variations.
+    var shale := Color(HOSTS[host][0])
+    var tone := shift.y
+    if host==1:
+        shale = Color("7c7b76").lerp(shale,smoothstep(0.06,0.65,tone))
+        shale = shale.lerp(Color("b89d73"),smoothstep(0.69,0.98,tone))
+    else:
+        shale = shale.lerp(Color("393837"),0.43*tone)
+    mat.set_shader_parameter("shale",shale)
+    mat.set_shader_parameter("stem",spec.plan.x==6 or spec.plan.x==9)
+    mat.set_shader_parameter("shoot",spec.plan.x==2)
+    mat.set_shader_parameter("fan",spec.plan.x==4 or spec.plan.x==3)
+    mat.set_shader_parameter("folded",spec.odd)
     mat.set_shader_parameter("host",host)
     mat.set_shader_parameter("rind",Color(HOSTS[host][1]))
     mat.set_shader_parameter("seam",Color(HOSTS[host][2]))
@@ -181,9 +193,7 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
         second.rock.attach(root,"Counterpart",echo)
         var mate := root.get_child(1) as MeshInstance3D
         mate.set_meta("base",true)
-        part.set_meta("edge",slab.rock.points)
-        mate.set_meta("edge",second.rock.points)
-        _seat_pair(part,mate,dice)
+        _seat_pair(part,mate,dice,slab.rock.points,second.rock.points)
         life.slab(second,mate.transform)
         grown["fern_pair"] = [[mate.transform*bed.at(anchor,0.009),mate.basis*bed.normal(anchor)]]
         pin = [part.transform*pin[0],part.basis*pin[1]]
@@ -191,10 +201,10 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     life.slab(slab,part.transform)
     if spec.reprise:
         var leaf := Reprise.new()
-        leaf.grow(bed,botany)
-        mat.set_shader_parameter("shadow_offset",leaf.shadow)
+        leaf.grow(bed,botany,mat)
+        pin = leaf.metal_pin
         var lifted := ShaderMaterial.new()
-        lifted.shader = load("res://shaders/astra/fern_cast.gdshader")
+        lifted.shader = preload("res://shaders/astra/fern_cast.gdshader")
         _press(lifted,spec,shift,angle,loss)
         lifted.set_shader_parameter("scan",bed.specimens[0].scan.field)
         leaf.cast.attach(root,"Frond",lifted)

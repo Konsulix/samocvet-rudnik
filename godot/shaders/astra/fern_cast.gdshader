@@ -22,6 +22,7 @@ void fragment() {
         float goethite = smoothstep(0.11,0.85,grain.z+ridge*0.35+0.16*(1.0-data.r));
         shell = mix(shell,vein*0.42+oxide*0.43,goethite*0.82);
     }
+    shell += (0.13+0.06*ridge)*vein;
     NORMAL = normalize(n+0.19*vec3(grain.rg-0.5,0.0));
     ALBEDO = shell*(0.62+0.38*UV2.y);
     ROUGHNESS = rough;

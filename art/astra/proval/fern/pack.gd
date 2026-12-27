@@ -8,7 +8,7 @@ const PRINTS := "res://assets/specimen/fern_prints/"
 func _init() -> void:
     var temp: String = get_script().resource_path.get_base_dir().path_join("tmp")
     for tag in ["fern","ginkgo","redwood","eremopteris","calamites","lepido","maidenhair",
-            "frond_a","frond_b","curl_a","curl_b","bracken_b","palm","annul2","dfly"]:
+            "frond_a","frond_b","curl_a","curl_b","bracken_a","bracken_b","bracken_c","palm","annul2","dfly"]:
         var path: String = (PRINTS if tag in ["palm","annul2","dfly"] else HERE)+tag+".png"
         var record := Record.new()
         record.field = load(path)

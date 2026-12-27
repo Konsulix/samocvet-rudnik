@@ -45,8 +45,8 @@ vec3 mosaic(vec2 p) {
 
 vec3 replace_film(vec2 p, vec3 grain, float detail, float ridge, float cosine,
                   out float shine, out float rough) {
-    float tone = clamp(0.36 + detail*0.68 + ridge*0.20 + (grain.b-0.5)*1.56,0.0,1.0);
-    float rust = smoothstep(0.58,0.87,grain.b+0.12*detail+0.17*(grain.y-0.5));
+    float tone = clamp(0.46 + detail*0.62 + ridge*0.21 + (grain.b-0.5)*1.15,0.0,1.0);
+    float rust = smoothstep(0.62,0.89,grain.b+0.12*detail+0.17*(grain.y-0.5));
     vec3 shell = mix(deep,field,smoothstep(0.02,0.65,tone));
     shell = mix(shell,light,0.84*smoothstep(0.54,1.03,tone));
     shell = mix(shell,oxide,rust*0.80);
@@ -59,23 +59,23 @@ vec3 replace_film(vec2 p, vec3 grain, float detail, float ridge, float cosine,
         shell = mix(shell,vein,0.29*ridge*(1.0-rust));
     }
     shine = clamp(metal-0.41*rust+0.10*ridge,0.04,0.92);
-    rough = clamp(0.54-0.23*metal+0.19*rust-0.17*detail-0.07*ridge,0.23,0.82);
+    rough = clamp(0.52-0.23*metal+0.19*rust-0.17*detail-0.07*ridge,0.23,0.82);
     if (irid_area>0.0) {
         vec3 plate = vec3(0.5,0.5,1.0);
         if (ammolite) {
-            plate = mosaic(p*vec2(13.7,16.9)+0.87*grain.rg+vec2(detail*0.37));
+            plate = mosaic(p*vec2(11.7,13.8)+0.87*grain.rg+vec2(detail*0.37));
         }
         vec3 fire = rainbow(vec2(0,1),p*2.7,cosine,grain,shift.x+plate.x*0.97,1.0);
         if (ammolite) {
             vec3 coal = vec3(0.059,0.021,0.018);
             vec3 ember = mix(vec3(0.56,0.070,0.019),vec3(0.98,0.43,0.04),plate.y);
             vec3 tile = mix(ember,vec3(0.016,0.35,0.26),smoothstep(0.54,0.88,plate.x));
-            shell = mix(coal,0.61*tile + fire*vec3(1.38,0.74,0.54),plate.z);
+            shell = mix(coal,0.69*tile + fire*vec3(0.98,0.49,0.28),plate.z);
             shine = 0.37 + 0.31*plate.z;
             rough = 0.23 + 0.22*plate.y;
         } else {
             // Oxidised peacock ore, still legible as a metallic leaf.
-            shell = shell*0.56 + fire*vec3(0.62,0.71,0.94);
+            shell = shell*0.76 + fire*vec3(0.58,0.68,0.65) + vein*0.08*rust;
         }
     }
     return shell*max(0.24,0.89+0.56*detail+0.12*(grain.y-0.5));

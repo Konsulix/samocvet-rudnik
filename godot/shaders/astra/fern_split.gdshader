@@ -19,10 +19,15 @@ uniform vec3 print_b_v;
 uniform vec3 insect_u;
 uniform vec3 insect_v;
 uniform bool litter;
+uniform bool stem;
+uniform bool shoot;
+uniform bool fan;
+uniform bool folded;
 uniform bool has_insect;
 uniform bool counterpart;
 uniform bool reprise;
-uniform vec2 shadow_offset;
+uniform vec3 shade_u;
+uniform vec3 shade_v;
 uniform float damage;
 uniform vec4 ink;
 uniform vec3 shale : source_color;
@@ -66,10 +71,12 @@ vec3 manganese(vec2 p, vec3 stone, float pixel, float grain, float flake) {
     xy.y += 0.76;
     vec3 mn = dendrite_seam(vec3(xy,0.071),vec3(0,0,-1),0.17,vec3(1,0,0),vec3(0,1,0),
                             dendrite_form.xy,dendrite_tile.y,pixel*inversesqrt(r2));
-    float fringe = 1.0-smoothstep(0.54,1.1,radius+flake*0.41);
-    vec3 clay = mix(stone,vec3(0.48,0.35,0.20)*(0.65+0.71*grain),host==1?0.12:0.66);
+    float halo = radius + flake*0.65 + (grain-0.5)*0.79;
+    float fringe = 1.0-smoothstep(0.31,1.23,halo);
+    fringe *= 1.0-smoothstep(1.01,1.16,radius);
+    vec3 clay = mix(stone,vec3(0.48,0.35,0.20)*(0.65+0.71*grain),host==1?0.08:0.49);
     vec3 bed = mix(stone,clay,fringe);
-    float solid = smoothstep(0.019,0.46,mn.x+0.18*mn.y);
+    float solid = smoothstep(0.028,0.56,mn.x+0.14*mn.y);
     return mix(bed,dendrite_tint.rgb*(0.25+0.49*grain),solid*(0.94+0.06*fringe));
 }
 
@@ -91,7 +98,7 @@ void fragment() {
     weights *= weights;
     weights *= weights;
     weights /= max(0.001,dot(weights,vec3(1.0)));
-    float strata_z = mix(depth,local.z,front);
+    float strata_z = mix(depth,local.z,folded ? 1.0 : front);
     vec2 across = rot*vec2(local.y,strata_z)*0.43 + shift;
     vec2 down = rot*vec2(local.x,strata_z)*0.43 + shift;
     vec3 scan = texture(grit, q*0.874).rgb * weights.z
@@ -169,25 +176,37 @@ void fragment() {
             }
         }
         if (reprise) {
-            float u = clamp(uv.x,0.0,1.0);
-            vec2 sh = sheet_uv(p-shadow_offset*(0.54*u*u+0.46*u),print_a_u,print_a_v);
-            ao -= print_at(print_a,sh,2.4+u*2.3).r*0.44;
+            vec2 sh = sheet_uv(p,shade_u,shade_v);
+            ao -= print_at(print_a,sh,2.4+clamp(sh.x,0.0,1.0)*2.5).r*0.47;
         }
         if (fossil.r>0.012) {
             vec4 fleck = textureLod(film,p*0.49+shift,lod);
             // Through-going faults, thin remnants in the chipped rind,
             // islands of silt within broad leaves, brittle mineral edges.
-            float patch = 0.54*plate.b + 0.31*dust.b + 0.22*fleck.a + 0.14*flake;
+            float patch = 0.51*plate.b + 0.31*dust.b + 0.22*fleck.a + 0.18*flake;
             float scab = smoothstep(0.66,0.87,patch+0.12*weather+0.17*fault.y+0.095*loss);
             float torn = smoothstep(0.56,0.89,plate.a*0.68+0.39*fleck.b+0.19*value);
             float lost = clamp((scab+0.34*torn)*loss+0.91*fresh+0.76*fault.x+0.24*weather,0.0,1.0);
             float cover = smoothstep(0.041,0.81,fossil.r)*front*(1.0-lost);
+            if (fan) cover = max(cover,smoothstep(0.045,0.69,fossil.r)*front*(1.0-0.73*lost));
+            if (shoot) cover *= 1.0-0.16*scab;
             float relief = fossil.g-0.5;
             float detail = (fossil.b-0.5)*0.84 + 0.39*flake + 0.24*(dust.a-0.5);
             float ridge = clamp(abs(relief)*1.54+max(0.0,detail)*0.56,0.0,1.0);
             float shine;
             float silk;
             vec3 ore = replace_film(p,fleck.rgb,detail,ridge,abs(dot(n,VIEW)),shine,silk);
+            if (stem) {
+                // Dark carbon collects below successive stem nodes and
+                // leaf cushions. Their exact spacing is in the fossil.
+                float rib = smoothstep(-0.25,0.33,fossil.b-0.5-0.19*relief);
+                vec3 replacement = mix(deep,field,0.51+0.34*detail);
+                float pewter = metal<0.30?0.28:0.58;
+                replacement = mix(replacement,vein,pewter*pow(rib,2.1));
+                ore = mix(ore,replacement,0.53)*mix(0.45,1.20,rib);
+                if (irid_area>0.0) ore = mix(ore,ore*vec3(1.25,1.15,1.0),0.34);
+                cover *= 0.91+0.09*ridge;
+            }
             if (counterpart || reprise) {
                 vec3 mould = host==1 ? vec3(0.13,0.072,0.043) : vec3(0.26,0.19,0.12);
                 ore = mix(mould*max(0.24,0.92+detail-0.78*relief),ore,0.19+0.16*plate.b);
@@ -196,12 +215,15 @@ void fragment() {
             }
             if (fly>0.03) {
                 vec3 insect_ore = host==1 ? vec3(0.088,0.039,0.015) : vec3(0.91,0.62,0.24);
-                ore = mix(ore,insect_ore*max(0.13,0.69+2.42*detail+0.33*relief),0.91);
+                float cell = clamp(0.44+3.2*detail+1.12*relief,0.08,1.02);
+                if (host==1) cell = max(0.14,cell*1.3);
+                ore = mix(ore,insect_ore*cell,0.89);
                 shine = 0.34;
-                cover = max(cover,fly*(1.0-0.52*lost));
+                cover = max(cover,fly*(1.0-0.66*lost));
+                cover *= mix(0.86,1.0,cell)*(1.0-0.64*scab);
             }
             float sign_z = counterpart?1.0:-1.0;
-            hollow = sign_z*(0.0039*fossil.r+0.0045*relief+0.0016*detail)*front*(1.0-0.62*lost);
+            hollow = sign_z*(0.0058*fossil.r+0.0065*relief+0.0016*detail)*front*(1.0-0.62*lost);
             float weathered = smoothstep(0.0,0.31,fossil.r)*front;
             stone = mix(stone,stone*0.60+rind*0.19,weathered*(0.74-0.46*cover));
             stone = mix(stone,ore*(1.0-0.58*fault.x-0.21*fault.y),cover);

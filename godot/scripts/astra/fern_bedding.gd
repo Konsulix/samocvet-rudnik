@@ -73,7 +73,7 @@ func lay_out(recipe: Dictionary, rng: RandomNumberGenerator, share: Dictionary) 
     var s := _f(0.92,1.12)*hand
     var tag := _choose(["fern","fern","eremopteris","frond_a","frond_b"])
     if reprise:
-        _lay(_choose(["frond_a","frond_b"]),Vector2.ZERO,guide,2.0,hand*0.90)
+        _lay(_choose(["frond_a","frond_b"]),Vector2.ZERO,guide,1.97,hand*0.77)
     else:
         match habit:
             0: # Plume, sometimes only one side of the pinna survives.
@@ -81,18 +81,26 @@ func lay_out(recipe: Dictionary, rng: RandomNumberGenerator, share: Dictionary) 
             1: # Fronds fallen at different angles, no common root.
                 _lay(tag,shore*_f(-0.33,-0.06),guide,_f(1.69,2.31),s*0.86)
                 var twig := _choose(["redwood","frond_a","fern","redwood","frond_b"])
+                if twig==tag: twig = "redwood"
                 var cross := guide.rotated(_side()*_f(0.42,2.76))
-                _lay(twig,shore*_f(0.23,0.48)+guide*_f(-0.56,0.47),cross,_f(1.23,2.22),-s*0.88)
+                _lay(twig,shore*_f(0.19,0.40)+guide*_f(-0.46,0.38),cross,_f(1.38,2.26),-s*0.88)
             2: # A scan of a woolly shoot and a separate mature impression.
-                var young := _choose(["curl_a","curl_b","bracken_b"])
-                _lay(young,shore*_f(-0.26,-0.03),guide,_f(1.87,2.40),s*_f(0.77,1.02))
-                var cross := guide.rotated(hand*_f(-1.22,0.76))
-                var other := _choose(["redwood","fern","frond_b","eremopteris","curl_a"])
-                _lay(other,shore*_f(0.26,0.50)-guide*_f(0.13,0.69),cross,_f(1.19,1.88),-s*0.77)
+                var young := _choose(["bracken_c","bracken_a","bracken_b","bracken_a"])
+                var mid := -shore*_f(0.06,0.23)-guide*0.06
+                _lay(young,mid,guide,_f(1.81,2.14),s*_f(0.94,1.20))
+                # Keep the coiled tips. Let the cut take the stem instead.
+                for p in specimens[0].samples:
+                    if p.dot(guide)>0.42: widths.append(p*1.02)
+                var cross := guide.rotated(hand*_f(-0.68,0.74))
+                var other := _choose(["redwood","fern","frond_b","eremopteris","curl_a","curl_b"])
+                var at := shore*_f(0.22,0.48)-guide*_f(0.13,0.61)
+                var extent := _f(1.42,2.11)
+                if other.begins_with("curl"): extent *= 0.63
+                _lay(other,at,cross,extent,-s*0.86)
             3:
                 _lay("maidenhair",Vector2.ZERO,guide,_f(1.98,2.40),s)
             4: # The petiole enters from the top of the original scan.
-                _lay("ginkgo",Vector2.ZERO,-shore,_f(1.48,1.93),s)
+                _lay("ginkgo",Vector2.ZERO,-shore,_f(1.59,1.87),s*0.92)
             5:
                 _lay("redwood",-shore*0.11,guide,_f(2.06,2.51),s*_f(1.05,1.41))
                 _lay("redwood",shore*_f(0.30,0.53)+guide*_f(-0.77,0.65),
@@ -106,7 +114,7 @@ func lay_out(recipe: Dictionary, rng: RandomNumberGenerator, share: Dictionary) 
                 if roll.randf()<0.67:
                     _lay("annul2",shore*0.49-guide*_f(0.33,0.93),guide.rotated(_f(-1.40,1.41)),1.57,-s)
             9:
-                _lay("lepido",Vector2.ZERO,guide,_f(2.25,2.84),s*_f(1.43,1.89))
+                _lay("lepido",Vector2.ZERO,guide,_f(2.25,2.84),s*_f(1.56,2.06))
     if odd:
         hinge = guide.rotated(_side()*_f(0.62,1.42))
         fold = _f(0.82,1.12)
@@ -130,7 +138,7 @@ func height(p: Vector2) -> float:
         # Kink bands of compressed shale. The whole bed, even its
         # weathered back, has been folded after the plant was buried.
         var u := p.dot(hinge)+0.085*sin(p.dot(guide)*2.1+phase.y)
-        z += fold*(0.39-absf(u+0.12)+0.89*absf(u-0.37)-0.58*absf(u+0.50))
+        z += fold*(0.15-absf(u+0.10)+0.86*absf(u-0.37)+0.76*absf(u+0.57))
     return z
 
 func at(p: Vector2, z := 0.0) -> Vector3:

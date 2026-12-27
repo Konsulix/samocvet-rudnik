@@ -75,16 +75,20 @@ def fossil(name, shape, reference=750):
     # Differences are measured in the original, unlit scan channels.
     if name == "fern":
         density = sat((.55-val)*5.8 + (mid-val)*1.5) * sat((.18-b+r)*10)
+        # Keep the lighter impression that passes through the surviving
+        # dark pinnules. Slightly broader than a surviving carbon flake.
+        cloud = blur(density, 53)
+        density = np.maximum(density, sat((val-.56)*2.6)*sat((cloud-.14)*5)*.49)
     elif name == "eremopteris":
         # The graphite and the bed are only a few shades apart.
         density = sat((blur(val, 41)-val+.008)*11.8 + (.52-val)*2.65)
         density = sat((blur(density, 1.8)-.21)*1.68 + fine*(-1.75))
     elif name == "ginkgo":
-        density = sat((.51-val)*4.2 + (mid-val)*1.23)
+        density = sat((.53-val)*4.2 + (mid-val)*1.23)
     elif name == "redwood":
         density = sat((.426-val)*6.7 + (mid-val)*2.7)
     elif name == "lepido":
-        density = sat((.49-val)*5.5+(b-r)*3.1)
+        density = sat((.51-val)*5.5+(b-r)*3.1)
     elif name == "calamites":
         density = sat(.88 - (val-mid)*2.7 - (val-.56)*1.2)
     if shape:
@@ -95,6 +99,17 @@ def fossil(name, shape, reference=750):
     # The outer mould and broken ribs remain even where the film has worn away.
     relief = (height*10.0 - 1.2*fine - (val-mid)*.38)*a
     tone = (2.12*fine+1.4*(val-mid)+(val-.45)*.34)*a
+    if name=="ginkgo":
+        # Pick up the penumbra of missing laminae in the stone around
+        # the two dark fans. Leave the holes in the carbon itself.
+        residual = sat((blur(density, 33)-.16)*2.4)*sat((.645-val)*5.2)
+        density = np.maximum(density, (.50*residual + .08*blur(density, 13))*a)
+    if name in ("calamites", "lepido"):
+        # The joints and leaf scars register best in relative albedo on
+        # these two moulds. Carry both their light and their shadow side.
+        texture = (val-blur(val, 8))*3.6 + (val-mid)*1.35
+        tone = texture*a
+        relief = (.53*relief - texture*.44)*a
     emit(name, density, relief, tone)
 
 
@@ -145,7 +160,7 @@ def projection(name, root, az=0.0):
     height = mask*(depth - blur(depth, 9)/np.maximum(.05,blur(mask, 9)))
     diffuse = mask*(value - blur(value, 13)/np.maximum(.05,blur(mask, 13)))
     if name.startswith("frond"):
-        low, inner, span = emit(name, mask, height*6.2 + diffuse*.63, diffuse*2.25 + mask*(value-.4)*.36)
+        low, inner, span = emit(name, mask, height*7.1 + diffuse*1.04, diffuse*3.62 + mask*(value-.4)*.46)
         st = ((q-low)/span*inner + 8)/(np.array(inner)+16)
         solid(name, np.column_stack((st, normal)), np.array(faces)[:,:,0])
     else:
@@ -154,12 +169,14 @@ def projection(name, root, az=0.0):
         dome = mask*(depth-blur(depth, 64)/np.maximum(.05,blur(mask, 64)))
         wool = blur(.5+height*4, 3)-.5
         stain = blur(.5+diffuse, 2)-.5
-        emit(name, mask*sat(.89+dome*3.6+stain), dome*1.6+wool+stain*.67, stain*1.93+wool*.85+mask*(value-.4)*.23)
+        grain = blur(.5+wool+stain*.45, 7)-.5
+        emit(name, mask*sat(.91+dome*3.6+stain), dome*1.8+grain*.87+stain*.29,
+             stain*1.52+grain*1.04+mask*(value-.4)*.12)
 
 
 def solid(name, points, faces):
     # Seal the short unmatched half-edge loops left by the scan optimiser.
-    edges = Counter((int(a),int(b)) for face in faces for a,b in zip(face, np.roll(face,1)))
+    edges = Counter((int(a),int(b)) for face in faces for a,b in zip(face, np.roll(face,-1)))
     missing = Counter({(b,a): n for (a,b),n in edges.items()}) - edges
     patch = defaultdict(list)
     for a,b in missing.elements():
@@ -175,6 +192,8 @@ def solid(name, points, faces):
                 loop.append(k)
             for i in range(2,len(loop)):
                 fixed.append([start,loop[i-1],loop[i]])
+    oriented = Counter((a,b) for a,b,c in fixed for a,b in [(a,b),(b,c),(c,a)])
+    assert all(n == oriented[b,a] for (a,b),n in oriented.items())
     with (TMP/(name+".bin")).open("wb") as stream:
         stream.write(struct.pack("<I", len(points)))
         stream.write(np.asarray(points, "<f4").tobytes())
@@ -191,7 +210,7 @@ def fans():
     # Retain short branching sections either side of the main rachis.
     sample = np.asarray(trace)[:, :825].copy()
     y, x = np.indices(sample.shape[:2])
-    w = sat((320-abs(y-578))/125) * sat((815-x)/180)
+    w = sat((272-abs(y-578))/96) * sat((815-x)/180)
     sample[...,0] = (sample[...,0]*w).astype(np.uint8)
     bed[26:26+len(sample),40:865] = sample
     # Mounts on visible breaks in that specific frond, in scan pixels.
@@ -200,10 +219,11 @@ def fans():
                 (467,758, 159, 251), (285,737, 171, 370), (112,661, 198, 185)]
     parts = [leaf.crop((0,0,468,562)), leaf.crop((125,529,646,895))]
     for i,(px,py,angle,length) in enumerate(branches):
+        length = round(length*.86)
         piece = parts[i%2].transpose(Image.Transpose.FLIP_TOP_BOTTOM)
         if i%3==0:
             piece = piece.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-        piece = piece.resize((round(length*(1.12 if i%2 else .85)),length),Image.Resampling.LANCZOS)
+        piece = piece.resize((round(length*(1.06 if i%2 else .79)),length),Image.Resampling.LANCZOS)
         piece = piece.rotate(-angle,Image.Resampling.BICUBIC,expand=True,fillcolor=(0,128,128))
         a = np.radians(angle)
         left = round(px+.39*length*np.sin(a)-piece.width/2)
@@ -236,7 +256,8 @@ if __name__ == "__main__":
     fossil("calamites", [(28,39),(661,1),(710,108),(660,267),(60,247)])
     fossil("lepido", [(145,117),(288,64),(493,23),(572,4),(667,33),(725,110),
                       (712,159),(459,202),(268,196),(120,166)])
-    for tag in ("frond_a", "frond_b", "curl_a", "curl_b", "bracken_b"):
-        projection(tag, FOREST if tag.startswith("frond") else ASSETS/"astra/life/shoots")
+    for tag in ("frond_a", "frond_b", "curl_a", "curl_b", "bracken_a", "bracken_b", "bracken_c"):
+        projection(tag, FOREST if tag.startswith("frond") else ASSETS/"astra/life/shoots",
+                   {"bracken_a": 0.58, "bracken_c": -0.3, "curl_b": 0.55}.get(tag, 0.0))
     fans()
     proof()
