@@ -2,6 +2,7 @@
 extends RefCounted
 
 const TITLE := "Sulphur"
+const Late := preload("res://scripts/astra/sulphur_late.gd")
 const Sites := preload("res://scripts/astra/sulphur_sites.gd")
 const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
@@ -19,6 +20,7 @@ var melt: Melt
 var upper: RefCounted
 var seeds := Seeds.new()
 var guest := Guest.new()
+var late := Late.new()
 
 static func build(seed_v: int, opts := {}) -> Node3D:
     return new()._make(seed_v,opts)
@@ -61,7 +63,8 @@ func _make(seed_v: int, opts := {}) -> Node3D:
     root.set_meta("astra_palette",Growth.PALETTE[growth.shade])
     root.set_meta("composition",Growth.ID[growth.form])
     _weigh(root)
-    Sites.new().publish(root,self,PackedVector3Array())
+    Sites.new().publish(root,self,late.coat.positions)
+    if growth.badges.has("sprout"): late.sprout(root,growth)
     root.set_meta("astra_genes",growth.badges)
     root.set_meta("grown",growth.anchors)
     root.set_meta("glow",growth.glow)
@@ -106,19 +109,41 @@ func _invert(root: Node3D) -> void:
             var mat := part.mesh.surface_get_material(0) as ShaderMaterial
             mat.set_shader_parameter("overhang",true)
 
+# Keep the callout inside a coated face instead of a shared corner.
+# A small inward displacement also avoids hitting the seam of a fan.
+func _film_pin(film: Rainbow) -> Array:
+    var view := Vector3(0,0.2,1.0).normalized()
+    var best := -INF
+    var pin := film.pin
+    for i in range(0,brass.positions.size(),3):
+        if film.area<0.9999 and brass.film[i].y<=0.0: continue
+        if brass.tints[i].b>0.8: continue
+        var n := brass.normals[i]
+        var facing := n.dot(view)
+        if facing<0.12: continue
+        var a := brass.positions[i]
+        var b := brass.positions[i+1]
+        var c := brass.positions[i+2]
+        var p := a*0.68+(b+c)*0.16
+        var area := (b-a).cross(c-a).length()
+        var grade := area*facing*(0.1+growth._space(p))
+        if grade<=best or not growth._exposed(p): continue
+        pin = [p,n]
+        best = grade
+    return pin
+
 func _seat_pins() -> void:
     # The envelope used to choose a label precedes the raised facets
     # and the open hopper. Seat its projection on the visible triangle.
     var view := Vector3(0,0.2,1).normalized()
     for key in growth.anchors:
-        if key in ["sulphur_celestine","sulphur_aragonite"]: continue
+        if key in ["sulphur_celestine","sulphur_aragonite","druzy"]: continue
         var pin: Array = growth.anchors[key][0]
         var p: Vector3 = pin[0]
         var src := p+view*3.0
         var nearest := 4.0
         for i in range(0,brass.positions.size(),3):
             var n := brass.normals[i]
-            if n.dot(view)<=0.0: continue
             var at = Geometry3D.ray_intersects_triangle(src,-view,brass.positions[i],
                     brass.positions[i+1],brass.positions[i+2])
             if at==null: continue
@@ -126,7 +151,7 @@ func _seat_pins() -> void:
             if t<nearest:
                 nearest = t
                 pin[0] = at
-                pin[1] = n
+                pin[1] = n if n.dot(view)>0.0 else -n
 
 # Keep a short list of crystals subtending a large angle at each
 # neighbour. Indexing the optical data avoids a second drawing pass.
@@ -212,5 +237,6 @@ func _glass(root: Node3D, opposite: Habit = null, relative := Transform3D.IDENTI
         mat.set_shader_parameter("irid_area",film.area)
         root.set_meta("irid_area",film.area)
         growth.badges.irid = film.label()
-        growth.mark("irid",film.pin)
+        growth.mark("irid",_film_pin(film))
     brass.finish(root,"Sulphur",mat,"crystal")
+    if growth.badges.has("druzy"): late.coat_faces(root,growth,centers)

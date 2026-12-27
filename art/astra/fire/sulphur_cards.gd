@@ -27,6 +27,22 @@ func _wait() -> bool:
         await process_frame
     return true
 
+func _bloom() -> void:
+    # Tap the displayed crystal. Wait for the card's final pulse.
+    var show := stone.get_node_or_null("GrowthLight")
+    if not show: return
+    for down in [true,false]:
+        var event := InputEventMouseButton.new()
+        event.position = root.get_visible_rect().get_center()-Vector2(0,39)
+        event.button_index = MOUSE_BUTTON_LEFT
+        event.pressed = down
+        root.push_input(event,true)
+        await process_frame
+    var limit := Time.get_ticks_msec()+8500
+    while show.finish<0.0 and Time.get_ticks_msec()<limit: await process_frame
+    print("BLOOM ",show.buds.size()," ",show.elapsed," ",show.finish)
+    if show.finish>=0.0: await create_timer(0.28).timeout
+
 func _run() -> void:
     var adapter: GDScript
     change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
@@ -48,6 +64,7 @@ func _run() -> void:
             while not root.find_children("*","Boot",true,false).is_empty():
                 await process_frame
         await create_timer(8.7 if i==0 else 3.78).timeout
+        if stone.has_meta("sprout"): await _bloom()
         await RenderingServer.frame_post_draw
         var pic := root.get_texture().get_image()
         if pic.get_size()!=Vector2i(390,844):

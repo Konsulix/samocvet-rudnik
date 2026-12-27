@@ -100,7 +100,10 @@ func _init(seed_v: int, integ := 100) -> void:
     if form<Form.COIL and not hopper:
         form = Atypical.choose(habit_roll,0.30,0.09,[Form.FROND],form)
     guest = companion if COMPANIONS and form!=Form.FLOATER else Guest.NONE
-    if interior==Interior.CLEAR and variants.randf()<0.186 and form!=Form.COIL:
+    var veil := variants.randf()
+    var sugar := variants.randf()
+    var sprout := variants.randf()
+    if interior==Interior.CLEAR and veil<0.186 and form!=Form.COIL:
         interior = Interior.IRIS
     if interior!=Interior.CLEAR: mist *= 0.44
     if interior==Interior.PHANTOM:
@@ -118,6 +121,10 @@ func _init(seed_v: int, integ := 100) -> void:
     var film := RandomNumberGenerator.new()
     film.seed = order_seed ^ 0x7f491ad
     if film.randf()<FILM_CHANCE: badges["irid"] = "Rainbow film"
+    # Keep the moving and load-bearing constructions legible.
+    if form<Form.COIL or form==Form.FROND or form==Form.FLOATER:
+        if sugar>0.854: badges["druzy"] = "Druzy"
+        if form!=Form.FLOATER and sprout<0.023: badges["sprout"] = "Living druse"
     if guest==Guest.CELESTINE: badges["sulphur_celestine"] = "Celestine"
     if guest==Guest.ARAGONITE: badges["sulphur_aragonite"] = "Aragonite"
 

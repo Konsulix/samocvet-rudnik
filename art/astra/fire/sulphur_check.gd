@@ -153,7 +153,9 @@ func check_pins(g: Growth, sd: int, glass: Growth.Bed.Batch) -> void:
     var direction := Vector3(0,0.2,1).normalized()
     for key in g.badges:
         features[key]=features.get(key,0)+1
-        if not g.anchors.has(key): problem(sd,"no pin for "+key)
+        if not g.anchors.has(key):
+            problem(sd,"no pin for "+key)
+            continue
         var site: Array = g.anchors[key][0]
         var p: Vector3 = site[0]
         var n: Vector3 = site[1]
@@ -241,7 +243,10 @@ func check(builder: Sulphur, root_node: Node3D, sd: int) -> void:
     if root_node.name!=Sulphur.TITLE: problem(sd,"title")
     var total := 0
     for child in root_node.get_children():
-        if not child is MeshInstance3D: problem(sd,"unexpected node")
+        if child.name=="GrowthLight": continue
+        if not child is MeshInstance3D:
+            problem(sd,"unexpected node")
+            continue
         var mesh: ArrayMesh = child.mesh
         if not mesh.get_aabb().is_finite(): problem(sd,"bounds")
         if mesh.surface_get_material(0)==null: problem(sd,"material")
@@ -266,6 +271,7 @@ func check(builder: Sulphur, root_node: Node3D, sd: int) -> void:
 func signature(node: Node3D) -> Array:
     var result := [node.get_meta("grown"),node.get_meta("astra_genes"),node.get_meta("glow")]
     for part in node.get_children():
+        if not part is MeshInstance3D: continue
         var mesh: ArrayMesh = part.mesh
         result.append(part.transform)
         result.append(hash(mesh.surface_get_arrays(0)))
@@ -278,6 +284,10 @@ func signature(node: Node3D) -> Array:
 
 func run() -> void:
     var args := OS.get_cmdline_user_args()
+    if args.is_empty():
+        print("Supply comma-separated seeds or an inclusive range.")
+        quit(2)
+        return
     var seeds := PackedInt64Array()
     for token in args[0].split(","):
         if token.contains(".."):
