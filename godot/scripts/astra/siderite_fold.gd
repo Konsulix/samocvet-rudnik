@@ -162,15 +162,16 @@ func _loop_axis(t: float) -> Vector3:
 
 func mobius(orientation: Basis) -> void:
     frame = orientation
-    root = Vector3(.0,_f(.531,.642),-.042)
+    root = Vector3(.0,_f(.531,.642),-.127)
     reach = Vector2(_f(.603,.728),_f(.574,.742))
     shift = rng.randf()
-    turn = _f(-.983,.837)*hand
+    turn = _f(-1.28,1.22)*hand
     var stations: Array[Station] = []
     var width := _f(.257,.33)
     var depth := _f(.046,.089)
     var offset := _f(.137,.34)
     var bottom := 1.
+    var support := 1.
     for j in SEGMENTS+1:
         var t := j*TAU/SEGMENTS
         var st := Station.new()
@@ -183,9 +184,12 @@ func mobius(orientation: Basis) -> void:
         st.skew = -.06*cos(.5*t)*hand
         st.tone = clampf(iron+offset*sin(2.*t+phase),.034,.94)
         _section(st,_trail(t+.003)-_trail(t-.003),_loop_axis(t))
-        for p in st.points: bottom = minf(bottom,p.y)
+        for p in st.points:
+            bottom = minf(bottom,p.y)
+            var dist := Vector2(p.x/.66,p.z/.451).length()
+            support = minf(support,p.y+.54*maxf(0.,dist-.82))
         stations.append(st)
-    var delta := Vector3.DOWN*(bottom+.125)
+    var delta := Vector3.DOWN*minf(bottom+.228,support+.134)
     pin[0] += delta
     for st in stations:
         st.center += delta

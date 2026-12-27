@@ -80,15 +80,22 @@ func _badge(id: String, title: String, pin: Array) -> void:
     genes[id] = title
     sites[id] = [pin]
 
-func _saddles() -> void:
+func _saddles(plume: bool) -> void:
     var rise := _f(.68,.94)
     var width := rise*_f(.676,1.01)
     var first := _tilt(_f(8,29),hand*_f(11,37),hand*_f(3,27))
+    if plume:
+        rise = maxf(rise,.772)
+        width = maxf(width,rise*.813)
     _grow(Vector3(-.121*hand,rise*.71,-.046),first,
             Vector3(width,rise,_f(.17,.31)),rise*_f(.216,.398),.0,9)
     var h := rise*_f(.49,.84)
     var second := _tilt(_f(14,53),-hand*_f(8,46),-hand*_f(17,58))
-    _grow(Vector3(_f(.324,.505)*hand,h*.54,.124),second,
+    var spacing := _f(.324,.505)
+    if plume:
+        h = minf(h,rise*.562)
+        spacing = maxf(spacing,.437)
+    _grow(Vector3(spacing*hand,h*.54,.124),second,
             Vector3(h*_f(.69,.94),h,h*_f(.245,.51)),-h*_f(.115,.281),-.092,7)
     var third := _tilt(_f(26,52),hand*_f(7,31),hand*_f(38,69))
     _grow(Vector3(-.421*hand,.216,.247),third,
@@ -203,7 +210,7 @@ func _nodule(seed_v: int) -> void:
 func _folds() -> void:
     var growth := Fold.new(bodies,rng,iron,rough,hand)
     if composition=="mobius":
-        growth.mobius(_tilt(_f(12.,37.),hand*_f(20.,46.),hand*_f(-26.,26.)))
+        growth.mobius(_tilt(_f(41.,71.),hand*_f(11.,33.),hand*_f(-29.,29.)))
         _badge("mobius","Möbius",growth.pin)
     else:
         growth.weave(_tilt(_f(-11.,22.),hand*_f(8.,28.),hand*_f(-19.,22.)))
@@ -229,6 +236,7 @@ func _folds() -> void:
         var spin := flank.basis*_tilt(_f(-8.,8.),_f(-16.,23.),_f(-12.,9.))
         _grow(at,spin,Vector3(.58*h,h,.286*h),h*_f(.087,.227),_f(-.167,.135),3)
     outcrop = Vector3(_f(.838,.996),_f(.274,.402),_f(.48,.639))
+    if composition=="mobius": outcrop.z += .112
     inclination = Vector2(_f(-.152,.156),_f(-.214,-.068))
 
 # Small intergrowths inherit a parent orientation and then diverge by
@@ -330,7 +338,7 @@ func _make(seed_v: int) -> Node3D:
         "rose": _rose()
         "septaria": _nodule(seed_v)
         "weave", "mobius": _folds()
-        _: _saddles()
+        _: _saddles(choice.deposit==3)
     if not rock:
         rock = Host.new(seed_v,outcrop,inclination)
         large = crystals.size()
