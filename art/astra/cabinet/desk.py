@@ -140,7 +140,8 @@ def lamp(top):
         box(b,(-.144,.144),(-.087,.087),(-.043,-.035),LIT,.002,cast=False)
         for y in (-.094,.094):
             rod(b,(-.146,y,-.036),(.146,y,-.036),.006,GOLD,8,cast=False)
-        source("reading_lamp",b((0,0,-.06)),(.636,.446,.238),.088,.332,1,2.13)
+        source("reading_lamp",b((0,0,-.06)),(.846,.551,.257),.088,.332,1,2.13)
+        source("reading_return",b((-.17,-.146,-.147)),(.213,.12,.038),.142,.347,0,1.766)
         # Pull chain and the tiny counterweight hanging from the shade.
         rod(b,(.108,-.038,-.039),(.108,-.038,-.178),.0025,GILT,5,cast=False)
         ball(b,(.108,-.038,-.178),.011,GOLD,9,False)

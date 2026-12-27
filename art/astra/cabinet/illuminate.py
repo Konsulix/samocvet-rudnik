@@ -204,9 +204,13 @@ def grade(directory, furniture):
     c += (.42+.58*shade)[:,None]*data[:,9:12]
     # Bounce from the wide reflecting surfaces: desk, workbench, velvet
     # and the back of the display cases. Keep contact with the floor.
-    for x,y,z,reach,gain in [(2.28,2.05,.95,1.65,.18),(-1.88,3.05,1.19,1.95,.25),
-                             (0,3.43,1.79,1.98,.24),(-2.51,-2.61,1.32,1.65,.22),
-                             (-2.86,2.86,1.70,1.35,.105)]:
+    for x,y,z,reach,gain in [(2.28,2.05,.95,1.65,.22),(-1.88,3.05,1.19,1.95,.31),
+                             (0,3.43,1.79,1.98,.283),(-2.51,-2.61,1.32,1.65,.264),
+                             (-2.86,2.86,1.70,1.35,.145),
+                             (2.80,2.04,1.17,.878,.33),(-1.84,3.34,1.28,.815,.26),
+                             (3.15,-1.92,.94,1.49,.192),(3.36,.1,1.63,1.18,.19),
+                             (-1.14,-4.29,.715,1.21,.31),(.95,-4.47,.74,1.64,.204),
+                             (0.,3.55,2.52,1.43,.169),(-2.39,-2.74,2.18,1.264,.21)]:
         c += color(gain * np.square(np.maximum(0.,1.-dist2(x,y,z)/(reach*reach))) * ao,
                    (1.,.51,.22))
     # Soften the pool towards the far wall. The spilt light already

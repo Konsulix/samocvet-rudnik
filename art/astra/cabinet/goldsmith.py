@@ -4,9 +4,9 @@ from mantel import quartz
 
 PORT = ("Velvet",(.323,.04,.074))
 PLUSH = ("Velvet",(.477,.089,.129))
-EMERALD = ("Jewel",(.04,.691,.442))
+EMERALD = ("Jewel",(.032,.547,.347))
 RUBELLITE = ("Jewel",(.773,.034,.116))
-SAPPHIRE = ("Jewel",(.098,.258,.737))
+SAPPHIRE = ("Jewel",(.079,.189,.642))
 AMETHYST = ("Jewel",(.572,.247,.757))
 PEARL = ("Enamel",(.916,.86,.744))
 
@@ -64,14 +64,14 @@ def jewel(f,w,h,stone,shape,filigree=True):
 def chain(f,pts):
     """Alternating turned links. At phone scale, keep the gold line
     against the dark groove even when individual rings take two pixels."""
-    tube(f,pts,.0046,PATINA,5,side=Y)
+    tube(f,pts,.0056,PATINA,5,side=Y)
     for j,(p,q) in enumerate(zip(pts,pts[1:])):
         d = q-p
         u = (d.cross(Y)).normalized()
         a = (Y-d.normalized()*Y.dot(d.normalized())).normalized()
         v = (u*.9+a*.421) if j%2 else (a*.9-u*.42)
-        wire = [p+.5*d+.876*d*cos(tau*k/8)+v*.008*sin(tau*k/8) for k in range(9)]
-        tube(f,wire,.0043,GILT if j%2 else GOLD,4,True,side=v.cross(d).normalized())
+        wire = [p+.5*d+.856*d*cos(tau*k/8)+v*.01*sin(tau*k/8) for k in range(9)]
+        tube(f,wire,.0058,GILT if j%2 else GOLD,5,True,side=v.cross(d).normalized())
 
 
 def bust(f,index,stone):
@@ -184,14 +184,16 @@ def drawer_case(g):
         b = d.at((x,.186,0))
         w = (.317 if j in (0,3) else .261)
         with thing("pad_"+str(j),b):
-            cushion(b,w,w*.964,.041,PLUSH,PATINA,.08,.113)
-            with thing(name,b.at((0,0,.042))) as a:
+            cushion(b,w,w*.964,.047,PLUSH,PATINA,.12,.113)
+            if j in (1,2):
+                box(b,(-.068,.068),(-.009,.009),(.045,.048),tint(PORT,.46),.001)
+            with thing(name,b.at((0,0,.048))) as a:
                 if j==0:
                     jewel(a,.163,.114,AMETHYST,"oval")
                 elif j==3:
                     pin(a)
                 else:
-                    ring_on_pad(pitched(a,(0,0,.019),-.45),RUBELLITE if j==1 else EMERALD,
+                    ring_on_pad(pitched(a,(0,0,.024),-.24),RUBELLITE if j==1 else EMERALD,
                                 "oval" if j==1 else "table")
     for j in range(2):
         a = g.at(((j-.5)*.68,.041,.872),.045-j*.117)
@@ -248,8 +250,9 @@ def build(wall):
             spray(f,[(s*.688,-.282,1.795),(s*.708,-.289,1.924),
                      (s*.563,-.289,1.937)],6,.041,GOLD,.004)
             quartz(f,(s*.054,-.323,1.867),s*.474,.129,.027,GOLD)
-            downlight(f.at((s*.345,-.116,1.939)),"gem"+("l" if s<0 else "r"),
-                      (.363,.248,.123),1.72,.059)
+            rect(f.at((s*.345,-.096,0)),.154,.186,1.806,.173,HEART,.008)
+            downlight(f.at((s*.345,-.096,1.811)),"gem"+("l" if s<0 else "r"),
+                      (.483,.295,.144),1.43,.051)
         quartz(f,(0,-.329,1.859),0,.193,.038,GILT)
         lip(f.at((0,-.047,0)),1.677,.446,1.962,OAK,[(.018,.037),(.033,.035),
                                                         (.043,.02),(.062,.04)])
@@ -258,5 +261,109 @@ def build(wall):
         # Small pools of light where the brooches lie.
         for j in range(2):
             x = (j-.5)*.695
-            source("pin_spill_"+str(j),f((x,-.444,1.204)),(.153,.106,.066),
-                   .163,.32,1,1.32)
+            source("pin_spill_"+str(j),f((x,-.335,1.249)),(.176,.123,.082),
+                   .163,.265,1,1.31)
+        top = f.at((0,0,2.094))
+        casket(top.at((-.502,-.181,0),.044))
+        stole(top.at((.582,-.114,0)))
+        flacon(top.at((.523,-.124,.016),.196),"flacon",.292,("Jewel",(.484,.26,.136)))
+        flacon(top.at((.348,-.208,.013),-.12),"vial",.165,("Jewel",(.184,.375,.371)))
+        brushes(top.at((.73,-.112,.016),.178))
+
+
+def casket(f):
+    """Cedar box left ajar on the cornice, with one strand of pearls."""
+    with thing("cedar_box",f):
+        rect(f,.425,.24,0,.022,COPPER,.004)
+        rect(f,.409,.227,.018,.104,HEART,.009)
+        rect(f,.415,.239,.116,.008,GOLD,.002)
+        rect(f,.39,.228,.124,.006,tint(PORT,.74),.002)
+        for s in (-1,1):
+            box(f,(s*.143-.015,s*.143+.015),(-.119,-.107),(.021,.116),PATINA,.002)
+            for z in (.032,.107):
+                bead(f,(s*.143,-.119,z),.006,GILT,6)
+            spray(f,[(.046*s,-.116,.061),(.107*s,-.12,.032),
+                     (.131*s,-.119,.092)],4,.018,COPPER,.002,.003)
+        box(f,(-.034,.034),(-.124,-.109),(.04,.124),GOLD,.006)
+        bead(f,(0,-.124,.086),.012,BLACK,8)
+        rod(f,(0,-.124,.082),(0,-.124,.061),.006,BLACK,6)
+        g = pitched(f,(0,.11,.128),-.28)
+        with thing("cedar_lid",g):
+            box(g,(-.208,.208),(-.23,.005),(0,.036),RUSSET,.006)
+            box(g,(-.185,.185),(-.21,-.004),(.033,.057),HEART,.007)
+            box(g,(-.21,.21),(-.232,-.226),(.008,.015),GILT,.002)
+            for s in (-1,1):
+                box(g,(s*.144-.014,s*.144+.014),(-.234,.0),(.012,.053),PATINA,.005)
+        with thing("pearl_strand",f.at((-.025,-.111,.136))):
+            a = curve([(-.059,.024,.133),(-.064,-.096,.163),(-.048,-.13,.14)],8)
+            b = curve([a[-1],(-.024,-.233,.03),(-.176,-.229,-.045),
+                       (-.163,-.185,.044)],21)
+            c = curve([b[-1],(-.151,-.159,.146),(-.141,-.144,.173),
+                       (-.109,-.06,.127)],11)
+            path = a+b[1:]+c[1:]
+            tube(f,path,.0034,SILK,4,side=X)
+            # Space beads by arc length, including the turn behind the lip.
+            position = .002
+            for p,q in zip(path,path[1:]):
+                length = (q-p).length
+                while position<length:
+                    ball(f,p.lerp(q,position/length),.0118,PEARL,7,False)
+                    position += .024
+                position -= length
+
+
+def stole(f):
+    """The end of the polishing cloth folds over the right-hand corner."""
+    with thing("silk",f):
+        red = ("Velvet",(.458,.058,.118))
+        def point(u,v):
+            y = .155*(2*u-1)+.027*v
+            disp = cos(15*u+1.37*v)+.73*sin(23*u-1.6*v)
+            if v<=.5:
+                return V((-.326+1.332*v,y,.012+.006*disp))
+            t = (v-.5)*2
+            return V((.341+.014*sin(t*4)+.019*disp*t,y,
+                      .011-t*(.367+.096*sin(2.77*u+.43))+.009*disp))
+        # Face the room along the droop, and up on the table.
+        N = 15
+        for j in range(10):
+            for i in range(N):
+                panel(f,[point(u/N,v/10) for u,v in
+                         [(i,j),(i,j+1),(i+1,j+1),(i+1,j)]],red,X,density=1.3)
+        for u in (0,1):
+            tube(f,[point(u,i/10) for i in range(11)],.006,SILK,5,side=Y)
+        for v in (.948,.971,1.):
+            tube(f,[point(i/N,v) for i in range(N+1)],.004,SILK,5,side=Z)
+        for i in range(N+1):
+            p = point(i/N,1)
+            rod(f,p,p-Z*rng.uniform(.026,.05),.0045,SILK,5,cast=False)
+
+
+def flacon(f,title,h,mat):
+    with thing(title,f):
+        g = f.at((0,0,0))
+        def section(pts,m,sides=12):
+            lathe(g,[(h*z,h*r) for z,r in pts],m,sides,False,phase=.5,density=.88)
+        section([(0,.186),(.078,.212),(.13,.239),(.377,.274),
+                 (.525,.239),(.632,.13),(.67,.069),(.78,.069)],mat)
+        section([(.029,.199),(.063,.213)],GOLD)
+        section([(.358,.281),(.394,.281)],GOLD)
+        section([(.682,.083),(.735,.092),(.763,.089),(.784,.068)],GILT)
+        section([(.775,.042),(.862,.136),(1.,.026)],PEARL,8)
+        circle(f,(0,0,.786*h),.076*h,.0033,GILT,10)
+
+
+def brushes(f):
+    with thing("brush_cup",f):
+        lathe(f,[(0,.063),(.028,.057),(.152,.069),(.174,.078),
+                 (.177,.072),(.156,.063),(.075,.054)],BRONZE,16)
+        for z,r in ((.021,.062),(.151,.069),(.172,.076)):
+            circle(f,(0,0,z),r,.005,GOLD,14)
+        for i in range(5):
+            p = V(((i-2)*.012,rng.uniform(-.027,.034),.091))
+            q = V(((i-2)*.056,rng.uniform(-.061,.062),rng.uniform(.276,.387)))
+            g,h = axis_frame(f,p,q,Y)
+            with thing("brush_"+str(i),g):
+                lathe(g,[(0,.006),(h,.011)],RUSSET if i%2 else BLACK,7)
+                disc(g,h-.031,.043,.012,GOLD,7)
+                lathe(g,[(h,.011),(h+.027,.014),(h+.072,.002)],PUTTY,7)

@@ -39,7 +39,8 @@ def ivy(f, vines, scale=1.0):
             r = rng.uniform(.108,.177)*scale*(1.-.33*k/len(line))
             g = f.at(p,rng.uniform(-.54,.46))
             g = pitched(g,(0,0,0),rng.uniform(-.43,.67))
-            ivy_leaf(g,(0,-.01,0),hand*rng.uniform(.25,1.24),r,tint(LEAF,rng.uniform(.71,1.43)))
+            ivy_leaf(g,(0,-.01,0),hand*rng.uniform(.26,1.11),r,
+                     tint(("Leaf",(.352,.433,.134)),rng.uniform(.77,1.48)))
 
 
 def flowerpot(f):
@@ -157,7 +158,7 @@ def stones(f):
                     disc(c,.109,.017,.041,COPPER,16,cast=False)
                     for s in (-1,1):
                         wire = curve([(s*.038,0,.025),(s*.226,0,.038),
-                                      (s*.119,0,.215),(s*.203,0,.232)],9)
+                                      (s*.121,0,.208),(s*.181,0,.295)],9)
                         tube(c,wire,.009,GILT,6)
                         bead(c,wire[-1],.017,GOLD)
             downlight(g.at((x,-.075,2.355)),"case"+str(i),(.55,.35,.184),1.93,.075)
@@ -166,6 +167,19 @@ def stones(f):
             with thing("glass_door_"+str(i),hinge):
                 panel(hinge,[(0.,0,0),(.816,0,0),(.816,0,1.432),(0.,0,1.432)],
                       GLASS,X,[(0.,1.),(1.,1.),(1.,0.),(.0,.0)],cast=False)
+                # The pull and the moving leaves of the hinges travel
+                # with the glass. The barrels stay on the timber stile.
+                with thing("cabinet_pull_"+str(i),hinge.at((.748,-.007,.196))) as pull:
+                    box(pull,(-.016,.016),(-.009,.004),(-.047,.047),PATINA,.006)
+                    for z in (-.033,.033):
+                        bead(pull,(0,-.013,z),.006,GILT,6)
+                    rod(pull,(0,-.006,0),(0,-.037,0),.011,GOLD,9,cast=False)
+                    ball(pull,(0,-.041,0),.019,GILT,10,False)
+                    for z in (.186,1.204):
+                        box(hinge,(.009,.071),(-.016,.001),(z-.012,z+.012),COPPER,.004)
+                        bead(hinge,(.056,-.017,z),.007,GOLD,7)
+            for z in (.186,1.204):
+                disc(hinge.at((.008,-.022,z)), -.046,.092,.012,GOLD,9,cast=False)
             for z in (.93,2.343):
                 box(g,(x-.413,x+.413),(-.295,-.26),(z-.009,z+.009),COPPER,.003,cast=False)
         for s in (-1,1):
