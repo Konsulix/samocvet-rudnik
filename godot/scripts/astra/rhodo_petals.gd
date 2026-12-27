@@ -49,61 +49,54 @@ func rose(scale: float, hand: float) -> void:
             if j==2 and k==0:
                 mark(0.724)
 
-# Arm, coverts and long split primaries. Both sides start in the
-# central rhomb. The wrists rise unequally and the tips turn backwards.
+# Separate blades of spar hang along the arch of a wing. Adjacent
+# pairs can cross in silhouette without sharing a rigid root or a pivot.
 func wings(hand: float) -> void:
-    var span := rng.randf_range(0.82,1.04)
-    var reach := rng.randf_range(0.91,1.09)
-    var lean := rng.randf_range(0.079,0.177)
-    var sweep := rng.randf_range(0.13,0.35)
-    var pinions := rng.randi_range(7,9)
-    var lower := INF
-    var tilt := rng.randf_range(0.153,0.331)
-    var bend := rng.randf_range(0.041,0.23)
+    var span := rng.randf_range(0.885,1.04)
+    var reach := rng.randf_range(0.92,1.061)
+    var sweep := rng.randf_range(0.17,0.36)
+    var tilt := rng.randf_range(0.116,0.284)
+    var angle := rng.randf_range(0.054,0.242)
     for k in 2:
         var side := hand if k==0 else -hand
-        var forward := Vector3(0,0,1.0)
-        var height := reach*(1.0 if k==0 else rng.randf_range(0.79,0.97))
-        var shoulder := Vector3(0.149*side,0.47,-0.139)
-        var angle := rng.randf_range(-0.085,0.068)+(bend if k==0 else -bend*0.57)
-        var turn := Basis(Vector3.BACK,side*angle)
-        for row in 3:
-            var count := pinions-row
-            for i in count:
-                var t := (i+rng.randf_range(-0.073,0.073))/(count-1.0)
+        var height := reach*(1.0 if k==0 else rng.randf_range(0.81,0.97))
+        var shoulder := Vector3(0.14*side,0.49,-0.151)
+        var turn := Basis(Vector3.BACK,side*(angle if k==0 else -angle*0.68))
+        var stretch := Vector3(side*span,height,1.0)
+        var count := rng.randi_range(6,8)
+        var cross_at := rng.randi_range(2,count-3)
+        for row in 2:
+            var feathers := count if row==0 else 5
+            for i in feathers:
+                var t := (i+rng.randf_range(-0.09,0.09))/(feathers-1.0)
                 var arc := sin(PI*t)
                 var root: Vector3
                 var tip: Vector3
                 var width: float
                 var depth: float
                 if row==0:
-                    root = Vector3(0.34+0.12*(1.0-t),0.26+0.29*(1.0-t),0.0)
-                    tip = Vector3(1.02+0.271*arc-lean*t,1.71-1.52*t,-sweep*(1.0-t))
-                    width = rng.randf_range(0.097,0.147)
-                    depth = rng.randf_range(0.039,0.068)
-                elif row==1:
-                    root = Vector3(0.078,0.12-0.09*t,0.033)
-                    tip = Vector3(0.71+0.234*arc-0.105*t,1.124-1.017*t,0.056+0.036*t)
-                    width = rng.randf_range(0.119,0.172)
-                    depth = rng.randf_range(0.054,0.089)
+                    var ix := 1.0 if i==cross_at else (-1.0 if i==cross_at+1 else 0.0)
+                    var origin := t+ix*0.187
+                    var end := t-ix*0.029
+                    root = Vector3(0.371+0.285*(1.0-origin)+0.143*sin(PI*origin),
+                            0.142+0.774*(1.0-origin),0.11*ix)
+                    tip = Vector3(1.125+0.436*sin(PI*end)-0.041*end,1.94-1.972*end,
+                            -sweep*(1.0-end)+0.19*ix)
+                    width = rng.randf_range(0.068,0.094)*(1.08-0.18*t)
+                    depth = rng.randf_range(0.026,0.043)
                 else:
-                    root = Vector3(-0.071,-0.132+0.129*t,0.051)
-                    tip = Vector3(0.31+0.177*arc+0.217*t,0.694-0.743*t,0.146+rng.randf_range(-0.028,0.071))
-                    width = rng.randf_range(0.107,0.164)
-                    depth = rng.randf_range(0.061,0.096)
-                tip.x += arc*0.061+rng.randf_range(-0.063,0.041)
-                tip.z += tip.y*(tilt if k==0 else -0.51*tilt)+0.126*arc-0.041*t
-                tip.y *= rng.randf_range(0.954,1.048)
-                var stretch := Vector3(span*side,height,1.0)
+                    root = Vector3(0.186+0.067*arc,0.007+0.247*(1.0-t),0.117)
+                    tip = Vector3(0.552+0.174*arc+0.152*t,0.957-1.031*t,0.134+0.026*t)
+                    width = rng.randf_range(0.061,0.085)
+                    depth = rng.randf_range(0.032,0.057)
+                tip.z += tip.y*(tilt if k==0 else -0.61*tilt)+0.162*arc-0.056*t
+                tip += Vector3(rng.randf_range(-0.09,0.057),rng.randf_range(-0.08,0.078),rng.randf_range(-0.061,0.076))
                 root = shoulder+turn*(root*stretch)
                 tip = shoulder+turn*(tip*stretch)
-                tip += Vector3(rng.randf_range(-0.045,0.047),rng.randf_range(-0.042,0.039),rng.randf_range(-0.05,0.07))
-                var across := (tip-root).cross(forward).normalized()
-                var swivel := side*rng.randf_range(0.063,0.509)+angle*0.57
-                plate(root,tip,across,swivel,width,depth,row*0.41+rng.randf_range(0,0.153))
-                if row==0 and i==1 and tip.y<lower:
-                    lower = tip.y
-                    mark(0.38)
+                var across := (tip-root).cross(Vector3.BACK).normalized()
+                var swivel := side*rng.randf_range(-0.297,0.621)
+                plate(root,tip,across,swivel,width,depth,row*0.58+rng.randf_range(0,0.202))
+                if row==0 and i==2 and k==1: mark(0.04)
 
 func mark(t: float) -> void:
     var dims := layers.coords[-1]
@@ -114,7 +107,7 @@ func mark(t: float) -> void:
 
 func breadth(y: float) -> float:
     if wing:
-        return minf(minf(0.84+0.21*y,0.98-0.39*y),1.77-1.71*y)
+        return minf(minf(0.91+0.65*y,0.98-0.39*y),1.77-1.71*y)
     return minf(minf(0.73+0.50*y,1.08-0.31*y),minf(2.10-1.60*y,4.07-3.85*y))
 
 func grid(x: float, y: float, z: float, dims: Vector2) -> Vector3:
@@ -140,7 +133,7 @@ func plate(start: Vector3, tip: Vector3, tangent: Vector3, roll: float, width: f
     var side := tint
     side.a = 1.0
     var rows := [-1.0,-0.74,-0.49,-0.21,0.0,0.233,0.4321,0.621,0.7907,0.87556,1.0]
-    if wing: rows = [-1.0,-0.64,-0.3,0.0,0.23333,0.42,0.59848,0.775,1.0]
+    if wing: rows = [-1.0,-0.64,-0.3,0.0,0.06731,0.42,0.59848,0.775,1.0]
     var cols := 6 if wing else 10
     var last := PackedVector3Array()
     for j in rows.size():

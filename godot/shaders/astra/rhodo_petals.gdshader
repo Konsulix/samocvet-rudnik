@@ -13,15 +13,31 @@ varying vec4 cell;
 varying flat vec4 spin;
 varying flat mat3 frame;
 #include "res://shaders/astra/common/optics.gdshaderinc"
+#include "res://shaders/astra/rhodo_light.gdshaderinc"
 
 void vertex() {
+    // Each blade swings as one solid body about the end of its shaft.
+    // Carry its local refracting frame with it, including on the back.
+    spin = CUSTOM1;
+    if (wing) {
+        float phase = COLOR.r*TAU;
+        float t = TIME*(1.08+0.38*COLOR.g)+phase;
+        float rz = 0.021*sin(t)+0.011*sin(0.73*TIME+2.7*COLOR.b);
+        float rx = 0.036*cos(0.83*t+phase);
+        vec4 sway = normalize(vec4(rx,0.0,rz,1.0));
+        vec3 delta = (CUSTOM0.xyz-vec3(0,-1,curve.y))*CUSTOM0.w;
+        VERTEX += rotate_by(spin,rotate_by(sway,delta)-delta);
+        vec3 local_n = rotate_by(vec4(-spin.xyz,spin.w),NORMAL);
+        spin = vec4(spin.w*sway.xyz+sway.w*spin.xyz+cross(spin.xyz,sway.xyz),
+                    spin.w*sway.w-dot(spin.xyz,sway.xyz));
+        NORMAL = rotate_by(spin,local_n);
+    }
     mat3 m = mat3(MODELVIEW_MATRIX);
-    frame = mat3(normalize(m*rotate_by(CUSTOM1,vec3(1,0,0))),
-                 normalize(m*rotate_by(CUSTOM1,vec3(0,1,0))),
-                 normalize(m*rotate_by(CUSTOM1,vec3(0,0,1))));
+    frame = mat3(normalize(m*rotate_by(spin,vec3(1,0,0))),
+                 normalize(m*rotate_by(spin,vec3(0,1,0))),
+                 normalize(m*rotate_by(spin,vec3(0,0,1))));
     site = VERTEX;
     cell = CUSTOM0;
-    spin = CUSTOM1;
 }
 
 float fold(vec2 x) {
@@ -64,7 +80,7 @@ vec4 boundary(vec3 p, vec3 d, vec2 dimensions, out float vein) {
     float end = (1.0-p.y*sign(d.y))/max(abs(d.y),0.00001);
     if (end<hit.w) hit = vec4(0.0,sign(d.y),0.0,end);
     if (wing) {
-        sector(p,d,0.21,0.84,hit);
+        sector(p,d,0.65,0.91,hit);
         sector(p,d,-0.39,0.98,hit);
         sector(p,d,-1.71,1.77,hit);
     } else {
@@ -87,6 +103,7 @@ vec4 lattice(vec3 p) {
 vec4 behind(vec3 start, vec3 dir) {
     vec4 hit = vec4(0.0);
     for (int i=0; i<6; i++) {
+        if (hit.a>0.975) break;
         float t = float(i);
         vec4 cell_v = lattice(start+dir*(0.045+t*(0.027+0.015*t)));
         hit += cell_v*(1.0-hit.a);
@@ -141,16 +158,17 @@ void fragment() {
     float rise = clamp(mid.y*0.5+0.5,0.0,1.0);
     float length_v = min(3.0,hit.w*(cell.w*4.8+0.23)+0.29*tir);
     float strength = length_v*(0.73+0.68*cloud.r+0.46*heart)*(1.43-0.54*rise);
-    float ink = clamp(0.083+0.776*grade+0.39*heart+0.31*(salt-0.49),0.0,1.0);
-    vec3 dye = mix(vec3(0.22,1.54,0.93),vec3(0.64,5.23,4.01),ink);
-    vec3 red = mix(vec3(1.0,0.214,0.327),vec3(0.49,0.0015,0.017),ink);
+    float ink = clamp(0.083+0.776*grade+0.27*heart+0.52*(salt-0.49)+0.42*(cloud.r-0.5),0.0,1.0);
+    vec3 dye = mix(vec3(0.34,1.47,1.08),vec3(0.93,4.82,3.54),ink);
+    vec3 red = mix(vec3(0.94,0.253,0.298),vec3(0.374,0.0071,0.029),ink);
     vec3 transmitted = exp2(-strength*dye);
     vec3 environment = vec3(0.96,0.86,0.81)*(0.009+0.39*sky*sky);
-    environment += bank_light(normalize(exit_dir+frame*last*0.24))*(0.008+0.023*tir);
+    environment += rhodo_light(normalize(exit_dir+frame*last*0.24),wear)*(0.008+0.023*tir);
     vec3 ground = mix(environment,other.rgb,other.a);
     float back = max(0.0,1.0-exp2(-2.01*length_v));
     float exposure = mix(0.184,0.93,rise*rise);
-    float bleed = 0.031+0.245*key*key+0.16*sky+0.149*film.g;
+    float bleed = 0.021+0.235*key*key+0.16*sky+0.134*film.g;
+    if (wing) bleed *= 0.88+0.52*cloud.r;
     vec3 body = ground*transmitted+back*red*bleed*exposure;
     vec3 pale = mix(vec3(0.93,0.66,0.63),vec3(1.0,0.35,0.44),ink);
     float edge = smoothstep(0.71,1.06,mid.y+0.11*film.r);
@@ -172,7 +190,7 @@ void fragment() {
         if (salt<0.5) coord.x = 1.0-coord.x;
         vec2 thread = textureLod(threads,coord,clamp(log2(293.0*pixel),0.0,3.81)).rg;
         float fade = 1.0-smoothstep(0.45,0.50,max(abs(coord.x-0.5),abs(coord.y-0.5)));
-        float trace = wing ? 0.71*thread.g : thread.r*(0.31+0.81*wear+0.31*salt);
+        float trace = wing ? 1.04*thread.g : thread.r*(0.31+0.81*wear+0.31*salt);
         vec3 extinction = exp2(-strength*dye*(at/hit.w));
         body += (0.129+0.25*key)*pale*extinction*min(0.89,trace*1.95)*fade*smoothstep(0.0,0.26,rise);
     }
@@ -180,7 +198,7 @@ void fragment() {
         float end_v = mid.y-0.14*abs(mid.x)+0.039*(film.r-0.5);
         float lace = smoothstep(0.39+0.42*salt,0.985,end_v);
         lace += 0.24*(1.0-smoothstep(0.01,0.042,abs(end_v-0.41-0.217*salt)));
-        body = mix(body,pale*(0.14+0.51*key+0.21*cloud.g),lace*back*0.76*(1.0-smoothstep(0.01,0.69,heart)));
+        body = mix(body,pale*(0.14+0.51*key+0.21*cloud.g),lace*back*0.71*(1.0-smoothstep(0.01,0.69,heart)));
     }
     vec3 normal_world = rotate_by(spin,n);
     float shade = lattice(site+normal_world*0.063).a;
@@ -189,9 +207,9 @@ void fragment() {
     float h = site.y-texture(map_bed,site.xz*0.3125+0.5).y;
     contact *= 0.37+0.63*smoothstep(-0.02,0.22,h);
     vec3 r = frame*reflect(-v,n);
-    vec3 bank = bank_light(normalize(r+studio_normal(site-vec3(0,0.67,0))*0.71));
+    vec3 bank = rhodo_light(normalize(r+studio_normal(site-vec3(0,0.67,0))*0.71),wear);
     float rim = pow(1.0-clamp(dot(n,v),0.0,1.0),5.0);
     vec3 shine = bank*(0.042+0.079*rim)*(1.0-0.51*frost-0.14*wear);
-    shine += vec3(0.97,0.84,0.89)*(0.14*rim+0.058*frost+0.019*cut)*(0.68+0.29*r.y);
+    shine += vec3(0.97,0.84,0.89)*(0.11*rim+0.045*frost+0.019*cut)*(0.68+0.29*r.y);
     ALBEDO = body*contact+shine*(0.41+0.59*contact);
 }
