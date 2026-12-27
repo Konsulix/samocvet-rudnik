@@ -73,34 +73,29 @@ vec3 tarnish(float depth) {
     return mix(c,vec3(0.32,0.34,0.095),smoothstep(0.82,1.,depth));
 }
 
-// On a burst lobe the growth rings cross a sheaf of radiating fibres.
-// The bright grey bands reflect like the outside, the soft red ones
-// scatter light from the fracture. The two surfaces share the cut edge.
-vec3 radial_ore(vec2 uv, float radial, float seed, vec4 roughness, vec4 etch,
+// A broken column exposes successive silver skins over maroon streak.
+// The fibre direction crosses a broad planar sole without polar UVs.
+vec3 cut_ore(vec2 uv, float height, float seed, vec4 roughness, vec4 etch,
         vec3 n, vec3 lamp, vec3 sight) {
-    float r = radial+0.082*(roughness.a-0.5)+0.046*(etch.b-0.5);
-    float angle = uv.x*6.2831853;
-    vec2 fiber_uv = vec2(0.084*radial+seed,uv.x*2.0);
-    vec4 bundle = texture(steps,fiber_uv);
-    float fibers = 0.74*(bundle.g-0.5)+1.4*(bundle.a-0.5)+0.64*(bundle.b-0.48);
-    float fringe = sin(89.0*angle+16.0*bundle.a+1.3*radial);
-    fibers += 0.17*fringe*(1.0-smoothstep(0.003,0.009,fwidth(uv.x)));
-    fibers *= smoothstep(0.1,0.61,radial);
-    fibers += 0.27*(roughness.b-0.5)+0.24*(etch.a-0.5);
-    r += 0.084*cos(angle*2.0+seed*8.0)+0.045*sin(angle*5.0+seed*3.1);
-    float rings = sin(r*38.0+1.77*sin(19.0*r+seed*3.0)+fibers);
-    float dark = smoothstep(0.49,0.73,r)+0.47*(1.0-smoothstep(0.04,0.27,r));
-    float contrast = 0.89+0.14*rings+0.91*(etch.b-0.5)+0.24*(roughness.a-0.5)+fibers;
-    float oxide = smoothstep(0.05,0.55,dark+0.26*rings+0.66*(etch.a-0.5)+0.21*fibers);
-    vec3 core = mix(vec3(0.072,0.021,0.013),vec3(0.34,0.058,0.021),roughness.a);
-    vec3 blood = mix(core,vec3(0.051,0.009,0.008),0.47*oxide);
-    float daylight = 0.45+0.65*max(dot(n,normalize(vec3(-0.49,0.8,0.65))),0.0);
-    float metal = smoothstep(0.41,0.74,r+fibers*0.29-0.047*rings+0.28*(roughness.a-0.52));
-    metal += 0.42*smoothstep(0.25,0.47,r)*smoothstep(0.8,1.0,rings)*oxide;
-    vec3 exposed = blood*daylight*(0.78+0.41*contrast);
-    exposed += vec3(0.059,0.046,0.041)*pow(clamp(dot(n,sight),0.0,1.0),5.0)*abs(fibers);
-    vec3 silk = lamp*vec3(0.09,0.086,0.093)+vec3(0.038,0.037,0.041);
-    return mix(exposed,silk,min(1.0,metal))*max(0.19,contrast);
+    float slant = uv.x + 0.087*uv.y + 0.029*(roughness.a-0.5);
+    vec4 bundle = texture(steps,vec2(0.18*uv.y+seed,slant*1.7));
+    float fibers = 0.85*(bundle.g-0.5)+1.4*(bundle.a-0.5)+0.87*(bundle.b-0.48);
+    float fringe = sin(345.0*slant+13.0*bundle.a+1.3*height);
+    fibers += 0.17*fringe*(1.0-smoothstep(0.002,0.008,fwidth(uv.x)));
+    float r = height+0.15*(roughness.a-0.5)+0.066*(etch.b-0.5);
+    float band = sin(r*27.0+1.77*sin(19.0*r+seed*3.0)+fibers+5.0*slant);
+    float luster = 0.79+0.13*band+0.97*(etch.b-0.5)+0.38*(roughness.a-0.5)+fibers;
+    float dark = smoothstep(0.43,0.75,r+0.33*(roughness.b-0.5));
+    float oxide = smoothstep(0.12,0.75,dark+0.19*band+0.73*(etch.a-0.5)+0.23*fibers);
+    vec3 core = mix(vec3(0.029,0.011,0.013),vec3(0.206,0.037,0.018),roughness.a);
+    vec3 blood = mix(core,vec3(0.042,0.008,0.009),0.66*oxide);
+    float daylight = 0.54+0.62*max(dot(n,normalize(vec3(-0.49,0.8,0.65))),0.0);
+    float metal = smoothstep(0.33,0.69,r+fibers*0.23-0.046*band+0.31*(roughness.a-0.52));
+    metal += 0.43*smoothstep(0.26,0.51,r)*smoothstep(0.69,1.0,band)*oxide;
+    vec3 exposed = blood*daylight*(0.78+0.41*luster);
+    exposed += vec3(0.059,0.048,0.047)*pow(clamp(dot(n,sight),0.0,1.0),5.0)*abs(fibers);
+    vec3 silk = lamp*vec3(0.09,0.089,0.101)+vec3(0.031,0.032,0.039);
+    return mix(exposed,silk,min(1.0,metal))*max(0.19,luster);
 }
 
 void fragment() {
@@ -203,7 +198,7 @@ void fragment() {
     float fill = smoothstep(-0.3,0.82,dot(n,vec3(-0.48,0.73,0.49)));
     vec3 silk = mix(vec3(0.006,0.0075,0.011),vec3(0.015,0.002,0.0007),red);
     light += vec3(0.004,0.0045,0.0054)+silk*fill*(dome?0.17:1.0);
-    if (section) light = radial_ore(UV,radius,layer,growth,fine,n,sky,VIEW);
+    if (section) light = cut_ore(UV,radius,layer,growth,fine,n,sky,VIEW);
 #ifdef HEM_MIRROR
     if (role < -0.5) {
         vec3 face_normal = transpose(view)*normalize(mix(NORMAL,n,0.11));

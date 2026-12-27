@@ -44,29 +44,8 @@ func _bank(p: Vector3, size: Vector3, side: float) -> void:
     var inward := -side*plane.x
     var frame := Cut.facing(inward,plane.y).rotated(inward,f(-0.21,0.19))
     var film := f(0.76,1.0) if cut.roll.peacock else 0.0
-    ore.nodule(p,frame,size,72,f(0.05,0.16),film,0.67,gap*f(0.21,0.32))
-    var surface := ore.skin.duplicate()
-    var normals := ore.normals.duplicate()
-    var around := ore.slices
-    var rows := ore.rings
-    _selvage(surface,around,p,inward,side,film)
-    var count := rng.randi_range(9,14)
-    var start := rng.randf()
-    for i in count:
-        var a := start+(i+f(-0.28,0.28))/count
-        var row := roundi(rows*f(0.16,0.8))
-        var k := posmod(roundi(around*a),around)+row*around
-        var at := surface[k]
-        var n := normals[k]
-        var r := size.z*f(0.16,0.55)
-        var q := at-n*r*f(0.27,0.69)
-        var outward := Cut.facing(n,frame.z).rotated(n,f(0.0,PI))
-        var dim := Vector3(r,r*f(0.87,1.4),r*f(0.72,1.15))
-        ore.nodule(q,outward,dim,25 if r>0.15 else 16,1.0,film*f(0.46,0.91),0.63)
-        for j in rng.randi_range(1,4):
-            var dir := Vector3(f(-1,1),f(-1,1),f(0.02,0.49)).normalized()
-            var bud := q+outward*(dir*dim)*0.87
-            ore.nodule(bud,outward,Vector3.ONE*r*f(0.23,0.49),11,1.0,film*0.49,0.17)
+    ore.slab(p,frame,size,film,true)
+    _selvage(ore.rim,ore.rim.size(),p,inward,side,film)
 
 # Specularite intergrowths start on the fresh fracture. Cluster them
 # only along short runs of the actual rim, leaving most of it exposed.
