@@ -26,7 +26,7 @@ func make(growth: Growth, root: Node3D) -> void:
         var v := Vector2.RIGHT.rotated(_r(-PI,PI))
         if growth.form==Growth.Form.VENT:
             place = v*Vector2(0.61,0.44)*_r(0.59,1.35)
-        elif growth.form==Growth.Form.COIL or growth.form==Growth.Form.UPFALL:
+        elif growth.form==Growth.Form.COIL or growth.form==Growth.Form.STILLFALL:
             place = Vector2(_r(-0.49,0.49),_r(-0.22,0.28))
         else:
             place += v*gem.radius*_r(0.51,1.15)
@@ -34,7 +34,7 @@ func make(growth: Growth, root: Node3D) -> void:
         var extent := _r(0.066,0.197)
         var width := _r(0.024,0.061)
         _gather(place,tilt,extent,width,rng.randi_range(7,19))
-    if growth.form==Growth.Form.UPFALL: _vapour()
+    if growth.form==Growth.Form.STILLFALL: _vapour()
     if growth.hopper: _lip(growth.hero)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/sulphur_seeds.gdshader")

@@ -115,7 +115,9 @@ func connected(g: Growth, sd: int) -> void:
     var linked := {}
     if g.form==Growth.Form.CATENA: check_link(g,sd)
     for i in g.crystals.size():
-        if g.form==Growth.Form.UPFALL and i<9:
+        if g.form==Growth.Form.FLOATER:
+            if i==0: linked[i]=true
+        elif g.form==Growth.Form.STILLFALL and i<9:
             linked[i]=true
         elif rim_contact(g,g.crystals[i],sd,i):
             linked[i]=true
@@ -138,6 +140,7 @@ func connected(g: Growth, sd: int) -> void:
             if not linked.has(i):
                 ids.append(i)
                 var gem := g.crystals[i]
+                if not g.bed: continue
                 var point := Vector2(gem.at.x,gem.at.z)
                 print("INSPECT ",sd," #",i," at ",gem.at," radius ",gem.radius,
                     " top ",gem.highest()," first touch ",gem.first_touch(g.bed),

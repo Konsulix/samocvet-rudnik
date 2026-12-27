@@ -11,6 +11,7 @@ uniform vec4 axes[48];
 uniform vec4 neighbours[48];
 uniform vec4 path_frame[48];
 uniform float cycle;
+uniform bool free_growth;
 uniform vec4 aperture;
 uniform vec4 terrace_widths;
 uniform vec4 terrace_floors;
@@ -55,6 +56,7 @@ void vertex() {
 // Intersect the actual rasterised upper or lower break. The initial
 // plane follows the local dip. Refine twice from measured elevations.
 float rock_depth(vec3 p, vec3 d, float limit) {
+    if (free_growth) return 9.0;
     float fall = dot(d.xz,tilt)-d.y;
     float altitude = p.y-dot(p.xz,tilt);
     vec2 bounds = column(p.xz);
@@ -276,7 +278,7 @@ void fragment() {
     vec3 gloss = reflection(r)*(0.052+0.18*fresnel)*(1.0-0.52*rough);
     gloss += vec3(0.86,0.93,1.0)*(0.088*fresnel+ridge*(0.012+0.098*max(0.0,r.y)));
     gloss += (marks.a+0.5*pits.a)*rough*vec3(0.16,0.13,0.11)*(1.0+0.6*r.y);
-    float depth = site.y-column(site.xz).x;
+    float depth = free_growth ? 3.0 : site.y-column(site.xz).x;
     float ao = contact*(0.24+0.76*smoothstep(-0.011,min(0.19,UV.y*0.52),depth));
     if (path.w<0.0) ao *= 0.61+0.39*smoothstep(0.0,0.18,length(cell-path.xyz));
     if (hollow && cell.z*s.z> -0.15) {

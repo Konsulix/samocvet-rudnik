@@ -14,20 +14,32 @@ var growth: Growth
 var cap: Growth
 var joint: Transform3D
 var melt: Melt
+var upper: RefCounted
+var seeds := Seeds.new()
+var guest := Guest.new()
 
-static func build(seed_v: int) -> Node3D:
-    return new()._make(seed_v)
+static func build(seed_v: int, opts := {}) -> Node3D:
+    return new()._make(seed_v,opts)
 
-func _make(seed_v: int) -> Node3D:
+static func genes(seed_v: int) -> Dictionary:
+    return Growth.new(seed_v).badges
+
+static func rock_share(seed_v: int) -> Dictionary:
+    return Growth.rock_share(seed_v)
+
+func _make(seed_v: int, opts := {}) -> Node3D:
     var root := Node3D.new()
     root.name = TITLE
-    growth = Growth.new(seed_v)
+    growth = Growth.new(seed_v,clampi(int(opts.get("integ",100)),0,100))
     growth.grow()
-    Seeds.new().make(growth,root)
-    var guest := Guest.new()
-    guest.grow(growth)
-    growth.bed.finish_map()
-    guest.finish(root)
+    if growth.bed:
+        seeds.make(growth,root)
+        if growth.guest!=Growth.Guest.NONE:
+            guest.grow(growth)
+        growth.bed.finish_map()
+        guest.finish(root)
+    else:
+        Growth.Floater.publish(root)
     if growth.form==Growth.Form.DUCTILE:
         melt = Melt.new()
         melt.build(growth,root)
@@ -40,18 +52,45 @@ func _make(seed_v: int) -> Node3D:
         _glass(root)
     _seat_pins()
     if melt: growth.anchors["sulphur_ductile"] = [melt.pin]
+    root.set_meta("rock_share",growth.share)
+    root.set_meta("palette",Growth.SHADES[growth.shade])
+    root.set_meta("astra_palette",Growth.PALETTE[growth.shade])
+    root.set_meta("composition",Growth.ID[growth.form])
+    _weigh(root)
     root.set_meta("astra_genes",growth.badges)
     root.set_meta("grown",growth.anchors)
     root.set_meta("glow",growth.glow)
     return root
 
+# Astra uses calibration factors separately from the volume in model
+# units. Include both partners of Poise and the closed, indexed melt.
+func _weigh(root: Node3D) -> void:
+    var rock := growth.bed.batch.volume() if growth.bed else 0.0
+    var units := brass.volume()+seeds.young.volume()
+    if cap:
+        rock += cap.bed.batch.volume()
+        units += upper.brass.volume()+upper.seeds.young.volume()
+    if melt:
+        var six := 0.0
+        var ix := melt.indices
+        var p := melt.points
+        for i in range(0,ix.size(),3):
+            six += p[ix[i]].dot(p[ix[i+1]].cross(p[ix[i+2]]))
+        units += absf(six)/6.0
+    var box := AABB()
+    for part in root.get_children():
+        if part is MeshInstance3D:
+            var bounds: AABB = part.transform*part.get_aabb()
+            box = box.merge(bounds) if box.has_volume() else bounds
+    root.set_meta("mass",{rock=rock*1.47,min=units*2.07,span=box.get_longest_axis_size(),units=units})
+
 # Local coordinates are shared by the mesh, its optical hull, its host
 # profile and the contact shadows. Turn these together at the very end.
 func _invert(root: Node3D) -> void:
-    var upper := new()
+    upper = new()
     upper.growth = cap
     var first := root.get_child_count()
-    Seeds.new().make(cap,root)
+    upper.seeds.make(cap,root)
     cap.bed.finish_map()
     upper._glass(root,growth.hero,joint.inverse())
     for i in range(first,root.get_child_count()):
@@ -153,6 +192,9 @@ func _glass(root: Node3D, opposite: Habit = null, relative := Transform3D.IDENTI
     mat.set_shader_parameter("terrace_floors",growth.hero.floors)
     mat.set_shader_parameter("drift",growth.hero.drift)
     if melt: melt.bind(mat)
-    bed.bind(mat)
-    bed.finish(root,centers)
+    if bed:
+        bed.bind(mat)
+        bed.finish(root,centers)
+    else:
+        mat.set_shader_parameter("free_growth",true)
     brass.finish(root,"Sulphur",mat,"crystal")

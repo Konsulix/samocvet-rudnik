@@ -50,8 +50,7 @@ func grow(growth: Growth) -> void:
             if dist<best and growth._exposed(p):
                 best = dist
                 pin = [p,n]
-    var name := "Celestine" if blue else "Aragonite"
-    growth.mark(key,name,pin)
+    growth.mark("sulphur_"+key,pin)
     growth.bed.print_shadow(spot,0.17*scale,-1.0)
 
 func finish(root: Node3D) -> void:

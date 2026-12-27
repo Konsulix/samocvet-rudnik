@@ -97,9 +97,27 @@ func finish(rng: RandomNumberGenerator, damage: float) -> void:
             if k>0:
                 n = (axis+Vector3(rng.randf_range(-0.49,0.49),rng.randf_range(-0.45,0.45),0)).normalized()
             var h := maxf(absf(n.y)*pole, maxf(absf(n.x),absf(n.z)*depth)+belt*absf(n.y))
-            cuts.append(n/(h*(1.0-rng.randf_range(0.12,0.38)*wear)))
+            var depth_cut := rng.randf_range(0.12,0.38)*wear
+            if k==0: cuts.append(n/(h*(1.0-depth_cut*0.47)))
+    wear *= 0.54
     for i in cuts.size():
         faces.append(section(cuts,i))
+
+# Reclip the same growth polygons against the fresh break. Keep at most
+# three asymmetrical cuts, shared with the entry and reflection rays.
+func break_face(axis: Vector3, loss: float, condition: int) -> void:
+    wear = minf(1.0,wear+0.19*condition)
+    var tilt := Vector3(0.29+phase*0.31,0.07,0.25-phase*0.46)
+    for i in mini(2,3-(cuts.size()-plane_count)):
+        var n := axis if i==0 else (axis+tilt).normalized()
+        var extent := 0.0
+        for poly in faces:
+            for p in poly: extent = maxf(extent,p.dot(n))
+        var plane := n/(extent*(1.0-loss*(1.0 if i==0 else 0.32)))
+        cuts.append(plane)
+        for k in faces.size():
+            faces[k] = clip(faces[k],plane)
+        faces.append(section(cuts,cuts.size()-1))
 
 func point(p: Vector3) -> Vector3:
     return at + frame * (p*radius)

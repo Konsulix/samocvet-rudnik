@@ -4,16 +4,30 @@ extends RefCounted
 
 const Habit := preload("res://scripts/astra/sulphur_habit.gd")
 const Bed := preload("res://scripts/astra/sulphur_bed.gd")
-enum Form { MONARCH, TWINS, VENT, COMB, COIL, UPFALL, CATENA, POISE, DUCTILE }
-enum Interior { CLEAR, EMBER, MILK }
+const RockShare := preload("res://scripts/astra/common/rock_share.gd")
+const Atypical := preload("res://scripts/astra/common/atypical.gd")
+const Floater := preload("res://scripts/astra/common/floater.gd")
+const COMPANIONS := false
+const FREE_CHANCE := 0.076
+
+enum Form { MONARCH, TWINS, VENT, COMB, COIL, STILLFALL, CATENA, POISE, DUCTILE, FLOATER, FROND }
+enum Interior { CLEAR, PHANTOM, ZONED }
 enum Guest { NONE, CELESTINE, ARAGONITE }
-const ID := ["monarch","twins","vent","comb","coil","upfall","catena","poise","ductile"]
-const LABEL := ["Monarch","Split peak","Fumarole","Sawtooth","Suncoil","Upfall","Catena","Poise","Ductile"]
-const WEIGHTS := [27,22,20,15,9,7]
+const ID := ["monarch","twins","vent","comb","coil","stillfall","catena","poise","ductile","floater","frond"]
+const LABEL := ["Monarch","Split peak","Fumarole","Sawtooth","Suncoil","Stillfall","Catena","Poise","Ductile","Floater",Atypical.LABEL]
+const FORM_KEYS := ["","","","","sulphur_coil","stillfall","sulphur_catena","sulphur_poise",
+        "sulphur_ductile","floater",Atypical.KEY]
+const INTERIOR_KEYS := ["","phantom","zoned"]
+const INTERIOR_LABELS := ["","Phantom","Zoned"]
+const SHADES := ["primrose","lemon","golden","honey"]
+const PALETTE := ["Primrose","Lemon","Golden","Honey"]
 
 var rng := RandomNumberGenerator.new()
 var cut_rng := RandomNumberGenerator.new()
-var bed := Bed.new()
+var bed: Bed
+var share: Dictionary
+var shade: int
+var condition := 0
 var crystals: Array[Habit] = []
 var hero: Habit
 var form: int
@@ -34,11 +48,18 @@ var order_seed: int
 var stream := Vector3.ZERO
 var turn_size := 0
 
-func _init(seed_v: int) -> void:
+static func rock_share(seed_v: int) -> Dictionary:
+    if Floater.occurs(seed_v,FREE_CHANCE): return {kind="none",open=0.0}
+    return RockShare.roll(seed_v ^ 0x69656c64,Vector3(0.27,0.44,0.61))
+
+func _init(seed_v: int, integ := 100) -> void:
     order_seed = seed_v
     rng.seed = seed_v ^ 0x764de891
     cut_rng.seed = seed_v ^ 0x3871cab
-    form = rng.rand_weighted(PackedFloat32Array(WEIGHTS))
+    share = rock_share(seed_v)
+    condition = 0 if integ>=88 else (1 if integ>=70 else (2 if integ>=50 else 3))
+    var layout := rng.randf()
+    form = Form.MONARCH if layout<0.27 else (Form.TWINS if layout<0.49 else (Form.VENT if layout<0.69 else Form.COMB))
     palette = rng.randi_range(0,2)
     flip = -1.0 if rng.randf()<0.5 else 1.0
     damage = pow(rng.randf(),0.53)*0.84
@@ -50,21 +71,43 @@ func _init(seed_v: int) -> void:
     var traits := RandomNumberGenerator.new()
     traits.seed = seed_v ^ 0x61d51bb
     interior = traits.rand_weighted(PackedFloat32Array([60,21,19]))
-    guest = traits.rand_weighted(PackedFloat32Array([56,24,20]))
+    var companion := traits.rand_weighted(PackedFloat32Array([56,24,20]))
     hopper = form in [Form.MONARCH,Form.TWINS] and traits.randf()<0.27
-    # Keep every existing wonder and every hopper. Don't consume a
-    # single draw from either stream used to construct the old finds.
-    if form<Form.COIL and not hopper:
+    # Retain subsets of the original wonders. Return unused intervals
+    # to the four ordinary outcrops without changing the habit stream.
+    var variants := RandomNumberGenerator.new()
+    variants.seed = seed_v ^ 0x51b347
+    var keep := variants.randf()
+    var habit_roll := variants.randf()
+    if share.kind=="none":
+        form = Form.FLOATER
+        hopper = false
+    elif layout>=0.84:
+        if layout>=0.98: form = Form.STILLFALL
+        elif layout>=0.91 and layout<0.93: form = Form.COIL
+        else: form = traits.rand_weighted(PackedFloat32Array([27,22,20,15]))
+    elif not hopper:
         var wonders := RandomNumberGenerator.new()
         wonders.seed = seed_v ^ 0x73386372
         var roll := wonders.randi_range(0,99)
-        if roll<15: form = Form.CATENA+roll%3
-    if interior==Interior.EMBER:
+        if roll<15 and keep>=(0.24 if roll%3==0 else 0.5):
+            form = Form.CATENA+roll%3
+    if form<Form.COIL and not hopper:
+        form = Atypical.choose(habit_roll,0.30,0.09,[Form.FROND],form)
+    guest = companion if COMPANIONS and form!=Form.FLOATER else Guest.NONE
+    if interior==Interior.PHANTOM:
         honey *= 0.46
         glow = glow.lerp(Color("70362a"),0.51)
-    if interior==Interior.MILK:
+    if interior==Interior.ZONED:
         honey *= 0.23
         glow = glow.lerp(Color("365573"),0.56)
+
+    shade = 0 if honey<0.039 else (1 if honey<0.135 else (2 if honey<0.27 else 3))
+    if FORM_KEYS[form]!="": badges[FORM_KEYS[form]] = LABEL[form]
+    if hopper: badges["hopper"] = "Hopper"
+    if interior!=Interior.CLEAR: badges[INTERIOR_KEYS[interior]] = INTERIOR_LABELS[interior]
+    if guest==Guest.CELESTINE: badges["sulphur_celestine"] = "Celestine"
+    if guest==Guest.ARAGONITE: badges["sulphur_aragonite"] = "Aragonite"
 
 func _r(low: float, high: float) -> float:
     return rng.randf_range(low,high)
@@ -79,21 +122,25 @@ func grow() -> void:
         Form.COIL:
             _coil()
             direction = Vector3(0,0.4,1.0)
-        Form.UPFALL:
-            _upfall()
+        Form.STILLFALL:
+            _stillfall()
             direction = Vector3(0,0.17,1.0)
         Form.CATENA: _catena()
         Form.POISE: _poise(false)
         Form.DUCTILE: _ductile()
+        Form.FLOATER: _floater()
+        Form.FROND: _frond()
+    _weather()
     var subject := hero
     var aim := direction+Vector3(flip*0.52,0.64,0)
     if form==Form.CATENA:
         subject = _outer_link(8,flip)
         aim = Vector3(0.61*flip,0.38,1)
     if form==Form.POISE: aim = hero.frame.y+Vector3.BACK*0.13
-    mark(ID[form],LABEL[form],_point(subject,aim))
+    if FORM_KEYS[form]!="":
+        mark(FORM_KEYS[form],_point(subject,aim))
     if hopper:
-        mark("hopper","Hopper",_lip())
+        mark("hopper",_lip())
     if interior!=Interior.CLEAR:
         var target := hero
         if form==Form.TWINS: target = crystals[1]
@@ -112,18 +159,16 @@ func grow() -> void:
                 if _exposed(tooth[0]) and _space(tooth[0])>0.36:
                     face = tooth
                     break
-        if interior==Interior.EMBER: mark("ember","Fire heart",face)
-        if interior==Interior.MILK: mark("milk","Milk bands",face)
+        mark(INTERIOR_KEYS[interior],face)
 
 func intensity(gem: Habit) -> float:
     if interior==Interior.CLEAR: return 0.0
     var strength := (0.25+0.69*smoothstep(0.073,0.31,gem.radius))*(0.62+0.38*gem.phase)
     if gem==hero or gem.radius>hero.radius*0.68: strength = 1.0
-    return strength if interior==Interior.EMBER else -strength
+    return strength if interior==Interior.PHANTOM else -strength
 
-func mark(key: String, label: String, site: Array) -> void:
-    badges["sulphur_"+key] = label
-    anchors["sulphur_"+key] = [site]
+func mark(key: String, site: Array) -> void:
+    anchors[key] = [site]
 
 # Find the nearest exposed point to a preferred face. The same convex
 # half-spaces used for cutting also catch foreground occluders here.
@@ -132,6 +177,7 @@ func _exposed(p: Vector3) -> bool:
     var start := p+view*0.007
     for gem in crystals:
         if gem.blocks(start,view): return false
+    if not bed: return true
     for i in 6:
         var test := start+view*(i*0.082)
         if bed.height(Vector2(test.x,test.z))>test.y+0.009: return false
@@ -180,7 +226,12 @@ func _lip() -> Array:
     return pin
 
 func _rock(x: float, half_height: float, z: float, tilt: float, pitch: float, vent := 0.0) -> void:
-    bed.setup(order_seed,Vector3(x,half_height,z),Vector2(tilt*flip,pitch),palette,vent)
+    bed = Bed.new()
+    var spread := 0.94 if share.kind=="compact" else (1.07 if share.kind=="medium" else 1.24)
+    var breadth := 0.96 if share.kind=="compact" else (1.12 if share.kind=="medium" else 1.39)
+    if form==Form.POISE or form==Form.COIL or form==Form.CATENA:
+        spread = lerpf(1.0,spread,0.57)
+    bed.setup(order_seed,Vector3(x*spread,half_height,z*breadth),Vector2(tilt*flip,pitch),palette,vent)
 
 func _add(at: Vector3, r: float, axis: Vector3, yaw: float, elongation := 1.0) -> Habit:
     var dir := Vector3(axis.x*flip,axis.y,axis.z).normalized()
@@ -383,7 +434,7 @@ func crosses_tip(pos: Vector3, margin: float) -> bool:
 
 # A plume that falls upwards. A free doubly terminated crystal crowns
 # a tapering trail of separate fragments over the broken vent.
-func _upfall() -> void:
+func _stillfall() -> void:
     _rock(_r(0.71,0.86),_r(0.18,0.26),_r(0.43,0.59),0.084,-0.18,0.35)
     aspect = _r(1.0,1.34)
     plump = _r(0.049,0.21)
@@ -539,7 +590,10 @@ func counterweight(lower: RefCounted) -> Transform3D:
     hopper = false
     interior = lower.interior
     palette = lower.palette
+    share = lower.share
+    condition = lower.condition
     _poise(true)
+    _weather()
     var turn := Basis(Vector3.UP,_r(-0.46,0.46))*Basis(Vector3.RIGHT,PI)
     var tip: Vector3 = lower.hero.surface(lower.hero.frame.y)[0]
     var opposite: Vector3 = hero.surface(hero.frame.y)[0]
@@ -560,3 +614,79 @@ func _ductile() -> void:
     _plant(0.64,0.23,0.172,Vector3(0.321,1,0.05),_r(-1,1))
     _train(Vector2(-0.78,0.29),Vector2(0.72,0.32),9,0.148,0.06)
     _train(Vector2(-0.63,-0.28),Vector2(0.81,-0.33),7,0.163,-0.39)
+
+# The body grew at both ends in a pocket. Each child starts well
+# inside the parent's shoulder, even on a thin rhombic section.
+func _floater() -> void:
+    aspect = _r(1.19,1.66)
+    plump = _r(0.048,0.22)
+    var radius := _r(0.62,0.76)
+    Floater.grow(rng,_free_body,2.0*radius*aspect,radius,rng.randi_range(0,4))
+
+func _free_body(foot: Vector3, axis: Vector3, length: float, radius: float, yaw: float, _both: bool) -> void:
+    var center := foot+axis*(0.5*length)
+    if not hero:
+        hero = _add(center,radius,axis,yaw)
+        return
+    var raw := Vector3(foot.x*flip,foot.y,foot.z)
+    var root: Vector3 = hero.surface(raw)[0]
+    root.x *= flip
+    root *= 0.79
+    _add(root+axis*radius*0.49,radius,axis,yaw,clampf(length/(1.7*radius*aspect),0.94,1.57))
+
+# Re-entrant fans of flattened sulphur blades, with their short ends
+# embedded along a narrow spine. Opposing ranks advance half a step apart.
+func _frond() -> void:
+    _rock(_r(0.79,0.94),_r(0.23,0.31),_r(0.51,0.65),_r(-0.15,0.24),-0.18)
+    var lean := _r(0.11,0.39)
+    var yaw := _r(-0.27,0.27)
+    aspect = 2.45
+    plump = 0.085
+    hero = _plant(0,-0.01,0.296,Vector3(lean,1,-0.07),yaw,1.18,0.74)
+    var from := hero.at-hero.frame.y*hero.radius*hero.pole*0.72
+    var length := 1.31*hero.radius*hero.pole
+    var count := rng.randi_range(4,6)
+    var angle := _r(0.60,0.96)
+    aspect = 1.84
+    plump = 0.19
+    for side: float in [-1.0,1.0]:
+        var spread := angle*_r(0.71,1.18)
+        var span := _r(0.161,0.221)
+        for i in count:
+            var u := (float(i)+0.4+side*0.17)/float(count)
+            var root := from+hero.frame.y*(length*u)
+            var arc := spread*(1.34-0.61*u)+_r(-0.07,0.081)
+            var axis := hero.frame*Vector3(side*sin(arc),cos(arc),_r(-0.29,0.34)).normalized()
+            var r := span*(0.48+0.65*sin(PI*(u*0.91+0.11)))*_r(0.88,1.05)
+            var at := root+axis*r*1.14
+            at.x *= flip
+            axis.x *= flip
+            _add(at,r,axis,yaw+side*0.28+_r(-0.16,0.18),_r(1.08,1.42))
+    _train(Vector2(-0.57,0.24),Vector2(0.59,0.15),10,0.184,0.54)
+    _train(Vector2(-0.54,-0.22),Vector2(0.51,-0.19),6,0.154,-0.28)
+
+# Damage is applied after seating. There is no new layout roll when
+# the player recovers a more worn copy of exactly the same find.
+func _weather() -> void:
+    if condition==0: return
+    for i in crystals.size():
+        var gem := crystals[i]
+        if gem!=hero and (gem.radius<0.121 or gem.phase>0.34*condition): continue
+        var end := signf(gem.frame.y.y)
+        var normal := Vector3.UP*gem.frame
+        var preserve_axis := (form==Form.POISE and gem==hero) or (form==Form.CATENA and i<18)
+        if preserve_axis:
+            normal = Vector3(sin(TAU*gem.phase),0,cos(TAU*gem.phase))
+        else:
+            normal = normal.lerp(Vector3(0,end,0),0.54)
+        var toward := Vector3.BACK*gem.frame
+        normal += toward*(0.29+0.26*gem.phase)+Vector3.RIGHT*(gem.phase-0.5)*0.43
+        if preserve_axis: normal.y *= 0.17
+        var torn := form==Form.DUCTILE and i<2
+        if torn:
+            normal.x = -signf(gem.cuts[gem.plane_count].x)*0.86
+            normal.y = 0.61
+        var loss := 0.058 if condition==1 else (0.263 if condition==2 else 0.635)
+        loss *= (0.61 if preserve_axis or torn or (hopper and gem==hero) else 1.0)
+        gem.break_face(normal.normalized(),loss,condition)
+        if hopper and gem==hero: gem.open_hopper()
