@@ -58,8 +58,24 @@ vec3 healed(vec3 body,vec3 p,vec3 ray,float limit,vec3 sigma,vec3 n,float offset
     float broken=smoothstep(0.17,0.70,leaf.b+0.13*leaf.g);
     float edge=smoothstep(0.0,0.037,min(t,limit-t));
     float amount=clamp((leaf.a*0.96+leaf.b*0.09)*broken*edge*(0.39+wear),0.,0.9);
+    // A lap of two fractures traps opaque oxide grains at its ragged
+    // advancing edge. The thin pale lip and dark seam exchange contrast
+    // as the fracture moves in and out of the reflected sky.
+    vec4 rubble=textureLod(growth,uv*vec2(1.7,1.14)+key*0.49,lod+0.38);
+    float seam=leaf.b+0.13*(rubble.b-0.45)-0.58;
+    float width=0.009+0.005*lod;
+    float fissure=1.0-smoothstep(width,width+0.026,abs(seam));
+    float ledge=1.0-smoothstep(0.0,width+0.027,abs(seam+0.049));
+    float section=smoothstep(0.22,0.63,rubble.b+0.23*wear);
+    float oxide_mask=smoothstep(0.53,0.79,rubble.a+0.26*leaf.b+0.16*leaf.a);
+    float ore=clamp(0.71*fissure*section+oxide_mask,0.,0.96);
+    float gleam=ledge*section*(0.12+0.43*rubble.g);
     vec3 tint=exp2(-sigma*t)*vec3(0.99,0.98,0.82);
-    return mix(body,tint*(lit*lit*0.91+0.034),amount);
+    vec3 face=mix(body,tint*(lit*lit*0.95+0.034),min(0.92,amount+gleam*edge));
+    vec3 dust=vec3(0.048,0.027,0.012)+vec3(0.45,0.24,0.072)*pow(rubble.r,4.)*lit;
+    float intact=smoothstep(0.0,0.06,min(t,limit-t));
+    float weather=heart_mode==0 ? 1.0 : 0.53;
+    return mix(face,tint*dust,ore*intact*weather);
 }
 
 // A ray which has actually left the stone can meet the exposed matrix
@@ -166,6 +182,8 @@ void fragment() {
     float matte=clamp(wear*(0.36+etch.b*0.59+etch.a*0.68)+chip*0.91,0.0,1.0);
     vec4 terrace=texture(growth,pos*vec2(0.94,0.115)+vec2(UV.x,key));
     float growth_steps=0.56*terrace.b+0.44*etch.b;
+    float step_height=terrace.b*0.69+pos.y*0.29+etch.b*0.085;
+    float lines=sin(step_height*53.0+UV.x*21.)*(1.0-smoothstep(0.014,0.055,fwidth(step_height)));
     float streak=(terrace.r-0.5)*smoothstep(0.22,0.62,growth_steps);
     vec3 rough=(u*(etch.r-0.5)+v*(etch.g-0.5))*(0.037+0.126*matte+0.31*chip);
 #ifdef OL_TIDE
@@ -176,6 +194,7 @@ void fragment() {
     matte+=0.19*lines.b;
 #endif
     rough+=u*streak*(0.16+0.23*wear)*(1.0-abs(n.y));
+    rough+=v*lines*0.012+u*(terrace.b-0.5)*0.064;
     rough+=q*(0.014+0.035*wear);
     n=normalize(n+rough*smoothstep(0.016,0.28,cosine));
     vec3 ray=refract(-eye,n,0.5988);
@@ -215,7 +234,8 @@ void fragment() {
     // windows. Sample them at depth, not in the surface's UV frame.
     float density=1.09+0.29*(key-0.5)+1.16*(haze-0.44)+0.19*(wear-0.41);
     float enriched=smoothstep(0.37,0.79,0.63*dust.b+0.37*fog.b);
-    vec3 mineral=dye;
+    vec3 mineral=mix(dye,vec3(2.07,1.62,4.53),0.17+0.26*enriched);
+    mineral*=1.0+0.19*smoothstep(0.24,0.86,0.84-mid.y+haze-0.29);
     if (heart_mode==3 && id==0) mineral=mix(mineral,vec3(2.31,1.11,4.92),0.37);
     if (coil) {
         mineral=mix(dye,vec3(1.39,1.14,4.87),smoothstep(0.0,16.0,float(id))*0.79);
@@ -296,9 +316,9 @@ void fragment() {
     vec3 mirror=normalize(frame*(reflect(-eye,n)+p*0.54));
     // A wide, dull return from the etched terraces, sharp glints on
     // the ridges only. Keep the lamp from erasing an entire side face.
-    float polish=clamp(0.93-0.44*matte-0.66*growth_steps+0.27*lip,0.19,1.0);
+    float polish=clamp(1.14-0.34*matte-0.97*growth_steps+0.39*lip+lines*0.11,0.19,1.0);
     vec3 glass=studio(mirror,0.023+matte*0.091+chip*0.093)*f*polish;
-    glass=shoulder(glass,0.064,0.143+0.13*lip);
+    glass=shoulder(glass,0.068,0.174+0.18*lip);
     glass*=mix(vec3(0.90,0.90,0.78),vec3(1.0),lip);
     glass+=vec3(0.84,0.91,1.0)*(0.022*graze+lip*0.057+chip*0.019);
     float foot=1.0;
@@ -329,5 +349,8 @@ void fragment() {
         glass*=0.35+0.47*ore;
         body*=vec3(0.51,0.47,0.42)+ore*0.39;
     }
-    ALBEDO=shoulder((1.0-f)*body+glass,0.44,0.42)*foot;
+    vec3 lit=shoulder((1.0-f)*body+glass,0.44,0.42);
+    // Keep the tiny sun incandescent without lifting the side panels.
+    if (heart_mode==3 && id==0) lit+=0.68*max(vec3(0.0),body-vec3(0.65));
+    ALBEDO=lit*foot;
 }
