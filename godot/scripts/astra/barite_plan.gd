@@ -16,6 +16,7 @@ const HABITS := ["barite_tablet","barite_crest","barite_rose","barite_antipodes"
 const COLORS := ["barite_blue","barite_honey","barite_pearl","barite_pink","barite_teal"]
 const GUESTS := ["","barite_vanadinite","barite_chalcopyrite"]
 const LABELS := {
+    "druzy":"Druzy", "sprout":"Living druse",
     "irid":"Rainbow film", "phantom":"Phantom", "iris_veil":Iris.LABEL,
     "zoned":"Zoned", "atypical":Odd.LABEL, "floater":"Floater",
     "barite_vanadinite":"Vanadinite", "barite_chalcopyrite":"Chalcopyrite",
@@ -147,5 +148,11 @@ func _init(seed_v: int) -> void:
             haze *= 0.27
     if form!=Form.VEINS and not badges.has(Iris.KEY) and dice(0x7f491ad).randf()<0.142:
         badges["irid"] = LABELS.irid
+    var garden := dice(0x756bbb1).randf()
+    if garden<0.033 and form in [Form.TABLET,Form.CREST,Form.SHEAF]:
+        badges["sprout"] = LABELS.sprout
+    elif garden>=0.033 and garden<0.195 and form!=Form.VEINS \
+            and not badges.has("irid") and not badges.has("iris_veil") and not badges.has("phantom"):
+        badges["druzy"] = LABELS.druzy
     if guest!=Guest.NONE:
         badges[GUESTS[guest]] = LABELS[GUESTS[guest]]

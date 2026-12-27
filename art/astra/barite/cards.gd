@@ -1,7 +1,8 @@
 ## Capture the game's own reward viewport in one session, unedited.
 ## --resolution 390x844 -s <absolute path> -- save=astra_barite quiet area=0
 ## reveal=8 astra=barite cards=8,50,pins33,50_0_80 dest=<absolute path>
-## A job is [pins]seed[_yaw[_integrity]]. The first reveal is whole.
+## A job is [pins|grow]seed[_yaw[_integrity]]. The first reveal is whole.
+## For grow use the actual tap and the yaw at the time of the tap.
 extends SceneTree
 
 var stone: Node3D
@@ -44,7 +45,7 @@ func _run() -> void:
     var helper := load(get_script().resource_path.get_base_dir().path_join("reveal.gd")) as GDScript
     for i in cards.size():
         var job := cards[i]
-        var sd := int(job.trim_prefix("pins").get_slice("_",0))
+        var sd := int(job.trim_prefix("pins").trim_prefix("grow").get_slice("_",0))
         var yaw := float(job.get_slice("_",1)) if "_" in job else 0.0
         var integ := int(job.get_slice("_",2)) if job.count("_")>=2 else 100
         if i>0:
@@ -69,14 +70,34 @@ func _run() -> void:
                 return
             await create_timer(0.34).timeout
         await create_timer(0.96).timeout
-        if job.begins_with("pins"):
+        if stone.has_meta("sprout") and job.begins_with("grow"):
+            for step in 480:
+                await RenderingServer.frame_post_draw
+                if absf(_angles().x-yaw)<1.44: break
+            print("WAKE ",sd," ",_angles())
+            for down: bool in [true,false]:
+                var tap := InputEventMouseButton.new()
+                tap.position = Vector2(193,361)
+                tap.pressed = down
+                tap.button_index = MOUSE_BUTTON_LEFT
+                root.push_input(tap,true)
+            await create_timer(3.6).timeout
+            await RenderingServer.frame_post_draw
+            print("GROW ",sd," ",_angles()," ",error_string(root.get_texture().get_image().save_png(
+                dest.path_join(prefix+job+"_growing.png"))))
+            await create_timer(2.05).timeout
+            for part in stone.get_children():
+                if part.has_meta("sprout"):
+                    print("BUD ",sd," ",part.material_override.get_shader_parameter("grow_h"))
+            await RenderingServer.frame_post_draw
+        elif job.begins_with("pins"):
             # Opening the callouts stops the automatic rotation.
             await create_timer(1.2).timeout
             await RenderingServer.frame_post_draw
         else:
             for j in 400:
                 await RenderingServer.frame_post_draw
-                if absf(_angles().x-yaw)<0.93: break
+                if absf(_angles().x-yaw)<1.44: break
                 if j==399:
                     push_error("Could not reach yaw for "+job)
                     quit(2)

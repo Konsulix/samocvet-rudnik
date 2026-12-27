@@ -88,7 +88,8 @@ static func _zone(group: Habit, prior: PackedVector3Array, objects: Array[Triang
     return marker
 
 
-static func fit(group: Habit, spar: PackedVector3Array, bed: Bed, guest: Guest) -> void:
+static func fit(group: Habit, spar: PackedVector3Array, bed: Bed, guest: Guest,
+        grains: TriangleMesh = null) -> void:
     var crystal: TriangleMesh
     var objects: Array[TriangleMesh] = []
     if bed:
@@ -100,9 +101,10 @@ static func fit(group: Habit, spar: PackedVector3Array, bed: Bed, guest: Guest) 
     objects.append(crystal)
     var prior := PackedVector3Array()
     if guest: objects.append(guest.survey)
+    if grains: objects.append(grains)
     var plan := group.plan
     var grown := group.grown
-    var order := [Plan.GUESTS[plan.guest],"zoned","phantom","iris_veil","irid",
+    var order := [Plan.GUESTS[plan.guest],"druzy","zoned","phantom","iris_veil","irid",
         Plan.HABITS[plan.form],Plan.COLORS[plan.color]]
     for key in order:
         if not grown.has(key): continue
@@ -113,7 +115,34 @@ static func fit(group: Habit, spar: PackedVector3Array, bed: Bed, guest: Guest) 
             pin = _zone(group,prior,objects,false)
         if pin.is_empty():
             var mesh := guest.survey if guest and key==guest.key else crystal
+            if key=="druzy": mesh = grains
             pin = _locate(mesh,grown[key][0][0],prior,objects)
         if not pin.is_empty():
             grown[key] = [pin]
             prior.append(pin[0])
+
+
+# The living druse withdraws. The thread should end on an exposed
+# edge of its socket even before the first bud has appeared.
+static func socket(root: Node3D, group: Habit, rock: Bed) -> void:
+    if not group.grown.has("sprout"): return
+    var objects: Array[TriangleMesh] = [rock.survey,rock.cast]
+    var center: Vector3 = group.grown["sprout"][0][0]
+    var sockets := PackedVector3Array([center])
+    for part in root.get_children():
+        if not part.has_meta("sprout"): continue
+        var mat: ShaderMaterial = part.material_override
+        var size: Vector2 = mat.get_shader_parameter("bud_extent")
+        sockets.append(part.position+part.basis.y*size.x*0.77)
+    var best := -INF
+    var mark := []
+    for p in sockets:
+        var anchor := _locate(rock.survey,p,PackedVector3Array(),objects)
+        if anchor.is_empty(): continue
+        var q: Vector3 = anchor[0]
+        var score := _merit(q,anchor[1],PackedVector3Array(),objects)
+        score -= 2.6*q.distance_to(p)+0.49*p.distance_to(center)
+        if score>best:
+            mark = anchor
+            best = score
+    if not mark.is_empty(): group.grown["sprout"] = [mark]

@@ -8,6 +8,7 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const Bed := preload("res://scripts/astra/barite_bed.gd")
 const Growth := preload("res://scripts/astra/barite_growth.gd")
 const Pins := preload("res://scripts/astra/barite_pins.gd")
+const Coats := preload("res://scripts/astra/barite_coats.gd")
 const Sites := preload("res://scripts/astra/barite_sites.gd")
 const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 const Veins := preload("res://scripts/astra/barite_veins.gd")
@@ -43,6 +44,7 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     overgrowth.lamellae()
     if rock and plan.form != Plan.Form.ANTIPODES:
         overgrowth.teeth(rock)
+    var coat := Coats.new(group)
     var integ := clampi(int(opts.get("integ",100)),0,100)
     if integ<88:
         group.damage(1 if integ>=70 else (2 if integ>=50 else 3))
@@ -61,7 +63,9 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     if rock and plan.guest!=Plan.Guest.NONE:
         guest = Guest.new(plan,rock)
         guest.attach(root,mat,group.grown,SATIN)
-    Pins.fit(group,spar.positions,rock,guest)
+    if plan.badges.has("druzy"):
+        coat.dust(root,group,rock,spar)
+    Pins.fit(group,spar.positions,rock,guest,coat.survey)
     root.set_meta("astra_genes",plan.badges)
     root.set_meta("grown",group.grown)
     root.set_meta("glow",plan.glow)
@@ -70,7 +74,11 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     root.set_meta("astra_palette",Plan.LABELS[Plan.COLORS[plan.color]])
     root.set_meta("rock_share",plan.share)
     _weigh(root,spar,bed)
-    Sites.publish(root,spar,rock,null,guest.batch if guest else null)
+    Sites.publish(root,spar,rock,coat.grains,guest.batch if guest else null)
+    if plan.badges.has("sprout"):
+        coat.bloom(root,group)
+        Sites.cover_buds(root,rock)
+        Pins.socket(root,group,rock)
     return root
 
 

@@ -63,6 +63,10 @@ static func publish(root: Node3D, spar: Batch, rock: Bed, grains: Batch, guests:
         root.set_meta("life_field",{"outlines":field.outlines})
     if Survey.ground:
         root.set_meta("life_top",[rock.survey,Bed.RAY_SCALE])
+    _sites(root,rock,field)
+
+
+static func _sites(root: Node3D, rock: Bed, field: Survey.Field) -> void:
     var room := _clearances(rock,field)
     var dense := []
     var sparse := {}
@@ -84,3 +88,22 @@ static func publish(root: Node3D, spar: Batch, rock: Bed, grains: Batch, guests:
     root.set_meta("life_area",pool)
     root.set_meta("life_spots",sparse.values())
     root.set_meta("companion_slot",{})
+
+
+# Common sprout reserves the roots. Also protect each entire, tilted
+# comb of blades at full extension before the game places its plants.
+static func cover_buds(root: Node3D, rock: Bed) -> void:
+    if not root.has_meta("life_field"): return
+    var child_maps: Array = root.get_meta("life_geometry")
+    var field := Survey.Field.new()
+    var outlines: Array = root.get_meta("life_field").outlines
+    for polygon: PackedVector2Array in outlines: field.add(polygon)
+    var index := child_maps.size()
+    for part in root.get_children():
+        if not part.has_meta("sprout"): continue
+        index -= 1
+        var footprint := PackedVector2Array()
+        for v: Vector3 in child_maps[index]: footprint.append(Vector2(v.x,v.z))
+        field.add(footprint)
+    root.set_meta("life_field",{"outlines":field.outlines})
+    _sites(root,rock,field)

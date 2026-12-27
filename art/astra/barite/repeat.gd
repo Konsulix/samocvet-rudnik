@@ -14,11 +14,14 @@ static func construct(batch: Array) -> Dictionary:
 
 static func signature(model: Node3D) -> Array:
     var state := [model.name,model.get_meta("mass"),model.get_meta("glow"),
-        model.get_meta("astra_genes"),model.get_meta("grown"),model.get_meta("composition")]
+        model.get_meta("astra_genes"),model.get_meta("grown"),model.get_meta("composition"),
+        model.get_meta("palette"),model.get_meta("rock_share"),model.get_meta("irid_area",0.0),
+        hash(model.get_meta("life_spots")),hash(model.get_meta("life_area"))]
     for part in model.get_children():
+        if not part is MeshInstance3D: continue
         var mesh: ArrayMesh = part.mesh
         var mat: ShaderMaterial = mesh.surface_get_material(0)
-        state.append([part.name,mesh.get_aabb(),hash(mesh.surface_get_arrays(0))])
+        state.append([part.name,part.transform,mesh.get_aabb(),hash(mesh.surface_get_arrays(0))])
         for key in ["pivots","spins","bounds","profiles","nearby","absorbance",
                 "other_dye","phase","living","damaged","buried","irid_area","layer_kind","band","fresh","crust","host_shift",
                 "strata","rock_span","contact_points"]:
@@ -55,6 +58,10 @@ func _init() -> void:
             if s1!=s2:
                 failed += 1
                 print("BAR difference ",sd)
+                for j in mini(s1.size(),s2.size()):
+                    if s1[j]!=s2[j]:
+                        print("BAR field ",j," ",str(s1[j]).left(160)," vs ",str(s2[j]).left(160))
+                        break
             names.merge(x.get_meta("astra_genes"))
             x.free()
             y.free()

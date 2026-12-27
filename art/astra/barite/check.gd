@@ -58,7 +58,8 @@ func verify(sd: int) -> Vector4i:
     if n.get_meta("rock_share")!=Barite.rock_share(sd) or not n.has_meta("palette") or grown.size()!=badges.size():
         issues += 1
     for m in n.get_children():
-        if not m is MeshInstance3D: continue
+        # Hidden buds expose a root on the actual support rock.
+        if not m is MeshInstance3D or m.has_meta("sprout"): continue
         var arr: Array = m.mesh.surface_get_arrays(0)
         var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
         for p in v:
@@ -69,6 +70,9 @@ func verify(sd: int) -> Vector4i:
                 var id := roundi(attr[i*4+3])
                 if not parts.has(id): parts[id] = Part.new()
                 for j in 3: parts[id].points.append(v[i+j])
+        elif m.name=="Druzy":
+            parts[-777] = Part.new()
+            parts[-777].points = v
         elif m.name=="Guests":
             var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
             for i in range(0,v.size(),3):
