@@ -200,6 +200,8 @@ func _map(crystals: PackedVector3Array) -> ImageTexture:
     cast.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*RAY_SCALE)*crystals)
     var image := Image.create(ROWS.x,ROWS.y,false,Image.FORMAT_RGBA8)
     var v := Vector3.UP*RAY_SCALE*2.7
+    var lamps := [Vector3(-0.74,0.83,0.56),Vector3(-0.35,0.95,-0.27),
+            Vector3(0.65,0.79,0.32),Vector3(0.18,0.78,-0.58)]
     for j in ROWS.y:
         for i in ROWS.x:
             var xz := ((Vector2(i,j)+Vector2.ONE*0.5)/Vector2(ROWS)-Vector2.ONE*0.5)*SPAN
@@ -212,7 +214,14 @@ func _map(crystals: PackedVector3Array) -> ImageTexture:
             var shadow := 0.0
             if not other.is_empty():
                 shadow = 1.0-smoothstep(-0.018,0.25,other.position.y/RAY_SCALE-y)
-            image.set_pixel(i,j,Color(0.5+0.40*y,shadow,0,1))
+            var dim := 0.0
+            var point: Vector3 = hit.position
+            for lamp: Vector3 in lamps:
+                var block := cast.intersect_segment(point,point+RAY_SCALE*lamp)
+                if not block.is_empty():
+                    var gap := point.distance_to(block.position)/RAY_SCALE
+                    dim += (1.0-smoothstep(0.09,1.08,gap))*0.25
+            image.set_pixel(i,j,Color(0.5+0.40*y,shadow,dim,1))
     image.generate_mipmaps()
     return ImageTexture.create_from_image(image)
 

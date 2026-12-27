@@ -48,8 +48,13 @@ void fragment() {
     vec2 uv = 0.5+site.xz/rock_span;
     vec2 top = textureLod(rock_map,uv,0.0).rg;
     float lower = (top.x-0.50)*2.5-site.y;
-    float shadow = top.g*0.35+textureLod(rock_map,uv,1.3).g*0.36+textureLod(rock_map,uv,2.7).g*0.29;
-    shadow *= 1.0-smoothstep(0.035,0.25,lower);
+    vec2 soft = textureLod(rock_map,uv,1.15).gb;
+    vec2 fill = textureLod(rock_map,uv,2.78).gb;
+    float shadow = top.g*0.37+soft.x*0.29+fill.x*0.34;
+    float blocked = 0.63*soft.y+0.37*fill.y;
+    shadow = (1.0-(1.0-shadow)*(1.0-1.09*blocked))*(1.0-smoothstep(0.02,0.41,lower));
+    shadow = clamp(shadow,0.0,1.0);
+    pigment *= 0.70+0.33*smoothstep(-0.54,0.04,site.y);
     vec2 dx = texture(bump,uvw.zy).xy-0.5;
     vec2 dy = texture(bump,uvw.xz).xy-0.5;
     vec2 dz = texture(bump,uvw.xy).xy-0.5;
