@@ -86,8 +86,9 @@ vec4 descent(vec3 p, vec3 d, float reach, float pixel, float lod, float now) {
     // different heights. Short, adjacent columns share a cleavage step.
     float plate = floor(uv.x*22.0+0.21*rough.b)/22.0;
     vec4 chip = textureLod(cloud,vec2(plate*0.91+phase,0.36*cycle),tex_lod+0.7);
-    float offset = dot(wall,vec3(0.136,0.0,0.17));
-    float step_id = cycle+offset*sign(uv.x+0.08)+0.29*(rough.r-0.5)+0.18*(chip.r-0.46);
+    vec3 domains = sections(q+0.073*cross(AXIS,q));
+    float offset = domains.x<min(domains.y,domains.z) ? -0.128 : (domains.z<domains.y ? 0.095 : 0.0);
+    float step_id = cycle+offset+0.24*(rough.r-0.5)+0.19*(chip.r-0.46);
     float top = exp2(width*fract(step_id))*scale;
     float foot = top*exp2(-width);
     float shelf = (h-foot)/max(0.001,-v);
@@ -104,7 +105,7 @@ vec4 descent(vec3 p, vec3 d, float reach, float pixel, float lod, float now) {
     float along = clamp((h+hit*v-foot)/(top-foot),0.0,1.0);
     float terrace = inner ? (abs(side.y)>0.5 ? 1.0 : 0.0) : 0.0;
     float t = mix(1.0-along,part,terrace);
-    float seam = abs(across+0.10);
+    float seam = hi(sections(wall))>0.8 ? abs(across-0.073) : 1.0;
     float lip = exp2(-12.0*t);
     float dust = 0.23*rough.b+0.77*rough.r;
     float facet = 0.68+0.48*dot(frame*wall,normalize(vec3(0.72,-0.65,0.24)));
@@ -122,7 +123,7 @@ vec4 descent(vec3 p, vec3 d, float reach, float pixel, float lod, float now) {
     vec3 gold = mix(vec3(0.38,0.085,0.028),vec3(1.46,0.77,0.26),glint+0.47*lip);
     vec3 ore = mix(mineral,gold,ferric*clamp(glint+0.31*lip+0.32*chip.g,0.0,1.0));
     vec3 deep = mix(vec3(0.002,0.003,0.014),core_tint*0.045,scale);
-    float resolvable = smoothstep(pixel*4.2,pixel*14.0,top);
+    float resolvable = smoothstep(pixel*5.7,pixel*16.0,top);
     vec3 return_v = deep+ore*(0.012+ledge)*(0.22+0.93*lag)*resolvable;
     return_v *= exp2(-0.26*dye*hit);
     float path = smoothstep(0.0,0.17,span.y-span.x);
@@ -159,7 +160,7 @@ void fragment() {
     vec3 bounce = reflect(ray,end_v.xyz);
     vec3 outside = refract(ray,-end_v.xyz,IOR);
     vec3 banks = bank_light(frame*mix(bounce,outside,clear));
-    body = body*(0.61+0.26*milk)+through*(0.12*pearl+0.087*banks);
+    body = body*(0.49+0.34*milk)+through*(0.095*pearl+0.078*banks);
     body += pearl*(0.26*fog.a+0.069*silk*silk+0.046*milk);
     vec4 well = descent(p,ray,end_v.w,pixel,lod,TIME);
     float front = 0.38+0.62*smoothstep(0.26,0.79,dot(n,VIEW));
@@ -168,5 +169,5 @@ void fragment() {
     vec3 mirror = normalize(reflect(-VIEW,n)-vec3(0.23*VERTEX.xy,0.0));
     float fresnel = 0.056+0.38*pow(1.0-clamp(dot(n,VIEW),0.0,1.0),4.6);
     vec3 gloss = bank_light(mirror)*fresnel*(0.33+0.43*grain.a+0.26*shadow.y);
-    ALBEDO = body*(1.0-fresnel)+gloss/(1.0+hi(gloss)*(0.36+1.68*well.a));
+    ALBEDO = body*(1.0-fresnel)+gloss/(1.0+hi(gloss)*(0.53+4.86*well.a));
 }

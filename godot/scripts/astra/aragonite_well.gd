@@ -70,6 +70,34 @@ func _init(sd: int,growth: Prism,hand: float) -> void:
         var dir := (d+side*_r(0.09,0.44)).normalized()
         var r := _r(0.046,0.19)
         growth.grow(start,dir,_r(0.48,1.24),r,spin,Prism.SPAR,0.62)
+    if rng.randf()<0.52:
+        _flank(growth,frame,first)
+
+# Some hosts have only one fast-growing flank. Its long prisms run
+# behind the rim, so it remains possible to look down the hollow.
+func _flank(growth: Prism,frame: Basis,angle: float) -> void:
+    var across := frame.x*cos(angle)+frame.z*sin(angle)
+    if across.z>0.15: across=-across
+    var span := _r(1.76,2.38)
+    var lateral := axis.cross(across)
+    var spin := _r(0.0,TAU)
+    var count := rng.randi_range(3,6)
+    for i in count:
+        var s := float(i)/(count-1)-0.5
+        var foot := across*0.49-axis*_r(0.03,0.51)+lateral*s*0.64
+        var dir := (across+lateral*s*0.99+axis*_r(-0.31,0.21)).normalized()
+        var length_v := span*(1.0-s*s)*_r(0.81,1.07)
+        var r := _r(0.13,0.241)
+        growth.grow(foot,dir,length_v,r,spin,Prism.TWIN)
+        var f := Prism.basis(dir,spin)
+        for j in rng.randi_range(9,18):
+            var a := j*2.39+_r(-0.41,0.43)
+            var out := f.x*cos(a)+f.z*sin(a)
+            var root := foot+out*r*_r(0.43,0.76)
+            var d := (dir+out*_r(0.03,0.22)).normalized()
+            var width := _r(0.021,0.095)
+            var kind := Prism.LANCE if width<0.043 else Prism.SPAR
+            growth.grow(root,d,length_v*_r(0.63,1.11),width,spin,kind,0.43)
 
 func finish(stone: Node3D,mat: ShaderMaterial,growth: Prism) -> void:
     var well := ShaderMaterial.new()
