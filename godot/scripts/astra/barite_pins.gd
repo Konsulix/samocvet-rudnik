@@ -4,58 +4,116 @@ extends RefCounted
 
 const Bed := preload("res://scripts/astra/barite_bed.gd")
 const Guest := preload("res://scripts/astra/barite_guest.gd")
+const Habit := preload("res://scripts/astra/barite_habit.gd")
+const Plan := preload("res://scripts/astra/barite_plan.gd")
 const SCALE := Bed.RAY_SCALE
-const EYE := Vector3(0,0.19988322,0.97981973)
-const UP := Vector3(0,0.97981973,-0.19988322)
+const EYE := Vector3(-0.1563,0.0454,0.9867)
+const FRONT := Vector3(0,0.19988322,0.97981973)
 const OFFSETS := [Vector2.ZERO, Vector2(0,0.06),Vector2(-0.06,0),Vector2(0.06,0),Vector2(0,-0.06),
     Vector2(0.09,0.09),Vector2(-0.09,0.09),Vector2(0.09,-0.09),Vector2(-0.09,-0.09),
-    Vector2(0,0.18),Vector2(-0.18,0),Vector2(0.18,0),Vector2(0,-0.18)]
+    Vector2(0,0.18),Vector2(-0.18,0),Vector2(0.18,0),Vector2(0,-0.18),
+    Vector2(0.17,0.17),Vector2(-0.17,0.17),Vector2(0.17,-0.17),Vector2(-0.17,-0.17)]
+
+
+static func _clear(p: Vector3,n: Vector3,dir: Vector3,objects: Array[TriangleMesh]) -> bool:
+    if n.dot(dir)<=0.001: return false
+    var a := (p+dir*0.0016)*SCALE
+    var b := (p+dir*5.0)*SCALE
+    for other in objects:
+        if not other.intersect_segment(a,b).is_empty(): return false
+    return true
+
+
+static func _merit(p: Vector3,n: Vector3,prior: PackedVector3Array,objects: Array[TriangleMesh]) -> float:
+    if not _clear(p,n,EYE,objects): return -INF
+    var score := 0.41*n.dot(EYE)+0.13*p.z
+    if not _clear(p,n,FRONT,objects): score -= 3.0
+    for q in prior:
+        score -= maxf(0.0,0.37-(q-p).cross(EYE).length())*4.0
+    return score
 
 
 static func _locate(mesh: TriangleMesh, point: Vector3, prior: PackedVector3Array,
-        blockers: Array[TriangleMesh]) -> Array:
+        objects: Array[TriangleMesh]) -> Array:
     var best := -INF
     var marker := []
     for uv: Vector2 in OFFSETS:
-        var anchor := point+Vector3.RIGHT*uv.x+UP*uv.y
+        var anchor := point+Vector3(uv.x,uv.y,0)
         var eye := (anchor+EYE*5.0)*SCALE
         var contact := mesh.intersect_segment(eye,(anchor-EYE*5.0)*SCALE)
         if contact.is_empty(): continue
         var p: Vector3 = contact.position/SCALE
         var n: Vector3 = contact.normal
-        var hidden := false
-        for other in blockers:
-            if not other.intersect_segment(eye,contact.position).is_empty():
-                hidden = true
-                break
-        if hidden: continue
-        var score := 0.24*n.dot(EYE)-2.15*uv.length()-0.48*p.distance_to(point)
-        for q in prior:
-            score -= maxf(0.0,0.25-(q-p).cross(EYE).length())*4.0
+        var score := _merit(p,n,prior,objects)-2.15*uv.length()-0.48*p.distance_to(point)
         if score>best:
             best = score
             marker = [p,n]
     return marker
 
 
-static func fit(grown: Dictionary, spar: PackedVector3Array, bed: Bed, guest: Guest) -> void:
+# Test exposed portions of the actual growth band. Estimate parallax at
+# mid-thickness from the tangential component of the ray inside barite.
+static func _zone(group: Habit, prior: PackedVector3Array, objects: Array[TriangleMesh],
+        in_band: bool) -> Array:
+    var best := -INF
+    var marker := []
+    var band := group.plan.band
+    for table in group.plates:
+        var h := table.half
+        if table.role!=0.0 or h.y<0.165: continue
+        var local := table.axes.transposed()*EYE
+        if absf(local.z)<0.19: continue
+        var width := (band.y+table.phase*band.z)*lerpf(0.64,1.0,smoothstep(0.16,0.70,h.z/h.x))
+        var first := band.x+(table.phase-0.50)*0.084
+        var age := first+width*0.49
+        if not in_band:
+            age = first*0.54 if first>0.42 else first+width+0.29
+        var shift := local*h.z*0.57
+        var slope := table.slope
+        for across: float in [0.0,0.31,-0.31,0.60,-0.60,0.79,-0.79]:
+            var x := h.x*across
+            var cap := minf(table.cuts.x-x*slope.x,table.cuts.y+x*slope.x)/slope.y
+            var y := minf(h.y,cap)-age*h.y
+            var a := Vector3(x+shift.x,y+shift.y,0)
+            if absf(a.x)>=h.x or absf(a.y)>=h.y: continue
+            var side := Vector3.BACK*signf(local.z)
+            var hit := table.outline.surface(a,side)
+            if hit[0].dot(side)<h.z*0.85: continue
+            var p: Vector3 = table.center+table.axes*hit[0]
+            var n: Vector3 = table.axes*hit[1]
+            var score := _merit(p,n,prior,objects)+0.66*h.y+0.12*p.y-0.23*absf(across)
+            if score>best:
+                best = score
+                marker = [p,n]
+    return marker
+
+
+static func fit(group: Habit, spar: PackedVector3Array, bed: Bed, guest: Guest) -> void:
     var crystal: TriangleMesh
-    var blockers: Array[TriangleMesh] = []
+    var objects: Array[TriangleMesh] = []
     if bed:
         crystal = bed.cast
-        blockers.append(bed.survey)
+        objects.append(bed.survey)
     else:
         crystal = TriangleMesh.new()
         crystal.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*SCALE)*spar)
+    objects.append(crystal)
     var prior := PackedVector3Array()
-    var guest_blocks: Array[TriangleMesh] = []
-    if guest:
-        blockers.append(guest.survey)
-        guest_blocks.assign([crystal,bed.survey])
-    for key in grown:
-        var is_guest: bool = guest != null and key==guest.key
-        var pin := _locate(guest.survey if is_guest else crystal,grown[key][0][0],prior,
-            guest_blocks if is_guest else blockers)
+    if guest: objects.append(guest.survey)
+    var plan := group.plan
+    var grown := group.grown
+    var order := [Plan.GUESTS[plan.guest],Plan.STRATA[plan.zone],
+        Plan.HABITS[plan.form],Plan.COLORS[plan.color]]
+    for key in order:
+        if key.is_empty(): continue
+        var pin := []
+        if key==Plan.STRATA[plan.zone]:
+            pin = _zone(group,prior,objects,true)
+        elif plan.zone!=Plan.Zone.NONE and key==Plan.COLORS[plan.color]:
+            pin = _zone(group,prior,objects,false)
+        if pin.is_empty():
+            var mesh := guest.survey if guest and key==guest.key else crystal
+            pin = _locate(mesh,grown[key][0][0],prior,objects)
         if not pin.is_empty():
             grown[key] = [pin]
             prior.append(pin[0])

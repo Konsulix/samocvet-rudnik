@@ -4,6 +4,9 @@ extends SceneTree
 
 const Barite := preload("res://scripts/astra/barite.gd")
 const FACTOR := 24.0
+const STUDIO := Vector3(0,0.204,1)
+const CARD := Vector3(-0.1584,0.046,1)
+var directions := [STUDIO,CARD]
 
 class Part:
     var points := PackedVector3Array()
@@ -92,33 +95,40 @@ func verify(sd: int) -> Vector4i:
                 rest.erase(long_id)
     for id: int in rest:
         loose.append([id,parts[id].box.get_center()/FACTOR,parts[id].box.size/FACTOR])
-    var direction := Vector3(0,0.204,1).normalized()
+    var failed := 0
     for key in badges:
         if not grown.has(key) or grown[key].is_empty():
             errors[key] = "missing"
             continue
-        var visible := false
+        var visible := 0
         var found := false
         for mark in grown[key]:
             var p: Vector3 = mark[0]*FACTOR
             var normal: Vector3 = mark[1]
             if not p.is_finite() or not normal.is_normalized():
                 errors[key] = "invalid"
-            var blocked := false
             for part: Part in parts.values():
                 if not part.surface.intersect_segment(p+normal*0.036,p-normal*0.036).is_empty():
                     found = true
-                if not part.surface.intersect_segment(p+direction*0.075,p+direction*6.0*FACTOR).is_empty():
-                    blocked = true
-            if not blocked and normal.dot(direction)>0.0:
-                visible = true
+                    break
+            for i in directions.size():
+                var direction: Vector3 = directions[i].normalized()
+                if normal.dot(direction)<=0.0: continue
+                var blocked := false
+                for part: Part in parts.values():
+                    if not part.surface.intersect_segment(p+direction*0.075,p+direction*6.0*FACTOR).is_empty():
+                        blocked = true
+                        break
+                if not blocked: visible |= (1<<i)
         if not found: errors[key] = "off surface"
-        if not visible: hidden.append(key)
+        if visible!=(1<<directions.size())-1:
+            failed += 1
+            hidden.append([key,visible])
     if not errors.is_empty() or not loose.is_empty() or not hidden.is_empty() or issues>0:
         print("INSPECT ",sd," ",n.get_meta("composition")," ",parts.size(),
             " errors ",issues," ",errors," hidden ",hidden," loose ",loose)
     n.free()
-    return Vector4i(parts.size(),issues+errors.size(),hidden.size(),loose.size())
+    return Vector4i(parts.size(),issues+errors.size(),failed,loose.size())
 
 
 func _init() -> void:

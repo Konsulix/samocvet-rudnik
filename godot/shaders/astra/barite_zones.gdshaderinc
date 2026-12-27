@@ -2,6 +2,7 @@
 // today's table and shoulders. The difference of two clipped chord
 // lengths is the amount of precipitate a ray crosses, in mesh units.
 uniform int layer_kind = 0;
+uniform vec3 band;
 
 float older(vec3 margin_y, vec3 inverse, vec3 positive, float age, float reach) {
     vec3 travel = (margin_y-vec3(age))*inverse;
@@ -27,8 +28,8 @@ vec2 growth_band(vec3 p, vec3 d, float reach, float late, float width, float rou
 
 vec2 strata(vec3 p, vec3 d, float reach, vec3 back, vec3 reflected, float extra, float seed, vec4 cloud, vec4 veil) {
     if (layer_kind==0 || radii.y<0.165) return vec2(0.0);
-    float late = layer_kind==1 ? 0.076+phase*0.10 : 0.49+phase*0.22;
-    float width = layer_kind==1 ? 0.205+seed*0.157 : 0.113+seed*0.125;
+    float late = band.x;
+    float width = band.y+seed*band.z;
     width *= mix(0.64,1.0,smoothstep(0.16,0.70,radii.z/radii.x));
     float shift_v = (seed-0.5)*0.084+(cloud.b-0.5)*0.063;
     float ripple = (veil.b-0.46)*(layer_kind==1 ? 0.028 : 0.128);

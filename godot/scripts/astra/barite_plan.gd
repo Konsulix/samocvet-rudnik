@@ -41,6 +41,7 @@ var erosion: float
 var phase: float
 var mirror: float
 var badges := {}
+var band := Vector3.ZERO
 
 
 func dice(salt: int) -> RandomNumberGenerator:
@@ -102,6 +103,14 @@ func _init(seed_v: int) -> void:
             zone = Zone.IRON
         elif color!=2 and layer<0.42:
             zone = Zone.SILK
+    # The renderer and the landmark survey use the same old growth
+    # front. Only the outer ends of the rose petals are exposed.
+    if zone==Zone.IRON:
+        band = Vector3(0.076+phase*0.10,0.205,0.157)
+    elif zone==Zone.SILK:
+        band = Vector3(0.49+phase*0.22,0.113,0.125)
+        if form==Form.ROSE:
+            band = Vector3(0.21+phase*0.13,0.147,0.143)
     if form in [Form.TABLET,Form.CREST,Form.LOOM]:
         var friend := dice(0x267d13).randf()
         if friend<0.19:

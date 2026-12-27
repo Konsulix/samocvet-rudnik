@@ -45,7 +45,7 @@ static func build(seed_v: int) -> Node3D:
     if rock and plan.guest!=Plan.Guest.NONE:
         guest = Guest.new(plan,rock)
         guest.attach(root,mat,group.grown,SATIN)
-    Pins.fit(group.grown,spar.positions,rock,guest)
+    Pins.fit(group,spar.positions,rock,guest)
     root.set_meta("astra_genes",plan.badges)
     root.set_meta("grown",group.grown)
     root.set_meta("glow",plan.glow)
@@ -140,6 +140,7 @@ static func _material(group: Habit, spar: Batch) -> ShaderMaterial:
     mat.set_shader_parameter("other_dye",plan.other)
     mat.set_shader_parameter("phase",plan.phase)
     mat.set_shader_parameter("layer_kind",plan.zone)
+    mat.set_shader_parameter("band",plan.band)
     if plan.form == Plan.Form.QUILL:
         mat.set_shader_parameter("vanes",load("res://assets/astra/barite_vanes.png"))
         mat.set_shader_parameter("plume",plan.quill)

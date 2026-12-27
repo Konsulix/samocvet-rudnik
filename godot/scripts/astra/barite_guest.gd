@@ -108,7 +108,7 @@ func _init(plan: Plan, host: Bed) -> void:
             _brass(p,axis,r)
         used.append(p)
         if serial==0:
-            focus = p
+            focus = p+out*r*0.33
         if serial < 4:
             contact[serial] = Vector4(p.x,p.y,p.z,r*1.72)
         serial += 1
