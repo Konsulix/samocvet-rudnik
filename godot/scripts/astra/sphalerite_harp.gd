@@ -43,7 +43,7 @@ func _string(a: Vector3, b: Vector3, gauge: float, sag: float, note: float,
         var u := axis.cross(Vector3.BACK).normalized()
         var v := axis.cross(u)
         var knot := pow(1.-smoothstep(.0,.117,distance),1.2)
-        var r := gauge*(1.+3.7*knot+rng.randf_range(-.055,.087))
+        var r := gauge*(1.+2.33*knot+rng.randf_range(-.092,.133))
         var tint := Color(salt,knot,rng.randf_range(.24,.86),1.)
         if focus and i==SECTIONS/2:
             pin=[p+v*r,v]
@@ -85,7 +85,7 @@ func build(seed_v: int, root: Node3D, left: Grain, right: Grain) -> void:
         if (b-a).dot(d)<.057: continue
         sockets.append(a)
         sockets.append(b)
-        var width := rng.randf_range(.0092,.0131)*lerpf(1.12,.84,t)
+        var width := rng.randf_range(.0085,.0123)*lerpf(1.12,.84,t)
         var begin := a-d*minf(2.8*width,.68*l.distance_to(a))
         var end := b+d*minf(2.8*width,.68*r.distance_to(b))
         anchors.append(begin)

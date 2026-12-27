@@ -19,6 +19,7 @@ const FORMS := ["keystone","comb","pocket","burr","hourglass","harp"]
 const HABITS := ["Tetrahedron","Comb twin","Ore pocket","Intergrowth","Rising sand","Fault harp"]
 
 var rng := RandomNumberGenerator.new()
+var layout := RandomNumberGenerator.new()
 var root := Node3D.new()
 var gems: Array[Grain] = []
 var buds: Array[Grain] = []
@@ -51,56 +52,68 @@ static func build(seed_v: int) -> Node3D:
 func _f(low: float, high: float) -> float:
     return rng.randf_range(low,high)
 
+func _p(low: float, high: float) -> float:
+    return layout.randf_range(low,high)
+
 func _badge(key: String, caption: String, pin: Array) -> void:
     labels[key]=caption
     pins[key]=[pin]
 
 func _grow(p: Vector3, axis: Vector3, spin: float, size: float,
-        elongation: float, polarity: float, tone := -1.0, small := false) -> Grain:
+        elongation: float, polarity: float, tone := -1.0) -> Grain:
     var g := Grain.new(rng.randi(),p,Grain.orient(axis,spin),size,elongation,polarity,
-            weather,_f(.24,.81) if tone<0. else tone,small)
-    if small: buds.append(g)
-    else: gems.append(g)
+            weather,_f(.24,.81) if tone<0. else tone)
+    gems.append(g)
     return g
 
 func _keystone() -> void:
-    var axis := Vector3(hand*_f(.08,.32),1.,_f(-.31,.27))
-    var roll := hand*_f(.42,1.05)
-    var g := _grow(Vector3(.092*hand,.0,0),axis,roll,_f(.89,1.04),_f(1.11,1.36),_f(.64,.97))
-    g.center.y=g.support(Vector3.DOWN)*.77
-    var satellite := _grow(Vector3(-.69*hand,.18,.12),Vector3(-.6*hand,1.,.04),roll-.83,
-                           _f(.39,.57),_f(.97,1.27),_f(.38,.72))
-    satellite.center.y=satellite.support(Vector3.DOWN)*.67
+    var axis := Vector3(hand*_f(-.071,.526),1.,_f(-.396,.31))
+    var roll := hand*_f(.273,1.31)
+    var g := _grow(Vector3(_p(-.058,.173)*hand,0.,_p(-.135,.035)),
+            axis,roll,_f(.868,1.074),_f(.973,1.443),_f(.476,.984))
+    g.center.y=g.support(Vector3.DOWN)*.65
+    var satellite := _grow(Vector3(-_p(.51,.793)*hand,.18,_p(-.21,.273)),
+            Vector3(-_p(.19,.935)*hand,1.,_p(-.18,.19)),roll-.83,
+            _f(.278,.616),_f(.824,1.33),_f(.33,.79))
+    satellite.center.y=satellite.support(Vector3.DOWN)*.61
     if rng.randf()<.76:
-        _grow(Vector3(.59*hand,.16,.29),Vector3(.51*hand,.87,.2),roll+1.81,.34,1.03,.31)
-    _grow(Vector3(-.41*hand,.15,.55),Vector3(-.23,.81,.41),roll+.42,.245,1.1,.69)
+        _grow(Vector3(.59*hand,.16,.29),Vector3(.51*hand,.87,.2),roll+1.81,
+                _p(.204,.461),_p(.71,1.291),_p(.18,.66))
+    _grow(Vector3(-.41*hand,.15,.55),Vector3(-.23,.81,.41),roll+.42,_p(.129,.353),1.1,.69)
 
 func _comb() -> void:
     # Thin, repeated (111) contact twins advancing up an inclined axis.
-    var axis := Vector3(.69*hand,.71,_f(-.19,.07)).normalized()
-    var mid := Vector3(0.,.66,0.)
-    var roll := _f(.17,.54)*hand
-    var count := rng.randi_range(5,7)
+    var axis := Vector3(_p(.43,.92)*hand,.74,_f(-.28,.14)).normalized()
+    var mid := Vector3(0.,.71,_p(-.129,.032))
+    var roll := _f(.06,.778)*hand
+    var count := rng.randi_range(4,8)
+    var spread := _p(-.153,.184)
+    var spacing := 1.24/(count-.44)
+    var taper := _p(-.065,.093)
     for i in count:
         var k := i-(count-1)*.5
-        var aspect := _f(.43,.64)
-        var size := (.927-.079*absf(k))*_f(.83,1.085)
+        var aspect := _f(.397,.613)*clampf(spacing/.211,.78,1.1)
+        var size := maxf(.51,.935-.069*absf(k)-taper*k)*_f(.858,1.048)
         var spin := roll + (PI/3.0 if i%2 else 0.) + _f(-.09,.09)
-        var origin := mid+axis*k*.208 + Vector3(0.,.061*sin(2.1*k),_f(-.091,.091))
-        _grow(origin,axis,spin,size,aspect,_f(.48,.79),_f(.23,.72))
-    _grow(Vector3(.56*hand,.23,.09),Vector3(.54*hand,.87,.2),roll,.41,1.03,.53)
-    _grow(Vector3(.48*hand,.125,.36),Vector3(.44*hand,.45,.6),roll+.31,.25,.94,.58)
+        var origin := mid+axis*k*spacing + Vector3(0.,.052*sin(2.1*k),_f(-.081,.081))
+        var axis_i := axis.rotated(Vector3.BACK,spread*k*.47)
+        _grow(origin,axis_i,spin,size,aspect,_f(.41,.82),_f(.23,.72))
+    _grow(Vector3(.501*hand,.21,.012),Vector3(.54*hand,.87,.2),roll,_p(.451,.59),1.09,.53)
+    _grow(Vector3(.389*hand,.125,.381),Vector3(.44*hand,.45,.6),roll+.31,_p(.191,.33),.94,.58)
 
 func _pocket() -> void:
-    var big := Vector3(-.31*hand,.57,-.091)
+    var ridge := _p(-1.,1.)
+    var big := Vector3(-_p(.127,.407)*hand,.57,_p(-.226,.017))
     var roll := _f(-.63,.66)
-    _grow(big,Vector3(-.32*hand,1.,.051),roll,.789,1.24,.42)
-    _grow(Vector3(.38*hand,.44,-.17),Vector3(.66*hand,.94,-.09),roll+1.23,.649,1.06,.63)
-    _grow(Vector3(.17*hand,.332,.35),Vector3(.33*hand,.55,.47),roll-.71,.516,.93,.35)
-    _grow(Vector3(-.79*hand,.19,.037),Vector3(-.81*hand,.79,.026),roll+.67,.46,.99,.47)
-    _grow(Vector3(.84*hand,.23,.20),Vector3(.84*hand,.73,.11),roll-.26,.378,1.06,.76)
-    _grow(Vector3(-.42*hand,.23,.486),Vector3(-.72*hand,.5,.56),roll+.24,.392,.89,.34)
-    for i in 5:
+    _grow(big,Vector3(-.32*hand,1.,_p(-.37,.22)),roll,.792+ridge*.096,1.18+ridge*.223,_p(.29,.69))
+    _grow(Vector3(_p(.29,.56)*hand,.44,-.17),Vector3(_p(.14,.838)*hand,.94,-.09),
+            roll+1.23,.64-ridge*.16,_p(.98,1.37),_p(.44,.82))
+    _grow(Vector3(_p(.046,.239)*hand,.332,.35),Vector3(.33*hand,.55,.47),roll-.71,
+            _p(.344,.605),.93,.35)
+    _grow(Vector3(-.79*hand,.19,.037),Vector3(-.81*hand,.79,.026),roll+.67,_p(.312,.514),.99,.47)
+    _grow(Vector3(.84*hand,.23,.20),Vector3(.84*hand,.73,.11),roll-.26,_p(.217,.441),1.06,.76)
+    _grow(Vector3(-.42*hand,.23,.486),Vector3(-.72*hand,.5,.56),roll+.24,_p(.222,.423),.89,.34)
+    for i in layout.randi_range(3,8):
         var a := _f(-1.28,1.28)
         _grow(Vector3(1.015*sin(a),.094,.668*cos(a)),Vector3(sin(a),.95,cos(a)),_f(0.,6.),
               _f(.164,.262),_f(.83,1.12),_f(.19,.79))
@@ -108,38 +121,40 @@ func _pocket() -> void:
 func _burr() -> void:
     # A matrix-free clump. Partial penetration twins are concentrated on
     # one shoulder, leaving two large uninterrupted triangular faces.
-    var axis := Vector3(-.57*hand,.91,_f(-.29,.17)).normalized()
-    var other := Vector3(.59*hand,.35,.76).normalized()
-    var roll := _f(.24,.87)*hand
-    _grow(Vector3(-.11*hand,.09,.04),axis,roll,1.09,1.3,.51,.51)
-    _grow(Vector3(.24*hand,-.23,-.01),-axis,roll+PI/3.,1.02,1.19,.66)
-    _grow(Vector3(.46*hand,.27,.12),other,roll+.19,.68,1.12,.62)
-    _grow(Vector3(-.56*hand,-.27,.33),other,roll-1.42,.51,1.02,.58)
+    var axis := Vector3(-_p(.21,1.14)*hand,.91,_f(-.53,.39)).normalized()
+    var other := Vector3(.59*hand,_p(-.21,.66),.76).normalized()
+    var roll := _f(.14,1.19)*hand
+    _grow(Vector3(-.11*hand,.09,.04),axis,roll,_p(.945,1.126),_p(.92,1.42),_p(.33,.79),.51)
+    _grow(Vector3(.24*hand,-.23,-.01),-axis,roll+PI/3.,_p(.83,1.05),_p(.99,1.27),_p(.37,.842))
+    _grow(Vector3(.46*hand,.27,.12),other,roll+.19,_p(.48,.853),1.12,.62)
+    _grow(Vector3(-.56*hand,-.27,.33),other,roll-1.42,_p(.31,.706),1.02,.58)
     for i in rng.randi_range(4,8):
         var k := _f(-.83,.81)
         var p := Vector3((.47+.28*k)*hand,.18-.68*k,_f(.25,.55))
         _grow(p,other.lerp(axis,_f(-.15,.66)),roll+_f(-.79,.74),_f(.19,.42),_f(.67,1.18),_f(.24,.83))
 
 func _hourglass() -> void:
-    spindle=Vector3(_f(.045,.147)*hand,1.,_f(-.13,.061)).normalized()
+    spindle=Vector3(_f(.013,.207)*hand,1.,_f(-.154,.083)).normalized()
     throat=Vector3(0.,1.02,0.)
-    var roll := _f(.104,.451)*hand
-    var lower := _grow(throat,spindle,roll,_f(.779,.87),_f(.99,1.152),.856)
+    var roll := _f(.043,.567)*hand
+    var lower := _grow(throat,spindle,roll,_f(.746,.935),_f(.906,1.192),.856)
     lower.center-=spindle*lower.reach(spindle)*.86
     var attitude := Basis(Quaternion(Vector3.UP,spindle))*Basis(Vector3.BACK,PI)
     var upper := Grain.new(rng.randi(),throat,attitude*Grain.orient(Vector3.UP,roll+.092),
-            _f(.74,.845),_f(.91,1.158),_f(.84,.96),weather,_f(.36,.67))
+            _f(.687,.884),_f(.848,1.212),_f(.813,.96),weather,_f(.36,.67))
     upper.center+=spindle*upper.reach(-spindle)*.86
     gems.append(upper)
-    _grow(Vector3(.53*hand,.153,.12),Vector3(.41*hand,1.,.04),roll+1.3,.317,.94,.49)
+    _grow(Vector3(.53*hand,.153,_p(-.117,.181)),Vector3(.41*hand,1.,.04),
+            roll+1.3,_p(.189,.381),.94,.49)
 
 func _harp() -> void:
-    _grow(Vector3(-.63*hand,.63,-.04),Vector3(-_f(.29,.446)*hand,1.,-.15),
-            _f(.219,.563)*hand,.57,_f(2.07,2.33),_f(.61,.84))
-    _grow(Vector3(.63*hand,.477,.04),Vector3(_f(.19,.424)*hand,1.,-.06),
-            -_f(.24,.56)*hand,.49,_f(1.59,1.99),_f(.671,.87))
-    _grow(Vector3(-.94*hand,.28,.09),Vector3(-.77*hand,.94,.02),1.23,.399,1.26,.55)
-    _grow(Vector3(.923*hand,.19,.03),Vector3(.68*hand,.94,.132),-.79,.34,1.19,.66)
+    var gap := _p(.614,.747)
+    _grow(Vector3(-gap*hand,.68,-.079),Vector3(-_f(.226,.491)*hand,1.,_p(-.25,.04)),
+            _f(.147,.674)*hand,_p(.52,.642),_f(1.99,2.42),_f(.61,.84))
+    _grow(Vector3(gap*hand,.477,.027),Vector3(_f(.154,.47)*hand,1.,-.06),
+            -_f(.144,.607)*hand,_p(.436,.554),_f(1.51,2.06),_f(.621,.883))
+    _grow(Vector3(-.94*hand,.28,.09),Vector3(-.77*hand,.94,.02),1.23,_p(.242,.493),1.26,.55)
+    _grow(Vector3(.923*hand,.19,.03),Vector3(.68*hand,.94,.132),-.79,_p(.289,.424),1.19,.66)
 
 func _hulls(mat: ShaderMaterial) -> void:
     var origins := PackedVector4Array()
@@ -309,6 +324,9 @@ func _material() -> ShaderMaterial:
     if form==4:
         mat.set_shader_parameter("throat",throat)
         mat.set_shader_parameter("spindle",spindle)
+        var low := spindle.dot(throat-gems[0].center)+gems[0].reach(-spindle)
+        var high := spindle.dot(gems[1].center-throat)+gems[1].reach(spindle)
+        mat.set_shader_parameter("chambers",Vector2(low,high))
     var backdrop: Color = GLOW[colour].srgb_to_linear()
     mat.set_shader_parameter("backdrop",Vector3(backdrop.r,backdrop.g,backdrop.b)*.067)
     _ground(mat)
@@ -335,6 +353,7 @@ func roll(seed_v: int) -> void:
 
 func generate(seed_v: int) -> Node3D:
     roll(seed_v)
+    layout.seed=seed_v ^ 0x580635d
     match form:
         0: _keystone()
         1: _comb()

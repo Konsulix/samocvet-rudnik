@@ -21,11 +21,11 @@ void fragment() {
     float weather=COLOR.g*.66+COLOR.r*.27;
     float band=smoothstep(.39,.92,r.y-r.x*.41+.14*stroke);
     float sun=1.-smoothstep(.12,.27,abs(r.y+.26*r.x-.25));
-    vec3 copper=mix(vec3(.71,.347,.071),vec3(.29,.091,.018),weather);
+    vec3 copper=mix(vec3(.592,.266,.058),vec3(.209,.069,.021),weather);
     float wire=.64+.46*COLOR.b;
     ALBEDO=copper;
     METALLIC=.79;
-    ROUGHNESS=.29+.21*weather;
-    SPECULAR=.31;
-    EMISSION=copper*wire*(.24+.56*band+.57*stroke)+vec3(1.,.71,.32)*sun*.81;
+    ROUGHNESS=.31+.23*weather;
+    SPECULAR=.27;
+    EMISSION=copper*wire*(.164+.42*band+.52*stroke)+vec3(1.,.71,.32)*sun*.57;
 }
