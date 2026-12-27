@@ -14,6 +14,7 @@ class Axis:
     var b: Vector2
     var c: Vector2
     var d: Vector2
+    var steps := PackedFloat32Array()
 
     func _init(start: Vector2, first: Vector2, last: Vector2, tip: Vector2) -> void:
         a = start
@@ -28,7 +29,19 @@ class Axis:
         return a.bezier_derivative(b, c, d, t).normalized()
 
     func length() -> float:
-        return 0.5 * (a.distance_to(d) + a.distance_to(b) + b.distance_to(c) + c.distance_to(d))
+        if steps.is_empty():
+            steps.append(0.0)
+            var last := a
+            for i in range(1, 21):
+                var p := at(0.05 * i)
+                steps.append(steps[-1] + p.distance_to(last))
+                last = p
+        return steps[-1]
+
+    func station(f: float) -> float:
+        var dist := clampf(f, 0.0, 1.0) * length()
+        var i := clampi(steps.bsearch(dist), 1, 20)
+        return 0.05 * (i - 1 + inverse_lerp(steps[i - 1], steps[i], dist))
 
 var cast := Surface.new()
 var bed: Bedding
@@ -137,7 +150,7 @@ func feather(line: Axis, pairs: int, breadth: float, sharp: float, width: float)
         var side := float(sign_i)
         for i in pairs:
             var f := maxf(0.0, (i + (spacing if sign_i > 0 else 0.0) + r(-0.086, 0.086)) / pairs)
-            var t := 0.129 + 0.827 * f
+            var t := line.station(0.129 + 0.827 * f)
             var start := line.at(t)
             var dir := line.direction(t)
             var spread := (0.58 + 0.42 * smoothstep(-0.115, 0.23, f)) * (1.0 - pow(f, 1.78))
@@ -185,13 +198,13 @@ func sword(line: Axis, pairs: int, breadth: float, sharp: float, width: float,
         var side := float(sign_i)
         for i in pairs:
             var f := (i + (spacing if sign_i > 0 else 0.11) + r(-0.066, 0.066)) / pairs
-            var t := 0.151 + 0.793 * f
+            var t := line.station(0.155 + 0.812 * f)
             var dir := line.direction(t)
             var start := line.at(t)
             var expansion := 0.41 + 0.59 * smoothstep(-0.03, 0.23, f)
             var reach := breadth * r(0.90, 1.095) * expansion * (1.0 - 0.78 * pow(f, 2.45))
-            var sep := lerpf(1.37, 0.58, f) + r(-0.066, 0.08) + side * lean
-            var wave := r(0.15, 0.46)
+            var sep := lerpf(1.43, 0.64, f) + r(-0.081, 0.092) + side * lean
+            var wave := r(0.19, 0.57)
             var first := dir.rotated(-side * sep)
             var last := dir.rotated(-side * (sep - wave))
             var tip := start + dir.rotated(-side * (sep - wave * 0.54)) * reach
@@ -203,7 +216,7 @@ func sword(line: Axis, pairs: int, breadth: float, sharp: float, width: float,
                 side * 0.11, clampf(tone + r(-0.21, 0.21), 0.0, 1.0))
             if mark and sign_i == 1 and i == floori(pairs * 0.43):
                 pins["mineral"] = bed.at(leaf.at(0.52), 0.012)
-    var last_leaf := Axis.new(line.at(0.864), line.at(0.92), line.at(0.97),
+    var last_leaf := Axis.new(line.at(line.station(0.895)), line.at(line.station(0.935)), line.at(line.station(0.97)),
         line.d + line.direction(1.0) * gap * 0.22)
     blade(last_leaf, gap * 0.29, 0.98, 6, 0.69, scallop)
     stipe(line, width, width * 0.14, 1.5)
@@ -212,45 +225,47 @@ func sword(line: Axis, pairs: int, breadth: float, sharp: float, width: float,
 
 func thicket() -> void:
     var hand := -1.0 if rng.randi() & 1 else 1.0
-    var root := Vector2(hand * r(-0.25, 0.05), -0.98)
-    var lean := r(-0.15, 0.16) * hand
-    var apex := Vector2(lean + hand * r(-0.12, 0.16), r(0.92, 1.13))
-    var crown := Axis.new(root, root + Vector2(hand * 0.17, 0.71),
-        apex + Vector2(hand * r(-0.43, -0.12), -0.46), apex)
-    var first := Axis.new(root + Vector2(0, 0.044), Vector2(hand * 0.35, -0.72),
-        Vector2(hand * 0.72, -0.11), Vector2(hand * r(0.70, 0.99), r(0.32, 0.67)))
-    var second := Axis.new(root, Vector2(hand * -0.39, -0.61),
-        Vector2(hand * -0.97, -0.52), Vector2(hand * r(-1.07, -0.84), r(0.20, 0.51)))
-    sword(first, rng.randi_range(10, 14), r(0.213, 0.303), r(0.48, 0.86), 0.016, 0.056 * hand)
-    sword(second, rng.randi_range(9, 12), r(0.201, 0.282), r(0.29, 0.67), 0.014, -0.083 * hand)
-    lower = 0.002
-    sword(crown, rng.randi_range(13, 17), r(0.295, 0.358), r(0.40, 0.82), 0.022, 0.0, true)
+    var apex := Vector2(hand * r(-0.26, 0.33), r(0.96, 1.15))
+    var root := Vector2(hand * r(-0.47, -0.23), -0.96)
+    var crown := Axis.new(root, Vector2(r(-0.025, 0.19) * hand, r(-0.64, -0.44)),
+        Vector2(hand * r(0.14, 0.42), r(0.31, 0.64)), apex)
+    var first := Axis.new(Vector2(hand * r(-0.21, 0.006), -0.91),
+        Vector2(hand * 0.31, -0.33), Vector2(hand * 0.86, -0.62),
+        Vector2(hand * r(0.92, 1.13), r(0.05, 0.48)))
+    var second := Axis.new(Vector2(hand * r(0.05, 0.29), r(-0.98, -0.81)),
+        Vector2(-0.46 * hand, -0.68), Vector2(-1.04 * hand, r(0.05, 0.34)),
+        Vector2(hand * r(-0.78, -0.47), r(0.44, 0.85)))
+    sword(first, rng.randi_range(10, 13), r(0.22, 0.31), r(0.48, 0.86), 0.016, 0.047 * hand)
+    lower = 0.0011
+    sword(second, rng.randi_range(11, 14), r(0.241, 0.312), r(0.29, 0.67), 0.016, -0.054 * hand)
+    lower = 0.0034
+    sword(crown, rng.randi_range(13, 17), r(0.295, 0.365), r(0.40, 0.82), 0.022, 0.0, true)
     lower = 0.0
 
 ## A rolled tip is not a flat disc. Continue the widening stipe around
 ## an involute, with the tightly packed juvenile pinnae on its outer face.
 func _curl_at(center: Vector2, radius: float, hand: float, turn: float, t: float) -> Vector2:
     var angle := turn * t
-    var ray := Vector2(hand * cos(angle), sin(angle))
-    return center + ray * (radius * (1.0 - 0.884 * t))
+    var ray := Vector2(hand * (cos(angle) - 0.135 * sin(angle)), 0.93 * sin(angle))
+    return center + ray * (radius * (1.0 - 0.896 * t) * (1.0 + 0.047 * sin(3.0 * angle)))
 
 func _curl(center: Vector2, radius: float, hand: float, width: float, large: bool) -> void:
-    var turn := TAU * r(1.235, 1.53)
-    var spacing := 0.19
+    var turn := TAU * r(1.44, 1.697)
+    var spacing := r(0.157, 0.205)
     var count := roundi(turn / spacing)
     for i in count:
-        var t := (i + 0.33) / count
+        var t := (i + r(0.21, 0.54)) / count
         var start := _curl_at(center, radius, hand, turn, t)
         var radial := (start - center).normalized()
         var along := radial.rotated(PI * 0.5 * hand)
-        var length := radius * r(0.42, 0.58) * (1.0 - 0.73 * t)
+        var length := radius * r(0.39, 0.62) * (1.0 - 0.77 * t)
         var extended := smoothstep(0.02, 0.51, t)
-        var dir := radial.rotated(hand * lerpf(0.53, 1.06, extended))
+        var dir := radial.rotated(hand * (lerpf(0.42, 1.10, extended) + r(-0.073, 0.086)))
         var tip := start + dir * length
         var leaf := Axis.new(start, start + radial * (0.32 * length),
             tip - along * (0.16 * length), tip)
-        var size := radius * (0.093 - t * 0.045) * r(0.85, 1.15)
-        blade(leaf, size, t, 4 if t < 0.46 else 2, 0.14, 0.236 - t * 0.14, hand * 0.1)
+        var size := radius * (0.114 - t * 0.078) * r(0.79, 1.19)
+        blade(leaf, size, t, 5 if t < 0.46 else 2, 0.18, 0.39 - t * 0.25, hand * 0.16)
     for i in 16:
         var t := float(i) / 16.0
         var a := _curl_at(center, radius, hand, turn, t)
@@ -267,13 +282,13 @@ func fiddlehead() -> void:
     var hand := -1.0 if rng.randi() & 1 else 1.0
     var radius := r(0.341, 0.42)
     var center := Vector2(hand * r(0.025, 0.235), r(0.34, 0.50))
-    var root := Vector2(r(-0.15, 0.13), -1.02)
+    var root := Vector2(hand * r(-0.48, -0.18), -1.02)
     var elbow := center + Vector2(radius * hand, 0.0)
-    var line := Axis.new(root, root + Vector2(hand * 0.55, 0.45),
+    var line := Axis.new(root, root + Vector2(hand * 0.67, 0.31),
         elbow + Vector2(hand * 0.055, -0.5), elbow)
-    var fern := Axis.new(root + Vector2(0, 0.038), Vector2(-0.61 * hand, -0.53),
-        Vector2(-0.86 * hand, -0.11), Vector2(-0.69 * hand, r(0.355, 0.643)))
-    sword(fern, 12, 0.29, 0.49, 0.017, hand * 0.06, true)
+    var fern := Axis.new(Vector2(hand * r(0.30, 0.55), r(-0.96, -0.79)), Vector2(-0.36 * hand, -0.59),
+        Vector2(-0.98 * hand, r(-0.39, -0.11)), Vector2(-0.83 * hand, r(0.28, 0.635)))
+    sword(fern, 13, 0.312, 0.58, 0.017, hand * 0.06)
     var width := radius * r(0.066, 0.084)
     for side in [-1, 1]:
         var sign_f := float(side) * hand
