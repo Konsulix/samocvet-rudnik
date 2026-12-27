@@ -182,13 +182,15 @@ vec3 transmit(vec3 p, vec3 n, vec3 eye, int id, vec4 spin, mat3 view,
     vec3 body=shadow*source*clarity;
     float side=dot((view*turn(spin,first.xyz)),vec3(-.51,.79,-.34));
     float kick=.021+1.55*smoothstep(-.42,.97,side+.52*inside.x-.33*inside.y);
-    body+=t*vec3(1.0,.63,.291)*kick*(.048+.534*offset+deep.g*1.16);
+    vec3 fill=colour==4 ? vec3(1.,.807,.457) : vec3(1.,.63,.291);
+    body+=t*fill*kick*(.048+.534*offset+deep.g*1.16);
     if (core.y>0.) {
         vec3 k=p+d*core.x;
         vec4 growth=textureLod(flux,vec2(k.z-.49*k.x,k.y+.52*k.x)*.51+vec2(salt,.318),lod);
         float rim=smoothstep(.0,.091,core.y)*(1.-smoothstep(.14,.55,core.y));
         float glitter=(.039+.11*rim+.27*growth.g+.089*growth.a)*growth.r;
-        body+=vec3(1.,.529,.139)*glitter*(.51+kick)*exp2(-dye*core.x*density);
+        vec3 inner=colour==4 ? vec3(1.21,.974,.421) : vec3(1.,.529,.139);
+        body+=inner*glitter*(.51+kick)*exp2(-dye*core.x*density);
     }
 
     // Inclined cleavage sheets, clipped to the actual ray. A healed vein

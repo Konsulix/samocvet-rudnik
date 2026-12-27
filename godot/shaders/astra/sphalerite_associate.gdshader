@@ -30,8 +30,8 @@ void fragment() {
         vec3 r=reflect(-VIEW,n);
         float white=smoothstep(.397,.79,r.y-.32*r.x+.32*site.x);
         float strip=1.-smoothstep(.037,.129,abs(r.x+.25*r.y+.31*site.z+.396));
-        float block=.036+.46*white+.34*strip+.24*edge+.06*chip;
-        float metal=block*(.47+.26*layer.b+.21*COLOR.r+.29*steps);
+        float block=.022+.49*white+.38*strip+.273*edge+.07*chip;
+        float metal=block*(.382+.36*layer.b+.241*COLOR.r+.43*steps);
         vec3 lead=mix(vec3(.054,.061,.071),vec3(.16,.178,.204),haze);
         ALBEDO=lead*.57*light;
         ROUGHNESS=.29+.21*haze;
@@ -39,14 +39,19 @@ void fragment() {
         SPECULAR=.27;
         EMISSION=(lead*.148+vec3(.321,.351,.398)*metal)*light;
     } else {
-        float fold=.22*sin(32.*(UV2.x+.027*raw.b))+.095*sin(96.*UV2.x+.41*layer.r);
-        float milk=clamp(.17+.49*haze+.29*COLOR.r+fold*.36,.0,1.);
-        vec3 base=rock_type==1 ? vec3(.209,.118,.074) : vec3(.268,.201,.132);
-        vec3 pearl=mix(base,vec3(.594,.526,.427),milk);
-        float lustre=1.-smoothstep(.0,.32,abs(reflect(-VIEW,n).y-.42));
-        ALBEDO=pearl*light*(.47+.16*raw.b+.12*edge);
-        ROUGHNESS=.384+.19*raw.a;
-        SPECULAR=.19;
-        EMISSION=light*pearl*(.059+.089*lustre+.054*edge);
+        // A buff core with younger, milkier growth at the bent margin.
+        // Let the rhombic fronts disappear as they become subpixel.
+        vec2 st=abs(vec2(UV.x+.16*UV.y,UV.y-.13*UV.x));
+        float zone=max(st.x,st.y)+.071*layer.b+.021*raw.b;
+        float fold=sin(zone*32.+salt*13.)*.63+.36*sin(zone*63.+salt*25.);
+        float lace=(1.-smoothstep(.14,.42,fwidth(zone)*6.))*fold;
+        float milk=clamp(.084+.47*haze+.24*COLOR.r+.184*lace+.18*edge,.0,1.);
+        vec3 base=rock_type==1 ? vec3(.215,.118,.067) : vec3(.241,.166,.101);
+        vec3 pearl=mix(base,vec3(.61,.564,.488),milk);
+        float lustre=1.-smoothstep(.025,.25,abs(reflect(-VIEW,n).y-.42));
+        ALBEDO=pearl*light*(.416+.207*raw.b+.09*edge);
+        ROUGHNESS=.337+.2*raw.a;
+        SPECULAR=.206;
+        EMISSION=light*(pearl*(.045+.069*edge)+vec3(.064,.061,.054)*lustre);
     }
 }

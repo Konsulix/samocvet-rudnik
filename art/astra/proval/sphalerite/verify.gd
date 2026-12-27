@@ -1,6 +1,7 @@
 ## Headless mechanical check. Pass "1-48,66,75,154" and optionally
 ## "edges" (rock), "closed" (all shells) and "replay" (worker build).
 ## "pins" casts through the drawn triangles from the presentation angle.
+## "info" records the dimensions of each find for the specimen sheet.
 extends SceneTree
 
 const Generator := preload("res://scripts/astra/sphalerite.gd")
@@ -199,6 +200,12 @@ func _one() -> void:
         if options.has("closed") or (options.has("edges") and child.name=="Gangue"):
             _surface(points,child.name)
     _check(current<200000,"triangles")
+    if options.has("info"):
+        print("FIND ",sd," ",g.labels.values()," main=",g.gems.size()-g.layer_count,
+                " terraces=",g.layer_count," buds=",g.buds.size(),
+                " strings=",g.harp.anchors.size()/2 if g.harp else 0,
+                " rock=",g.rock_kind if g.rock else -1," wear=",g.weather,
+                " triangles=",current)
     peak=maxi(peak,current)
     if options.has("pins"): _labels(g,a)
     if options.has("replay"): _replay(a)

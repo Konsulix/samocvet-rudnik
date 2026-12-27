@@ -105,9 +105,10 @@ void fragment() {
     float bloom=clamp(.19*raw.a+.61*haze+.41*scar,0.,1.);
     float etch=smoothstep(.45,.87,raw.a);
     // Each face has one of three allowed directions for its growth steps.
-    float band=st.y*36. + .57*raw.b + .21*grain.b + salt;
+    float band=st.y*(30.+11.*salt)+.47*raw.b+.23*grain.b+salt;
     float stripes=ribbon(fract(band)-.53,.039,.096);
     stripes*=(1.-smoothstep(.14,.55,fwidth(band)))*smoothstep(.29,.78,grain.a+.51*wear);
+    stripes*=.43+.57*smoothstep(.22,.62,raw.b+.09*grain.r);
     vec2 slope=(raw.rg-.5)*(.047+.124*wear+.22*scar+.19*etch);
     slope+=(grain.rg-.5)*(.031+.093*wear);
     slope+=st*(.019+.061*wear)*(.46+f);

@@ -14,7 +14,7 @@ const MARBLE := "res://assets/textures/marble_rock_03/marble_rock_03_diff_1k.jpg
 const NAMES := ["Ruby blende","Wild honey","Resin fire","Black jack","Cleiophane"]
 const COLOURS := ["ruby","honey","orange","black","green"]
 const DYE := [Vector3(1.18,5.34,6.93),Vector3(0.82,2.08,6.71),
-        Vector3(0.89,3.48,7.19),Vector3(4.09,7.8,9.33),Vector3(2.26,1.25,4.86)]
+        Vector3(0.89,3.48,7.19),Vector3(4.09,7.8,9.33),Vector3(2.07,1.10,4.52)]
 const GLOW := [Color("982e3d"),Color("aa6b2e"),Color("99412a"),Color("774446"),Color("637641")]
 const FORMS := ["keystone","comb","pocket","burr","hourglass","harp"]
 const HABITS := ["Tetrahedron","Comb twin","Ore pocket","Intergrowth","Rising sand","Fault harp"]
