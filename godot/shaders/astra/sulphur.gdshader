@@ -352,7 +352,10 @@ void fragment() {
     gloss += (marks.a+0.5*pits.a)*rough*vec3(0.128,0.117,0.092)*(1.0+0.6*r.y);
     if (irid_area>0.0 && (UV2.y>0.0 || irid_area>=0.9999)) {
         float cosine = clamp(dot(eye,normal),0.0,1.0);
-        gloss += rainbow(UV2,uv,cosine,vec3(marks.b,pits.b,marks.a),COLOR.r,0.92);
+        // A continuous film is still transparent. Attenuate its broad
+        // reflection so only grazing faces eclipse the yellow body.
+        float strength = mix(0.92,0.14+0.12*(1.0-cosine),smoothstep(0.51,1.0,irid_area));
+        gloss += rainbow(UV2,uv,cosine,vec3(marks.b,pits.b,marks.a),COLOR.r,strength);
     }
     float depth = free_growth ? 3.0 : site.y-column(site.xz).x;
     float ao = contact*(0.24+0.76*smoothstep(-0.011,min(0.19,UV.y*0.52),depth));

@@ -49,6 +49,6 @@ void fragment() {
     vec3 lamp = bank_light(normalize(edge+0.53*studio_normal(site)));
     ALBEDO = light*(resin*face+lamp*0.055+vec3(0.86,0.73,0.36)*speck.a);
     if (irid_area>=0.9999) {
-        ALBEDO += rainbow(vec2(0),in_cell.xy,clamp(dot(n,VIEW),0.0,1.0),speck.bgr,COLOR.b,0.35)*light;
+        ALBEDO += rainbow(vec2(0),in_cell.xy,clamp(dot(n,VIEW),0.0,1.0),speck.bgr,COLOR.b,0.102)*light;
     }
 }
