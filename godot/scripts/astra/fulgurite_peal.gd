@@ -1,5 +1,5 @@
 ## Peal. Each pressure front melts the sand it crosses into a thin
-## conchoidal shell. The three broken fronts share the leader's bends.
+## conchoidal shell. The four broken fronts share a common source.
 extends RefCounted
 
 const Stroke := preload("res://scripts/astra/fulgurite_stroke.gd")
@@ -18,19 +18,19 @@ func _init(sd: int, strike: Stroke, glass: Shell) -> void:
     rng.seed = sd ^ 0x613dda
     var path := shell.routes[0]
     var axis := shell.xyz(path[1]-path[7]).normalized()
-    axis.z = rng.randf_range(0.24,0.49)
+    axis.z = rng.randf_range(-0.09,0.14)
     axis = axis.normalized()
     var skew := rng.randf_range(-0.075,0.075)
-    var sweep := rng.randf_range(-0.59,0.59)
+    var sweep := rng.randf_range(-0.41,0.41)
     origin = shell.xyz(path[3])+axis*0.52
     fracture = rng.randf()*42.0
-    lip = rng.randf_range(1.09,1.36)
+    lip = rng.randf_range(0.97,1.27)
     for i in 4:
         var k := i+2
         var center := path[k].lerp(path[k+1],rng.randf_range(0.41,0.59))
         var up := axis.rotated(Vector3.BACK,skew*float(i-1))
         var seam := sweep+rng.randf_range(-0.18,0.18)
-        var pin := front(center,up,0.49+float(i)*0.262,seam)
+        var pin := front(center,up,0.43+float(i)*0.265,seam)
         if i==3: strike.pins["fulgurite_peal"][0][0] = pin
 
 func front(center: Vector4, up: Vector3, reach: float, seam: float) -> Vector3:
@@ -38,7 +38,7 @@ func front(center: Vector4, up: Vector3, reach: float, seam: float) -> Vector3:
     var near_side := Vector3.BACK.slide(up).normalized()
     var side := up.cross(near_side)
     var s := rng.randf()*42.0
-    var split := rng.randf_range(0.45,0.76)
+    var split := rng.randf_range(1.17,1.68)
     var depth := lip+rng.randf_range(-0.11,0.11)
     var hollow := PackedVector3Array()
     var apex := Vector3.ZERO
@@ -47,9 +47,9 @@ func front(center: Vector4, up: Vector3, reach: float, seam: float) -> Vector3:
     for k in COLS:
         var x := float(k)/(COLS-1)
         var a := seam+split+(TAU-2.0*split)*x
-        var edge := depth+0.16*sin(2.0*a+fracture)+0.071*cos(4.0*a-s)
+        var edge := depth+0.24*sin(a+fracture)+0.061*cos(4.0*a-s)
         edge += 0.13*shell.noise.get_noise_1d(s+2.6*a)+0.042*shell.noise.get_noise_1d(14.0*a)
-        edge -= 0.12*(1.0-smoothstep(0.0,0.29,abs(sin(a*3.0+fracture))))
+        edge -= 0.21*(1.0-smoothstep(0.0,0.41,abs(sin(a*2.0+fracture))))
         edge -= 0.12*(1.0-smoothstep(0.0,0.14,minf(x,1.0-x)))
         rim.append(edge)
     for j in ROWS:
@@ -57,7 +57,7 @@ func front(center: Vector4, up: Vector3, reach: float, seam: float) -> Vector3:
         for k in COLS:
             var x := float(k)/(COLS-1)
             var delta := 0.042*shell.noise.get_noise_2d(v*5.0,k*0.14+s)
-            var arc := split*(0.66+0.36*sqrt(v))
+            var arc := split*(0.49+0.54*smoothstep(0.0,0.65,v))+0.09*sin(v*9.0+s)
             var a := seam+arc+(TAU-2.0*arc)*x+delta
             var radial := near_side*cos(a)+side*sin(a)
             var u := lerpf(center.w*0.74/reach,rim[k],v)
@@ -66,15 +66,16 @@ func front(center: Vector4, up: Vector3, reach: float, seam: float) -> Vector3:
             var scar := shell.noise.get_noise_3d(cos(a)*7.0,sin(a)*7.0,3.0*u+s)
             var axis := radial*cos(u)+up*sin(u)
             var out := radial*sin(u)-up*cos(u)
-            var offset := (0.064*ripple+0.009*scar+0.021*sin(3.0*a+s))*v
+            var rings := sin(23.0*u+2.6*ripple+0.91*sin(2.0*a))
+            var offset := (0.071*ripple+0.016*scar+0.021*sin(3.0*a+s)+0.006*rings)*v
             var hub := (shell.xyz(center)+up*reach).lerp(origin,smoothstep(0.0,0.89,v))
             var p := hub+out*(reach+offset)
-            var thickness := (0.061+0.063*(1.0-v))*(1.0+0.27*ripple+0.13*scar)
+            var thickness := (0.046+0.053*(1.0-v))*(1.0+0.29*ripple+0.19*scar+0.073*rings)
             # Bend the optical frame with the pressure front. Offsetting
             # opposite skins along this normal keeps a real glass edge.
             var radius := 0.26+r*0.39
             var low := p+out*thickness*0.5
-            var crust := clampf(0.39+0.49*ripple+0.23*scar+0.55*pow(v,9.0)+0.47*pow(1.0-v,3.0),0.0,1.0)
+            var crust := clampf(0.46+0.61*ripple+0.31*scar+0.52*pow(v,8.0)+0.48*pow(1.0-v,3.0),0.0,1.0)
             shell.vertex(low,Color(crust,0.46+0.45*v,0.0,0.5+ripple*0.47),
                     low-out*radius,radius,axis,radius-thickness)
             hollow.append(p-out*thickness*0.5)
