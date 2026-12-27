@@ -23,8 +23,6 @@ var seeds := PackedVector3Array()
 var field := FastNoiseLite.new()
 var r: RandomNumberGenerator
 var atlas := PackedByteArray()
-var largest := 0.0
-var pin := []
 var metal_pin := []
 var _wall_volume := 0.0
 var _metric := Vector2.ONE
@@ -188,9 +186,6 @@ func _melt(cell: PackedVector2Array, id: int) -> void:
     var crown := minf(thick,rad*0.42)
     var tilt := Vector2.from_angle(r.randf()*TAU)*minf(0.16,crown/maxf(rad,0.05)*0.49)
     var shade := Color(0.15+base*0.48 if id==0 else base,r.randf(),plan.wear,0.0)
-    if clear and rad>largest:
-        largest=rad
-        pin=[frame*Vector3(middle.x,middle.y,depth+crown),frame.z]
     glass.height=float(id+1)
     for i in boundary.size():
         var a := boundary[i-1]

@@ -64,6 +64,7 @@ vec4 prism_bound(vec3 start,vec3 ray,int id,bool damage) {
     n*=sign(q);
     if (damage) for (int i=0; i<2; i++) {
         vec4 cut=fracture[id*2+i];
+        if (dot(cut.xyz,cut.xyz)<1.0e-10) break;
         if (pair && id<2 && i==0) {
             vec4 patch_hit=cross_scar(p,d,cut,id==0 ? 1.0 : -1.0);
             if (patch_hit.w<t) { t=patch_hit.w; n=patch_hit.xyz; }

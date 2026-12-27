@@ -15,7 +15,7 @@ const GROWTH := preload("res://assets/astra/olivine_growth.png")
 static var _young: Shader=load("res://shaders/astra/olivine_bud.gdshader")
 
 var plan: Plan
-var young := []
+var young := 0
 var sprout_volume := 0.0
 var optics: Callable
 var tint: Vector3
@@ -102,10 +102,10 @@ func _bud(root: Node3D,r: RandomNumberGenerator,radius: float,length: float) -> 
     crystal.emit(batch,0)
     var mat: ShaderMaterial=optics.call(plan,gems,null,_young)
     mat.set_shader_parameter("irid_area",1.0 if root.get_meta("irid_area",0.0)>=0.9999 else 0.0)
-    batch.finish(root,"Young"+str(young.size()),mat,"sprout")
+    batch.finish(root,"Young"+str(young),mat,"sprout")
     var body := root.get_child(-1) as MeshInstance3D
     body.material_override=mat
     body.set_meta("sprout_faces",batch.positions)
     sprout_volume+=batch.volume()
-    young.append(body)
+    young+=1
     return body

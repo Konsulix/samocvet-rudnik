@@ -10,7 +10,6 @@ const GRID := 36
 var top := TriangleMesh.new()
 var outlines: Array[PackedVector2Array] = []
 var bounds: Array[Rect2] = []
-var exposed := 0.0
 
 func _outline(points: PackedVector2Array) -> void:
     var hull := Geometry2D.convex_hull(points)
@@ -78,20 +77,17 @@ func _sample(root: Node3D, box: AABB) -> void:
     start.y=box.end.y+0.1
     var down := Vector3.DOWN*(box.size.y+0.2)*SCALE
     var ground := {}
-    var count := 0
     for z in GRID:
         for x in GRID:
             var origin := (start+Vector3(x,0,z)*step)*SCALE
             var hit := top.intersect_segment(origin,origin+down)
             if hit.is_empty(): continue
-            count+=1
             var p: Vector3=hit.position/SCALE
             var n: Vector3=hit.normal
             if n.y<0.29: continue
             var gap := _room(Vector2(p.x,p.z),step*6.0)
             if gap<0.011: continue
             ground[Vector2i(x,z)]=[p,n,gap]
-    exposed=float(ground.size())/maxi(1,count)
     # Erode the occupied area by one cell at a time. This also handles
     # separate shelves around the lip of an open volcanic nodule.
     var edge := ground

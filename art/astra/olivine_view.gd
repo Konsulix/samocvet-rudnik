@@ -8,6 +8,9 @@ func _init() -> void:
 
 func run() -> void:
     var args := OS.get_cmdline_user_args()
+    if args.has("plain"):
+        var reveal: GDScript=load(get_script().resource_path.get_base_dir().path_join("olivine_reveal.gd"))
+        reveal.mineral_only()
     # Keep the studio's glow mip chain even on compact contact sheets.
     var px := maxi(400,int(args[1]))
     var list := args[2].split(",",false)
@@ -44,4 +47,7 @@ func run() -> void:
                 v.live.get_meta("astra_genes",{})," ",error_string(img.save_png(target)))
         v.free()
     print("SHEET ",error_string(sheet.save_png(folder.path_join("preview.png"))))
+    if args.has("small"):
+        sheet.resize(cols*226,rows*226,Image.INTERPOLATE_LANCZOS)
+        sheet.save_png(folder.path_join("study.png"))
     quit()

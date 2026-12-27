@@ -308,7 +308,7 @@ void fragment() {
     }
 #ifdef OL_BLOOM
     if (id==0) body=pressure_bloom(body,p,ray,wall.w,sigma,pixel);
-#elif !defined(OL_TIDE)
+#elif !defined(OL_TIDE) && !defined(OL_BUD)
     if (id==0 && (heart_mode==1 || heart_mode==2))
         body=deposit(body,p,ray,wall.w,sigma,pixel);
     if (id==0 && heart_mode==4) body=ghost(body,p,ray,wall.w,sigma,pixel);
@@ -318,9 +318,13 @@ void fragment() {
         vec2 st=pos*vec2(0.62,1.28)+vec2(0.33-key,UV.y-0.68);
         vec4 pit=textureLod(growth,st*vec2(0.92,1.23),lod);
         float arc=length(st)+0.141*etch.b+0.048*pit.b;
+        vec4 splint=textureLod(growth,st*vec2(0.42,0.73)+0.17,lod);
+        float step_edge=abs(fract(4.0*st.y+0.54*st.x+0.69*pit.b+0.57*splint.b)-0.5);
+        float tier=1.0-smoothstep(0.01,0.12+pixel,step_edge);
         float crack=smoothstep(0.53,0.91,sin(arc*52.0+pit.r*3.1));
         float scale_frost=clamp(0.22+0.53*pit.b+0.37*etch.a,0.0,0.94);
         vec3 fresh=(vec3(0.089)+0.41*tint)*(direct+0.24)*(0.34+0.91*etch.b+crack*0.18+pit.a*0.34);
+        fresh*=0.68+0.64*splint.b+0.55*(splint.r-0.5)+0.48*tier;
         body=mix(body,fresh,scale_frost);
     }
     float graze=pow(1.0-cosine,5.0);

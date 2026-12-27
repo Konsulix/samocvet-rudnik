@@ -44,7 +44,7 @@ vec3 honey(vec3 absorb,vec3 p,vec3 q,vec3 rear,float t1,float t2,float haze) {
     return cap*(1.0-0.23*seam)+vec3(0.26,0.48,0.56)*lip;
 }
 
-#if !defined(OL_TIDE) && !defined(OL_BLOOM)
+#if !defined(OL_TIDE) && !defined(OL_BLOOM) && !defined(OL_BUD)
 #include "res://shaders/astra/common/iris_veil.gdshaderinc"
 #include "res://shaders/astra/common/dendrite.gdshaderinc"
 #include "res://shaders/astra/common/phantom.gdshaderinc"

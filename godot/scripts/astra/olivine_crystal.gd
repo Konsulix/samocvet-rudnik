@@ -60,9 +60,18 @@ func _init(sd: int, pos: Vector3, basis: Basis, radii: Vector3, wear: float,
             solid.slice(Vector3(0,j,i*sz),tz)
             solid.slice(Vector3(i*pitch.z,1,j*pitch.w),summit)
             solid.slice(Vector3(i*pitch.z,-1,j*pitch.w),summit)
-    crest = solid.faces.size()
+    # One growth sector outpaces its opposite in the melt. An oblique
+    # secondary face truncates one shoulder instead of mirroring all
+    # eight edges. It is an old, lustrous face, not fresh damage.
+    if allow_chips and size.y>0.62 and size.x>0.30:
+        var skew := RandomNumberGenerator.new()
+        skew.seed=sd ^ 0x85e2a
+        var sign_x := -1.0 if skew.randf()<0.5 else 1.0
+        var side_n := Vector3(sign_x,skew.randf_range(0.19,0.77),skew.randf_range(-0.15,0.53)).normalized()
+        cleave(side_n,solid.support(side_n)-skew.randf_range(0.13,0.36))
+    crest=solid.faces.size()
     if allow_chips:
-        for i in 2:
+        for i in 2-cuts.size():
             if r.randf()>0.33+age*0.71: break
             var n := Vector3(r.randf_range(-1,1),r.randf_range(-1,1),r.randf_range(-0.54,0.75)).normalized()
             var d := solid.support(n)-r.randf_range(0.04,0.24)*(0.42+age)
@@ -82,7 +91,9 @@ func weather(r: RandomNumberGenerator, damage: int, side: float, limit: float) -
     var c := Vector3(hand*r.randf_range(0.12,0.42),side,r.randf_range(0.21,0.44)).normalized()
     var loss := [0.0,0.13,0.49,0.64]
     _break(a,maxf(limit,solid.support(a)-float(loss[damage])))
-    _break(b,maxf(limit,solid.support(b)-0.084*damage))
+    var lip := solid.support(b)-0.084*damage
+    if damage==3: lip=minf(lip,0.53+0.14*surface)
+    _break(b,maxf(limit,lip))
     if damage==3: _break(c,maxf(limit,r.randf_range(0.08,0.25)))
     age=minf(1.0,age+0.094*damage)
     width+=0.008*damage
