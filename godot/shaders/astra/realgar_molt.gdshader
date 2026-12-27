@@ -43,12 +43,12 @@ void fragment() {
     float fault = COLOR.b;
     float heat = COLOR.a;
     float ash = 0.44*flakes.b+0.21*grit.b+0.25*grain.b+0.09*flakes.a;
-    float age = 0.41*exposed+0.14*wear+0.31*fault;
-    float powder = smoothstep(0.87,1.04,ash+age);
+    float age = 0.36*exposed+0.156*wear+0.23*fault;
+    float powder = smoothstep(0.886,1.097,ash+age);
     float pale = smoothstep(0.76,1.21,ash+age+0.048*grit.r);
     vec3 orange = mix(vec3(0.28,0.032,0.003),vec3(0.63,0.223,0.009),pale);
     orange *= (0.19+0.47*grit.r+0.39*grain.b);
-    float contact = mix(0.5,1.0,smoothstep(0.0,0.27,min(wear,1.0-wear)));
+    float contact = mix(0.46,0.93,smoothstep(0.0,0.27,min(wear,1.0-wear)));
     vec2 slope = 0.57*grit.rg+0.43*grain.rg-0.5;
     vec3 z = normalize(thickness.xyz);
     vec3 y = normalize(cross(z,span.xyz));
@@ -56,7 +56,7 @@ void fragment() {
     vec2 extent = 0.5*vec2(length(span.xyz),length(thickness.xyz));
     vec3 p = x*(extent.x*span.w)+z*(extent.y*thickness.w);
     vec3 grain_slope = to_view*(x*slope.x+y*slope.y);
-    vec3 n = normalize(NORMAL+grain_slope*(0.085+powder*0.56));
+    vec3 n = normalize(NORMAL+grain_slope*(0.13+powder*0.48));
     vec3 ray = transpose(to_view)*refract(-VIEW,n,0.545);
     vec4 rear = slip(p,ray,x,z,extent);
     vec3 out_dir = exit_ray(ray,rear.xyz);

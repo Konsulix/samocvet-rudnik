@@ -68,6 +68,9 @@ static func build(seed_v: int) -> Node3D:
     var guest: Guest
     if plan.guest:
         guest = Guest.new(plan,wall.profile)
+    var rind: Molt
+    if plan.shape == Group.Form.MOLT:
+        rind = Molt.new(plan)
     var depth := wall.profile.texture()
     var seats := _seats(plan)
     var host := ShaderMaterial.new()
@@ -93,9 +96,7 @@ static func build(seed_v: int) -> Node3D:
             divisions = 3 if i < plan.sections else (2 if prism.radius > 0.225 else 1)
         prism.emit(glass, i, i < plan.major or prism.radius > 0.099, divisions)
     glass.finish(root, "Realgar", mat, "crystal")
-    var rind: Molt
-    if plan.shape == Group.Form.MOLT:
-        rind = Molt.new(plan)
+    if rind:
         var coat := ShaderMaterial.new()
         coat.shader = Molt.crust
         _set_common(coat,plan,seats)

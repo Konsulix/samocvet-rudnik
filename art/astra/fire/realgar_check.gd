@@ -21,6 +21,7 @@ var sections := 0
 var fused := 0
 var max_bodies := 0
 var ends := 0
+var heel_points := 0
 
 func _init() -> void:
     var args := OS.get_cmdline_user_args()
@@ -41,12 +42,13 @@ func _init() -> void:
         if shell:
             _inspect_molt(plan,shell)
         var old := loose
-        _inspect(plan,bed)
+        _inspect(plan,bed,shell)
         if loose > old:
             loose_seeds += 1
     print("CHECK seeds=",list.size()," prisms=",checked," peak=",max_bodies," loose=",loose,
             " seeds_with_loose=",loose_seeds," invalid=",invalid," hidden=",hidden,
-            "/",pins," buried=",buried," fused=",fused,"/",sections," rind_ends=",ends)
+            "/",pins," buried=",buried," fused=",fused,"/",sections,
+            " rind_ends=",ends," chips=",heel_points)
     quit(1 if invalid+loose+fused else 0)
 
 func _inspect_molt(plan: Group, shell: Molt) -> void:
@@ -72,7 +74,7 @@ func _inspect_molt(plan: Group, shell: Molt) -> void:
                 print("DETACHED MOLT ",plan.sd," ",start," ",offset)
                 invalid += 1
 
-func _inspect(plan: Group, bed: Bed) -> void:
+func _inspect(plan: Group, bed: Bed, shell: Molt) -> void:
     var sets: Array[Array] = []
     var boxes: Array[AABB] = []
     var connected := {}
@@ -114,6 +116,17 @@ func _inspect(plan: Group, bed: Bed) -> void:
                 fused += 1
         if i in plan.shards:
             connected[i] = true
+        if shell and i >= count-shell.roots.size():
+            var point := shell.batch.positions[shell.roots[i-count]]
+            var gap := -INF
+            for face in pl:
+                gap = maxf(gap,face.distance_to(point))
+            if gap < -0.0001:
+                heel_points += 1
+                connected[i] = true
+            else:
+                print("DETACHED SCALE ",plan.sd," ",i)
+                invalid += 1
         boxes.append(box)
     # Reject by slabs before the exact convex test.
     var pending := true

@@ -3,6 +3,7 @@
 extends RefCounted
 
 const Group := preload("res://scripts/astra/realgar_group.gd")
+const Habit := preload("res://scripts/astra/realgar_habit.gd")
 const Batch := preload("res://scripts/astra/realgar_mesh.gd")
 const Relief := preload("res://scripts/astra/realgar_relief.gd")
 const COLS := 22
@@ -17,6 +18,7 @@ var rng := RandomNumberGenerator.new()
 var noise := FastNoiseLite.new()
 var batch := Batch.new()
 var pins: Array[Array] = []
+var roots := PackedInt32Array()
 var sight: Relief
 var eye := EYE.normalized()
 var pivot: Vector3
@@ -32,6 +34,7 @@ func _init(plan: Group) -> void:
     var host := plan.bodies[0]
     var main := rng.randi_range(2,3)
     var counter := rng.randi_range(1,2)
+    var ridges := PackedInt32Array()
     for sign_z: float in [-1,1]:
         # Intersect the actual bevels on both pinacoids. Reverse x
         # along with z to keep a right-handed local frame.
@@ -46,12 +49,40 @@ func _init(plan: Group) -> void:
         var waist := r(0.23,0.76)
         for i in count:
             var reach := (i+1)*spacing
+            if i==count-1:
+                ridges.append(batch.positions.size())
             _leaf(host,x0,x1,reach,skew,waist,(i+1.0)/count,sign_z)
+    for ridge in ridges:
+        _scales(plan,ridge)
     _inspect()
+
+# Young cleavage plates still locked to the outermost skin. Each
+# heel is centred on a real vertex before adding it to the ray atlas.
+func _scales(plan: Group, ridge: int) -> void:
+    var vertices := batch.positions
+    for group in rng.randi_range(3,5):
+        var mid := rng.randi_range(12,51)
+        var side := rng.randi_range(3,COLS-3)
+        var rad := r(0.048,0.109)
+        for i in rng.randi_range(3,6):
+            var x := clampi(side+rng.randi_range(-5,5),1,COLS-1)
+            var y := mid+rng.randi_range(-5,4)
+            var a := ridge+SIDE+y*ROW+x
+            var n := batch.normals[a]
+            var along := (vertices[a+ROW*3]-vertices[a-ROW*3]).normalized()
+            var axis := (along+n*r(0.06,0.29)).normalized()
+            var across := axis.cross(n).normalized()
+            var basis := Basis(across,axis,across.cross(axis)).rotated(axis,r(-0.19,0.19))
+            var size := rad*(1.0 if i==0 else r(0.33,0.79))
+            var chip := Habit.new(vertices[a]-axis*size,basis,size,
+                    size*r(2.34,4.24),r(0.27,0.69))
+            chip.grow(rng,plan.lattice,r(0.26,0.94),plan.heat+r(0.07,0.31),r(0.64,1.36))
+            plan.bodies.append(chip)
+            roots.append(a)
 
 # The same cleavage has opened at several depths. Its ends are
 # still sealed in the parent and the intervening ridges catch light.
-func _leaf(host: Group.Habit, x0: float, x1: float, reach: float, skew: float,
+func _leaf(host: Habit, x0: float, x1: float, reach: float, skew: float,
         waist: float, age: float, sign_z: float) -> void:
     var frame := Basis(host.axes.x*sign_z,host.axes.y,host.axes.z*sign_z)
     var h := host.high*host.radius
@@ -100,7 +131,7 @@ func _leaf(host: Group.Habit, x0: float, x1: float, reach: float, skew: float,
             var along := lerpf(x0,x1,u)*host.radius
             var lip := absf(2.0*u-1.0)
             var x := along*(0.88+free*(0.22*fringe-0.23*age))
-            x += (0.055*fringe*(u-0.5)+0.007*grit)*pow(lip,4.0)
+            x += (0.049*fringe*(u-0.5)+0.004*grit)*pow(lip,4.0)
             x += (center.y-z)*skew+free*(shift+twist*t)
             var drop := sign_z*(along*host.lines.x+host.lines.y*z)
             var band := t*4.82+0.37*u+0.096*grain+age
@@ -144,8 +175,8 @@ func _leaf(host: Group.Habit, x0: float, x1: float, reach: float, skew: float,
         _side(offset+col,offset+col+1)
         _side(offset+SIDE-1-col,offset+SIDE-2-col)
     for row in ROWS:
-        _side(offset+row*ROW+COLS,offset+row*ROW+COLS+ROW)
-        _side(offset+(row+1)*ROW,offset+row*ROW)
+        _side(offset+row*ROW+COLS,offset+row*ROW+COLS+ROW,row<ROWS-1,row>0)
+        _side(offset+(row+1)*ROW,offset+row*ROW,row>0,row<ROWS-1)
 
 func _quad(a: int,b: int,c: int,d: int,front: bool) -> void:
     if front:
@@ -153,16 +184,20 @@ func _quad(a: int,b: int,c: int,d: int,front: bool) -> void:
     else:
         batch.indices.append_array(PackedInt32Array([a,b,c,b,d,c]))
 
-func _side(a: int,b: int) -> void:
+func _side(a: int,b: int,forward := false,back := false) -> void:
     var first := batch.positions.size()
     var across := batch.positions[b]-batch.positions[a]
     var thick := batch.positions[a+SIDE]-batch.positions[a]
-    var n := across.cross(thick).normalized()
+    var prev := batch.positions[a]-batch.positions[2*a-b] if back else across
+    var next := batch.positions[2*b-a]-batch.positions[b] if forward else across
+    var n0 := (prev+across).cross(thick).normalized()
+    var n1 := (next+across).cross(batch.positions[b+SIDE]-batch.positions[b]).normalized()
     for i: int in [a,b,a+SIDE,b+SIDE]:
         var tone := batch.tints[i]
         tone.r = 0.19+tone.r*0.72
         tone.b = 0.12
         var uv := Vector2(0.39 if i==a+SIDE or i==b+SIDE else 0.32,batch.coords[i].y)
+        var n := n0 if i==a or i==a+SIDE else n1
         batch.vertex(batch.positions[i],n,tone,uv)
         for j in 4:
             batch.optical.append(batch.optical[i*4+j])
