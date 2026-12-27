@@ -45,16 +45,19 @@ func _check() -> void:
         if good:
             var am := first.find_children("*","MeshInstance3D",true,false)
             var bm := second.find_children("*","MeshInstance3D",true,false)
-            for i in am.size():
+            good = am.size()==bm.size()
+            for i in mini(am.size(),bm.size()):
                 var a := am[i] as MeshInstance3D
                 var b := bm[i] as MeshInstance3D
-                good = good and a.name==b.name and a.mesh.get_surface_count()==1 and b.mesh.get_surface_count()==1
+                good = good and a.transform==b.transform and a.name==b.name and a.mesh.get_surface_count()==1 and b.mesh.get_surface_count()==1
                 if not good:
+                    print("MISMATCH ",sd," mesh ",i," ",a.name," ",b.name," ",a.transform," ",b.transform)
                     break
                 good = good and a.mesh!=b.mesh and a.get_active_material(0)!=b.get_active_material(0)
                 var arrays := a.mesh.surface_get_arrays(0)
                 good = good and arrays==b.mesh.surface_get_arrays(0)
                 if not good or arrays.size()!=Mesh.ARRAY_MAX or arrays[Mesh.ARRAY_VERTEX]==null or arrays[Mesh.ARRAY_NORMAL]==null:
+                    print("ARRAY MISMATCH ",sd," ",a.name," ",arrays.size())
                     good = false
                     break
                 var pos: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]

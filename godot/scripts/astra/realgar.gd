@@ -127,6 +127,8 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
         var pin := Sprout.grow(root,seed_v,_bud.bind(plan),0.108,Color(1.0,0.244,0.042))
         if _dummy_upload: _dummy_upload.unlock()
         if not pin.is_empty():
+            var growth := root.get_node("GrowthLight") as Sprout
+            growth.ring.name = "GrowthWave"
             plan.pins["sprout"] = [pin]
             living.protect_buds(root,first)
     root.set_meta("palette", Group.TONE[plan.palette])
@@ -197,7 +199,7 @@ static func _bud(root: Node3D, rng: RandomNumberGenerator, r: float, length_v: f
     mat.set_shader_parameter("major",1)
     var buds: Array[Habit] = [body]
     mat.set_shader_parameter("hulls",_hulls(buds))
-    glass.finish(root,"Bud",mat)
+    glass.finish(root,"Bud%d"%root.get_child_count(),mat)
     var gem := root.get_child(-1) as MeshInstance3D
     gem.material_override = mat
     gem.set_meta("sprout_faces",glass.faces())
