@@ -22,8 +22,8 @@ func _rise(p: Vector2) -> Vector3:
     var rel := p - anchor
     var u := clampf(rel.dot(tangent) / length_v, 0.0, 1.0)
     var across := side * rel.dot(tangent.orthogonal())
-    var free := smoothstep(0.025, 0.255, u)
-    var twist := angle * (0.61 + 0.57 * smoothstep(0.0, 0.85, u)) * free
+    var free := smoothstep(0.025, 0.207, u)
+    var twist := angle * (0.70 + 0.47 * smoothstep(0.07, 0.90, u)) * smoothstep(0.012, 0.104, u)
     var q := anchor + rel.rotated(-side * twist)
     var fold := (0.12 + arch * sin(u*2.57) + 0.25 * across
         + 0.038 * sin(u*TAU) + 0.091 * sin(across*6.2 + u*2.7)
@@ -91,6 +91,6 @@ func grow() -> void:
     length_v = anchor.distance_to(apex)
     var line := Axis.new(anchor, anchor + Vector2(-0.19 * side, 0.61),
         apex + Vector2(0.34 * side, -0.68), apex)
-    feather(line, rng.randi_range(7, 8), r(0.478, 0.565), r(0.18, 0.56), 0.023)
+    feather(line, rng.randi_range(7, 8), r(0.478, 0.565), r(0.18, 0.56), 0.023, 0.188)
     pins["habit"] = bed.at(line.at(0.71), 0.019)
     _peel()

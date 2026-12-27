@@ -117,7 +117,7 @@ void fragment() {
         // Goethite replaces the exposed edges of a carbon counter-cast.
         float rise = smoothstep(0.08,0.41,local.z-dot(local.xy,bed_slope));
         float ore = clamp(0.38 + 0.5*leaf.b + 0.61*edge + 0.26*stem,0.0,1.0);
-        shell = mix(shell,vec3(0.38,0.126,0.038)+vein*0.49,ore*rise*0.83);
+        shell = mix(shell,vec3(0.28,0.089,0.032)+vein*0.39,ore*rise*0.74);
     }
     shell *= (1.0 - 0.32*groove*(1.0-stem)) * (1.0 - (0.46+0.18*stem)*edge);
     shell *= max(0.16, 0.97 + 0.84*grain + 0.24*(part.a-0.5) + 0.15*stem);

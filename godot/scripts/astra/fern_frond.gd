@@ -146,8 +146,9 @@ func _pinna(line: Axis, reach: float, span: float, node: float, sharp: float, wi
     blade(terminal, minf(span * 0.46, gap * 0.435), node, 4, r(0.08, 0.63) if wing else 0.58, 0.24)
     stipe(line, start_width, 0.0018, 1.0)
 
-func feather(line: Axis, pairs: int, breadth: float, sharp: float, width: float) -> void:
-    var gap := line.length() * 0.825 / pairs
+func feather(line: Axis, pairs: int, breadth: float, sharp: float, width: float,
+        start_node := 0.129) -> void:
+    var gap := line.length() * (0.956 - start_node) / pairs
     var lead := r(-0.14, 0.18)
     var asym := r(-0.09, 0.1)
     var spacing := r(0.16, 0.46)
@@ -155,7 +156,7 @@ func feather(line: Axis, pairs: int, breadth: float, sharp: float, width: float)
         var side := float(sign_i)
         for i in pairs:
             var f := maxf(0.0, (i + (spacing if sign_i > 0 else 0.0) + r(-0.086, 0.086)) / pairs)
-            var t := line.station(0.129 + 0.827 * f)
+            var t := line.station(lerpf(start_node, 0.956, f))
             var start := line.at(t)
             var dir := line.direction(t)
             var spread := (0.58 + 0.42 * smoothstep(-0.115, 0.23, f)) * (1.0 - pow(f, 1.78))
