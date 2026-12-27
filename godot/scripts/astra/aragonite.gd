@@ -4,6 +4,7 @@ extends RefCounted
 
 const TITLE := "Aragonite"
 const Well := preload("res://scripts/astra/aragonite_well.gd")
+const Breath := preload("res://scripts/astra/aragonite_breath.gd")
 const Marcasite := preload("res://scripts/astra/aragonite_marcasite.gd")
 const Eclipse := preload("res://scripts/astra/aragonite_eclipse.gd")
 const Branches := preload("res://scripts/astra/aragonite_branches.gd")
@@ -33,6 +34,7 @@ var growth: Prism
 var bed: Bed
 var branches: Branches
 var well: Well
+var breath: Breath
 var form: String
 var tone: int
 var badges := {}
@@ -62,6 +64,9 @@ func _seat_pins() -> TriangleMesh:
     if well:
         facets=facets.duplicate()
         facets.append_array(well.core.positions)
+    if breath:
+        facets=facets.duplicate()
+        facets.append_array(breath.silk.positions)
     surface.create_from_faces(Transform3D.IDENTITY.scaled(Vector3.ONE*Bed.SCALE)*facets)
     var eye := Vector3(-0.06,0.12,1.0).normalized()
     for id: String in pins:
@@ -116,6 +121,7 @@ static func roll(sd: int, layout: RandomNumberGenerator = null) -> Dictionary:
     # Geometry uses the untouched layout stream.
     var wonder := lot.randf()
     if choice=="star" and not stain and wonder<0.25: choice="well"
+    if choice=="towers" and not stain and not morning and wonder<0.30: choice="breath"
     return {form=choice,rust=stain and not morning,dawn=morning,tone=shade,hand=sense,guest=guest}
 
 func _grow(sd: int) -> Node3D:
@@ -140,6 +146,13 @@ func _grow(sd: int) -> Node3D:
             well=Well.new(sd,growth,hand)
             _mark("ar_well","Bottomless",well.window,well.axis)
             _mark(IDS[tone],COLOURS[tone],well.hue,Vector3.BACK)
+        "breath":
+            _foundation(sd,Vector3(_r(0.96,1.24),_r(0.48,0.68),_r(0.68,0.86)))
+            breath=Breath.new(sd,growth,bed,hand)
+            _mark("ar_breath","Stone breath",breath.fork,Vector3.BACK)
+            _mark(IDS[tone],COLOURS[tone],breath.peak,breath.axis)
+            for i in rng.randi_range(10,18):
+                _sugar(_r(-0.74,0.77),_r(0.14,0.61),_r(0.061,0.20),rng.randi_range(4,11))
     var mat := _material()
     var surface := _seat_pins()
     if draw.guest:
@@ -151,6 +164,7 @@ func _grow(sd: int) -> Node3D:
         bed.finish(stone)
     if branches: branches.finish(stone,mat)
     if well: well.finish(stone,mat,growth)
+    if breath: breath.finish(stone,mat)
     growth.finish(stone,mat)
     stone.set_meta("astra_genes",badges)
     stone.set_meta("grown",pins)
