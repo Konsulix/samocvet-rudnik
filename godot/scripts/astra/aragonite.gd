@@ -169,7 +169,8 @@ static func roll(sd: int, layout: RandomNumberGenerator = null) -> Dictionary:
     return {form=choice,tone=shade,hand=sense,rock=rock,genes=g}
 
 func _grow(sd: int, opts: Dictionary) -> Node3D:
-    growth=Prism.new(sd)
+    var integ := clampi(int(opts.get("integ",100)),0,100)
+    growth=Prism.new(sd,integ)
     var draw := roll(sd,rng)
     badges=draw.genes
     share=draw.rock
@@ -179,7 +180,7 @@ func _grow(sd: int, opts: Dictionary) -> Node3D:
     stone=Cradle.new() if form=="cradle" else Node3D.new()
     stone.name=TITLE
     stone.set_meta("aragonite_seed",sd)
-    stone.set_meta("integ",clampi(int(opts.get("integ",100)),0,100))
+    stone.set_meta("integ",integ)
     tone=draw.tone
     hand=draw.hand
     match form:
@@ -261,9 +262,10 @@ func _free_twin(foot: Vector3,axis: Vector3,h: float,r: float,spin: float,both: 
     growth.grow(foot,axis,h,r,spin,Prism.TWIN if lead or r>0.14 else Prism.SPAR,
             0.0,1.0,both)
     if not lead: return
-    _mark("floater",foot+axis*h*0.94,axis)
-    _mark(IDS[tone],foot+axis*h*0.18,-axis)
-    if zoned: _mark("zoned",foot+axis*h*growth.oxide_level(),Vector3.BACK)
+    foot=growth.glass.origin
+    _mark("floater",foot+axis*growth.reach*0.94,axis)
+    _mark(IDS[tone],foot+axis*growth.reach*0.18,-axis)
+    if zoned: _mark("zoned",foot+axis*growth.reach*growth.oxide_level(),Vector3.BACK)
 
 # A nucleus split into a ring of long penetration twins and two offset
 # flights of stockier prisms. The three do not share a plane or a centre.
@@ -295,8 +297,8 @@ func _rosette() -> void:
             var score := reach*(1.0+axis.z*0.52+axis.y*0.17)
             if zoned and layer==0 and score>tallest:
                 tallest=score
-                _mark("zoned",foot+axis*reach*growth.oxide_level(),Vector3.BACK)
-            if layer==1 and i==1: _mark(IDS[tone],foot+axis*reach*0.82,axis)
+                _mark("zoned",foot+axis*growth.reach*growth.oxide_level(),Vector3.BACK)
+            if layer==1 and i==1: _mark(IDS[tone],foot+axis*growth.reach*0.82,axis)
     for recipe in seeds:
         var axis: Vector3 = recipe[1]
         var spin_v: float = recipe[4]
@@ -383,10 +385,10 @@ func _towers(sd: int) -> void:
         var twist: float = row[6]
         growth.grow(root,axis,reach+buried,radius,twist,Prism.TWIN if k<=3 else Prism.SPAR)
         if k==0:
-            if horizon: _mark("hidden_horizon",root+axis*0.67*(reach+buried)+Vector3.BACK*radius*0.83,Vector3.BACK)
-            if zoned: _mark("zoned",root+axis*(reach+buried)*growth.oxide_level(),Vector3.BACK)
+            if horizon: _mark("hidden_horizon",root+axis*0.67*growth.reach+Vector3.BACK*radius*0.83,Vector3.BACK)
+            if zoned: _mark("zoned",root+axis*growth.reach*growth.oxide_level(),Vector3.BACK)
         if k==1:
-            _mark(IDS[tone],site+axis*reach*0.47+Vector3.BACK*radius,Vector3.BACK)
+            _mark(IDS[tone],root+axis*growth.reach*0.58+Vector3.BACK*radius,Vector3.BACK)
         _mantle(root,axis,reach+buried,radius,twist,k)
     var trail := _r(0.27,0.62)
     for i in rng.randi_range(7,14):

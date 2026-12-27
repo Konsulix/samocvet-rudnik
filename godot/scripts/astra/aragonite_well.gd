@@ -50,7 +50,7 @@ func _init(sd: int,growth: Prism,hand: float) -> void:
         var score := extent*(1.0+0.64*direction.z)
         if score>best:
             best=score
-            hue=seat+direction*extent*0.84
+            hue=seat+direction*growth.reach*0.84
     for row in clusters:
         var d: Vector3 = row[1]
         var f := Prism.basis(d,row[4])

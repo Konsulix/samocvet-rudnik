@@ -145,7 +145,7 @@ func _sprout(n: Vector3,d: Vector3,h: float,r: float,spin: float,kind: int,
         var colour := spines.pigment
         colour.a=latitude
         for i in range(start,spines.glass.tints.size()): spines.glass.tints[i]=colour
-    return p+d*h
+    return p+d*(spines.reach-burial)
 
 func _plume() -> void:
     var spin := _r(0.0,TAU)

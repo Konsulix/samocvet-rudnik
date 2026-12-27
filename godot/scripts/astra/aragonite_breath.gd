@@ -23,6 +23,8 @@ func _r(a: float,b: float) -> float:
 func _init(sd: int,growth: Prism,bed: Bed,hand: float) -> void:
     rng.seed=sd ^ 0x5173630
     spurs=Prism.new(sd ^ 0x1ac037)
+    spurs.grade=growth.grade
+    spurs.damage=growth.damage
     var foot := bed.seat(0.13*hand,_r(-0.15,0.12),0.60)
     axis=Vector3(-hand*_r(0.06,0.29),1.0,_r(-0.10,0.09)).normalized()
     span=_r(1.82,2.24)
@@ -31,8 +33,10 @@ func _init(sd: int,growth: Prism,bed: Bed,hand: float) -> void:
     var spin := _r(0,TAU)
     var length_v := _r(0.51,0.84)
     var r := _r(0.31,0.41)
+    growth.structural=true
     growth.grow(foot-axis*0.36,axis,0.56+foot.distance_to(fork),r*1.14,spin,Prism.TWIN)
     growth.grow(head-axis*0.10,axis,length_v,r,spin,Prism.TWIN)
+    growth.structural=false
     peak=head+axis*(length_v-0.18)
     var frame := Prism.basis(axis,_r(-0.21,0.21))
     var size := _r(0.63,0.78)

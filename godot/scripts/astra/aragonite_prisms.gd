@@ -13,6 +13,10 @@ const HAIR := 3
 var glass := Batch.new()
 var rng := RandomNumberGenerator.new()
 var damage := 0.0
+var grade := 0
+var structural := false
+var fracture := false
+var reach := 0.0
 var milk := 0.0
 var centres := PackedVector4Array()
 var poles := PackedVector4Array()
@@ -22,11 +26,13 @@ var texture_id: Vector2
 var habit: Vector2
 var double_ended := false
 
-func _init(sd: int) -> void:
+func _init(sd: int, integ := 100) -> void:
     rng.seed = sd ^ 0x4ca49c67
     # Match the mesh and shader precision. Worker and main-thread pow()
     # can differ in the last bit of the double on some CPUs.
-    damage = PackedFloat32Array([pow(rng.randf(),0.55)])[0]
+    grade=0 if integ>=88 else (1 if integ>=70 else (2 if integ>=50 else 3))
+    var scuff := 0.22*pow(rng.randf(),0.55)
+    damage = PackedFloat32Array([scuff+[0.0,0.30,0.58,0.78][grade]])[0]
     # One solution feeds the entire find. A small late generation still
     # inherits a water-clear parent even at the edge of a spray.
     milk = smoothstep(0.14,0.97,rng.randf())*0.91
@@ -84,6 +90,8 @@ func _triple(h: float, top: float, bite: float) -> void:
     var flaw := rng.randi_range(0,5)
     var cut := _r(0.07,0.50)*damage
     var slope := Vector2.from_angle(rng.randf()*TAU)*_r(0.04,0.205)
+    if grade>0: cut=maxf(cut,minf(0.18*h,grade*0.153))
+    if fracture: slope=Vector2(0.46,-0.29)
     for i in 6:
         splits.append(_r(0.30,0.72))
         sizes.append(_r(0.969,1.027))
@@ -101,7 +109,7 @@ func _triple(h: float, top: float, bite: float) -> void:
         elif rng.randf()<0.72:
             rim.append(a.lerp(b,t)*_r(0.978,1.021))
             chips.append(0.0)
-        var width := _r(0.013,0.061)
+        var width := _r(0.013,0.061)+(0.041*grade if i==flaw else 0.0)
         rim.append(a.lerp(b,1.0-width))
         var c := points[(i+2)%6]*sizes[(i+2)%6]
         rim.append(b.lerp(c,width*_r(0.4,1.2)))
@@ -169,6 +177,9 @@ func _simple(h: float, top: float, crown: float, kind: int) -> void:
     var bevel := _r(0.69,0.95) if blunt else _r(0.045,0.25)
     var tilt := Vector2.from_angle(_r(0.0,TAU))*_r(0.026,0.22)
     var skew := Vector2.from_angle(_r(0.0,TAU))*_r(0.0,0.21)
+    if fracture:
+        tilt=Vector2(0.46,-0.29)
+        bevel=0.73
     for i in 6:
         var p := points[i]
         var drop := _r(0.67,1.28)*crown
@@ -181,7 +192,7 @@ func _simple(h: float, top: float, crown: float, kind: int) -> void:
         var outward := a+b
         _triangle(a,b,Vector3.ZERO,Vector3.DOWN)
         _face(a,ring[i-1],ring[i],b,outward)
-        if kind==HAIR:
+        if kind==HAIR and not fracture:
             _triangle(ring[i-1],ring[i],_pt(skew,h,top),outward+Vector3.UP*0.5)
         else:
             _face(ring[i-1],lip[i-1],lip[i],ring[i],outward+Vector3.UP*0.6)
@@ -194,20 +205,40 @@ func grow(foot: Vector3, axis: Vector3, length: float, radius: float, spin: floa
     glass.rotation = glass.frame.get_rotation_quaternion()
     glass.scale = radius
     glass.origin = foot
-    glass.height = length/radius
+    # Keep every draw and every root in the same place across conditions.
+    # The denser wrist of a penetration twin must still carry its children.
+    var risk := fposmod(absf(spin)*3.791+length*0.73+radius*7.51,1.0)
+    var major := glass.positions.is_empty() or (kind==TWIN and radius>=0.26)
+    var free := not structural and length>1.92*radius
+    var loss := 0.0
+    if free and grade==1: loss=0.006+0.009*risk
+    if free and grade==2: loss=0.031+0.052*risk+(0.053 if major else 0.0)
+    if free and grade==3: loss=0.16+0.27*risk+(0.085 if major else 0.0)
+    var minimum := (1.61 if kind==TWIN else 1.16)*radius*(2.0 if both else 1.0)
+    reach=clampf(length*(1.0-loss),minf(length,minimum),length)
+    if both and major:
+        foot+=axis*0.5*(length-reach)
+        glass.origin=foot
+    fracture=free and (grade==3 or (grade==2 and (major or risk>0.71))) and reach>1.60*radius
+    glass.height = reach/radius
     var tip := taper
     if tip<0.0:
         tip = _r(0.77,1.09) if kind<=SPAR else _r(0.36,0.83)
     var crown := minf(0.34*glass.height,_r(0.056,0.206) if kind<=SPAR else _r(1.6,4.4))
+    if fracture:
+        crown=0.094+0.095*risk
+        if kind>=LANCE:
+            var retained := reach/length
+            tip=lerpf(1.0,tip,retained)*lerpf(0.75,1.0,smoothstep(0.04,0.28,loss))
     var id := -1
     var solid := kind<=SPAR and radius>=0.094
     if (solid or (kind==LANCE and radius>=0.066)) and centres.size()<MAX_CAST:
         id = centres.size()
         var along := glass.frame.y
         centres.append(Vector4(foot.x,foot.y,foot.z,radius if solid else radius*0.74))
-        poles.append(Vector4(along.x,along.y,along.z,length))
+        poles.append(Vector4(along.x,along.y,along.z,reach))
     texture_id = Vector2(radius,id)
-    habit = Vector2(tip,-crown if both else crown)
+    habit = Vector2(-tip if fracture else tip,-crown if both else crown)
     var fog := clampf(milk+_r(-0.105,0.14)+0.082*age,0.0,1.0)
     pigment = Color(fog,rng.randf(),age,1.0)
     var half_height := 0.50*glass.height if both else glass.height

@@ -59,6 +59,7 @@ func corona(sd: int,spines: Prism,hand: float) -> void:
         knots.append(phase+TAU*(i+_r(-0.21,0.21))/count)
     # First join the pillars across every fault. The second generation
     # follows the local normals of these same facets.
+    spines.structural=true
     for i in count:
         var p := _orbit(knots[i-1])
         var q := _orbit(knots[i])
@@ -68,6 +69,7 @@ func corona(sd: int,spines: Prism,hand: float) -> void:
         var h := p.distance_to(q)+2.0*overlap
         var habit := Prism.TWIN if h>2.2*r else Prism.SPAR
         spines.grow(p-axis*overlap,axis,h,r,_r(0.0,TAU),habit)
+    spines.structural=false
     var high := 0.0
     for i in count:
         var a := knots[i]
@@ -81,7 +83,7 @@ func corona(sd: int,spines: Prism,hand: float) -> void:
         var axis := (out+tangent*(_r(-0.53,0.72)+0.57*sin(a+phase))+tilt.z*_r(-0.61,0.75)).normalized()
         var radius := minf(0.32,h*_r(0.164,0.32))
         spines.grow(start,axis,h,radius,spin,Prism.TWIN if h>0.63 else Prism.SPAR)
-        var mark := start+axis*h*0.67
+        var mark := start+axis*spines.reach*0.67
         if mark.y+0.29*mark.z>high:
             high=mark.y+0.29*mark.z
             hue=mark

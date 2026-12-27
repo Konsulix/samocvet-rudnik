@@ -92,7 +92,7 @@ func _welds(s: Stone,sd: int,part: MeshInstance3D,arr: Array) -> void:
 
 func _test(sd: int) -> void:
     var s := Stone.new()
-    var item := s._grow(sd)
+    var item := s._grow(sd,{})
     counts[s.form]=counts.get(s.form,0)+1
     var total := 0
     for part in item.get_children():

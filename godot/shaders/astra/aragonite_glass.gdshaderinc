@@ -186,7 +186,7 @@ vec3 interior(vec3 p, vec3 ray, vec3 view, vec3 n, float pixel, vec4 relief, vec
     // a short refracted chord and its fibres, with no second interface.
     if (radius<=0.028) {
         float age = clamp(p.y/h,0.0,1.0);
-        float chord = min(3.0,1.53*mix(1.0,sizes.z,age)/max(0.29,length(ray.xz)));
+        float chord = min(3.0,1.53*mix(1.0,abs(sizes.z),age)/max(0.29,length(ray.xz)));
         vec3 dust = cloud_at(p+ray*chord*0.41,seed,lod);
         float streak = 0.45*dust.b+0.55*relief.b;
         float band_v = 1.0-smoothstep(0.37,0.91,age+0.17*(dust.r-0.44));
@@ -335,6 +335,11 @@ void fragment() {
     vec3 v = normalize(VIEW);
     vec3 d = refract(-v*frame,local,1.0/IOR);
     vec3 body = interior(p,d,v,n,pixel,grain,COLOR,vec4(UV,UV2));
+    if (UV2.x<0.0 && abs(normal.y)>0.21) {
+        vec4 cleft = textureLod(cloud,p.xz*1.06+COLOR.g,clamp(log2(230.0*pixel),0.4,5.5));
+        float frost = 0.09+0.47*cleft.a+0.34*cleft.r;
+        body = mix(body,pearl*(0.26+0.68*cleft.b),frost);
+    }
     vec3 key = normalize(vec3(-0.68,0.76,0.54));
     vec3 sun = rotate_by(spin,key*frame);
     vec2 shadow = shelter(site,sun,rotate_by(spin,normal),int(round(UV.y)),UV.x<=0.028 ? 7 : 20);

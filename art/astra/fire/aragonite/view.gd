@@ -33,7 +33,9 @@ func run() -> void:
             stone.set_meta("glow",Color("829bad"))
             host.finish(stone)
         else:
-            stone=gen.build(int(fields[0]))
+            var sample := fields[0].split("@")
+            var condition := int(sample[1]) if sample.size()>1 else 100
+            stone=gen.build(int(sample[0]),{integ=condition})
 
         var ms := (Time.get_ticks_usec()-start)*0.001
         if not is_instance_valid(stone):
@@ -83,7 +85,8 @@ func run() -> void:
             print("PAIR ",key," ",compare.size()," materials equal ",reference.get_data()==current.get_data())
             if reference.save_png(path.trim_suffix(".png")+"_original.png")!=OK: err=FAILED
         print("VIEW ",key," ",stone.get_meta("composition","")," ",stone.get_meta("rock_mineral","free"),
-            " ",stone.get_meta("astra_genes",{})," ",snappedf(ms,0.1)," ms ",error_string(err))
+            " ",stone.get_meta("astra_genes",{})," ",snappedf(ms,0.1)," ms ",error_string(err),
+            " ",stone.get_meta("mass",{}).get("units",0))
         if err:
             quit(2)
             return

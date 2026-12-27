@@ -58,8 +58,10 @@ func play() -> void:
         display=null
         stone=null
         var spec := key.trim_prefix("+").split(":")
-        var sd := int(spec[0])
-        driver.call("show_card",sd,key.begins_with("+"))
+        var sample := spec[0].split("@")
+        var sd := int(sample[0])
+        var integ := int(sample[1]) if sample.size()>1 else 100
+        driver.call("show_card",sd,key.begins_with("+"),integ)
         if not await ready_for_card(false):
             quit(2)
             return
@@ -78,7 +80,7 @@ func play() -> void:
         var err := frame.save_png(file)
         var used: int = stone.get_meta("aragonite_seed",-1)
         print("CARD ",key," ",used," ",frame.get_size()," ",stone.get_meta("astra_genes")," ",error_string(err))
-        if err or used!=sd or frame.get_size()!=Vector2i(390,844):
+        if err or used!=sd or stone.get_meta("integ")!=integ or frame.get_size()!=Vector2i(390,844):
             quit(2)
             return
     quit()
