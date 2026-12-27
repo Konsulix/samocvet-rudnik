@@ -332,7 +332,6 @@ void fragment() {
                 (down ? 0.91 : 0.77)+offset,down ? -1.0 : 1.0,down ? 1.24 : 0.81);
         body += dust_flakes(ancient,ray,dist,intact,generation,sigma,1.0);
         body += dust_flakes(ancient,ray,dist,intact,generation,sigma,-1.0);
-        body += dust_flakes(ancient,ray,dist,intact,generation,sigma,0.0);
     }
     float fresnel = pow(1.0-nv,3.5);
     vec3 refl = reflection(reflect(-VIEW,nview),scuff);
@@ -343,7 +342,7 @@ void fragment() {
     vec3 spec = refl*flash;
     spec *= mix(vec3(1.0,0.72,0.59),vec3(1.0,0.95,0.9),max(chip,edge));
     // Retain a translucent red shoulder beneath an oblique termination.
-    spec *= mix(vec3(1),vec3(0.88,0.55,0.42),cap*(1.0-chip));
+    spec *= mix(vec3(1),vec3(0.86,0.39,0.27),cap*(1.0-chip));
     spec /= 1.0+spec*mix(2.12,0.49,max(chip,edge));
     spec += vec3(0.65,0.49,0.31)*chip*chip*(0.018+0.21*ledge*ledge)*(0.29+0.71*nv);
     if (irid_area>0.0 && (UV2.y>0.0 || irid_area>=0.9999)) {

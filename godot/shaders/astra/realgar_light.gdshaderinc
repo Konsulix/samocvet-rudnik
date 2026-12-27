@@ -101,7 +101,7 @@ vec3 sun_dust(vec3 body, vec3 p, vec3 ray, float reach, float h,
     return mix(body,sand,min(0.96,flakes*fade*strength));
 }
 
-// Discrete sulphur flakes on three inclined internal cleavages.
+// Discrete sulphur flakes on two inclined internal cleavages.
 // Sample one cell at the ray hit, with no search over neighbouring cells.
 vec3 dust_flakes(vec3 p, vec3 ray, float reach, float h, float seed, vec3 sigma, float layer) {
     vec3 n = vec3(0.31+layer*0.26,0.13*layer,1.0);
@@ -117,15 +117,17 @@ vec3 dust_flakes(vec3 p, vec3 ray, float reach, float h, float seed, vec3 sigma,
     float seam = y+0.31*(pocket.b-0.5)+0.084*pocket.a;
     float fall = smoothstep(0.47,0.86,seam)*(1.0-smoothstep(0.92,1.0,y));
     if (fall<0.018) return vec3(0);
-    vec2 cells = uv*vec2(12.0,10.5)*(1.0+0.26*layer)+vec2(seed,layer);
+    vec2 cells = vec2(uv.x+0.46*layer*uv.y,uv.y-0.58*layer*uv.x);
+    cells = cells*vec2(8.7,7.3)*(1.0+0.21*layer)+vec2(seed,layer)+pocket.rg*0.36;
     vec4 specks = textureLod(fields,(floor(cells)+seed+layer*11.0)*0.1783,0.7);
-    vec2 point = fract(cells)-0.5-0.46*(specks.rg-0.5);
-    float radius = 0.064+0.25*specks.b*specks.b+0.094*specks.a;
+    vec2 point = fract(cells)-0.5-0.74*(specks.rg-0.5);
+    float radius = 0.037+0.164*specks.b*specks.b+0.083*specks.a;
     float d = max(abs(point.x+0.41*point.y),abs(point.y)*1.27);
-    float flake = 1.0-smoothstep(0.0,0.19+0.079*t,d-radius);
-    float sparks = 0.13+0.8*specks.a+1.6*step(0.52,specks.b);
+    float flake = 1.0-smoothstep(0.0,0.098+0.076*t,d-radius);
+    float sparks = 0.028+0.62*specks.a+0.88*smoothstep(0.59,0.84,specks.b);
+    sparks *= 0.13+0.87*smoothstep(0.42,0.69,pocket.b+0.42*pocket.a);
     float contrast = smoothstep(0.0,0.092,min(t,reach-t))*fall;
-    vec3 amber = mix(vec3(1.31,0.34,0.019),vec3(1.94,1.18,0.28),specks.g);
+    vec3 amber = mix(vec3(1.31,0.34,0.019),vec3(1.73,0.86,0.15),specks.g);
     return amber*exp(-sigma*t*0.36)*contrast*sparks*flake;
 }
 
