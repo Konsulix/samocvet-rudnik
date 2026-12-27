@@ -69,10 +69,13 @@ class Reservoir extends Node3D:
 static func genes(seed_v: int) -> Dictionary:
     return Group.new(seed_v,false).badges
 
+static func rock_share(seed_v: int) -> Dictionary:
+    return Group.new(seed_v,false).share
+
 static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     var plan := Group.new(seed_v,true,clampi(int(opts.get("integ",100)),0,100))
     var glass := Batch.new()
-    var wall := Bed.new(plan)
+    var wall := Bed.new(plan) if plan.shape!=Group.Form.FREE else null
     var guest: Guest
     if plan.guest:
         guest = Guest.new(plan,wall.profile)
@@ -92,6 +95,9 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
         _dummy_upload.unlock()
     _weigh(root,wall,guest,glass)
     Sites.new().locate(plan,guest)
+    root.set_meta("rock_share",plan.share)
+    if not wall:
+        Group.Floater.publish(root)
     root.set_meta("palette", Group.TONE[plan.palette])
     root.set_meta("astra_palette", Group.TONE_NAME[plan.palette])
     root.set_meta("composition", Group.FORM_NAME[plan.shape])
@@ -130,19 +136,23 @@ static func _assemble(plan: Group, wall: Bed, guest: Guest, glass: Batch) -> Nod
         root = Node3D.new()
         mat.shader = resin
     root.name = TITLE
-    var depth := wall.profile.texture()
     var seats := _seats(plan)
-    var host := ShaderMaterial.new()
-    host.shader = stone
-    _set_common(host, plan, seats)
-    wall.bind(host)
-    host.set_shader_parameter("bed_size", plan.spread)
-    host.set_shader_parameter("bed_map", depth)
-    host.set_shader_parameter("cover", wall.profile.extent)
-    wall.batch.finish(root, "Matrix", host, "base")
     _set_common(mat, plan, seats)
-    mat.set_shader_parameter("bed_map", depth)
-    mat.set_shader_parameter("cover", wall.profile.extent)
+    var depth: ImageTexture
+    if wall:
+        depth = wall.profile.texture()
+        var host := ShaderMaterial.new()
+        host.shader = stone
+        _set_common(host, plan, seats)
+        wall.bind(host)
+        host.set_shader_parameter("bed_size", plan.spread)
+        host.set_shader_parameter("bed_map", depth)
+        host.set_shader_parameter("cover", wall.profile.extent)
+        wall.batch.finish(root, "Matrix", host, "base")
+        mat.set_shader_parameter("bed_map", depth)
+        mat.set_shader_parameter("cover", wall.profile.extent)
+    else:
+        mat.set_shader_parameter("floating",true)
     mat.set_shader_parameter("mark", plan.mark)
     mat.set_shader_parameter("sections",plan.sections)
     if plan.sections:

@@ -13,10 +13,12 @@ func _init() -> void:
     var tested := 0
     for sd in range(1,total+1):
         var plan := Group.new(sd)
+        if plan.shape==Group.Form.FREE: continue
         var bed := Bed.new(plan)
         var pts := bed.batch.positions
         var ids := bed.batch.indices
-        var span := 12*(68*34+34*51+51*68)
+        var grid := Bed.GRID
+        var span := 12*(grid.x*grid.y+grid.y*grid.z+grid.z*grid.x)
         var block := 12*(14*7+7*9+9*14)
         var chip := 12*(4*4*3)
         var count := 3

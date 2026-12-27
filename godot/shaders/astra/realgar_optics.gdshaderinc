@@ -155,7 +155,7 @@ void fragment() {
     // Interrupt the optical path before sampling any buried structures.
     vec3 into_bed = rotate_q(spin,ray);
     float buried = 0.0;
-    if (bed_y(site+into_bed*dist*radius)<0.19 && bed_y(into_bed)<-0.08) {
+    if (!floating && bed_y(site+into_bed*dist*radius)<0.19 && bed_y(into_bed)<-0.08) {
         float rock_t = ground(site,into_bed)/radius;
         buried = smoothstep(0.0,0.12,dist-rock_t);
         dist = min(dist,max(rock_t,0.002));
@@ -178,7 +178,7 @@ void fragment() {
     vec3 dye = mix(vec3(1.09,5.34,4.22),vec3(0.56,2.93,5.16),hot*hot);
     vec3 sigma = scale*dye*(0.51+0.79*fog+0.24*(1.0-band));
     sigma += vec3(0.83,0.72,0.43)*lode*lode;
-    float top = textureLod(bed_map,0.5+site.xz/cover,0.0).r;
+    float top = floating ? -4.0 : textureLod(bed_map,0.5+site.xz/cover,0.0).r;
     float contact = mix(0.29,1.0,smoothstep(-0.025,0.05+radius*0.49,site.y-top));
     vec3 lamp1 = backlight(to_view*out1);
     vec3 lamp2 = backlight(to_view*out2);
@@ -304,7 +304,7 @@ void fragment() {
     spec *= mix(vec3(1.0,0.72,0.59),vec3(1.0,0.95,0.9),max(chip,edge));
     spec /= 1.0+spec*mix(2.12,0.49,max(chip,edge));
     spec += vec3(0.65,0.49,0.31)*chip*chip*(0.018+0.21*ledge*ledge)*(0.29+0.71*nv);
-    float shade = contact*(0.71+0.29*smoothstep(-0.17,0.29,bed_y(site)));
+    float shade = contact*(floating ? 1.0 : 0.71+0.29*smoothstep(-0.17,0.29,bed_y(site)));
     NORMAL = nview;
     ALBEDO = resin*(0.051+0.072*wear)*(0.68+0.52*growth.b)*shade;
     EMISSION = (body*(1.0-0.63*fresnel)+spec)*shade;

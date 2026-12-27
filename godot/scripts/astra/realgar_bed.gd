@@ -2,6 +2,7 @@
 ## Coordinates of the upper contact are shared with the crystal layout.
 extends RefCounted
 
+const GRID := Vector3i(48,24,36)
 const Group := preload("res://scripts/astra/realgar_group.gd")
 const Batch := preload("res://scripts/astra/realgar_mesh.gd")
 const Relief := preload("res://scripts/astra/realgar_relief.gd")
@@ -40,7 +41,7 @@ func _init(group: Group) -> void:
     shift = Vector3(r(0, 1), r(0, 1), r(0, 1))
     var s := plan.spread
     _lump(Vector3.DOWN * 0.49 * s.y, Vector3(s.x, s.y*0.5, s.z),
-            Basis(Vector3.UP, r(-0.21, 0.21)), Vector3i(68, 34, 51), true)
+            Basis(Vector3.UP, r(-0.21, 0.21)), GRID, true)
     profile = Relief.new(s)
     profile.raster(batch.positions,batch.indices)
     var before := batch.indices.size()

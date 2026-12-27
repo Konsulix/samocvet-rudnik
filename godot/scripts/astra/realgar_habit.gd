@@ -115,7 +115,7 @@ func break_tip(stage: int, loss: float, swing: float, support: bool) -> void:
         var reach := -INF
         for p in Geometry3D.compute_convex_mesh_points(planes):
             reach = maxf(reach,p.dot(a))
-        planes[14] = Plane(a.normalized(),(reach-shoulder*0.39)/a.length())
+        planes[14] = Plane(a.normalized(),(reach-shoulder*0.24)/a.length())
     else:
         planes[14] = Plane(a.normalized(),(slope*end+1.0-(1.0-margin)*shoulder)/a.length())
         planes[15] = Plane(b.normalized(),(end+depth*(margin-0.18)*0.91)/b.length())

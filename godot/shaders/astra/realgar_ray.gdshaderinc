@@ -2,7 +2,8 @@
 // to this crystal. Test the first ten faces in conjugate pairs.
 uniform sampler2D hulls : filter_nearest, repeat_disable;
 uniform sampler2D bed_map : filter_linear, repeat_disable;
-uniform vec2 cover;
+uniform vec2 cover = vec2(1.0);
+uniform bool floating = false;
 uniform vec4 centers[16];
 uniform vec4 turns[16];
 uniform vec4 extents[16];
@@ -100,7 +101,7 @@ float ground(vec3 p, vec3 d) {
 // buffer or transparent sorting. The entry point gets the contact
 // attenuation from the same oriented neighbour boxes.
 vec3 scene_light(int id, vec3 entry, vec3 p, vec3 d, vec3 sky, inout float contact) {
-    float nearest = ground(p,d);
+    float nearest = floating ? 90.0 : ground(p,d);
     int body = -1;
     float width = 0.0;
     vec3 crystal = vec3(0);
@@ -108,6 +109,8 @@ vec3 scene_light(int id, vec3 entry, vec3 p, vec3 d, vec3 sky, inout float conta
         vec4 c = centers[j];
         if (c.w == 0.0) break;
         if (j == id) continue;
+        // An outgoing ray already in a neighbour needs no more intersections.
+        if (nearest<0.0001 && contact<0.33) break;
         vec4 q = turns[j];
         vec3 size = extents[j].xyz;
         vec3 tilt = bends[j].xyz;

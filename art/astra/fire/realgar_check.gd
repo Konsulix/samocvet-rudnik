@@ -27,8 +27,8 @@ func _init() -> void:
     else:
         list = range(1,(int(args[0]) if args.size() else 48)+1)
     for sd: int in list:
-        var plan := Group.new(sd)
-        var bed := Bed.new(plan)
+        var plan := Group.new(sd,true,int(args[1]) if args.size()>1 else 100)
+        var bed := Bed.new(plan) if plan.shape!=Group.Form.FREE else null
         var guest: Guest
         if plan.guest:
             guest = Guest.new(plan,bed.profile)
@@ -68,14 +68,15 @@ func _inspect(plan: Group, bed: Bed) -> void:
         var low := 0
         for p in pts:
             box = box.expand(p)
-            if p.y < bed.profile.sample_y(p)+0.002:
+            if bed and p.y < bed.profile.sample_y(p)+0.002:
                 low += 1
                 if p.y > bed.profile.sample_y(p,true)-0.002:
                     connected[i] = true
         for u: float in [0.07,0.27,0.52,0.79]:
             var p := body.spot(Vector3.UP*body.high*u)
-            if p.y <= bed.profile.sample_y(p) and p.y>=bed.profile.sample_y(p,true):
+            if bed and p.y <= bed.profile.sample_y(p) and p.y>=bed.profile.sample_y(p,true):
                 connected[i]=true
+        if not bed and i==0: connected[i]=true
         if low == pts.size():
             buried += 1
         if plan.shape==Group.Form.STILLFALL and i>0 and i<=plan.hero:

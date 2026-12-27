@@ -3,11 +3,15 @@ extends RefCounted
 
 const Habit := preload("res://scripts/astra/realgar_habit.gd")
 
-enum Form { THRONE, TWINS, COMB, ROSE, WREATH, STILLFALL, CAGE, TIDE }
+const Atypical := preload("res://scripts/astra/common/atypical.gd")
+const Floater := preload("res://scripts/astra/common/floater.gd")
+const RockShare := preload("res://scripts/astra/common/rock_share.gd")
+
+enum Form { THRONE, TWINS, COMB, ROSE, WREATH, STILLFALL, CAGE, TIDE, FEATHER, FREE }
 const FORM := ["throne", "scissors", "comb", "rosette", "realgar_wreath", "stillfall",
-        "realgar_cage", "realgar_tide"]
+        "realgar_cage", "realgar_tide", Atypical.KEY, "floater"]
 const FORM_NAME := ["Throne", "Scissor twin", "Comb", "Rosette", "Cinder wreath", "Stillfall",
-        "First bond", "One blood"]
+        "First bond", "One blood", Atypical.LABEL, "Floater"]
 # Retain the yellow books for a future companion species. Until then
 # this interval produces no companion, leaving the calcite roll alone.
 const ORPIMENT_ENABLED := false
@@ -19,6 +23,7 @@ const GUEST_NAME := ["", "Orpiment", "Calcite"]
 const MARK := ["", "realgar_sunburn", "phantom"]
 const MARK_NAME := ["", "Sun dust", "Phantom"]
 
+var share: Dictionary
 var sd: int
 var rng := RandomNumberGenerator.new()
 var facets := RandomNumberGenerator.new()
@@ -79,6 +84,14 @@ func _init(seed_v: int, make_bodies := true, integ := 100) -> void:
             shape = Form.CAGE
         elif draw >= 0.112 and draw < 0.131:
             shape = Form.TIDE
+        elif (draw<0.05 or draw>=0.10) and Floater.occurs(sd,0.101):
+            shape = Form.FREE
+            guest = 0
+    shape = Atypical.choose(layout,0.82,0.06,[Form.FEATHER],shape)
+    if shape==Form.FREE:
+        share = {kind="none",open=0.0}
+    else:
+        share = RockShare.roll(sd ^ 0x542a18,Vector3(0.27,0.42,0.57))
     if shape >= Form.WREATH:
         badges[FORM[shape]] = FORM_NAME[shape]
     if guest:
@@ -105,11 +118,20 @@ func _init(seed_v: int, make_bodies := true, integ := 100) -> void:
         Form.STILLFALL: _stillfall()
         Form.CAGE: _cage()
         Form.TIDE: _one_blood()
+        Form.FEATHER: _feather()
+        Form.FREE: Floater.grow(rng,_loose,r(1.86,2.38),r(0.34,0.49),rng.randi_range(5,11))
     major = bodies.size()
     if condition>0:
         _fracture()
     _terraces()
     rooted = bodies.size()
+    if shape==Form.FREE: return
+    # Grow the shelf out from under the cluster, leaving each original
+    # root on the same centre line. The front and rear gain more space.
+    if share.kind=="wide":
+        spread *= Vector3(1.26,1.08,1.55)
+    elif share.kind=="medium":
+        spread *= Vector3(1.12,1.01,1.24)
     _sprouts()
 
 # Keep both ends of a load-bearing strut. At lower integrity the
@@ -128,6 +150,9 @@ func _fracture() -> void:
         var loss := fault.randf_range(0.25,0.52)
         if shape==Form.CAGE or shape==Form.STILLFALL: loss *= 0.71
         if shape==Form.TIDE: loss *= 0.72
+        if shape==Form.FREE or shape==Form.FEATHER:
+            if i==0: cut = mini(2,cut)
+            loss *= 0.66
         body.break_tip(cut,loss,fault.randf_range(-0.74,0.74),support)
 
 func seat(x: float, z: float) -> Vector3:
@@ -145,6 +170,52 @@ func _foot(x: float, z: float, lean: float, pitch: float, turn: float,
     var axis := Vector3(sin(lean)*cos(pitch), cos(lean)*cos(pitch), sin(pitch))
     var pos := seat(x, z) - axis * (size * 0.47) - Vector3.UP * 0.096
     return _place(pos, Habit.frame(axis, turn), size, tall + size*0.47 + 0.096, thick, head)
+
+# A free-grown specimen has two oblique terminations. The common
+# axis generator also roots short satellite teeth along its waist.
+func _loose(p: Vector3, axis: Vector3, length_v: float, size: float, turn: float,
+        double_ended: bool) -> void:
+    var body := _place(p,Habit.frame(axis,turn),size,length_v,r(0.65,0.93),r(1.03,1.42))
+    if double_ended:
+        var u := Vector3(1,0,body.lines.z)
+        var v := Vector3(body.lines.x,1,body.lines.y)
+        var k := r(0.58,1.02)
+        var normal := -u-k*v
+        body.planes[15] = Plane(normal.normalized(),r(0.19,0.43)/normal.length())
+        body.cut(u-v*r(0.69,1.16),r(0.22,0.61))
+
+# A skeletal feather. Paired, stepped blades follow a single oblique
+# backbone, with secondary barbs restricted to the older, longer ranks.
+func _feather() -> void:
+    spread = Vector3(r(0.68,0.89),r(0.42,0.56),r(0.49,0.65))
+    var lean := -hand*r(0.13,0.49)
+    var spine := _foot(0.16*hand,-0.05,lean,r(-0.15,0.02),r(-0.26,0.26),
+            r(0.122,0.17),r(1.81,2.32),r(0.54,0.86))
+    var pairs := rng.randi_range(7,11)
+    var az := r(-0.24,0.24)
+    var opening := r(0.49,0.84)
+    var longest := r(0.73,1.04)
+    for i in pairs:
+        var t := i/float(pairs)
+        for hand_v: float in [-1,1]:
+            if i>0 and rng.randf()<0.11: continue
+            var height := 0.13+0.78*t+hand_v*0.022
+            var foot := spine.spot(Vector3(hand_v*0.41,spine.high*height,r(-0.15,0.15)))
+            var splay := hand_v*(opening+r(-0.069,0.07)+0.23*(1.0-t))
+            var side := spine.axes.x.rotated(spine.axes.y,az+0.32*t)
+            var direction := (spine.axes.y*cos(splay)+side*sin(splay)).normalized()
+            var length_v := longest*(0.39+0.63*sin((t*0.91+0.06)*PI))*r(0.84,1.15)
+            var width := length_v*r(0.085,0.141)
+            var blade := _place(foot,Habit.frame(direction,r(-0.41,0.23)),width,length_v,
+                    r(0.42,0.78),r(0.89,1.39))
+            if length_v<0.62 or rng.randf()<0.22: continue
+            for j in rng.randi_range(2,4):
+                var u := 0.33+0.14*j
+                var start := blade.spot(Vector3(hand_v*0.52,blade.high*u,0))
+                var fork := direction.rotated(blade.axes.z,-hand_v*r(0.3,0.68))
+                _place(start,Habit.frame(fork,az),width*r(0.29,0.53),
+                        length_v*r(0.18,0.39),r(0.48,0.86))
+    focus = 0.64
 
 func _throne() -> void:
     spread = Vector3(r(0.86, 1.02), r(0.52, 0.76), r(0.59, 0.75))
@@ -522,6 +593,7 @@ func _terraces() -> void:
     cut.seed = hash([sd,"steps"])
     for i in major:
         var host := bodies[i]
+        if shape==Form.FEATHER: continue
         if shape == Form.CAGE and i>=10:
             continue
         if host.radius < 0.136 or host.high < 2.19:
@@ -540,6 +612,7 @@ func _terraces() -> void:
             var width := 1.0 if broad else host.depth
             var bias := pattern.randf_range(0.46,0.7)*width*where
             var start := pattern.randf_range(0.011,0.17)
+            if shape==Form.FREE: start += 0.19
             var top := pattern.randf_range(0.48,0.86)
             if shape == Form.STILLFALL:
                 top = 0.56
