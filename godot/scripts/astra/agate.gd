@@ -11,6 +11,7 @@ const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const LifeSurvey := preload("res://scripts/astra/life_survey.gd")
+const Sites := preload("res://scripts/astra/agate_sites.gd")
 const MIST := preload("res://assets/astra/agate_mist.png")
 const STONE := preload("res://assets/textures/rock_04/rock_04_diff_1k.jpg")
 const BUMP := preload("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg")
@@ -81,7 +82,8 @@ static func genes(seed_v: int) -> Dictionary:
 static func _matrix(seed_v: int, loose: bool) -> Dictionary:
     if loose:
         return {kind="none", open=0.0}
-    return RockShare.roll(seed_v ^ 0x77ed32a9, Vector3(0.21, 0.4, 0.57))
+    # Fraction of the projected lava bed outside the mineral shadows.
+    return RockShare.roll(seed_v ^ 0x77ed32a9, Vector3(0.61, 0.67, 0.69))
 
 static func rock_share(seed_v: int) -> Dictionary:
     return _matrix(seed_v, traits(seed_v).loose)
@@ -157,6 +159,8 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     root.set_meta("mass", {rock=body.rock_volume * 1.47, min=body.silica_volume * 2.60 + quartz_volume * 2.65,
             units=body.silica_volume + quartz_volume, span=span})
     LifeSurvey.publish(root, body.silica_faces, [body.rock_faces, quartz_faces])
+    if not plan.loose:
+        Sites.publish(root, body, quartz_faces)
     if plan.iron:
         mat.set_shader_parameter("carnelian", Vector2(bands.iron_middle, 1.0 / bands.iron_width))
         grown["zoned"] = [_sample(body, horizon * bands.iron_middle, Vector2(-0.25, 0.38))]

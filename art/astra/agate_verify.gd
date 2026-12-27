@@ -9,6 +9,7 @@ var failures := 0
 var checks := 0
 var threads := 0
 var labels := 0
+var landings := 0
 var kinds := {}
 var forms := {}
 var copies := {}
@@ -52,6 +53,25 @@ func volume(v: PackedVector3Array, ix: PackedInt32Array) -> float:
     for i in range(0, ix.size(), 3):
         sum += v[ix[i]].dot(v[ix[i+1]].cross(v[ix[i+2]]))
     return absf(sum) / 6.0
+
+func seats(piece: Node3D, sd: int) -> void:
+    var area: Array = piece.get_meta("life_area")
+    var sparse: Array = piece.get_meta("life_spots")
+    if piece.get_meta("rock_share").kind == "none":
+        check(area.is_empty() and sparse.is_empty() and not piece.has_meta("life_top"), sd, "free nodule")
+        return
+    var top: Array = piece.get_meta("life_top")
+    var field: Dictionary = piece.get_meta("life_field")
+    check(not sparse.is_empty() and not area.is_empty(), sd, "no landings")
+    for row: Array in area+sparse:
+        var p: Vector3 = row[0]
+        var n: Vector3 = row[1]
+        var hit: Dictionary = top[0].intersect_segment((p+Vector3.UP*3.0)*top[1],(p-Vector3.UP)*top[1])
+        check(not hit.is_empty() and p.distance_to(hit.position/top[1])<0.0002, sd, "rock landing")
+        check(n.is_normalized() and n.y>0.42 and row[2]>0, sd, "landing normal")
+        for poly: PackedVector2Array in field.outlines:
+            check(not Geometry2D.is_point_in_polygon(Vector2(p.x,p.z),poly), sd, "occupied shaft")
+        landings += 1
 
 func inspect(piece: Node3D, sd: int, detailed: bool) -> void:
     checks += 1
@@ -113,6 +133,7 @@ func inspect(piece: Node3D, sd: int, detailed: bool) -> void:
     check(faces > 0 and faces < 200000, sd, "triangle limit")
     check(is_equal_approx(mass.span, bounds.get_longest_axis_size()), sd, "span")
     if detailed:
+        seats(piece, sd)
         var body := volume(shell, order)
         check(closed(shell, order), sd, "body closure")
         check(absf(body + quartz - mass.rock/1.47 - mass.units) < 0.00002, sd, "volume")
@@ -169,5 +190,5 @@ func run() -> void:
             piece.free()
     check(forms.size() == 7, 0, "form coverage")
     print("CHECKS ", checks, " builds on ", threads, " workers, ", labels,
-            " anchors, ", forms.size(), " forms, ", kinds.size(), " genes, failures ", failures)
+            " anchors, ", landings, " landings, ", forms.size(), " forms, ", kinds.size(), " genes, failures ", failures)
     quit(int(failures != 0 or checks != seeds.size()))

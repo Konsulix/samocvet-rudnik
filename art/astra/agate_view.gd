@@ -1,6 +1,7 @@
 ## Render specimen studies in the same studio as the card, in a single run.
 ## -- <absolute folder> <px> <seeds,> [yaw,...] [pitch] [zoom] [cycle]
 ## For the same stone at different conditions use 17-100,17-80,17-60,17-30.
+## With "life" grow the native game layer before seating the stone.
 ## With "cycle" the angles are growth phases of the main ice feather.
 extends SceneTree
 
@@ -17,6 +18,10 @@ func inspect() -> void:
     var pitch := float(args[4]) if args.size() > 4 else 6.0
     var zoom := float(args[5]) if args.size() > 5 else 1.0
     var cycle := args.size() > 6 and args[6] == "cycle"
+    var bridge: GDScript
+    if args.size() > 6 and args[6] == "life":
+        bridge = load("res://scripts/astra/our_life.gd")
+        bridge.set("kinds", ["moss", "fern", "flowers", "fungi", "lichen", "flies"])
     var frozen: Shader
     studio.cam.fov = 28.0 / zoom
     for key in args[2].split(","):
@@ -24,6 +29,17 @@ func inspect() -> void:
         var parts := key.split("-")
         var piece: Node3D = generator.build(int(parts[0]), {integ=int(parts[1])} if parts.size()>1 else {})
         var ms := (Time.get_ticks_usec() - start) * 0.001
+        if bridge:
+            bridge.call("grow", piece, int(parts[0]))
+            var batches := 0
+            var butterflies := 0
+            for part in piece.get_children():
+                if part is MultiMeshInstance3D:
+                    batches += 1
+                elif part.has_method("update_pose"):
+                    butterflies += 1
+            print("LIFE ", key, " ", batches, " batches, ", butterflies, " butterflies, ",
+                    Time.get_ticks_msec()-int(start/1000.0), " ms")
         piece.set_meta("astra_frame", true)
         var pivot: Node3D = studio.seat(piece)
         studio.stage.add_child(pivot)
