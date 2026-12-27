@@ -93,8 +93,8 @@ float crossing(vec3 eye, vec3 ray, float reach) {
 
 vec3 behind_foot(vec3 pos) {
     vec3 q = bed_axes*pos;
-    vec3 layer = textureLod(chips_map,q.xz*0.63+bed_offset,1.82).rgb;
-    return patina*(0.092+2.01*layer.r);
+    vec3 layer = textureLod(chips_map,q.xz*0.52+bed_offset,2.38).rgb;
+    return patina*(0.091+1.36*layer.r);
 }
 
 // Other large prisms along the emergent ray. Meet their finite outer

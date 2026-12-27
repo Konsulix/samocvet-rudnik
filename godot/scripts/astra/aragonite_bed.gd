@@ -3,12 +3,12 @@
 extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
-const SLAB := preload("res://assets/textures/marble_rock_03/marble_rock_03_diff_1k.jpg")
+const SLAB := preload("res://assets/textures/marble_cliff_05/marble_cliff_05_diff_1k.jpg")
 const CRUST := preload("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg")
 const GRAIN := preload("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg")
 const NAMES := ["blue_limestone","iron_limestone","green_marl"]
-const CORE := [Vector3(0.13,0.175,0.236),Vector3(0.235,0.119,0.084),Vector3(0.108,0.177,0.163)]
-const SKIN := [Vector3(0.239,0.202,0.163),Vector3(0.323,0.178,0.083),Vector3(0.216,0.196,0.121)]
+const CORE := [Vector3(0.078,0.098,0.124),Vector3(0.147,0.093,0.071),Vector3(0.068,0.101,0.094)]
+const SKIN := [Vector3(0.159,0.157,0.146),Vector3(0.24,0.156,0.089),Vector3(0.148,0.146,0.107)]
 const SCALE := 64.0
 const RES := 8
 

@@ -135,10 +135,10 @@ vec3 healed(vec3 p, vec3 end_p, float seed, float lod, float h, float fog, vec3 
     vec3 ray = normalize(end_p-p);
     float low = dot(frame*reflect(ray,normal),vec3(-0.52,0.78,0.35));
     float flash = smoothstep(0.39,0.98,low);
-    float crust = shards*(0.073+0.23*scales.a+0.36*mist.a)+0.23*rim*scales.g;
+    float crust = shards*(0.047+0.14*scales.a+0.24*mist.a)+0.14*rim*scales.g;
     vec3 filter_v = exp2(-(dye*0.33+fog)*depth);
     vec3 pale = pearl*filter_v*(0.21+1.54*flash+0.72*scales.b+0.71*rim);
-    return mix(body,pale,clamp(crust*weight,0.0,0.79));
+    return mix(body,pale,clamp(crust*weight*exp2(-1.6*fog),0.0,0.62));
 }
 
 vec3 precipitate(vec3 p, vec3 end_p, float seed, float lod, float h, vec3 body) {
