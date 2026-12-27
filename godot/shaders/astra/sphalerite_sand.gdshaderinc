@@ -22,12 +22,12 @@ vec3 counterflow(vec3 base, vec3 origin, vec3 direction, float reach, vec3 dye, 
     float v=abs(height);
     float r=length(q.xz-shift);
     float opening=smoothstep(.04,.93,v);
-    float width=.021+.215*opening;
-    float bank=.78+.087*sin(7.*r+phase*TAU);
+    float width=.018+.205*opening;
+    float bank=.735+.074*sin(7.*r+phase*TAU);
     float velocity=height*.66+.16*clamp(height,-.32,.32)-turn*.5;
-    float x=(q.x-.73*q.z)*.91/width;
-    vec4 dust=textureLod(flux,vec2(.26*x+phase,velocity),.87);
-    vec4 stream=textureLod(flux,vec2(.44*x+.57,1.5*velocity+.11*x),.27);
+    float x=(q.x-.73*q.z)*.91/max(.17,width);
+    vec4 dust=textureLod(flux,vec2(.077*x+phase,.53*velocity),.66);
+    vec4 stream=textureLod(flux,vec2(.131*x+.57,.82*velocity+.019*x),.94);
     float shiver=.81+.23*stream.r+.081*dust.g;
     float plume=(1.-smoothstep(.19,1.15,r/(width*shiver)));
     float core=1.-smoothstep(.16,1.21,r/(.012+.075*opening));
@@ -38,18 +38,18 @@ vec3 counterflow(vec3 base, vec3 origin, vec3 direction, float reach, vec3 dye, 
     float beads=clamp((dust.a+stream.a*.67)*1.71+.38*stream.g,0.,1.);
     float wisps=1.-smoothstep(.035,.18,abs(r/width-.72+.18*(stream.r-.5)));
     float quantity=core*(.41+.38*stream.b)+plume*(.23+beads+stream.g)+wisps*.39;
-    float metal=clamp(quantity+dune*.82,0.,1.)*touch;
+    float metal=clamp(quantity+dune*.71,0.,1.)*touch;
     vec3 transmittance=exp2(-dye*(t/unit*.41+.046));
-    vec3 brass=mix(vec3(.27,.068,.011),vec3(1.47,.73,.11),dust.r*.63+stream.b*.36);
-    vec3 glint=vec3(2.4,1.62,.65)*(beads+brim*.52+core*.23);
+    vec3 brass=mix(vec3(.12,.029,.004),vec3(1.21,.56,.11),dust.r*.63+stream.b*.36);
+    vec3 glint=vec3(2.41,1.66,.68)*(beads+brim*.42+core*.16);
     base=mix(base,transmittance*(brass+glint),metal*.94);
     // Outer grains reach the viewer at a different depth. Moving the
     // observer reveals their separation from the dense inner column.
     float near_t=clamp(t-.63*width,.0,reach);
     vec3 point=o+near_t*d;
     float radius=length(point.xz-shift);
-    vec2 st=vec2((point.x+.57*point.z)*1.46,point.y*.86-turn*.5);
-    float grain=textureLod(flux,st,.54).a;
+    vec2 st=vec2((point.x+.57*point.z)*.392,point.y*.38-turn*.25);
+    float grain=textureLod(flux,st,.65).a;
     float flare=(1.-smoothstep(.81,1.76,radius/width))*smoothstep(.012,.035,near_t);
     return base+flare*grain*vec3(2.24,1.51,.44)*exp2(-dye*(near_t/unit*.52));
 }

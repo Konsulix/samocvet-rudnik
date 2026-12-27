@@ -37,14 +37,14 @@ vec3 lamps(vec3 r,float blur) {
     // of nearby softboxes splits the reflection on gently bowed faces.
     float u=.87*r.x+.36*r.y-.31*r.z;
     float v=.933*r.y-.317*r.x+.16*r.z;
-    float left=ribbon(u+.78,.108,.086+blur)*smoothstep(-.31,.53,r.z+.52*r.y);
+    float left=ribbon(u+.78,.069,.056+blur)*smoothstep(-.31,.53,r.z+.52*r.y);
     float right=ribbon(u-.65,.04,.036+blur)*smoothstep(-.18,.21,r.z-.18*r.y);
     float bank=ribbon(v-.758,.095,.073+blur)*smoothstep(-.22,.39,r.z+.27*r.x);
     float back=ribbon(v-.33*r.z-.25,.054,.043+blur)*smoothstep(.15,.83,-r.z);
     float flag=1.-.91*ribbon(v-.72-.29*u,.07,.045+blur);
     float fill=smoothstep(.03,.94,v);
-    vec3 silk=vec3(.024,.024,.031)+vec3(.31,.38,.49)*fill;
-    silk+=vec3(1.,.952,.87)*(left*3.2+bank*1.27);
+    vec3 silk=vec3(.018,.019,.027)+vec3(.269,.308,.389)*fill;
+    silk+=vec3(1.,.952,.87)*(left*2.85+bank*1.02);
     silk*=flag;
     silk+=vec3(.74,.87,1.04)*(right*3.7+back*3.1);
     return silk;
@@ -70,11 +70,11 @@ void fragment() {
     float etch=smoothstep(.45,.87,raw.a);
     // Each face has one of three allowed directions for its growth steps.
     float band=st.y*36. + .57*raw.b + .21*grain.b + salt;
-    float stripes=ribbon(fract(band)-.53,.036,.088);
+    float stripes=ribbon(fract(band)-.53,.039,.096);
     stripes*=(1.-smoothstep(.14,.55,fwidth(band)))*smoothstep(.29,.78,grain.a+.51*wear);
-    vec2 slope=(raw.rg-.5)*(.078+.145*wear+.21*scar+.16*etch);
-    slope+=(grain.rg-.5)*(.038+.12*wear);
-    slope+=st*(.023+.063*wear)*(.46+f);
+    vec2 slope=(raw.rg-.5)*(.047+.124*wear+.22*scar+.19*etch);
+    slope+=(grain.rg-.5)*(.031+.093*wear);
+    slope+=st*(.019+.061*wear)*(.46+f);
     slope.y+=stripes*.088*(.41+wear);
     n=normalize(n+(a*slope.x+b*slope.y)*(1.-edge*.73));
     vec3 eye=into(spin,transpose(view)*VIEW);
@@ -89,10 +89,12 @@ void fragment() {
         float floor_mask=smoothstep(.11,.81,-dot(view[1],r)-site.y*.33);
         light=mix(light,host*(.27+.79*grain.b),floor_mask*.81);
     }
-    vec3 dye=extinction*(.67+.78*UV2.y);
+    float lod=clamp(log2(332.*max(length(dFdx(cell)),length(dFdy(cell)))),.47,3.8);
+    vec3 dye=extinction*(.713+.67*UV2.y);
+    if (rising && id<2 && colour!=3) dye*=1.33;
     vec3 body;
     if (id<24) {
-        body=transmit(cell,n,eye,id,spin,view,dye,haze,salt,wear);
+        body=transmit(cell,n,eye,id,spin,view,dye,haze,salt,wear,lod);
     } else {
         vec3 q=unwarp(cell,stretch);
         vec3 d=unwarp(refract(-eye,n,.422),stretch);
@@ -103,11 +105,11 @@ void fragment() {
         body=exp2(-dye*(.36+.63*max(0.,distance_v)))*max(.09,glint);
         body+=exp2(-dye*.62)*(.027+.128*raw.b);
     }
-    float polish=(.115+.031*f+.017*edge);
+    float polish=(.103+.028*f+.053*edge);
     polish=mix(polish,.77,fresnel)*(1.-.49*bloom-.19*scar);
     vec3 reflection=light*polish*(.81+.37*raw.b+.53*edge+.41*stripes);
     if (id>=24) reflection*=.32+.36*salt;
-    reflection/=1.+.95*max(0.,hi(reflection)-.26)*(1.-edge);
+    reflection/=1.+1.78*max(0.,hi(reflection)-.171)*(1.-edge);
     vec3 color=body*(1.-polish)*(.88+.21*grain.b)+reflection;
     float contact=bed.x>0. ? mix(.14,1.,smoothstep(-.02,.108,site.y-floor_data(site.xz).x)) : 1.;
     if (id<24) contact*=mix(.21,1.,contacts(site,id));
@@ -115,7 +117,7 @@ void fragment() {
     float relief=1.-.38*etch-.23*stripes*wear;
     NORMAL=faced;
     ALBEDO=vec3(.006,.004,.003)*contact;
-    SPECULAR=.15;
-    ROUGHNESS=clamp(.23+.25*bloom+.18*etch+.09*scar,.19,.63);
+    SPECULAR=.073+.077*edge;
+    ROUGHNESS=clamp(.276+.21*bloom+.16*etch+.079*scar-.094*edge,.19,.63);
     EMISSION=color*contact*relief;
 }

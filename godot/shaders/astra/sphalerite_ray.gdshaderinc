@@ -85,8 +85,9 @@ vec3 outside_light(vec3 p, vec3 d, int id, mat3 view, vec3 dye) {
     vec3 out_dir=view*d;
     vec3 light=vec3(0.017,0.014,0.022)+backdrop;
     float distance=10.0;
-    float top=smoothstep(-0.49,0.45,out_dir.y);
-    light+=vec3(1.,0.90,0.77)*(0.036+top*0.58+1.86*smoothstep(0.82,0.99,-out_dir.z));
+    float top=smoothstep(-0.39,0.65,out_dir.y);
+    float port=smoothstep(.71,.912,-out_dir.z)*(1.-smoothstep(.942,.998,-out_dir.z));
+    light+=vec3(1.,0.90,0.77)*(.024+top*.57+2.29*port);
     if (bed.x>0. && d.y< -0.001) {
         float t=max(0.,-p.y/d.y);
         float level=floor_data(p.xz+t*d.xz).x;
@@ -117,69 +118,93 @@ vec3 outside_light(vec3 p, vec3 d, int id, mat3 view, vec3 dye) {
     return light;
 }
 
+// Intersect a smaller, earlier growth stage rather than staining the
+// front polygon. Its iron content counts only over the submerged length.
+vec2 nucleus(vec3 p, vec3 d, int id, float length_v, float fraction) {
+    vec4 o=tetra(unwarp(p,habits[id].x));
+    vec4 v=tetra(unwarp(d,habits[id].x));
+    vec4 t=1./max(abs(v),vec4(.00001));
+    vec4 positive=plus_t[id]*fraction;
+    vec4 negative=minus_t[id]*fraction;
+    vec4 a=mix(negative,positive,step(vec4(0.),v));
+    vec4 b=positive+negative-a;
+    vec4 f=o*sign(v);
+    float entry=max(0.,max4((-b-f)*t));
+    float leave=min(length_v,min4((a-f)*t));
+    return vec2(entry,max(0.,leave-entry));
+}
+
 vec3 transmit(vec3 p, vec3 n, vec3 eye, int id, vec4 spin, mat3 view,
-              vec3 dye, float haze, float salt, float wear) {
+              vec3 dye, float haze, float salt, float wear, float lod) {
     // At n=2.37, most rear facets return a second, oblique chord.
     // Deflect at the actual entry, reflect once, then use an angular
     // estimate of the remaining internal returns. No framebuffer copy.
     vec3 d=refract(-eye,n,0.422);
     vec4 first=exit_face(p,d,id);
     vec3 q=p+d*first.w;
-    float path=first.w;
     vec3 u=d;
     vec4 hit=first;
     float cosine=dot(d,first.xyz);
-    float tir=1.-smoothstep(0.88,0.927,cosine);
     float extra=0.;
-    if (tir>0.) {
+    if (cosine<.908) {
         u=reflect(d,first.xyz);
         hit=exit_face(q-0.0002*first.xyz,u,id);
         extra=hit.w;
-        path+=extra;
         cosine=dot(u,hit.xyz);
     }
     vec3 wall=q+u*extra;
-    vec3 end_normal=turn(spin,hit.xyz);
-    vec3 site=origins[id].xyz+turn(spin,wall)*origins[id].w;
     vec3 returning=view*turn(spin,reflect(u,hit.xyz));
     float flash=0.8*returning.y-0.39*returning.x-0.28*returning.z+0.27*wall.z;
-    vec3 source=vec3(1.,0.87,0.67)*(0.035+1.01*smoothstep(-0.35,0.78,flash));
-    source+=vec3(1.,0.94,0.85)*3.1*exp2(-56.*abs(flash-0.46));
-    float open=smoothstep(0.886,0.944,cosine);
-    if (open>0.) {
-        vec3 out_dir=refract(u,-hit.xyz,2.37);
-        vec3 dir=normalize(turn(spin,out_dir)+0.029*end_normal);
-        source=mix(source,outside_light(site,dir,id,view,dye),open);
+    vec3 source=vec3(1.,.844,.63)*(.014+1.16*smoothstep(-.17,.82,flash));
+    // Blue remains trapped at angles at which red has already escaped.
+    // Vary both the critical angle and the return from a bright slit.
+    vec3 split=vec3(.445,.463,.486);
+    source+=vec3(1.,.889,.716)*3.29*exp2(-49.*abs(flash-split));
+    vec3 opening=smoothstep(vec3(.884,.892,.901),vec3(.921,.929,.938),vec3(cosine));
+    if (opening.r>0.) {
+        vec3 start=origins[id].xyz+turn(spin,wall)*origins[id].w;
+        vec3 tangent=u-cosine*hit.xyz;
+        float incidence=clamp(2.37*2.37*dot(tangent,tangent),.0,.999);
+        vec3 dir=normalize(turn(spin,2.37*tangent+sqrt(1.-incidence)*hit.xyz));
+        source=mix(source,outside_light(start,dir,id,view,dye),opening);
     }
 
-    // Sample one point inside the forward chord and one near its far
-    // end. Blue is absorbed more strongly than red in the amber varieties.
     vec3 inside=p+d*(first.w*.47);
-    vec4 ink=textureLod(flux,vec2(inside.x-.53*inside.z,inside.y+.61*inside.z)*.47+salt,0.8);
-    vec4 deep=textureLod(flux,vec2(q.z+.49*q.y,q.x+.5*q.y)*.65+phase,1.3);
-    float density=0.64+0.49*ink.r+0.37*deep.b+wear*0.19;
-    float offset=smoothstep(0.17,0.85,deep.r);
-    float clarity=1.-0.58*wear*ink.b;
-    vec3 shadow=exp2(-dye*(density*(first.w+extra*0.64)));
-    vec3 t=exp2(-dye*density*first.w);
+    vec4 ink=textureLod(flux,vec2(inside.x-.53*inside.z,inside.y+.61*inside.z)*.47+salt,lod);
+    vec4 deep=textureLod(flux,vec2(q.z+.49*q.y,q.x+.5*q.y)*.65+phase,lod+.49);
+    float density=.418+.56*ink.r+.42*deep.b+wear*.17;
+    vec2 core=nucleus(p,d,id,first.w,.526+.177*salt+.046*(ink.r-.5));
+    float depth=density*first.w+(.39+.61*salt)*core.y;
+    float offset=smoothstep(.19,.83,deep.r);
+    float clarity=1.-.52*wear*ink.b;
+    vec3 shadow=exp2(-dye*(depth+extra*.62));
+    vec3 t=exp2(-dye*depth);
     vec3 body=shadow*source*clarity;
     float side=dot((view*turn(spin,first.xyz)),vec3(-.51,.79,-.34));
-    float kick=0.04+1.45*smoothstep(-0.46,.96,side+0.51*inside.x-0.32*inside.y);
-    body+=t*vec3(1.0,0.66,0.32)*kick*(0.074+0.52*offset+deep.g*1.05);
+    float kick=.021+1.55*smoothstep(-.42,.97,side+.52*inside.x-.33*inside.y);
+    body+=t*vec3(1.0,.63,.291)*kick*(.048+.534*offset+deep.g*1.16);
+    if (core.y>0.) {
+        vec3 k=p+d*core.x;
+        vec4 growth=textureLod(flux,vec2(k.z-.49*k.x,k.y+.52*k.x)*.51+vec2(salt,.318),lod);
+        float rim=smoothstep(.0,.091,core.y)*(1.-smoothstep(.14,.55,core.y));
+        float glitter=(.039+.11*rim+.27*growth.g+.089*growth.a)*growth.r;
+        body+=vec3(1.,.529,.139)*glitter*(.51+kick)*exp2(-dye*core.x*density);
+    }
+
     // Inclined cleavage sheets, clipped to the actual ray. A healed vein
     // is an inclusion at a definite depth even at grazing incidence.
-    vec3 normal=normalize(vec3(0.43+salt,0.65,-0.91));
+    vec3 normal=normalize(vec3(.43+salt,.65,-.91));
     float slope=dot(normal,d);
-    float cross_at=(0.46*(salt-.5)-dot(normal,p))/(slope+0.00001);
+    float cross_at=(.46*(salt-.5)-dot(normal,p))*sign(slope)/max(.00001,abs(slope));
     if (cross_at>0. && cross_at<first.w) {
         vec3 k=p+d*cross_at;
-        vec4 veil=texture(flux,vec2(k.x+.41*k.z,k.y-.46*k.z)*.61+vec2(salt,phase));
-        float scatter=(veil.g*1.28+veil.a*.68)*smoothstep(.17,.61,veil.b);
-        vec3 through=exp2(-dye*(0.23+cross_at));
-        body+=through*scatter*(0.11+wear)*(0.63+0.43*kick);
+        vec4 veil=textureLod(flux,vec2(k.x+.41*k.z,k.y-.46*k.z)*.61+vec2(salt,phase),lod);
+        float scatter=(veil.g*1.43+veil.a*.63)*smoothstep(.17,.61,veil.b);
+        vec3 through=exp2(-dye*(.126+cross_at));
+        body+=through*scatter*(.096+wear)*(.64+.46*kick);
     }
-    vec3 scatter=exp2(-dye*(0.43+0.31*ink.b+0.19*haze));
-    body+=scatter*(1.-t)*(0.078+0.22*ink.r+0.23*deep.g)*(0.41+0.71*kick);
+    vec3 scatter=exp2(-dye*(.43+.31*ink.b+.19*haze));
+    body+=scatter*(1.-t)*(.041+.238*ink.r+.29*deep.g)*(.34+.68*kick);
     if (rising && id<2) {
         float unit=origins[id].w;
         vec3 start=origins[id].xyz+turn(spin,p)*unit;
