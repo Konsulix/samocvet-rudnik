@@ -3,10 +3,10 @@ extends RefCounted
 
 const Habit := preload("res://scripts/astra/realgar_habit.gd")
 
-enum Form { THRONE, TWINS, COMB, ROSE, ECLIPSE, TIME, CAGE, TIDE }
-const FORM := ["throne", "scissors", "comb", "rosette", "eclipse", "still", "cage", "tide"]
+enum Form { THRONE, TWINS, COMB, ROSE, ECLIPSE, TIME, CAGE, TIDE, MOLT }
+const FORM := ["throne", "scissors", "comb", "rosette", "eclipse", "still", "cage", "tide", "molt"]
 const FORM_NAME := ["Throne", "Scissor twin", "Comb", "Rosette", "Eclipse", "Stopped time",
-        "First bond", "One blood"]
+        "First bond", "One blood", "Day molt"]
 const TONE := ["poppy", "carmine", "persimmon"]
 const TONE_NAME := ["Poppy red", "Carmine", "Persimmon"]
 const LIGHT := [Color("c13b21"), Color("a92744"), Color("db5b19")]
@@ -72,7 +72,9 @@ func _init(seed_v: int) -> void:
         var draw := wonders.randf()
         if draw < 0.05:
             shape = Form.CAGE
-        elif draw >= 0.10 and draw < 0.15:
+        elif draw < 0.10:
+            shape = Form.MOLT
+        elif draw < 0.15:
             shape = Form.TIDE
     match shape:
         Form.THRONE: _throne()
@@ -83,6 +85,7 @@ func _init(seed_v: int) -> void:
         Form.TIME: _stopped()
         Form.CAGE: _cage()
         Form.TIDE: _one_blood()
+        Form.MOLT: _day_molt()
     major = bodies.size()
     _terraces()
     rooted = bodies.size()
@@ -474,6 +477,27 @@ func _one_blood() -> void:
         _foot(x,r(0.18,0.34),x+r(-0.19,0.27),r(0.14,0.48),r(-1,1),
                 r(0.103,0.213),tide*r(0.29,0.68),r(0.53,0.93))
 
+# A single large pinacoid is losing its daylight-altered rind.
+# Keep the smaller generations on the opposite, unexposed faces.
+func _day_molt() -> void:
+    spread = Vector3(r(0.86,1.08),r(0.47,0.65),r(0.57,0.78))
+    var len := r(1.58,2.01)
+    var lean := -hand*r(0.083,0.35)
+    var turn := hand*r(0.78,1.18)
+    var lead := _foot(-0.109*hand,-0.13,lean,r(-0.09,0.14),turn,
+            r(0.406,0.523),len,r(0.57,0.83),r(0.88,1.19))
+    for i in rng.randi_range(2,4):
+        var tilt := lean-hand*r(0.07,0.49)
+        var radius := r(0.133,0.24)
+        _foot(-hand*r(0.26,0.48),r(-0.29,0.21),tilt,r(-0.38,0.34),
+                turn+r(-0.43,0.32),radius,len*r(0.33,0.73),r(0.62,0.93))
+    for i in 3:
+        var bud := lead.spot(Vector3(-hand*r(0.56,0.94),0.19,-0.19))
+        var axis := lead.axes.rotated(lead.axes.z,hand*r(0.06,0.31))
+        _place(bud,axis,r(0.097,0.178),len*r(0.32,0.73),r(0.64,0.93))
+    _foot(hand*0.44,-0.14,hand*r(0.46,0.94),-0.27,0.33,0.169,r(0.36,0.59),0.76)
+    focus = 0.67
+
 # Thin parallel overgrowths share the parent's lattice. They advance
 # along the prism rather than fanning out from the matrix. Each new
 # lamella hides part of the one before it but leaves its step exposed.
@@ -486,6 +510,8 @@ func _terraces() -> void:
     for i in major:
         var host := bodies[i]
         if shape == Form.CAGE and i>=10:
+            continue
+        if shape == Form.MOLT and i==hero:
             continue
         if host.radius < 0.136 or host.high < 2.19:
             continue

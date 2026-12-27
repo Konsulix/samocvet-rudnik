@@ -8,6 +8,7 @@ const Bed := preload("res://scripts/astra/realgar_bed.gd")
 const Guest := preload("res://scripts/astra/realgar_guest.gd")
 const Habit := preload("res://scripts/astra/realgar_habit.gd")
 const Sites := preload("res://scripts/astra/realgar_sites.gd")
+const Molt := preload("res://scripts/astra/realgar_molt.gd")
 
 var checked := 0
 var loose := 0
@@ -34,7 +35,11 @@ func _init() -> void:
         var guest: Guest
         if plan.guest:
             guest = Guest.new(plan,bed.profile)
-        Sites.new().locate(plan,guest)
+        var shell := Molt.new(plan) if plan.shape==Group.Form.MOLT else null
+        Sites.new().locate(plan,guest,shell)
+        if shell and not plan.pins["realgar_molt"][0] in shell.pins:
+            print("MISSING MOLT ",sd)
+            invalid += 1
         var old := loose
         _inspect(plan,bed)
         if loose > old:

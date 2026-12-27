@@ -39,7 +39,9 @@ func _check() -> void:
             for id in pins:
                 var pin: Array = pins[id][0]
                 good = good and pin[0].is_finite() and pin[1].is_normalized()
-            good = good and first.get_child_count() in [2,3]
+            var n_meshes := 2+int(genes.has("realgar_molt"))
+            n_meshes += int(genes.has("realgar_calcite") or genes.has("realgar_orpiment"))
+            good = good and first.get_child_count()==n_meshes
             good = good and first.get_child_count()==second.get_child_count()
         if good:
             for i in first.get_child_count():

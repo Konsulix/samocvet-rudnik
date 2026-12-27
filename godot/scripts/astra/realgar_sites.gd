@@ -5,6 +5,7 @@ extends RefCounted
 const Group := preload("res://scripts/astra/realgar_group.gd")
 const Habit := preload("res://scripts/astra/realgar_habit.gd")
 const Guest := preload("res://scripts/astra/realgar_guest.gd")
+const Molt := preload("res://scripts/astra/realgar_molt.gd")
 const LOOK := Vector3(0.0,0.18,1.0)
 const FORM := 0
 const COLOR := 1
@@ -17,9 +18,11 @@ var screens := PackedVector4Array()
 var used := PackedVector3Array()
 var plan: Group
 var realgar := 0
+var rind: Molt
 
-func locate(group: Group, guest: Guest) -> void:
+func locate(group: Group, guest: Guest, peel: Molt = null) -> void:
     plan = group
+    rind = peel
     bodies.assign(plan.bodies)
     realgar = bodies.size()
     if guest:
@@ -30,7 +33,11 @@ func locate(group: Group, guest: Guest) -> void:
         screens.append(Vector4(c.x,c.y,c.z,span*span))
     var shape := plan.shape
     var best := plan.hero
-    var form_point := _choose(1,FORM,0.5) if shape==Group.Form.TIME else _choose(best,FORM,plan.focus)
+    var form_point: Array
+    if rind:
+        form_point = _on_molt()
+    else:
+        form_point = _choose(1,FORM,0.5) if shape==Group.Form.TIME else _choose(best,FORM,plan.focus)
     plan.badge(Group.FORM[shape],Group.FORM_NAME[shape],form_point)
     var special := []
     if plan.mark:
@@ -45,6 +52,24 @@ func locate(group: Group, guest: Guest) -> void:
         plan.badge(Group.GUEST[plan.guest],Group.GUEST_NAME[plan.guest],_choose(realgar,VISITOR,0.76))
     if plan.mark:
         plan.badge(Group.MARK[plan.mark],Group.MARK_NAME[plan.mark],special)
+
+func _on_molt() -> Array:
+    var best := -INF
+    var result := []
+    for candidate in rind.pins:
+        var p: Vector3 = candidate[0]
+        var n: Vector3 = candidate[1]
+        var score := n.dot(eye)+p.x*plan.hand*0.52+p.y*0.29
+        if score<=best:
+            continue
+        var hit := _front(p)
+        if hit.is_empty() or (p-hit[1]).dot(eye)>0.0:
+            result = candidate
+            best = score
+    if result.is_empty():
+        return _choose(plan.hero,FORM,plan.focus)
+    used.append(result[0])
+    return result
 
 func _choose(preferred: int, role: int, level: float) -> Array:
     var owner := bodies[preferred]
@@ -73,6 +98,8 @@ func _choose(preferred: int, role: int, level: float) -> Array:
                 if role != COLOR and id != i:
                     continue
                 var pos: Vector3 = hit[1]
+                if rind and rind.occludes(pos):
+                    continue
                 var n: Vector3 = hit[2]
                 var spacing := 1.0
                 for other in used:

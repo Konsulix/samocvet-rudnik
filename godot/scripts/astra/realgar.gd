@@ -7,6 +7,7 @@ const Habit := preload("res://scripts/astra/realgar_habit.gd")
 const Batch := preload("res://scripts/astra/realgar_mesh.gd")
 const Bed := preload("res://scripts/astra/realgar_bed.gd")
 const Guest := preload("res://scripts/astra/realgar_guest.gd")
+const Molt := preload("res://scripts/astra/realgar_molt.gd")
 const Sites := preload("res://scripts/astra/realgar_sites.gd")
 const FIELDS := preload("res://assets/astra/realgar_fields.png")
 const SEATS := 16
@@ -92,6 +93,11 @@ static func build(seed_v: int) -> Node3D:
             divisions = 3 if i < plan.sections else (2 if prism.radius > 0.225 else 1)
         prism.emit(glass, i, i < plan.major or prism.radius > 0.099, divisions)
     glass.finish(root, "Realgar", mat, "crystal")
+    var rind: Molt
+    if plan.shape == Group.Form.MOLT:
+        rind = Molt.new(plan)
+        rind.mount(root,FIELDS)
+        glass.rind_volume = rind.batch.volume()
     if guest:
         var mineral := ShaderMaterial.new()
         mineral.shader = companion
@@ -101,7 +107,7 @@ static func build(seed_v: int) -> Node3D:
         mineral.set_shader_parameter("fields", FIELDS)
         guest.batch.finish(root, Group.GUEST_NAME[plan.guest], mineral, "realgar_"+Group.GUEST[plan.guest])
     glass.set_mass(root, wall.batch, 1.47, 3.56)
-    Sites.new().locate(plan,guest)
+    Sites.new().locate(plan,guest,rind)
     root.set_meta("astra_genes", plan.badges)
     root.set_meta("grown", plan.pins)
     root.set_meta("glow", Group.LIGHT[plan.palette])
