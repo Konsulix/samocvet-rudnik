@@ -185,7 +185,7 @@ func pocket() -> void:
         var t := r(-0.93, 0.91)
         var p := _xy(t, r(-0.31, 0.35) + 0.34*t*t)
         var small := radius * r(0.32, 0.86) * (1.03 - 0.48 * absf(t))
-        var relative := Basis.from_euler(Vector3(r(-0.40, 0.38), r(-0.33, 0.33), r(-1.16, 1.21)))
+        var relative := Basis.from_euler(Vector3(r(-0.78, 0.70), r(-0.68, 0.67), r(-1.16, 1.21)))
         _cube(p, small, relative * orientation)
     for i in rng.randi_range(35, 56):
         var t := r(-1.038, 1.038)

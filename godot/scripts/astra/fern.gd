@@ -118,6 +118,9 @@ static func build(seed_v: int) -> Node3D:
     var angle := dice.randf() * TAU
     matrix.set_shader_parameter("angle", angle)
     matrix.set_shader_parameter("wear", dice.randf_range(0.61, 1.0))
+    if recipe.w == 2:
+        var direction := guest.towards * guest.size
+        matrix.set_shader_parameter("pocket", Vector4(guest.site.x, guest.site.y, direction.x, direction.y))
     strata.rock.attach(root, "Split", matrix)
     var press := ShaderMaterial.new()
     press.shader = load("res://shaders/astra/fern_cast.gdshader") as Shader

@@ -14,6 +14,7 @@ uniform vec3 rind : source_color;
 uniform vec3 seam : source_color;
 uniform float angle;
 uniform float wear;
+uniform vec4 pocket;
 
 varying vec3 local;
 varying vec3 bx;
@@ -56,6 +57,19 @@ void fragment() {
     stone *= max(0.21, 0.95 + value*(0.88+0.18*sides) + flake*(0.63+0.35*sides) + layer*0.12);
     stone *= (1.0-0.34*cleavage)*UV.y*UV2.y*(1.0-0.31*sides);
     stone *= 1.0 - 0.61*fault.x - 0.16*fault.y;
+    float r2 = dot(pocket.zw,pocket.zw);
+    if (r2 > 0.001) {
+        // A little pyrite train is rooted in an iron-stained joint.
+        vec2 delta = local.xy-pocket.xy;
+        float x = dot(delta,vec2(pocket.w,-pocket.z))/r2;
+        float y = dot(delta,pocket.zw)/r2;
+        float d = abs(y-0.31*x*x+0.29*flake+0.125*value);
+        float wash = (1.0-smoothstep(0.9,1.52,abs(x)))*front;
+        float rust = (1.0-smoothstep(0.29,0.84,d))*wash;
+        float core = (1.0-smoothstep(0.038,0.28,d))*wash;
+        stone = mix(stone,rind*(0.68+0.91*oxide+0.56*flake),rust*0.68);
+        stone *= 1.0 - 0.72*core - 0.13*rust;
+    }
     vec2 uv = (local.xy - frame.xy)*frame.zw;
     vec2 offset = vec2(-0.005,0.008)*frame.zw;
     float cast = textureLod(negative,uv+offset,1.35).r;
