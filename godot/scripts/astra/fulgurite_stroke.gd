@@ -140,7 +140,9 @@ func _init(sd: int, recipe_only := false, integrity := 100) -> void:
     if form!=Form.PEAL: tips(sd)
     if badges.has(PALETTE[hue]): aim(PALETTE[hue],bolts[0].knots[0])
     if badges.has("zoned"): strata(sd)
-    if damage>=2:
+    # A fused slab fractures into its hollow channels, losing walls
+    # rather than changing the length used to size the whole specimen.
+    if damage>=2 and form!=Form.NEGATIVE:
         sever()
         if badges.has(PALETTE[hue]): aim(PALETTE[hue],bolts[0].knots[0])
     if form==Form.ROOT or form==Form.FLUTE or form==Form.RETURN:
@@ -272,7 +274,6 @@ func sever() -> void:
             b.cleft.x = 0.025
             b.cleft.z = maxf(1.33,b.cleft.z)
         if (form==Form.STILL and j<2) or (form==Form.FORK and j<2): continue
-        if form==Form.NEGATIVE and j==0: continue
         if form==Form.BALL and b.ribs and j>0: continue
         if form==Form.RETURN and j==1: continue
         if damage==2 and (j==0 or b.seed_v%3!=0): continue

@@ -33,7 +33,7 @@ static func build(seed_v: int, opts := {}) -> Node3D:
     if strike.form==Stroke.Form.PEAL:
         Peal.new(seed_v,strike,shell)
     elif strike.form==Stroke.Form.NEGATIVE:
-        Negative.new(strike,shell,mat)
+        Negative.new(seed_v,strike,shell,mat)
     shell.burst(strike)
     var root := Node3D.new()
     root.name = TITLE

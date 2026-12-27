@@ -20,7 +20,7 @@ var phase: float
 var stroke: Stroke
 var depths := Image.create_empty(SIZE,SIZE,false,Image.FORMAT_RGBAH)
 
-func _init(strike: Stroke, glass: Shell, mat: ShaderMaterial) -> void:
+func _init(sd: int, strike: Stroke, glass: Shell, mat: ShaderMaterial) -> void:
     shell = glass
     stroke = strike
     phase = strike.phase
@@ -40,16 +40,22 @@ func _init(strike: Stroke, glass: Shell, mat: ShaderMaterial) -> void:
     front.fill(-1)
     for line in strike.voids:
         for i in range(1,line.size()): channel(line[i-1],line[i])
-    # Large break planes take bites out of the apron of unmelted sand.
+    # Weathering the mouth changes the number of grains on the channels.
+    # The fracture planes of the surrounding slab must stay put.
+    var fracture := RandomNumberGenerator.new()
+    fracture.seed = sd ^ 0x68319c
     var edges := PackedVector3Array()
     for k in 10:
-        var normal := Vector2.from_angle(phase+TAU*(k+shell.rng.randf_range(-0.25,0.25))/10)
+        var normal := Vector2.from_angle(phase+TAU*(k+fracture.randf_range(-0.25,0.25))/10)
         var limit := -INF
         for line in strike.voids:
             for v in line: limit = maxf(limit,Vector2(v.x,v.y).dot(normal)+v.w)
-        edges.append(Vector3(normal.x,normal.y,limit+shell.rng.randf_range(0.12,0.284)))
+        edges.append(Vector3(normal.x,normal.y,limit+fracture.randf_range(0.12,0.284)))
     var start := shell.verts.size()
     var begin := shell.indices.size()
+    # Thin walls flake off towards the void. Keep the outer break
+    # planes and re-cut the actual rim and its optical depth together.
+    var loss := [0.0,0.003,0.016,0.047][stroke.damage] as float
     for y in SIZE:
         for x in SIZE:
             var i := y*SIZE+x
@@ -58,6 +64,7 @@ func _init(strike: Stroke, glass: Shell, mat: ShaderMaterial) -> void:
             var grain := shell.noise.get_noise_2dv(p*17.0)
             for e in edges: span[i] = minf(span[i],e.z-e.x*p.x-e.y*p.y)
             gap[i] += broad*0.026+grain*0.012
+            gap[i] -= loss*(1.0+0.47*broad+0.32*grain)
             span[i] += broad*0.064+grain*0.017
             field[i] = minf(gap[i],span[i])
     keep_body()
