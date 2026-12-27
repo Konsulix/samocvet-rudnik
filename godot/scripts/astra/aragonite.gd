@@ -153,7 +153,8 @@ static func roll(sd: int, layout: RandomNumberGenerator = null) -> Dictionary:
     lot.seed = sd ^ 0x370c5f8
     var stain := lot.randf()<0.19
     var x := lot.randf()
-    if lot.randf()>=0.60: shade=FROST
+    # Colourless 35%, each of the four colours 16.25%.
+    if lot.randf()>=0.8125: shade=FROST
     var choice := "star" if x<0.22 else ("towers" if x<0.43 else "fan")
     var morning := _rare(x,0.335)
     var living := _rare(x,0.490)
@@ -173,8 +174,12 @@ static func roll(sd: int, layout: RandomNumberGenerator = null) -> Dictionary:
     var g := {}
     if NAMED.has(choice): g[NAMED[choice][0]]=NAMED[choice][1]
     if shade!=FROST: g[IDS[shade]]=COLOURS[shade]
-    if living: g.sprout="Living druse"
-    elif morning: g.hidden_horizon="Hidden horizon"
+    # A common gene, about 5% of all finds: the old slice and a stream of its own.
+    var young := RandomNumberGenerator.new()
+    young.seed = sd ^ 0x59d1a37
+    if choice=="towers" and not morning and (living or young.randf()<0.155): g.sprout="Living druse"
+    if morning: g.hidden_horizon="Hidden horizon"
+    elif living: pass
     elif stain and choice in ["star","towers","fan","floater"]: g.zoned="Zoned"
     elif choice in ["towers","floater"] and lot.randf()<0.34: g.phantom="Phantom"
     if not morning and choice in ["towers","star","floater","fan"]:
