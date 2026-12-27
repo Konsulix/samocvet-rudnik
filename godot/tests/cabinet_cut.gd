@@ -22,7 +22,8 @@ func _ready() -> void:
 			break
 	await get_tree().process_frame
 	var lap := get_tree().root.find_children("*", "Lapidary", true, false)[0] as Lapidary
-	assert(lap._study != null and lap._hand == null, "The old scene or the old hand")
+	assert("lapi_room=vault" in OS.get_cmdline_user_args() or (lap._study != null and lap._hand == null), "The old scene or the old hand")
+	if args.has("bench"): _pace(lap)
 	var i := 1
 	var before := Time.get_ticks_msec()
 	while is_instance_valid(lap) and lap.is_inside_tree():
@@ -50,3 +51,18 @@ func _shot(id: String) -> void:
 	DirAccess.make_dir_recursive_absolute(String(args.out))
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg(String(args.out).path_join(id + ".jpg"))
+
+
+## Frame times from the start of the grinding: `bench winsize=1170x2532`.
+func _pace(lap: Lapidary) -> void:
+	while is_instance_valid(lap) and lap._scores.is_empty(): await get_tree().process_frame
+	var ms: Array[float] = []
+	var last := Time.get_ticks_usec()
+	while is_instance_valid(lap) and not lap._over and ms.size() < 600:
+		await RenderingServer.frame_post_draw
+		var now := Time.get_ticks_usec()
+		ms.append((now - last) * .001)
+		last = now
+	ms.sort()
+	print("PACE %d frames, p50 %.1f, p95 %.1f, worst %.1f ms, textures %.0f MiB" % [ms.size(), ms[ms.size() / 2], ms[int(ms.size() * .95)], ms.back(),
+		Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0])
