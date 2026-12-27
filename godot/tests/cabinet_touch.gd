@@ -14,7 +14,7 @@ func _proofs() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out))
 	var missed: Array[String] = []
 	var moved := 0
-	for path: String in Cabinet3D.Life.PROPS:
+	for path: String in ([] if args.has("looks") else room.life.props.keys()):
 		var n := room.house.get_node(path) as Node3D
 		var c := n.global_transform * (room.life._boxes[path] as AABB).get_center()
 		_at(atan2(c.x, -c.z), clampf(atan2(c.y - 1.6, 5.0), Cabinet3D.LOW, Cabinet3D.HIGH))
@@ -33,12 +33,25 @@ func _proofs() -> void:
 		(room.life._springs.get(path, {}) as Dictionary).v = 0.0
 		for i in 2: await RenderingServer.frame_post_draw
 		if not n.transform.is_equal_approx(before): push_error("Not back at rest: " + path)
-	print("TOUCH moved ", moved, " of ", Cabinet3D.Life.PROPS.size(), "; hidden: ", ", ".join(missed))
+	print("TOUCH moved ", moved, " of ", room.life.props.size(), "; hidden: ", ", ".join(missed))
 	_at(PI * .5, -.05)
+	await RenderingServer.frame_post_draw
 	await _finger_tap(room._camera.unproject_position(Vector3(3.6, .5, 0)))
-	for i in 3:
-		for j in 12: await RenderingServer.frame_post_draw
+	assert(room.life._heat == 0.0, "The fire itself answers")
+	await _finger_tap(room._camera.unproject_position(Vector3(3.2, .42, -1.28)))
+	assert(room.life._logs.size() == 1, "No log")
+	var billet := room.life._logs[0].mesh.surface_get_arrays(0)
+	var outward := 0.0
+	for i in (billet[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+		outward += signf((billet[Mesh.ARRAY_NORMAL] as PackedVector3Array)[i].dot((billet[Mesh.ARRAY_VERTEX] as PackedVector3Array)[i]))
+	print("TOUCH billet faces out: ", outward / (billet[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+	for i in 8:
+		_save(out, "log_%d" % i)
+		for j in 3: await RenderingServer.frame_post_draw
+	for i in 6:
+		for j in [8, 12, 12, 14, 45, 150][i]: await RenderingServer.frame_post_draw
 		_save(out, "fire_%d" % i)
+	assert(room.life._stir > .4, "The log does not burn")
 	_at(-PI * .75, .0)
 	await RenderingServer.frame_post_draw
 	_save(out, "lamp_0")
@@ -49,6 +62,20 @@ func _proofs() -> void:
 	_at(PI * .25, -.1)
 	await RenderingServer.frame_post_draw
 	_save(out, "desk")
+	for id: String in Cabinet3D.Life.LAMPS:
+		var n := room.house.get_node(id) as Node3D
+		var c := n.global_transform * (room.life._boxes[id] as AABB).get_center()
+		_at(atan2(c.x, -c.z), -.1)
+		await RenderingServer.frame_post_draw
+		await _finger_tap(room._camera.unproject_position(c))
+		for i in 20: await RenderingServer.frame_post_draw
+		_save(out, "off_" + id.get_file())
+		assert(Cabinet3D.Life._out.has(id), "The lamp stays lit: " + id)
+		await _finger_tap(room._camera.unproject_position(c))
+		for i in 30: await RenderingServer.frame_post_draw
+		assert(not Cabinet3D.Life._out.has(id))
+	_at(PI * .25, -.1)
+	await RenderingServer.frame_post_draw
 	await _finger_tap(room._camera.unproject_position(room.book.to_global(Vector3(.2, .06, -.2))))
 	assert(room._reading, "The book did not open")
 	for j in 60: await RenderingServer.frame_post_draw

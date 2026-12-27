@@ -10,6 +10,7 @@ uniform sampler2D verso : filter_linear_mipmap, repeat_disable;
 uniform float turn = 0.0;
 uniform float lift = 0.0;
 varying float shade;
+varying vec3 world;
 
 void vertex() {
 	float u = UV.x;
@@ -23,6 +24,7 @@ void vertex() {
 	float rest = .042+.033*(1.-exp(-u*16.))-.026*u*u+.003*u*UV.y;
 	VERTEX = vec3(.006*c+p.x, p.y+mix(.046,rest,c*c)+lift, -(.03+.41*UV.y));
 	shade = 1.-.30*s;
+	world = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
 
 void fragment() {
@@ -31,5 +33,5 @@ void fragment() {
 	vec3 ink = (left ? texture(verso,at) : texture(recto,at)).rgb;
 	float fold = mix(.52,1.,smoothstep(-.02,.17,UV.x))*(1.-.10*smoothstep(.82,1.,UV.x));
 	vec3 warm = night == MOON ? vec3(.82,.78,.72) : vec3(.93,.79,.60);
-	ALBEDO = cabinet_linear(ink*warm*fold*shade*(.86+.10*UV.y)*wick_pulse(TIME,.7));
+	ALBEDO = cabinet_linear(ink*warm*fold*shade*(.86+.10*UV.y)*wick_pulse(TIME,.7)*sqrt(cabinet_out(world)));
 }

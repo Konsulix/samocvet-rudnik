@@ -9,6 +9,27 @@ const vec3 MOON_RAY = vec3(-.061,.506,1.);
 uniform int night = 0;
 // The fire stirred by a finger, 0..1.7 (CabinetLife).
 uniform float stir = 0.0;
+// The two table lamps, put out by a finger: where, and how dark (0 lit,
+// 1 out). Their light is baked in, so it is taken away around them.
+uniform vec4 dark0 = vec4(0.);
+uniform vec4 dark1 = vec4(0.);
+uniform float dark0_r = 1.;
+uniform float dark1_r = 1.;
+
+vec3 cabinet_out(vec3 at) {
+	vec3 k = vec3(1.);
+	if (dark0.w > 0.) {
+		float q = dot(at-dark0.xyz,at-dark0.xyz)/(dark0_r*dark0_r);
+		k *= mix(vec3(1.),vec3(.17,.23,.33),dark0.w/(1.+q*q));
+		k *= 1.-.62*dark0.w*(1.-smoothstep(.012,.05,q));   // the bulb and its shade
+	}
+	if (dark1.w > 0.) {
+		float q = dot(at-dark1.xyz,at-dark1.xyz)/(dark1_r*dark1_r);
+		k *= mix(vec3(1.),vec3(.17,.23,.33),dark1.w/(1.+q*q));
+		k *= 1.-.62*dark1.w*(1.-smoothstep(.012,.05,q));   // the bulb and its shade
+	}
+	return k;
+}
 
 vec3 cabinet_glass_light() {
 	if (night == MOON) return vec3(.611,.768,1.);
@@ -37,7 +58,7 @@ vec3 cabinet_linear(vec3 c) {
 float hearth_pulse(float t) {
 	float p = 0.059 * sin(7.7*t + 1.6*sin(t*4.8)) + 0.036 * sin(18.5*t) + 0.028 * sin(t*31.7);
 	if (night == STORM) p = 1.18*p+.057*sin(t*3.23+.6*sin(5.16*t));
-	return 1.+p+stir*(.62+.16*sin(t*23.));
+	return 1.+p+stir*(.50+.075*sin(t*9.3+1.4*sin(t*4.1))+.045*sin(t*21.7));
 }
 
 // Lanterns share a mesh with their posts. All that hangs under a hook,

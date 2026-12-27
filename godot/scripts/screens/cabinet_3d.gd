@@ -124,10 +124,11 @@ func _ready() -> void:
 	add_child(places)
 	places.setup(house, _camera)
 	add_child(life)
-	life.setup(house)
 	house.get_node("place_desk/writing_desk/field_guide").add_child(book)
 	book.open(_night)
+	life.shone.append_array(book.materials)
 	_dress()
+	life.setup(house)
 	_pose()
 	_bars()
 	RenderingServer.frame_post_draw.connect(_measure)
@@ -136,7 +137,7 @@ func _ready() -> void:
 		var path := "place_stones/mineral_case/plinth_%d/seat_%d" % [i,i]
 		seats.append(house.get_node(path) as Node3D)
 	_furnish(seats)
-	Coach.note(self, "c_cabinet3d", "Your cabinet. Turn round with a finger. The drawers keep your stones, the best three stand in the case. Tap things: some open, some only move.")
+	Coach.note(self, "c_cabinet3d", "Your cabinet. Turn round with a finger. The drawers keep your stones, the best three stand in the case. A tap on a name plate opens it; touch the other things too.")
 
 
 func _panning() -> bool:
@@ -172,6 +173,7 @@ func _material(shader: Shader) -> ShaderMaterial:
 	m.shader = shader
 	m.set_shader_parameter("night",_night)
 	if shader in [SURFACE,CRAFT,FLAME,HALO]: life.lit.append(m)
+	if shader in [SURFACE,CRAFT]: life.shone.append(m)
 	return m
 
 
@@ -353,6 +355,7 @@ func _dress() -> void:
 	var m := cup.material_override.duplicate() as ShaderMaterial
 	m.set_shader_parameter("silver",1.0)
 	life.lit.append(m)
+	life.shone.append(m)
 	for id: String in ["cup","crystal_medal","mining_medal"]:
 		(house.get_node("place_fire/"+id) as MeshInstance3D).material_override = m
 
@@ -402,43 +405,50 @@ func _tap(at: Vector2) -> void:
 		if side == 0: _read(false)
 		else: book.turn(side > 0)
 		return
-	var found := places.hit(at)
-	var thing := life.hit(from,dir)
-	if found.get("dist",INF) > 0.0 and book.side(from,dir) != 0 and book.global_position.distance_to(from) < minf(float(found.get("dist",INF)),float(thing.get("dist",INF))+.9):
-		Sfx.play("cab_page")
-		_read(true)
+	var id := places.hit(at)
+	if id.is_empty():
+		var thing := life.hit(from,dir)
+		var stone := _stone_at(at)
+		if not stone.is_empty():
+			_leave("stones",stone)
+		elif book.side(from,dir) != 0 and book.global_position.distance_to(from) < float(thing.get("dist",INF))+.9:
+			Sfx.play("cab_page")
+			_read(true)
+		elif not thing.is_empty():
+			life.touch(String(thing.id),thing.point as Vector3,_camera.global_basis.x)
 		return
-	if not thing.is_empty() and float(thing.dist) < float(found.get("dist",INF)):
-		life.touch(String(thing.id),thing.point as Vector3,_camera.global_basis.x)
-		return
-	if found.is_empty(): return
-	var id := String(found.id)
-	_going_find = {}
-	if id == "case":
-		# a stone in the case opens its own card, an empty cushion the drawers
-		var best := Finds.select(Save.d.coll)
-		var near := INF
-		for i in best.size():
-			var seat := house.get_node("place_stones/mineral_case/plinth_%d/seat_%d" % [Finds.SLOTS[i],Finds.SLOTS[i]]) as Node3D
-			var x := absf(_camera.unproject_position(seat.global_position).x-at.x)
-			if x < minf(near,size.x*.13):
-				near = x
-				_going_find = best[i]
-		id = "stones"
-	Sfx.buzz(8)
 	places.press(id)
-	if id == "stones" and _going_find.is_empty(): life.drawer(found.point as Vector3)
 	if id == "artifacts":
+		Sfx.buzz(8)
 		_artifacts()
-		return
+	else: _leave(id,{})
+
+
+# One of the three specimens itself, not the air in its bay: its own card.
+func _stone_at(at: Vector2) -> Dictionary:
+	if absf(wrapf(_angle.x,-PI,PI)) > .7: return {}
+	var best := Finds.select(Save.d.coll)
+	for i in best.size():
+		var j: int = Finds.SLOTS[i]
+		var mineral := house.get_node_or_null("place_stones/mineral_case/plinth_%d/seat_%d/find/mineral" % [j,j]) as MeshInstance3D
+		if mineral == null: continue
+		var box := mineral.global_transform*mineral.get_aabb()
+		var a := _camera.unproject_position(Vector3(box.position.x,box.end.y,box.end.z))
+		var b := _camera.unproject_position(Vector3(box.end.x,box.position.y,box.end.z))
+		if Rect2(a,b-a).abs().has_point(at): return best[i]
+	return {}
+
+
+func _leave(id: String, stone: Dictionary) -> void:
+	Sfx.buzz(8)
 	Sfx.play("tab")
 	_going = id
+	_going_find = stone
 	_speed = Vector2.ZERO
-	var p: Vector3 = found.point
-	var yaw := atan2(p.x,-p.z)
-	_target.x = _angle.x + wrapf(yaw-_angle.x,-PI,PI)
 	var wall := (places.anchors[id] as Node3D).global_position
-	_left_yaw = atan2(wall.x,-wall.z)
+	var yaw := atan2(wall.x,-wall.z)
+	_target.x = _angle.x + wrapf(yaw-_angle.x,-PI,PI)
+	_left_yaw = yaw
 	var tw := create_tween()
 	tw.tween_property(_camera,"fov",60.0,.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_callback(_arrive)

@@ -7,6 +7,7 @@ const PAGE := preload("res://shaders/cabinet_page.gdshader")
 const PX := Vector2i(400, 462)
 const MOST := 60          # leaves at most
 
+var materials: Array[ShaderMaterial] = []
 var stones: Array[Dictionary] = []
 var spread := 0            # 0 - the title and the first find
 var busy := false
@@ -87,6 +88,7 @@ func _show() -> void:
 func _leaf(grid: Mesh, night: int, k: float, lift: float) -> MeshInstance3D:
 	var m := ShaderMaterial.new()
 	m.shader = PAGE
+	materials.append(m)
 	m.set_shader_parameter("night", night)
 	m.set_shader_parameter("turn", k)
 	m.set_shader_parameter("lift", lift)

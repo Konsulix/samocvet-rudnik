@@ -560,13 +560,19 @@ func _open_things() -> void:
 	assert(screen is Museum and Ov.is_open(), "The stone's card did not open")
 	print("TEST tap a stone in the case -> its card, id ",best[0].id)
 	Ov.close()
+	for i in 30: await RenderingServer.frame_post_draw
+	assert(screen is Cabinet3D, "The card's end does not lead back to the case")
 	await _drain_previews()
-	go("museum")
 	room = screen as Cabinet3D
+	# The furniture opens nothing: the drawer only slides.
+	_at(0.)
+	await RenderingServer.frame_post_draw
+	await _finger_tap(room._camera.unproject_position(Vector3(.3,.49,-3.36)))
+	for i in 25: await RenderingServer.frame_post_draw
+	assert(screen == room and room._going == "", "A drawer opened the stones")
 	_at(-PI*.25)
 	await RenderingServer.frame_post_draw
-	var niche := room.places.anchors.artifacts as Node3D
-	await _finger_tap(room._camera.unproject_position(niche.global_position+Vector3.UP*.3))
+	await _finger_tap((room.places.plates.artifacts as Control).get_global_rect().get_center())
 	assert(screen == room and Ov.is_open())
 	Ov.close()
 	for i in 20: await RenderingServer.frame_post_draw

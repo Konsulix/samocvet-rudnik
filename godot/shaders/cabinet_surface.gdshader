@@ -183,6 +183,7 @@ void fragment() {
 		float satin = kind == 1 ? .934 : (kind == 4 ? .498 : .725);
 		col += cabinet_bounce(spill_light,map.r,flame)*satin;
 	}
+	col *= cabinet_out(world);
 	float edge = dot(SCREEN_UV-.5,SCREEN_UV-.5);
 	col *= 1.04 - .46*edge;
 	col = cabinet_rolloff(col);

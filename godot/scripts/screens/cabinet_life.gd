@@ -1,41 +1,46 @@
 extends Node
-## The room answers a finger: lanterns swing on their hooks, the coat and the fire irons sway, books and jars rock, the
-## telescope swings round, the fire flares and throws sparks. Every thing is a damped spring on its own node; the
-## lanterns, one mesh with their posts, are turned in the shader round their hooks (cabinet_sway in cabinet.gdshaderinc).
+## The room answers a finger: lanterns swing on their hooks, the fire irons sway, books and jars rock, the telescope
+## swings round, drawers slide, the two table lamps click out and on. A tap on the basket throws a log on the fire. Every
+## moving thing is a damped spring on its own node; the lanterns, one mesh with their posts, are turned in the shader round
+## their hooks (cabinet_sway in cabinet.gdshaderinc). Cloth and ivy stay still: turned stiffly they looked wooden.
 
 ## path under the anchor: [how, amplitude (rad), beats a second, sound]. hang - round its top; rock - on its foot, along
 ## the wall; tip - on its foot, out of the wall and back; hinge - round its own upright axis; slide - out and back (m)
 const PROPS := {
-	"place_door/peg_rail/coat": ["hang", .10, .75, "cloth"], "place_door/peg_rail/scarf": ["hang", .16, .9, "cloth"],
 	"place_door/peg_rail/felt_hat": ["rock", .16, 2.4, "cloth"], "place_door/peg_rail/storm_lantern": ["rock", .10, 2.6, "lamp"],
 	"place_door/door_leaf": ["hinge", .020, 8.0, "door"], "place_door/satchel": ["rock", .08, 2.6, "wood"],
 	"place_door/boot_1": ["rock", .12, 2.8, "wood"], "place_door/boot_2": ["rock", .12, 2.8, "wood"],
 	"place_door/snowshoe_1": ["rock", .06, 1.8, "wood"], "place_door/snowshoe_2": ["rock", .06, 1.7, "wood"],
 	"place_door/pickaxe": ["rock", .05, 2.0, "iron"],
 	"place_fire/fire_stand/poker": ["hang", .20, 1.3, "iron"], "place_fire/fire_stand/shovel": ["hang", .20, 1.2, "iron"],
-	"place_fire/fire_stand/tongs": ["hang", .20, 1.4, "iron"], "place_fire/firewood": ["rock", .045, 2.6, "wood"],
+	"place_fire/fire_stand/tongs": ["hang", .20, 1.4, "iron"], 
 	"place_fire/library/chronicle_01": ["tip", .16, 1.6, "wood"], "place_fire/library/chronicle_02": ["tip", .16, 1.6, "wood"],
 	"place_fire/library/chronicle_03": ["tip", .16, 1.6, "wood"], "place_fire/library/chronicle_04": ["tip", .16, 1.6, "wood"],
 	"place_fire/library/chronicle_05": ["tip", .16, 1.6, "wood"], "place_fire/library/chronicle_06": ["tip", .16, 1.6, "wood"],
 	"place_garden/telescope/azimuth": ["hinge", .55, .32, "iron"], "place_garden/lantern": ["rock", .07, 2.6, "lamp"],
-	"place_garden/climbing_ivy": ["hang", .05, .8, "leaf"], "place_garden/planter/saxifrage": ["rock", .13, 1.1, "leaf"],
+	"place_garden/planter/saxifrage": ["rock", .13, 1.1, "leaf"],
 	"place_garden/planter/fern_0": ["rock", .10, 1.0, "leaf"], "place_garden/planter/fern_1": ["rock", .10, .9, "leaf"],
 	"place_garden/planter/fern_2": ["rock", .10, 1.1, "leaf"], "place_garden/planter/fern_3": ["rock", .10, 1.2, "leaf"],
 	"place_garden/window_seat/herbarium_03": ["slide", .05, 1.4, "wood"],
 	"place_jewels/jewel_case/cedar_box": ["rock", .05, 2.8, "wood"], "place_jewels/jewel_case/brush_cup": ["rock", .10, 2.8, "wood"],
 	"place_jewels/jewel_case/flacon": ["rock", .13, 3.0, "glass"], "place_jewels/jewel_case/vial": ["rock", .16, 3.2, "glass"],
-	"place_bench/stool": ["rock", .06, 2.4, "wood"], "place_bench/tools/cloth": ["hang", .10, 1.0, "cloth"],
+	"place_bench/stool": ["rock", .06, 2.4, "wood"], 
 	"place_bench/tools/graver_pot": ["rock", .10, 3.0, "wood"], "place_bench/tools/magnifier": ["rock", .09, 2.6, "glass"],
-	"place_bench/tools/task_light": ["rock", .05, 2.6, "lamp"],
-	"place_desk/chair": ["rock", .045, 2.2, "wood"], "place_desk/writing_desk/banker": ["rock", .04, 3.0, "lamp"],
+	
+	"place_desk/chair": ["rock", .045, 2.2, "wood"], 
 	"place_desk/writing_desk/inkstand": ["rock", .09, 3.2, "glass"], "place_desk/writing_desk/letter_3": ["hinge", .20, .8, "leaf"],
 	"place_desk/writing_desk/desk_drawer_1": ["slide", .13, .55, "drawer"], "place_desk/writing_desk/desk_drawer_2": ["slide", .13, .55, "drawer"],
 	"place_desk/writing_desk/desk_drawer_3": ["slide", .13, .55, "drawer"],
-	"place_tapestry/tapestry": ["tip_top", .035, .45, "cloth"], "place_tapestry/basalt/geode": ["rock", .0, 1.0, "geode"],
-	"place_stones/mineral_case/ivy": ["hang", .05, .8, "leaf"], "place_stones/mineral_case/catalogue_01": ["tip", .15, 1.6, "wood"],
+	"place_tapestry/basalt/geode": ["rock", .0, 1.0, "geode"],
+	"place_stones/mineral_case/catalogue_01": ["tip", .15, 1.6, "wood"],
+	"place_jewels/jewel_case/jewel_drawer_left": ["slide", .11, .55, "drawer"], "place_jewels/jewel_case/jewel_drawer_right": ["slide", .11, .55, "drawer"],
 	"place_stones/mineral_case/catalogue_02": ["tip", .15, 1.6, "wood"], "place_stones/mineral_case/catalogue_03": ["tip", .15, 1.6, "wood"],
 	"place_stones/mineral_case/catalogue_04": ["tip", .15, 1.6, "wood"], "place_stones/mineral_case/catalogue_05": ["tip", .15, 1.6, "wood"],
 }
+## a tap puts them out and lights them again: [the node with the flame, how far its light falls (m)]
+const LAMPS := {"place_desk/writing_desk/banker": ["reading_lamp", 1.05], "place_bench/tools/task_light": ["task_lamp", .95]}
+const BASKET := "place_fire/firewood"
+const LOGS := 3            # burning at once
 const LANTERNS: Array[String] = ["garden_lamp_0", "garden_lamp_1", "west_lamp_0", "west_lamp_1", "crown_lamp"]
 const SPARK := preload("res://shaders/cabinet_spark.gdshader")
 
@@ -52,14 +57,20 @@ var _sparks: CPUParticles3D
 var _hooks: Array[Vector3] = []
 var _lamp_at: Array[Vector3] = []
 var _sway: Array[Vector4] = []
+var props := {}
+var shone: Array[ShaderMaterial] = []    # surfaces a desk lamp can shine on
+var _heat := 0.0                         # what the logs on the fire are worth, `_stir` follows it
+var _logs: Array[MeshInstance3D] = []
+static var _out := {}                    # the lamps left dark, till the game is closed
 
 
 func setup(h: Node3D) -> void:
 	house = h
 	set_process(false)
-	for path: String in PROPS:
-		var n := house.get_node(path) as Node3D
-		_boxes[path] = _box(n)
+	props = PROPS.duplicate()
+	for i in range(1, 21): props["place_stones/mineral_case/sample_drawer_%02d" % i] = ["slide", .13, .55, "drawer"]
+	for path: String in props.keys() + LAMPS.keys() + [BASKET]:
+		_boxes[path] = _box(house.get_node(path) as Node3D)
 	var hang := PackedVector4Array()
 	for id in LANTERNS:
 		var at := (house.get_node(id) as Node3D).position
@@ -72,6 +83,7 @@ func setup(h: Node3D) -> void:
 		m.set_shader_parameter("hooks", LANTERNS.size())
 		m.set_shader_parameter("hang", hang)
 	_make_sparks()
+	for id: String in LAMPS: _dim(id, 1.0 if _out.has(id) else 0.0)
 
 
 static func _box(n: Node3D) -> AABB:
@@ -94,13 +106,12 @@ static func _box(n: Node3D) -> AABB:
 ## The nearest thing under the ray: {id, point, dist}.
 func hit(from: Vector3, dir: Vector3) -> Dictionary:
 	var best := {dist = INF}
-	for path: String in PROPS:
+	for path: String in _boxes:
 		var n := house.get_node(path) as Node3D
-		_try(best, path, n.global_transform, (_boxes[path] as AABB).grow(.012), from, dir)
+		_try(best, path, n.global_transform, (_boxes[path] as AABB).grow(.05 if LAMPS.has(path) else .012), from, dir)
 	for i in LANTERNS.size():
 		var r := .2 if i == 4 else .13
 		_try(best, LANTERNS[i], Transform3D(Basis.IDENTITY, _lamp_at[i]), AABB(Vector3(-r, -r * 1.8, -r), Vector3(r * 2, r * 4.0, r * 2)), from, dir)
-	_try(best, "fire", (house.get_node("place_fire") as Node3D).global_transform, AABB(Vector3(-.62, .1, -.02), Vector3(1.24, .95, .6)), from, dir)
 	return best if best.has("id") else {}
 
 
@@ -119,11 +130,11 @@ static func _try(best: Dictionary, id: String, t: Transform3D, box: AABB, from: 
 func touch(id: String, point: Vector3, right: Vector3) -> void:
 	Sfx.buzz(6)
 	set_process(true)
-	if id == "fire":
-		_stir = minf(_stir + .95, 1.7)
-		_sparks.restart()
-		_sparks.emitting = true
-		Sfx.play("cab_fire")
+	if id == BASKET:
+		_throw()
+		return
+	if LAMPS.has(id):
+		_switch(id)
 		return
 	if id in LANTERNS:
 		var i := LANTERNS.find(id)
@@ -134,7 +145,7 @@ func touch(id: String, point: Vector3, right: Vector3) -> void:
 		_flare(id, .7)
 		Sfx.play("cab_lamp")
 		return
-	var p: Array = PROPS[id]
+	var p: Array = props[id]
 	var n := house.get_node(id) as Node3D
 	var how := String(p[0])
 	var anchor := house.get_node(id.get_slice("/", 0)) as Node3D
@@ -168,8 +179,6 @@ func touch(id: String, point: Vector3, right: Vector3) -> void:
 	match id.get_file():
 		"storm_lantern": _flare("storm_lamp", .8)
 		"lantern": _flare("candle_lamp", 1.0)
-		"banker": _flare("reading_lamp", .6)
-		"task_light": _flare("task_lamp", .6)
 
 
 func _push(id: String, s: Dictionary, amp: float, beats: float) -> void:
@@ -211,16 +220,137 @@ func _process(dt: float) -> void:
 		else: _flares[id] = k
 		var m := halos[id] as ShaderMaterial
 		m.set_shader_parameter("strength", float(m.get_meta("strength")) * (1.0 + k * (1.0 + .25 * sin(Time.get_ticks_msec() * .021))))
-	if _stir > 0.0:
-		_stir *= exp(-dt * 1.25)
-		if _stir < .012: _stir = 0.0
+	if _heat > 0.0 or _stir > 0.0:
+		# a log burns up slowly and dies down slower still
+		_heat = maxf(0.0, _heat - dt * .085)
+		_stir = lerpf(_stir, minf(_heat, 1.35), 1.0 - exp(-dt * (2.3 if _heat > _stir else .8)))
+		if _heat == 0.0 and _stir < .012: _stir = 0.0
 		for m in lit: m.set_shader_parameter("stir", _stir)
 		for i in flames.size():
 			var f := flames[i]
 			if not f.has_meta("foot"): f.set_meta("foot", f.position.y)
-			f.scale = Vector3(1.0 + .10 * _stir, 1.0 + .36 * _stir, 1.0)
+			f.scale = Vector3(1.0 + .13 * _stir, 1.0 + .30 * _stir, 1.0)
 			f.position.y = float(f.get_meta("foot")) * f.scale.y
-	if _springs.is_empty() and _flares.is_empty() and _stir == 0.0: set_process(false)
+	if _springs.is_empty() and _flares.is_empty() and _heat == 0.0 and _stir == 0.0: set_process(false)
+
+
+## A billet from the basket flies onto the fire: the flame sinks under it, then takes it.
+func _throw() -> void:
+	if _logs.size() >= LOGS: return
+	Sfx.play("cab_wood")
+	var basket := house.get_node(BASKET) as MeshInstance3D
+	var log_ := MeshInstance3D.new()
+	log_.mesh = _billet(basket, randi())
+	var m := basket.material_override.duplicate() as ShaderMaterial
+	log_.material_override = m
+	log_.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	house.add_child(log_)
+	_logs.append(log_)
+	var a := basket.to_global(Vector3((_boxes[BASKET] as AABB).get_center().x, .56, (_boxes[BASKET] as AABB).get_center().z))
+	var slot := _logs.size() - 1
+	var b := Vector3(3.66 + .03 * slot, .46 + .05 * slot, randf_range(-.07, .07))
+	var from := Basis.from_euler(Vector3(.5, 1.2, .3))
+	var to := Basis.from_euler(Vector3(randf_range(-.22, .22), randf_range(-.35, .35), 0))
+	var spin := randf_range(3.2, 4.6)
+	var tw := log_.create_tween()
+	tw.tween_method(func(t: float) -> void:
+		var p := a.lerp(b, t)
+		# out from under the mantel first, then in through the mouth of the fire
+		p.x -= .62 * sin(PI * minf(1.0, t * 1.04)) * (1.0 - .35 * t)
+		p.y += .50 * 4.0 * t * (1.0 - t)
+		log_.transform = Transform3D(from.slerp(to, smoothstep(0.0, 1.0, t)) * Basis(Vector3.RIGHT, spin * (1.0 - t)), p), 0.0, 1.0, .78)
+	tw.tween_callback(func() -> void:
+		Sfx.play("cab_log")
+		Sfx.play("cab_fire")
+		Sfx.buzz(14)
+		_heat = minf(_heat + .95, 1.7)
+		_stir = maxf(0.0, _stir - .15)
+		_sparks.restart()
+		_sparks.emitting = true
+		set_process(true))
+	tw.tween_property(log_, "position:y", b.y - .022, .10)
+	tw.tween_property(log_, "position:y", b.y - .014, .10)
+	tw.tween_method(func(k: float) -> void: m.set_shader_parameter("char_", k), 0.0, 1.0, 7.0)
+	tw.tween_property(log_, "position:y", b.y - .20, 3.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func() -> void:
+		_logs.erase(log_)
+		log_.queue_free())
+
+
+## A split billet: bark on the round, pale wood on the two riven faces. Lit as the basket is.
+static func _billet(basket: MeshInstance3D, salt: int) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = salt
+	var src := basket.mesh.surface_get_arrays(0)
+	var glow := (src[Mesh.ARRAY_TEX_UV2] as PackedVector2Array)
+	var sv := (src[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+	var top := 0
+	for i in sv.size():
+		if sv[i].y > sv[top].y: top = i
+	var lit_uv := glow[top]
+	const LONG := .40
+	const RINGS := 7
+	var arc: Array[Vector2] = []       # the cross-section: a third of a trunk
+	for i in 8:
+		var a := lerpf(-1.05, 1.05, i / 7.0)
+		arc.append(Vector2(sin(a), cos(a)) * .088 * rng.randf_range(.93, 1.05) - Vector2(0, .045))
+	arc.append(Vector2(0, -.047))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bark := Color(.205, .145, .10, 8.0 / 255.0)       # (alpha: the oak finish, the middle of a board)
+	var wood := Color(.52, .36, .22, 8.0 / 255.0)
+	var sway := rng.randf_range(-.012, .012)
+	var n := arc.size()
+	var at := func(r: int, k: int) -> Vector3:
+		var t := r / float(RINGS - 1)
+		var p := arc[k % n] * (1.0 - .10 * absf(t * 2.0 - 1.0))
+		return Vector3((t - .5) * LONG, p.y + sway * sin(t * PI), p.x)
+	for r in RINGS - 1:
+		for k in n:
+			var c := bark if k < 7 else wood
+			for q: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+				st.set_color(c)
+				st.set_uv(Vector2((k + q.y) * .06, (r + q.x) * .12) + Vector2(salt % 7, 0) * .13)
+				st.set_uv2(lit_uv)
+				st.add_vertex(at.call(r + q.x, k + q.y) as Vector3)
+	for end in [0, RINGS - 1]:
+		for k in range(1, n - 1):
+			var tri := PackedInt32Array([0, k, k + 1] if end == 0 else [0, k + 1, k])
+			for i in tri:
+				st.set_color(wood)
+				st.set_uv(arc[i] * 1.2)
+				st.set_uv2(lit_uv)
+				st.add_vertex(at.call(end, i) as Vector3)
+	st.generate_normals()
+	st.generate_tangents()
+	return st.commit()
+
+
+## The lamp clicks out or on: its glow, and the light it throws on the table (baked with the room) with it.
+func _switch(id: String) -> void:
+	Sfx.play("cab_switch")
+	var dark := not _out.has(id)
+	if dark: _out[id] = true
+	else: _out.erase(id)
+	var tw := create_tween()
+	if dark: tw.tween_method(func(k: float) -> void: _dim(id, k), 0.0, 1.0, .10)
+	else:
+		# the filament catches, blinks once and holds
+		tw.tween_method(func(k: float) -> void: _dim(id, k), 1.0, .25, .05)
+		tw.tween_method(func(k: float) -> void: _dim(id, k), .25, .7, .06)
+		tw.tween_method(func(k: float) -> void: _dim(id, k), .7, 0.0, .16)
+
+
+func _dim(id: String, k: float) -> void:
+	var i := LAMPS.keys().find(id)
+	var lamp := String(LAMPS[id][0])
+	var at := (house.find_child(lamp, true, false) as Node3D).global_position
+	for m in shone:
+		m.set_shader_parameter("dark%d" % i, Vector4(at.x, at.y, at.z, k))
+		m.set_shader_parameter("dark%d_r" % i, float(LAMPS[id][1]))
+	if halos.has(lamp):
+		var h := halos[lamp] as ShaderMaterial
+		h.set_shader_parameter("strength", float(h.get_meta("strength")) * (1.0 - k))
 
 
 func _place(s: Dictionary) -> void:
@@ -244,22 +374,6 @@ func _place(s: Dictionary) -> void:
 	n.transform = Transform3D(r * base.basis, pivot + r * (base.origin - pivot))
 
 
-## A drawer of the case slides out under the finger, on the way to the stones.
-func drawer(point: Vector3) -> void:
-	var near: Node3D
-	var best := .32
-	for i in range(1, 21):
-		var d := house.get_node("place_stones/mineral_case/sample_drawer_%02d" % i) as Node3D
-		var gap := d.global_position.distance_to(point)
-		if gap < best:
-			best = gap
-			near = d
-	if near == null: return
-	var to := near.position + (near.get_parent() as Node3D).global_basis.inverse() * Vector3(0, 0, .17)
-	near.create_tween().tween_property(near, "position", to, .28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	Sfx.play("cab_drawer")
-
-
 func _make_sparks() -> void:
 	var p := CPUParticles3D.new()
 	var quad := QuadMesh.new()
@@ -268,10 +382,10 @@ func _make_sparks() -> void:
 	m.shader = SPARK
 	quad.material = m
 	p.mesh = quad
-	p.amount = 64
-	p.lifetime = 1.9
+	p.amount = 90
+	p.lifetime = 2.3
 	p.one_shot = true
-	p.explosiveness = .82
+	p.explosiveness = .72
 	p.emitting = false
 	p.local_coords = false
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX

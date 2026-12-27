@@ -36,7 +36,17 @@ func _ready() -> void:
 	for st: Dictionary in Save.d.coll:
 		if tapped >= 0 and int(st.id) == tapped:
 			_open_stone.call_deferred(st)
+			_back_to_case()
 			break
+
+## The card of a stone from the cabinet's case is closed: back to the room, not to the grid of all stones. Cutting it, or
+## another window over this one, stays here.
+func _back_to_case() -> void:
+	await Ov.closed
+	await get_tree().create_timer(.12).timeout
+	if is_queued_for_deletion() or Ov.is_open(): return
+	if get_tree().root.find_children("*", "Lapidary", true, false).size(): return
+	go.emit("museum")
 
 static func fav_ids() -> Array:
 	return Save.d.coll.filter(func(st: Dictionary) -> bool: return bool(st.get("fav", false))).map(func(st: Dictionary) -> int: return int(st.id))

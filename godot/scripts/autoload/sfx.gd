@@ -223,6 +223,8 @@ const SAMPLES := {
 	cab_page = {f = ["bookFlip1"], db = -5.0},
 	cab_fire = {f = ["amb/horse/flame", "amb/seam/flame"], all = true, db = -9.0, pitch = 0.9},
 	cab_lamp = {f = ["amb/barrow/chain_0", "amb/barrow/chain_1"], db = -17.0, pitch = 1.5},
+	cab_log = {f = ["impactPlank_medium_000", "chips-collide-1"], all = true, db = -9.0, pitch = 0.75},
+	cab_switch = {f = ["switch_002"], db = -8.0, pitch = 1.1},
 	cab_iron = {f = ["metalLatch"], db = -12.0, pitch = 1.15},
 	cab_wood = {f = ["bookPlace1", "bookPlace2", "bookPlace3"], db = -10.0, pitch = 0.85},
 	cab_cloth = {f = ["bookFlip1"], db = -15.0, pitch = 0.6},

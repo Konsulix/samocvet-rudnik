@@ -12,6 +12,7 @@ uniform sampler2D light_atlas : filter_linear, repeat_disable;
 
 // The cups on the mantel: old silver with a warm patina, 0 - as painted.
 uniform float silver = 0.0;
+uniform float char_ = 0.0;
 
 varying vec3 world;
 varying flat int finish;
@@ -219,6 +220,14 @@ void fragment() {
 		col += cabinet_bounce(cabinet_spill(atlas.a),map.r,flame)*velvet;
 	}
 	col *= flicker*wick_pulse(TIME,world.x+world.z);
+	if (char_ > 0.) {
+		// A billet on the fire: black from the edges, embers in the cracks.
+		float soot = smoothstep(0.,.55,char_);
+		float crack = smoothstep(.50,.72,map.r+.06*sin(TIME*3.1+world.z*31.));
+		col = mix(col,col*.13,soot);
+		col += vec3(1.,.27,.03)*(crack*.9+.10)*soot*flame*(1.-.35*char_);
+	}
+	col *= cabinet_out(world);
 	vec2 uv = SCREEN_UV-.5;
 	col *= 1.04-.46*dot(uv,uv);
 	col = cabinet_rolloff(col);
