@@ -5,8 +5,8 @@ render_mode unshaded, cull_back;
 #include "hauyne_contact.gdshaderinc"
 
 uniform sampler2D field : filter_linear_mipmap, repeat_enable;
-uniform vec4 wells[6];
-uniform vec4 flows[6];
+uniform vec4 wells[8];
+uniform vec4 flows[8];
 uniform float tone;
 
 varying vec3 place;
@@ -51,7 +51,7 @@ void vertex() {
         taper = -0.78*neck;
         height = size*(-0.245+0.375*(swell-recoil)+0.73*neck);
     } else {
-        // (the owner, 27.12) four or five in sight at once, as large as when they leave: a slower climb, no thinning before the card's edge
+        // Four or five in sight at once: a slower climb, no thinning before the edge of the card.
         float flight = free_t*(0.62+free_t*(5.7+0.9*flow.w));
         float pull = draw*(1.0-smoothstep(0.41,0.72,t));
         float stretched = 1.0+1.47*neck+0.44*pull+0.19*ring;
