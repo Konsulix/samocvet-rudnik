@@ -19,7 +19,7 @@ var width := 0.18
 
 func grow(root: Node3D, sd: int, cut: Cut, parts: Array, shadow: Shadow, pins: Dictionary) -> void:
     fault.seed = sd^0x517db
-    fault.frequency = 6.87
+    fault.frequency = 8.31
     fault.fractal_octaves = 3
     var body := cut.body
     var candidates: Array[Vector2] = []
@@ -56,7 +56,7 @@ func grow(root: Node3D, sd: int, cut: Cut, parts: Array, shadow: Shadow, pins: D
             accent=tint
             vein=p
             tangent=n.cross(Vector3(cut.roll.phase*1.72-0.84,0.81,0.19)).normalized()
-            width=clampf(0.49*sqrt(candidates[-1-k].x),0.11,0.29)
+            width=clampf(0.29*sqrt(candidates[-1-k].x),0.097,0.19)
         if tint!=accent and ready.size()>=4: continue
         var r := clampf(0.48+0.56*sqrt(candidates[-1-k].x),0.49,0.96)
         var gem := Facets.new(p,Basis.IDENTITY,r)
@@ -84,5 +84,9 @@ func _visible(p: Vector3) -> bool:
 func _reserved(p: Vector3, radius: float) -> bool:
     var d := p-vein
     if d.length_squared()<0.0036: return false
-    var h := absf(d.dot(tangent)+0.079*sin(7.5*d.y+3.1*d.x))
-    return h>width*(0.68+0.91*fault.get_noise_3dv(p))+radius
+    # Leave dark breaks along the seam as well as across it. Otherwise
+    # a bright patch on a wide mirror can reveal its triangulation.
+    var flecks := fault.get_noise_3dv(p)
+    var seam := d.dot(tangent)+0.071*sin(8.7*d.y+3.1*d.x)
+    var margin := width*(0.65+1.23*flecks)+radius*0.52
+    return absf(seam)>margin

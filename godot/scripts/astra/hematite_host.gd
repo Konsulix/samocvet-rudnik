@@ -78,7 +78,9 @@ func _init(sd: int, roll: Roll, top: float) -> void:
     var across := axes.x.rotated(axes.y,1.26*plan.phase-0.64)
     across = across.rotated(axes.z,0.71*plan.shade-0.42)
     _fault = Plane(across,centre+axes.x*(0.13+0.29*plan.shade)*lead*width)
-    var spacing := clampf(0.036*sqrt(width*depth/0.43),0.036,0.054)
+    # Resolve the silhouette and landings here. The smaller fractures
+    # already have a separate, full-resolution normal map.
+    var spacing := clampf(0.052*sqrt(width*depth/0.43),0.052,0.076)
     _block(centre,axes,Vector3(width,thickness,depth),spacing)
     # At the foot one fracture runs on into an exposed tongue. A second,
     # thinner slab is sometimes still wedged between the two pieces.
@@ -165,8 +167,12 @@ func _block(pos: Vector3, basis: Basis, size: Vector3, spacing: float) -> void:
         avg /= poly.size()
         var old := clampf(0.56+0.23*n.y+f(-0.09,0.10),0.02,1.0)
         _face = Color(old,f(0.31,0.68),clampf(0.25+n.y*0.7,0.0,1.0),1.0)
+        var middle := _erode(avg)
+        var last := _erode(poly[-1])
         for j in poly.size():
-            _split(avg,poly[j],poly[(j+1)%poly.size()],n)
+            var next := _erode(poly[j])
+            _split(avg,poly[j-1],poly[j],n,middle,last,next)
+            last = next
 
 func _erode(p: Vector3) -> Vector3:
     var key := p.snapped(Vector3.ONE*0.00004)
@@ -185,31 +191,34 @@ func _erode(p: Vector3) -> Vector3:
     _point_cache[key] = q
     return q
 
-func _split(a: Vector3, b: Vector3, c: Vector3, n: Vector3) -> void:
+# Carry both the original and the eroded triangle down the recursion.
+# Only the new midpoint needs a displacement lookup at each split.
+func _split(a: Vector3, b: Vector3, c: Vector3, n: Vector3, u: Vector3, v: Vector3, w: Vector3) -> void:
     var ab := a.distance_squared_to(b)
     var bc := b.distance_squared_to(c)
     var ca := c.distance_squared_to(a)
     if maxf(ab,maxf(bc,ca)) > _step:
         if ab>=bc and ab>=ca:
             var p := (a+b)*0.5
-            _split(a,p,c,n)
-            _split(p,b,c,n)
+            var q := _erode(p)
+            _split(a,p,c,n,u,q,w)
+            _split(p,b,c,n,q,v,w)
         elif bc>=ca:
             var p := (b+c)*0.5
-            _split(b,p,a,n)
-            _split(p,c,a,n)
+            var q := _erode(p)
+            _split(b,p,a,n,v,q,u)
+            _split(p,c,a,n,q,w,u)
         else:
             var p := (c+a)*0.5
-            _split(c,p,b,n)
-            _split(p,a,b,n)
+            var q := _erode(p)
+            _split(c,p,b,n,w,q,v)
+            _split(p,a,b,n,q,u,v)
         return
-    var u := _erode(a)
-    var v := _erode(b)
-    var w := _erode(c)
     var flat := (v-u).cross(w-u)
     if flat.length_squared()<1e-17: return
-    var normal := n.lerp(flat.normalized(),0.68).normalized()
-    var tone := Color(_face.r,_face.g,_face.b,clampf(0.57+0.43*flat.normalized().dot(n),0.3,1.0))
+    flat = flat.normalized()
+    var normal := n.lerp(flat,0.68).normalized()
+    var tone := Color(_face.r,_face.g,_face.b,clampf(0.57+0.43*flat.dot(n),0.3,1.0))
     # Keep the projection frame of the parent face across eroded triangles.
     var local := ((a+b+c)/3.0-_origin)/_length
     var sweep := n.lerp(local.normalized(),0.67).normalized()

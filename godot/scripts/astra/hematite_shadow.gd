@@ -67,17 +67,25 @@ func _overhang(rock: Batch) -> void:
                 if cells[z*SLICE+y*N+x] != 0:
                     ceiling[x+N*z] = y
                     break
-    for i in rock.positions.size():
-        var q := rock.positions[i]*scale+offset
-        var k := int(q.x)+int(q.z)*N
-        var visibility := 1.0
-        var cover := 0.0
-        for shift in shifts:
-            var roof := ceiling[k+shift]
-            if roof<=0.0: continue
-            cover += smoothstep(-8.0,0.0,roof-q.y)*(1.0-smoothstep(3.0,17.0,roof-q.y))
-        visibility -= 0.163*cover*smoothstep(-0.67,0.71,rock.normals[i].y)
-        rock.tints[i].a *= visibility
+    # A vertex occurs once for every incident face. Its roof samples
+    # are identical, only the angle of the local face may change.
+    var shade: Dictionary[Vector3,float] = {}
+    for i in range(0,rock.positions.size(),3):
+        var slope := 0.163*smoothstep(-0.67,0.71,rock.normals[i].y)
+        if slope==0.0: continue
+        for j in range(i,i+3):
+            var p := rock.positions[j]
+            var cover: float = shade.get(p,-1.0)
+            if cover<0.0:
+                cover = 0.0
+                var q := p*scale+offset
+                var k := int(q.x)+int(q.z)*N
+                for shift in shifts:
+                    var roof := ceiling[k+shift]
+                    if roof<=0.0: continue
+                    cover += smoothstep(-8.0,0.0,roof-q.y)*(1.0-smoothstep(3.0,17.0,roof-q.y))
+                shade[p] = cover
+            rock.tints[j].a *= 1.0-slope*cover
 
 func bind(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("field",tex)

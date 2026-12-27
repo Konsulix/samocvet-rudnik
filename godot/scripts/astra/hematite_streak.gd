@@ -3,9 +3,11 @@
 extends RefCounted
 
 const Cut := preload("res://scripts/astra/hematite_cut.gd")
-const X := 49
+## The thin forks need the finer vertical sampling. The longer, smooth
+## menisci tolerate a wider grid spacing along the draw and in depth.
+const X := 39
 const Y := 67
-const Z := 45
+const Z := 39
 const ROW := X
 const SLAB := X*Y
 const SIZE := X*Y*Z
