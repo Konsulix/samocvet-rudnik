@@ -35,7 +35,7 @@ func _mosaic() -> void:
                 if absf(p.y)>0.00001: continue
                 left=minf(left,p.x)
                 right=maxf(right,p.x)
-        if right-left>0.082:
+        if right-left>0.118:
             _pull(left,right)
 
 func _on_border(a: Vector2,b: Vector2) -> bool:
@@ -55,20 +55,21 @@ func _warp(p: Vector2) -> Vector2:
 func _pull(left: float,right: float) -> void:
     var span := right-left
     var x := lerpf(left,right,_strain.randf_range(0.46,0.54))
-    var half := clampf(span*_strain.randf_range(0.39,0.55),0.053,0.47)
+    var half := clampf(span*_strain.randf_range(0.46,0.59),0.104,0.48)
     var lower := _lip(Vector2(x,0),-1.0)
     var upper := _lip(Vector2(x,0),1.0)
-    var a := Vector3(lower.x,lower.y,depth*_strain.randf_range(-0.19,0.23))
-    var b := Vector3(upper.x,upper.y,depth*_strain.randf_range(-0.24,0.21))
+    var a := Vector3(lower.x,lower.y,depth*_strain.randf_range(-0.12,0.14))
+    var b := Vector3(upper.x,upper.y,depth*_strain.randf_range(-0.12,0.14))
     var v := a.direction_to(b)
     var u := v.cross(Vector3.BACK).normalized()
-    var basis := Basis(u,v,u.cross(v))*Basis(Vector3.UP,_strain.randf_range(-0.18,0.24))
-    var reach := a.distance_to(b)*0.5+minf(0.103,0.064+half*0.26)
-    var size := Vector3(half,reach,minf(depth*1.08,half*_strain.randf_range(1.02,1.69)))
+    var twist := minf(0.42,depth*0.26/half)
+    var basis := Basis(u,v,u.cross(v))*Basis(Vector3.UP,_strain.randf_range(-twist,twist))
+    var reach := a.distance_to(b)*0.5+minf(0.163,0.057+half*0.28)
+    var size := Vector3(half,reach,minf(depth*0.84,half*_strain.randf_range(0.91,1.45)))
     var gem := Crystal.new(_strain.randi(),frame*((a+b)*0.5),frame*basis,size,plan.wear,2,false)
-    var waist := _strain.randf_range(0.29,0.72)
-    var bias := _strain.randf_range(-0.13,0.16)
-    gem.pitch=Vector4(waist,bias,_strain.randf_range(-0.26,0.28),_strain.randf_range(-0.37,0.31))
+    var waist := _strain.randf_range(0.31,0.72)
+    var bias := _strain.randf_range(-0.22,0.21)
+    gem.pitch=Vector4(waist,bias,_strain.randf_range(-0.31,0.33),_strain.randf_range(-0.41,0.46))
     gem.stops=Vector4(_strain.randf_range(1.31,1.69),0,0,0)
     _draw(gem)
     gems.append(gem)

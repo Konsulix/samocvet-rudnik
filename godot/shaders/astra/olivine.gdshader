@@ -246,6 +246,7 @@ void fragment() {
     float grain=(fog.a+0.54*dust.a)*(0.04+0.46*wear)*smoothstep(0.0,0.51,thickness*scale);
     body+=grain*(tint+vec3(0.10))*(direct+0.42);
     body+=milk*(vec3(0.029,0.031,0.01)+tint*0.06)*(direct+0.33);
+    if (tide) body=drawn_iron(body,p,ray,wall.w,sigma,id,key,pixel);
     if (size.x>0.16) {
         body=healed(body,p,ray,wall.w,sigma,normalize(vec3(0.72-key,0.61,0.83)),
                 (0.66*key-0.41)*size.x,key,wear,lod);
