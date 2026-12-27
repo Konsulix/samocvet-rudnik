@@ -99,7 +99,10 @@ func _init(seed_v: int, make_bodies := true, integ := 100) -> void:
         mark = 3
     if shape >= Form.WREATH:
         badges[FORM[shape]] = FORM_NAME[shape]
-    if layout>=0.88 and layout<0.897:
+    # A common gene, about 5% of all finds: the old slice and a stream of its own.
+    var young := RandomNumberGenerator.new()
+    young.seed = hash([sd,"realgar:young"])
+    if layout>=0.88 and layout<0.897 or (shape<=Form.ROSE and young.randf()<0.045):
         badges["sprout"] = "Living druse"
     if guest:
         badges[GUEST[guest]] = GUEST_NAME[guest]
