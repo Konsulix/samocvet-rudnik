@@ -1,14 +1,29 @@
-## Shared by the rock and all the casts on it. Units are in the split plane.
+## The material coordinate system is continuous from the fresh plane
+## through the etched fossils, down the exposed laminae and onto the back.
 extends RefCounted
 
-const SIZE := 768
+const Frond = preload("res://scripts/astra/fern_frond.gd")
 var tilt: Vector2
 var fault: Vector2
 var phase: Vector2
 var widths := PackedVector2Array()
-var lifted := PackedVector2Array()
-var frame := Vector4()
-var contact: ImageTexture
+var specimens: Array[Frond] = []
+var pockets: Array[Vector3] = []
+var damage := 0
+var habit := 0
+var odd := false
+var twin := false
+var reprise := false
+var hinge := Vector2.ZERO
+var fold := 0.0
+var face_sign := 1.0
+var guide := Vector2.DOWN
+var opening := 0.0
+var shore := Vector2.ZERO
+var offset := Vector2.ZERO
+var crop := 1.0
+var scar := Vector2.RIGHT
+var roll: RandomNumberGenerator
 
 func _init(rng: RandomNumberGenerator) -> void:
     tilt = Vector2(rng.randf_range(0.14, 0.345) * (-1 if rng.randi() & 1 else 1),
@@ -16,56 +31,122 @@ func _init(rng: RandomNumberGenerator) -> void:
     fault = Vector2.from_angle(rng.randf_range(0.0, TAU))
     phase = Vector2(rng.randf() * TAU, rng.randf() * TAU)
 
+func _f(a: float, b: float) -> float:
+    return roll.randf_range(a,b)
+
+func _side() -> float:
+    return -1.0 if roll.randi()&1 else 1.0
+
+func _choose(names: Array) -> String:
+    return names[roll.randi_range(0,names.size()-1)]
+
+func _lay(tag: String, mid: Vector2, along: Vector2, length: float, across: float) -> void:
+    var press := Frond.new(tag,mid,along,length,across)
+    for p in press.samples:
+        # The matrix ends before the fossil does. Secondary bits of litter
+        # can disappear almost completely into an adjacent break.
+        var limit := crop if specimens.is_empty() else crop*0.84
+        var q := offset + (p-offset)*limit
+        if not specimens.is_empty() and q.length()>1.04: continue
+        widths.append(q)
+    specimens.append(press)
+
+func lay_out(recipe: Dictionary, rng: RandomNumberGenerator, share: Dictionary) -> void:
+    roll = rng
+    habit = recipe.plan.x
+    reprise = recipe.reprise
+    twin = recipe.twin
+    odd = recipe.odd
+    opening = share.open
+    var hand := _side()
+    var turn := _f(-0.72,0.72)
+    if twin or reprise: turn *= 0.44
+    guide = Vector2.DOWN.rotated(turn)
+    shore = guide.orthogonal()*hand
+    offset = shore*_f(-0.16,0.16)+guide*_f(-0.23,0.24)
+    crop = _f(0.71,0.94) + opening*0.080
+    if reprise: crop = 1.02
+    var wide := lerpf(0.43,0.69,opening)
+    for j in 17:
+        var a := TAU*j/17.0
+        widths.append(offset*0.56 + (guide*cos(a)*0.77 + shore*sin(a)*wide)*_f(0.82,1.08))
+    var s := _f(0.92,1.12)*hand
+    var tag := _choose(["fern","fern","eremopteris","frond_a","frond_b"])
+    if reprise:
+        _lay(_choose(["frond_a","frond_b"]),Vector2.ZERO,guide,2.0,hand*0.90)
+    else:
+        match habit:
+            0: # Plume, sometimes only one side of the pinna survives.
+                _lay(tag,Vector2.ZERO,guide,_f(2.07,2.58),s)
+            1: # Fronds fallen at different angles, no common root.
+                _lay(tag,shore*_f(-0.33,-0.06),guide,_f(1.69,2.31),s*0.86)
+                var twig := _choose(["redwood","frond_a","fern","redwood","frond_b"])
+                var cross := guide.rotated(_side()*_f(0.42,2.76))
+                _lay(twig,shore*_f(0.23,0.48)+guide*_f(-0.56,0.47),cross,_f(1.23,2.22),-s*0.88)
+            2: # A scan of a woolly shoot and a separate mature impression.
+                var young := _choose(["curl_a","curl_b","bracken_b"])
+                _lay(young,shore*_f(-0.26,-0.03),guide,_f(1.87,2.40),s*_f(0.77,1.02))
+                var cross := guide.rotated(hand*_f(-1.22,0.76))
+                var other := _choose(["redwood","fern","frond_b","eremopteris","curl_a"])
+                _lay(other,shore*_f(0.26,0.50)-guide*_f(0.13,0.69),cross,_f(1.19,1.88),-s*0.77)
+            3:
+                _lay("maidenhair",Vector2.ZERO,guide,_f(1.98,2.40),s)
+            4: # The petiole enters from the top of the original scan.
+                _lay("ginkgo",Vector2.ZERO,-shore,_f(1.48,1.93),s)
+            5:
+                _lay("redwood",-shore*0.11,guide,_f(2.06,2.51),s*_f(1.05,1.41))
+                _lay("redwood",shore*_f(0.30,0.53)+guide*_f(-0.77,0.65),
+                    guide.rotated(_side()*_f(0.18,1.18)),_f(1.12,1.72),-s)
+            6:
+                _lay("calamites",Vector2.ZERO,-guide,_f(2.25,2.75),s*_f(0.97,1.21))
+            7:
+                _lay("palm",Vector2.ZERO,shore,_f(2.11,2.41),s)
+            8:
+                _lay("annul2",-shore*0.06,guide,_f(2.31,2.98),s*1.14)
+                if roll.randf()<0.67:
+                    _lay("annul2",shore*0.49-guide*_f(0.33,0.93),guide.rotated(_f(-1.40,1.41)),1.57,-s)
+            9:
+                _lay("lepido",Vector2.ZERO,guide,_f(2.25,2.84),s*_f(1.43,1.89))
+    if odd:
+        hinge = guide.rotated(_side()*_f(0.62,1.42))
+        fold = _f(0.82,1.12)
+    scar = guide.rotated(_side()*_f(0.10,1.07))*_side()
+
+func reserve(site: Vector2, radius: float) -> void:
+    pockets.append(Vector3(site.x,site.y,radius))
+    for j in 16:
+        widths.append(site + Vector2.from_angle(TAU*j/16.0)*radius)
+
+func density(p: Vector2) -> float:
+    var d := specimens[0].density(p)
+    if specimens.size()>1: d = maxf(d,0.85*specimens[1].density(p))
+    return d
+
 func height(p: Vector2) -> float:
-    return (p.dot(tilt) + 0.036 * absf(p.dot(fault) - 0.17)
+    var z := (p.dot(tilt) + 0.036 * absf(p.dot(fault) - 0.17)
         + 0.012 * sin(p.x * 4.6 + p.y * 1.7 + phase.x) * sin(p.y * 5.2 + phase.y)
         + 0.004 * sin(p.x * 7.5 - p.y * 8.3 + phase.x))
+    if odd:
+        # Kink bands of compressed shale. The whole bed, even its
+        # weathered back, has been folded after the plant was buried.
+        var u := p.dot(hinge)+0.085*sin(p.dot(guide)*2.1+phase.y)
+        z += fold*(0.39-absf(u+0.12)+0.89*absf(u-0.37)-0.58*absf(u+0.50))
+    return z
 
 func at(p: Vector2, z := 0.0) -> Vector3:
-    return Vector3(p.x, p.y, height(p) + z)
+    return Vector3(p.x,p.y,face_sign*height(p)+z)
 
-## Negative of the actual casting. Never read a texture back from the GPU.
-## Four points per transverse strip, in pairs, shared with the slab fitter.
-func impression(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> void:
-    widths.append(a)
-    widths.append(b)
-    widths.append(c)
-    widths.append(d)
+func normal(p: Vector2) -> Vector3:
+    var h := height(p)
+    return Vector3((h-height(p+Vector2(0.012,0)))*face_sign,
+        (h-height(p+Vector2(0,0.012)))*face_sign,0.012).normalized()
 
-func bake() -> void:
-    var rect := Rect2(widths[0], Vector2.ZERO)
-    for p in widths:
-        rect = rect.expand(p)
-    for p in lifted:
-        rect = rect.expand(p)
-    rect = rect.grow(0.13)
-    var scale := float(SIZE) / maxf(rect.size.x, rect.size.y)
-    frame = Vector4(rect.position.x, rect.position.y, scale / SIZE, scale / SIZE)
-    var data := PackedByteArray()
-    var channels := 1 if lifted.is_empty() else 2
-    data.resize(SIZE * SIZE * channels)
-    _trace(data, widths, rect.position, scale, channels, 0)
-    if not lifted.is_empty():
-        _trace(data, lifted, rect.position, scale, channels, 1)
-    var format := Image.FORMAT_R8 if channels == 1 else Image.FORMAT_RG8
-    var mask := Image.create_from_data(SIZE, SIZE, false, format, data)
-    mask.generate_mipmaps()
-    contact = ImageTexture.create_from_image(mask)
-
-func _trace(data: PackedByteArray, points: PackedVector2Array, origin: Vector2,
-        scale: float, stride: int, channel: int) -> void:
-    for i in range(0, points.size(), 4):
-        var a := (points[i] - origin) * scale
-        var b := (points[i + 1] - origin) * scale
-        var c := (points[i + 2] - origin) * scale
-        var d := (points[i + 3] - origin) * scale
-        var steps := maxi(1, ceili(maxf(a.distance_to(c), b.distance_to(d)) * 1.25))
-        for j in steps:
-            var f := float(j) / steps
-            var start := a.lerp(c, f)
-            var across := b.lerp(d, f) - start
-            var count := maxi(1, ceili(across.length() * 1.2))
-            var delta := across / count
-            for k in count + 1:
-                data[(int(start.y) * SIZE + int(start.x)) * stride + channel] = 255
-                start += delta
+func anchor() -> Vector2:
+    var result := Vector2.ZERO
+    var best := -INF
+    for p in specimens[0].samples:
+        var score := density(p) - p.length_squared()*0.76 - 0.93*maxf(0.0,p.dot(scar))
+        if score>best:
+            best = score
+            result = p
+    return result

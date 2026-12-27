@@ -17,6 +17,9 @@ var step_size := PackedFloat32Array()
 var breadth := 1.0
 var host: int
 var skin := PackedFloat32Array()
+var spall := PackedFloat32Array()
+var high_point := Vector2.ZERO
+var under := false
 
 func _init(strata: Bedding, random: RandomNumberGenerator, stone: int) -> void:
     bed = strata
@@ -69,7 +72,7 @@ func _outline() -> void:
         var support := -INF
         for p in hull:
             support = maxf(support, p.dot(n))
-        var margin := rng.randf_range(0.068, 0.142)
+        var margin := rng.randf_range(0.016, 0.112) + 0.22*bed.opening
         if rng.randf() < 0.18 and host != 1:
             margin += rng.randf_range(0.0, 0.102)
         poly = _cut(poly, n, support + margin * breadth)
@@ -94,28 +97,70 @@ func _outline() -> void:
     var cleavage := _profile(5, 0.2, 0.44)
     var lip := _profile(8, 0.86, 0.21 if host == 1 else 0.105)
     var chip := _profile(33, 0.22, 0.0)
+    # Keep the same random draws in all four conditions. Remove more of
+    # the same joint at each grade, protecting the foot of every guest.
+    var strike := bed.scar
+    if not bed.pockets.is_empty() and not bed.reprise:
+        var centroid := Vector2.ZERO
+        for pk in bed.pockets: centroid += Vector2(pk.x,pk.y)
+        if strike.dot(centroid)>0: strike = -strike
+    if bed.reprise: strike = bed.shore
+    bed.scar = strike
+    var reach := -INF
+    for p in rim: reach = maxf(reach,(p-center).dot(strike))
+    var depth_cut: float = [0.0,0.12,0.33,0.66][bed.damage]
+    var plane := reach*(1.0-depth_cut)
+    for pk in bed.pockets:
+        plane = maxf(plane,(Vector2(pk.x,pk.y)-center).dot(strike)+pk.z+0.03)
+    var high := -INF
     for i in rim.size():
         var offset := maxf(-0.058, ledges[i] + crush[i] + rng.randf_range(-0.009, 0.009))
         var rough := 0.61 if host == 1 else 1.0
         rim[i] += (rim[i] - center).normalized() * offset * breadth * rough
-        depth.append(breadth * maxf(0.15, heel[i] + bottom[i] + rng.randf_range(-0.02, 0.02)))
+        var d := rim[i]-center
+        var strength := maxf(0.0,d.dot(strike)-plane+crush[i]*breadth)
+        var exposed := 0.0
+        if bed.damage>0 and strength>0 and d.dot(strike)>0.01:
+            exposed = smoothstep(0.0,0.11,strength/breadth)
+            rim[i] -= d*(strength/d.dot(strike))
+        if bed.damage>0:
+            # Small bruises on a second edge, followed by a broken corner.
+            var bite := smoothstep(0.51,0.89,-d.normalized().dot(strike.orthogonal()))
+            bite *= depth_cut*(0.092+0.36*maxf(0.0,lip[i]+chip[i]))
+            if not bed.pockets.is_empty() or bed.reprise: bite *= 0.16
+            rim[i] -= bite*d
+            exposed = maxf(exposed,clampf(bite*7.0,0.0,1.0))
+        spall.append(exposed)
+        if rim[i].y>high:
+            high_point = rim[i]
+            high = rim[i].y
+        depth.append(breadth * maxf(0.15, heel[i] + bottom[i] + rng.randf_range(-0.02, 0.02))
+            * (0.73 if bed.twin else 1.0))
         rust.append(clampf(seam[i] + grit[i], 0.0, 1.0))
         var lip_height := smoothstep(0.055, 0.971, lip[i] + chip[i])
-        skin.append(lip_height)
+        skin.append(lip_height*(1.0-exposed))
         var terrace := step_a[i] + step_b[i]
         if host == 1:
             terrace = 0.065 + terrace * 0.41
-        shelf.append((terrace + 0.054*lip_height) * breadth)
+        shelf.append((terrace + 0.054*lip_height) * breadth*(1.0-exposed))
         step_size.append(cleavage[i] + rng.randf_range(-0.036, 0.036))
 
 func _point(p: Vector2, sink: float, rind: float, occlusion: float, face: float,
         oxidation: float, value: float) -> void:
-    rock.point(bed.at(p, -sink), Vector2(rind, occlusion), Vector2(sink, value),
-        Color(oxidation, face, 0.0, 1.0))
+    var fresh := 0.0
+    var drop := 0.0
+    if not under and rock.points.size()>0:
+        var i := (rock.points.size()-1)%rim.size()
+        fresh = spall[i]*smoothstep(0.60,0.96,(p-center).length()/maxf(0.01,(rim[i]-center).length()))
+        if face>0.5: drop = 0.035*fresh
+    if face>0.5:
+        drop += bed.face_sign*0.012*bed.density(p)
+    rock.point(bed.at(p, -sink-drop), Vector2(rind, occlusion), Vector2(sink, value),
+        Color(oxidation, face, fresh, 1.0))
 
 func _split() -> void:
     var n := rim.size()
-    var rings := 15
+    var rings := 31 if bed.odd else 23
     _point(center, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0)
     for j in range(1, rings + 1):
         for i in n:
@@ -212,7 +257,7 @@ func _under(base: PackedVector2Array) -> void:
     grain.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
     grain.frequency = 2.45
     grain.fractal_octaves = 4
-    var deep := rng.randf_range(0.39, 0.55)
+    var deep := rng.randf_range(0.39, 0.55)*(0.73 if bed.twin else 1.0)
     var axis := Vector2.from_angle(rng.randf() * TAU)
     var keel := center + axis * (0.13 * breadth)
     var strike := axis.rotated(rng.randf_range(0.81, 1.87))
@@ -254,4 +299,7 @@ func _under(base: PackedVector2Array) -> void:
 func build() -> void:
     _outline()
     _split()
-    _under(_edge())
+    var base := _edge()
+    if bed.face_sign<0.0: rng.seed = rng.randi() ^ 0x346BE9
+    under = true
+    _under(base)
