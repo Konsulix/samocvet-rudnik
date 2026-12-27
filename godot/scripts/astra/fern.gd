@@ -8,6 +8,7 @@ const Strata = preload("res://scripts/astra/fern_strata.gd")
 const Frond = preload("res://scripts/astra/fern_frond.gd")
 const Nightwing = preload("res://scripts/astra/fern_nightwing.gd")
 const Reprise = preload("res://scripts/astra/fern_reprise.gd")
+const Guest = preload("res://scripts/astra/fern_guest.gd")
 
 # Fresh split, old rind, healed seam, background tint.
 const HOSTS := [
@@ -44,7 +45,7 @@ const HABITS := [
 
 ## Separate rolls so changing the number of segments in a leaf does not
 ## re-roll the rock, its mineralogy, or the choice of a later associate.
-static func plan(seed_v: int) -> Vector3i:
+static func plan(seed_v: int) -> Vector4i:
     var dice := RandomNumberGenerator.new()
     dice.seed = seed_v ^ 0x67BF371DE55
     var style := [30, 54, 72, 88].bsearch(dice.randi_range(1, 100))
@@ -57,7 +58,14 @@ static func plan(seed_v: int) -> Vector3i:
         2: host = 2 if from_outcrop < 0.70 else 0
         3: host = 0
         4: host = 2
-    return Vector3i(habit, style, host)
+    var companion := 0
+    if habit < 4:
+        var roll := dice.randi_range(1, 100)
+        if roll <= 18:
+            companion = 1
+        elif roll <= 39:
+            companion = 2
+    return Vector4i(habit, style, host, companion)
 
 static func build(seed_v: int) -> Node3D:
     var root := Node3D.new()
@@ -85,6 +93,13 @@ static func build(seed_v: int) -> Node3D:
         3: plant.maidenhair()
         4: (plant as Nightwing).grow()
         5: (plant as Reprise).grow()
+    var guest: Guest
+    if recipe.w:
+        var guest_rng := RandomNumberGenerator.new()
+        guest_rng.seed = seed_v ^ 0x4FF2CDC136
+        guest = Guest.new(bed, guest_rng)
+        if recipe.w == 1: guest.damselfly()
+        else: guest.pocket()
     bed.bake()
     var strata := Strata.new(bed, rock_rng)
     strata.build()
@@ -134,7 +149,23 @@ static func build(seed_v: int) -> Node3D:
     plant.cast.attach(root, "Frond", press)
     var habit: String = HABITS[growth][0]
     var mineral: String = BADGES[style][0]
-    root.set_meta("astra_genes", {habit: HABITS[growth][1], mineral: BADGES[style][1]})
-    root.set_meta("grown", {habit: [[plant.pins.habit, Vector3.BACK]], mineral: [[plant.pins.mineral, Vector3.BACK]]})
+    var genes := {habit: HABITS[growth][1], mineral: BADGES[style][1]}
+    var normal := Vector3(-bed.tilt.x, -bed.tilt.y, 1.0).normalized()
+    var grown := {habit: [[plant.pins.habit, normal]], mineral: [[plant.pins.mineral, normal]]}
+    if guest:
+        var find := ShaderMaterial.new()
+        find.shader = load("res://shaders/astra/fern_guest.gdshader") as Shader
+        find.set_shader_parameter("film", load("res://assets/astra/fern_film.png"))
+        find.set_shader_parameter("shift", shift)
+        find.set_shader_parameter("bed_slope", bed.tilt)
+        find.set_shader_parameter("ground", Color(HOSTS[host][0]))
+        find.set_shader_parameter("pale_rock", host == 1)
+        find.set_shader_parameter("cool", style == 0 or style == 3)
+        guest.relief.attach(root, "Guest", find)
+        var companion := "fern_damsel" if recipe.w == 1 else "fern_cubes"
+        genes[companion] = "Damselfly" if recipe.w == 1 else "Pyrite cubes"
+        grown[companion] = [[guest.pin, normal]]
+    root.set_meta("astra_genes", genes)
+    root.set_meta("grown", grown)
     root.set_meta("glow", Color(HOSTS[host][3]))
     return root
