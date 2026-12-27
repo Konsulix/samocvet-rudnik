@@ -130,6 +130,20 @@ void fragment() {
     shell = mix(shell,ground*max(0.28,part.a+0.37),remnant*0.86);
     vec2 slopes = (leaf.rg-0.5) + 0.49*(dust.rg-0.5);
     vec3 bump = (bx*slopes.x + by*slopes.y) * (0.54 + 0.26*tarnish);
+    if (UV2.x < -0.5) {
+        // Two files of sori on the fertile frond, at the ends of the
+        // veinlets. Each has a recessed rim and a mineral-filled centre.
+        float u = (v - 0.565 - 0.057*(part.b-0.5))*4.84;
+        float w = (fract(lateral+0.53)-0.5)*5.76;
+        float d = length(vec2(u,w));
+        float pixel = min(1.0,0.42*fwidth(d));
+        float fertile = smoothstep(0.10,0.22,t) * (1.0-smoothstep(0.75,0.88,t));
+        float mark = (1.0-smoothstep(0.83-pixel,1.08+pixel,d))*fertile;
+        vec3 rim = metal < 0.30 ? vec3(0.82,0.43,0.12) : vec3(0.096,0.028,0.010);
+        shell = mix(shell,rim,mark*0.91);
+        shell = mix(shell,vein,mark*0.77*(1.0-smoothstep(0.12,0.54,d)));
+        bump.xy -= 0.17 * mark * vec2(dFdx(d),-dFdy(d));
+    }
     NORMAL = normalize(n - bump + n*dot(bump,n));
     ALBEDO = shell*(1.0 - 0.66*fault.x - 0.13*fault.y);
     METALLIC = clamp(metal - 0.29*tarnish + 0.14*relief - 0.45*remnant, 0.0, 0.95);

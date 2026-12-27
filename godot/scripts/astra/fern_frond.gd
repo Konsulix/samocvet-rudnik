@@ -93,14 +93,14 @@ func stipe(line: Axis, start: float, end: float, order: float, lift := 0.0) -> v
 ## Ruffled margins and slightly offset veins, with unequal laminae on
 ## the advancing and trailing edges. A lobed pinnule ends in a blunt tip.
 func blade(line: Axis, width: float, node: float, lobes: int, point: float,
-        cuts: float, bias := 0.0, hue := -1.0) -> void:
+        cuts: float, bias := 0.0, hue := -1.0, fertile := false) -> void:
     var steps := maxi(11, lobes * 4 + 3)
     var tint := Color(node, r(0.03, 0.97) if hue < 0 else hue, r(0.16, 0.91), 1.0)
     var wave := r(-0.15, 0.15)
     tint.a = 0.5 + wave
     var twist := r(-0.21, 0.21)
     var roll := r(-1.0, 1.0)
-    var params := Vector2(BLADE, lobes)
+    var params := Vector2(-1.0 if fertile else BLADE, lobes)
     var thickness := minf(0.011, width * 0.27)
     for i in steps + 1:
         var t := float(i) / steps
@@ -230,8 +230,9 @@ func sword(line: Axis, pairs: int, breadth: float, sharp: float, width: float,
                 tip - last * reach * 0.28, tip)
             var wide := minf(0.32 * reach, gap * (0.50 - 0.21 * f)) * r(0.89, 1.09)
             var teeth := clampi(roundi(reach * 32.0), 3, 12)
+            var mature := mark and f > 0.11 and f < 0.74 and wide > 0.029
             blade(leaf, wide, f, teeth, sharp, scallop * r(0.72, 1.27),
-                side * 0.11, clampf(tone + r(-0.21, 0.21), 0.0, 1.0))
+                side * 0.11, clampf(tone + r(-0.21, 0.21), 0.0, 1.0), mature)
             if mark and sign_i == 1 and i == floori(pairs * 0.43):
                 pins["mineral"] = bed.at(leaf.at(0.52), 0.012)
     var last_leaf := Axis.new(line.at(line.station(0.895)), line.at(line.station(0.935)), line.at(line.station(0.97)),
@@ -243,21 +244,23 @@ func sword(line: Axis, pairs: int, breadth: float, sharp: float, width: float,
 
 func thicket() -> void:
     var hand := -1.0 if rng.randi() & 1 else 1.0
-    var apex := Vector2(hand * r(-0.26, 0.33), r(0.96, 1.15))
+    var gust := r(-0.19, 0.35)
+    var apex := Vector2(hand * (gust + r(-0.14, 0.24)), r(0.98, 1.22))
     var root := Vector2(hand * r(-0.47, -0.23), -0.96)
-    var crown := Axis.new(root, Vector2(r(-0.025, 0.19) * hand, r(-0.64, -0.44)),
-        Vector2(hand * r(0.14, 0.42), r(0.31, 0.64)), apex)
-    var first := Axis.new(Vector2(hand * r(-0.21, 0.006), -0.91),
-        Vector2(hand * 0.31, -0.33), Vector2(hand * 0.86, -0.62),
-        Vector2(hand * r(0.92, 1.13), r(0.05, 0.48)))
+    var crown := Axis.new(root, Vector2(r(-0.12, 0.19) * hand, r(-0.64, -0.44)),
+        Vector2(hand * (0.36*gust + r(-0.085, 0.45)), r(0.31, 0.72)), apex)
+    var first := Axis.new(Vector2(hand * r(-0.23, -0.03), r(-0.99,-0.83)),
+        Vector2(hand * r(0.23,0.44), r(-0.65,-0.33)),
+        Vector2(hand * r(0.82,1.09), r(-0.64,-0.23)),
+        Vector2(hand * r(0.78, 1.22), r(-0.09, 0.46)))
     var second := Axis.new(Vector2(hand * r(0.05, 0.29), r(-0.98, -0.81)),
-        Vector2(-0.46 * hand, -0.68), Vector2(-1.04 * hand, r(0.05, 0.34)),
-        Vector2(hand * r(-0.78, -0.47), r(0.44, 0.85)))
-    sword(first, rng.randi_range(10, 13), r(0.22, 0.31), r(0.48, 0.86), 0.016, 0.047 * hand)
+        Vector2(-0.46 * hand, r(-0.86,-0.63)), Vector2(-1.06 * hand, r(-0.14, 0.23)),
+        Vector2(hand * (r(-0.91, -0.60) + 0.33*gust), r(0.35, 0.78)))
+    sword(first, rng.randi_range(9, 12), r(0.17, 0.24), r(0.34, 0.74), 0.013, 0.047 * hand)
     lower = 0.0011
-    sword(second, rng.randi_range(11, 14), r(0.241, 0.312), r(0.29, 0.67), 0.016, -0.054 * hand)
+    sword(second, rng.randi_range(10, 14), r(0.224, 0.313), r(0.29, 0.67), 0.016, -0.054 * hand)
     lower = 0.0034
-    sword(crown, rng.randi_range(13, 17), r(0.295, 0.365), r(0.40, 0.82), 0.022, 0.0, true)
+    sword(crown, rng.randi_range(12, 16), r(0.31, 0.384), r(0.34, 0.72), 0.022, 0.0, true)
     lower = 0.0
 
 ## A rolled tip is not a flat disc. Continue the widening stipe around
@@ -267,8 +270,8 @@ func _curl_at(center: Vector2, radius: float, hand: float, turn: float, t: float
     var ray := Vector2(hand * (cos(angle) - 0.135 * sin(angle)), 0.93 * sin(angle))
     return center + ray * (radius * (1.0 - 0.896 * t) * (1.0 + 0.047 * sin(3.0 * angle)))
 
-func _curl(center: Vector2, radius: float, hand: float, width: float, large: bool) -> void:
-    var turn := TAU * r(1.44, 1.697)
+func _curl(center: Vector2, radius: float, hand: float, width: float) -> void:
+    var turn := TAU * r(1.33, 1.74)
     var spacing := r(0.157, 0.205)
     var count := roundi(turn / spacing)
     for i in count:
@@ -293,20 +296,19 @@ func _curl(center: Vector2, radius: float, hand: float, width: float, large: boo
         var length := a.distance_to(b) * 0.343
         var pipe := Axis.new(a, a + u * length, b - v * length, b)
         stipe(pipe, width * (1.0 - 0.35 * t), width * (1.0 - 0.35 * (t + 0.0625)), 2.0, 0.002)
-    if large:
-        pins["habit"] = bed.at(_curl_at(center, radius, hand, turn, 0.25), 0.026)
+    pins["habit"] = bed.at(_curl_at(center, radius, hand, turn, 0.25), 0.026)
 
 func fiddlehead() -> void:
     var hand := -1.0 if rng.randi() & 1 else 1.0
-    var radius := r(0.341, 0.42)
-    var center := Vector2(hand * r(0.025, 0.235), r(0.34, 0.50))
+    var radius := r(0.298, 0.437)
+    var center := Vector2(hand * r(-0.085, 0.279), r(0.35, 0.632))
     var root := Vector2(hand * r(-0.48, -0.18), -1.02)
     var elbow := center + Vector2(radius * hand, 0.0)
-    var line := Axis.new(root, root + Vector2(hand * 0.67, 0.31),
+    var line := Axis.new(root, root + Vector2(hand * r(0.38,0.76), r(0.27,0.53)),
         elbow + Vector2(hand * 0.055, -0.5), elbow)
     var fern := Axis.new(Vector2(hand * r(0.30, 0.55), r(-0.96, -0.79)), Vector2(-0.36 * hand, -0.59),
-        Vector2(-0.98 * hand, r(-0.39, -0.11)), Vector2(-0.83 * hand, r(0.28, 0.635)))
-    sword(fern, 13, 0.312, 0.58, 0.017, hand * 0.06)
+        Vector2(-0.98 * hand, r(-0.54, -0.14)), Vector2(-r(0.72,1.13) * hand, r(0.18, 0.572)))
+    sword(fern, rng.randi_range(11,14), r(0.235,0.314), 0.58, 0.017, hand * 0.06)
     var width := radius * r(0.066, 0.084)
     for side in [-1, 1]:
         var sign_f := float(side) * hand
@@ -323,7 +325,7 @@ func fiddlehead() -> void:
                 tip - dir * (size * 0.19), tip)
             blade(leaf, minf(size * 0.29, r(0.036, 0.051)), t, 6, 0.34, 0.36, sign_f * 0.16)
     stipe(line, width * 1.28, width, 2.0, 0.002)
-    _curl(center, radius, hand, width, true)
+    _curl(center, radius, hand, width)
     pins["mineral"] = bed.at(line.at(0.53), 0.031)
 
 ## Maidenhair. Sweep rays, not straight crossbars: each point on the edge
