@@ -321,8 +321,9 @@ func _nodule(seed_v: int) -> void:
 
 func _folds() -> void:
     var growth := Fold.new(bodies,rng,iron,rough,hand)
+    growth.damage=damage
     if composition=="mobius":
-        growth.mobius(_tilt(_f(41.,71.),hand*_f(11.,33.),hand*_f(-29.,29.)))
+        growth.mobius(_tilt(_f(18.,39.),hand*_f(9.,24.),hand*_f(-27.,27.)))
         _badge("mobius","Moebius",growth.pin)
     else:
         growth.weave(_tilt(_f(-11.,22.),hand*_f(8.,28.),hand*_f(-19.,22.)))

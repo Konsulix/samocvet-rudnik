@@ -1,9 +1,9 @@
-## Two impossible growth laws for a crystal plate. The same stepped
+## Two rare habits of a siderite plate. The same stepped
 ## cleavage can close with a half turn or fuse across a woven seam.
 extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
-const SEGMENTS := 112
+const SEGMENTS := 144
 const STRIPS := 52
 
 class Station:
@@ -40,6 +40,8 @@ var rise: float
 var a: Vector3
 var b: Vector3
 var tint: Color
+var damage := 0
+var gap := Vector2i(-1,-1)
 
 func _init(mesh: Batch, stream: RandomNumberGenerator, tone: float, wear: float, sign_v: float) -> void:
     ink = mesh
@@ -78,7 +80,7 @@ func _section(st: Station, tangent: Vector3, across: Vector3) -> void:
         var index := 6 if w.dot(direction)>.0 else 6+(cross.size()>>1)
         pin = [st.points[index],outward]
 
-# An oxide or ivory label belongs at a different spot from the label
+# A coating label belongs at a different spot from the label
 # for the shape. Use the actual step near |x|=.58, after seating the loop.
 func coating_pin() -> Array:
     var best := -INF
@@ -123,10 +125,14 @@ func _cap(st: Station, side: float) -> void:
         _add(st,i-1 if side>0. else i,axis)
 
 func _sweep(sections: Array[Station], joined: bool) -> void:
-    tint = Color(.5,rough,shift,250./255.)
+    tint = Color(.5,rough,shift,(251. if joined else 250.)/255.)
     for j in range(1,sections.size()):
         var c := sections[j-1]
         var d := sections[j]
+        if j>=gap.x and j<=gap.y:
+            if j==gap.x: _cap(c,1.)
+            if j==gap.y: _cap(d,-1.)
+            continue
         for i in cross.size():
             var edge_a := c.points[i]-c.points[i-1]
             var edge_b := d.points[i]-d.points[i-1]
@@ -137,11 +143,11 @@ func _sweep(sections: Array[Station], joined: bool) -> void:
             if j>1:
                 var e := sections[j-2]
                 var tangent := d.points[i]+d.points[i-1]-e.points[i]-e.points[i-1]
-                na = normal.lerp(edge_a.cross(tangent).normalized(),.669).normalized()
+                na = normal.lerp(edge_a.cross(tangent).normalized(),.957 if joined else .71).normalized()
             if j<sections.size()-1:
                 var e := sections[j+1]
                 var tangent := e.points[i]+e.points[i-1]-c.points[i]-c.points[i-1]
-                nb = normal.lerp(edge_b.cross(tangent).normalized(),.669).normalized()
+                nb = normal.lerp(edge_b.cross(tangent).normalized(),.957 if joined else .71).normalized()
             # At the inside of a tight turn choose the diagonal that
             # leaves both triangles facing the outside of the strip.
             var along := d.points[i-1]-c.points[i-1]
@@ -172,50 +178,57 @@ func _sweep(sections: Array[Station], joined: bool) -> void:
 
 func _trail(t: float) -> Vector3:
     var q := t-PI*.5
-    var uneven := 1.+.058*cos(3.*q+phase)+.031*sin(5.*q-phase)
-    var z := .151*sin(2.*q+phase)+.079*cos(q+phase)+.021*sin(5.*q)
+    var uneven := 1.+.027*cos(3.*q+phase)+.014*sin(2.*q-phase)
+    var z := .109*sin(2.*q+phase)+.063*cos(q+phase)
     return root+frame*Vector3(reach.x*cos(q)*uneven,reach.y*sin(q)*uneven,z)
 
 func _loop_axis(t: float) -> Vector3:
-    var angle := turn+.5*t*hand+.319*sin(t+phase)+.127*sin(2.*t-phase)
+    var angle := turn+hand*(.5*t-.612*sin(t))+.083*sin(2.*t-phase)
     return frame*Vector3(sin(t)*cos(angle),-cos(t)*cos(angle),sin(angle))
 
 func mobius(orientation: Basis) -> void:
     frame = orientation
     root = Vector3(.0,_f(.531,.642),-.127)
-    reach = Vector2(_f(.603,.728),_f(.574,.742))
+    reach = Vector2(_f(.694,.791),_f(.565,.712))
     shift = rng.randf()
-    turn = _f(-1.28,1.22)*hand
+    turn = _f(.146,.817)
     var stations: Array[Station] = []
-    var width := _f(.257,.33)
-    var depth := _f(.046,.089)
-    var offset := _f(.137,.34)
+    var width := _f(.229,.292)
+    var depth := _f(.039,.063)
+    var offset := _f(.081,.199)
+    var nick := roundi(SEGMENTS*(.405+.084*shift))
+    if damage==3: gap=Vector2i(nick-6,nick+6)
     var bottom := 1.
     var support := 1.
     for j in SEGMENTS+1:
         var t := j*TAU/SEGMENTS
         var st := Station.new()
         st.center = _trail(t)
-        st.width = width*(1.+.174*sin(3.*t+phase)+.159*sin(5.*t-phase)+.042*sin(14.*t)+.015*sin(27.*t+phase))
-        st.thickness = depth*(1.+.172*cos(3.*t-phase)+.094*sin(t*7.))
+        st.width = width*(1.+.071*sin(2.*t+phase)+.046*sin(3.*t-phase))
+        st.thickness = depth*(1.+.109*cos(3.*t-phase)+.061*sin(t*4.))
+        if damage:
+            var cut := maxf(.0,1.-absf(j-nick)/(damage*3.+1.))
+            st.width *= 1.-cut*.26*damage
+            st.thickness *= 1.-cut*.12*damage
         st.along = 4.*t/TAU
         st.ambient = .67+.33*smoothstep(-.38,.276,st.center.z)
         st.reverse = .67+.33*smoothstep(-.38,.276,-st.center.z)
-        st.skew = -.06*cos(.5*t)*hand
+        st.skew = -.029*cos(.5*t)*hand
         st.tone = clampf(iron+offset*sin(2.*t+phase),.034,.94)
+        if j>=gap.x and j<gap.y: st.ambient=.0
         _section(st,_trail(t+.003)-_trail(t-.003),_loop_axis(t))
         for p in st.points:
             bottom = minf(bottom,p.y)
             var dist := Vector2(p.x/.66,p.z/.451).length()
             support = minf(support,p.y+.54*maxf(0.,dist-.82))
         stations.append(st)
-    var delta := Vector3.DOWN*minf(bottom+.228,support+.134)
+    var delta := Vector3.DOWN*minf(bottom+.215,support+.153)
     pin[0] += delta
     for st in stations:
         st.center += delta
         for i in st.points.size(): st.points[i] += delta
-    for s: int in [rng.randi_range(16,25),rng.randi_range(78,93)]:
-        for k in rng.randi_range(2,5):
+    for s: int in [rng.randi_range(13,25),rng.randi_range(113,125)]:
+        for k in rng.randi_range(2,4):
             var st := stations[s+k*2]
             var dir := signf(st.basis.x.dot(st.center-root-delta))
             var at := st.center+st.basis.x*dir*st.width*.762
@@ -247,6 +260,7 @@ func weave(orientation: Basis) -> void:
             var stations: Array[Station] = []
             var lower := -spacing-_f(.21,.407)-maxf(i,0.)*.132
             var upper := spacing+_f(.215,.642)
+            if damage: upper = lerpf(upper,spacing+.042,minf(.973,damage*(.19+.167*shift)))
             var half_width := spacing*(_f(.415,.55) if i==0 else _f(.239,.431))
             var shade := clampf(iron+_f(-.091,.108)+(.36 if group==1 else -.25),.036,.883)
             var cut := _f(.071,.263)

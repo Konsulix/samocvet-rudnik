@@ -53,15 +53,31 @@ float ambient(vec3 p, int owner) {
 }
 
 void vertex() {
-    mat3 m = mat3(MODELVIEW_MATRIX);
-    axes = mat3(normalize(m*rotate_axis(CUSTOM1,vec3(1,0,0))),
-                normalize(m*rotate_axis(CUSTOM1,vec3(0,1,0))),
-                normalize(m*rotate_axis(CUSTOM1,vec3(0,0,1))));
-    site = VERTEX;
-    spin = CUSTOM1;
     int number = int(round(COLOR.a*255.));
+    spin = CUSTOM1;
+    if (number==251) {
+        // Move the upper twist through the rock, keeping the roots and
+        // the half-turn seam fixed. Rotate the optical frame with it.
+        float arc = (CUSTOM0.y-2.)*1.57079633;
+        float window = 1.-smoothstep(.19,1.29,abs(arc));
+        float half_turn = .157*window*sin(1.07*arc-.47*TIME+phase*6.28);
+        float s = sin(half_turn);
+        float c = cos(half_turn);
+        float z = CUSTOM0.z*UV2.x;
+        vec3 local = vec3(CUSTOM0.x*UV.x+.237*z,0.,z);
+        vec3 tangent = rotate_axis(spin,vec3(0,1,0));
+        vec4 turn = vec4(tangent*s,c);
+        NORMAL = rotate_axis(turn,NORMAL);
+        VERTEX += rotate_axis(spin,rotate_axis(vec4(0.,s,0.,c),local)-local);
+        spin = c*spin+s*vec4(-spin.z,spin.w,spin.x,-spin.y);
+    }
+    mat3 m = mat3(MODELVIEW_MATRIX);
+    axes = mat3(normalize(m*rotate_axis(spin,vec3(1,0,0))),
+                normalize(m*rotate_axis(spin,vec3(0,1,0))),
+                normalize(m*rotate_axis(spin,vec3(0,0,1))));
+    site = VERTEX;
     contact = ambient(site,number-1);
-    if (number==250) {
+    if (number>=250) {
         float side = normalize(m[2]).z;
         float shadow = mix(CUSTOM0.w,UV2.y,smoothstep(-.43,.43,side));
         contact *= mix(.86,shadow,smoothstep(.04,.81,abs(side)));
@@ -221,11 +237,11 @@ vec3 folded_body(vec3 v, vec3 n, float iron, float etch, float seed, float lod) 
     float second = total*min(next.x,next.y);
     vec3 old = (cell+q)*.5;
     vec2 uv = vec2(old.x*habit.x,old.y)*vec2(1.47,1.24);
-    vec3 salt = textureLod(silt,uv+.076*old.z+seed,1.22).rgb;
-    vec3 dust = textureLod(silt,vec2(q.x*habit.x,q.y)*vec2(2.34,1.48)+q.z*.113-seed,.96).rgb;
+    vec3 salt = textureLod(silt,uv*.58+.076*old.z+seed,1.22).rgb;
+    vec3 dust = textureLod(silt,vec2(q.x*habit.x,q.y)*vec2(1.74,.81)+q.z*.113-seed,.96).rgb;
     float path = (reach+.69*second)/(.063+.693*habit.x);
     float border = abs(old.x+.087*(salt.r-.5));
-    float depth = path*(.415+.84*salt.r+.547*dust.r)*(1.46-.56*smoothstep(.57,.74,border));
+    float depth = path*(.647+.58*salt.r+.392*dust.r)*(1.53-.59*smoothstep(.57,.74,border));
     vec3 k = absorption(iron)*vec3(1.09,1.,1.04);
     vec3 amber = exp(-k*depth*richness);
     vec3 sky = axes*mix(d,bounce,total);
@@ -248,6 +264,10 @@ vec3 folded_body(vec3 v, vec3 n, float iron, float etch, float seed, float lod) 
     vec3 fog = core*(.093+.497*light*light)*(.27+.77*dust.r+.44*salt.g);
     vec3 result = back_light*amber + fog*(1.-exp(-3.7*depth));
     result += vec3(.60,.358,.116)*exp(-k*(.13+3.12*(1.-abs(old.x))))*light;
+    // The thin returning edge faces the other way after one lap.
+    // A clear, subsurface growth band makes it possible to follow it.
+    float edge = smoothstep(.737,.823,border)*(1.-smoothstep(.854,.935,border));
+    result += vec3(.49,.334,.138)*edge*sqrt(amber)*(.46+.77*light);
     // Intersect a tilted sheet in the plate. The second coordinate
     // is transported along the bend, so a change of view gives parallax.
     float speed = rate.y+.31*rate.x;
