@@ -525,7 +525,7 @@ func _assert_display() -> void:
 
 ## Real touches: every thing opens its screen, the way back faces its wall, a drag and a bare wall open nothing.
 func _open_things() -> void:
-	var places := {stones=["Museum","spc"],awards=["Awards",""],map=["MinesSky",""],jewels=["Museum","jw"],workshop=["Museum","jw"]}
+	var places := {stones=["Museum","spc"],awards=["Awards",""],jewels=["Museum","jw"],workshop=["Museum","jw"]}
 	for id: String in places:
 		go("museum")
 		room = screen as Cabinet3D

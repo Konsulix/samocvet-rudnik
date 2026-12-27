@@ -5,6 +5,7 @@ render_mode unshaded, fog_disabled, shadows_disabled;
 varying vec3 world;
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz;
+	if (hooks > 0) VERTEX = cabinet_sway(VERTEX);
 }
 
 void fragment() {

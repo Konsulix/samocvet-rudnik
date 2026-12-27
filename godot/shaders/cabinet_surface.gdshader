@@ -16,6 +16,7 @@ varying vec3 world;
 
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	if (hooks > 0) VERTEX = cabinet_sway(VERTEX);
 }
 
 float shine(vec3 r, vec3 d, float focus) {

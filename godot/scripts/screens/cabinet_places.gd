@@ -1,17 +1,18 @@
 extends Control
 ## What answers a finger in the study: a box round each piece of furniture that opens something, and the small plate
-## with its name that comes up at its foot (over the niche) when its wall is faced. The desk, the door and the tapestry open nothing yet.
+## with its name that comes up on the furniture or the wall over it when its wall is faced. What only moves is CabinetLife's.
 
 ## id: [anchor in the house, the box in the anchor's own axes, the plate's point there, the plate's word]
 const PLACES := {
-	case = ["place_stones", AABB(Vector3(-1.3, 1.12, -.46), Vector3(2.6, 1.25, .8)), Vector3.ZERO, ""],
-	stones = ["place_stones", AABB(Vector3(-1.4, 0, -.46), Vector3(2.8, 1.12, .8)), Vector3(0, 0, -.46), "Stones"],
-	awards = ["place_fire", AABB(Vector3(-1.0, 0, -.2), Vector3(2.0, 2.3, .8)), Vector3(0, 0, -.35), "Awards"],
-	map = ["place_garden", AABB(Vector3(-1.0, 0, -.25), Vector3(1.65, 1.85, 1.1)), Vector3(-.15, 0, -.9), "Map"],
-	jewels = ["place_jewels", AABB(Vector3(-.95, 0, -.41), Vector3(1.85, 2.5, .7)), Vector3(0, 0, -.41), "Jewellery"],
-	workshop = ["place_bench", AABB(Vector3(-1.4, 0, -.6), Vector3(2.8, 1.3, 1.1)), Vector3(0, 0, -.55), "Workshop"],
-	artifacts = ["place_niche_1", AABB(Vector3(-1.12, -.17, -.34), Vector3(2.24, .97, .71)), Vector3(0, 1.14, -.34), "Artifacts"],
+	case = ["place_stones", AABB(Vector3(-1.3, 1.0, -.44), Vector3(2.6, 1.37, .78)), Vector3.ZERO, ""],
+	stones = ["place_stones", AABB(Vector3(-1.4, 0, -.44), Vector3(2.8, 1.0, .78)), Vector3(0, 2.52, -.40), "Stones"],
+	awards = ["place_fire", AABB(Vector3(-.38, 1.45, .05), Vector3(1.26, .85, .5)), Vector3(.23, 2.27, .10), "Awards"],
+	jewels = ["place_jewels", AABB(Vector3(-.95, 0, -.41), Vector3(1.85, 2.5, .7)), Vector3(0, 2.76, -.05), "Jewellery"],
+	workshop = ["place_bench", AABB(Vector3(-1.4, .62, -.40), Vector3(2.8, .34, .78)), Vector3(-.22, .73, -.42), "Workshop"],
+	artifacts = ["place_niche_1", AABB(Vector3(-1.12, -.17, -.34), Vector3(2.24, .97, .71)), Vector3(.30, 1.02, -.20), "Artifacts"],
 }
+
+const SMALL := .8
 
 var camera: Camera3D
 var anchors := {}
@@ -31,6 +32,8 @@ func setup(house: Node3D, cam: Camera3D) -> void:
 		var p := Kit.plaque(word, "", UI.TEXT, UI.display)
 		add_child(p)
 		p.reset_size()
+		p.pivot_offset = p.size * .5
+		p.scale = Vector2.ONE * SMALL
 		plates[id] = p
 		if waiting > 0:
 			# an award to be taken: its plate breathes
@@ -49,15 +52,15 @@ func follow() -> void:
 		var s := camera.unproject_position(at)
 		p.modulate.a = 1.0 - smoothstep(.2, .42, absf(s.x / maxf(1.0, size.x) - .5))
 		p.visible = p.modulate.a > .01
-		p.position = (s - Vector2(p.size.x * .5, -4.0)).round()
+		p.position = (s - p.size * .5).round()
 
 
 ## What is under the finger: a plate, or the nearest box on the way. {} - nothing.
 func hit(at: Vector2) -> Dictionary:
 	for id: String in plates:
 		var p := plates[id] as Control
-		if p.visible and p.modulate.a > .4 and p.get_rect().grow(9.0).has_point(at):
-			return {id = id, point = (anchors[id] as Node3D).global_position}
+		if p.visible and p.modulate.a > .4 and p.get_global_rect().grow(11.0).has_point(at):
+			return {id = id, dist = 0.0, point = (anchors[id] as Node3D).global_position}
 	var from := camera.project_ray_origin(at)
 	var dir := camera.project_ray_normal(at)
 	var best := {}
@@ -70,7 +73,7 @@ func hit(at: Vector2) -> Dictionary:
 		var point := a.to_global(found as Vector3)
 		if from.distance_to(point) < near:
 			near = from.distance_to(point)
-			best = {id = id, point = point}
+			best = {id = id, point = point, dist = near}
 	return best
 
 
@@ -78,5 +81,5 @@ func press(id: String) -> void:
 	var p := plates.get("stones" if id == "case" else id) as Control
 	if p:
 		var tw := create_tween()
-		tw.tween_property(p, "scale", Vector2.ONE * 1.08, .08)
-		tw.tween_property(p, "scale", Vector2.ONE, .16)
+		tw.tween_property(p, "scale", Vector2.ONE * SMALL * 1.1, .08)
+		tw.tween_property(p, "scale", Vector2.ONE * SMALL, .16)

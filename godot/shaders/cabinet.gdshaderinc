@@ -7,6 +7,8 @@ const int MOON = 1;
 const int STORM = 2;
 const vec3 MOON_RAY = vec3(-.061,.506,1.);
 uniform int night = 0;
+// The fire stirred by a finger, 0..1.7 (CabinetLife).
+uniform float stir = 0.0;
 
 vec3 cabinet_glass_light() {
 	if (night == MOON) return vec3(.611,.768,1.);
@@ -35,7 +37,24 @@ vec3 cabinet_linear(vec3 c) {
 float hearth_pulse(float t) {
 	float p = 0.059 * sin(7.7*t + 1.6*sin(t*4.8)) + 0.036 * sin(18.5*t) + 0.028 * sin(t*31.7);
 	if (night == STORM) p = 1.18*p+.057*sin(t*3.23+.6*sin(5.16*t));
-	return 1.+p;
+	return 1.+p+stir*(.62+.16*sin(t*23.));
+}
+
+// Lanterns share a mesh with their posts. All that hangs under a hook,
+// within its radius, turns round it: sway is the axis and the angle.
+uniform int hooks = 0;
+uniform vec4 hang[5];
+uniform vec4 sway[5];
+
+vec3 cabinet_sway(vec3 p) {
+	for (int i = 0; i < hooks; i++) {
+		vec3 d = p-hang[i].xyz;
+		if (sway[i].w == 0. || d.y > .0 || d.y < -10.*hang[i].w || dot(d.xz,d.xz) > hang[i].w*hang[i].w) continue;
+		float c = cos(sway[i].w);
+		vec3 k = sway[i].xyz;
+		return hang[i].xyz+d*c+cross(k,d)*sin(sway[i].w)+k*dot(k,d)*(1.-c);
+	}
+	return p;
 }
 
 float wick_pulse(float t, float phase) {

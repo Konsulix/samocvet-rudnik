@@ -10,6 +10,9 @@ uniform sampler2D slate : filter_linear_mipmap, repeat_enable;
 uniform sampler2D prints : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D light_atlas : filter_linear, repeat_disable;
 
+// The cups on the mantel: old silver with a warm patina, 0 - as painted.
+uniform float silver = 0.0;
+
 varying vec3 world;
 varying flat int finish;
 varying float across;
@@ -83,6 +86,11 @@ void fragment() {
 			contrast = .31;
 			depth = .045;
 		}
+	}
+	if (silver > 0. && (finish == 1 || finish == 2)) {
+		float tone = dot(base,vec3(.35,.45,.20));
+		base = mix(base,vec3(.70,.60,.47)*(.36+1.55*tone),silver);
+		light += vec3(.34,.29,.225)*silver;
 	}
 	vec3 view = mat3(INV_VIEW_MATRIX)*VIEW;
 	vec3 normal = mat3(INV_VIEW_MATRIX)*NORMAL;
@@ -200,6 +208,12 @@ void fragment() {
 		col += vec3(.494,.621,.759)*line(r.y+.28*r.x-.51,16.);
 	}
 	col += spec*polish*key*clamp(.65+.77*map.r,.43,1.33);
+	if (silver > 0. && (finish == 1 || finish == 2)) {
+		// Rubbed bright on the bulges, a long warm glint from the fire below.
+		float up = smoothstep(.25,.95,r.y*.5+.5);
+		col = mix(col*.62,col*1.12,up);
+		col += silver*vec3(1.,.83,.60)*(.52*line(r.y+.42,9.)+.40*line(r.x*.7+r.z*.7-.35,14.))*(.45+.6*map.r);
+	}
 	if (night != RAIN) {
 		float velvet = finish == 6 && UV.x < .486 ? .469 : .698;
 		col += cabinet_bounce(cabinet_spill(atlas.a),map.r,flame)*velvet;

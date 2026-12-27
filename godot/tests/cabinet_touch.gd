@@ -1,0 +1,69 @@
+extends "res://tests/cabinet_walk.gd"
+## Every thing of the room under a real finger: does it move, does it come to rest where it was. Pictures of the fire,
+## a lantern and the book: `res://tests/cabinet_touch.tscn -- save=x quiet fill=14 screen=museum winsize=1170x2532 out=...`
+
+func _ready() -> void:
+
+	await super._ready()
+
+
+func _proofs() -> void:
+	await _settled()
+	for i in 20: await RenderingServer.frame_post_draw
+	var out := String(args.get("out", "user://cabtouch"))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out))
+	var missed: Array[String] = []
+	var moved := 0
+	for path: String in Cabinet3D.Life.PROPS:
+		var n := room.house.get_node(path) as Node3D
+		var c := n.global_transform * (room.life._boxes[path] as AABB).get_center()
+		_at(atan2(c.x, -c.z), clampf(atan2(c.y - 1.6, 5.0), Cabinet3D.LOW, Cabinet3D.HIGH))
+		var cam := room._camera
+		var spot := cam.unproject_position(c)
+		var got := room.life.hit(cam.project_ray_origin(spot), cam.project_ray_normal(spot))
+		if String(got.get("id", "")) != path:
+			missed.append("%s (%s in front)" % [path.get_file(), String(got.get("id", "-")).get_file()])
+			continue
+		var before := n.transform
+		room.life.touch(path, got.point, cam.global_basis.x)
+		for i in 5: await RenderingServer.frame_post_draw
+		if n.transform.is_equal_approx(before) and not path.ends_with("geode"): push_error("Does not move: " + path)
+		else: moved += 1
+		(room.life._springs.get(path, {}) as Dictionary).a = 0.0
+		(room.life._springs.get(path, {}) as Dictionary).v = 0.0
+		for i in 2: await RenderingServer.frame_post_draw
+		if not n.transform.is_equal_approx(before): push_error("Not back at rest: " + path)
+	print("TOUCH moved ", moved, " of ", Cabinet3D.Life.PROPS.size(), "; hidden: ", ", ".join(missed))
+	_at(PI * .5, -.05)
+	await _finger_tap(room._camera.unproject_position(Vector3(3.6, .5, 0)))
+	for i in 3:
+		for j in 12: await RenderingServer.frame_post_draw
+		_save(out, "fire_%d" % i)
+	_at(-PI * .75, .0)
+	await RenderingServer.frame_post_draw
+	_save(out, "lamp_0")
+	await _finger_tap(room._camera.unproject_position(room.life._lamp_at[2]))
+	for j in 9: await RenderingServer.frame_post_draw
+	_save(out, "lamp_1")
+	assert(absf(room.life._sway[2].w) > .02 or absf(room.life._sway[1].w) > .02, "The lantern hangs still")
+	_at(PI * .25, -.1)
+	await RenderingServer.frame_post_draw
+	_save(out, "desk")
+	await _finger_tap(room._camera.unproject_position(room.book.to_global(Vector3(.2, .06, -.2))))
+	assert(room._reading, "The book did not open")
+	for j in 60: await RenderingServer.frame_post_draw
+	_save(out, "book_0")
+	await _finger_tap(room._camera.unproject_position(room.book.to_global(Vector3(.2, .06, -.2))))
+	for j in 10: await RenderingServer.frame_post_draw
+	_save(out, "book_1")
+	for j in 60: await RenderingServer.frame_post_draw
+	_save(out, "book_2")
+	assert(room.book.spread == 1, "The leaf did not turn")
+	await _finger_tap(Vector2(room.size.x * .5, room.size.y * .12 + 60))
+	for j in 50: await RenderingServer.frame_post_draw
+	assert(not room._reading and room._over == 0.0, "Still over the book")
+	print("TOUCH fire, lantern, book: ok")
+
+
+func _save(out: String, id: String) -> void:
+	get_viewport().get_texture().get_image().save_png(out.path_join(id + ".png"))

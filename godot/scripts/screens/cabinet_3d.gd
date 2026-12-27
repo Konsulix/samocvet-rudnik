@@ -16,6 +16,7 @@ const CRAFT := preload("res://shaders/cabinet_craft.gdshader")
 const GLAZING := preload("res://shaders/cabinet_glass.gdshader")
 const Finds := preload("res://scripts/screens/cabinet_finds.gd")
 const Weather := preload("res://scripts/screens/cabinet_weather.gd")
+const Life := preload("res://scripts/screens/cabinet_life.gd")
 const Places := preload("res://scripts/screens/cabinet_places.gd")
 const TAP := 12.0          # a finger that moved less than this, for less than TAP_US, is a tap
 const TAP_US := 400000
@@ -52,6 +53,11 @@ var _target := Vector2(0, PITCH)
 var _speed := Vector2.ZERO
 var _pointer := IDLE
 var places := Places.new()
+var life := Life.new()
+var book := CabinetBook.new()
+var _over := 0.0          # 0 - in the middle of the room, 1 - bent over the book
+var _reading := false
+var _bend: Tween
 var _down_at := Vector2.ZERO
 var _down_us := 0
 var _strayed := false
@@ -117,6 +123,11 @@ func _ready() -> void:
 	_left_yaw = 0.0
 	add_child(places)
 	places.setup(house, _camera)
+	add_child(life)
+	life.setup(house)
+	house.get_node("place_desk/writing_desk/field_guide").add_child(book)
+	book.open(_night)
+	_dress()
 	_pose()
 	_bars()
 	RenderingServer.frame_post_draw.connect(_measure)
@@ -124,8 +135,8 @@ func _ready() -> void:
 	for i in 3:
 		var path := "place_stones/mineral_case/plinth_%d/seat_%d" % [i,i]
 		seats.append(house.get_node(path) as Node3D)
-	finds.display(self,seats,Save.d.coll,_panning,_night)
-	Coach.note(self, "c_cabinet3d", "Your cabinet. Turn round with a finger. The drawers keep your stones, the best three stand in the case. Tap a thing to open it.")
+	_furnish(seats)
+	Coach.note(self, "c_cabinet3d", "Your cabinet. Turn round with a finger. The drawers keep your stones, the best three stand in the case. Tap things: some open, some only move.")
 
 
 func _panning() -> bool:
@@ -160,6 +171,7 @@ func _material(shader: Shader) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = shader
 	m.set_shader_parameter("night",_night)
+	if shader in [SURFACE,CRAFT,FLAME,HALO]: life.lit.append(m)
 	return m
 
 
@@ -196,6 +208,7 @@ func _fit_materials() -> void:
 				m.set_shader_parameter("relief", desc[3])
 				m.set_shader_parameter("gloss", desc[4])
 				m.set_shader_parameter("sharp", desc[5])
+			if key in ["Iron","Brass","Lamp"]: life.hung.append(m)
 			materials[key] = m
 		mesh.material_override = materials[key]
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -286,6 +299,8 @@ func _lights() -> void:
 		elif key != "hearth_lamp" and _night != Weather.RAIN:
 			intensity *= .69
 		m.set_shader_parameter("strength", intensity)
+		m.set_meta("strength", intensity)
+		life.halos[key] = m
 		m.set_shader_parameter("forward", offset)
 		m.set_shader_parameter("hot", key == "hearth_lamp")
 		m.set_shader_parameter("strip", strip)
@@ -303,6 +318,7 @@ func _lights() -> void:
 		var flame := _sheet(fire, extent, m)
 		flame.position = Vector3(0,extent.y*.5,.16-.124*i)
 		flame.rotation.y = (-.15 if i == 0 else .09)
+		life.flames.append(flame)
 		if i == 0:
 			# Queue the fire's main-viewport pipeline during opening. This
 			# single quad is still clipped, and costs nothing on the turn.
@@ -316,7 +332,45 @@ func _pose() -> void:
 	var d := Vector3(sin(_angle.x), 0.0, -cos(_angle.x))
 	_camera.position = Vector3.UP*EYE - d*BACK
 	_camera.rotation = Vector3(_angle.y, -_angle.x, 0.0)
+	if _over > 0.0:
+		# over the open leaves, their heads up the screen
+		var b := book.global_transform
+		var up := b.basis.y.normalized()
+		var at := b*Vector3(0.,.06,-.24)
+		var near := Transform3D(Basis.IDENTITY,at+up*1.12).looking_at(at,-b.basis.z)
+		_camera.global_transform = _camera.global_transform.interpolate_with(near,_over)
+	places.visible = _over < .02
 	places.follow()
+
+
+# What the case shows but the game hasn't made yet is put away. The cups
+# are cleaned: silver, not the colour of the masonry behind them.
+func _dress() -> void:
+	for path: String in ["bust_0/emerald_necklace","bust_1/sapphire_necklace","pad_0/amethyst_brooch",
+			"pad_1/ruby_ring","pad_2/beryl_ring","pad_3/fern_brooch"]:
+		(house.get_node("place_jewels/jewel_case/"+path) as Node3D).visible = false
+	var cup := house.get_node("place_fire/cup") as MeshInstance3D
+	var m := cup.material_override.duplicate() as ShaderMaterial
+	m.set_shader_parameter("silver",1.0)
+	life.lit.append(m)
+	for id: String in ["cup","crystal_medal","mining_medal"]:
+		(house.get_node("place_fire/"+id) as MeshInstance3D).material_override = m
+
+
+func _furnish(seats: Array[Node3D]) -> void:
+	await finds.display(self,seats,Save.d.coll,_panning,_night)
+	if is_instance_valid(book): book.fill()
+
+
+func _read(on: bool) -> void:
+	_reading = on
+	_speed = Vector2.ZERO
+	_target = _angle
+	if _bend: _bend.kill()
+	_bend = create_tween()
+	_bend.tween_method(func(k: float) -> void:
+		_over = k
+		_pose(),_over,1.0 if on else 0.0,.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 func _press(id: int, down: bool, at: Vector2) -> void:
@@ -341,7 +395,22 @@ func _press(id: int, down: bool, at: Vector2) -> void:
 
 
 func _tap(at: Vector2) -> void:
+	var from := _camera.project_ray_origin(at)
+	var dir := _camera.project_ray_normal(at)
+	if _reading:
+		var side := book.side(from,dir)
+		if side == 0: _read(false)
+		else: book.turn(side > 0)
+		return
 	var found := places.hit(at)
+	var thing := life.hit(from,dir)
+	if found.get("dist",INF) > 0.0 and book.side(from,dir) != 0 and book.global_position.distance_to(from) < minf(float(found.get("dist",INF)),float(thing.get("dist",INF))+.9):
+		Sfx.play("cab_page")
+		_read(true)
+		return
+	if not thing.is_empty() and float(thing.dist) < float(found.get("dist",INF)):
+		life.touch(String(thing.id),thing.point as Vector3,_camera.global_basis.x)
+		return
 	if found.is_empty(): return
 	var id := String(found.id)
 	_going_find = {}
@@ -358,6 +427,7 @@ func _tap(at: Vector2) -> void:
 		id = "stones"
 	Sfx.buzz(8)
 	places.press(id)
+	if id == "stones" and _going_find.is_empty(): life.drawer(found.point as Vector3)
 	if id == "artifacts":
 		_artifacts()
 		return
@@ -385,7 +455,7 @@ func _arrive() -> void:
 		"jewels", "workshop":
 			Museum.start_tab = "jw"
 			go.emit("stones")
-		"awards", "map": go.emit(id)
+		"awards": go.emit(id)
 
 
 func _artifacts() -> void:
@@ -400,6 +470,14 @@ func _drag(id: int, at: Vector2) -> void:
 	if id != _pointer: return
 	var delta := at - _last
 	if delta.is_zero_approx(): return
+	if _reading:
+		# a stroke across the leaves turns one, a stroke down leaves the book
+		var stroke := at-_down_at
+		if not _strayed and stroke.length() > 36.0:
+			_strayed = true
+			if absf(stroke.x) > absf(stroke.y): book.turn(stroke.x < 0.0)
+			else: _read(false)
+		return
 	_last = at
 	if at.distance_to(_down_at) >= TAP: _strayed = true
 	var turn := Vector2(-delta.x, delta.y*.54) * (1.01 / maxf(1.0, size.x))

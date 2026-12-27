@@ -11,6 +11,7 @@ const PX := 512
 const HALF := 7
 const STEP := .028
 const VIEWS := HALF * 2 + 1
+const SIZE := .75           # a specimen fills its bay by three quarters, not to the glass
 const SLOTS := [1, 0, 2] # first pick in the middle, on the taller cushion
 
 var complete := false
@@ -369,6 +370,7 @@ static func _mount(seat: Node3D, stone: Dictionary, exposure: Dictionary, middle
 	var find := Node3D.new()
 	find.name = "find"
 	find.set_meta(&"id",int(stone.id))
+	find.scale = Vector3.ONE*SIZE
 	find.set_meta(&"sid",String(stone.sid))
 	seat.add_child(find)
 	var raised := Museum.cut_ok(stone)
@@ -376,6 +378,7 @@ static func _mount(seat: Node3D, stone: Dictionary, exposure: Dictionary, middle
 	if raised:
 		var cradle := seat.get_parent().get_node("cradle_" + String(seat.name).get_slice("_",1)) as Node3D
 		cradle.visible = true
+		cradle.scale = Vector3.ONE*SIZE
 		riser = .158
 	var m := ShaderMaterial.new()
 	var size: Vector2
@@ -433,7 +436,7 @@ static func _mount(seat: Node3D, stone: Dictionary, exposure: Dictionary, middle
 	back.set_shader_parameter("lift",(centre-tail.y*.5+.084)/size.y)
 	var cover := _quad(find,"shade",tail,Vector3.ZERO,back)
 	cover.basis = seat.basis.transposed()
-	cover.position = cover.basis*Vector3(0.,tail.y*.5-.084,-.225)
+	cover.position = cover.basis*Vector3(0.,tail.y*.5-.084,-.225/SIZE)
 	var fade := find.create_tween().set_trans(Tween.TRANS_SINE)
 	fade.tween_method(func(t: float) -> void:
 		m.set_shader_parameter("presence",t)
