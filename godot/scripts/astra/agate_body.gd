@@ -47,6 +47,7 @@ func _breaks(heel: Vector2) -> void:
         "twins": span = Vector2(1.00, 0.62)
         "shelf": span = Vector2(1.01, 0.61)
         "spire": span = s.aspect * Vector2(1.04, 0.87)
+        "crown": span = Vector2(0.94, 0.90)
     var centre := heel * rng.randf_range(0.16, 0.35) + s.offset * 0.59
     var turns := rng.randi_range(6, 9)
     for i in turns:
@@ -224,6 +225,11 @@ func _relief() -> void:
         var weather := 1.0 - smoothstep(-0.095, 0.028, w)
         var window := lerpf(cut, basalt, weather)
         var age := s.age[ix]
+        if s.crown and w > -0.12:
+            var buds := s.crown.cut(p)
+            var contact := smoothstep(-0.075, 0.146, w)
+            var skin := buds + 0.018 * saw + 0.0011 * joint
+            window = lerpf(window, skin, contact)
         if not s.braid.is_empty():
             var lane := s.braid[ix]
             var cut_a := 0.159 + lane.z - 0.094 * lane.x * lane.x
@@ -234,7 +240,7 @@ func _relief() -> void:
         var basin := smoothstep(cavity - 0.027, cavity + 0.17 * s.depth + 0.015, age)
         if basin > 0.0:
             window = lerpf(window, front - hollow_depth + rough, basin)
-        var level := minf(window, seam + 1.82 * rim)
+        var level := minf(window, seam + (3.4 if s.crown else 1.82) * rim)
         level = maxf(level, seam + 0.041 * rim - 0.33 * basin)
         var rear := maxf(underside + rough, seam - 1.52 * rim)
         rear = minf(rear, seam - 0.19 * rim)

@@ -8,7 +8,8 @@ const SPAN := 3.04
 const DX := SPAN / (N - 1)
 const HALF := SPAN * 0.5
 const CENTRE := (N - 1) >> 1
-const FORMS := ["bastion", "rift", "twins", "shelf", "spire"]
+const FORMS := ["bastion", "rift", "twins", "shelf", "spire", "crown"]
+const Crown := preload("res://scripts/astra/agate_crown.gd")
 
 var form: String
 var wall := PackedFloat32Array()
@@ -28,6 +29,7 @@ var aspect := Vector2.ONE
 var offset := Vector2.ZERO
 var braid := PackedVector4Array()
 var crossing := 0
+var crown: Crown
 
 func _init(seed_v: int, shape: String, woven: bool = false) -> void:
     rng.seed = seed_v ^ 0x7d91eba
@@ -39,6 +41,12 @@ func _init(seed_v: int, shape: String, woven: bool = false) -> void:
     noise.fractal_gain = 0.49
     form = shape
     _layout()
+    if form == "crown":
+        crown = Crown.new(seed_v)
+        offset = Vector2.ZERO
+        bulbs = crown.outlines
+        turn *= 0.79
+        basis = Basis(Vector3.UP, 0.28 * direction) * Basis(Vector3.RIGHT, -0.25) * Basis(Vector3.BACK, turn)
     if woven:
         aspect.y = 0.408 + 0.39 * (aspect.y - 0.29)
     _section()
@@ -155,6 +163,13 @@ func _layout() -> void:
             rng.randf_range(-0.34, -0.15)) * Basis(Vector3.BACK, turn)
 
 func _distance(q: Vector2) -> float:
+    if form == "crown":
+        var envelope := -2.0
+        for lobe in bulbs:
+            var x := q.x - lobe.x
+            var y := q.y - lobe.y
+            envelope = maxf(envelope, lobe.z - sqrt(x*x + y*y))
+        return envelope
     var p := q / aspect
     p.x += lean * p.y
     match form:
@@ -199,6 +214,9 @@ func _section() -> void:
     if form == "rift" or form == "shelf":
         rough *= 0.62
         warp *= 0.78
+    elif form == "crown":
+        rough *= 0.46
+        warp *= 0.42
     var taper := rng.randf_range(-0.19, 0.19)
     for j in N:
         var y := (j - CENTRE) * DX - offset.y

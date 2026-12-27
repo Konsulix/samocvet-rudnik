@@ -35,6 +35,9 @@ static func traits(seed_v: int) -> Dictionary:
     var water := (shape == "shelf" and episode < 0.70
             or shape in ["spire", "bastion"] and episode >= 0.12 and episode < 0.27)
     var eyes := shape != "shelf" and episode >= 0.82
+    if shape == "bastion" and episode >= 0.27 and episode < 0.70 and hollow > 1.0:
+        shape = "crown"
+        layers = 4
     if woven or winter:
         hollow = 1.4
         layers = 3
@@ -50,6 +53,8 @@ static func traits(seed_v: int) -> Dictionary:
         chips["agate_water"] = "Waterline"
     if eyes:
         chips["agate_eyes"] = "Tube eyes"
+    if shape == "crown":
+        chips["agate_crown"] = "Botryoidal"
     if hollow < 1.0:
         chips["agate_cave"] = "Quartz cave"
     if iron:
@@ -84,9 +89,14 @@ static func build(seed_v: int) -> Node3D:
     var horizon := minf(0.87 * section.depth, body.cavity)
     if plan.winter:
         horizon = 0.384 * section.depth
+    if section.crown:
+        horizon = 0.41
     mat.set_shader_parameter("horizon", horizon)
     body.add(root, mat)
     var grown := {}
+    if section.crown:
+        section.crown.bind(mat, plan.palette)
+        grown["agate_crown"] = [body.target(Section.index(section.crown.focus))]
     if plan.woven:
         var image := Image.create_from_data(Section.N, Section.N, false, Image.FORMAT_RGBAF, section.braid.to_byte_array())
         image.convert(Image.FORMAT_RGBAH)

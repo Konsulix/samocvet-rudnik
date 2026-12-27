@@ -24,6 +24,11 @@ uniform vec3 pipe_0;
 uniform vec3 pipe_1;
 uniform vec3 pipe_2;
 uniform vec2 bore;
+uniform vec4 nodule_0;
+uniform vec4 nodule_1;
+uniform vec4 nodule_2;
+uniform vec3 botryoid : source_color;
+uniform vec3 bench;
 
 varying vec3 site;
 varying flat mat3 frame;
@@ -145,6 +150,18 @@ vec3 chalcedony(vec3 p, vec3 d, float pixel, vec4 surface, float fog, float cloc
         vec4 cloud = textureLod(grain, uv * 0.68 + phase, lod * 0.47);
         float k = clock_at(q, wall, cloud);
         float pupil = 2.0;
+        float skin = 0.0;
+        if (nodule_0.w > 0.0) {
+            float first = nodule_0.w - length(q - nodule_0.xyz);
+            float second = nodule_1.w - length(q - nodule_1.xyz);
+            float third = nodule_2.w - length(q - nodule_2.xyz);
+            float growth = -earlier(-first,earlier(-second,-third,0.22),0.29);
+            growth += 0.019 * (cloud.r - 0.5) + 0.009 * (cloud.g - 0.5);
+            float shell = min(growth,0.83 * wall.a + 0.028);
+            k = mix(shell / horizon, k * 0.78, 0.48);
+            skin = max(1.0 - smoothstep(-0.052,0.03,growth),
+                       smoothstep(0.001,0.046,q.z - dot(bench.xy,q.xy) - bench.z));
+        }
         if (levels.w > 0.0) {
             float lake = (dot(q.xy,levels.xy) - levels.z + 0.043 * (q.z - 0.17)) / levels.w;
             // The liquid level races the slower deposits on the sides.
@@ -160,6 +177,11 @@ vec3 chalcedony(vec3 p, vec3 d, float pixel, vec4 surface, float fog, float cloc
             k = earlier(k,extra,0.251);
         }
         vec4 stage = textureLod(years, vec2(k, 0.5), lod);
+        if (skin > 0.001) {
+            float opal = 0.04 + 0.93 * cloud.r * cloud.g;
+            vec3 coat = botryoid * (0.28 + opal) + vec3(0.12,0.11,0.09) * opal;
+            stage = mix(stage,vec4(coat,0.15 + 0.43 * opal),skin);
+        }
         if (pupil < 0.21) {
             vec3 bore_fill = mix(vec3(0.014,0.019,0.027),vec3(0.32,0.39,0.44),cloud.r * cloud.g);
             stage = mix(vec4(bore_fill,0.56),stage,smoothstep(0.06,0.21,pupil));
@@ -243,7 +265,8 @@ void fragment() {
         ROUGHNESS = 0.91 + 0.07 * fine.g - 0.17 * UV2.x;
         SPECULAR = 0.06 + 0.13 * UV2.x;
     } else {
-        float chip = max(UV.y, pocket);
+        float bud = nodule_0.w > 0.0 ? smoothstep(0.01,0.06,p.z - dot(bench.xy,p.xy) - bench.z) : 0.0;
+        float chip = max(UV.y, pocket) * (1.0 - 0.82 * bud);
         float salt = (0.014 + 0.18 * chip) * (0.52 + wear * 0.68);
         NORMAL = normalize(mix(NORMAL,facet,0.42 * chip) + perturbed * salt);
         vec3 d = transpose(frame) * refract(-VIEW,NORMAL,0.651);
@@ -258,7 +281,7 @@ void fragment() {
         reflection += vec3(0.84,0.92,1.0) * fresnel * window * (3.4 - 2.4 * dry);
         ALBEDO = light * ao * 0.61;
         EMISSION = (light * vec3(0.235,0.28,0.34) + reflection * (0.54 + 0.46 * chip)) * ao;
-        ROUGHNESS = 0.165 + dry * 0.32;
+        ROUGHNESS = 0.165 + dry * 0.32 - 0.05 * bud;
         SPECULAR = (0.24 - 0.1 * dry) * ao;
     }
 }
