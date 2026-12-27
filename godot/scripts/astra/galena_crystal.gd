@@ -17,6 +17,7 @@ var cut: float
 var phase: float
 var rng := RandomNumberGenerator.new()
 var body := -1
+var split := false
 
 func _init(at: Vector3, basis: Basis, size: Vector3, growth: Habit, weather: float, key: int) -> void:
     origin = at
@@ -54,8 +55,27 @@ func _trim(stock: Section, large: bool) -> void:
         var depth := rng.randf_range(0.015,0.115) * (0.36 + wear)
         stock.cut(n,stock.support(n)-depth,0.46)
         if depth > 0.04:
-            var split: Vector3 = (n + AXIS[i%3]*0.55).normalized()
-            stock.cut(split,stock.support(split)-depth*0.52,0.46)
+            var adjacent: Vector3 = (n + AXIS[i%3]*0.55).normalized()
+            stock.cut(adjacent,stock.support(adjacent)-depth*0.52,0.46)
+
+func _mirror_fault(stock: Section) -> void:
+    # A fracture chases a stack of parallel {100} planes in from an
+    # exposed upper edge. Each plate ends independently at the lip.
+    var side := signf(axes.x.dot(Vector3(.0,.22,.98)))
+    var outer := Vector3(side*1.05,1.05,1.05)
+    var count := rng.randi_range(5,9)
+    var x := rng.randf_range(1.236,1.77)
+    var y := rng.randf_range(.874,1.521)
+    var depth := rng.randf_range(.513,.787)
+    var run := rng.randf_range(.33,.86)
+    for i in count:
+        var t := (i+rng.randf_range(.21,.88))/count
+        var u := x*(1.-run*t) + rng.randf_range(-.117,.041)
+        var v := y*(1.-(.99-run*.43)*t) + rng.randf_range(-.086,.096)
+        var corner := Vector3(side*(1.-u),1.-v,1.-t*depth)
+        stock.notch(AABB(outer,corner-outer).abs())
+    for face in stock.faces:
+        if face.kind==.34: face.kind = .218
 
 func _cleavage(stock: Section) -> void:
     # A missing corner is seldom a single cube. The crack propagates
@@ -115,16 +135,47 @@ func _well(mesh: Surface, poly: PackedVector3Array, n: Vector3, shade: Color) ->
     shade.a = 0.26
     mesh.patch(outer,n,shade)
 
+func _layers(mesh: Surface, poly: PackedVector3Array, n: Vector3, shade: Color) -> void:
+    var focus := Section.centre(poly).lerp(poly[rng.randi_range(0,poly.size()-1)],rng.randf_range(.12,.59))
+    var previous := poly
+    var size := 1.0
+    var h := .0
+    for step in rng.randi_range(1,4):
+        size -= rng.randf_range(.046,.179)
+        var inner := PackedVector3Array()
+        var rim := PackedVector3Array()
+        var lift := rng.randf_range(.006,.026)
+        for p in poly:
+            rim.append(focus+(p-focus)*size+n*h)
+            inner.append(focus+(p-focus)*(size-.009)+n*(h+lift))
+        _bridge(mesh,previous,rim,shade)
+        _bridge(mesh,rim,inner,Color(shade.r,shade.g,.946,1.))
+        previous = inner
+        h += lift
+    mesh.patch(previous,n,shade)
+
 func grow(mesh: Surface) -> void:
     mesh.place(origin,axes,extent,body)
     var main := extent.length() > 0.27
     var stock := Section.new()
     _trim(stock,main)
+    if split: _mirror_fault(stock)
     if main and habit == Habit.BLOCK and wear > 0.18: _cleavage(stock)
+    if main and habit == Habit.OCTA:
+        for k in 3:
+            for i in 4:
+                var plane: Vector3 = AXIS[k]*(1 if i&1 else -1)
+                plane += AXIS[(k+1)%3]*(1 if i&2 else -1)
+                stock.cut(plane,cut-rng.randf_range(.023,.055),.946)
     for f in stock.faces:
         var face_seed := fposmod(phase+f.n.dot(Vector3(0.173,0.426,0.30)),1.0)
         var c := Color(face_seed,wear,f.kind,1.0)
+        if f.kind==.218:
+            c.r = fposmod(face_seed+9.319*f.p[0].dot(f.n),1.0)
+            c.g = rng.randf_range(.076,.263)
         if habit == Habit.WELL and f.kind == 0.0:
             _well(mesh,f.p,f.n,c)
+        elif main and habit==Habit.OCTA and f.kind==.104 and rng.randf()<.677:
+            _layers(mesh,f.p,f.n,c)
         else:
             mesh.patch(f.p,f.n,c)

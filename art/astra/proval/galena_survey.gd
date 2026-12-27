@@ -12,6 +12,7 @@ func _init() -> void:
         g.roll_find(sd)
         var label: String = Galena.Layout[g.layout]
         if g.blue: label += " indigo"
+        if g.split: label += " split"
         if g.guest>0: label += " "+Galena.Company.TYPES[g.guest]
         if not plans.has(label): plans[label] = []
         plans[label].append(sd)

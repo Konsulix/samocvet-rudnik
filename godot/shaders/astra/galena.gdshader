@@ -4,6 +4,7 @@ render_mode cull_back, specular_schlick_ggx;
 #include "res://shaders/astra/galena_light.gdshaderinc"
 uniform sampler2D slip : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float metal_tone = 0.5;
+uniform bool has_split = false;
 uniform float bloom_extent = 0.0;
 uniform float seed_shift;
 
@@ -87,7 +88,9 @@ void fragment() {
     float phase = COLOR.r;
     float worn = COLOR.g;
     float bevel = smoothstep(.83,.90,COLOR.b);
-    float fresh = smoothstep(.26,.32,COLOR.b)*(1.0-smoothstep(.48,.57,COLOR.b));
+    float fresh = smoothstep(.15,.193,COLOR.b)*(1.0-smoothstep(.48,.57,COLOR.b));
+    float cleave = has_split && abs(owner)<.2 ? 1.0 : .0;
+    float fault = cleave*fresh*(1.0-smoothstep(.23,.29,COLOR.b));
     vec2 offset = vec2(phase,seed_shift);
     vec2 p = UV*(.62 + .18*phase) + offset;
     vec4 field = texture(slip,p);
@@ -104,6 +107,7 @@ void fragment() {
     vec2 warp = UV*(.043+.132*worn) + ripple + slope*(.173+.248*weather);
     warp += vec2(scratch,field.b-.47)*vec2(.06,.029);
     warp *= 1.0 - .66*fresh-.65*bevel;
+    warp += fault*vec2(.17*phase-.07,.043-.102*phase);
     vec3 n = normalize(local_n+across*warp.x+cross(local_n,across)*warp.y);
     float cosine = clamp(dot(n,eye),0.0,1.0);
     float fresnel = pow(1.0-cosine,5.0);
@@ -119,6 +123,7 @@ void fragment() {
     vec3 oxide = mix(vec3(.222,.102,.28),vec3(.052,.126,.41),smoothstep(.41,.70,depth));
     oxide = mix(oxide,vec3(.056,.353,.411),smoothstep(.72,.93,depth));
     f0 = mix(f0,oxide,patina);
+    f0 *= 1.0-.527*cleave*(1.-fresh);
     vec3 spec = mix(f0,vec3(.93),fresnel);
     float fold = clamp(.996+.54*scratch-.29*weather+.21*(broad.a-.44),.45,1.31);
     vec2 plane = .5+site.xz*vec2(.375,.5);
@@ -130,7 +135,7 @@ void fragment() {
     if (owner>=-.5) root *= root_shadow(site);
     root *= guest_shadow(site);
     float visibility = root*ao*COLOR.a;
-    incident *= .78 / (1.0+.14*incident);
+    incident *= (.762+.531*fault) / (1.0+.212*incident);
     vec3 radiance = spec*visibility*fold*(incident+.021+.062*weather);
     NORMAL = normalize(view*n);
     METALLIC = 1.0;

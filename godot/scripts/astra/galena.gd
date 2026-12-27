@@ -30,6 +30,7 @@ var layout: int
 var age: float
 var temper: float
 var blue: bool
+var split: bool
 var side: float
 
 static func build(seed_v: int) -> Node3D:
@@ -48,39 +49,50 @@ func _block(p: Vector3, b: Basis, r: float, habit := Habit.BLOCK, scale := Vecto
     return c
 
 func _interlock() -> void:
-    var a := _tilt(_f(8,21),-side*_f(19,38),side*_f(9,24))
-    var b := _tilt(_f(-19,12),side*_f(9,35),-side*_f(14,32))
-    var r := _f(.427,.546)
-    _block(Vector3(-.235*side,r*.82,-.055),a,r)
-    _block(Vector3(.382*side,_f(.16,.33),.13),b,r*_f(.61,.86))
-    _block(Vector3(-.24*side,.125,.402),a*_tilt(3,-2,7),r*_f(.34,.55))
-    _block(Vector3(.268*side,.21,-.37),b,r*_f(.48,.72))
-    if rng.randf()<.65:
-        _block(Vector3(-.57*side,.136,.214),b,r*_f(.30,.43))
+    var a := _tilt(_f(-8,24),-side*_f(14,43),side*_f(-9,33))
+    var b := _tilt(_f(-21,22),side*_f(6,39),-side*_f(12,44))
+    var r := _f(.443,.592)
+    var second := minf(.443,r*_f(.55,1.03))
+    var left := Vector3(-_f(.137,.307)*side,r*_f(.63,1.016),_f(-.109,.011))
+    var right := Vector3(_f(.29,.446)*side,second*_f(.51,1.07),_f(-.074,.136))
+    _block(left,a,r)
+    _block(right,b,second)
+    if rng.randf()<.81:
+        var spot := left.lerp(right,_f(.06,.91))
+        var axis := a if rng.randf()<.68 else b
+        _block(Vector3(spot.x,_f(.062,.211),_f(.343,.479)),axis*_tilt(3,-2,7),r*_f(.27,.53))
+    _block(Vector3(_f(.08,.347)*side,.167,-.347),b,r*_f(.43,.71))
+    if rng.randf()<.58:
+        _block(Vector3(-.569*side,.097,.241),b,r*_f(.256,.464))
 
 func _citadel() -> void:
-    var axis := _tilt(_f(3,14),side*_f(21,38),side*_f(4,17))
-    var r := _f(.32,.435)
-    var foot := Vector3(.18*side,.15,-.14)
-    var h := _f(.41,.61)
-    _block(foot + axis.y*h,axis,r)
-    _block(foot,axis*_tilt(0,-3,2),r*1.03)
-    var run := _f(.29,.47)
+    var axis := _tilt(_f(-4,14),side*_f(21,44),side*_f(-17,11))
+    var r := _f(.275,.373)
+    var foot := Vector3(.187*side,.116,-.146)
+    var h := _f(.764,1.127)
+    var apex := foot + axis.y*h
+    _block(apex,axis,r)
+    _block(foot+axis.y*h*.486+Vector3(-.083*side,0,.048),axis*_tilt(2,-3,3),maxf(.342,r*1.16))
+    _block(foot,axis*_tilt(-4,-2,2),.386)
+    var run := _f(.215,.343)
     for i in 3:
-        var p := Vector3((.025-run*(i+.1))*side,_f(.38,.47)-i*.157,.12-.134*i)
-        var a := axis * _tilt(_f(-4.5,4.5),_f(-5,5),_f(-4,4))
-        _block(p,a,r*_f(.59,.86))
-    _block(Vector3(.516*side,.21,.17),axis,r*.68)
-    _block(Vector3(.21*side,.105,.39),axis,r*.51)
+        var p := Vector3((-run*(i+.14))*side,.077+h*(.525-.254*i),.151-.109*i)
+        var a := axis * _tilt(_f(-5,5),_f(-9,7),_f(-5,5))
+        _block(p,a,_f(.227,.315)-.032*i)
+    _block(Vector3(.429*side,_f(.109,.246),.169),axis,r*.783)
+    _block(Vector3(.117*side,.082,.395),axis,r*.586)
 
 func _octahedra() -> void:
-    var a := _tilt(_f(-17,10),side*_f(13,42),side*_f(8,26))
-    var r := _f(.529,.668)
-    _block(Vector3(-.181*side,r*.72,-.09),a,r,Habit.OCTA)
-    _block(Vector3(.384*side,.242,.085),a*_tilt(_f(-16,28),16,26),r*_f(.54,.77),Habit.OCTA)
-    _block(Vector3(-.567*side,.12,.143),a,r*.406)
-    _block(Vector3(-.082*side,.144,.386),a*_tilt(10,-6,7),r*.41,Habit.OCTA)
-    _block(Vector3(.332*side,.162,-.39),a,r*_f(.42,.64))
+    var a := _tilt(_f(-21,18),side*_f(13,51),side*_f(-18,26))
+    var r := _f(.536,.685)
+    var p := Vector3(-_f(.098,.246)*side,r*_f(.668,.923),-.118)
+    _block(p,a,r,Habit.OCTA)
+    var b := a*_tilt(_f(-16,28),16,26)
+    _block(Vector3(.368*side,_f(.212,.446),.085),b,r*_f(.579,.814),Habit.OCTA)
+    _block(Vector3(-.495*side,.105,.159),a,r*_f(.267,.415))
+    _block(Vector3(-.099*side,_f(.082,.186),.351),a*_tilt(10,-6,7),r*_f(.307,.496),Habit.OCTA)
+    _block(Vector3(.262*side,.111,-.352),a,r*_f(.37,.566))
+    if rng.randf()<.54: _block(p+Vector3(.32*side,r*.71,.045),b,r*.477,Habit.OCTA)
 
 func _hoppers() -> void:
     var a := _tilt(_f(7,22),side*_f(13,37),side*_f(15,35))
@@ -151,6 +163,7 @@ func roll_find(seed_v: int) -> void:
     district.seed = seed_v ^ 0x137ac1de
     var mineral := district.randf()
     guest = 1 if mineral<.29 else (2 if mineral<.53 else 0)
+    split = layout<2 and district.randf()<.35
 
 func _make(seed_v: int) -> Node3D:
     roll_find(seed_v)
@@ -165,8 +178,11 @@ func _make(seed_v: int) -> Node3D:
         5: _shoulder()
     _register()
     var hero := stones[0]
+    hero.split = split
+    if split: hero.wear = maxf(.74,hero.wear)
     _tag("galena_"+Layout[layout],Labels[layout],hero.world(Vector3(.1,.2,1.0)),hero.axes.z)
     if blue: _tag("galena_indigo","Indigo",hero.world(Vector3(-.52,.62,1.0)),hero.axes.z)
+    if split: _tag("galena_cleavage","Fresh split",hero.world(Vector3(.31,.41,.81)),hero.axes.z)
     for c in stones:
         if layout == 4 and c == hero:
             InfinityOre.new().grow(seed_v,c,metal)
@@ -181,8 +197,9 @@ func _make(seed_v: int) -> Node3D:
         wing.grow(seed_v,hero.origin+Vector3(0,.086,-.171),side,metal,age)
         _tag("galena_leadwing","Leadwing",wing.mark,wing.mark_normal)
     if layout == 1:
-        breadth = 1.155
-        dx = -.153*side
+        breadth = _f(.887,1.047)
+        dx = -.045*side
+    if layout == 2: breadth = _f(.869,1.031)
     bed = Bed.new(seed_v,breadth,_f(.295,.435),_f(.674,.809),dx)
     growth = Accretion.new(seed_v,stones,metal,bed,age)
     growth.grow()
@@ -206,6 +223,7 @@ func _make(seed_v: int) -> Node3D:
     mat.set_shader_parameter("slip",load("res://assets/astra/galena_slip.png"))
     mat.set_shader_parameter("metal_tone",temper)
     mat.set_shader_parameter("bloom_extent",1.0 if blue else 0.0)
+    mat.set_shader_parameter("has_split",split)
     mat.set_shader_parameter("seed_shift",rng.randf())
     metal.finish(root,"Lead",mat,"crystal")
     root.set_meta("composition",Layout[layout])
