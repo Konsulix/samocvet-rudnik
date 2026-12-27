@@ -61,13 +61,14 @@ void vertex() {
 // the edge of a reflected bank travel across a wide basal face.
 float panel(vec3 r, vec3 axis, vec3 across, vec2 span, float blur) {
     vec2 w = abs(vec2(dot(r,across),dot(r,cross(axis,across))));
-    vec2 k = 1.0-smoothstep(0.62*span,span+blur,w);
-    return k.x*k.y*smoothstep(0.38,0.82,dot(r,axis));
+    vec2 k = 1.0-smoothstep(0.39*span,span+blur,w);
+    float pane = k.x*k.y;
+    return pane*(0.62+0.38*pane)*smoothstep(0.38,0.82,dot(r,axis));
 }
 
 vec3 room(vec3 r, float rough) {
-    float warm = panel(r,vec3(-0.65,0.54,0.535),vec3(0.635,0,0.772),vec2(0.051,0.32),0.043+rough);
-    float cold = panel(r,vec3(0.86,0.19,0.474),vec3(0.484,0,-0.875),vec2(0.042,0.49),0.036+rough);
+    float warm = panel(r,vec3(-0.65,0.54,0.535),vec3(0.635,0,0.772),vec2(0.036,0.316),0.036+rough);
+    float cold = panel(r,vec3(0.86,0.19,0.474),vec3(0.484,0,-0.875),vec2(0.024,0.43),0.025+rough);
     float high = panel(r,vec3(0.14,0.93,-0.34),vec3(0.921,0,0.386),vec2(0.56,0.095),0.052+rough);
     float rim = panel(r,vec3(-0.42,-0.24,-0.875),vec3(-0.90,0,0.434),vec2(0.062,0.42),0.058+rough);
     float silk = smoothstep(-0.13,0.92,r.y-0.18*r.x);
@@ -212,6 +213,13 @@ void fragment() {
     vec3 milk = PEARL*(0.051+0.22*light+0.094*cloud.b+0.17*frost);
     body = mix(body,milk*mix(vec3(1.0),sqrt(pass),0.78),scattering*0.92);
     body += sqrt(pass)*(0.005+0.031*turn+0.096*flash);
+    // Faint cream and dove-blue light in the almost colourless variety.
+    if (big3(colorant)<1.02) {
+        float warmth = smoothstep(0.19,0.85,0.60*cloud.b+0.26*light+0.29*seed);
+        vec3 shell = mix(vec3(0.78,0.96,1.18),vec3(1.16,1.03,0.846),warmth);
+        body *= shell;
+        body += shell*scattering*(0.038+0.061*veil.a);
+    }
     float inset = (radii.z-profile.z)*profile.w;
     float rear = abs(margin(back.xy)-inset);
     float ridge = exp2(-rear/(0.0018+0.67*pixel));
@@ -257,7 +265,7 @@ void fragment() {
     body /= 1.0+0.36*big3(body);
 
     float grazing = pow(1.0-clamp(dot(view,n),0.0,1.0),5.0);
-    vec3 spec = room(incidence,0.009+wear*0.052+0.19*broken)*(0.064+0.25*grazing);
+    vec3 spec = room(incidence,0.006+wear*0.038+0.19*broken)*(0.063+0.25*grazing);
     float fine = exp2(-abs(margin(front.xy)-inset*1.0594)/(pixel*0.62+0.00091));
     float reflected = 0.17+0.78*smoothstep(-0.57,0.76,incidence.y-0.34*incidence.x);
     if (feather && abs(flat_n.z)>0.97) spec *= 0.65;
