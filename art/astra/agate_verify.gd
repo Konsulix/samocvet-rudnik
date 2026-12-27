@@ -4,7 +4,7 @@
 ## on the caller, outside the build and outside its timing measurement.
 extends SceneTree
 
-const CASES := [17, 37, 106, 16, 15, 178]
+const CASES := [17, 37, 106, 16, 15, 178, 33, 13, 69, 3, 10, 87]
 var failures := 0
 var checks := 0
 var threads := 0
@@ -45,24 +45,44 @@ func closed(v: PackedVector3Array, ix: PackedInt32Array) -> bool:
             a = b
     return sides.size() * 2 == ix.size()
 
+# An independent volume integral over the final triangles. Both surfaces
+# of the vesicle have to close together, not along each patch of lava.
+func volume(v: PackedVector3Array, ix: PackedInt32Array) -> float:
+    var sum := 0.0
+    for i in range(0, ix.size(), 3):
+        sum += v[ix[i]].dot(v[ix[i+1]].cross(v[ix[i+2]]))
+    return absf(sum) / 6.0
+
 func inspect(piece: Node3D, sd: int, detailed: bool) -> void:
     checks += 1
     var names: Dictionary = piece.get_meta("astra_genes")
     var points: Dictionary = piece.get_meta("grown")
     var shape: String = piece.get_meta("composition")
+    var mass: Dictionary = piece.get_meta("mass")
+    var loose := names.has("floater")
     check(names == generator.genes(sd), sd, "gene draw")
     check(points.size() == names.size(), sd, "gene count")
     check(piece.name == generator.TITLE, sd, "title")
-    check(piece.get_child_count() == (2 if "agate_cave" in names else 1), sd, "companion")
-    var signature := [shape, names, points, piece.get_meta("rock_mineral"), piece.get_meta("astra_palette")]
+    check(piece.has_node("Quartz") == names.has("agate_cave"), sd, "companion")
+    check(piece.has_node("Matrix") != loose, sd, "host")
+    check(piece.get_meta("rock_share") == generator.rock_share(sd), sd, "rock draw")
+    check(mass.min > 0 and (mass.rock == 0) == loose, sd, "mass")
+    var signature := [shape, names, points, piece.get_meta("rock_mineral"),
+            piece.get_meta("astra_palette"), piece.get_meta("palette"), mass]
     var faces := 0
     var all_vertices := PackedVector3Array()
+    var shell := PackedVector3Array()
+    var order := PackedInt32Array()
+    var quartz := 0.0
+    var bounds := AABB()
     for stone in piece.get_children():
+        if not stone is MeshInstance3D:
+            continue
         var mesh: ArrayMesh = stone.mesh
         var arr := mesh.surface_get_arrays(0)
         var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
         var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-        all_vertices.append_array(v)
+        all_vertices.append_array(stone.transform * v)
         signature.append(hash(arr))
         check(v.size() > 0 and ix.size() % 3 == 0, sd, "arrays")
         var valid := true
@@ -75,26 +95,45 @@ func inspect(piece: Node3D, sd: int, detailed: bool) -> void:
                 valid = false
                 break
         check(valid, sd, "vertices and indices")
-        if valid and detailed:
-            check(closed(v, ix), sd, "closed mesh " + str(stone.name))
         @warning_ignore("integer_division")
         faces += ix.size() / 3
+        if stone.has_meta("sprout"):
+            continue
+        check(stone.has_meta("base") == (stone.name == "Matrix"), sd, "rock marker")
+        bounds = bounds.merge(mesh.get_aabb()) if bounds.has_volume() else mesh.get_aabb()
+        if not valid or not detailed:
+            continue
+        if stone.name == "Quartz":
+            check(closed(v, ix), sd, "quartz closure")
+            quartz = volume(v, ix)
+        else:
+            for index in ix:
+                order.append(index + shell.size())
+            shell.append_array(v)
     check(faces > 0 and faces < 200000, sd, "triangle limit")
+    check(is_equal_approx(mass.span, bounds.get_longest_axis_size()), sd, "span")
+    if detailed:
+        var body := volume(shell, order)
+        check(closed(shell, order), sd, "body closure")
+        check(absf(body + quartz - mass.rock/1.47 - mass.units) < 0.00002, sd, "volume")
+        check(absf((mass.units-quartz)*2.60 + quartz*2.65 - mass.min) < 0.00002, sd, "density")
     for key in names:
         labels += 1
         check(points.has(key) and points[key].size() == 1, sd, "anchor " + key)
         var anchor: Array = points[key][0]
         var n: Vector3 = anchor[1]
         check(n.is_finite() and n.is_normalized(), sd, "normal " + key)
+        if key == "sprout":
+            continue  # rock intersection, usually inside the triangle
         var found := false
         for p in all_vertices:
             if p.distance_squared_to(anchor[0]) < 0.00000001:
                 found = true
                 break
         check(found, sd, "placement " + key)
+    forms[shape] = true
+    kinds.merge(names)
     if detailed:
-        kinds.merge(names)
-        forms[shape] = true
         copies[sd] = signature
         print("MESH ", sd, " ", shape, " ", faces, " ", names)
     elif copies.has(sd):
@@ -121,13 +160,14 @@ func run() -> void:
             return
         threads += 1
         while worker.is_alive():
+            OS.delay_msec(3)
             await process_frame
         var piece := worker.wait_to_finish() as Node3D
         check(piece != null, sd, "worker result")
         if piece:
             inspect(piece, sd, i < CASES.size())
             piece.free()
-    check(forms.size() == 6 and kinds.size() == 7, 0, "sheet coverage")
+    check(forms.size() == 7, 0, "form coverage")
     print("CHECKS ", checks, " builds on ", threads, " workers, ", labels,
             " anchors, ", forms.size(), " forms, ", kinds.size(), " genes, failures ", failures)
     quit(int(failures != 0 or checks != seeds.size()))

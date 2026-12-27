@@ -26,6 +26,9 @@ var field_radius: float
 var width: float
 var bright: float
 var frame: Basis
+var bounds: AABB
+var volume := 0.0
+var faces := PackedVector3Array()
 
 func _init(seed_v: int, body: Body) -> void:
     rng.seed = seed_v ^ 0x2509ec07
@@ -152,6 +155,8 @@ func _crystal(root: Vector3, axis: Vector3, r: float, stem: float, cap: float, l
     var first := points.size()
     var foot := root - axis * (0.84 * r)
     var base := stem + 0.84
+    # Regular hexagonal prism and its pyramidal termination.
+    volume += 2.59807621135 * r * r * r * (base + cap / 3.0)
     for j in 13:
         var corner := ring[j % 6] if j < 12 else Vector2.ZERO
         var z := 0.0 if j < 6 else (base if j < 12 else base + cap)
@@ -165,6 +170,7 @@ func _crystal(root: Vector3, axis: Vector3, r: float, stem: float, cap: float, l
         frames.append(q.w)
     for j in template:
         indices.append(first + j)
+        faces.append(points[first + j])
     count += 1
 
 func add(root: Node3D, phase: float, surrounding: Color) -> void:
@@ -188,7 +194,9 @@ func add(root: Node3D, phase: float, surrounding: Color) -> void:
     mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [],
             {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
     mesh.surface_set_material(0, mat)
+    bounds = mesh.get_aabb()
     var stone := MeshInstance3D.new()
     stone.name = "Quartz"
+    stone.set_meta("crystal", true)
     stone.mesh = mesh
     root.add_child(stone)

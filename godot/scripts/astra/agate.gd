@@ -10,6 +10,7 @@ const Frost := preload("res://scripts/astra/agate_frost.gd")
 const Atypical := preload("res://scripts/astra/common/atypical.gd")
 const Floater := preload("res://scripts/astra/common/floater.gd")
 const RockShare := preload("res://scripts/astra/common/rock_share.gd")
+const LifeSurvey := preload("res://scripts/astra/life_survey.gd")
 const MIST := preload("res://assets/astra/agate_mist.png")
 const STONE := preload("res://assets/textures/rock_04/rock_04_diff_1k.jpg")
 const BUMP := preload("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg")
@@ -86,6 +87,8 @@ static func rock_share(seed_v: int) -> Dictionary:
     return _matrix(seed_v, traits(seed_v).loose)
 
 static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
+    if LifeSurvey.prefetch.is_valid():
+        LifeSurvey.prefetch.call(seed_v)
     var root := Node3D.new()
     root.name = TITLE
     var plan := traits(seed_v)
@@ -141,10 +144,19 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
         _levels(seed_v, body, mat)
     if plan.eyes:
         _tubes(seed_v, body, mat)
+    var quartz_volume := 0.0
+    var quartz_faces := PackedVector3Array()
     if plan.hollow < 1.0:
         var quartz := Quartz.new(seed_v, body)
         quartz.add(root, plan.phase, Color(Bands.RAMPS[plan.palette][3]))
         grown["agate_cave"] = [quartz.mark]
+        quartz_volume = quartz.volume
+        quartz_faces = quartz.faces
+        body.bounds = body.bounds.merge(quartz.bounds)
+    var span := body.bounds.get_longest_axis_size()
+    root.set_meta("mass", {rock=body.rock_volume * 1.47, min=body.silica_volume * 2.60 + quartz_volume * 2.65,
+            units=body.silica_volume + quartz_volume, span=span})
+    LifeSurvey.publish(root, body.silica_faces, [body.rock_faces, quartz_faces])
     if plan.iron:
         mat.set_shader_parameter("carnelian", Vector2(bands.iron_middle, 1.0 / bands.iron_width))
         grown["zoned"] = [_sample(body, horizon * bands.iron_middle, Vector2(-0.25, 0.38))]

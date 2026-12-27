@@ -33,6 +33,13 @@ var ids := PackedInt32Array()
 var border := {}
 var integrity: int
 var matrix: String
+var contact := PackedFloat32Array()
+var thickness := PackedVector2Array()
+var rock_volume := 0.0
+var silica_volume := 0.0
+var silica_faces := PackedVector3Array()
+var rock_faces := PackedVector3Array()
+var bounds: AABB
 
 func _init(seed_v: int, shape: Section, hollow: float, integ := 100, kind := "medium") -> void:
     s = shape
@@ -163,6 +170,7 @@ func _relief() -> void:
     base.resize(COUNT)
     join_z.resize(COUNT)
     condition.resize(COUNT)
+    contact.resize(COUNT)
     var slab := PackedFloat32Array()
     slab.resize(4 * COUNT)
     var noise := s.noise
@@ -283,7 +291,8 @@ func _relief() -> void:
         slab[off] = age
         slab[off + 1] = level
         slab[off + 2] = rear
-        slab[off + 3] = lerpf(w, s.wall[ix], 0.41)
+        contact[ix] = lerpf(w, s.wall[ix], 0.41)
+        slab[off + 3] = contact[ix]
     if integrity < 88:
         _damage(slab)
     _connected()
@@ -373,6 +382,16 @@ func _mesh() -> void:
             continue
         ids[i] = verts.size()
         var p := Section.point(i)
+        # Solve the curved lava contact used by inset() in the shader.
+        # The two pieces share the same triangulation at that interface.
+        var height := top[i] - base[i]
+        var crystal := 0.0
+        if matrix == "none":
+            crystal = height
+        elif contact[i] > 0.0:
+            var wall_z := 0.154 - (sqrt(0.068*0.068 + 3.72*contact[i]) - 0.068) / 1.86
+            crystal = clampf(top[i] - wall_z, 0.0, height)
+        thickness.append(Vector2(height - crystal, crystal))
         var fn := Vector3(top[i - 1] - top[i + 1], top[i - N] - top[i + N], hz)
         var bn := Vector3(base[i + 1] - base[i - 1], base[i + N] - base[i - N], -hz)
         verts.append(frame * Vector3(p.x, p.y, top[i]))
@@ -399,6 +418,14 @@ func _mesh() -> void:
             _rim_triangle(k + 1, k + N, k + N + 1)
 
 func _pair(a: int, b: int, c: int) -> void:
+    # Area of the footprint times mean thickness is exact for each
+    # triangular column, including the clipped pairs along the rim.
+    var u := verts[b] - verts[a]
+    var v := verts[c] - verts[a]
+    var area_third := absf(u.cross(v).dot(s.basis.z)) / 6.0
+    var sum := thickness[a >> 1] + thickness[b >> 1] + thickness[c >> 1]
+    rock_volume += area_third * sum.x
+    silica_volume += area_third * sum.y
     indices.append(a)
     indices.append(b)
     indices.append(c)
@@ -444,6 +471,7 @@ func _hit(i: int, j: int) -> int:
     var p := s.basis * Vector3(xy.x, xy.y, lerpf(join_z[i], join_z[j], t))
     var a := ids[i] if ids[i] >= 0 else ids[j]
     var k := verts.size()
+    thickness.append(Vector2.ZERO)
     for side in 2:
         verts.append(p)
         normals.append(normals[a + side])
@@ -453,20 +481,65 @@ func _hit(i: int, j: int) -> int:
     return k
 
 func add(root: Node3D, material: ShaderMaterial) -> void:
+    # One closed shell, partitioned without duplicating triangles. Keep
+    # mixed triangles with the mineral so a plant cannot root on a seam.
+    var rock := PackedInt32Array()
+    var mineral := PackedInt32Array()
+    for k in range(0, indices.size(), 6):
+        var a := indices[k]
+        var b := indices[k+1]
+        var c := indices[k+2]
+        var front := (thickness[a >> 1].y > 0.0 or thickness[b >> 1].y > 0.0
+                or thickness[c >> 1].y > 0.0 or matrix == "none")
+        var side := mineral if front else rock
+        side.append(a)
+        side.append(b)
+        side.append(c)
+        var reverse := mineral if matrix == "none" else rock
+        reverse.append(c+1)
+        reverse.append(b+1)
+        reverse.append(a+1)
+    silica_faces = _surface(root, material, mineral, false)
+    if not rock.is_empty():
+        rock_faces = _surface(root, material, rock, true)
+
+func _surface(root: Node3D, material: ShaderMaterial, tris: PackedInt32Array, host: bool) -> PackedVector3Array:
+    var positions := PackedVector3Array()
+    var directions := PackedVector3Array()
+    var uv := PackedVector2Array()
+    var uv2 := PackedVector2Array()
+    var faces := PackedVector3Array()
+    faces.resize(tris.size())
+    var remap := PackedInt32Array()
+    remap.resize(verts.size())
+    remap.fill(-1)
+    for j in tris.size():
+        var i := tris[j]
+        if remap[i] < 0:
+            remap[i] = positions.size()
+            positions.append(verts[i])
+            directions.append(normals[i])
+            uv.append(data[i])
+            uv2.append(surface[i])
+        faces[j] = verts[i]
+        tris[j] = remap[i]
     var arrays := []
     arrays.resize(Mesh.ARRAY_MAX)
-    arrays[Mesh.ARRAY_VERTEX] = verts
-    arrays[Mesh.ARRAY_NORMAL] = normals
-    arrays[Mesh.ARRAY_TEX_UV] = data
-    arrays[Mesh.ARRAY_TEX_UV2] = surface
-    arrays[Mesh.ARRAY_INDEX] = indices
+    arrays[Mesh.ARRAY_VERTEX] = positions
+    arrays[Mesh.ARRAY_NORMAL] = directions
+    arrays[Mesh.ARRAY_TEX_UV] = uv
+    arrays[Mesh.ARRAY_TEX_UV2] = uv2
+    arrays[Mesh.ARRAY_INDEX] = tris
     var mesh := ArrayMesh.new()
     mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
     mesh.surface_set_material(0, material)
     var stone := MeshInstance3D.new()
-    stone.name = "Vesicle"
+    stone.name = "Matrix" if host else "Vesicle"
+    stone.set_meta("base" if host else "crystal", true)
     stone.mesh = mesh
+    bounds = bounds.merge(mesh.get_aabb()) if host else mesh.get_aabb()
     root.add_child(stone)
+    return faces
 
 func target(ix: int) -> Array:
     var id := ids[ix]
