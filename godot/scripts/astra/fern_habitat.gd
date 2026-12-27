@@ -46,7 +46,9 @@ func _columns() -> PackedVector2Array:
             var v := solids[i]
             box = box.expand(Vector2(v.x,v.z))
             ids.append(Vector2(start,0))
-        bounds.append(box)
+        # Mesh.get_faces() rounds the collision faces to a 0.0001 grid.
+        # Keep even a tangent planting disk clear after that rounding.
+        bounds.append(box.grow(0.00015))
     return ids
 
 func publish(root: Node3D) -> void:
