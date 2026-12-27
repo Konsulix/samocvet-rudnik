@@ -7,6 +7,7 @@ enum Zone { NONE, IRON, SILK }
 enum Guest { NONE, VANADINITE, CHALCOPYRITE }
 enum Hue { BLUE, HONEY, PEARL, PINK, TEAL }
 
+const Iris := preload("res://scripts/astra/common/iris_veil.gd")
 const Odd := preload("res://scripts/astra/common/atypical.gd")
 const Free := preload("res://scripts/astra/common/floater.gd")
 const Share := preload("res://scripts/astra/common/rock_share.gd")
@@ -15,6 +16,7 @@ const HABITS := ["barite_tablet","barite_crest","barite_rose","barite_antipodes"
 const COLORS := ["barite_blue","barite_honey","barite_pearl","barite_pink","barite_teal"]
 const GUESTS := ["","barite_vanadinite","barite_chalcopyrite"]
 const LABELS := {
+    "irid":"Rainbow film", "phantom":"Phantom", "iris_veil":Iris.LABEL,
     "zoned":"Zoned", "atypical":Odd.LABEL, "floater":"Floater",
     "barite_vanadinite":"Vanadinite", "barite_chalcopyrite":"Chalcopyrite",
     "barite_rose":"Spar rose", "barite_antipodes":"Antipodes", "barite_veins":"Living veins",
@@ -134,5 +136,16 @@ func _init(seed_v: int) -> void:
         badges[COLORS[color]] = LABELS[COLORS[color]]
     if zone!=Zone.NONE:
         badges["zoned"] = LABELS.zoned
+    elif form in [Form.TABLET,Form.FLOATER]:
+        # Only a wide, unobscured window carries one of these deposits.
+        var inside := dice(0x7d4be12).randf()
+        if inside<0.205:
+            badges["phantom"] = LABELS.phantom
+            haze *= 0.32
+        elif inside<0.401:
+            badges[Iris.KEY] = Iris.LABEL
+            haze *= 0.27
+    if form!=Form.VEINS and not badges.has(Iris.KEY) and dice(0x7f491ad).randf()<0.142:
+        badges["irid"] = LABELS.irid
     if guest!=Guest.NONE:
         badges[GUESTS[guest]] = LABELS[GUESTS[guest]]

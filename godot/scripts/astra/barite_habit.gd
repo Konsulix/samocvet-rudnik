@@ -39,7 +39,11 @@ func place_pins() -> void:
             _: grown[habit] = [plates[0].pin(0.0,0.78)]
     if plan.zone != Plan.Zone.NONE:
         var level := 0.71 if plan.zone==Plan.Zone.IRON else 0.265
-        grown.zoned = [plates[0].pin(0.13,level)]
+        grown["zoned"] = [plates[0].pin(0.13,level)]
+    if plan.badges.has("phantom"):
+        grown["phantom"] = [plates[0].pin(0.0,0.54)]
+    if plan.badges.has("iris_veil"):
+        grown["iris_veil"] = [plates[0].pin(0.0,0.08)]
     if plan.badges.has(color):
         if plan.form == Plan.Form.VEINS:
             grown[color] = [plates[0].pin(-0.46*plan.mirror,0.56)]

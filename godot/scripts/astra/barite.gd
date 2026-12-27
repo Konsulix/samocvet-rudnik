@@ -8,6 +8,7 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const Bed := preload("res://scripts/astra/barite_bed.gd")
 const Growth := preload("res://scripts/astra/barite_growth.gd")
 const Pins := preload("res://scripts/astra/barite_pins.gd")
+const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
 const Veins := preload("res://scripts/astra/barite_veins.gd")
 const Guest := preload("res://scripts/astra/barite_guest.gd")
 const SATIN := preload("res://assets/astra/barite_satin.png")
@@ -45,6 +46,11 @@ static func build(seed_v: int) -> Node3D:
     if rock:
         rock.attach(root,mat,spar.positions)
         bed = rock.batch
+    if plan.badges.has("irid"):
+        var film := _film(spar,plan.sd)
+        mat.set_shader_parameter("irid_area",film.area)
+        root.set_meta("irid_area",film.area)
+        group.grown["irid"] = [film.pin]
     spar.finish(root,"Tablets",mat,"crystal")
     var guest: Guest
     if rock and plan.guest!=Plan.Guest.NONE:
@@ -66,6 +72,23 @@ static func build(seed_v: int) -> Node3D:
         mass.min += volume
         mass.units += volume*(6.9 if guest.red else 4.2)
     return root
+
+
+# Rainbow indexes by face normal and id, with the low bit marking a
+# bevel. Give it a temporary view, keeping wear and roles intact.
+static func _film(spar: Batch, sd: int) -> Rainbow:
+    var view := Batch.new()
+    view.positions = spar.positions
+    view.normals = spar.normals
+    view.coords.resize(spar.positions.size())
+    for i in range(0,spar.positions.size(),3):
+        var uv := spar.coords[i]
+        var eligible := uv.x==0.0 and uv.y!=2.0
+        view.coords[i] = Vector2(2.0*spar.optical[i*4+3]+float(not eligible),0)
+    var film := Rainbow.new()
+    film.coat(sd,view,1.0,0.036,true)
+    spar.film = view.film
+    return film
 
 
 # The visible surface of a petal is closer to its tip than to the
@@ -138,6 +161,11 @@ static func _material(group: Habit, spar: Batch) -> ShaderMaterial:
     mat.set_shader_parameter("phase",plan.phase)
     mat.set_shader_parameter("layer_kind",plan.zone)
     mat.set_shader_parameter("band",plan.band)
+    if plan.badges.has("phantom"):
+        mat.set_shader_parameter("buried",1)
+    elif plan.badges.has("iris_veil"):
+        mat.set_shader_parameter("buried",2)
+        Plan.Iris.bind(mat,"iris_cloud","iris_scratches")
     if plan.form == Plan.Form.VEINS:
         mat.set_shader_parameter("vein_map",Veins.new().culture(plan.dice(0x56a722b)))
         mat.set_shader_parameter("living",true)

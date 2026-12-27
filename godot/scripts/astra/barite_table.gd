@@ -97,8 +97,17 @@ func emit(dst: Batch, id: int) -> void:
     for f in outline.faces:
         var uv := Vector2(f.kind,role)
         var p := f.loop
-        for i in range(2,p.size()):
-            dst.local_tri(p[0],p[i-1],p[i],f.n,shade,uv)
+        # Film is deposited in radial bands on a fan centred on a
+        # single face. A fan corner also supplies a real landing site.
+        if f.kind==0 and role!=2.0:
+            var pivot := Vector3.ZERO
+            for v in p: pivot += v
+            pivot /= p.size()
+            for i in p.size():
+                dst.local_tri(pivot,p[i-1],p[i],f.n,shade,uv)
+        else:
+            for i in range(2,p.size()):
+                dst.local_tri(p[0],p[i-1],p[i],f.n,shade,uv)
 
 
 # The same planes describe the mesh and the path of light inside it.

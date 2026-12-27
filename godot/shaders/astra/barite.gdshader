@@ -79,6 +79,8 @@ vec3 in_view(vec3 v) {
     return pose*spin_by(spin,v);
 }
 
+#include "res://shaders/astra/common/rainbow.gdshaderinc"
+#include "res://shaders/astra/barite_inside.gdshaderinc"
 #include "res://shaders/astra/barite_veins.gdshaderinc"
 #include "res://shaders/astra/barite_zones.gdshaderinc"
 
@@ -218,6 +220,9 @@ void fragment() {
     float seam = exp2(-abs(rear-0.028*radii.x)/(0.00083+pixel*0.38));
     body += sqrt(pass)*PEARL*(0.21+0.53*light)*(0.43*ridge+0.13*seam)*(0.16+1.00*veil.b);
     float clear_path = hit.w;
+    if (buried!=0 && id==0) {
+        body = inclusion(body,p,d,hit.w,seed,lod,absorption,haze);
+    }
     bool veins = living && id==0;
     if (veins) {
         float clock = TIME*0.24+phase;
@@ -254,6 +259,14 @@ void fragment() {
     if (abs(flat_n.z)>0.97) spec *= (veins ? 0.56 : 0.90)-0.25*clear;
     vec3 lustre = mix(vec3(0.69,0.86,1.0),vec3(1.0,0.92,0.76),wav.b);
     spec += lustre*(grazing*0.073+(lip*0.081+bevel*0.015+fine*(0.088+0.27*skin.b))*reflected);
+    if (irid_area>0.0 && (UV2.y>0.0 || irid_area>=0.9999)) {
+        vec3 grain = vec3(skin.b,0.48*wav.b+0.52*skin.a,skin.a);
+        float cosine = clamp(dot(view,n),0.0,1.0);
+        vec3 film = rainbow(UV2,tex*3.1,cosine,grain,seed,0.42);
+        vec3 muted = mix(film,vec3(dot(film,vec3(0.33,0.45,0.22))),0.21);
+        float coverage = smoothstep(0.25,0.75,wav.b+0.38*(skin.b-0.5));
+        spec += muted*(0.46+0.63*reflected)*(0.47+0.65*coverage)*lustre;
+    }
     spec /= 1.0+0.51*big3(spec);
     float chalk = skin.a*(0.012+0.066*wear)*(1.0-0.81*clear)+broken*(0.23+skin.b*0.29);
     body = mix(body,PEARL*(0.052+0.36*light+0.21*skin.b),chalk);

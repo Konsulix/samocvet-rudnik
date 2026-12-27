@@ -102,7 +102,7 @@ static func fit(group: Habit, spar: PackedVector3Array, bed: Bed, guest: Guest) 
     if guest: objects.append(guest.survey)
     var plan := group.plan
     var grown := group.grown
-    var order := [Plan.GUESTS[plan.guest],"zoned",
+    var order := [Plan.GUESTS[plan.guest],"zoned","phantom","iris_veil","irid",
         Plan.HABITS[plan.form],Plan.COLORS[plan.color]]
     for key in order:
         if not grown.has(key): continue
