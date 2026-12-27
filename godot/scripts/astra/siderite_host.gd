@@ -98,9 +98,10 @@ func _quarry() -> void:
                 var q: Vector3 = cross_point
                 var outside := false
                 for cut in limits:
-                    # Near a fourth plane a loose margin accepts a
-                    # second, spurious corner on only three faces.
-                    if cut.distance_to(q)>.0000006:
+                    # The three defining planes meet here by construction.
+                    # A shallow angle can amplify roundoff on these three.
+                    # Only a fourth plane may reject this corner.
+                    if cut.distance_to(q)>0. and cut!=limits[i] and cut!=limits[j] and cut!=limits[k]:
                         outside = true
                         break
                 if outside: continue
