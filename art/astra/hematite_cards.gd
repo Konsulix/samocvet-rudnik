@@ -2,7 +2,8 @@
 ## --path godot --resolution 390x844 -s <absolute>/hematite_cards.gd --
 ## save=astra_hematite_gallery quiet area=0 reveal=7 astra=hematite
 ## dest=<directory> cards=7,18:12,labels99,labels34:-9:6 prefix=card [sheet=<path>]
-## Entries are seed[:yaw[:pitch]] in degrees. "labels" opens the callouts.
+## Entries are seed[_integ][:yaw[:pitch]] in degrees. "labels" opens
+## the callouts and "life" shows the natural game roll in a bare series.
 extends SceneTree
 
 var dest := ""
@@ -59,6 +60,8 @@ func _run() -> void:
         quit(1)
         return
     var replay := load(get_script().resource_path.get_base_dir().path_join("hematite_reveal.gd")) as GDScript
+    var bridge := load("res://scripts/astra/our_life.gd") as GDScript
+    var bare := OS.get_cmdline_user_args().has("bare")
     var mineral := load("res://scripts/astra/hematite.gd") as GDScript
     await create_timer(2.2).timeout
     var strip: Image
@@ -69,17 +72,25 @@ func _run() -> void:
         await create_timer(0.61).timeout
         stone = null
         var fields := tag.split(":")
-        var sd := int(fields[0].trim_prefix("labels"))
+        var request := fields[0].trim_prefix("labels").trim_prefix("life").split("_")
+        var sd := int(request[0])
+        var integ := int(request[1]) if request.size()>1 else 100
+        if bare:
+            bridge.set("forced",not fields[0].begins_with("life"))
+            bridge.set("kinds",["moss","lichen","fern","flowers","fungi","flies"] if fields[0].begins_with("life") else [])
         var labels := fields[0].begins_with("labels")
         pose.y = deg_to_rad(float(fields[1])) if fields.size()>1 else 0.0
         pose.x = deg_to_rad(float(fields[2])) if fields.size()>2 else 0.0
         lock = true
-        replay.call("reveal",sd,labels)
+        replay.call("reveal",sd,labels,integ)
         if not await _ready_card():
             push_error("Card not revealed "+tag)
             quit(2)
             return
-        await create_timer(3.1 if labels else 1.92).timeout
+        var hold := 3.1 if labels else 1.92
+        if stone.has_meta("sprout"): hold = 6.7
+        if fields.size()>3: hold = float(fields[3])
+        await create_timer(hold).timeout
         for j in 3: await RenderingServer.frame_post_draw
         var expected: Dictionary = mineral.call("genes",sd)
         var actual: Dictionary = stone.get_meta("astra_genes")
@@ -97,7 +108,7 @@ func _run() -> void:
             column += 1
         var path := dest.path_join(prefix+"_"+fields[0]+".png")
         var err := image.save_png(path)
-        print("HEMATITE CARD ",tag," ",image.get_size()," ",actual," ",error_string(err))
+        print("HEMATITE CARD ",tag," ",image.get_size()," ",actual," ",stone.get_meta("mass",{})," ",error_string(err))
         if err!=OK:
             quit(4)
             return

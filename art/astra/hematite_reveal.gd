@@ -4,7 +4,7 @@ extends RefCounted
 static func close() -> void:
     Ov.close()
 
-static func reveal(sd: int, labels: bool) -> void:
+static func reveal(sd: int, labels: bool, integ := 100) -> void:
     var find := Stones.roll(sd,0,0.8,1)
     find.astra = "hematite"
     find.astra_seed = sd
@@ -13,7 +13,7 @@ static func reveal(sd: int, labels: bool) -> void:
     find.test = true
     find.legend = false
     find.traits = []
-    find.integ = 100
+    find.integ = integ
     find.erase("fx")
     find.erase("form")
     Reveal.auto_callouts = "1" if labels else ""

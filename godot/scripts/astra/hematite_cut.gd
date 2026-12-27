@@ -278,6 +278,11 @@ func plate(p: Vector3, axes: Basis, width: float, length: float, depth: float,
     if detail >= 2 and width > 0.145:
         terraces = etch.randi_range(0,2) if kind != Shape.TABULAR else etch.randi_range(1,3)
     _terrace(front,poly,rim,terraces)
+    # A thin flake, below a few pixels on the card, needs only a single
+    # rim. Retain the same random draws as its larger neighbours.
+    if detail==0 and width<0.135:
+        _join(front,back,Vector3.ZERO,Face.EDGE,rim,rim)
+        return
     _join(front,waist1,frame.z,Face.BEVEL,rim,1.0)
     var leaves := 0
     if detail >= 1 and depth > 0.015:

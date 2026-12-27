@@ -49,6 +49,15 @@ func _both(foot: Vector3, up: Vector3, length: float, width: float, spin: float,
     if main:
         focus = up*length*0.39
         end = cut.body.positions.size()
+        if cut.roll.sanguine:
+            # A second generation nucleates on the exposed upper step.
+            var p0 := p+up*length*0.24-x*width*0.31
+            var seat := cut.surface_point(0,end,p0,frame.z)
+            for j in 6:
+                var twig := frame.rotated(frame.z,0.59+0.12*j).rotated(up,0.24-0.09*j)
+                var tip := seat+twig.y*width*f(0.06,0.19)
+                cut.plate(tip,twig,width*f(0.14,0.26),width*f(0.22,0.43),
+                        width*f(0.029,0.057),Cut.Shape.TABULAR,1,0.96,0.0)
     for i in (6 if main else 3):
         var sign_d := -1.0 if i%2 else 1.0
         var edge := frame.x*width*f(-0.4,0.51)+up*length*f(-0.17,0.19)

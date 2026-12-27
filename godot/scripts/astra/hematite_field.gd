@@ -38,10 +38,10 @@ func grow(bed: Host) -> Vector3:
     var size := f(0.151,0.194)
     shear = hand*f(0.076,0.24)
     var main := up.rotated(axis,angle)
-    _line(main,height,size,0.039,true,false)
+    _line(main,height,size,0.048,true,false)
     var middle_dir := up.rotated(axis,angle+f(0.55,0.79))
     var middle_h := height*f(0.65,0.78)
-    _line(middle_dir,middle_h,size*0.61,0.029,false,cut.roll.sanguine)
+    _line(middle_dir,middle_h,size*0.61,0.037,false,cut.roll.sanguine)
     _whiskers(main.rotated(axis,0.15),height*1.094,0.03)
     _whiskers(main.rotated(axis,-0.16),height*0.916,0.021)
     _whiskers(main.rotated(axis,-0.36),height*1.123,0.017)
@@ -132,7 +132,7 @@ func _line(up: Vector3, height: float, size: float, spacing: float, large: bool,
         var pigment := 1.0-smoothstep(0.11,0.38,absf(t-(0.5+0.13*hand)))
         var red := f(0.72,1.0)*pigment if mica else 0.0
         var tint := f(0.75,1.0)*(0.49+0.5*vein+0.19*strength) if cut.roll.peacock and not mica else 0.0
-        var detail := 1 if large and strength>0.38 else 0
+        var detail := 1 if large and strength>0.64 else 0
         var point := p+frame.y*f(-0.15,0.19)*r
         cut.plate(point,frame,w,h,d,Cut.Shape.TABULAR,detail,red,tint)
         if rng.randf()<0.24+0.66*strength:
@@ -143,7 +143,7 @@ func _line(up: Vector3, height: float, size: float, spacing: float, large: bool,
 
 # Where the flux is weaker only thin, lengthwise splinters accrete.
 func _whiskers(up: Vector3, height: float, size: float) -> void:
-    var path := _profile(height,0.049)
+    var path := _profile(height,0.066)
     var front := axis.cross(up)
     var phase := f(0.0,TAU)
     for i in range(1,path.size()-1):

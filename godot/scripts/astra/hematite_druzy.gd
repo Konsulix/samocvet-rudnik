@@ -12,8 +12,15 @@ static var program := load("res://shaders/astra/hematite_druzy.gdshader") as Sha
 
 var crust := Batch.new()
 var check := TriangleMesh.new()
+var fault := FastNoiseLite.new()
+var vein := Vector3.ZERO
+var tangent := Vector3.ZERO
+var width := 0.18
 
 func grow(root: Node3D, sd: int, cut: Cut, parts: Array, shadow: Shadow, pins: Dictionary) -> void:
+    fault.seed = sd^0x517db
+    fault.frequency = 6.87
+    fault.fractal_octaves = 3
     var body := cut.body
     var candidates: Array[Vector2] = []
     var v := body.positions
@@ -45,14 +52,18 @@ func grow(root: Node3D, sd: int, cut: Cut, parts: Array, shadow: Shadow, pins: D
         # Favour adjacent triangles on one terrace. The coherent noise of
         # the shared coater continues across the borders between them.
         var tint := body.tints[i].r
-        if accent<0.0: accent=tint
+        if accent<0.0:
+            accent=tint
+            vein=p
+            tangent=n.cross(Vector3(cut.roll.phase*1.72-0.84,0.81,0.19)).normalized()
+            width=clampf(0.49*sqrt(candidates[-1-k].x),0.11,0.29)
         if tint!=accent and ready.size()>=4: continue
         var r := clampf(0.48+0.56*sqrt(candidates[-1-k].x),0.49,0.96)
         var gem := Facets.new(p,Basis.IDENTITY,r)
         gem.add(PackedVector3Array([(a-p)/r,(b-p)/r,(c-p)/r]),n)
         ready.append(gem)
         if ready.size()>=12: break
-    var style := {slope=-1.0,front=0.0,density=0.047,scale=1.42}
+    var style := {slope=-1.0,front=0.0,density=0.044,scale=1.18}
     var coat := Druzy.new(sd,crust,ready,windows,style,_reserved,_visible)
     if coat.pin.is_empty():
         # A steep terrace can disappear behind the very tip it supports.
@@ -70,5 +81,8 @@ func _visible(p: Vector3) -> bool:
     var ray := (EYE-p*0.15).normalized()
     return check.intersect_segment((p+ray*0.0004)*32.0,(p+3.0*ray)*32.0).is_empty()
 
-func _reserved(_p: Vector3, _radius: float) -> bool:
-    return false
+func _reserved(p: Vector3, radius: float) -> bool:
+    var d := p-vein
+    if d.length_squared()<0.0036: return false
+    var h := absf(d.dot(tangent)+0.079*sin(7.5*d.y+3.1*d.x))
+    return h>width*(0.68+0.91*fault.get_noise_3dv(p))+radius
