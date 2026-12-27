@@ -483,7 +483,7 @@ func _day_molt() -> void:
     spread = Vector3(r(0.86,1.08),r(0.47,0.65),r(0.57,0.78))
     var len := r(1.58,2.01)
     var lean := -hand*r(0.083,0.35)
-    var turn := hand*r(0.78,1.18)
+    var turn := hand*r(0.99,1.39)
     var lead := _foot(-0.109*hand,-0.13,lean,r(-0.09,0.14),turn,
             r(0.406,0.523),len,r(0.57,0.83),r(0.88,1.19))
     for i in rng.randi_range(2,4):

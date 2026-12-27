@@ -5,8 +5,8 @@ extends RefCounted
 const Group := preload("res://scripts/astra/realgar_group.gd")
 const Batch := preload("res://scripts/astra/realgar_mesh.gd")
 const Relief := preload("res://scripts/astra/realgar_relief.gd")
-const COLS := 34
-const ROWS := 80
+const COLS := 22
+const ROWS := 64
 const ROW := COLS+1
 const SIDE := ROW*(ROWS+1)
 const EYE := Vector3(0,0.18,1)
@@ -35,71 +35,79 @@ func _init(plan: Group) -> void:
     var right := host.planes[9]
     var x0 := (left.d-left.normal.z*z)/left.normal.x
     var x1 := (right.d-right.normal.z*z)/right.normal.x
+    var count := rng.randi_range(3,4)
+    var spacing := r(0.271,0.371)
+    var skew := r(-0.25,0.35)
+    var waist := r(0.29,0.63)
+    for i in count:
+        var reach := (i+1)*spacing
+        _leaf(host,x0,x1,reach,skew,waist,float(i)/(count-1.0))
+    _inspect()
+
+# The same cleavage has opened at several depths. Its ends are
+# still sealed in the parent and the intervening ridges catch light.
+func _leaf(host: Group.Habit, x0: float, x1: float, reach: float, skew: float,
+        waist: float, age: float) -> void:
     var h := host.high*host.radius
-    var lift := h*r(0.586,0.718)
-    var peel := r(0.252,0.385)
-    var bend := r(2.06,2.96)
-    var hang := r(0.38,0.78)
-    var bias := r(-0.21,0.29)
-    var gauge := r(0.058,0.098)
-    var ribs := r(4.3,7.3)
-    var steps := rng.randi_range(3,5)
-    var drift := r(-0.48,0.27)
-    var tears := PackedVector4Array()
-    for i in rng.randi_range(3,6):
-        tears.append(Vector4(r(0.04,0.96),r(0.017,0.067),r(0.115,0.46),r(-0.21,0.21)))
+    var y0 := h*r(0.19,0.32)
+    var y1 := h*r(0.838,0.907)
+    var gauge := r(0.077,0.138)
+    var shift := r(-0.11,0.09)
+    var twist := r(-0.17,0.17)
+    var z := host.depth*host.radius
+    var knots := PackedVector2Array()
+    for t: float in [0.0,0.184,0.379,0.648,0.836,1.0]:
+        var rise := lerpf(y0,y1,t)
+        var v := t if t==0.0 or t==1.0 else t+0.74*t*(1.0-t)*(0.5-waist)
+        var gap := pow(maxf(0,sin(v*PI)),0.78)
+        knots.append(Vector2(rise,z-0.123+(reach+0.123)*gap))
     var base := PackedVector3Array()
     var coat := PackedVector3Array()
     var sample := PackedColorArray()
     var unwrap := PackedVector2Array()
+    var offset := batch.positions.size()
     for row in ROWS+1:
         var t := float(row)/ROWS
-        var torn := smoothstep(0.68,1.0,t)
-        var fringe := noise.get_noise_1d(t*6.4)*0.043
+        var distance := lerpf(y0,y1,t)
+        var k := 1
+        while k<knots.size()-1 and knots[k].x<distance:
+            k += 1
+        var f := inverse_lerp(knots[k-1].x,knots[k].x,distance)
+        var center := knots[k-1].lerp(knots[k],f)
+        var tangent := (knots[k]-knots[k-1]).normalized()
+        # Round only the hinge. Keep the wide facets on either side.
+        if k>1 and f<0.24:
+            var prev := (knots[k-1]-knots[k-2]).normalized()
+            tangent = prev.lerp(tangent,0.5+f*2.08).normalized()
+        elif k<knots.size()-1 and f>0.76:
+            var next := (knots[k+1]-knots[k]).normalized()
+            tangent = tangent.lerp(next,(f-0.76)*2.08).normalized()
+        var edge := Vector2(-tangent.y,tangent.x)
+        var free := sin(PI*t)
+        var fringe := noise.get_noise_2d(t*7.1,age*4.2)
         for col in COLS+1:
             var u := float(col)/COLS
-            var trace := Vector2(u,t)
-            var grain := noise.get_noise_2dv(trace*Vector2(7.5,16.0))
-            var grit := noise.get_noise_2dv(trace*Vector2(23.0,41.0))
-            var scar := 0.0
-            for cut in tears:
-                var width := absf(u-cut.x)
-                scar = maxf(scar,cut.z*maxf(0.0,1.0-width/cut.y))
+            var trace := Vector2(u+age,t)
+            var grain := noise.get_noise_2dv(trace*Vector2(7.5,8.0))
+            var grit := noise.get_noise_2dv(trace*Vector2(23.0,32.0))
             var along := lerpf(x0,x1,u)*host.radius
-            var root := lift-h*0.358
-            var drop := along*host.lines.x+host.lines.y*z*host.radius
-            var arc := peel+bias*along
-            var tip := hang+0.11*noise.get_noise_1d(5.83*u)+0.4*along*plan.hand
-            var len := t*(root+arc*bend+maxf(0.036,tip-scar))
-            var loose := len-root
-            var phi := clampf(loose/arc,0.0,bend)
-            var end := maxf(loose-arc*bend,0.0)
-            # Flat cleavage panels meet at short radiused hinges.
-            var angle := bend/steps
-            var a0 := minf(steps-1.0,floorf(phi/angle))*angle
-            var a1 := a0+angle
-            var start := Vector2(sin(a0),1.0-cos(a0))
-            var finish := Vector2(sin(a1),1.0-cos(a1))
-            var axis := start.lerp(finish,(phi-a0)/angle)
-            var tangent := Vector2(cos(phi),sin(phi))
-            var edge := Vector2(-tangent.y,tangent.x)
-            var shift := Vector2(lift-drop,z*host.radius)+axis*arc+tangent*(minf(0,loose)+end)
             var lip := absf(2.0*u-1.0)
-            var seat := smoothstep(-0.3,0.16,loose)
-            var x := along+(fringe*(u-0.5)+0.009*grit)*pow(lip,4.0)+drift*end
-            # Thin at cross fractures on the stretched, convex face.
-            var band := len*ribs+0.43*u+0.07*grain
-            var crack := 1.0-smoothstep(0.0,0.18,absf(fposmod(band,1.0)-0.5))
-            crack *= seat*(0.45+0.55*sin(phi))
-            var rough := 0.008*grain+0.003*grit+0.007*crack
-            var thick := gauge*(1.0+0.11*grain+0.083*grit-0.37*crack-0.14*torn)
-            shift += edge*(rough+0.013*lip*lip-(1.0-seat)*gauge*0.27)
-            var p := host.origin+host.axes*Vector3(x,shift.x,shift.y)
+            var x := along*(1.0+free*(0.19*fringe-0.14*age))
+            x += (0.057*fringe*(u-0.5)+0.012*grit)*pow(lip,4.0)
+            x += (center.y-z)*skew+free*(shift+twist*t)
+            var drop := along*host.lines.x+host.lines.y*z
+            var band := t*6.2+0.65*u+0.084*grain+age
+            var fault := 1.0-smoothstep(0.0,0.136,absf(fposmod(band,1.0)-0.5))
+            var rough := 0.007*grain+0.002*grit+0.004*fault
+            var bevel := maxf(0.0,lip*COLS*0.5-COLS*0.5+1.0)
+            var thick := gauge*(1.0+0.096*grain+0.081*grit-0.22*fault-0.37*bevel)
+            var profile := center+edge*(rough+along*free*twist)-Vector2(drop,0.0)
+            var p := host.origin+host.axes*Vector3(x,profile.x,profile.y)
             var n := host.axes*Vector3(0,edge.x,edge.y)
             base.append(p-n*thick*0.5)
             coat.append(p+n*thick*0.5)
-            sample.append(Color(0.0,t,clampf(crack,0.0,1.0),clampf(thick*8.0,0.0,1.0)))
-            unwrap.append(Vector2(along,len))
+            sample.append(Color(age,t,clampf(fault,0.0,1.0),clampf(thick*5.7,0.0,1.0)))
+            unwrap.append(Vector2(along+age*0.67,t*(y1-y0+reach)+shift))
     for layer in 2:
         var points := base if layer==0 else coat
         for j in ROWS+1:
@@ -111,19 +119,18 @@ func _init(plan: Group) -> void:
                 if layer==0:
                     normal = -normal
                 var dye := sample[a]
-                dye.r = float(layer)
+                dye.r = 0.56*age+0.44*layer
                 batch.vertex(points[a],normal,dye,unwrap[a])
                 if i<COLS and j<ROWS:
-                    var k := a+layer*SIDE
+                    var k := offset+a+layer*SIDE
                     _quad(k,k+1,k+ROW,k+ROW+1,layer==1)
     # Give the broken perimeter its own normal and a real red section.
     for col in COLS:
-        _side(col,col+1)
-        _side(SIDE-1-col,SIDE-2-col)
+        _side(offset+col,offset+col+1)
+        _side(offset+SIDE-1-col,offset+SIDE-2-col)
     for row in ROWS:
-        _side(row*ROW+COLS,row*ROW+COLS+ROW)
-        _side((row+1)*ROW,row*ROW)
-    _inspect()
+        _side(offset+row*ROW+COLS,offset+row*ROW+COLS+ROW)
+        _side(offset+(row+1)*ROW,offset+row*ROW)
 
 func _quad(a: int,b: int,c: int,d: int,front: bool) -> void:
     if front:
@@ -138,9 +145,10 @@ func _side(a: int,b: int) -> void:
     var n := across.cross(thick).normalized()
     for i: int in [a,b,a+SIDE,b+SIDE]:
         var tone := batch.tints[i]
-        tone.r = 0.39
+        tone.r = 1.0
+        tone.b = 1.0
         var uv := batch.coords[i]
-        if i>=SIDE:
+        if i==a+SIDE or i==b+SIDE:
             uv.y += 0.05
         batch.vertex(batch.positions[i],n,tone,uv)
     _quad(first,first+1,first+2,first+3,true)
@@ -155,15 +163,16 @@ func occludes(p: Vector3) -> bool:
     return sight.sample_y(q)>q.y+0.017
 
 func _inspect() -> void:
-    pivot = batch.positions[SIDE>>1]
+    var outer := batch.positions.size()-2*SIDE-8*(COLS+ROWS)
+    pivot = batch.positions[outer+(SIDE>>1)]
     var projected := PackedVector3Array()
     for p in batch.positions:
         projected.append(_project(p))
     sight = Relief.new(Vector3.ONE*1.12)
     sight.raster(projected,batch.indices)
-    for j in range(41,76,3):
+    for j in range(19,54,3):
         for i in range(5,COLS-4,4):
-            var k: int = j*ROW+i
+            var k: int = outer+j*ROW+i
             if batch.normals[k].dot(eye)<0.2:
                 k += SIDE
             var n := batch.normals[k]
