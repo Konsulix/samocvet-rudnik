@@ -4,7 +4,7 @@ extends RefCounted
 
 const Growth := preload("res://scripts/astra/sulphur_growth.gd")
 const Habit := preload("res://scripts/astra/sulphur_habit.gd")
-const N := 96
+const N := 128
 
 var left: Vector3
 var right: Vector3
@@ -14,6 +14,7 @@ var sag: float
 var bow: float
 var reach: float
 var blisters: Array[Vector4] = []
+var vapour := PackedVector4Array()
 var start: Vector2
 var step: Vector2
 var grid: Vector4
@@ -96,6 +97,38 @@ func _gradient(i: int) -> Vector4:
 func _xy(i: int) -> Vector2:
     return start+step*Vector2(i%N,floorf(float(i)/N))
 
+# Pockets of vapour are wholly enclosed, unlike the large open blisters.
+# Check the two surfaces around the whole diameter, including on folds.
+func _pockets(sd: int) -> void:
+    var rng := RandomNumberGenerator.new()
+    rng.seed = sd ^ 0x4275
+    for trial in 520:
+        var i := rng.randi_range(0,N*N-1)
+        var cell := _read(i)
+        if cell.g<0.0031 or cell.b<0.085 or cell.b>0.915: continue
+        var r := rng.randf_range(0.021,0.039)/(1.0+0.34*vapour.size())
+        var z := cell.r+sqrt(cell.g)*rng.randf_range(-0.4,0.52)
+        var at := _xy(i)
+        var p := Vector3(at.x,at.y,z)
+        var free := true
+        for pocket in vapour:
+            var dist := p.distance_to(Vector3(pocket.x,pocket.y,pocket.z))
+            if dist<1.46*(r+pocket.w): free = false
+        if not free: continue
+        var w := ceili(r/step.x)
+        var h := ceili(r/step.y)
+        if i%N<w or i%N>=N-w or i<h*N or i>=(N-h)*N: continue
+        for dy in range(-h,h+1):
+            for dx in range(-w,w+1):
+                var test := _read(i+dx+dy*N)
+                var bound := r+absf(z-test.r)
+                if test.g<bound*bound:
+                    free = false
+                    break
+            if not free: break
+        if free: vapour.append(Vector4(p.x,p.y,p.z,r))
+        if vapour.size()==8: break
+
 func _vertex(xy: Vector2, z: float, r: float, grad: Vector4) -> void:
     var p := Vector3(xy.x,xy.y,z+r)
     var n := Vector3(-2*r*grad.x-grad.z,-2*r*grad.y-grad.w,2*r).normalized()
@@ -166,8 +199,11 @@ func build(g: Growth, root: Node3D) -> void:
             _triangle(ids,i,i+N,i+1)
             _triangle(ids,i+1,i+N,i+N+1)
     texture = ImageTexture.create_from_image(field)
+    _pockets(g.order_seed)
     var mat := ShaderMaterial.new()
     mat.shader = load("res://shaders/astra/sulphur_melt.gdshader")
+    mat.set_shader_parameter("bubbles",vapour)
+    mat.set_shader_parameter("count",vapour.size())
     mat.set_shader_parameter("fields",load("res://assets/astra/sulphur_fields.png"))
     g.bed.bind(mat)
     bind(mat)

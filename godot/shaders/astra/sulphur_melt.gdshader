@@ -4,6 +4,8 @@ render_mode unshaded, cull_back, depth_draw_opaque;
 uniform sampler2D melt : repeat_disable, filter_linear;
 uniform vec4 melt_grid;
 uniform sampler2D fields : repeat_enable, filter_linear_mipmap;
+uniform vec4 bubbles[8];
+uniform int count;
 
 varying vec3 site;
 varying flat mat3 frame;
@@ -53,6 +55,31 @@ vec3 exit_normal(vec3 p) {
         inside(p-e.yxz)-inside(p+e.yxz),inside(p-e.yzx)-inside(p+e.yzx)));
 }
 
+// Only the first gas interface on this chord can interrupt its light.
+// The front surface of the liquid is still outside this calculation.
+vec3 vapour(vec3 p, vec3 d, float dist, vec3 absorption, vec3 back) {
+    float stop = dist;
+    vec3 n = vec3(0);
+    for (int i=0; i<min(count,8); i++) {
+        vec3 delta = p-bubbles[i].xyz;
+        float b = dot(d,delta);
+        float r = bubbles[i].w;
+        float z = b*b-dot(delta,delta)+r*r;
+        if (z<=0.0) continue;
+        float t = -b-sqrt(z);
+        if (t<=0.0 || t>=stop) continue;
+        stop = t;
+        n = (delta+d*t)/r;
+    }
+    if (stop==dist) return back;
+    vec3 reflected = frame*reflect(d,n);
+    float critical = smoothstep(0.79,0.85,dot(n,-d));
+    vec3 lamp = vec3(0.53,0.39,0.19)*smoothstep(-0.36,0.97,reflected.y);
+    lamp += 0.69*bank_light(reflected);
+    vec3 gas = mix(lamp,0.61*back,critical)*exp(-absorption*stop);
+    return mix(back,gas,0.82);
+}
+
 void fragment() {
     vec3 eye = normalize(transpose(frame)*VIEW);
     vec3 n = normalize(transpose(frame)*NORMAL);
@@ -86,16 +113,18 @@ void fragment() {
     if (trapped) sky *= vec3(0.44,0.31,0.19);
     vec3 mid = site+0.5*length_in*d;
     vec4 bedded = section_at(mid);
-    vec2 flow = bedded.ba*vec2(0.35,0.46)+vec2(0.22,-1.7)*(mid.z-bedded.r);
+    vec2 flow = bedded.ba*vec2(0.53,0.19)+vec2(0.22,-1.28)*(mid.z-bedded.r);
+    flow.y += 0.77*mid.y;
     vec4 haze = textureLod(fields,flow+offset_uv,1.3);
-    vec4 vein = textureLod(fields,flow*vec2(1.41,3.8)-offset_uv.yx,1.84);
-    float twist = smoothstep(0.13,0.88,0.72*haze.b+0.28*vein.b);
-    float density = 0.56+1.68*twist;
-    vec3 pass = exp(-vec3(4.21,8.76,43.0)*density*length_in);
+    vec4 vein = textureLod(fields,flow*vec2(1.59,2.4)-offset_uv.yx,1.84);
+    float twist = smoothstep(0.08,0.96,0.63*haze.b+0.37*vein.b);
+    vec3 absorption = vec3(4.04,9.21,39.0)*(0.65+1.33*twist);
+    vec3 pass = exp(-absorption*length_in);
     float up = clamp(0.62+0.51*(frame*n).y,0.0,1.0);
     vec3 diffuse = vec3(0.47,0.26,0.008)*(0.21+0.72*up)*(1.25-0.81*twist);
     vec3 body = sky*pass+diffuse*sqrt(pass)*(1.0-exp(-8.1*length_in));
     body += vec3(0.72,0.51,0.11)*(0.57*haze.a+0.67*vein.a)*sqrt(pass)*up;
+    body = vapour(site,d,length_in,absorption,body);
     vec3 r = normalize(frame*(reflect(-eye,n)+0.29*site));
     float fresnel = pow(1.0-clamp(dot(eye,n),0.0,1.0),5.0);
     vec3 gloss = bank_light(r)*(0.048+0.18*fresnel);

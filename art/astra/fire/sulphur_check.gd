@@ -171,6 +171,9 @@ func check_poise(builder: Sulphur, sd: int) -> void:
 func check_melt(builder: Sulphur, sd: int) -> void:
     var melt := builder.melt
     var seams := {}
+    var edges := {}
+    var joined := PackedInt32Array()
+    for i in melt.points.size(): joined.append(i)
     for i in range(0,melt.indices.size(),3):
         for k in 3:
             var a := melt.indices[i+k]
@@ -178,9 +181,18 @@ func check_melt(builder: Sulphur, sd: int) -> void:
             if a==b: problem(sd,"coincident indices")
             var key := Vector2i(mini(a,b),maxi(a,b))
             seams[key] = seams.get(key,0)+(1 if a<b else -1)
+            edges[key] = edges.get(key,0)+1
+            while joined[a]!=a: a = joined[a]
+            while joined[b]!=b: b = joined[b]
+            joined[maxi(a,b)] = mini(a,b)
     if seams.values().any(func(v: int) -> bool: return v!=0):
         problem(sd,"open melt")
+    if edges.values().any(func(v: int) -> bool: return v!=2):
+        problem(sd,"non-manifold rim")
     for i in melt.points.size():
+        if i>0 and joined[i]==i:
+            problem(sd,"detached melt")
+            break
         if not melt.points[i].is_finite() or not melt.normals[i].is_normalized():
             problem(sd,"bad melt vertex")
             break
@@ -235,7 +247,8 @@ func signature(node: Node3D) -> Array:
         result.append(hash(mesh.surface_get_arrays(0)))
         var mat: ShaderMaterial = mesh.surface_get_material(0)
         for key in ["habit","trims","inclusions","centers","scars","aperture","neighbours",
-                "drift","offset_uv","axes","path_frame","cycle","terrace_widths","terrace_floors"]:
+                "drift","offset_uv","axes","path_frame","cycle","terrace_widths","terrace_floors",
+                "melt_grid","bubbles","count"]:
             result.append(hash(mat.get_shader_parameter(key)))
     return result
 
