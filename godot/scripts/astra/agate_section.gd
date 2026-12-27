@@ -8,7 +8,7 @@ const SPAN := 3.04
 const DX := SPAN / (N - 1)
 const HALF := SPAN * 0.5
 const CENTRE := (N - 1) >> 1
-const FORMS := ["bastion", "rift", "twins", "shelf", "spire", "crown"]
+const FORMS := ["bastion", "rift", "twins", "shelf", "spire", "crown", "vent"]
 const Crown := preload("res://scripts/astra/agate_crown.gd")
 
 var form: String
@@ -30,6 +30,9 @@ var offset := Vector2.ZERO
 var braid := PackedVector4Array()
 var crossing := 0
 var crown: Crown
+var throat := PackedFloat32Array()
+var mouth: Vector2
+var throat_size: Vector2
 
 func _init(seed_v: int, shape: String, woven: bool = false) -> void:
     rng.seed = seed_v ^ 0x7d91eba
@@ -158,6 +161,15 @@ func _layout() -> void:
         "spire":
             aspect = Vector2(rng.randf_range(0.62, 0.78), rng.randf_range(0.9, 1.11))
             turn = direction * rng.randf_range(0.07, 0.51)
+        "vent":
+            # Chalcedony lining a volcanic pipe. A smaller side chamber
+            # filled right up, but the main conduit remained open.
+            throat.resize(COUNT)
+            mouth = Vector2(direction * rng.randf_range(0.065, 0.22), rng.randf_range(0.04, 0.21))
+            throat_size = Vector2(rng.randf_range(0.24, 0.37), rng.randf_range(0.37, 0.51))
+            bulbs.append(Vector3(-0.49 * direction, -0.48, rng.randf_range(0.44, 0.57)))
+            bulbs.append(Vector3(0.37 * direction, -0.32, rng.randf_range(0.39, 0.53)))
+            turn = direction * rng.randf_range(-0.12, 0.68)
     offset = Vector2(rng.randf_range(-0.09, 0.09), rng.randf_range(-0.03, 0.11))
     basis = Basis(Vector3.UP, rng.randf_range(-0.20, 0.20)) * Basis(Vector3.RIGHT,
             rng.randf_range(-0.34, -0.15)) * Basis(Vector3.BACK, turn)
@@ -173,6 +185,11 @@ func _distance(q: Vector2) -> float:
     var p := q / aspect
     p.x += lean * p.y
     match form:
+        "vent":
+            var d := (1.0 - Vector2(p.x / 0.83, p.y / 1.02).length()) * 0.86
+            for lobe in bulbs:
+                d = maxf(d, lobe.z - (p - Vector2(lobe.x, lobe.y)).length())
+            return d
         "bastion":
             var d := 1.0 - p.length()
             for plane in cuts:
@@ -217,6 +234,9 @@ func _section() -> void:
     elif form == "crown":
         rough *= 0.46
         warp *= 0.42
+    elif form == "vent":
+        rough *= 0.65
+        warp *= 0.64
     var taper := rng.randf_range(-0.19, 0.19)
     for j in N:
         var y := (j - CENTRE) * DX - offset.y
@@ -229,8 +249,16 @@ func _section() -> void:
                 var shift := Vector2(noise.get_noise_2d(x * 1.64, y * 1.64),
                         noise.get_noise_2d(39.1 + x * 1.64, y * 1.64))
                 d = _distance(p + warp * shift)
+                if form == "vent":
+                    var q := p + warp * shift - mouth
+                    q.x += direction * (0.32 * q.y + 0.114 * sin(7.7 * q.y))
+                    var inner := (1.0 - (q / throat_size).length()) * throat_size.x
+                    throat[ix] = -inner + 0.045 * noise.get_noise_2d(9.1*x, 9.1*y)
+                    d = minf(d, -inner)
                 d += rough * noise.get_noise_2d(x * 3.4, y * 3.4)
                 d += 0.027 * noise.get_noise_2d(x * 18.0, y * 18.0)
+            elif form == "vent":
+                throat[ix] = 1.0
             d = minf(d, 1.36 - maxf(absf(x + offset.x), absf(y + offset.y)))
             wall[ix] = d
             age[ix] = d * (1.0 + y * taper + x * lean)

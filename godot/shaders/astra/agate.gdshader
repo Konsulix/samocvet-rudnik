@@ -15,6 +15,7 @@ uniform float horizon;
 uniform float vug;
 uniform float wear;
 uniform int rock;
+uniform bool loose = false;
 uniform sampler2D internal : repeat_disable, filter_linear_mipmap;
 uniform bool woven = false;
 uniform bool winter = false;
@@ -166,10 +167,20 @@ vec3 chalcedony(vec3 p, vec3 d, float pixel, vec4 surface, float fog, float cloc
         wall = relief(q.xy);
         float margin = wall.a - inset(q);
         float free = min(wall.g - q.z, min(q.z - wall.b - 0.062, margin + 0.026));
+        if (loose) {
+            margin = wall.a;
+            free = min(wall.g-q.z,q.z-wall.b);
+        }
         if (free < -0.003 && i > 0) { break; }
         vec2 uv = vec2(q.x + 0.73*q.z, q.y - 0.59*q.z);
         vec4 cloud = textureLod(grain, uv * 0.68 + phase, lod * 0.47);
         float k = clock_at(q, wall, cloud);
+        if (loose && q.z < -0.07) {
+            // Return of the bands around the back of a free nodule.
+            float retreat = max(0.0,-0.18-q.z);
+            float skin_age = (wall.r - 1.37*retreat*retreat + 0.024*(cloud.g-0.5)) / horizon;
+            k = mix(k,skin_age,smoothstep(0.07,0.27,-q.z));
+        }
         float pupil = 2.0;
         float skin = 0.0;
         if (nodule_0.w > 0.0) {
@@ -276,7 +287,7 @@ vec3 chalcedony(vec3 p, vec3 d, float pixel, vec4 surface, float fog, float cloc
             step_len *= 1.68;
         }
     }
-    vec3 bed = texture(lava, q.xy * 0.64 + phase).rgb;
+    vec3 bed = loose ? core.rgb : texture(lava, q.xy * 0.64 + phase).rgb;
     sum += transmission * (0.17 + 0.67 * bed) * vec3(0.55,0.77,0.84);
     return sum;
 }
@@ -295,7 +306,7 @@ void fragment() {
     float edge = smoothstep(-0.012,0.054,cut);
     float pocket = smoothstep(vug - 0.003,vug + 0.17 * depth, f.r);
     vec3 perturbed = frame * vec3(mist.b - 0.5, fine.b - 0.5, fine.g - 0.5);
-    if (UV.x < 0.0 || cut < -0.006) {
+    if (!loose && (UV.x < 0.0 || cut < -0.006)) {
         vec3 w = n*n;
         w = max(w*w, vec3(0.0001));
         w /= sum3(w);
@@ -321,6 +332,7 @@ void fragment() {
         float bud = nodule_0.w > 0.0 ? smoothstep(0.01,0.06,p.z - dot(bench.xy,p.xy) - bench.z) : 0.0;
         float broken = smoothstep(1.0,1.88,UV.y);
         float chip = max(clamp(UV.y,0.0,1.0), pocket) * (1.0 - 0.82 * bud);
+        if (loose && UV.x < 0.0) { chip = 0.73; }
         chip = max(chip,broken);
         float salt = (0.014 + 0.18 * chip) * (0.52 + wear * 0.68);
         float side = (1.0 - smoothstep(0.38,0.86,n.z)) * (1.0 - smoothstep(0.05,0.18,cut));

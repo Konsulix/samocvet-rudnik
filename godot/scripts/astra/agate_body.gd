@@ -32,10 +32,12 @@ var indices := PackedInt32Array()
 var ids := PackedInt32Array()
 var border := {}
 var integrity: int
+var matrix: String
 
-func _init(seed_v: int, shape: Section, hollow: float, integ := 100) -> void:
+func _init(seed_v: int, shape: Section, hollow: float, integ := 100, kind := "medium") -> void:
     s = shape
     integrity = integ
+    matrix = kind
     cavity = hollow * s.depth
     rng.seed = seed_v ^ 0x3a1c8b7
     polish = 0.1 + pow(rng.randf(), 0.65) * 0.90
@@ -169,6 +171,9 @@ func _relief() -> void:
     var bow := rng.randf_range(0.052, 0.14)
     var rise := rng.randf_range(0.19, 0.32)
     var hollow_depth := rng.randf_range(0.34, 0.53)
+    var loose := matrix == "none"
+    var broad := matrix == "wide"
+    var compact := matrix == "compact"
     var low := _smooth(_smooth(s.wall, 3), 3)
     var weather_axis := Vector2.from_angle(rng.randf_range(0.0, TAU))
     var fracture := FastNoiseLite.new()
@@ -192,6 +197,12 @@ func _relief() -> void:
             d = minf(d, plane.z - plane.x * x - plane.y * y)
         var shore := smoothstep(-0.54, 0.91, p.dot(heel))
         var envelope := maxf(d, w + 0.086 + shore * width)
+        if compact:
+            envelope = minf(envelope, w + 0.095 + 0.093 * shore)
+        elif broad:
+            envelope += 0.029 + 0.046 * shore
+        elif loose:
+            envelope = w + 0.008
         if envelope < -0.15:
             edge[ix] = envelope
             continue
@@ -204,6 +215,13 @@ func _relief() -> void:
         for plane in faults:
             split = minf(split, plane.z - plane.x * x - plane.y * y)
         var rim := minf(envelope + block, split + 0.012 * joint + 0.009 * grit)
+        if loose:
+            rim = envelope + 0.39 * block
+        if s.form == "vent":
+            # A natural fault may graze the lip but must not cut
+            # through the last thin arch of a pristine tube.
+            rim = maxf(rim, 0.205 - s.throat[ix])
+            rim = minf(rim, s.throat[ix] - 0.029 + 0.009 * grit)
         rim = minf(rim, 1.43 - maxf(absf(x), absf(y)) + 0.022 * joint)
         edge[ix] = rim
         var seam := -0.21 + 0.108 * p.dot(sweep) + 0.48 * block + 0.39 * table.x
@@ -245,6 +263,16 @@ func _relief() -> void:
         var level := minf(window, seam + (3.4 if s.crown else 1.82) * rim)
         level = maxf(level, seam + 0.041 * rim - 0.33 * basin)
         var rear := maxf(underside + rough, seam - 1.52 * rim)
+        if broad:
+            rear = maxf(underside - 0.094 + rough, seam - 1.94 * rim)
+        elif compact:
+            rear = lerpf(seam, rear, 0.64)
+        elif loose:
+            # The free nodule has a convex, unworn heel, continuous
+            # with the polished face. There is no remnant of lava.
+            var shell := sqrt(maxf(0.0, w)) * 0.62
+            rear = maxf(seam - shell - 0.036 * macro, seam - 2.8 * rim)
+            level = minf(seam + 2.64 * rim, maxf(cut, seam + 0.2 * rim))
         rear = minf(rear, seam - 0.19 * rim)
         rear = minf(rear, level - minf(0.13, rim))
         top[ix] = level

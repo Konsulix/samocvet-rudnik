@@ -7,6 +7,9 @@ const Body := preload("res://scripts/astra/agate_body.gd")
 const Bands := preload("res://scripts/astra/agate_bands.gd")
 const Quartz := preload("res://scripts/astra/agate_quartz.gd")
 const Frost := preload("res://scripts/astra/agate_frost.gd")
+const Atypical := preload("res://scripts/astra/common/atypical.gd")
+const Floater := preload("res://scripts/astra/common/floater.gd")
+const RockShare := preload("res://scripts/astra/common/rock_share.gd")
 const MIST := preload("res://assets/astra/agate_mist.png")
 const STONE := preload("res://assets/textures/rock_04/rock_04_diff_1k.jpg")
 const BUMP := preload("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg")
@@ -18,6 +21,7 @@ static func traits(seed_v: int) -> Dictionary:
     rng.seed = seed_v ^ 0x47ac2829
     var u := rng.randf()
     var i := 0 if u < 0.28 else (1 if u < 0.49 else (2 if u < 0.67 else (3 if u < 0.82 else 4)))
+    i = Atypical.choose(u, 0.579, 0.063, [Section.FORMS.find("vent")], i)
     var shape: String = Section.FORMS[i]
     var tone := rng.randf()
     var palette := 0 if tone < 0.38 else (1 if tone < 0.65 else (2 if tone < 0.84 else 3))
@@ -34,11 +38,11 @@ static func traits(seed_v: int) -> Dictionary:
     var winter := shape in ["spire", "bastion"] and episode < 0.052
     var water := (shape == "shelf" and episode < 0.70
             or shape in ["spire", "bastion"] and episode >= 0.12 and episode < 0.27)
-    var eyes := shape != "shelf" and episode >= 0.82
+    var eyes := shape not in ["shelf", "vent"] and episode >= 0.82
     if shape == "bastion" and episode >= 0.27 and episode < 0.70 and hollow > 1.0:
         shape = "crown"
         layers = 4
-    if woven or winter:
+    if woven or winter or shape == "vent":
         hollow = 1.4
         layers = 3
     elif water or eyes:
@@ -49,6 +53,12 @@ static func traits(seed_v: int) -> Dictionary:
         # The share released by the two impossible finds seals normally.
         hollow = 1.4
     var chips := {}
+    var loose := (shape not in ["crown", "vent"] and hollow > 1.0
+            and not woven and not winter and Floater.occurs(seed_v, 0.114))
+    if shape == "vent":
+        chips[Atypical.KEY] = Atypical.LABEL
+    if loose:
+        chips["floater"] = "Floater"
     if woven:
         chips["agate_braid"] = "Time braid"
     if winter:
@@ -61,11 +71,19 @@ static func traits(seed_v: int) -> Dictionary:
         chips["zoned"] = "Zoned"
     if palette in [1, 2]:
         chips[Bands.KEYS[palette]] = Bands.PALETTE_NAMES[palette]
-    return {shape=shape, palette=palette, rock=rock, hollow=hollow, iron=iron,
+    return {shape=shape, palette=palette, rock=rock, hollow=hollow, iron=iron, loose=loose,
             layers=layers, chips=chips, phase=phase, woven=woven, winter=winter, water=water, eyes=eyes}
 
 static func genes(seed_v: int) -> Dictionary:
     return traits(seed_v).chips
+
+static func _matrix(seed_v: int, loose: bool) -> Dictionary:
+    if loose:
+        return {kind="none", open=0.0}
+    return RockShare.roll(seed_v ^ 0x77ed32a9, Vector3(0.21, 0.4, 0.57))
+
+static func rock_share(seed_v: int) -> Dictionary:
+    return _matrix(seed_v, traits(seed_v).loose)
 
 static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     var root := Node3D.new()
@@ -73,7 +91,8 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     var plan := traits(seed_v)
     var section := Section.new(seed_v, plan.shape, plan.woven)
     var integ := clampi(int(opts.get("integ", 100)), 0, 100)
-    var body := Body.new(seed_v, section, plan.hollow, integ)
+    var share := _matrix(seed_v, plan.loose)
+    var body := Body.new(seed_v, section, plan.hollow, integ, share.kind)
     var bands := Bands.new(seed_v, plan.palette, plan.iron, plan.layers)
     var mat := ShaderMaterial.new()
     mat.shader = silica
@@ -86,6 +105,7 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     mat.set_shader_parameter("core", bands.core)
     mat.set_shader_parameter("uv_scale", section.texture_scale)
     mat.set_shader_parameter("rock", plan.rock)
+    mat.set_shader_parameter("loose", plan.loose)
     mat.set_shader_parameter("wear", body.polish)
     mat.set_shader_parameter("phase", plan.phase)
     mat.set_shader_parameter("depth", section.depth)
@@ -98,6 +118,12 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     mat.set_shader_parameter("horizon", horizon)
     body.add(root, mat)
     var grown := {}
+    if plan.shape == "vent":
+        var lip := section.mouth + section.offset - Vector2(0.0, section.throat_size.y)
+        grown[Atypical.KEY] = [_sample(body, 0.091, lip)]
+    if plan.loose:
+        Floater.publish(root)
+        grown["floater"] = [_sample(body, 0.06, Vector2(-0.51, 0.51))]
     if section.crown:
         section.crown.bind(mat, plan.palette)
         grown["agate_crown"] = [body.target(Section.index(section.crown.focus))]
@@ -133,8 +159,9 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     root.set_meta("glow", Color(Bands.GLOW[plan.palette]))
     root.set_meta("composition", plan.shape)
     root.set_meta("palette", Bands.KEYS[plan.palette])
+    root.set_meta("rock_share", share)
     root.set_meta("astra_palette", Bands.PALETTE_NAMES[plan.palette])
-    root.set_meta("rock_mineral", ROCKS[plan.rock])
+    root.set_meta("rock_mineral", "" if plan.loose else ROCKS[plan.rock])
     return root
 
 static func _levels(seed_v: int, body: Body, mat: ShaderMaterial) -> void:
