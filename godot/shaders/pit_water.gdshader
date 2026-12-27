@@ -11,18 +11,44 @@ uniform float seconds;
 uniform vec3 axle;
 uniform float touched = -1.;
 uniform float melt = 0.;
+// The end of the wrist: how full, how closed its neck, how far drawn up,
+// and where the refilling swell is on its way along the arm.
+uniform vec4 lobe = vec4(1.,0.,0.,-1.);
+// A place on the arm about to let a drop go, and how high it stands.
+uniform vec4 mound;
+uniform vec3 upward = vec3(0.,1.,0.);
 
 varying vec3 world;
 varying vec3 rest;
 varying vec3 local_view;
 varying vec3 local_normal;
 varying flat float bead;
+varying flat float murk;
 
 void flex(inout vec3 p, inout vec3 n, vec2 joint, float angle) {
 	float s = sin(angle), c = cos(angle);
 	mat2 bend = mat2(vec2(c,s),vec2(-s,c));
 	p.yz = joint + bend*(p.yz-joint);
 	n.yz = bend*n.yz;
+}
+
+void part(inout vec3 p, inout vec3 n) {
+	const vec3 neck = vec3(-.270,.487,-.156);
+	float y = rest.y-neck.y;
+	// The waist narrows onto its own axis till it is a thread.
+	float waist = exp(-y*y*1650.)*lobe.y;
+	vec3 axis = neck + y*vec3(.49,1.,.22);
+	p.xz = mix(p.xz, axis.xz, .955*waist);
+	// Without its lobe the arm ends in a small rounded stump.
+	float end = smoothstep(-.008,.012,y);
+	p = mix(p, mix(neck+vec3(0.,.004,0.)+.13*(p-axis), p, lobe.x), end);
+	p += upward*lobe.z*smoothstep(-.085,.022,y);
+	float swell = rest.y-lobe.w;
+	p += n*.0165*exp(-swell*swell*520.)*step(0.,lobe.w);
+	vec3 d = rest-mound.xyz;
+	float f = exp(-dot(d,d)*430.);
+	p += upward*mound.w*f*(.45+.55*f);
+	n = cabinet_dir(n + d*mound.w*f*310.);
 }
 
 // UV.x follows a finger from knuckle to pad. UV.y names the finger.
@@ -65,6 +91,7 @@ void release_grip(inout vec3 p, inout vec3 n, vec2 finger) {
 void vertex() {
 	rest = VERTEX;
 	bead = float(INSTANCE_CUSTOM.x == .5);
+	murk = INSTANCE_CUSTOM.z*bead;
 	if (bead > .5) {
 		// Pinch a little at the upper end. The larger beads keep
 		// quivering after they have seemingly come to a halt.
@@ -76,6 +103,7 @@ void vertex() {
 		NORMAL = cabinet_dir(NORMAL);
 		rest = rest*.068 + vec3(INSTANCE_CUSTOM.y, .48, .0);
 	} else {
+		part(VERTEX, NORMAL);
 		if (touched >= 0.) release_grip(VERTEX, NORMAL, UV);
 		float h = smoothstep(.08, .634, VERTEX.y);
 		float roll = sin(27.*rest.y + rest.z*11. + 4.1*seconds);
@@ -152,7 +180,7 @@ void fragment() {
 	vec3 grit = texture(sediment,plane*vec2(9.,6.) + .18*mud.bg + lift*.37).rgb;
 	float grains = smoothstep(.67,.91,grit.r)*smoothstep(.31,.67,grit.g);
 	// A little running relief. Keep the low frequencies at room scale.
-	n = cabinet_dir(n + (wash.gbr*.44 + mud*.17 + (grit-.5)*.046)*(1.-remote*.42)*(1.-bead*.85));
+	n = cabinet_dir(n + (wash.gbr*.44 + mud*.17 + (grit-.5)*.046)*(1.-remote*.42)*(1.-(bead-murk)*.85));
 	vec3 r = reflect(-v,n);
 	float facing = clamp(dot(n,v),0.,1.);
 	float fresnel = 1.-facing;
@@ -193,11 +221,14 @@ void fragment() {
 		vec3 entry = refract(-v,n,.748);
 		vec3 exit_ray = refract(entry,2.*dot(n,entry)*entry-n,1.336);
 		float lightwell = glint(1.-dot(exit_ray,post),9.);
-		body = mix(body,vec3(.058,.096,.097),.38);
-		body += gold*(1.17*lightwell + .23*max(0.,exit_ray.y));
-		body += sky*.28*max(0.,exit_ray.z);
-		sheen *= .84;
-	} else {
+		// Just parted it is still the hand's own cloudy water. It clears.
+		float clear = 1.-murk;
+		body = mix(body,vec3(.058,.096,.097),.38*clear);
+		body += clear*gold*(1.17*lightwell + .23*max(0.,exit_ray.y));
+		body += clear*sky*.28*max(0.,exit_ray.z);
+		sheen *= 1.-.16*clear;
+	}
+	if (bead < .5 || murk > 0.) {
 		sheen += sky*(.25*glint(r.y-.34*r.x-.41,11.*blur) + .17*max(0.,r.y));
 		sheen += gold*.47*glint(.27*r.z+r.y+.26,11.*blur)*(.47+.53*r.x);
 	}

@@ -89,7 +89,20 @@ func _proofs() -> void:
 	await _finger_tap(Vector2(room.size.x * .5, room.size.y * .12 + 60))
 	for j in 50: await RenderingServer.frame_post_draw
 	assert(not room._reading and room._over == 0.0, "Still over the book")
-	print("TOUCH fire, lantern, book: ok")
+	_at(-PI * .25, -.05)
+	await RenderingServer.frame_post_draw
+	await _finger_tap(room._camera.unproject_position(room.wheel.to_global(Vector3(0, .1, .3))))
+	assert(room._reading and room._watching, "The machine does not call the eye")
+	for j in 60: await RenderingServer.frame_post_draw
+	_save(out, "bench_0")
+	await _finger_tap(room._camera.unproject_position(room.wheel.hand.global_position))
+	assert(room.wheel.hand._touch >= 0.0 and room._reading, "The hand close by does not answer")
+	for j in 40: await RenderingServer.frame_post_draw
+	_save(out, "bench_1")
+	await _finger_tap(Vector2(room.size.x * .85, room.size.y * .3))
+	for j in 50: await RenderingServer.frame_post_draw
+	assert(not room._reading and room._over == 0.0, "Still over the bench")
+	print("TOUCH fire, lantern, book, bench: ok")
 
 
 func _save(out: String, id: String) -> void:

@@ -20,6 +20,8 @@ func _proofs() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out))
 	if args.has("check"):
 		await _check()
+	elif args.has("climb"):
+		await _climbing(out)
 	elif args.has("profile"):
 		await _profile()
 	else:
@@ -127,6 +129,23 @@ func _profile() -> void:
 		print("WATER ",mode," 3D ",calls," tris ",tris," tex %.2f MiB, slow "%tex,slow,"/300, pipelines stable ",pipelines==_pipeline_counts())
 		_stats("GPU",gpu)
 		_stats("WALL",times)
+
+
+## The rain over the wrist, close by: 11 s, a finger at 6. `climb` with --fixed-fps 60, frames at 30 a second.
+func _climbing(out: String) -> void:
+	var hand := room.wheel.hand
+	var most := 0
+	for i in 660:
+		_camera_at(11.5)
+		if i == 360: assert(hand.touch(room._camera, room._camera.unproject_position(hand.global_position)))
+		await RenderingServer.frame_post_draw
+		most = maxi(most, hand._rain.size())
+		if i % 2 == 0:
+			var im := get_viewport().get_texture().get_image()
+			im.resize(im.get_width() / 2, im.get_height() / 2, Image.INTERPOLATE_BILINEAR)
+			im.save_jpg(out.path_join("c%03d.jpg" % (i / 2)), .95)
+		if i % 120 == 0: print("WATER climbing ", hand._rain.size(), " ", hand._rain.map(func(d: Dictionary) -> String: return "%.2f/%.3f" % [float(d.t), (d.at as Vector3).y]))
+	assert(most >= 4)
 
 
 func _camera_at(t: float) -> void:

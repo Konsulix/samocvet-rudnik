@@ -46,6 +46,7 @@ const MOUSE := -1
 var house: Node3D
 var finds := Finds.new()
 var weather := ""
+var guest := false        # the lapidary's background (LapStudy): the room alone, its lens driven from there
 var _night := Weather.RAIN
 var _camera: Camera3D
 var _back_flame: MeshInstance3D
@@ -59,6 +60,7 @@ var wheel := Wheel.new()
 var book := CabinetBook.new()
 var _over := 0.0          # 0 - in the middle of the room, 1 - bent over the book
 var _reading := false
+var _watching := false    # bent over the wheel instead
 var _bend: Tween
 var _down_at := Vector2.ZERO
 var _down_us := 0
@@ -90,18 +92,8 @@ static var _deband_before := false
 
 
 func _ready() -> void:
-	Diag.begin("Cabinet3D open")
 	_vp = get_viewport()
-	RenderingServer.viewport_set_measure_render_time(_vp.get_viewport_rid(),true)
-	# The room is drawn by the main viewport: smooth edges and no bands in
-	# the dark only while it is open, other screens keep their settings.
-	if _open_rooms == 0:
-		_msaa_before = _vp.msaa_3d
-		_deband_before = _vp.use_debanding
-	_open_rooms += 1
-	_vp.msaa_3d = Viewport.MSAA_4X
-	_vp.use_debanding = true
-	_tex_at_open = Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)
+	if not guest: _claim()
 	weather = Weather.enter(weather)
 	_night = Weather.NAMES.find(weather)
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -120,11 +112,12 @@ func _ready() -> void:
 	_camera.environment = env
 	add_child(_camera)
 	_camera.make_current()
-	_angle.x = _left_yaw
-	_target.x = _left_yaw
-	_left_yaw = 0.0
-	add_child(places)
-	places.setup(house, _camera)
+	if not guest:
+		_angle.x = _left_yaw
+		_target.x = _left_yaw
+		_left_yaw = 0.0
+		add_child(places)
+		places.setup(house, _camera)
 	add_child(life)
 	house.get_node("place_desk/writing_desk/field_guide").add_child(book)
 	book.open(_night)
@@ -136,6 +129,9 @@ func _ready() -> void:
 		life.lit.append(material)
 		life.shone.append(material)
 	life.setup(house)
+	if guest:
+		book.fill()
+		return
 	_pose()
 	_bars()
 	RenderingServer.frame_post_draw.connect(_measure)
@@ -145,6 +141,21 @@ func _ready() -> void:
 		seats.append(house.get_node(path) as Node3D)
 	_furnish(seats)
 	Coach.note(self, "c_cabinet3d", "Your cabinet. Turn round with a finger. The drawers keep your stones, the best three stand in the case. A tap on a name plate opens it; touch the other things too.")
+
+
+# The main viewport and the meters are this room's while it is open.
+func _claim() -> void:
+	Diag.begin("Cabinet3D open")
+	RenderingServer.viewport_set_measure_render_time(_vp.get_viewport_rid(),true)
+	# The room is drawn by the main viewport: smooth edges and no bands in
+	# the dark only while it is open, other screens keep their settings.
+	if _open_rooms == 0:
+		_msaa_before = _vp.msaa_3d
+		_deband_before = _vp.use_debanding
+	_open_rooms += 1
+	_vp.msaa_3d = Viewport.MSAA_4X
+	_vp.use_debanding = true
+	_tex_at_open = Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED)
 
 
 func _panning() -> bool:
@@ -343,13 +354,24 @@ func _pose() -> void:
 	_camera.rotation = Vector3(_angle.y, -_angle.x, 0.0)
 	if _over > 0.0:
 		# over the open leaves, their heads up the screen
-		var b := book.global_transform
-		var up := b.basis.y.normalized()
-		var at := b*Vector3(0.,.06,-.24)
-		var near := Transform3D(Basis.IDENTITY,at+up*1.12).looking_at(at,-b.basis.z)
+		var near := _bench_view() if _watching else _book_view()
 		_camera.global_transform = _camera.global_transform.interpolate_with(near,_over)
+	if _going.is_empty(): _camera.fov = lerpf(75.0,58.0,_over) if _watching else 75.0
 	places.visible = _over < .02
 	places.follow()
+
+
+func _book_view() -> Transform3D:
+	var b := book.global_transform
+	var up := b.basis.y.normalized()
+	var at := b*Vector3(0.,.06,-.24)
+	return Transform3D(Basis.IDENTITY,at+up*1.12).looking_at(at,-b.basis.z)
+
+
+# The hand, its rain and the whole wheel, the lap at the edge.
+func _bench_view() -> Transform3D:
+	var at := wheel.to_global(Vector3(-1.98,.98,-.90))
+	return Transform3D(Basis.IDENTITY,wheel.to_global(Vector3(-4.42,1.62,1.95))).looking_at(at)
 
 
 # What the case shows but the game hasn't made yet is put away. The cups
@@ -372,8 +394,9 @@ func _furnish(seats: Array[Node3D]) -> void:
 	if is_instance_valid(book): book.fill()
 
 
-func _read(on: bool) -> void:
+func _read(on: bool, bench := false) -> void:
 	_reading = on
+	if on: _watching = bench
 	_speed = Vector2.ZERO
 	_target = _angle
 	if _bend: _bend.kill()
@@ -407,6 +430,10 @@ func _press(id: int, down: bool, at: Vector2) -> void:
 func _tap(at: Vector2) -> void:
 	var from := _camera.project_ray_origin(at)
 	var dir := _camera.project_ray_normal(at)
+	if _reading and _watching:
+		if wheel.hand.touch(_camera, at): Sfx.buzz(6)
+		elif not _on_machine(from,dir): _read(false)
+		return
 	if _reading:
 		var side := book.side(from,dir)
 		if side == 0: _read(false)
@@ -416,6 +443,11 @@ func _tap(at: Vector2) -> void:
 	if id.is_empty():
 		if wheel.hand.touch(_camera, at):
 			Sfx.buzz(6)
+			return
+		if _on_machine(from,dir):
+			Sfx.buzz(6)
+			Sfx.play("cab_iron")
+			_read(true,true)
 			return
 		var thing := life.hit(from,dir)
 		var stone := _stone_at(at)
@@ -432,6 +464,12 @@ func _tap(at: Vector2) -> void:
 		Sfx.buzz(8)
 		_artifacts()
 	else: _leave(id,{})
+
+
+func _on_machine(from: Vector3, dir: Vector3) -> bool:
+	var machine := wheel.get_parent() as MeshInstance3D
+	var inv := machine.global_transform.affine_inverse()
+	return machine.get_aabb().grow(.03).intersects_ray(inv*from,inv.basis*dir) != null
 
 
 # One of the three specimens itself, not the air in its bay: its own card.
@@ -495,7 +533,8 @@ func _drag(id: int, at: Vector2) -> void:
 		var stroke := at-_down_at
 		if not _strayed and stroke.length() > 36.0:
 			_strayed = true
-			if absf(stroke.x) > absf(stroke.y): book.turn(stroke.x < 0.0)
+			if _watching: _read(false)
+			elif absf(stroke.x) > absf(stroke.y): book.turn(stroke.x < 0.0)
 			else: _read(false)
 		return
 	_last = at
@@ -540,6 +579,7 @@ func _notification(what: int) -> void:
 
 
 func _process(dt: float) -> void:
+	if guest: return
 	if _angle.is_equal_approx(_target) and _speed == Vector2.ZERO: return
 	dt = minf(dt,.05)
 	if _pointer == IDLE and not _speed.is_zero_approx():
@@ -624,6 +664,9 @@ static func _distribution(values: Array[float]) -> String:
 
 
 func _exit_tree() -> void:
+	if guest:
+		places.free()      # (never in the tree)
+		return
 	_open_rooms -= 1
 	if _open_rooms == 0:
 		_vp.msaa_3d = _msaa_before

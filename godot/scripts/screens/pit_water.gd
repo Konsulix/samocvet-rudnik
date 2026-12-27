@@ -10,6 +10,16 @@ const DRIP := Vector3(-.025, -.119, .017)
 const RELEASE := .26
 const RETURN := 2.81
 const SOUND := 1.62
+# A slow rain upwards, of the hand's own water. The swollen end of the
+# wrist is drawn up, its neck closes and it goes; the stump springs back
+# and the arm fills it again. Between, the back of the hand lets go of
+# smaller ones. The same places as in pit_water.gdshader.
+const RAIN := 18
+const NECK := Vector3(-.270, .487, -.156)
+const LOBE := Vector3(-.229, .567, -.138)
+const FILL := 1.45
+const DRAW := 1.25
+const SWELL := 1.05
 # A pair from each finger, then the heavier water from the palm and
 # the last narrow thread. XYZ start inside the open hand, W is radius.
 const BEADS: Array[Vector4] = [
@@ -36,6 +46,21 @@ var _drops := MultiMesh.new()
 var _reach := Vector3.ZERO
 var _touch := -1.0
 var _loose := Vector3.ZERO
+var _rain: Array[Dictionary] = []     # {at (in the wheel's space), t, size, life, rise, phase, murk, held}
+var _stage := "hold"                  # of the end of the wrist: fill, hold, draw
+var _stage_t := 0.0
+var _stage_for := .5
+var _tip := 1.0
+var _to_top := 9.0                    # seconds till the hand is at the top of its circle
+var _round := 4.9                     # and a whole turn
+var _neck := 0.0
+var _lift := 0.0
+var _since := 9.0                     # seconds from the last parting: the stump's recoil
+var _back: Array[Vector3] = []        # where the arm can let go: points on its upper side
+var _mound := Vector3.ZERO
+var _mound_t := -1.1                  # below 0 - the wait
+var _bead_of := {}
+var _dice := RandomNumberGenerator.new()
 
 
 func fill(night: int, sediment: Texture2D) -> void:
@@ -47,6 +72,13 @@ func fill(night: int, sediment: Texture2D) -> void:
 	_grip = form.get_node("Grip") as MeshInstance3D
 	_grip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_grip.material_override = surface
+	var arrays := _grip.mesh.surface_get_arrays(0)
+	var points := arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	var normals := arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array
+	var parts := arrays[Mesh.ARRAY_TEX_UV] as PackedVector2Array
+	for i in points.size():
+		if parts[i].y > .5 or normals[i].y < .62 or points[i].y < .12 or points[i].y > .40: continue
+		if _back.all(func(q: Vector3) -> bool: return q.distance_to(points[i]) > .065): _back.append(points[i])
 	var bead := SphereMesh.new()
 	bead.radial_segments = 14
 	bead.rings = 8
@@ -55,7 +87,7 @@ func fill(night: int, sediment: Texture2D) -> void:
 	_drops.mesh = bead
 	_drops.transform_format = MultiMesh.TRANSFORM_3D
 	_drops.use_custom_data = true
-	_drops.instance_count = 4 + BEADS.size()
+	_drops.instance_count = RAIN + 1 + BEADS.size()
 	for i in _drops.instance_count:
 		_drops.set_instance_custom_data(i, Color(.5, i * .17, 0.0, 1.0))
 	var beads := MultiMeshInstance3D.new()
@@ -127,6 +159,12 @@ func turn(dt: float, handle: Vector3, arm: Vector3, velocity: float) -> void:
 	surface.set_shader_parameter("pressure", pressure)
 	surface.set_shader_parameter("seconds", _time)
 	surface.set_shader_parameter("axle", basis.transposed() * (handle - position - arm))
+	# Water parts as the hand goes over the top: then it sinks away from
+	# what it has let go. On the way up it would run into its own drops.
+	var pace := maxf(velocity, .35)
+	_round = TAU / pace
+	_to_top = fposmod(atan2(arm.y, arm.z) - PI*.5, TAU) / pace
+	_climb(dt)
 	_suspend(melt)
 
 
@@ -138,34 +176,167 @@ func _bead(i: int, centre: Vector3, radius: float, stretch: float, tilt := 0.0) 
 	_drops.set_instance_transform(i, Transform3D(shape, centre))
 
 
-func _suspend(melt: float) -> void:
-	# Three beads hang, each following the one below a little late.
+func _climb(dt: float) -> void:
+	if dt <= 0.0: return
 	var up := basis.transposed() * Vector3.UP
-	for i in 3:
-		var phase := _time * 2.47 - i * .67
-		var high := .074 + .094*i + .012*sin(phase)
-		var side := Vector3(.019 + .021*sin(phase), 0., .018*cos(phase)) * (1.0 + .71*i)
-		_bead(i, TIP + _reach + up*high + side, .032 - .007*i, 1.07 + .12*sin(phase))
+	if _time <= dt * 1.5:
+		# Some are on their way already when the room is entered.
+		_dice.seed = 41
+		var from := position + basis*(LOBE + _reach)
+		for i in 7:
+			var d := _drop(from + Vector3(.05*sin(i*2.4), .16 + .15*i, .04*cos(i*1.9)), _dice.randf_range(.014,.036))
+			d.t = .8 + .85*i
+			d.murk = 0.0
+			_rain.append(d)
+	var whole := _touch < 0.0
+	_wrist(dt, up, whole)
+	_arm(dt, up, whole)
+	for d: Dictionary in _rain.duplicate():
+		if d.held: continue
+		d.t = float(d.t) + dt
+		d.murk = maxf(0., float(d.murk) - dt*.75)
+		var age := float(d.t)
+		if age >= float(d.life):
+			_rain.erase(d)
+			continue
+		var at := d.at as Vector3
+		var phase := float(d.phase)
+		# Out of the water's pull at first, then at its own slow pace.
+		at.y += dt * float(d.rise) * (.30 + .70*smoothstep(0., 1.6, age))
+		at.x += dt * .017*sin(age*1.31 + phase)
+		at.z += dt * .019*cos(age*1.07 + 1.7*phase)
+		d.at = at
+
+
+# The end of the wrist: filled from the arm, held, drawn up, parted.
+func _wrist(dt: float, up: Vector3, whole: bool) -> void:
+	_stage_t += dt
+	_since += dt
+	var flow := -1.0
+	if not whole:
+		# Touched: it runs together first, and starts anew with the hand.
+		_neck = move_toward(_neck, 0., dt*5.)
+		_lift = move_toward(_lift, 0., dt*.5)
+		_tip = move_toward(_tip, 1., dt*3.)
+		_stage = "hold"
+		_stage_t = 0.0
+		_stage_for = .7
+	elif _stage == "fill":
+		var k := minf(1., _stage_t/FILL)
+		_tip = smoothstep(.34, 1., k)
+		_neck = .55*(1.-smoothstep(.30,.62,k))
+		_lift = -.042*exp(-4.6*_since)*cos(12.*_since)
+		flow = lerpf(.13, .60, smoothstep(0.,1.,k))
+		if k >= 1.: _turn_to("hold", _dice.randf_range(.10,.35) if _dice.randf() < .5 else _dice.randf_range(.6,1.5))
+	elif _stage == "hold":
+		_tip = 1.; _neck = 0.; _lift = 0.
+		if _stage_t >= _stage_for and _to_top < DRAW - .10 and _to_top > DRAW - .55: _turn_to("draw", DRAW)
+	else:
+		var k := minf(1., _stage_t/DRAW)
+		_lift = .088*k*k
+		_neck = smoothstep(.10, 1., k)
+		if k >= 1.:
+			# It parts: the lobe itself goes, with what is left of its thread.
+			var gone := position + basis*(LOBE + _reach + up*_lift)
+			var big := _drop(gone, .0445)
+			big.life = 7.9
+			big.rise = .150
+			_rain.append(big)
+			for j in 2:
+				var bit := _drop(position + basis*(NECK + _reach + up*(_lift*.62 + .012 - .021*j)), .0125 - .004*j)
+				bit.rise = .118 - .017*j
+				_rain.append(bit)
+			_tip = 0.
+			_since = 0.
+			_turn_to("fill", FILL)
+	surface.set_shader_parameter("lobe", Vector4(_tip, _neck, _lift, flow))
+	surface.set_shader_parameter("upward", up)
+
+
+func _turn_to(stage: String, seconds_: float) -> void:
+	_stage = stage
+	_stage_t = 0.0
+	_stage_for = seconds_
+
+
+# The upper side of the arm: a place swells, a drop rises out of it.
+func _arm(dt: float, up: Vector3, whole: bool) -> void:
+	_mound_t += dt
+	var tall := 0.0
+	if not whole:
+		if _bead_of.size():
+			_rain.erase(_bead_of)
+			_bead_of = {}
+		_mound_t = -.8
+	elif _mound_t >= 0.0 and _bead_of.is_empty() and _mound_t < .1 and not _sinking(SWELL): _mound_t = 0.0
+	elif _mound_t >= 0.0 and not _back.is_empty():
+		if _bead_of.is_empty() and _mound_t < SWELL and _rain.size() < RAIN - 3:
+			_mound = _back[_dice.randi() % _back.size()]
+			_bead_of = _drop(position, _dice.randf_range(.018,.028))
+			_bead_of.held = true
+			_rain.append(_bead_of)
+		var k := _mound_t / SWELL
+		if k < 1.0:
+			tall = .058*smoothstep(0.,.92,k)
+			if _bead_of.size():
+				var sway := smoothstep(.08,.634,_mound.y)*_reach
+				_bead_of.at = position + basis*(_mound + sway + up*(-.020 + .088*smoothstep(.30,1.,k)))
+				_bead_of.grown = smoothstep(.12,.72,k)
+		else:
+			if _bead_of.size():
+				_bead_of.held = false
+				_bead_of = {}
+			var after := _mound_t - SWELL
+			tall = .058*exp(-7.*after)*cos(15.*after)
+			if after > .45: _mound_t = -_dice.randf_range(.0,.45)
+	surface.set_shader_parameter("mound", Vector4(_mound.x, _mound.y, _mound.z, tall))
+
+
+# Will the hand be on its way down this many seconds from now?
+func _sinking(ahead: float) -> bool:
+	var past := fposmod(ahead - _to_top, _round)
+	return past > .10 and past < _round*.40
+
+
+func _drop(at: Vector3, size_: float) -> Dictionary:
+	return {at = at, t = 0.0, size = size_, life = _dice.randf_range(5.0,7.0), rise = _dice.randf_range(.135,.185),
+		phase = _dice.randf()*TAU, murk = 1.0, held = false, grown = 1.0}
+
+
+func _suspend(melt: float) -> void:
+	var up := basis.transposed() * Vector3.UP
+	var back := basis.transposed()
+	for i in RAIN:
+		if i >= _rain.size():
+			_bead(i, TIP, 0., 1.)
+			continue
+		var d := _rain[i]
+		var age := float(d.t)
+		var k := age / float(d.life)
+		# Still long from the parting, trembling, then a drop with its thin end below.
+		var long := 1.26 + .42*exp(-2.6*age) + .13*exp(-1.1*age)*sin(age*11.) + .07*sin(age*2.9 + float(d.phase))
+		_bead(i, back*((d.at as Vector3)-position), float(d.size)*float(d.grown)*(1.-smoothstep(.22,1.,k)), long, PI)
+		_drops.set_instance_custom_data(i, Color(.5, fposmod(float(d.phase),1.), float(d.murk), 1.))
 	if melt > 0.0:
 		_scatter(melt, up)
 		return
 	# The one under the ring finger yields to gravity, then reverses.
 	var t := fposmod(_time, 6.61)
 	var shrink := smoothstep(.0,.42,_touch) * (1.-smoothstep(2.73,3.,_touch))
-	_drops.visible_instance_count = 3 if t > 1.63 else 4
+	_drops.visible_instance_count = RAIN if t > 1.63 else RAIN+1
 	if t > 1.63: return
 	var swell := smoothstep(.0, .51, t) * (1.0 - smoothstep(1.37, 1.63, t)) * (1.0-shrink)
 	var fall := smoothstep(.42, .98, t) * (1.0 - smoothstep(1.11, 1.54, t)) * (1.0-shrink)
 	var stream := sin(PI * fall)
 	var at := DRIP - up*(.017*swell+.148*fall) + (_lag-position)*.44*fall
-	_bead(3, at, .027*swell, 1.0+.72*stream+.23*swell)
+	_bead(RAIN, at, .027*swell, 1.0+.72*stream+.23*swell)
 
 
 func _scatter(melt: float, up: Vector3) -> void:
 	_drops.visible_instance_count = _drops.instance_count
 	var fall := smoothstep(1.07, SOUND, _touch)
 	var below := Vector3(-.06, .105, .078) - up*(.23*melt + 1.43*fall*fall)
-	_bead(3, below, .042*smoothstep(.15,.43,melt)*(1.-smoothstep(.75,1.,fall)), 1.21+1.39*fall)
+	_bead(RAIN, below, .042*smoothstep(.15,.43,melt)*(1.-smoothstep(.75,1.,fall)), 1.21+1.39*fall)
 	for i in BEADS.size():
 		var seed_ := BEADS[i]
 		var p := Vector3(seed_.x, seed_.y, seed_.z)
@@ -179,4 +350,4 @@ func _scatter(melt: float, up: Vector3) -> void:
 		p += spread * (side*(.21 - 1.34*seed_.w) + drift + .43*(p-Vector3(0.,.26,.0)))
 		var stretch := 1.10 + .14*sin(phase+_time*4.) + .51*sin(PI*spread)
 		var tilt := .41*sin(phase)*sin(PI*spread) + .16*sin(phase+_time*2.7)
-		_bead(4+i, p, size_*seed_.w, stretch, tilt)
+		_bead(RAIN+1+i, p, size_*seed_.w, stretch, tilt)
