@@ -18,6 +18,7 @@ ASSETS = Path(__file__).resolve().parents[3] / "godot/assets/cabinet3d"
 SIZE = 2048
 F = np.float32
 TAU = np.pi*2
+CHANNELS = 13
 
 
 def texels(a):
@@ -65,7 +66,7 @@ def samples(n):
 
 
 def trace(scene, lamps, p, n, lighting_normal, seed, draft):
-    result = np.zeros((len(p),12),F)
+    result = np.zeros((len(p),CHANNELS),F)
     rng = np.random.default_rng(seed)
     # Cosine-weighted ambient occlusion, shorter and longer reach.
     # Rotate the low discrepancy pattern at every sample to avoid stripes.
@@ -126,23 +127,25 @@ def trace(scene, lamps, p, n, lighting_normal, seed, draft):
             result[on,channel] += intensity*vis/count
     # A distant moon through the actual mullions, slight penumbra from
     # its angular size. Lower and cooler than the lights inside the house.
-    sky = np.array([-.090,-1.,.770],F)
+    sky = np.array([-.083,-1.,.569],F)
     sky /= np.linalg.norm(sky)
     c = n@sky
     on = (c>0) & (np.abs(p[:,0]+p[:,2]*sky[0]/sky[2]) < 2.6)
     o = p[on]
     count = 9 if draft else 52
-    for v in samples(count)*.0042:
+    for v in samples(count)*.0063:
         d = np.empty_like(o)
         d[:] = sky + v
         result[on,6] += (scene.run(o,d,query="OCCLUDED")==-1)*c[on]/count
-    # Large soft sky portals. These are deliberately weaker than the moon.
-    for channel, pos, radius in [(7,(3.36,3.36,1.92),1.43),(8,(0,-5.43,2.44),1.91)]:
+    # Window, bay, overhead glass. The diffuse sky can still reach
+    # surfaces under the eaves that never see the moon directly.
+    for channel, pos, radius in [(7,(3.36,3.36,1.92),1.43),(8,(0,-5.43,2.44),1.91),
+                                 (12,(0,-3.49,4.35),1.57)]:
         d = np.array(pos,F)-p
         l2 = dot(d,d)
         on = (l2<30) & (dot(d,n)>-.4)
         o, delta, normal = p[on],d[on],n[on]
-        count = 5 if draft else 31
+        count = 5 if draft else 48
         shade = np.zeros(len(o),F)
         for v in samples(count)*radius:
             vec = delta+v
@@ -161,7 +164,7 @@ def bake(directory, draft, furniture):
     ix,p,n,sn = texels(a)
     lamps = a["lights"]
     print(len(p), "samples", "draft" if draft else "full", flush=True)
-    data = np.zeros((len(p),12),np.float16)
+    data = np.zeros((len(p),CHANNELS),np.float16)
     stride = 49152
     def batch(i):
         s = slice(i,i+stride)
@@ -183,42 +186,50 @@ def grade(directory, furniture):
     p, lamps = a["p"].astype(F),a["lamps"]
     data = a["data"].astype(F)
     ao, lamp, fire, niche, picture, garden, moon, window, bay = data[:,:9].T
+    roof = data[:,12]
     lamps = lamps[lamps[:,9] == 0]
     def color(mask, values):
         return mask[:,None] * np.asarray(values,F)
-    # Approximate the second bounce from the fireplace and the night air.
+    # A little sky light also returns from the walls. The oil lantern
+    # under the ridge now barely reaches the perimeter of the room.
     dist2 = lambda x,y,z: (p[:,0]-x)**2+(p[:,1]-y)**2+(p[:,2]-z)**2
     bounce = 1/(.64+dist2(3.26,0,.62))
-    ambient = (.066,.058,.081)
-    c = color(ao*ao,ambient)
-    c += color(ao*bounce,(.88,.313,.115))
-    c += color(ao/(2.+dist2(0,-4.32,1.24)),(.12,.22,.52))
-    c += color(ao/(1.+dist2(2.83,2.83,1.52)),(.085,.20,.63))
-    shade = .14+.86*np.clip(ao,0,1)**1.92
-    c += color(shade*lamp, lamps[lamps[:,2]>3][0,3:6])
-    c += color(shade*fire, lamps[lamps[:,2]<1][0,3:6])
+    shade = .11+.89*np.clip(ao,0,1)**2.12
+    c = color(.038+.962*ao**2,(.076,.084,.085))
+    c += color(ao*bounce,(.534,.184,.062))
+    c += color(ao/(2.+dist2(0,-4.32,1.24)),(.086,.355,.463))
+    c += color(ao/(1.+dist2(2.83,2.83,1.52)),(.076,.224,.364))
+    c += color(shade*lamp, lamps[lamps[:,2]>3][0,3:6]*(.211,.245,.31))
+    c += color(shade*fire, lamps[lamps[:,2]<1][0,3:6]*.52)
     conical = lamps[lamps[:,8]>0]
     c += color(shade*niche, (.53,.295,.088))
-    c += color(shade*picture, conical[conical[:,2]>2.1][0,3:6])
-    c += color(shade*garden, lamps[(lamps[:,8]==0) & (lamps[:,2]>1) & (lamps[:,2]<3)][0,3:6])
-    c += (.42+.58*shade)[:,None]*data[:,9:12]
+    c += color(shade*picture, conical[conical[:,2]>2.1][0,3:6]*.53)
+    c += color(shade*garden, lamps[(lamps[:,8]==0) & (lamps[:,2]>1) & (lamps[:,2]<3)][0,3:6]*.55)
+    c += (.333+.551*shade)[:,None]*data[:,9:12]
     # Bounce from the wide reflecting surfaces: desk, workbench, velvet
     # and the back of the display cases. Keep contact with the floor.
-    for x,y,z,reach,gain in [(2.28,2.05,.95,1.65,.22),(-1.88,3.05,1.19,1.95,.31),
-                             (0,3.43,1.79,1.98,.283),(-2.51,-2.61,1.32,1.65,.264),
-                             (-2.86,2.86,1.70,1.35,.145),
-                             (2.80,2.04,1.17,.878,.33),(-1.84,3.34,1.28,.815,.26),
-                             (3.15,-1.92,.94,1.49,.192),(3.36,.1,1.63,1.18,.19),
-                             (-1.14,-4.29,.715,1.21,.31),(.95,-4.47,.74,1.64,.204),
-                             (0.,3.55,2.52,1.43,.169),(-2.39,-2.74,2.18,1.264,.21)]:
+    for x,y,z,reach,gain in [(2.28,2.05,.95,1.43,.15),(-1.88,3.05,1.19,1.69,.251),
+                             (0,3.43,1.79,1.63,.132),(-2.51,-2.61,1.32,1.38,.175),
+                             (-.42,3.31,.493,1.24,.343),(-2.68,2.39,.92,.89,.152),
+                             (-2.43,3.44,1.695,.86,.093),(-3.17,2.52,1.59,1.04,.157),
+                             (-2.86,2.86,1.70,1.28,.091),
+                             (2.80,2.04,1.17,.81,.41),(-1.84,3.34,1.28,.79,.369),
+                             (3.15,-1.92,.94,1.31,.105),(3.36,.1,1.63,1.11,.071),
+                             (-1.14,-4.29,.715,1.20,.31),(.95,-4.47,.74,1.46,.086),
+                             (0.,3.55,2.52,1.14,.135),(-2.39,-2.74,2.18,1.147,.119)]:
         c += color(gain * np.square(np.maximum(0.,1.-dist2(x,y,z)/(reach*reach))) * ao,
                    (1.,.51,.22))
-    # Soften the pool towards the far wall. The spilt light already
-    # in the room is warmer there. Keep the shadow of each glazing bar.
-    pool = np.clip(1.-.145*(p[:,1]+1)-.37*np.maximum(p[:,2],0),.024,1.27)
-    c += color(shade*moon*pool*np.clip(moon*2.15-.12,0,1),(.55,1.28,2.74))
-    c += color(shade*window,(.15,.39,1.18))
-    c += color(shade*bay,(.119,.257,.73))
+    # Diffuse light scattered through the sloping glass. The reflected
+    # sky breaks up over the floor and fades into the foot of the case.
+    x,y,z = p.T
+    pool = np.exp(-((x-.367+.116*(y-2.67))/.579)**2-((y-2.63)/1.12)**2)
+    pool *= .54+.46*np.sin((x+.132*y)*6.13)**2
+    pool *= np.exp(-z*z*6.28)
+    c += color(ao*pool,(.041,.318,.466))
+    c += color(ao/(1.+dist2(1.41,2.11,.45)),(.026,.058,.099))
+    c += color(shade*window,(.118,.498,.791))
+    c += color(shade*bay,(.111,.427,.612))
+    c += color(shade*roof,(.156,.620,.892))
     # Compand irradiance into 8 bits per channel. This is data, not sRGB.
     light = np.sqrt(np.clip(c,0.,100.))
     pixels = np.zeros((SIZE*SIZE,3),np.uint8)
@@ -237,4 +248,5 @@ if __name__ == "__main__":
             continue
         if "grade" not in sys.argv:
             bake(root, "draft" in sys.argv, props)
-        grade(root, props)
+        if "trace" not in sys.argv:
+            grade(root, props)

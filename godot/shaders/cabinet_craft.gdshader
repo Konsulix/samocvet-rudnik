@@ -44,28 +44,31 @@ void fragment() {
 	float edge = smoothstep(.389,.502,abs(across-.5));
 	if (finish == 0) {
 		map = texture(oak,UV).rgb;
-		contrast = 1.32;
-		depth = .36;
-		polish = .156;
-		base += vec3(.145,.129,.097)*edge*smoothstep(.22,.77,map.r);
+		contrast = 1.15;
+		depth = .317;
+		polish = .129;
+		base += vec3(.129,.111,.084)*edge*smoothstep(.22,.77,map.r);
 		base += vec3(.071,.098,.083)*max(0.,map.r-.51);
 	} else if (finish == 1 || finish == 2 || finish == 8 || finish == 11) {
 		map = texture(slate,UV).rgb;
 		contrast = finish == 8 ? 1.6 : .81;
 		depth = finish == 8 ? .63 : (finish == 11 ? .005 : .093);
-		polish = finish == 2 ? .377 : (finish == 8 ? .073 : .804);
+		polish = finish == 2 ? .246 : (finish == 8 ? .073 : .618);
 		focus = 61.;
 	} else if (finish == 6) {
-		base *= texture(prints,UV).rgb;
-		map = texture(hide,UV*vec2(10.,5.)).agb;
-		contrast = .55;
-		depth = .17;
-		polish = .021;
+		vec3 ink = texture(prints,UV).rgb;
+		bool wool = UV.x < .486;
+		base *= wool ? vec3(.611,.557,.473)*ink.r : ink;
+		map = texture(hide,UV*(wool ? vec2(19.,9.5) : vec2(10.,5.))).agb;
+		if (wool) map.gb = ink.gb;
+		contrast = wool ? .96 : .63;
+		depth = wool ? .689 : .17;
+		polish = .018;
 	} else {
 		vec4 relief = texture(hide,UV*1.37);
 		map = relief.rgb;
 		if (finish == 3) {
-			polish = .49;
+			polish = .31;
 			focus = 19.;
 			contrast = 1.15;
 			depth = .38;
@@ -98,29 +101,29 @@ void fragment() {
 	float pattern = max(.21,1.+(map.r-.5)*contrast);
 	float key = clamp(.24+.78*light.r,.18,1.28);
 	vec3 col = base * pattern * light * max(.33,1.+dip*1.81);
-	vec3 spec = vec3(1.,.736,.483)*highlight(r,lamp,focus)*1.49;
+	vec3 spec = vec3(1.,.761,.567)*highlight(r,lamp,focus)*.72;
 	spec += vec3(1.,.527,.205)*highlight(r,fire,focus)*flame*2.35;
 	spec += vec3(1.,.673,.328)*(
 		highlight(r,reading,focus)+highlight(r,task,focus)+
 		highlight(r,vec3(-1.6,2.,3.77)-world,focus)+
 		highlight(r,vec3(-3.65,2.,1.51)-world,focus)+
 		highlight(r,vec3(1.6,2.,3.77)-world,focus))*.86;
-	spec += vec3(.451,.658,1.)*highlight(r,vec3(0.,2.2,5.9)-world,14.);
+	spec += vec3(.336,.756,.922)*highlight(r,vec3(0.,2.2,5.9)-world,14.);
 	spec += vec3(1.,.559,.236)*highlight(r,candle,focus)*1.13;
 	if (finish == 1 || finish == 2) {
-		// Dark brass bellies against the floor, broad skylight in the
-		// upper curves. Narrow bands catch each turned lip separately.
-		float gold = finish == 1 ? .84 : .31;
-		vec3 hue = mix(vec3(.694,.651,.63),vec3(1.,.704,.298),
-			clamp((base.r-base.b)*3.9,0.,1.));
+		// Iron stays dark between little bands of skylight. Only the
+		// stones' settings and chains keep their burnished surfaces.
+		float polish_band = finish == 1 ? mix(.32,.765,smoothstep(.38,.648,base.r)) : .212;
+		vec3 hue = mix(vec3(.711,.719,.74),vec3(1.,.762,.432),
+			clamp((base.r-base.b)*2.48,0.,1.));
 		float stripe = line(r.y+.257*r.x-.37,13.);
 		float room = line(r.y-.13*r.z+.14,17.);
 		float split = line(r.y-.316*r.z-.07,15.);
 		col *= (.39+.28*max(0.,r.y));
 		col += base*(.087+map.r*.161)*key;
-		col += hue * key * gold * (1.67*stripe+.53*smoothstep(.84,.99,r.y)+.55*split+.03);
-		col += key*(.026+gold*.12)*hue*(max(0.,n.y)+edge*.39);
-		col += vec3(.636,.774,1.)*(room*.234+rim*rim*.22) * key;
+		col += hue * key * polish_band * (1.57*stripe+.47*smoothstep(.84,.99,r.y)+.52*split+.03);
+		col += key*(.022+polish_band*.12)*hue*(max(0.,n.y)+edge*.39);
+		col += vec3(.647,.796,.931)*(room*.185+rim*rim*.17) * key;
 	} else if (finish == 4 || finish == 13 || finish == 3) {
 		// Warm nap at a tangent, a cooler edge on the leather.
 		col += (base+vec3(.11,.08,.08))*key*rim*rim*(finish == 3 ? .54 : .69);
@@ -130,26 +133,32 @@ void fragment() {
 			col += vec3(.14,.11,.08)*key*edge*.52*pattern;
 			float pane = line(r.y+.278*r.x-.49,6.);
 			float gilding = line(r.y-.13*r.z+.14,11.);
-			col += vec3(.23,.18,.13)*(pane+.63*gilding)*wear*key;
+			col += vec3(.18,.16,.13)*(pane+.63*gilding)*wear*key;
 			col += key*vec3(.39,.27,.15)*wear*(
 				highlight(r,task,8.)+highlight(r,reading,8.));
 		}
 	} else if (finish == 6) {
-		// The upright embroidery catches a second bounce from the
-		// two sconces. Finer gold threads pick up more of it.
-		float drape = smoothstep(.493,.518,UV.x) * (1.-smoothstep(.831,.853,UV.x)) * (1.-abs(n.y));
-		col += base * drape * (.214+.155*base.r) * (.453+key);
+		if (UV.x < .486) {
+			// The nap catches a little more light on the raised yarn.
+			col += base*light*rim*rim*(.12+.14*map.r);
+		} else if (UV.x < .85) {
+			// Dye faded into the wool. The embroidered levels of the
+			// mine remain readable in the patch between the two sconces.
+			vec3 fibre = mix(vec3(dot(base,vec3(.29,.55,.16))),base,.574);
+			col = fibre*(light+.111*key)*pattern*max(.35,1.+dip*1.81);
+			col += vec3(.021,.017,.013)*key;
+		}
 	} else if (finish == 7) {
 		float stem = abs(UV.x-.5);
 		float vein = abs(fract((UV.y+stem*.48)*7.)-.5);
-		col = base * (.245+light*.84) * (.79+.32*map.r);
-		col += vec3(.235,.142,.037)*max(0.,dot(n,cabinet_dir(candle))) / (1.+3.*dot(candle,candle));
-		col += base*vec3(.92,.89,.51)*(.04+.64*smoothstep(.33,.51,stem)+
+		col = base * (.142+light*.74) * (.79+.32*map.r);
+		col += vec3(.206,.131,.047)*max(0.,dot(n,cabinet_dir(candle))) / (1.+3.*dot(candle,candle));
+		col += base*vec3(.69,.78,.62)*(.04+.52*smoothstep(.33,.51,stem)+
 			.51*(1.-smoothstep(.0,.038,stem))+.21*(1.-smoothstep(.0,.084,vein)));
 	} else if (finish == 9) {
 		// Exposed wicks and the bulbs under the reflectors.
-		col = base*vec3(2.63,2.13,1.84);
-		col += vec3(.4,.324,.09)*(1.-rim);
+		col = base*vec3(2.34,1.73,1.23);
+		col += vec3(.4,.286,.091)*(1.-rim);
 	} else if (finish == 11) {
 		float beam = line(.233+r.x*.16+r.y,16.);
 		float slab = smoothstep(-.25,.84,-r.y);
@@ -163,12 +172,11 @@ void fragment() {
 			float bevel = smoothstep(.44,.507,facet);
 			float inclusion = texture(slate,UV*vec2(.11,.29)).r;
 			float body = .54+.39*max(0.,-r.y)+.41*line(r.z+.13*r.x-.24,9.);
-			float foot = 1.-smoothstep(.41,.89,world.y);
-			vec3 tint = base*.94+vec3(.113,.17,.13)*base.g;
-			col = tint * body * (.74+.46*inclusion);
-			col += vec3(.27,.29,.26)*bevel * (.27+.97*base.g);
-			col += (tint+.51*base.g)*foot*foot*.46;
-			col += vec3(.63,.87,.82)*line(r.y+r.z*.62-.15,23.);
+			float foot = 1.-smoothstep(.12,.48,world.y);
+			col = base * body * (.53+.31*inclusion);
+			col += vec3(.29,.235,.164)*bevel * (.21+.93*base.g);
+			col += (base+.49*base.g)*foot*foot*.51;
+			col += vec3(.78,.68,.53)*line(r.y+r.z*.62-.15,23.);
 		}
 	} else if (finish == 8) {
 		vec3 flake = texture(slate,UV*3.1+.224).rgb;
@@ -177,10 +185,11 @@ void fragment() {
 		col += vec3(.38,.31,.20)*light*(.26+abs(n.y)+edge*.33)*mica;
 		col += vec3(.245,.224,.183)*light*smoothstep(.71,.81,flake.r);
 	} else if (finish == 12) {
-		if (base.g > base.r*2. && base.g > base.b*1.6) {
-			// Transmission through the green banker's shade.
-			col += vec3(.128,.365,.036) * (1.-clamp(normal.y,0.,1.));
-			col += vec3(.37,.26,.047)*(1.-smoothstep(1.209,1.231,world.y));
+		if (base.r > base.g*1.35 && base.g > max(.169,base.b*1.55)) {
+			// The hot lower edge of the amber glass over the book.
+			float mantle = 1.-clamp(normal.y,0.,1.);
+			col += vec3(.319,.161,.037) * (.27+.73*mantle);
+			col += vec3(.48,.346,.108)*(1.-smoothstep(1.181,1.228,world.y));
 		}
 		col += vec3(.097,.168,.143)*rim*rim;
 		col += vec3(.494,.621,.759)*line(r.y+.28*r.x-.51,16.);
@@ -190,6 +199,6 @@ void fragment() {
 	vec2 uv = SCREEN_UV-.5;
 	col *= 1.04-.46*dot(uv,uv);
 	col = cabinet_rolloff(col);
-	col += vec3(.011,.013,.024)*max(0.,1.-col.r);
+	col += vec3(.016,.020,.026)*max(0.,1.-col.r);
 	ALBEDO = cabinet_linear(col);
 }

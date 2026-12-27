@@ -10,7 +10,7 @@ void vertex() {
 void fragment() {
 	float phase = world.x+world.z;
 	float wick = wick_pulse(TIME,phase);
-	vec3 flame = world.y > 3. ? vec3(1.,.684,.27) : vec3(1.,.912,.572);
+	vec3 flame = world.y > 3. ? vec3(1.,.684,.27) : vec3(.731,.548,.311);
 	if (COLOR.a > .05) {
 		// Looking through the amber mantle towards the oil flame. Project
 		// the view line onto its axis so the wick stays inside on a turn.

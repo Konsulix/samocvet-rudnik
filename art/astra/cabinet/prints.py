@@ -44,22 +44,26 @@ def braid():
 
     r = np.hypot(x,y) + .58*grain(15) + .174*grain(3)
     turns = np.arctan2(y,x)/(2*np.pi)
-    row = r/11.38
+    row = r/14.22
     i = np.floor(row).astype(int)
     v = row-i-.5
     fleck = grain(.36)
     # Offset neighbouring loops. Stitches lean in towards the spine
     # and dive under one another on its far side.
-    u = turns*np.round(8.39*(i+.5)) + rng.uniform(size=80)[i] + .019*fleck
+    u = turns*np.round(7.43*(i+.5)) + rng.uniform(size=80)[i] + .012*fleck
     phase = u - np.abs(v)*1.23 + np.sign(v)*.091
     stitch = np.sin(2*np.pi*phase)
-    height = np.maximum(0.,1.-4.*v*v)**.39
-    height *= .84+.16*stitch
-    height -= .146*np.exp(-np.square(v/.063))
+    height = np.maximum(0.,1.-4.*v*v)**.49
+    height *= .824+.176*stitch
+    height -= .175*np.exp(-np.square(v/.063))
     fibre = np.sin((phase*.67+u*.33)*6*np.pi + .38*fleck)
-    value = .45+.557*height+.066*stitch+.041*fibre
-    value += .064*fleck+.031*grain(2)+.041*grain(15)+rng.normal(0,.039,80)[i]
-    return Image.fromarray(np.uint8(np.clip(value[...,None]*(123,112,96),0,255)))
+    value = .34+.648*height+.058*stitch+.039*fibre
+    value += .059*fleck+.031*grain(2)+.029*grain(15)+rng.normal(0,.026,80)[i]
+    # Keep a pair of height derivatives in GB. The lamp picks up the
+    # shoulders of every stitch, including in the low light at the rim.
+    dy,dx = np.gradient(gaussian_filter(height,.78))
+    cloth = np.dstack((.652*value,.5-1.6*dx,.5-1.6*dy))
+    return Image.fromarray(np.uint8(np.clip(255*cloth,0,255)))
 
 
 def compile_atlas():

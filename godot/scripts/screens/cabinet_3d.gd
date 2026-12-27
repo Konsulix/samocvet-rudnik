@@ -17,15 +17,15 @@ const GLAZING := preload("res://shaders/cabinet_glass.gdshader")
 const Finds := preload("res://scripts/screens/cabinet_finds.gd")
 # Map, material kind, grain contrast, relief, reflection, highlight focus.
 const FINISH := {
-	"Oak":    ["oak", 0, 1.70, .52, .126, 28.0],
-	"Floor":  ["oak", 1, 1.54, .52, .301, 57.0],
-	"Blue":   ["oak", 2, 1.69, .47, .055, 21.0],
-	"Lime":   ["lime", 3, 1.11, .38, .012, 12.0],
+	"Oak":    ["oak", 0, 1.33, .38, .092, 28.0],
+	"Floor":  ["oak", 1, 1.46, .51, .248, 57.0],
+	"Blue":   ["oak", 2, 1.15, .31, .038, 21.0],
+	"Lime":   ["lime", 3, 1.34, .47, .012, 12.0],
 	"Slate":  ["slate", 4, 1.51, .77, .067, 22.0],
-	"Iron":   ["slate", 5, 1.17, .27, .33, 39.0],
-	"Brass":  ["slate", 6, .77, .12, .74, 62.0],
+	"Iron":   ["slate", 5, 1.17, .27, .24, 39.0],
+	"Brass":  ["slate", 6, .85, .17, .33, 62.0],
 	"Coal":   ["oak", 7, 1.6, .47, .05, 17.0],
-	"Damask": ["lime", 8, .92, .21, .046, 13.0],
+	"Damask": ["nap", 8, .94, .16, .036, 13.0],
 }
 
 const EYE := 1.60
@@ -134,7 +134,7 @@ func _fit_materials() -> void:
 			var m := ShaderMaterial.new()
 			if key.begins_with("Pane_"):
 				m.shader = GLASS
-				m.set_shader_parameter("sky_map", _tex("sidereal"))
+				m.set_shader_parameter("runnels", _tex("runnels"))
 				m.set_shader_parameter("vapour", _tex("draught"))
 				m.set_shader_parameter("horizon", _tex("pines" if key == "Pane_5" else "valley"))
 				m.set_shader_parameter("garden", key == "Pane_5")
@@ -221,9 +221,9 @@ func _lights() -> void:
 				offset = .131
 				intensity = 1.22
 			"beryl":
-				extent = Vector2.ONE * .835
-				offset = .094
-				intensity = .53
+				extent = Vector2.ONE * .543
+				offset = .054
+				intensity = .178
 			"storm":
 				extent = Vector2.ONE * 1.069
 				offset = .149
@@ -232,7 +232,7 @@ func _lights() -> void:
 				# The bake uses three emitters across one reflector.
 				if not key.ends_with("_1"): continue
 				extent = Vector2(1.40 if key.begins_with("stones") else .92, .57)
-				intensity = .32
+				intensity = .18
 				strip = true
 		var m := ShaderMaterial.new()
 		m.shader = HALO
@@ -240,7 +240,6 @@ func _lights() -> void:
 		m.set_shader_parameter("strength", intensity)
 		m.set_shader_parameter("forward", offset)
 		m.set_shader_parameter("hot", key == "hearth_lamp")
-		m.set_shader_parameter("beryl", key == "beryl_lamp")
 		m.set_shader_parameter("strip", strip)
 		_sheet(node as Node3D, extent, m).extra_cull_margin = extent.x*.5
 	var fire := house.get_node("firebox") as Node3D
