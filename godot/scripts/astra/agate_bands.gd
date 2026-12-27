@@ -37,7 +37,7 @@ func _init(seed_v: int, palette: int, iron: bool, n: int) -> void:
     for i in n:
         var width := flux[i + 1] - flux[i]
         var dark := rng.randf_range(0.02, 0.29)
-        var milk := rng.randf_range(0.34, 0.64)
+        var milk := rng.randf_range(0.37, 0.74)
         var lace := rng.randi_range(2, 8)
         var stop := rng.randf_range(0.43, 0.75)
         var stripe := rng.randf_range(0.046, 0.148)
@@ -47,6 +47,8 @@ func _init(seed_v: int, palette: int, iron: bool, n: int) -> void:
         var fold := rng.randf_range(0.49, 2.2)
         var reverse := rng.randf() < 0.37
         var quiet := rng.randf() < 0.28
+        if i == n - 1:
+            reverse = false
         if i == white:
             fog = 0.99
             stripe = 0.178
@@ -57,8 +59,6 @@ func _init(seed_v: int, palette: int, iron: bool, n: int) -> void:
             milk = 0.74
             dark = 0.15
             quiet = false
-        if i == n - 1:
-            reverse = false
         for j in range(roundi(flux[i] * LEN), roundi(flux[i + 1] * LEN)):
             var t := (float(j) / LEN - flux[i]) / width
             if reverse:

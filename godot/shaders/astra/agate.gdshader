@@ -144,11 +144,11 @@ void fragment() {
         float fresnel = 0.035 + 0.95 * pow(1.0 - max(0.0,dot(NORMAL,VIEW)),5.0);
         vec3 r = reflect(-VIEW,NORMAL);
         vec3 reflection = bank_light(r) * fresnel * (0.99 - 0.59 * dry);
-        float window = panel(r,vec3(-0.41,0.54,0.735),vec3(0.873,0,0.487),vec2(0.21,0.034),0.032);
-        reflection += vec3(0.84,0.92,1.0) * fresnel * window * (4.7 - 3.2 * dry);
-        ALBEDO = light * ao * 0.53;
-        EMISSION = (light * vec3(0.20,0.24,0.29) + reflection) * ao;
-        ROUGHNESS = 0.126 + dry * 0.32;
-        SPECULAR = 0.31 - 0.14 * dry;
+        float window = panel(r,vec3(-0.41,0.54,0.735),vec3(0.873,0,0.487),vec2(0.20,0.028),0.053);
+        reflection += vec3(0.84,0.92,1.0) * fresnel * window * (3.4 - 2.4 * dry);
+        ALBEDO = light * ao * 0.61;
+        EMISSION = (light * vec3(0.235,0.28,0.34) + reflection * (0.54 + 0.46 * chip)) * ao;
+        ROUGHNESS = 0.165 + dry * 0.32;
+        SPECULAR = (0.24 - 0.1 * dry) * ao;
     }
 }

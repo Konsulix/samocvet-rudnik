@@ -5,6 +5,7 @@ const TITLE := "Svalbard Agate"
 const Section := preload("res://scripts/astra/agate_section.gd")
 const Body := preload("res://scripts/astra/agate_body.gd")
 const Bands := preload("res://scripts/astra/agate_bands.gd")
+const Quartz := preload("res://scripts/astra/agate_quartz.gd")
 const MIST := preload("res://assets/astra/agate_mist.png")
 const STONE := preload("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg")
 const BUMP := preload("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg")
@@ -62,7 +63,9 @@ static func build(seed_v: int) -> Node3D:
     body.add(root, mat)
     var grown := {}
     if plan.hollow < 1.0:
-        grown["agate_cave"] = [body.target(section.peak)]
+        var quartz := Quartz.new(seed_v, body)
+        quartz.add(root, plan.phase)
+        grown["agate_cave"] = [quartz.mark]
     if plan.iron:
         grown["agate_iron"] = [_sample(body, horizon * bands.iron_middle, Vector2(-0.25, 0.38))]
     root.set_meta("astra_genes", plan.chips)

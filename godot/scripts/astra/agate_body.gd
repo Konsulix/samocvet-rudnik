@@ -135,6 +135,11 @@ func _relief() -> void:
     var hollow_depth := rng.randf_range(0.34, 0.53)
     var low := _smooth(_smooth(s.wall, 3), 3)
     var weather_axis := Vector2.from_angle(rng.randf_range(0.0, TAU))
+    var fracture := FastNoiseLite.new()
+    fracture.seed = rng.randi() & 0x7fffffff
+    fracture.frequency = rng.randf_range(0.95, 1.65)
+    fracture.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+    fracture.fractal_type = FastNoiseLite.FRACTAL_NONE
     for ix in COUNT:
         var p := Section.point(ix)
         var x := p.x
@@ -169,7 +174,7 @@ func _relief() -> void:
         var fault := p.dot(slope_axis) - strike + 0.13 * macro + 0.046 * joint
         underside += 0.115 * smoothstep(-0.04, 0.024, fault) - 0.079 * smoothstep(0.15, 0.18, fault)
         var shoulder := rise - bow * p.length_squared() + 0.067 * p.dot(sweep)
-        var front := shoulder + (0.008 + 0.034 * polish) * saw + 0.0025 * joint
+        var front := shoulder + (0.006 + 0.021 * polish) * fracture.get_noise_2d(x,y) + 0.00065 * joint
         var basalt := -0.018 + 0.079 * saw + 0.082 * p.dot(heel) + 1.08 * rough
         basalt += 0.062 * smoothstep(-0.014, 0.035, fault)
         var bevel := w + 0.24 * block
