@@ -65,14 +65,15 @@ void fragment() {
     vec3 color = mix(fresh.rgb,rind.rgb,crust);
     float rust = smoothstep(.115,.36,outcrop.r-outcrop.b+.24*grit);
     color *= mix(vec3(1.),vec3(1.05,.879,.716),rust);
-    float light = clamp(.72+1.48*layer+.96*grit+.087*shear*lamination+.16*(COLOR.g-.5),.31,1.28);
+    float light = clamp(.686+1.74*layer+1.29*grit+.079*shear*lamination+.231*(COLOR.g-.5),.225,1.38);
     vec2 at = .5+ground.xz*roof_scale;
     vec3 surface = textureLod(roof,at,.54).rgb;
     float blocked = .48*surface.g+.34*textureLod(roof,at,1.83).g+.18*textureLod(roof,at,3.0).g;
     float shade = blocked*(1.-smoothstep(.027,.22,surface.r-.65-ground.y));
     float ao = (.212+.788*contact)*pow(COLOR.a,1.21)*COLOR.b*(1.0-.68*shade);
     vec3 grain = mix(color,fresh.rgb,.18*smoothstep(.04,.21,grit)+.47*quartz);
-    ALBEDO = grain*(light+.132*quartz)*ao;
+    float pit = .78+.22*smoothstep(-.215,.096,layer+grit*.72);
+    ALBEDO = grain*(light+.126*quartz)*ao*pit;
     ROUGHNESS = .87+.103*crust;
     SPECULAR = .093*ao;
 }

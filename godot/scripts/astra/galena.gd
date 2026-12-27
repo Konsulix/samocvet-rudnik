@@ -37,6 +37,7 @@ var spans := PackedVector4Array()
 var spins := PackedVector4Array()
 var tablets := PackedFloat32Array()
 var floating := false
+var broad_seam := false
 var layout: int
 var age: float
 var temper: float
@@ -94,6 +95,18 @@ func _interlock() -> void:
     var second := minf(.443,r*_f(.55,1.03))
     var left := Vector3(-_f(.137,.307)*side,r*_f(.63,1.016),_f(-.109,.011))
     var right := Vector3(_f(.29,.446)*side,second*_f(.51,1.07),_f(-.074,.136))
+    if broad_seam:
+        # A long run of interpenetrating blocks along a bedding plane.
+        # The axis changes only a little from one ledge to the next.
+        a = _tilt(_f(8,24),side*_f(-34,-14),side*_f(19,38))
+        var shoulder := Vector3(-.263*side,.386,-.125)
+        _block(shoulder,a,r*.894,Habit.BLOCK,Vector3(1.13,.83,1.))
+        for i in 3:
+            var j := float(i)
+            var p := Vector3((.132+.232*j)*side,.272-.076*j,.091+.058*j)
+            _block(p,a*_tilt(_f(-12,10),_f(-16,18),4.),r*(.73-j*.16))
+        _block(Vector3(-.516*side,.144,.316),b,.215)
+        return
     _block(left,a,r)
     _block(right,b,second)
     if rng.randf()<.81:
@@ -110,6 +123,17 @@ func _citadel() -> void:
     var foot := Vector3(.187*side,.116,-.146)
     var h := _f(.764,1.127)
     var apex := foot + axis.y*h
+    if broad_seam:
+        # A lower, double crest with a cross joint between the columns.
+        var lower := _tilt(-8,-side*28,-side*_f(14,32))
+        var other := Vector3(-.342*side,h*.683,.048)
+        _block(apex-Vector3.UP*.13,axis,r*1.11)
+        _block(foot+axis.y*h*.361,axis,r*1.32)
+        _block(other,lower,r*1.126)
+        _block(other-Vector3.UP*.393,lower,r*1.158)
+        _block(Vector3(.284*side,.121,.291),axis,.276)
+        _block(Vector3(-.024*side,.254,.326),axis,.183)
+        return
     _block(apex,axis,r)
     _block(foot+axis.y*h*.486+Vector3(-.083*side,0,.048),axis*_tilt(2,-3,3),maxf(.342,r*1.16))
     _block(foot,axis*_tilt(-4,-2,2),.386)
@@ -125,6 +149,14 @@ func _octahedra() -> void:
     var a := _tilt(_f(-21,18),side*_f(13,51),side*_f(-18,26))
     var r := _f(.536,.685)
     var p := Vector3(-_f(.098,.246)*side,r*_f(.668,.923),-.118)
+    if broad_seam:
+        var peak := _block(p,a,r*1.075,Habit.OCTA)
+        peak.cut = _f(1.103,1.289)
+        for i in 4:
+            var k := i*1.511+_f(-.25,.25)
+            var q := Vector3(cos(k)*.49,_f(.118,.237),sin(k)*.343)
+            _block(q,a*_tilt(-9,6,_f(8,23)),r*_f(.24,.466),Habit.OCTA)
+        return
     _block(p,a,r,Habit.OCTA)
     var b := a*_tilt(_f(-16,28),16,26)
     _block(Vector3(.368*side,_f(.212,.446),.085),b,r*_f(.579,.814),Habit.OCTA)
@@ -161,14 +193,14 @@ func _tablets() -> void:
     var step := Vector3(side*.95,0.,.26)
     var center := Vector3(-.129*side,r*.94,-.028)
     var count := rng.randi_range(3,5)
-    var spread := _f(.135,.249)
+    var spread := _f(.195,.374)
     for i in count:
         var k := float(i+1)/2.
         if i%2==0: k = -float(i)*.5
         var n := normal.rotated(Vector3.UP,spread*k*side)
         var axis := Basis(n,tilt+_f(-.19,.17))*Basis(Quaternion(Vector3.ONE.normalized(),n))
-        var p := center + step*(.232*k)
-        p.y -= absf(k)*_f(.121,.215)
+        var p := center + step*(.28*k)
+        p.y -= absf(k)*_f(.076,.179)
         var a := r if i==0 else r*_f(.76,.97)*(1.-absf(k)*.109)
         _block(p,axis,a,Habit.TABLE)
     var cube := _tilt(11,side*_f(-34,29),-side*_f(6,23))
@@ -180,6 +212,7 @@ func _tablets() -> void:
 func _free_body(foot: Vector3, axis: Vector3, length: float, r: float, roll: float, _both: bool) -> void:
     var main := stones.is_empty()
     var center := foot+axis*(length*.5 if main else minf(length*.38,r*.92))
+    if main: roll = lerpf(.304,1.19,fposmod(roll,PI*.5)/(PI*.5))
     var frame := Basis(Quaternion(Vector3.UP,axis))*Basis(Vector3.UP,roll)
     var habit := Habit.BLOCK
     if layout==2: habit = Habit.OCTA
@@ -234,6 +267,7 @@ func roll_find(seed_v: int) -> void:
     elif roll < .93: layout = 4
     elif roll < .97: layout = 1
     else: layout = 2
+    broad_seam = roll>=.85 and layout<3
     layout = Atypical.choose(roll,.124,.068,[5],layout)
     floating = layout<4 and Floater.occurs(seed_v,.089)
     blue = rng.randf() < .295

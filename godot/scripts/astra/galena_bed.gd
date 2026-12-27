@@ -6,8 +6,8 @@ extends RefCounted
 const Section := preload("res://scripts/astra/galena_section.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
 const Surface := preload("res://scripts/astra/galena_mesh.gd")
-const FRESH := [Color("a18868"),Color("97918b"),Color("916656")]
-const RIND := [Color("70533b"),Color("706960"),Color("643d30")]
+const FRESH := [Color("98836c"),Color("8b8b89"),Color("86665b")]
+const RIND := [Color("5e4835"),Color("625e56"),Color("55332a")]
 const NAMES := ["ochre","spar","iron"]
 
 var rng := RandomNumberGenerator.new()
@@ -152,7 +152,7 @@ func _divide(a: Vector3,b: Vector3,c: Vector3,base: Vector3,color: Color) -> voi
     var ab := a.distance_squared_to(b)
     var bc := b.distance_squared_to(c)
     var ca := c.distance_squared_to(a)
-    if maxf(ab,maxf(bc,ca)) > .0038:
+    if maxf(ab,maxf(bc,ca)) > .00334:
         if ab >= bc and ab >= ca:
             var h := _mid(a,b)
             _divide(a,h,c,base,color)
@@ -175,7 +175,7 @@ func _divide(a: Vector3,b: Vector3,c: Vector3,base: Vector3,color: Color) -> voi
     var n := (q-p).cross(r-p)
     if n.length_squared() < 1e-16: return
     var sample := (p+q+r)/3.0
-    n = n.normalized().lerp(base,0.456).normalized()
+    n = n.normalized().lerp(base,0.322).normalized()
     if sample.y > -.14 and n.y > -.06:
         samples.append(sample)
         normals.append(n)

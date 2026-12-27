@@ -60,6 +60,13 @@ vec3 room(vec3 d, vec3 p, mat3 view, float blur) {
     float low = smoothstep(.29,.98,-dir.y);
     sky += vec3(.043,.061,.092)*(.4+high+.23*low);
     sky += vec3(.119,.143,.174)*high*high+vec3(.101,.077,.061)*low;
+    // A long reflected strip gives the dark, downward-facing parts a
+    // slim penumbra as they roll through the bottom of the studio.
+    float line = dir.y+.39*dir.x-.31*dir.z+.54;
+    float edge = .013+.006*blur;
+    float silk_edge = 1.-smoothstep(.0,edge,abs(line-.021));
+    float bounce = smoothstep(-.23,-.025,line)*(1.-smoothstep(.0,edge,line));
+    sky += (1.45*silk_edge+.57*bounce)*vec3(.88,.954,1.13)*smoothstep(-.5,.56,dir.z);
     if (ground_amount<.5) return sky;
     float bed = smoothstep(0.18,0.68,-d.y-0.18*p.y);
     bed *= 1.0-smoothstep(0.58,1.31,length(p.xz+d.xz*(p.y+0.10)/max(-d.y,0.14)));

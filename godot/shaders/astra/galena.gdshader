@@ -252,7 +252,8 @@ void fragment() {
     }
     f0 *= 1.0-.192*cleave*(1.-fresh);
     vec3 spec = mix(f0,vec3(.87),fresnel);
-    float fold = clamp(1.0+(.18+.21*age)*scratch+.073*(broad.b-.46),.85,1.13);
+    float fold = clamp(1.0+(.21+.29*age)*scratch+.091*(broad.b-.46),.816,1.168);
+    fold += (.008+.033*age)*(smoothstep(.46,.51,field.a)-.5);
     float root = 1.;
     if (ground_amount>.5) {
         vec2 plane = .5+site.xz*roof_scale;

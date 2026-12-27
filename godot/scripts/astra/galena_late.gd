@@ -55,7 +55,7 @@ func garden(root: Node3D, sd: int, tone: float, coverage: float, nursery: Array)
     if peak<=0.: return []
     # The shared module reserves a tall last crystal and up to seven
     # satellites. Keep their entire crowns inside the surveyed columns.
-    small = minf(.051*span,peak*.51)
+    small = minf(.045*span,peak*.51)
     var options := []
     var best := -INF
     for row: Array in nursery:
@@ -85,14 +85,16 @@ func _bud(root: Node3D,rng: RandomNumberGenerator,r: float,length: float) -> Mes
     var room := broad if hero else small
     var unit := minf(r*.91,room*.561)
     var base := Vector3.UP*r*.77
-    var turn := Basis.from_euler(Vector3(.104,rng.randf()*TAU,rng.randf_range(-.13,.13)))
-    var count := 3 if hero else 2
+    if not hero: unit *= rng.randf_range(.635,.954)
+    var turn := Basis.from_euler(Vector3(rng.randf_range(-.43,.34),rng.randf()*TAU,rng.randf_range(-.47,.37)))
+    var count := 3 if hero else rng.randi_range(1,3)
     for i in count:
         var a := unit*(1.-.118*i)
-        var p := base+Vector3.UP*unit*(.46+i*1.217)
+        var p := base+Vector3.UP*unit*(.32+i*1.129)
         if i: p += turn.x*rng.randf_range(-.265,.265)*unit
         var size := Vector3(a,a*clampf(length/(5.*r),.93,1.12),a)
-        var c := Crystal.new(p,turn,size,Crystal.Habit.BLOCK,.09,rng.randi())
+        var habit := Crystal.Habit.OCTA if i==count-1 and rng.randf()<.31 else Crystal.Habit.BLOCK
+        var c := Crystal.new(p,turn,size,habit,.09,rng.randi())
         c.grow(mesh)
         turn *= Basis(Vector3.UP,rng.randf_range(-.21,.21))
     var mat := ShaderMaterial.new()
