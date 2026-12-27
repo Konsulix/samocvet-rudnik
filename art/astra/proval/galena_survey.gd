@@ -14,6 +14,8 @@ func _init() -> void:
         if g.blue: label += " indigo"
         if g.split: label += " split"
         if g.guest>0: label += " "+Galena.Company.TYPES[g.guest]
+        if args.has("qualities"):
+            print("FIND ",sd,"  ",label,"  age=%.3f  tone=%.3f"%[g.age,g.temper])
         if not plans.has(label): plans[label] = []
         plans[label].append(sd)
     for key in plans: print("PLAN ",key," ",plans[key].size()," ",plans[key].slice(0,20))
