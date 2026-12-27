@@ -7,12 +7,12 @@ const Layout := preload("res://scripts/astra/obsidian_layout.gd")
 const Tuff := preload("res://scripts/astra/obsidian_tuff.gd")
 const N_CUTS := 21
 
-enum Body { PITCH, MAHOGANY, SNOW, GOLD, RAINBOW, MOON, BACKFLOW }
+enum Body { PITCH, MAHOGANY, SNOW, GOLD, RAINBOW, MOON, BACKFLOW, ORACLE }
 const VARIETIES := ["","obsidian_mahogany","obsidian_snow","obsidian_sheen",
-    "obsidian_rainbow","obsidian_moon","obsidian_backflow"]
-const NAMES := ["","Mahogany","Snowflake","Gold sheen","Rainbow","Moonwake","Backflow"]
+    "obsidian_rainbow","obsidian_moon","obsidian_backflow","obsidian_oracle"]
+const NAMES := ["","Mahogany","Snowflake","Gold sheen","Rainbow","Moonwake","Backflow","Oracle"]
 const GLOW := [Color("405064"),Color("68483e"),Color("475d74"),Color("675236"),
-    Color("374c62"),Color("365276"),Color("694032")]
+    Color("374c62"),Color("365276"),Color("694032"),Color("645038")]
 
 var _rng := RandomNumberGenerator.new()
 var _glass := Shell.new()
@@ -36,6 +36,10 @@ static func variety(seed_v: int) -> int:
     if u<0.525: return Body.SNOW
     if u<0.665: return Body.GOLD
     if u<0.79: return Body.RAINBOW
+    # Only use the unlabelled part of the old pitch-black distribution.
+    var form := Layout.choose(seed_v)
+    if u>=0.90 and u<0.96 and form in [Layout.Form.FLAKE,Layout.Form.FLOW]:
+        return Body.ORACLE
     return Body.PITCH
 
 static func genes(seed_v: int) -> Dictionary:
@@ -160,7 +164,10 @@ func _contacts(mat: ShaderMaterial) -> void:
 
 func _material() -> ShaderMaterial:
     var mat := ShaderMaterial.new()
-    mat.shader=load("res://shaders/astra/obsidian.gdshader")
+    if _body==Body.ORACLE:
+        mat.shader=load("res://shaders/astra/obsidian_wonders.gdshader")
+    else:
+        mat.shader=load("res://shaders/astra/obsidian.gdshader")
     mat.set_shader_parameter("cuts",_glass.cuts)
     _contacts(mat)
     mat.set_shader_parameter("melt",load("res://assets/astra/obsidian_melt.png"))
@@ -198,6 +205,7 @@ func _make(seed_v: int) -> Node3D:
             "obsidian_tears": target=layout.glass[1].at
             "obsidian_rose": target=layout.glass[8].at
             "obsidian_moon": target+=Vector3.UP*0.19
+            "obsidian_oracle": target+=Vector3.UP*0.09
             _:
                 if layout.form==Layout.Form.FAN: target=layout.glass[-2].at
                 elif layout.form==Layout.Form.ROSE: target=layout.glass[6].at
