@@ -5,6 +5,7 @@ const TITLE := "Olivine"
 const Plan := preload("res://scripts/astra/olivine_plan.gd")
 const Group := preload("res://scripts/astra/olivine_group.gd")
 const Iron := preload("res://scripts/astra/olivine_iron.gd")
+const Fold := preload("res://scripts/astra/olivine_fold.gd")
 const Fern := preload("res://scripts/astra/olivine_fern.gd")
 const Guest := preload("res://scripts/astra/olivine_guest.gd")
 const Crystal := preload("res://scripts/astra/olivine_crystal.gd")
@@ -26,6 +27,12 @@ static func build(seed_v: int) -> Node3D:
         grown[Plan.FORM_TAG[plan.form]]=[space.metal_pin]
         grown[Plan.PALETTE[plan.palette]]=[space.pin]
         _mass(root,space.iron.volume(),space.glass_volume(),7.7)
+    elif plan.form==Plan.Form.FOLD:
+        var fold := Fold.new(plan)
+        fold.finish(root)
+        grown[Plan.FORM_TAG[plan.form]]=[fold.hinge_pin]
+        grown[Plan.PALETTE[plan.palette]]=[fold.body_pin]
+        _mass(root,0.0,fold.batch.volume())
     else:
         _land(root,plan,grown)
     root.set_meta("composition",Plan.FORMS[plan.form])
