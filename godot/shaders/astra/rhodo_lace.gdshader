@@ -3,6 +3,7 @@ render_mode unshaded, cull_back;
 uniform sampler2D ages : repeat_disable, filter_linear;
 uniform sampler2D map_bed : repeat_disable, filter_linear;
 uniform sampler2D mist : repeat_enable, filter_linear_mipmap;
+uniform sampler2D rind_scan : repeat_enable, filter_linear_mipmap;
 uniform sampler2D skin : repeat_enable, filter_linear_mipmap;
 uniform vec4 buds[4];
 uniform vec2 lean;
@@ -13,6 +14,7 @@ varying vec4 cell;
 varying flat vec4 spin;
 varying flat mat3 frame;
 #include "res://shaders/astra/common/optics.gdshaderinc"
+#include "res://shaders/astra/rhodo_light.gdshaderinc"
 
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX);
@@ -77,19 +79,42 @@ void fragment() {
     vec3 v = normalize(VIEW*frame);
     vec3 n = normalize(NORMAL*frame);
     float wear = COLOR.r;
-    vec2 uv = p.xy*0.49+shift;
     float pixel = max(length(dFdx(p)),length(dFdy(p)));
     float lod = clamp(log2(209.0*pixel),0.0,3.0);
+    vec2 uv = p.xy*0.49+shift;
     vec3 dust = texture(skin,uv+p.z*vec2(0.25,0.19)).rgb;
     vec3 veil = texture(mist,uv*1.14-vec2(0.15,0.21)*p.z).rgb;
-    n = normalize(n+(vec3(dust.xy-0.502,0.0)+vec3(veil.gb,veil.r)*0.18)*(0.014+0.46*wear));
+    vec3 ribs = vec3(0.5);
+    vec3 sample_v = vec3(0.51,0.41,0.31);
+    // Orthogonal projections stay sharp round the entire shoulder.
+    if (wear>0.0) {
+        vec3 wt = n*n;
+        wt *= wt;
+        wt /= dot(wt,vec3(1));
+        vec3 q = p*0.43+shift.xyx;
+        vec3 a = textureLod(mist,q.zy,lod).rgb;
+        vec3 b = textureLod(mist,q.xz,lod).rgb;
+        vec3 c = textureLod(mist,q.xy,lod).rgb;
+        ribs = wt.x*a+wt.y*b+wt.z*c;
+        veil = mix(veil,ribs.grb,wear*0.64);
+        q *= 2.67;
+        sample_v = wt.x*textureLod(rind_scan,q.zy,lod+1.6).rgb
+                 + wt.y*textureLod(rind_scan,q.xz,lod+1.6).rgb
+                 + wt.z*textureLod(rind_scan,q.xy,lod+1.6).rgb;
+    }
+    vec3 grit = vec3(dust.xy-0.502,ribs.g-0.51)+0.15*(veil.gbr-0.47);
+    n = normalize(n+(grit-dot(grit,n)*n)*(0.014+0.211*wear));
+    float coat = smoothstep(0.13,0.84,wear);
+    float open = smoothstep(0.61,0.81,0.66*veil.r+0.69*ribs.g-0.18*sample_v.g-0.47*abs(n.z+0.92));
+    float jacket = coat*(1.0-0.48*open);
     vec3 d = refract(-v,n,0.613);
-    float length_v = chord(p,d);
+    float length_v = min(chord(p,d),mix(1.23,0.15,wear));
     float gain = 1.0;
     vec3 body = vec3(0);
     // Quadratic steps resolve the thin translucent polish. Later samples
     // are further apart as the cloudy stone approaches optical density.
     for (int i=0; i<5; i++) {
+        if (jacket>0.998 || gain<0.015) break;
         float a = float(i)*0.2;
         float b = a+0.2;
         float dx = (b*b-a*a)*length_v;
@@ -106,14 +131,22 @@ void fragment() {
     vec3 ruby = mix(vec3(0.93,0.084,0.17),vec3(0.44,0.027,0.046),grade);
     body += gain*mix(ruby,body,0.31)*scatter;
     body *= mix(0.14+0.44*sky+0.11*scatter,0.26+0.76*sky,wear);
-    vec3 raw = mix(vec3(0.055,0.008,0.013),vec3(0.41,0.093,0.077),veil.r);
-    float patina = smoothstep(0.32,0.88,veil.g*0.6+dust.b*0.54);
-    raw = mix(raw,vec3(0.37,0.23,0.171)*veil.r,patina);
-    body = mix(body,raw*(0.063+0.57*sky*sky+0.19*veil.g),wear*0.87);
-    vec3 bank = bank_light(normalize(r+0.68*frame*p));
+    // The uncut face carries a second generation of pale carbonate
+    // and quiet, dark manganese oxides. Only openings expose the bands.
+    float iron = smoothstep(0.06,0.97,0.42*veil.r+0.47*ribs.r+0.41*sample_v.g-0.12*dust.b);
+    float rind = smoothstep(0.47,0.70,0.26*veil.g+0.22*dust.b+0.36*ribs.r+0.26*sample_v.b);
+    float ribs_v = smoothstep(0.49,0.71,ribs.r+0.24*(veil.g-0.5));
+    vec3 base = mix(vec3(0.092,0.049,0.052),vec3(0.32,0.123,0.121),iron);
+    base = mix(base,vec3(0.53,0.42,0.32),0.61*rind);
+    base += vec3(0.12,0.063,0.041)*ribs_v*(0.33+0.67*veil.g);
+    float key = max(0.0,dot(face,vec3(-0.49,0.71,0.48)));
+    vec3 raw = base*(0.084+0.37*sky*sky+0.38*key)*(0.71+0.58*ribs.g);
+    raw *= 0.52+0.94*smoothstep(0.18,0.65,sample_v.g);
+    body = mix(body,raw,jacket);
+    vec3 bank = rhodo_light(normalize(r+0.68*frame*p),wear);
     float rim = pow(1.0-clamp(dot(n,v),0.0,1.0),5.0);
     vec3 shine = bank*(0.017+0.065*rim)*(1.0-0.86*wear);
-    shine += vec3(0.77,0.84,0.93)*(rim*0.13+0.031*veil.b)*(1.0-0.43*wear);
+    shine += vec3(0.77,0.84,0.93)*(rim*0.084+0.031*veil.b)*(1.0-0.43*wear);
     float height = site.y-texture(map_bed,site.xz*0.3125+0.5).y;
     ALBEDO = (body+shine)*(0.32+0.68*smoothstep(-0.02,0.23,height));
 }
