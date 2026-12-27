@@ -27,7 +27,9 @@ float shine(vec3 r, vec3 d, float focus) {
 void fragment() {
 	vec4 material = texture(surface, kind == 8 ? UV*vec2(.67,3.8) : UV);
 	vec3 map = kind == 8 ? material.agb : material.rgb;
-	vec3 enc = texture(light_atlas, UV2).rgb;
+	vec4 atlas = texture(light_atlas, UV2);
+	vec3 enc = atlas.rgb;
+	float spill_light = cabinet_spill(atlas.a);
 	vec3 light = enc / max(vec3(0.055), 1.0 - enc);
 	vec3 normal = mat3(INV_VIEW_MATRIX) * NORMAL;
 	vec2 slopes = (map.gb - vec2(0.5)) * relief;
@@ -38,6 +40,7 @@ void fragment() {
 	vec3 fire = vec3(3.57,0.521,0.0) - world;
 	float df = dot(fire,fire);
 	float flame = hearth_pulse(TIME);
+	float fire_level = night == STORM ? 1.95 : (night == MOON ? .78 : 1.);
 	float flicker = 1.0 + (flame-1.0) / (1.0 + df*0.86);
 	float shade = 1.0 + (map.r-0.5)*grain;
 	// Pale fibres along the shoulders of the air-dried frame.
@@ -77,14 +80,19 @@ void fragment() {
 	// The lamp-glints move with the eye. The low fire catches the ridges
 	// in the old floor and the returns of the fireplace, never a mirror.
 	vec3 spec = vec3(1.0,.78,.53) * shine(r,lamp,sharp) * .79;
-	spec += vec3(1.0,.56,.235) * shine(r,fire,sharp) * (flame*2.38);
+	spec += vec3(1.0,.56,.235) * shine(r,fire,sharp) * (flame*2.38*fire_level);
 	spec += vec3(1.0,.64,.27) * (
 		shine(r,vec3(1.626,2.035,3.764)-world,sharp) +
 		shine(r,vec3(-1.626,2.035,3.764)-world,sharp)) * 0.79;
 	if (kind == 1) {
 		// Broken colour from the night under the tall panes.
 		col *= vec3(.875,.879,.923);
-		vec3 sky_tint = vec3(.313,.816,.93);
+		vec3 sky_tint = cabinet_glass_light();
+		if (night == MOON) {
+			// A ragged reflection of the moon between the mullion shadows.
+			float spot = 1./(1.+43.*max(.0,1.-dot(r,cabinet_dir(MOON_RAY))));
+			spec += sky_tint*spot*(.48+2.55*spill_light)*(.06+map.r);
+		}
 		spec += sky_tint * (
 			shine(r,vec3(0.0,2.2,5.9)-world,13.0) * 2.45 +
 			shine(r,vec3(3.1,1.8,-3.1)-world,22.0) * 2.76);
@@ -106,10 +114,10 @@ void fragment() {
 		// Broken reflection of the full firebox across the floorboard ribs.
 		vec3 streak = vec3(r.x,r.y*.42,r.z);
 		float reflected = shine(cabinet_dir(streak),fire*vec3(1.,.42,1.),13.);
-		spec += vec3(1.,.393,.083)*reflected*flame*(.73+.83*map.r);
+		spec += vec3(1.,.393,.083)*reflected*flame*fire_level*(.73+.83*map.r);
 		vec3 quartz = vec3(-3.538,.211,-1.061)-world;
 		spec += vec3(.51,.328,.152)*shine(r,quartz,28.)*(.5+map.r);
-		col += vec3(.145,.055,.012)*flame/(.42+df)*max(0.,map.r+.18);
+		col += vec3(.145,.055,.012)*flame*fire_level/(.42+df)*max(0.,map.r+.18);
 	}
 	float sky = clamp(light.b-light.r*.58,.0,1.0);
 	spec += vec3(.45,.64,1.0)*sky * (0.03+0.12*max(0.0,r.z));
@@ -148,7 +156,7 @@ void fragment() {
 			float warmth = 1./(1.+128.*dot(edge,edge));
 			warmth *= smoothstep(3.26,3.655,world.x)+.31*smoothstep(.33,.79,n.y);
 			warmth *= (1.-.745*back)*(1.-.67*soot);
-			col += vec3(.369,.13,.024) * warmth * (.24+.65*map.r+fracture) * flame;
+			col += vec3(.369,.13,.024) * warmth * (.24+.65*map.r+fracture) * flame*fire_level;
 		}
 	}
 	if (kind == 2) {
@@ -169,6 +177,10 @@ void fragment() {
 		col *= .42;
 		col += vec3(1.0,.312,.034) * (ember*.74+.041+.49*cracks) * flame;
 		col += vec3(1.,.198,.016)*(1.-ash)*(.114+.185*map.r)*flame;
+	}
+	if (night != RAIN) {
+		float satin = kind == 1 ? .934 : (kind == 4 ? .498 : .725);
+		col += cabinet_bounce(spill_light,map.r,flame)*satin;
 	}
 	float edge = dot(SCREEN_UV-.5,SCREEN_UV-.5);
 	col *= 1.04 - .46*edge;

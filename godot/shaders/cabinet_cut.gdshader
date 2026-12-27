@@ -62,7 +62,12 @@ vec3 room(vec3 r) {
 	float window = smoothstep(.49,.876,r.z);
 	float sky = smoothstep(-.13,.37,r.y);
 	float bars = min(abs(fract(.5+r.x*3.)-.5),abs(fract(.5+r.y*2.7)-.5));
-	result += vec3(.213,.442,.627)*window*sky*smoothstep(.019,.084,bars);
+	result += cabinet_glass_light()*vec3(.68,.542,.675)*window*sky*smoothstep(.019,.084,bars);
+	if (night == MOON) {
+		result += vec3(.81,.914,1.)*flash(r,MOON_RAY,37.)*3.1;
+	} else if (night == STORM) {
+		result += vec3(1.,.358,.058)*flash(r,vec3(.995,-.22,.943),12.)*hearth_pulse(TIME);
+	}
 	result += vec3(.074,.042,.024)*smoothstep(.06,.68,-r.y);
 	result += vec3(.422,.217,.132)*smoothstep(.906,.983,abs(r.x));
 	result += vec3(.889,.386,.134)*flash(r,vec3(.91,-.085,.76),19.);

@@ -1,13 +1,41 @@
 // Colour swatches and both atlases are data in display space. Mobile
 // spatial shaders write linear values. One shared hearth rhythm drives
 // the coal bed, the light on the masonry and its broken floor reflection.
+// In the same order as Cabinet3D.Weather.NAMES, fixed for the whole visit.
+const int RAIN = 0;
+const int MOON = 1;
+const int STORM = 2;
+const vec3 MOON_RAY = vec3(-.061,.506,1.);
+uniform int night = 0;
+
+vec3 cabinet_glass_light() {
+	if (night == MOON) return vec3(.611,.768,1.);
+	if (night == STORM) return vec3(.071,.097,.14);
+	return vec3(.313,.816,.93);
+}
+
+float cabinet_spill(float mask) {
+	return clamp((1.-mask)*(255./224.),0.,1.);
+}
+
+// The narrow silver pools and the long, low sweep from the high fire
+// use the SAME visibility on the boards, rug, plinths and little props.
+vec3 cabinet_bounce(float spill, float texture_value, float fire) {
+	float tooth = clamp(.43+texture_value*1.04,.38,1.35);
+	if (night == MOON) return vec3(.174,.281,.437)*spill*tooth;
+	if (night == STORM) return vec3(.424,.146,.034)*spill*tooth*fire;
+	return vec3(0.);
+}
+
 vec3 cabinet_linear(vec3 c) {
 	vec3 v = clamp(c, vec3(0.0), vec3(1.0));
 	return v * (v * (v * 0.305306 + 0.682171) + 0.012523);
 }
 
 float hearth_pulse(float t) {
-	return 1.0 + 0.059 * sin(7.7*t + 1.6*sin(t*4.8)) + 0.036 * sin(18.5*t) + 0.028 * sin(t*31.7);
+	float p = 0.059 * sin(7.7*t + 1.6*sin(t*4.8)) + 0.036 * sin(18.5*t) + 0.028 * sin(t*31.7);
+	if (night == STORM) p = 1.18*p+.057*sin(t*3.23+.6*sin(5.16*t));
+	return 1.+p;
 }
 
 float wick_pulse(float t, float phase) {

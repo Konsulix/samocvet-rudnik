@@ -27,5 +27,6 @@ void fragment() {
 		flame += vec3(.589,.616,.452)*heat*wick + vec3(.084,.18,.453)*core;
 		flame *= .84+.16*mantle;
 	}
-	ALBEDO = cabinet_linear(flame * (wick+.035));
+	float dim = night == RAIN ? 1. : (world.y > 3. ? .641 : .871);
+	ALBEDO = cabinet_linear(flame * (wick+.035)*dim);
 }

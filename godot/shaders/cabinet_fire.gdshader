@@ -23,7 +23,7 @@ float cinders(vec2 uv, float t) {
 }
 
 void fragment() {
-	float t = TIME + layer*3.79;
+	float t = TIME*(night == STORM ? 1.239 : 1.) + layer*3.79;
 	vec2 p = vec2(UV.x*2.-1.,1.-UV.y);
 	float y = p.y;
 	vec3 billow = texture(draught, vec2(p.x*.357,y*.345-t*.42)).rgb-.5;
@@ -34,6 +34,7 @@ void fragment() {
 	// Each tongue tightens and bends as it rises out of the embers.
 	float tongues = cos(x*20.73-1.91*billow.g+2.16*curl.r+.85*sin(t*5.4-y*2.7));
 	float body = .895 - 1.07*abs(x) - y*1.29;
+	if (night == STORM) body += .146-.115*y;
 	float field = body + .67*billow.g+.592*curl.r+.213*heat + (.107+.185*y)*tongues;
 	field += .52*(hearth_pulse(TIME)-1.);
 	float flame = smoothstep(-.064,.047,field);
@@ -45,6 +46,10 @@ void fragment() {
 	color += vec3(.13,.027,.0017)*max(0.,1.+body)*.57;
 	color *= smoothstep(.0,.087,y)*(1.-smoothstep(.77,1.,y))*(1.-smoothstep(.72,1.,abs(p.x)));
 	if (layer < .5) color += vec3(1.,.407,.032)*cinders(vec2(UV.x,y),t);
+	if (night == STORM) {
+		color *= vec3(1.12,1.067,1.06);
+		if (layer < 1.5) color += vec3(1.,.493,.126)*cinders(vec2(1.-UV.x,y),t*1.29+.47);
+	}
 	ALBEDO = color;
 	ALPHA = layer < .5 ? .85 : (layer < 1.5 ? .96 : .57);
 }

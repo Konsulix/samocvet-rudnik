@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled, shadows_disabled, depth_draw_never;
+#include "res://shaders/cabinet.gdshaderinc"
 
 // Fifteen photographs of ONE player's specimen. The camera, not the
 // specimen, moved round it. CabinetFinds uses this same angular spacing.
@@ -80,6 +81,16 @@ void fragment() {
 		lit += high*high*c.rgb*vec3(.181,.153,.127);
 		lit += vec3(.021,.012,.005)*pool*pool;
 		lit += (.016*glint+vec3(.008,.010,.016))*(1.-pale)*(1.-.71*UV.x);
+		if (night == MOON) {
+			// A broad return from the bay behind the player's shoulder.
+			lit *= vec3(.791,.934,1.119);
+			lit += vec3(.012,.024,.051)*(1.-.86*UV.x)*(.42+c.b);
+		} else if (night == STORM) {
+			float flame = hearth_pulse(TIME);
+			float from_right = UV.x*UV.x*(.47+.53*UV.y);
+			lit *= vec3(1.,.839,.726);
+			lit += vec3(.131,.034,.005)*flame*from_right*(.57+c.r);
+		}
 		lit *= 1.-.84*toe;
 		ALBEDO = lit;
 		ALPHA = c.a*presence;

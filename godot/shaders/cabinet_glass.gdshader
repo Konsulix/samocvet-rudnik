@@ -34,6 +34,16 @@ void fragment() {
 	float f = .012+.073*rim*rim+.069*blue+.177*warm*warm+.061*cut+.054*scratch;
 	if (lens) f = .135 + rim*rim*.18 + .147*(1.-smoothstep(.0,.154,streak));
 	vec3 hue = mix(vec3(.274,.425,.511),vec3(1.,.731,.382),warm);
+	if (night == MOON) {
+		float silver = 1./(1.+156.*max(0.,1.-dot(r,cabinet_dir(MOON_RAY))));
+		hue = mix(vec3(.493,.665,.969),vec3(1.,.79,.511),warm);
+		f += .019*blue+.105*silver*silver;
+	} else if (night == STORM) {
+		vec3 hearth = vec3(3.57,.698,.0)-world;
+		float fire = 1./(1.+19.*max(0.,1.-dot(r,cabinet_dir(hearth))));
+		hue = mix(vec3(.234,.182,.151),vec3(1.,.516,.197),max(warm,fire));
+		f += .23*fire*hearth_pulse(TIME);
+	}
 	ALBEDO = cabinet_linear(hue);
 	ALPHA = clamp(f*(.92+wave.x*.59),.0,.38);
 }

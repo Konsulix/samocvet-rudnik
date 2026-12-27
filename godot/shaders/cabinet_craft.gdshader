@@ -33,7 +33,8 @@ float line(float d, float hardness) {
 }
 
 void fragment() {
-	vec3 data = texture(light_atlas, UV2).rgb;
+	vec4 atlas = texture(light_atlas, UV2);
+	vec3 data = atlas.rgb;
 	vec3 light = data / max(vec3(.055), 1.-data);
 	vec3 base = COLOR.rgb;
 	vec3 map;
@@ -102,13 +103,13 @@ void fragment() {
 	float key = clamp(.24+.78*light.r,.18,1.28);
 	vec3 col = base * pattern * light * max(.33,1.+dip*1.81);
 	vec3 spec = vec3(1.,.761,.567)*highlight(r,lamp,focus)*.72;
-	spec += vec3(1.,.527,.205)*highlight(r,fire,focus)*flame*2.35;
+	spec += vec3(1.,.527,.205)*highlight(r,fire,focus)*flame*(night == STORM ? 4.27 : 2.35);
 	spec += vec3(1.,.673,.328)*(
 		highlight(r,reading,focus)+highlight(r,task,focus)+
 		highlight(r,vec3(-1.6,2.,3.77)-world,focus)+
 		highlight(r,vec3(-3.65,2.,1.51)-world,focus)+
 		highlight(r,vec3(1.6,2.,3.77)-world,focus))*.86;
-	spec += vec3(.336,.756,.922)*highlight(r,vec3(0.,2.2,5.9)-world,14.);
+	spec += cabinet_glass_light()*highlight(r,vec3(0.,2.2,5.9)-world,14.);
 	spec += vec3(1.,.559,.236)*highlight(r,candle,focus)*1.13;
 	if (finish == 1 || finish == 2) {
 		// Iron stays dark between little bands of skylight. Only the
@@ -199,6 +200,10 @@ void fragment() {
 		col += vec3(.494,.621,.759)*line(r.y+.28*r.x-.51,16.);
 	}
 	col += spec*polish*key*clamp(.65+.77*map.r,.43,1.33);
+	if (night != RAIN) {
+		float velvet = finish == 6 && UV.x < .486 ? .469 : .698;
+		col += cabinet_bounce(cabinet_spill(atlas.a),map.r,flame)*velvet;
+	}
 	col *= flicker*wick_pulse(TIME,world.x+world.z);
 	vec2 uv = SCREEN_UV-.5;
 	col *= 1.04-.46*dot(uv,uv);
