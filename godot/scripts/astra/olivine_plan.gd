@@ -2,18 +2,21 @@
 ## Geometry generation never changes what goes in the catalogue.
 extends RefCounted
 
-enum Form { RIFT, SHEAF, BOMB, PALLASITE, FAULT, VOLUTE, TWIN }
-const FORMS := ["rift","sheaf","bomb","pallasite","fault","volute","twin"]
-const FORM_TAG := ["ol_rift","ol_fan","ol_bomb","ol_pallasite","ol_stillfall","ol_volute","ol_twin"]
+const Dendrite := preload("res://scripts/astra/common/dendrite.gd")
+const Iris := preload("res://scripts/astra/common/iris_veil.gd")
+# Switch on only when the catalogue can identify both species.
+const COMPANIONS := false
+const COMPANION_NAMES := {"ol_spinel":"Wine spinel", "ol_enstatite":"Enstatite"}
+enum Form { RIFT, SHEAF, BOMB, PALLASITE, FAULT, VOLUTE }
+const FORMS := ["rift","sheaf","bomb","pallasite","fault","volute"]
+const FORM_TAG := ["","","","ol_pallasite","stillfall","ol_volute"]
 const PALETTE := ["olivine_sun","olivine_moss","olivine_citron","olivine_reed"]
+const SHADE := ["Sun gold","Olive grove","Citron","Spring leaf"]
 const LABEL := {
-    "olivine_sun":"Sun gold", "olivine_moss":"Olive grove",
-    "olivine_citron":"Citron", "olivine_reed":"Spring leaf",
-    "ol_rift":"Mantle rift", "ol_fan":"Crystal fan", "ol_bomb":"Lava bomb",
-    "ol_pallasite":"Pallasite", "ol_stillfall":"Stillfall", "ol_volute":"Endless whorl",
-    "ol_lily":"Lily pads", "ol_honey":"Honey cap", "ol_fern":"Iron fern",
-    "ol_dawn":"Buried dawn", "ol_spinel":"Wine spinel", "ol_enstatite":"Enstatite",
-    "ol_bloom":"Pressure bloom", "ol_twin":"Double sight", "ol_tide":"Tidal glass"
+    "ol_pallasite":"Pallasite", "stillfall":"Stillfall", "ol_volute":"Endless whorl",
+    Iris.KEY:Iris.LABEL, Dendrite.KEY:Dendrite.LABEL, "zoned":"Zoned",
+    "hidden_horizon":"Hidden horizon", "ol_bloom":"Pressure bloom", "ol_tide":"Tidal glass",
+    "phantom":"Phantom", "irid":"Rainbow film"
 }
 const DYE := [Vector3(1.76,0.88,5.51),Vector3(2.48,1.62,5.50),
         Vector3(1.25,0.92,6.21),Vector3(2.39,0.99,4.91)]
@@ -31,6 +34,7 @@ var guest := ""
 var heart := ""
 var capped := false
 var tide := false
+var gilded := false
 
 func stream(salt: int) -> RandomNumberGenerator:
     var r := RandomNumberGenerator.new()
@@ -48,34 +52,38 @@ func _init(seed_v: int) -> void:
     var rock := stream(0xb415).randf()
     host=0 if rock<0.53 else (1 if rock<0.82 else 2)
     var u := stream(0x418ee).randf()
+    # Keep both ends of the old meteorite roll. The middle returns
+    # to ordinary nodules. Total 13% × (13% + 57%) = 9.10%.
     if u<0.25: form=Form.SHEAF
-    elif u<0.44: form=Form.BOMB
-    elif u<0.57: form=Form.PALLASITE
-    elif u<0.64: form=Form.FAULT
-    elif u<0.69: form=Form.VOLUTE
+    elif u<0.69: form=Form.BOMB
+    if u>=0.44 and u<0.57:
+        var pull := stream(0x71da1).randf()
+        tide=pull<0.13
+        if tide or pull>=0.43: form=Form.PALLASITE
+    elif u>=0.592 and u<0.609: form=Form.FAULT
+    elif u>=0.64 and u<0.656: form=Form.VOLUTE
+    # The five impossible finds are mutually exclusive. Two need
+    # a large single opening in the mantle. Keep their streams independent.
     if form in [Form.RIFT,Form.SHEAF,Form.BOMB]:
         var inside := stream(0xacc267).randf()
-        if inside<0.26: heart="ol_lily"
-        elif inside<0.43: heart="ol_fern"
-        elif form==Form.RIFT and inside<0.58: heart="ol_dawn"
-        capped=heart!="ol_dawn" and stream(0x31fd4).randf()<0.22
-        # A flower of conchoidal fractures needs an open, unzoned window.
-        if form==Form.RIFT and heart.is_empty() and not capped and stream(0xb10a3).randf()<0.28:
+        if inside<0.16: heart=Iris.KEY
+        elif inside>=0.26 and inside<0.43: heart=Dendrite.KEY
+        elif form==Form.RIFT and inside>=0.43 and inside<0.487: heart="hidden_horizon"
+        capped=heart!="hidden_horizon" and stream(0x31fd4).randf()<0.22
+        if form==Form.RIFT and inside>=0.58 and not capped and stream(0xb10a3).randf()<0.19:
             heart="ol_bloom"
-    if form in [Form.RIFT,Form.SHEAF]:
+        if heart.is_empty() and stream(0x52331).randf()<0.275: heart="phantom"
+        gilded=heart not in ["hidden_horizon","ol_bloom"] and stream(0x68bb09).randf()<0.19
+    if COMPANIONS and form in [Form.RIFT,Form.SHEAF]:
         var guest_roll := stream(0x184236).randf()
         if guest_roll<0.275: guest="ol_spinel"
         elif guest_roll<0.47: guest="ol_enstatite"
-    if form==Form.SHEAF and heart.is_empty() and not capped and guest.is_empty():
-        if stream(0xd0c71).randf()<0.47: form=Form.TWIN
     _badge(FORM_TAG[form])
-    if form==Form.PALLASITE and stream(0x71da1).randf()<0.22:
-        tide=true
-        _badge("ol_tide")
+    if tide: _badge("ol_tide")
     _badge(heart)
-    if capped: _badge("ol_honey")
-    _badge(guest)
-    _badge(PALETTE[palette])
+    if capped: _badge("zoned")
+    if gilded: _badge("irid")
+    if not guest.is_empty(): badges[guest]=COMPANION_NAMES[guest]
 
 func _badge(key: String) -> void:
     if not key.is_empty(): badges[key]=LABEL[key]

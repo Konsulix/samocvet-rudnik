@@ -19,7 +19,7 @@ vec4 liquid_exit(vec3 p,vec3 d,vec4 k,vec4 x,vec4 z) {
 }
 
 vec4 depart(vec3 start,vec3 ray,int id) {
-    vec3 inv=1.0/radius[id].xyz;
+    vec3 inv=1.0/radii[id].xyz;
     vec3 p=start*inv;
     vec3 d=ray*inv;
     vec4 k=slopes[id];
@@ -41,7 +41,7 @@ vec4 depart(vec3 start,vec3 ray,int id) {
 // the iron to the first path segment, then sample the damage along
 // stretched grain coordinates on that internal fracture.
 vec3 drawn_iron(vec3 body,vec3 p,vec3 ray,float limit,vec3 sigma,int id,float key,float pixel) {
-    vec3 inv=1.0/radius[id].xyz;
+    vec3 inv=1.0/radii[id].xyz;
     vec3 o=p*inv;
     vec3 d=ray*inv;
     vec4 k=slopes[id];

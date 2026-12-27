@@ -96,7 +96,7 @@ func emit(dst: Batch, id: int) -> void:
     dst.rotation=axes.get_rotation_quaternion()
     dst.scale=1.0
     dst.height=float(id)
-    var uv := Vector2(fleck,0)
+    var uv := Vector2(id,fleck)
     for i in solid.faces.size():
         var loop := solid.faces[i]
         if loop.size()<3: continue
@@ -110,8 +110,9 @@ func emit(dst: Batch, id: int) -> void:
         # The inset ring carries a thin, differently pitched return.
         var k := width*(1.34 if chip else 1.0)
         for v in loop: inner.append((v*size).lerp(mid,k))
-        for j in range(2,loop.size()):
-            dst.local_tri(inner[0],inner[j-1],inner[j],n,color,uv)
+        # Film coverage is radial in each face fan, starting at its centre.
+        for j in loop.size():
+            dst.local_tri(mid,inner[j-1],inner[j],n,color,uv)
         for j in loop.size():
             var a := loop[j-1]*size*(1.0-width*0.215)
             var b := loop[j]*size*(1.0-width*0.215)

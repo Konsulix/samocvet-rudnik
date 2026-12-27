@@ -124,7 +124,7 @@ func _draw(gem: Crystal) -> void:
     bridges.rotation=gem.axes.get_rotation_quaternion()
     bridges.height=float(gems.size())
     var shade := Color(gem.surface,gem.age,0,0)
-    var uv := Vector2(gem.fleck,0)
+    var uv := Vector2(bridges.height,gem.fleck)
     var pitch := gem.pitch
     var ring := PackedVector3Array()
     var k := gem.stops.x-1.0

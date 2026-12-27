@@ -26,7 +26,7 @@ float shadow(vec3 at) {
         if (anchor.w<=0.0) break;
         vec3 delta=at-anchor.xyz;
         if (dot(delta,delta)>anchor.w*anchor.w*1.41) continue;
-        vec3 p=abs(spin_back(reverse_spin[i],delta)/radius[i].xyz);
+        vec3 p=abs(spin_back(reverse_spin[i],delta)/radii[i].xyz);
         vec4 k=slopes[i];
         vec4 c=corner[i];
         vec4 h=vec4(p.x+p.z,p.y+k.x*p.x,p.y+k.y*p.z,p.y+k.z*p.x+k.w*p.z)-c;

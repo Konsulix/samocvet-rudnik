@@ -11,7 +11,7 @@ var failures := 0
 var worst := 0
 var count := 0
 var slowest := 0
-const EXAMPLES := [365,63,33,170,81,561,84,315,207,431,554,359]
+const EXAMPLES := [365,63,33,170,81,561,84,554,359]
 
 func _init() -> void:
     run.call_deferred()
@@ -32,6 +32,11 @@ func run() -> void:
             var sd := int(label)
             if not seeds.has(sd): seeds.append(sd)
             picks.merge(Generator.genes(sd))
+    for sd in range(1,2001):
+        var available := Generator.genes(sd)
+        if available.keys().any(func(k: String) -> bool: return not picks.has(k)):
+            if not seeds.has(sd): seeds.append(sd)
+            picks.merge(available)
     for sd in EXAMPLES:
         if not seeds.has(sd): seeds.append(sd)
         picks.merge(Generator.genes(sd))
@@ -122,12 +127,9 @@ func examine(sd: int,stone: Node3D,detail: bool) -> int:
 
 func check_variant(sd: int,mat: ShaderMaterial,badges: Dictionary) -> void:
     var file := "olivine"
-    for kind in ["bloom","twin","tide"]:
+    for kind in ["bloom","tide"]:
         if badges.has("ol_"+kind): file+="_"+kind
     verify(mat.shader.resource_path.get_file()==file+".gdshader",sd,"glass variant")
-    if badges.has("ol_twin"):
-        var replica: Vector4=mat.get_shader_parameter("replica")
-        verify(replica.is_finite() and replica.w>0.0,sd,"miniature scale")
     if badges.has("ol_bloom"):
         var shells: PackedVector4Array=mat.get_shader_parameter("film_shell")
         var films: int=mat.get_shader_parameter("film_count")
@@ -164,24 +166,13 @@ func check_coils(limit: int) -> void:
             links+=1
     print("COILS ",families," families, ",links," links")
 
-# Prove attachment at the actual shared point, even when a crystal has
-# a chip. For the torn sheet, project the buried ends onto its two-sided
+# For the torn sheet, project the buried ends onto its two-sided
 # iron and glass caps. The mid-plane is solid under each of those caps.
 func check_wonders(limit: int) -> void:
-    var twins := 0
     var tides := 0
     var pulled := 0
     for sd in range(1,limit+1):
         var plan := Plan.new(sd)
-        if plan.form==Plan.Form.TWIN:
-            var group := Generator.Group.new(plan)
-            twins+=1
-            for i in range(1,31):
-                var child := group.gems[i]
-                var parent := group.gems[(i-1)>>1]
-                var joint := child.world(Vector3.DOWN*0.54)
-                verify(child.solid.inside(child.to_unit(joint)) and
-                        parent.solid.inside(parent.to_unit(joint)),sd,"detached pair "+str(i))
         if not plan.tide: continue
         var sheet := Generator.Tide.new(plan)
         tides+=1
@@ -201,7 +192,7 @@ func check_wonders(limit: int) -> void:
                 verify(absf(local.z)<sheet.depth*0.94 and
                         (_covered(sheet.iron,sheet.frame,v) or _covered(sheet.glass,sheet.frame,v)),
                         sd,"glass outside the lip "+str(v))
-    print("WONDERS ",twins," trees, ",twins*30," joints, ",tides," meteorites, ",pulled*2," ends")
+    print("WONDERS ",tides," meteorites, ",pulled*2," ends")
 
 func _covered(batch: Generator.Batch,axes: Basis,v: Vector2) -> bool:
     var inverse := axes.transposed()

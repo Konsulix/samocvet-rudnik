@@ -6,7 +6,8 @@ const Plan := preload("res://scripts/astra/olivine_plan.gd")
 const Group := preload("res://scripts/astra/olivine_group.gd")
 const Iron := preload("res://scripts/astra/olivine_iron.gd")
 const Tide := preload("res://scripts/astra/olivine_tide.gd")
-const Fern := preload("res://scripts/astra/olivine_fern.gd")
+const Rainbow := preload("res://scripts/astra/common/rainbow.gd")
+const Dendrite := Plan.Dendrite
 const Guest := preload("res://scripts/astra/olivine_guest.gd")
 const Crystal := preload("res://scripts/astra/olivine_crystal.gd")
 const Batch := preload("res://scripts/astra/batch.gd")
@@ -15,7 +16,6 @@ const GROWTH := preload("res://assets/astra/olivine_growth.png")
 # program and never pay for inclusion arrays or curved-ray tests.
 static var _glass: Shader = load("res://shaders/astra/olivine.gdshader")
 static var _bloom_glass: Shader = load("res://shaders/astra/olivine_bloom.gdshader")
-static var _twin_glass: Shader = load("res://shaders/astra/olivine_twin.gdshader")
 static var _tide_glass: Shader = load("res://shaders/astra/olivine_tide.gdshader")
 
 static func genes(seed_v: int) -> Dictionary:
@@ -38,13 +38,12 @@ static func build(seed_v: int) -> Node3D:
             space=Iron.new(plan)
         space.finish(root)
         grown[Plan.FORM_TAG[plan.form]]=[space.metal_pin]
-        grown[Plan.PALETTE[plan.palette]]=[space.pin]
         _mass(root,space.iron.volume(),space.glass_volume(),7.7)
     else:
         _land(root,plan,grown)
     root.set_meta("composition",Plan.FORMS[plan.form])
     root.set_meta("palette",Plan.PALETTE[plan.palette])
-    root.set_meta("astra_palette",Plan.LABEL[Plan.PALETTE[plan.palette]])
+    root.set_meta("astra_palette",Plan.SHADE[plan.palette])
     root.set_meta("face",true)
     root.set_meta("face_at",0.0)
     root.set_meta("sway",0.31 if plan.form in [Plan.Form.PALLASITE,Plan.Form.VOLUTE] else 0.41)
@@ -77,7 +76,7 @@ static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
     var mat := _material(plan,gems,host)
     if group.scar: group.scar.attach(mat)
     if plan.capped:
-        grown.ol_honey=[gems[0].pin(Vector3(-0.13,0.67,0.0))]
+        grown.zoned=[gems[0].pin(Vector3(-0.13,0.67,0.0))]
     if not plan.heart.is_empty():
         var lead := gems[0]
         var w := Crystal.VIEW
@@ -86,11 +85,14 @@ static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
         var tilt := plan.stream(0x87aef).randf_range(-0.88,0.85)
         var basis := lead.axes.transposed()*Basis(u,v,w.normalized())*Basis(Vector3.BACK,tilt)
         var offset := Vector3(plan.hand*(0.23-plan.tint*0.32),0.07,0.075)
-        if plan.heart=="ol_fern":
-            offset=Vector3(0,0.089,0.018)
+        if plan.heart==Dendrite.KEY:
+            offset=Vector3(0,0.06,0.018)
             mat.set_shader_parameter("heart_mode",2)
-            mat.set_shader_parameter("oxide",Fern.new().texture(plan))
-        elif plan.heart=="ol_dawn":
+            Dendrite.bind(mat,plan.sd,{
+                tones=[Dendrite.Tone.MANGANESE,Dendrite.Tone.BLACK,Dendrite.Tone.MANGANESE],
+                habits=[Dendrite.Habit.LACE,Dendrite.Habit.PLUME,Dendrite.Habit.CORAL],
+                scale=Vector2(2.06,0.78)})
+        elif plan.heart=="hidden_horizon":
             mat.set_shader_parameter("heart_mode",3)
             basis=lead.axes.transposed()*Basis(u,v,w.normalized())*Basis(Vector3.BACK,tilt*0.095)
             offset=Vector3(0,0.043,0.0)
@@ -99,16 +101,27 @@ static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
             basis*=Basis(Vector3.UP,(plan.tint-0.5)*0.63)
             offset=Vector3(0.048*plan.hand,0.13,0.094)
             _bloom(plan,mat)
-        else:
+        elif plan.heart=="phantom":
+            mat.set_shader_parameter("heart_mode",4)
+            offset=Vector3(0.0,0.56,0.0)
+        elif plan.heart==Plan.Iris.KEY:
             mat.set_shader_parameter("heart_mode",1)
+            Plan.Iris.bind(mat,&"clouds",&"scratches")
+            offset=Vector3(0.0,0.063,0.017)
         mat.set_shader_parameter("heart_frame",basis)
         mat.set_shader_parameter("core",offset*lead.size)
-        if plan.heart=="ol_dawn":
+        if plan.heart=="hidden_horizon":
             offset+=basis*Vector3(plan.hand*(plan.tint-0.5)*0.46,0.081+plan.tint*0.102,-0.256)*lead.size.x/lead.size
         grown[plan.heart]=[lead.pin(offset)]
     if group.bed:
         group.bed.attach(mat)
         group.bed.slab.finish(root,"Mantle",host,"base")
+    if plan.gilded:
+        var film := Rainbow.new()
+        film.coat(plan.sd,batch,1.0,0.035)
+        root.set_meta("irid_area",film.area)
+        mat.set_shader_parameter("irid_area",film.area)
+        grown.irid=[film.pin]
     batch.finish(root,"Peridot",mat,"crystal")
     var volume := batch.volume()
     if guest:
@@ -116,14 +129,8 @@ static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
         grown[plan.guest]=[guest.pin]
         volume+=guest.batch.volume()
     _mass(root,group.bed.slab.volume() if group.bed else 0.0,volume)
-    var mark := gems[0].pin(Vector3(-0.15,-0.23,0.0))
-    # Keep the colour pin in the green body, apart from the amber tip.
-    var swatch := gems[0].pin(Vector3(0.51,0.05,0) if plan.capped else Vector3(0.13,0.49,0))
+    var mark := []
     match plan.form:
-        Plan.Form.SHEAF:
-            mark=gems[1].pin(Vector3.UP*0.32)
-            if plan.capped: swatch=gems[2].pin(Vector3.UP*0.04)
-        Plan.Form.BOMB: mark=gems[1].pin()
         Plan.Form.FAULT:
             # Prefer a large splinter suspended near the middle of the gap.
             var best := -INF
@@ -133,40 +140,7 @@ static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
                     best=weight
                     mark=gems[i].pin()
         Plan.Form.VOLUTE: mark=gems[8].pin()
-        Plan.Form.TWIN:
-            _miniature(group,mat)
-            mark=gems[0].pin(Vector3.UP*0.09)
-            swatch=gems[1].pin()
-    grown[Plan.FORM_TAG[plan.form]]=[mark]
-    grown[Plan.PALETTE[plan.palette]]=[swatch]
-
-# Fit the entire family inside its mother in her own reference frame.
-# The shader reuses the 31 measured centres, orientations and extents.
-static func _miniature(group: Group,mat: ShaderMaterial) -> void:
-    var gems := group.gems
-    var stem := gems[0]
-    var bounds := AABB()
-    for i in 31:
-        var m := gems[i]
-        var at := stem.axes.transposed()*(m.centre-stem.centre)
-        var basis := stem.axes.transposed()*m.axes
-        for j in 3:
-            var delta := basis[j]*m.size[j]
-            bounds=bounds.expand(at+delta).expand(at-delta)
-    for v in group.bed.slab.positions:
-        bounds=bounds.expand(stem.axes.transposed()*(v-stem.centre))
-    var fit := 2.0*stem.size*Vector3(0.81,0.65,0.76)/bounds.size
-    var middle := stem.centre+stem.axes*bounds.get_center()
-    var cuts := PackedVector4Array()
-    cuts.resize(24)
-    for i in group.bed.breaks.size():
-        var plane := group.bed.breaks[i]
-        for j in 3:
-            var index := (i>>2)*3+j
-            cuts[index][i%4]=plane[j]
-    mat.set_shader_parameter("replica",Vector4(middle.x,middle.y,middle.z,fit[fit.min_axis_index()]))
-    mat.set_shader_parameter("strata",cuts)
-    mat.set_shader_parameter("shear",Vector2(0.23*group.bed.yaw,0.06))
+    if not mark.is_empty(): grown[Plan.FORM_TAG[plan.form]]=[mark]
 
 # All the fractures are parts of spheres through the same chrome inclusion.
 # A second, steeper crown opens towards the observer. Their edges overlap
@@ -202,7 +176,6 @@ static func _bloom(plan: Plan, mat: ShaderMaterial) -> void:
 static func _material(plan: Plan, gems: Array[Crystal], host: ShaderMaterial) -> ShaderMaterial:
     var mat := ShaderMaterial.new()
     if plan.tide: mat.shader=_tide_glass
-    elif plan.form==Plan.Form.TWIN: mat.shader=_twin_glass
     elif plan.heart=="ol_bloom": mat.shader=_bloom_glass
     else: mat.shader=_glass
     mat.set_shader_parameter("pair",plan.form==Plan.Form.FAULT)
@@ -211,7 +184,7 @@ static func _material(plan: Plan, gems: Array[Crystal], host: ShaderMaterial) ->
     mat.set_shader_parameter("handed",plan.hand)
     mat.set_shader_parameter("capped",plan.capped)
     mat.set_shader_parameter("growth",GROWTH)
-    mat.set_shader_parameter("dye",Plan.DYE[plan.palette]*(0.88+plan.tint*0.25))
+    mat.set_shader_parameter("absorption",Plan.DYE[plan.palette]*(0.88+plan.tint*0.25))
     var size := PackedVector4Array()
     var pitch := PackedVector4Array()
     var stop := PackedVector4Array()
@@ -251,7 +224,7 @@ static func _material(plan: Plan, gems: Array[Crystal], host: ShaderMaterial) ->
             neighbours[index]=ids
     for m: ShaderMaterial in [mat,host]:
         if not m: continue
-        m.set_shader_parameter("radius",size)
+        m.set_shader_parameter("radii",size)
         m.set_shader_parameter("slopes",pitch)
         m.set_shader_parameter("corner",stop)
         m.set_shader_parameter("anchors",centres)

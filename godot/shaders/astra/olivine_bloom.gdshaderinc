@@ -99,7 +99,7 @@ vec3 sheen(vec3 body,vec3 p,vec3 ray,vec4 hit,vec3 sigma,float limit,float pixel
 }
 
 vec3 pressure_bloom(vec3 body,vec3 at,vec3 d,float distance_max,vec3 dye_local,float pixel) {
-    float width=radius[0].x;
+    float width=radii[0].x;
     vec3 p=transpose(heart_frame)*(at-core)/width;
     vec3 ray=transpose(heart_frame)*d;
     float reach=distance_max/width;

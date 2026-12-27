@@ -6,7 +6,7 @@ uniform float phase;
 uniform float handed;
 uniform vec3 core;
 uniform mat3 heart_frame;
-uniform sampler2D oxide : repeat_disable, filter_linear_mipmap;
+#include "res://shaders/astra/common/zoned.gdshaderinc"
 
 float gold_fraction(float a,float b,float level) {
     // Divided difference of the integral of a softened step. The result
@@ -35,124 +35,80 @@ vec3 honey(vec3 absorb,vec3 p,vec3 q,vec3 rear,float t1,float t2,float haze) {
     float seam=gold_fraction(a,b,level-0.12)-gold_fraction(a,b,level-0.063);
     float lip=gold_fraction(a,b,level+0.064)-gold_fraction(a,b,level+0.12);
     vec3 cap=mix(absorb,vec3(0.81,1.55,5.76),part);
+    // Age terraces in the honey transition, at the mean growth level
+    // of both chords. The narrow transparent seam stays below the cap.
+    float mean_y=0.5*((a+b)*t1+(b+c)*t2)/max(0.0001,t1+t2);
+    float base=growth_zones(0.52+0.69*(mean_y-level),haze,phase,
+              vec3(0.26,0.35,0.37),vec3(0.045,0.18,0.14),cap);
+    cap=mix(cap,absorb,0.13*base);
     return cap*(1.0-0.23*seam)+vec3(0.26,0.48,0.56)*lip;
 }
 
-// Four opposite pairs of planes cut out the chrome spinel octahedron.
-vec3 chromite(vec3 body,vec3 origin,vec3 d,float reach,float scale,vec3 sigma,
-              vec3 u,vec3 v,vec3 n,float seed) {
-    mat3 axes=mat3(u,v,n);
-    vec3 cuboid=vec3(1.37,0.89,0.78)*scale;
-    vec3 p=transpose(axes)*origin/cuboid;
-    vec3 ray=transpose(axes)*d/cuboid;
-    vec4 x=vec4(1,1,-1,-1);
-    vec4 y=vec4(1,-1,1,-1);
-    vec4 start=p.z+p.x*x+p.y*y;
-    vec4 rate=ray.z+ray.x*x+ray.y*y;
-    float enter=-first4(slabs(vec4(1),start,-rate));
-    float leave=first4(slabs(vec4(1),start,rate));
-    if (enter>0.0 && enter<min(reach,leave)) {
-        vec3 facet=axes*normalize(sign(p+enter*ray)/cuboid);
-        vec3 refl=frame*reflect(d,facet);
-        vec3 ink=vec3(0.036,0.026,0.022)*(0.48+seed+0.77*refl.y);
-        return (ink+studio(refl,0.136)*0.14)*exp2(-sigma*enter);
+#if !defined(OL_TIDE) && !defined(OL_BLOOM)
+#include "res://shaders/astra/common/iris_veil.gdshaderinc"
+#include "res://shaders/astra/common/dendrite.gdshaderinc"
+#include "res://shaders/astra/common/phantom.gdshaderinc"
+uniform sampler2D clouds : repeat_enable, filter_linear_mipmap;
+uniform sampler2D scratches : repeat_enable, filter_linear_mipmap;
+
+// Common inclusions use radii, +Y from the foot. The cleavage axis is
+// fixed in the host, so turning a stone reveals the edge of a deposit.
+vec3 deposit(vec3 body,vec3 p,vec3 ray,float limit,vec3 sigma,float pixel) {
+    vec3 size=radii[0].xyz;
+    float w=size.x;
+    float height=2.0*size.y/w;
+    vec3 origin=p/w+vec3(0.0,0.5*height,0.0);
+    vec3 across=normalize(vec3(heart_frame[0].x,0.0,heart_frame[0].z));
+    vec4 ink;
+    float depth=clamp(dot(core-p,ray),0.0,limit);
+    if (heart_mode==1) {
+        float lod=clamp(log2(194.0*pixel)+0.72*depth/w,0.46,4.6);
+        ink=iris_veil(clouds,scratches,height,vec3(1.0,0.94,0.69),1.53,
+                    origin,ray,limit/w,across,phase,true,lod);
+    } else {
+        ink=dendrite(origin,ray,limit/w,across,height,pixel);
     }
-    return body;
+    vec3 path=exp2(-sigma*depth*(heart_mode==1 ? 0.39 : 0.78));
+    return mix(body,ink.rgb*path+body*(1.0-path)*0.13,ink.a);
 }
 
-// Two planes meet along an oblique hinge. Resolve the visible side of
-// the crack and only then sample the deposit in its unfolded coordinates.
-vec3 iron_fern(vec3 body,vec3 p,vec3 ray,float limit,vec3 sigma,float pixel) {
-    vec3 inv=1.0/radius[0].xyz;
-    vec3 o=(p-core)*inv;
-    vec3 d=ray*inv;
-    vec3 hinge=vec3(handed,0.21,0.0);
-    vec3 n=vec3(-0.17*handed,phase*0.34-0.21,1.0);
-    float t=plane_at(o,d,n+hinge*0.29,0.0);
-    float side=1.0;
-    if (dot(o+t*d,hinge)<0.0) {
-        t=plane_at(o,d,n-hinge*0.29,0.0);
-        side=-1.0;
-        if (dot(o+t*d,hinge)>0.0) return body;
-    }
-    if (t<=0.0 || t>=limit) return body;
-    vec3 hit=o+t*d;
-    vec2 uv=vec2(hit.x*handed,hit.y)/vec2(1.85,1.76)+0.5;
-    if (max(abs(uv.x-0.5),abs(uv.y-0.5))>0.50) return body;
-    float lod=clamp(log2(262.*pixel),0.0,5.0);
-    vec2 film=textureLod(oxide,uv,lod).rg;
-    float bloom=textureLod(oxide,uv,lod+2.2).r;
-    vec3 facet=normalize((n+hinge*(side*0.29))*inv);
-    vec3 reflection=frame*reflect(ray,facet);
-    float fleck=smoothstep(0.42,0.92,film.y/max(0.06,film.x));
-    float bronze=smoothstep(0.19,0.92,reflection.y-reflection.x*0.52+fleck*0.44);
-    vec3 bronze_light=vec3(1.01,0.49,0.127)*bronze*(0.06+0.73*fleck);
-    vec3 magnetite=vec3(0.044,0.019,0.006)+bronze_light+vec3(0.16,0.067,0.015)*fleck;
-    float join=smoothstep(0.0,0.07,min(t,limit-t)*inv.x);
-    vec3 rust=exp2(-vec3(0.6,2.4,3.8)*bloom*join);
-    float cover=smoothstep(0.019,0.70,film.r)*join*0.93;
-    return mix(body*rust,exp2(-sigma*t)*magnetite,cover);
+// Earlier, off-centre olivine. Its original faces remain intact behind
+// a later chip. The actual refracted segment truncates either crossing.
+vec4 ghost_wall(vec3 q,vec3 dir,float optical,float pixel,vec3 sigma) {
+    vec4 k=slopes[0];
+    vec4 stop=corner[0];
+    vec3 a=abs(q);
+    float ridge=min(1.0-max(a.x,a.z),stop.x-a.x-a.z);
+    float top=min(min(1.0,stop.y-k.x*a.x),min(stop.z-k.y*a.z,stop.w-dot(k.zw,a.xz)));
+    float gap=max(0.0,top-q.y);
+    float lod=clamp(log2(224.0*pixel)+optical,0.61,4.4);
+    vec4 bits=textureLod(growth,(q.xy+vec2(0.47,0.31)*q.z)*vec2(0.43,0.72)+phase,lod);
+    vec3 oxide=mix(vec3(1.0,0.89,0.59),vec3(0.68,0.27,0.065),smoothstep(0.39,0.67,phase));
+    vec4 film=phantom_layer(1.0-q.y,gap,ridge,bits.bga,oxide,0.89);
+    float shoulder=1.0-smoothstep(0.0,0.05+pixel*1.6,abs(gap-0.075));
+    float light=0.63+0.37*abs(dir.y);
+    film.rgb*=light*exp2(-sigma*optical*0.68)*(0.94+0.34*shoulder);
+    film.a*=0.90-0.19*smoothstep(0.33,1.37,optical);
+    return film;
 }
 
-// A lily pad is an extremely thin, partly healed disk around a grain
-// of opaque chromite. Individual pads have distinct tilts and depths.
-vec3 lily(vec3 body,vec3 p,vec3 ray,float limit,vec3 sigma,
-          vec3 center,vec3 plane,float r,float seed,float pixel) {
-    vec3 norm=normalize(plane);
-    vec3 o=p-center;
-    float t=plane_at(o,ray,norm,0.0);
-    if (t<=0.0 || t>=limit) return body;
-    vec3 u=normalize(cross(heart_frame[1],norm));
-    vec3 v=cross(norm,u);
-    vec3 at=(o+t*ray)/r;
-    vec2 h=vec2(dot(at,u),dot(at,v));
-    h+=vec2(seed*0.38-0.18,seed*0.19-0.075);
-    h.y*=1.21;
-    float x=length(h);
-    if (x>1.28) return body;
-    float grain_lod=clamp(log2(211.0*pixel/r),0.0,6.0);
-    vec4 leaf=textureLod(growth,h*vec2(0.17,0.31)+seed,grain_lod);
-    vec2 axis=vec2(sin(seed*8.6),cos(seed*8.6));
-    float angle=dot(h,axis);
-    float cut=dot(h,vec2(axis.y,-axis.x));
-    float ed=clamp(pixel/r,0.006,0.092);
-    float rho=x+0.19*(leaf.b-0.43)+0.054*leaf.a+0.053*sin(6.7*angle+0.37);
-    float edge=1.0-smoothstep(0.96-ed,1.0+ed,rho);
-    float notch=smoothstep(0.31,0.89,angle+leaf.b*0.52)*smoothstep(0.07,0.91,cut+leaf.a+0.55);
-    float slit=(1.0-smoothstep(ed*0.28,ed+0.018,abs(cut+0.12*(leaf.b-0.5))))*step(0.0,angle);
-    float disc=edge*(1.0-notch)*smoothstep(0.0,r*0.101,min(t,limit-t));
-    float rim=(1.0-smoothstep(0.007,0.043+ed,abs(rho-0.934)))+0.31*slit;
-    float line=1.0-smoothstep(0.004,0.014+ed,abs(rho-0.81+0.19*angle));
-    float tilt=abs(dot(ray,norm));
-    vec3 bend=normalize(norm+0.19*at+0.13*(leaf.g-0.50)*u);
-    vec3 refl=frame*reflect(ray,bend);
-    float lighting=smoothstep(-0.49,0.62,refl.y-refl.x*0.84+0.53*cut);
-    float bands=(1.0-0.54*rho*rho+0.22*leaf.b+0.43*angle+0.094*leaf.a)*(0.42+0.68*tilt);
-    vec3 oil=0.5+0.5*cos(vec3(8.97,11.68,15.28)*bands+seed*3.1);
-    vec3 film=mix(vec3(0.06,0.09,0.072),vec3(0.85,0.81,0.66),lighting);
-    film*=0.33+0.79*oil;
-    float sparkle=0.11+0.89*smoothstep(-0.21,0.38,cut+0.23*angle+leaf.b*0.26);
-    vec3 glint=vec3(1.0,0.94,0.81)*(1.04*rim+0.49*line+0.59*leaf.a)*sparkle;
-    vec3 tint=exp2(-sigma*t);
-    float silver=clamp(0.15+0.41*leaf.b+0.61*rim+0.61*leaf.a,0.0,0.98);
-    body=mix(body,tint*(film+glint),disc*silver);
-    return chromite(body,o,ray,limit,r*(0.133+0.051*seed),sigma,u,v,norm,seed);
+vec3 ghost(vec3 body,vec3 p,vec3 ray,float limit,vec3 sigma,float pixel) {
+    vec3 size=radii[0].xyz;
+    float scale=0.61+phase*0.108;
+    vec3 a=p-vec3(0.073*handed,-0.071,0.032)*size;
+    vec4 near_hit=prism_bound(a/scale,-ray,0,false);
+    float t=-near_hit.w*scale;
+    if (t>=limit) return body;
+    vec4 far_hit=prism_bound(a/scale,ray,0,false);
+    float last=far_hit.w*scale;
+    if (last<=max(t,0.0)) return body;
+    vec4 front=vec4(0.0);
+    vec4 back=vec4(0.0);
+    if (t>0.0) front=ghost_wall((a+t*ray)/(scale*size),near_hit.xyz,t,pixel,sigma);
+    if (last<limit) back=ghost_wall((a+last*ray)/(scale*size),far_hit.xyz,last,pixel,sigma);
+    vec4 shell=phantom_pair(front,back,(min(limit,last)-max(0.0,t))/size.x);
+    return mix(body,shell.rgb,shell.a);
 }
-
-vec3 pads(vec3 body,vec3 p,vec3 ray,float limit,vec3 sigma,float pixel) {
-    vec3 u=heart_frame[0];
-    vec3 v=heart_frame[1];
-    vec3 w=heart_frame[2];
-    float width=radius[0].x;
-    float off=0.51+0.13*phase;
-    vec3 low=core+width*(0.35*handed*u-(0.26+phase*0.21)*v-0.21*w);
-    vec3 high=core+width*((phase-0.47)*handed*u+0.41*v-0.029*w);
-    if (phase<0.76) body=lily(body,p,ray,limit,sigma,low,w-1.48*v+0.84*u,width*0.34,0.77-phase*0.51,pixel);
-    if (phase>0.22) body=lily(body,p,ray,limit,sigma,high,w+0.94*v-1.15*handed*u,width*0.27,0.21+0.39*phase,pixel);
-    return lily(body,p,ray,limit,sigma,core,w+v*(0.77+phase*0.81)+u*(phase-0.30)*1.4,
-            width*off,0.41+0.53*phase,pixel);
-}
-
 
 // A little dawn trapped below ground. Three separate joints of iron
 // make the distant ridge, the middle peaks and the near escarpment.
@@ -190,8 +146,8 @@ vec3 escarpment(vec3 body,vec3 p,vec3 ray,float limit,vec3 sigma,
     return mix(b,tint*(ridge*face+light),cover*end);
 }
 
-vec3 buried_dawn(vec3 body,vec3 at,vec3 d,float distance_max,vec3 dye_local,float pixel) {
-    float width=radius[0].x;
+vec3 hidden_horizon(vec3 body,vec3 at,vec3 d,float distance_max,vec3 dye_local,float pixel) {
+    float width=radii[0].x;
     vec3 p=transpose(heart_frame)*(at-core)/width;
     vec3 ray=transpose(heart_frame)*d;
     p.x*=handed;
@@ -233,3 +189,4 @@ vec3 buried_dawn(vec3 body,vec3 at,vec3 d,float distance_max,vec3 dye_local,floa
     body=escarpment(body,p,ray,limit,sigma,sun,vec3(0.063,-0.129,1),0.098,-0.127,0.59,pixel);
     return escarpment(body,p,ray,limit,sigma,sun,vec3(0.19,0.09,1),0.269,-0.23,0.97,pixel);
 }
+#endif

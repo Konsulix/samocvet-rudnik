@@ -7,7 +7,7 @@ uniform sampler2D bed_top : repeat_disable, filter_linear;
 uniform sampler2D grit_map : repeat_enable, filter_linear_mipmap;
 uniform sampler2D cleft_map : repeat_enable, filter_linear_mipmap;
 // Shared by the actual and refracted lava. One slot per crystal.
-uniform vec4 radius[64];
+uniform vec4 radii[64];
 uniform vec4 slopes[64];
 uniform vec4 corner[64];
 uniform vec4 anchors[64];

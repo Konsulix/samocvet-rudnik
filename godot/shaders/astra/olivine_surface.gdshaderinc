@@ -1,7 +1,7 @@
 // The mesh writes depth once. Resolve the glass, including its rear
 // surface and a possible internal reflection, in this same opaque pass.
 uniform sampler2D growth : repeat_enable, filter_linear_mipmap;
-uniform vec3 dye;
+uniform vec3 absorption;
 uniform bool pair = false;
 uniform bool coil = false;
 uniform vec4 nearby[128];
@@ -36,9 +36,7 @@ float plane_at(vec3 p,vec3 ray,vec3 n,float offset) {
 #ifdef OL_BLOOM
 #include "res://shaders/astra/olivine_bloom.gdshaderinc"
 #endif
-#ifdef OL_TWIN
-#include "res://shaders/astra/olivine_twin.gdshaderinc"
-#endif
+#include "res://shaders/astra/common/rainbow.gdshaderinc"
 #ifdef OL_TIDE
 #include "res://shaders/astra/olivine_tide.gdshaderinc"
 #endif
@@ -74,7 +72,7 @@ vec3 healed(vec3 body,vec3 p,vec3 ray,float limit,vec3 sigma,vec3 n,float offset
     vec3 face=mix(body,tint*(lit*lit*0.95+0.034),min(0.92,amount+gleam*edge));
     vec3 dust=vec3(0.048,0.027,0.012)+vec3(0.45,0.24,0.072)*pow(rubble.r,4.)*lit;
     float intact=smoothstep(0.0,0.06,min(t,limit-t));
-    float weather=heart_mode==0 ? 1.0 : 0.53;
+    float weather=heart_mode==0 ? 0.69 : 0.36;
     return mix(face,tint*dust,ore*intact*weather);
 }
 
@@ -94,28 +92,21 @@ vec4 beyond(vec3 origin,vec3 ray,int id,vec3 sigma) {
         vec3 p=rotate_by(reverse_spin[i],delta);
         vec3 d=rotate_by(reverse_spin[i],ray);
         vec3 inv=reciprocal(d);
-        vec3 a=(-radius[i].xyz-p)*inv;
-        vec3 b=(radius[i].xyz-p)*inv;
+        vec3 a=(-radii[i].xyz-p)*inv;
+        vec3 b=(radii[i].xyz-p)*inv;
         float start=max(0.0,hi(min(a,b)));
         float limit=lo(max(a,b));
         if (start>=best || limit<=start) continue;
-#ifdef OL_TWIN
-        if (i<31) {
-            start=max(0.0,-prism_bound(p,-d,i).w);
-            limit=prism_bound(p,d,i).w;
-            if (start>=best || limit<=start) continue;
-        }
-#endif
         if (pair && i<2) {
             vec4 cut=fracture[i*2];
-            float dist=cut.w-dot(cut.xyz,p/radius[i].xyz);
-            float speed=dot(cut.xyz,d/radius[i].xyz);
+            float dist=cut.w-dot(cut.xyz,p/radii[i].xyz);
+            float speed=dot(cut.xyz,d/radii[i].xyz);
             if (speed>0.00001) limit=min(limit,dist/speed);
             else if (speed< -0.00001) start=max(start,dist/speed);
             else if (dist<0.) continue;
             if (start>=best || limit<=start) continue;
         }
-        vec3 rear=(p+limit*d)/radius[i].xyz;
+        vec3 rear=(p+limit*d)/radii[i].xyz;
         float back=clamp(0.29+0.38*rear.y-0.18*rear.x-0.25*rear.z,0.04,0.79);
         best=start;
         answer=vec4(vec3(0.013)+back*exp2(-sigma*(limit-start+0.09)),1.0);
@@ -132,7 +123,7 @@ float junction(int id) {
         vec3 delta=site-c.xyz;
         if (dot(delta,delta)>1.35*c.w*c.w) continue;
 #ifdef OL_TIDE
-        vec3 signed_p=rotate_by(reverse_spin[i],delta)/radius[i].xyz;
+        vec3 signed_p=rotate_by(reverse_spin[i],delta)/radii[i].xyz;
         vec3 p=abs(signed_p);
         vec4 k=slopes[i];
         float r=mix(k.x,1.0,p.y*p.y)+k.y*signed_p.y;
@@ -140,7 +131,7 @@ float junction(int id) {
         float g=max(max(side.x,side.y),p.y)-1.0;
         gap=min(gap,max(g,side.x+side.y-corner[i].x));
 #else
-        vec3 p=abs(rotate_by(reverse_spin[i],delta)/radius[i].xyz);
+        vec3 p=abs(rotate_by(reverse_spin[i],delta)/radii[i].xyz);
         vec4 k=slopes[i];
         vec4 h=vec4(p.x+p.z,p.y+k.x*p.x,p.y+k.y*p.z,p.y+k.z*p.x+k.w*p.z)-corner[i];
         float s=max(hi(p)-1.0,max(max(h.x,h.y),max(h.z,h.w))*0.77);
@@ -152,7 +143,7 @@ float junction(int id) {
 
 void fragment() {
     int id=stone;
-    vec3 size=radius[id].xyz;
+    vec3 size=radii[id].xyz;
     vec3 p=local_p*0.99994;
     vec3 q=p/size;
     vec3 eye=normalize(transpose(frame)*VIEW);
@@ -176,22 +167,22 @@ void fragment() {
     float cosine=clamp(dot(n,eye),0.0,1.0);
     float scale=1.0/size.x;
     vec2 pos=vec2(dot(p,u),dot(p,v))*scale;
-    vec4 etch=texture(growth,pos*vec2(0.48,0.31)+vec2(key,UV.x));
+    vec4 etch=texture(growth,pos*vec2(0.48,0.31)+vec2(key,UV.y));
     float pixel=clamp(min(length(dFdx(p)),length(dFdy(p)))*scale,0.0001,0.13);
     float lod=clamp(log2(262.*pixel),0.0,5.0);
     float matte=clamp(wear*(0.36+etch.b*0.59+etch.a*0.68)+chip*0.91,0.0,1.0);
-    vec4 terrace=texture(growth,pos*vec2(0.94,0.115)+vec2(UV.x,key));
+    vec4 terrace=texture(growth,pos*vec2(0.94,0.115)+vec2(UV.y,key));
     float growth_steps=0.56*terrace.b+0.44*etch.b;
     float step_height=terrace.b*0.69+pos.y*0.29+etch.b*0.085;
-    float lines=sin(step_height*53.0+UV.x*21.)*(1.0-smoothstep(0.014,0.055,fwidth(step_height)));
+    float lines=sin(step_height*53.0+UV.y*21.)*(1.0-smoothstep(0.014,0.055,fwidth(step_height)));
     float streak=(terrace.r-0.5)*smoothstep(0.22,0.62,growth_steps);
     vec3 rough=(u*(etch.r-0.5)+v*(etch.g-0.5))*(0.037+0.126*matte+0.31*chip);
 #ifdef OL_TIDE
     float r=mix(k.x,1.0,q.y*q.y)+k.y*q.y;
     vec2 at=(q.xz-k.zw*(1.0-q.y*q.y))/r;
-    vec4 lines=textureLod(growth,vec2(at.x+0.83*at.y,q.y*0.119)+UV.x,lod);
-    rough+=u*(lines.r-0.5)*(0.071+0.18*matte);
-    matte+=0.19*lines.b;
+    vec4 pulled=textureLod(growth,vec2(at.x+0.83*at.y,q.y*0.119)+UV.y,lod);
+    rough+=u*(pulled.r-0.5)*(0.071+0.18*matte);
+    matte+=0.19*pulled.b;
 #endif
     rough+=u*streak*(0.16+0.23*wear)*(1.0-abs(n.y));
     rough+=v*lines*0.012+u*(terrace.b-0.5)*0.064;
@@ -227,27 +218,27 @@ void fragment() {
     float direct=clamp(0.39+dot(frame*n,vec3(-0.56,0.67,0.2))+0.19*(frame*q).y,0.018,1.0);
     vec3 mid=(p+ray*wall.w*0.54)/size;
     vec4 fog=textureLod(growth,(mid.xy+mid.z*vec2(0.42,-0.31))*0.39+key,lod);
-    vec4 dust=textureLod(growth,(rear.yz+rear.x*vec2(-0.32,0.65))*0.41*scale+UV.x,lod);
+    vec4 dust=textureLod(growth,(rear.yz+rear.x*vec2(-0.32,0.65))*0.41*scale+UV.y,lod);
     float haze=0.67*fog.b+0.33*dust.b;
     float milk=clamp((0.03+wear*0.76)*smoothstep(0.23,0.91,haze+0.13*wear),0.0,1.0);
     // Fe-rich swirls and partially healed partings interrupt the broad
     // windows. Sample them at depth, not in the surface's UV frame.
     float density=1.09+0.29*(key-0.5)+1.16*(haze-0.44)+0.19*(wear-0.41);
     float enriched=smoothstep(0.37,0.79,0.63*dust.b+0.37*fog.b);
-    vec3 mineral=mix(dye,vec3(2.07,1.62,4.53),0.17+0.26*enriched);
+    vec3 mineral=mix(absorption,vec3(2.07,1.62,4.53),0.17+0.26*enriched);
     mineral*=1.0+0.19*smoothstep(0.24,0.86,0.84-mid.y+haze-0.29);
     if (heart_mode==3 && id==0) mineral=mix(mineral,vec3(2.31,1.11,4.92),0.37);
     if (coil) {
-        mineral=mix(dye,vec3(1.39,1.14,4.87),smoothstep(0.0,16.0,float(id))*0.79);
-        mineral*=vec3(0.92+0.18*key,0.96+0.17*UV.x,1.0);
+        mineral=mix(absorption,vec3(1.39,1.14,4.87),smoothstep(0.0,16.0,float(id))*0.79);
+        mineral*=vec3(0.92+0.18*key,0.96+0.17*UV.y,1.0);
 #ifdef OL_TIDE
     } else {
 #else
     } else if (id!=0 && (!pair || id>1)) {
 #endif
-        float shift=smoothstep(0.31,0.90,UV.x);
-        mineral=mix(dye,vec3(0.87,1.24,5.6),shift*0.83);
-        mineral=mix(mineral,vec3(2.94,1.18,4.35),0.73*(1.0-smoothstep(0.02,0.44,UV.x)));
+        float shift=smoothstep(0.31,0.90,UV.y);
+        mineral=mix(absorption,vec3(0.87,1.24,5.6),shift*0.83);
+        mineral=mix(mineral,vec3(2.94,1.18,4.35),0.73*(1.0-smoothstep(0.02,0.44,UV.y)));
         density*=0.86+0.53*key;
     }
     if (capped && (id==0 || size.x>0.23)) {
@@ -290,20 +281,19 @@ void fragment() {
     if (size.x>0.16) {
         body=healed(body,p,ray,wall.w,sigma,normalize(vec3(0.72-key,0.61,0.83)),
                 (0.66*key-0.41)*size.x,key,wear,lod);
-        body=healed(body,p,ray,wall.w,sigma,normalize(vec3(-0.58,0.93,0.28+UV.x*0.41)),
-                (0.51-0.95*UV.x)*size.y,UV.x,wear,lod);
+        body=healed(body,p,ray,wall.w,sigma,normalize(vec3(-0.58,0.93,0.28+UV.y*0.41)),
+                (0.51-0.95*UV.y)*size.y,UV.y,wear,lod);
     }
 #ifdef OL_BLOOM
     if (id==0) body=pressure_bloom(body,p,ray,wall.w,sigma,pixel);
-#elif defined(OL_TWIN)
-    if (id<3) body=future_growth(body,p,ray,wall.w,sigma,pixel,id);
 #elif !defined(OL_TIDE)
-    if (heart_mode==1 && id==0) body=pads(body,p,ray,wall.w,sigma,size.x*pixel);
-    if (heart_mode==2 && id==0) body=iron_fern(body,p,ray,wall.w,sigma,pixel);
-    if (heart_mode==3 && id==0) body=buried_dawn(body,p,ray,wall.w,sigma,pixel);
+    if (id==0 && (heart_mode==1 || heart_mode==2))
+        body=deposit(body,p,ray,wall.w,sigma,pixel);
+    if (id==0 && heart_mode==4) body=ghost(body,p,ray,wall.w,sigma,pixel);
+    if (heart_mode==3 && id==0) body=hidden_horizon(body,p,ray,wall.w,sigma,pixel);
 #endif
     if (chip>0.01) {
-        vec2 st=pos*vec2(0.62,1.28)+vec2(0.33-key,UV.x-0.68);
+        vec2 st=pos*vec2(0.62,1.28)+vec2(0.33-key,UV.y-0.68);
         vec4 pit=textureLod(growth,st*vec2(0.92,1.23),lod);
         float arc=length(st)+0.141*etch.b+0.048*pit.b;
         float crack=smoothstep(0.53,0.91,sin(arc*52.0+pit.r*3.1));
@@ -321,6 +311,10 @@ void fragment() {
     glass=shoulder(glass,0.068,0.174+0.18*lip);
     glass*=mix(vec3(0.90,0.90,0.78),vec3(1.0),lip);
     glass+=vec3(0.84,0.91,1.0)*(0.022*graze+lip*0.057+chip*0.019);
+    if (irid_area>0.0 && chip<0.5 && lip<0.5) {
+        vec3 film=rainbow(UV2,pos,cosine,vec3(etch.b,terrace.b,etch.a),key,0.89);
+        glass+=film*(0.62+0.38*direct)*vec3(0.97,0.89,0.91);
+    }
     float foot=1.0;
     if (host>=0) {
         vec3 bp=bed_inv*site;

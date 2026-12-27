@@ -41,7 +41,7 @@ func emit(gem: Crystal, id: int, dst: Batch) -> void:
     var joint := gem.cuts[0]
     var corner := gem.cuts[1]
     var normal := Vector3(joint.x,joint.y,joint.z)
-    var uv := Vector2(gem.fleck,0)
+    var uv := Vector2(dst.height,gem.fleck)
     for k in 4:
         var piece := Solid.new()
         # Replay the parent shoulders and the chip before cutting the
