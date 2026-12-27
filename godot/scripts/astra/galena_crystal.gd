@@ -40,12 +40,12 @@ func _trim(stock: Section, large: bool) -> void:
     # Thin, uneven {110} facets. The eight dominant {111} faces take
     # their place on octahedra.
     if habit != Habit.OCTA:
-        var bevel := rng.randf_range(0.007,0.031) * (1.0 if large else 2.45)
+        var bevel := rng.randf_range(0.017,0.038) * (1.0 if large else 1.83)
         for k in 3:
             for i in 4:
                 var n: Vector3 = AXIS[k] * (1 if i&1 else -1)
                 n += AXIS[(k+1)%3] * (1 if i&2 else -1)
-                stock.cut(n,2.0 - bevel*rng.randf_range(0.47,1.43),0.94)
+                stock.cut(n,2.0 - bevel*rng.randf_range(0.77,1.28),0.94)
     var scatter := 0.057 if habit == Habit.OCTA else 0.39*(3.0-cut)
     for i in 8:
         var n := Vector3(1 if i&1 else -1,1 if i&2 else -1,1 if i&4 else -1)

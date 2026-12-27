@@ -33,7 +33,7 @@ vec4 corners(vec3 a) {
 // Estimate the footprint of a reflection on the same height field as
 // the contact shadows. Rough faces see the filtered colour of the rock.
 vec3 ground_hit(vec3 sky, vec3 origin, vec3 dir, float blur, inout float first) {
-    if (dir.y>=-.058) return sky;
+    if (ground_amount<.5 || dir.y>=-.058) return sky;
     float t = max(.0,-origin.y/dir.y);
     vec3 p = origin+t*dir;
     vec3 ground = textureLod(roof,.5+p.xz*vec2(.375,.5),1.).rgb;
@@ -48,7 +48,7 @@ vec3 ground_hit(vec3 sky, vec3 origin, vec3 dir, float blur, inout float first) 
     vec3 chalk = textureLod(substrate,spot.xz*vec2(.54,.58)*1.62,blur+1.+t*1.1).rgb;
     vec3 bed = ground_color*(.41+4.06*chalk*chalk)*(1.-.72*ground.g);
     if (weight>.62) first = t;
-    return mix(sky,bed,.73*weight);
+    return mix(sky,bed+.13*sky,.61*weight);
 }
 
 // Rough reflections only. Fit a cone along each calcite tooth or a
@@ -129,13 +129,13 @@ vec3 reflect_group(vec3 ro, vec3 rd, vec3 surface, mat3 view, float blur, out fl
             alpha = smoothstep(0.0,0.047+start*0.09*blur,finish-start);
         }
     }
-    ao = mix(0.083,1.0,smoothstep(-0.09,0.92,gap));
+    ao = mix(.29,1.0,smoothstep(-.16,.83,gap));
     vec3 sky = room(rd,ro,view,blur);
     if (alpha>0.0) {
         vec3 bounce = reflect(rd,hit_normal);
         vec3 radiance = room(bounce,ro+rd*first,view,blur+1.24);
         float open = smoothstep(-0.21,0.14,dot(bounce,surface)+0.13*first);
-        vec3 reflected = vec3(0.017,0.025,0.038)+radiance*vec3(0.36,0.42,0.51)*mix(0.15,0.9,open);
+        vec3 reflected = vec3(.046,.060,.082)+radiance*vec3(.49,.54,.63)*mix(.34,.95,open);
         sky = mix(sky,reflected,alpha*(1.0-smoothstep(0.22,1.5,first)));
     }
     return ground_hit(sky,ro,rd,blur,first);
@@ -174,7 +174,7 @@ vec3 self_mirror(vec3 sky, vec3 ray, mat3 view, float blur, out float exposure) 
         vec3 n = unspin(vec4(-q.xyz,q.w),hand*axis);
         vec3 next = reflect(ray,n);
         vec3 hit = site+ray*limit*spans[0].x;
-        vec3 wall = vec3(.018,.021,.027)+room(next,hit,view,blur+1.)*vec3(.28,.321,.41);
+        vec3 wall = vec3(.046,.061,.084)+room(next,hit,view,blur+.85)*vec3(.37,.435,.54);
         sky = mix(sky,wall,.96*smoothstep(.001,.08,outside-limit));
     }
     return sky;
@@ -200,30 +200,23 @@ void fragment() {
         fine_uv = barbs*vec2(2.81,.238)+offset;
     }
     vec4 fine = texture(slip,fine_uv);
+    // The terrace map is a small perturbation of a single optical plane.
+    // Keep broad reflections coherent even on the oldest cubic faces.
     float film = .67*broad.b+.43*field.b+.19*fine.b-.11;
-    float age = smoothstep(.30,.87,film+.38*worn-.17);
-    age *= (1.0-.89*fresh)*(1.0-.34*bevel);
-    float patina = smoothstep(.244,.789,film+phase*.14)*bloom_extent*(1.0-fresh);
-    // The thin ridge of each pinion is a younger silver edge.
-    patina *= 1.-.74*step(.987,COLOR.b);
-    vec2 slope = .51*(broad.rg-.5)+.78*(field.rg-.5)+.35*(fine.rg-.5);
-    float weather = (.13+.87*worn)*age;
-    float mature = smoothstep(.033,.83,worn);
-    vec2 ripple = vec2(broad.ba-.5)*(.027+.132*worn) + (field.ba-.5)*.034;
-    float scratch = (.31*field.a+.41*broad.a+.28*fine.a)-.46;
-    vec2 warp = UV*(.026+.127*worn) + ripple + slope*(.065+.151*mature+.211*weather);
-    if (owner< -1.5) {
-        warp += vec2(1.,-.82*sign(UV.y))*(fine.r-.5)*.216;
-    }
-    warp += vec2(scratch,field.b-.47)*vec2(.06,.029);
-    warp *= 1.0 - .48*fresh-.61*bevel;
-    warp += fault*vec2(.17*phase-.07,.043-.102*phase);
+    float age = worn*(1.0-.82*fresh)*(1.0-.5*bevel);
+    float patina = smoothstep(.19,.68,film+phase*.14)*bloom_extent*(1.0-.93*fresh);
+    vec2 slope = .27*(broad.rg-.5)+.72*(field.rg-.5)+.12*(fine.rg-.5);
+    float scratch = (.42*field.a+.42*broad.a+.16*fine.a)-.46;
+    vec2 warp = UV*(.006+.026*age) + (broad.ba-.5)*(.004+.012*age);
+    warp += slope*(.008+.038*age) + vec2(scratch,field.b-.47)*vec2(.014,.005);
+    warp *= 1.0-.43*fresh-.73*bevel;
+    warp += fault*vec2(.13*phase-.06,.032-.084*phase);
     vec3 n = normalize(local_n+across*warp.x+cross(local_n,across)*warp.y);
     float cosine = clamp(dot(n,eye),0.0,1.0);
     float fresnel = pow(1.0-cosine,5.0);
     vec3 d = reflect(-eye,n);
-    float blur = .82+2.26*worn+2.86*weather+.47*patina;
-    blur *= 1.0-.54*fresh-.37*bevel;
+    float blur = .82+1.53*age+.38*field.b+.17*patina;
+    blur *= 1.0-.28*fresh;
     float ao;
     float closest;
     vec3 incident = reflect_group(site,d,local_n,view,blur,ao,closest);
@@ -231,35 +224,32 @@ void fragment() {
     incident = returned_light(incident,d,closest,blur,group_ao);
     float exposure = 1.;
     if (fault>.5) incident = self_mirror(incident,d,view,blur,exposure);
-    vec3 lead = mix(vec3(.391,.43,.486),vec3(.408,.512,.71),metal_tone);
-    lead = mix(lead,vec3(.613,.659,.733),fresh);
-    vec3 f0 = mix(lead,vec3(.184,.20,.245),weather*.87);
-    float depth = film + .21*(1.0-cosine)+.14*scratch+.079*(seed_shift-.5);
-    vec3 oxide = mix(vec3(.241,.094,.325),vec3(.052,.12,.438),smoothstep(.437,.679,depth));
-    oxide = mix(oxide,vec3(.048,.293,.407),smoothstep(.721,.971,depth));
-    f0 = mix(f0,oxide,patina*.948);
-    f0 *= 1.0-.527*cleave*(1.-fresh);
-    vec3 spec = mix(f0,vec3(.93),fresnel);
-    float fold = clamp(.996+(.13+.47*mature)*scratch-.324*weather+.21*(broad.a-.44),.45,1.31);
+    vec3 lead = mix(vec3(.594,.621,.658),vec3(.426,.548,.714),metal_tone);
+    lead = mix(lead,vec3(.744,.782,.85),fresh*.88);
+    vec3 f0 = lead*(1.-age*.156);
+    float depth = film + .19*(1.0-cosine)+.12*scratch+.079*(seed_shift-.5);
+    vec3 oxide = mix(vec3(.32,.147,.45),vec3(.087,.22,.59),smoothstep(.42,.646,depth));
+    oxide = mix(oxide,vec3(.072,.406,.562),smoothstep(.711,.971,depth));
+    f0 = mix(f0,oxide,patina*.95);
+    f0 *= 1.0-.192*cleave*(1.-fresh);
+    vec3 spec = mix(f0,vec3(.87),fresnel);
+    float fold = clamp(1.0+(.11+.19*age)*scratch+.046*(broad.b-.46),.85,1.13);
     vec2 plane = .5+site.xz*vec2(.375,.5);
     float top = textureLod(roof,plane,.16).r-.65;
     float root = mix(1.0,smoothstep(-.014,.078,site.y-top)*.80+.20,ground_amount);
     float above = textureLod(roof,plane+local_n.xz*vec2(.006,.008),.29).b*2.8022-.5;
     float shade = smoothstep(.031,.149,above-site.y)*smoothstep(.06,.68,local_n.y);
-    root *= 1.0-.52*shade;
+    root *= 1.0-.29*shade;
     if (owner>=-.5 && fault<.5) root *= root_shadow(site);
     root *= group_ao;
     float visibility = root*ao*COLOR.a;
-    float up = smoothstep(.19,.91,(view*n).y);
-    incident *= (.715+.159*fault+.21*bevel) / (1.0+.25*incident);
-    incident += vec3(.224,.246,.305)*up;
-    float skim = smoothstep(.47,.88,(view*n).y)*smoothstep(.11,.52,1.-cosine);
-    incident += vec3(.23,.211,.242)*skim;
-    vec3 radiance = spec*visibility*fold*exposure*(incident+.037+.073*weather);
-    // Open seams lose their direct reflection first. Keep a little
-    // diffuse return from the matrix and the surrounding dull lead.
-    vec3 fill = mix(ground_color,vec3(.034,.042,.059),smoothstep(.028,.55,site.y));
-    radiance += fill*.145*COLOR.a*(1.-root*ao);
-    radiance /= 1.0+(.71-.51*bevel)*radiance;
+    // A very narrow bevel can hit just one MSAA sample. Let it pick
+    // up the room softly, without drawing a white dotted outline.
+    incident = mix(incident,vec3(.32,.35,.41)+.43*incident,bevel);
+    vec3 radiance = spec*fold*visibility*exposure*(incident+.052);
+    vec3 fill = mix(ground_color,vec3(.055,.078,.115),smoothstep(.031,.37,site.y));
+    radiance += fill*.261*COLOR.a*(1.-root*ao);
+    // A gentle shoulder keeps the shape of the softboxes at a glancing angle.
+    radiance = 1.37*radiance/(1.0+1.13*radiance);
     ALBEDO = radiance;
 }

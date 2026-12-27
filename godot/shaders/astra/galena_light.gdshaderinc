@@ -50,10 +50,18 @@ vec3 room(vec3 d, vec3 p, mat3 view, float blur) {
     // both a black flag and a silk, with a different edge at each depth.
     float b = dot(w,d);
     float t = sqrt(max(0.01,b*b + 5.29 - dot(w,w))) - b;
-    vec3 sky = silk(view*(w+t*d),blur);
+    vec3 dir = normalize(view*(w+t*d));
+    vec3 sky = silk(dir,blur);
+    // A curved white ceiling and a low strip of warm bounce in the
+    // studio. Only the lights move across the face when the card turns.
+    float high = smoothstep(.02,.91,dir.y);
+    float low = smoothstep(.29,.98,-dir.y);
+    sky += vec3(.07,.091,.125)*(.43+high+.31*low);
+    sky += vec3(.21,.234,.29)*high*high+vec3(.143,.113,.091)*low;
+    if (ground_amount<.5) return sky;
     float bed = smoothstep(0.18,0.68,-d.y-0.18*p.y);
     bed *= 1.0-smoothstep(0.58,1.31,length(p.xz+d.xz*(p.y+0.10)/max(-d.y,0.14)));
-    return mix(sky,ground_color,ground_amount*bed*0.93);
+    return mix(sky,ground_color,bed*.65);
 }
 
 float gap_to(vec3 p, vec3 size, float trim) {
