@@ -18,6 +18,7 @@ var phase: float
 var rng := RandomNumberGenerator.new()
 var body := -1
 var split := false
+var damage := 0
 var clefts := PackedVector4Array()
 
 func _init(at: Vector3, basis: Basis, size: Vector3, growth: Habit, weather: float, key: int) -> void:
@@ -58,6 +59,31 @@ func _trim(stock: Section, large: bool) -> void:
         if depth > 0.04:
             var adjacent: Vector3 = (n + AXIS[i%3]*0.55).normalized()
             stock.cut(adjacent,stock.support(adjacent)-depth*0.52,0.46)
+
+# Clip the convex stock first. No additional draws from the growth
+# stream, so the surrounding matrix and the older terraces stay put.
+func _impact(stock: Section) -> void:
+    var sign_x := 1. if axes.x.dot(Vector3(.0,.25,1.))>=.0 else -1.
+    var side := Vector3.RIGHT*sign_x
+    var u := .148+.096*phase
+    var front := Vector3.BACK
+    var up := Vector3.UP
+    var n := (up+front*(.84+.312*phase)+side*u).normalized()
+    var amount := .114+.056*phase
+    if damage>=2: amount += .285
+    if damage>=3: amount += .174
+    stock.cut(n,stock.support(n)-amount,.286)
+    n = (side+up*(.54+.53*phase)-front*.23).normalized()
+    stock.cut(n,stock.support(n)-amount*.72,.286)
+    if damage>=2:
+        n = (up*.69+front-side*(.43+.317*phase)).normalized()
+        stock.cut(n,stock.support(n)-amount*.73,.286)
+    if damage==3:
+        # A near-{100} break takes the crown, including its old bevels.
+        # Keep the centre of each remaining hopper inside its cut plane.
+        var slope := Vector3(.093*sign_x,1.,.139+.086*phase)
+        stock.cut(slope,.238+.148*phase,.286)
+        stock.cut(Vector3(.41*sign_x,.35,1.),.738+.114*phase,.286)
 
 func _mirror_fault(stock: Section) -> void:
     # A fracture chases a stack of parallel {100} planes in from an
@@ -215,6 +241,7 @@ func grow(mesh: Surface) -> void:
     var main := extent.length() > 0.27
     var stock := Section.new()
     _trim(stock,main)
+    if damage: _impact(stock)
     if split: _mirror_fault(stock)
     if main and habit == Habit.BLOCK and wear > 0.18: _cleavage(stock)
     if main and habit == Habit.OCTA:
@@ -229,7 +256,14 @@ func grow(mesh: Surface) -> void:
         if f.kind==.218:
             c.r = fposmod(face_seed+9.319*f.p[0].dot(f.n),1.0)
             c.g = rng.randf_range(.076,.263)
-        if habit == Habit.WELL and f.kind == 0.0:
+        if f.kind==.286:
+            c.g = .048
+            c.r = fposmod(face_seed*1.41,.99)
+            if damage>=2 and _wide(f.p):
+                _ledge(mesh,f.p,f.n,c)
+            else:
+                mesh.patch(f.p,f.n,c)
+        elif habit == Habit.WELL and f.kind == 0.0:
             _well(mesh,f.p,f.n,c)
         elif main and habit==Habit.BLOCK and not split and f.kind==0.0 and _wide(f.p) and rng.randf()<.62:
             _ledge(mesh,f.p,f.n,c)

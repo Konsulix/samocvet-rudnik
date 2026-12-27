@@ -196,6 +196,12 @@ func _make(seed_v: int, integ := 100) -> Node3D:
         2: _octahedra()
         3: _hoppers()
         4: _infinity()
+    var stage := 0 if integ>=88 else (1 if integ>=70 else (2 if integ>=50 else 3))
+    if stage:
+        # The leading edge takes the blow. More severe damage reaches
+        # the adjoining crystals without rearranging the composition.
+        for i in mini(stones.size(),stage+1):
+            stones[i].damage = stage if i==0 else maxi(1,stage-i)
     _register()
     var hero := stones[0]
     hero.split = split

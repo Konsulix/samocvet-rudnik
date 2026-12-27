@@ -236,6 +236,13 @@ func grow(seed_v: int, shape: Crystal, surface: Surface) -> void:
     for corner in 8:
         if corner==broken or rng.randf()<.41: continue
         _fracture(corner,rng.randi_range(1,7),rng.randi_range(2,5),rng.randi_range(2,7))
+    if crystal.damage:
+        # Each successive state includes the previous missing volumes.
+        _fracture(broken^1,6,5,4)
+        if crystal.damage>=2: _fracture(broken^1,10,10,11)
+        if crystal.damage>=3:
+            _cut(2,0,18,N,9,0,N)
+            _cut(2,0,15,N,3,12,N)
     _connected()
     for i in 8:
         var n := Vector3(1 if i&1 else -1,1 if i&2 else -1,1 if i&4 else -1)
