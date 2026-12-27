@@ -47,7 +47,7 @@ void fragment() {
     vec3 fault = parting(plane,part);
     float v = abs(UV.x);
     float t = UV.y;
-    float stem = step(0.5,UV2.x);
+    float stem = step(0.5,UV2.x) * (1.0-step(1.5,UV2.x));
     float edge = smoothstep(0.74, 1.025, v);
     float rib = 1.0 - smoothstep(0.034, 0.155, v);
     float along = t * UV2.y;
@@ -59,6 +59,18 @@ void fragment() {
     float groove = thread(lateral+0.115,0.081)*smoothstep(0.1,0.34,v);
     float fibre = thread(UV.x*2.35 + t*0.49 + 0.072*part.b,0.092);
     float relief = mix(0.205*twig + 0.36*rib, 0.135*fibre + 0.095*rib, stem);
+    if (UV2.x > 1.5) {
+        float spoke = (0.5+0.5*UV.x)*UV2.y - 0.5;
+        float first = smoothstep(0.05,0.68,t)*0.245;
+        float second = smoothstep(0.39,0.94,t)*0.152;
+        float a = abs(fract(spoke+0.5)-0.5) - first;
+        float b = abs(a) - second;
+        float primary = thread(a,0.049);
+        float small = thread(b,0.032);
+        relief = mix(0.49*primary,0.39*small,smoothstep(0.37,0.79,t));
+        groove = thread(b+0.057,0.05) + 0.37*thread(spoke+0.5,0.060);
+        edge = max(edge,smoothstep(0.91,1.0,t));
+    }
     float grain = leaf.a-0.5 + (dust.a-0.5)*0.58;
     float zone = 0.29*COLOR.r+0.22*COLOR.g + 0.34*leaf.b + 0.27*part.b;
     float wear = 0.65*leaf.b + 0.22*dust.b + 0.28*part.b + 0.16*COLOR.b - 0.21*grain;

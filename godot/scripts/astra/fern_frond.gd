@@ -307,3 +307,89 @@ func fiddlehead() -> void:
     stipe(line, width * 1.28, width, 2.0, 0.002)
     _curl(center, radius, hand, width, true)
     pins["mineral"] = bed.at(line.at(0.53), 0.031)
+
+## Maidenhair. Sweep rays, not straight crossbars: each point on the edge
+## has its own radius and the shadow stops at each individual incision.
+func _fan(foot: Vector2, axis: Vector2, radius: float, spread: float, node: float) -> void:
+    var lobes := rng.randi_range(4, 7)
+    var sway := r(-0.15, 0.15)
+    var bow := r(-0.057, 0.078)
+    var bend := r(-0.153, 0.154)
+    var color := Color(node, r(0.06, 0.97), r(0.04, 0.91), 1.0)
+    var params := Vector2(2.0, lobes)
+    var count := 6 * lobes
+    var sink := 0.04
+    for i in count + 1:
+        var u := 2.0 * i / count - 1.0
+        if i % 6 == 0:
+            sink = r(0.075, 0.293)
+        var notch := pow(1.0 - sin((i % 6)*PI/6.0), 1.23)
+        var len := radius * r(0.98, 1.021) * (1.0 - 0.17 * u * u + sway * u - sink * notch)
+        var phi := spread * u + 0.023 * sin(u * TAU + bend*8.0)
+        var tip := Vector2.ZERO
+        var root := Vector2.ZERO
+        var ridge := sin(u * PI * lobes + 0.71) * 0.24 + 0.42 * cos(u * PI)
+        for j in 9:
+            var t := 0.125 * j
+            var ray := axis.rotated(phi + bend * (1.0 - t) + bow * u * sin(PI*t))
+            var p := foot + ray * maxf(0.0007, (0.012 + t) * len)
+            var high := 0.002 + radius * (0.021 + 0.025 * ridge - 0.014 * u * u
+                + 0.009 * sin(10.0 * t + u * 3.9 + node)) * (1.0 - 0.81 * pow(t, 6.0))
+            cast.point(bed.at(p, lower + high), Vector2(u, t), params, color)
+            if j == 0:
+                root = p
+            tip = p
+        _link(i, 9, root, tip)
+
+func _spray(line: Axis, count: int, width: float, side: float, node: float, mark: bool) -> void:
+    var size := width * r(0.96, 1.12)
+    var spread := r(0.66, 0.86)
+    for k in count:
+        var f := (k + r(0.50, 0.66)) / count
+        var t := line.station(f * 0.855)
+        var start := line.at(t)
+        var tang := line.direction(t)
+        var dir := tang.rotated(side * (1.55 - 0.55 * f + r(-0.093, 0.093)))
+        var length := size * r(0.21, 0.43)
+        var base := start + dir * length
+        var link := Axis.new(start, start + tang * length * 0.29, base - dir * length * 0.24, base)
+        var radius := size * r(0.89, 1.14) * (1.0 - 0.22 * f)
+        stipe(link, 0.0056, 0.0038, 0.8)
+        _fan(base, dir, radius, spread * r(0.86, 1.01), node)
+        if mark and k == 1:
+            pins["mineral"] = bed.at(base + dir * (0.65 * radius), 0.011)
+        if k > 0 and k < count - 1:
+            t = line.station(f * 0.89 - 0.059)
+            start = line.at(t)
+            tang = line.direction(t)
+            dir = tang.rotated(-side * r(0.85, 1.16))
+            base = start + dir * length * 0.81
+            link = Axis.new(start, start + tang * length * 0.32, base - dir * length * 0.19, base)
+            stipe(link, 0.0044, 0.0029, 0.6)
+            _fan(base, dir, size * r(0.67, 0.89), spread * 0.96, node)
+    _fan(line.d, line.direction(1.0).rotated(side * r(-0.31, 0.07)), size * 1.11,
+        spread * r(1.02, 1.26), node)
+    stipe(line, 0.0094, 0.0034, 1.0)
+
+func maidenhair() -> void:
+    var hand := -1.0 if rng.randi() & 1 else 1.0
+    var root := Vector2(hand * r(-0.51, -0.22), -1.05)
+    var top := Vector2(hand * r(-0.02, 0.29), 0.87)
+    var line := Axis.new(root, root + Vector2(hand * 0.57, 0.69),
+        top - Vector2(hand * 0.21, 0.52), top)
+    var wind := r(-0.18, 0.12)
+    for side in [-1, 1]:
+        var sign_f := float(side) * hand
+        for i in 3:
+            var node := 0.181 + (0.076 if side == 1 else 0.0) + 0.236 * i + r(-0.02, 0.024)
+            var start := line.at(line.station(node))
+            var direction := Vector2(sign_f, (0.19 + 0.22 * i) + sign_f * wind).normalized()
+            var reach := (0.97 - 0.172 * i) * r(0.92, 1.075)
+            var tip := start + direction * reach
+            var first := direction.rotated(-sign_f * r(0.10, 0.33))
+            var last := direction.rotated(sign_f * r(0.18, 0.47))
+            var bough := Axis.new(start, start + first * reach * 0.36, tip - last * reach * 0.32, tip)
+            _spray(bough, 4 if i != 2 else 3, 0.176 - 0.015 * i, sign_f, node, i == 1 and side > 0)
+    _fan(top, line.direction(1.0), 0.215, 0.91, 1.0)
+    stipe(line, 0.018, 0.0042, 1.77)
+    pins["habit"] = bed.at(line.at(0.53), 0.016)

@@ -35,6 +35,7 @@ const HABITS := [
     ["fern_plume", "Plume"],
     ["fern_thicket", "Thicket"],
     ["fern_crozier", "Crozier"],
+    ["fern_fans", "Maidenhair"],
 ]
 
 ## Separate rolls so changing the number of segments in a leaf does not
@@ -73,6 +74,7 @@ static func build(seed_v: int) -> Node3D:
         0: plant.plume()
         1: plant.thicket()
         2: plant.fiddlehead()
+        3: plant.maidenhair()
     bed.bake()
     var strata := Strata.new(bed, rock_rng)
     strata.build()
