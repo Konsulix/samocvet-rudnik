@@ -28,8 +28,8 @@ const LABELS := {
 # manganese in the rose absorb even their strongest transmitted channel.
 const DYES := [
     Vector3(3.23,1.92,0.87), Vector3(0.47,1.66,4.63), Vector3(0.48,0.41,0.31),
-    Vector3(0.77,2.38,2.07), Vector3(4.09,1.01,1.46)]
-const GLOWS := [Color("354d70"),Color("87542e"),Color("55728d"),Color("834e53"),Color("276962")]
+    Vector3(0.18,3.45,2.24), Vector3(4.09,1.01,1.46)]
+const GLOWS := [Color("354d70"),Color("87542e"),Color("55728d"),Color("964d5d"),Color("276962")]
 
 var sd: int
 var form: Form
@@ -78,10 +78,10 @@ func _init(seed_v: int) -> void:
         share = Share.roll(sd ^ 0x9b37a5, Vector3(0.30,0.36,0.50))
     var tint := r.randf()
     color = Hue.PEARL
-    if tint<0.14: color = Hue.BLUE
-    elif tint>=0.27 and tint<0.39: color = Hue.HONEY
-    elif tint>=0.73 and tint<0.85: color = Hue.PINK
-    elif tint>=0.91: color = Hue.TEAL
+    if tint<0.19: color = Hue.BLUE
+    elif tint>=0.27 and tint<0.44: color = Hue.HONEY
+    elif tint>=0.69 and tint<0.855: color = Hue.PINK
+    elif tint>=0.895: color = Hue.TEAL
     if form == Form.ANTIPODES:
         var pair := [Hue.BLUE,Hue.HONEY] if wonders.randf()<0.72 else [Hue.TEAL,Hue.PINK]
         var facing := wonders.randi_range(0,1)
