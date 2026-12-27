@@ -1,0 +1,137 @@
+## Composition is specified in root space. Basal faces, side facets
+## and the contact with the ore have independent orientations.
+extends RefCounted
+
+const Table := preload("res://scripts/astra/barite_table.gd")
+const Plan := preload("res://scripts/astra/barite_plan.gd")
+
+var plan: Plan
+var rng: RandomNumberGenerator
+var cuts: RandomNumberGenerator
+var plates: Array[Table] = []
+var grown := {}
+
+
+func _init(recipe: Plan) -> void:
+    plan = recipe
+    rng = recipe.dice(0x482743e)
+    cuts = recipe.dice(0xb4e1f12)
+    match recipe.form:
+        Plan.Form.TABLET: _tablet()
+        Plan.Form.CREST: _crest()
+        Plan.Form.ROSE: _rose()
+    grown[Plan.HABITS[plan.form]] = [plates[0].pin(0.0,0.87)]
+    grown[Plan.COLORS[plan.color]] = [plates[0].pin(-0.15,0.27)]
+
+
+func _range(a: float,b: float) -> float:
+    return rng.randf_range(a,b)
+
+
+static func frame(lean: float, lift: float, swivel: float) -> Basis:
+    return Basis(Vector3.BACK,-deg_to_rad(lean))*Basis(Vector3.RIGHT,deg_to_rad(lift)) \
+        *Basis(Vector3.UP,deg_to_rad(swivel))
+
+
+func _blade(foot: Vector3, axes: Basis, size: Vector3, shape: float, angle: float,
+        milk := 0.0) -> Table:
+    var p := Table.new(foot + axes.y*size.y, axes, size, cuts, shape, angle,
+        plan.haze + milk, plan.erosion)
+    plates.append(p)
+    return p
+
+
+# A long, heavy table and its shorter, later generation. The second
+# group crosses the principal cleavage instead of lining up with it.
+func _tablet() -> void:
+    var s := plan.mirror
+    var lean := s*_range(6.0,25.0)
+    var tilt := _range(-19.0,4.0)
+    var swivel := s*_range(8.0,33.0)
+    var a := frame(lean,tilt,swivel)
+    var size := Vector3(_range(0.42,0.66),_range(0.78,1.00),_range(0.15,0.245))
+    var foot := Vector3(-s*_range(0.0,0.18),-0.18,-0.01)
+    var shape := _range(0.30,0.69)
+    var angle := _range(40.0,57.0)
+    var main := _blade(foot,a,size,shape,angle)
+    var pair := rng.randf() < 0.62
+    var count := rng.randi_range(1,3)
+    for i in count:
+        var w := float(i+1)/count
+        var v := 1.0-w*_range(0.24,0.54)
+        var at := foot-a.x*s*size.x*(0.39+0.38*w) - a.z*size.z*(0.45+1.42*w)
+        _blade(at,frame(lean-s*_range(4.0,18.0)*w,tilt+_range(-7.0,8.0),swivel+s*9.0*w),
+            Vector3(size.x*_range(0.49,0.84),size.y*v,size.z*0.57),shape,angle,0.04)
+    if pair:
+        var side := Vector3(-0.39*s,-0.15,0.16)
+        var swing := -s*_range(14.0,43.0)
+        _blade(side,frame(swing,_range(1.0,17.0),s*_range(-44.0,-11.0)),
+            Vector3(_range(0.24,0.35),size.y*_range(0.42,0.70),size.z*0.74),shape,angle)
+    var n := rng.randi_range(2,5)
+    for i in n:
+        var q := float(i)/(n-1)
+        var at := foot + a.x*s*size.x*_range(0.16,0.76) + Vector3(0,0.015,_range(0.22,0.40))
+        var h := (0.18+0.15*q)*_range(0.79,1.27)
+        _blade(at,frame(s*(19.0+42.0*q),_range(-4.0,23.0),_range(-57.0,44.0)),
+            Vector3(h*_range(0.45,0.86),h,h*_range(0.15,0.38)),shape,angle,0.20)
+    main.mist *= 0.81
+
+
+# Divergent books, viewed obliquely to the long, parallel sides.
+func _crest() -> void:
+    var s := plan.mirror
+    var count := rng.randi_range(6,10)
+    var sweep := _range(31.0,55.0)
+    var lift := _range(-14.0,-2.0)
+    var turn := _range(39.0,68.0)
+    var spread := _range(0.17,0.43)
+    var peak := _range(-0.46,0.29)
+    var shape := _range(0.55,0.92)
+    var angle := _range(36.0,51.0)
+    var high := 0.0
+    var hero := 0
+    for i in count:
+        var t := 2.0*i/(count-1)-1.0
+        var h := (0.46+0.33*exp(-1.85*(t-peak)*(t-peak)))*_range(0.83,1.17)
+        var a := frame(s*(sweep*t+_range(-5.0,7.0)),lift+_range(-8.0,11.0),
+                s*(turn+_range(-12.0,12.0)-11.0*t))
+        var foot := Vector3(s*t*spread,-0.17, -0.02-t*0.17)
+        var p := _blade(foot,a,Vector3(h*_range(0.34,0.62),h,_range(0.062,0.125)),shape,angle)
+        if p.center.y + h > high:
+            high = p.center.y + h
+            hero = i
+    var leading := plates[hero]
+    plates.remove_at(hero)
+    plates.push_front(leading)
+    var off := Vector3(s*_range(-0.34,0.25),-0.12,0.28)
+    var n := rng.randi_range(3,6)
+    for i in n:
+        var t := float(i)/(n-1)
+        var h := _range(0.22,0.38)+t*0.11
+        _blade(off+Vector3(s*(t-0.54)*0.46,0.0,0.07*t),
+                frame(s*(t*62.0-42.0),_range(8.0,28.0),-s*turn*_range(0.53,0.97)),
+                Vector3(h*_range(0.48,0.77),h,h*0.19),shape,angle,0.09)
+
+
+# Interpenetrating petals, broad at the rim, standing on edge in
+# the heart. Outer petals grow backwards too, closing the reverse.
+func _rose() -> void:
+    var body := frame(_range(-35.0,35.0),_range(-39.0,3.0),_range(-26.0,26.0))
+    var phases := [_range(0.0,90.0),_range(0.0,90.0),_range(0.0,90.0),_range(0.0,90.0)]
+    var counts := [rng.randi_range(5,7), rng.randi_range(8,11),
+            rng.randi_range(9,12), rng.randi_range(6,9)]
+    var sharp := _range(0.59,0.90)
+    for row in 4:
+        var base_angle: float = [66.0,35.0,3.0,-41.0][row]
+        var height: float = [0.34,0.45,0.52,0.46][row]
+        for j in counts[row]:
+            var phi: float = phases[row]+360.0*j/counts[row]+_range(-8.0,8.0)
+            var lean := base_angle+_range(-14.0,14.0)
+            var twist := _range(-20.0,28.0)
+            var a := body*frame(phi,lean,twist)
+            var h := height*_range(0.87,1.12)
+            var w := h*_range(0.69,1.06)
+            var rise := _range(-0.13,0.034)
+            var heart := body*Vector3(0,0,_range(-0.08,0.08))
+            _blade(heart+a.y*rise,a,Vector3(w,h,h*_range(0.11,0.24)),
+                sharp,_range(32.0,54.0),0.11)
