@@ -27,6 +27,7 @@ func _mosaic() -> void:
         var left := INF
         var right := -INF
         var ends := PackedVector2Array()
+        var first_tint := glass.tints.size()
         for sign_y: float in [-1.0,1.0]:
             _face=sign_y
             var piece := _clip(cell,Vector2(0,-sign_y),0.0)
@@ -46,6 +47,12 @@ func _mosaic() -> void:
                 ends.append(_grip(aim,first_metal,first_window))
         if ends.size()==2:
             _pull(ends[0],ends[1],right-left)
+        if right>left and glass.tints.size()>first_tint:
+            # One grain, one iron content. Crown thickness, wear and the
+            # two paths through the glass still vary independently.
+            var pigment := gems[-1].fleck if ends.size()==2 else glass.tints[first_tint].r
+            for j in range(first_tint,glass.tints.size()):
+                glass.tints[j].r=pigment
 
 func _grip(aim: Vector2,first_metal: int,first_window: int) -> Vector2:
     var closest := INF

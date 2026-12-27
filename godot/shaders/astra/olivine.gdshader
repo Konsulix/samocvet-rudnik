@@ -206,7 +206,7 @@ void fragment() {
     if (coil) {
         mineral=mix(dye,vec3(1.39,1.14,4.87),smoothstep(0.0,16.0,float(id))*0.79);
         mineral*=vec3(0.92+0.18*key,0.96+0.17*UV.x,1.0);
-    } else if (id!=0 && (!pair || id>1)) {
+    } else if (tide || (id!=0 && (!pair || id>1))) {
         float shift=smoothstep(0.31,0.90,UV.x);
         mineral=mix(dye,vec3(0.87,1.24,5.6),shift*0.83);
         mineral=mix(mineral,vec3(2.94,1.18,4.35),0.73*(1.0-smoothstep(0.02,0.44,UV.x)));
@@ -271,6 +271,9 @@ void fragment() {
     float f=0.063+0.63*graze;
     vec3 mirror=normalize(frame*(reflect(-eye,n)+p*0.54));
     vec3 glass=studio(mirror,0.027+matte*0.084+chip*0.093)*f*(1.0-0.32*matte);
+    // Keep the glint moving across a daughter prism or a curved neck
+    // without bleaching the iron visible below a grazing reflection.
+    if (tide || heart_mode==5) glass/=1.0+0.83*max(0.0,hi(glass)-0.16);
     glass+=vec3(0.84,0.91,1.0)*(0.047*graze+lip*0.052+chip*0.027);
     float foot=1.0;
     if (host>=0) {
