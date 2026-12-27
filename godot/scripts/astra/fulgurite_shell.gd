@@ -151,10 +151,12 @@ func settle(start: int, cols: int, rows: int, ridge_col: int, outer: PackedFloat
 
 func sweep(bolt: Stroke.Bolt) -> void:
     var step := 0.034 if bolt.ribs else clampf(bolt.size*0.076,0.015,0.024)
+    if bolt.fan_limb: step = 0.032
     var line := resample(bolt.knots,step)
     var s := float(bolt.seed_v % 2597)*0.073
     var rows := line.size()
     var cols := bolt.ribs if bolt.ribs else clampi(roundi(bolt.size*218.0),8,71)
+    if bolt.fan_limb: cols = 24
     var ridge_col := roundi((cols-1)*0.215)
     var ends := bolt.cleft
     var hollow := bolt.mouth or ends.z>0.0

@@ -13,6 +13,7 @@ class Bolt:
     var size: float
     var seed_v: int
     var ribs: int
+    var fan_limb := false
 
 var rng := RandomNumberGenerator.new()
 var bolts: Array[Bolt] = []
@@ -153,6 +154,10 @@ func deform(sd: int) -> void:
         length_v = g.randf_range(0.91,1.14)
         lean *= 0.73
     if form==Form.FLUTE: spin -= 0.24*flip
+    if form==Form.FAN:
+        spin += 0.79*flip
+        length_v = g.randf_range(0.99,1.18)
+        lean *= 0.46
     if form==Form.PEAL:
         spin = (0.58+0.78*spin)*flip
         lean *= 0.54
@@ -253,41 +258,45 @@ func tips(sd: int) -> void:
 # A discharge travelling along a wet seam opens into a folded fan.
 # Ruptures leave several neighbouring troughs open right to their ends.
 func fan() -> void:
-    var mouth := pt(-0.81,1.014,0.34,0.334)
-    var neck := pt(-0.54,0.692,-0.01,0.254)
-    var hinge := pt(-0.703,0.441,-0.108,0.219,0.04)
-    var heel := pt(-0.37,0.252,-0.083,0.205,0.04)
-    var lip := pt(-0.02,0.342,0.042,0.178,0.03)
-    var g := pt(0.269,0.515,0.022,0.145)
-    var k := pt(0.63,0.55,-0.074,0.108)
-    path([mouth,neck,hinge,heel,lip,g,k,pt(1.047,0.892,0.061,0.04)],
+    var mouth := pt(-0.066,1.294,0.409,0.362)
+    var neck := pt(-0.053,0.915,0.014,0.304)
+    var hinge := pt(-0.49,0.674,-0.113,0.238,0.04)
+    var heel := pt(-0.274,0.322,-0.103,0.236,0.04)
+    var lip := pt(0.016,0.429,0.038,0.207,0.03)
+    var g := pt(0.161,0.589,0.037,0.174)
+    var k := pt(0.398,0.658,-0.043,0.151)
+    path([mouth,neck,hinge,heel,lip,g,k,pt(0.771,0.551,0.124,0.06)],
             Vector3(0.17,1.26,1.075),true)
-    var roots := [hinge,heel,heel,lip,lip,g,k]
-    var bend := rng.randf_range(-0.26,0.24)
-    var fold := rng.randf_range(-0.29,0.27)
-    var tip := rng.randi_range(2,4)
+    var roots := [hinge,heel,lip,g,k]
+    if rng.randf()<0.72: roots.insert(2,heel)
+    if rng.randf()<0.54: roots.insert(3,lip)
+    var bend := rng.randf_range(-0.21,0.2)
+    var fold := rng.randf_range(-0.51,0.53)
+    var tip := rng.randi_range(2,roots.size()-2)
     for i in roots.size():
         var socket: Vector4 = roots[i]
-        var u := (float(i)+rng.randf_range(-0.18,0.18))/6.0
-        var angle := lerpf(-0.64,1.28,u)+bend
+        var u := (float(i)+rng.randf_range(-0.18,0.18))/(roots.size()-1)
+        var angle := lerpf(-0.669,0.875,u)+bend
         var arc := Vector2(sin(angle),-cos(angle))
         var shoulder := Vector2(socket.x*flip,socket.y)
-        var length_v := rng.randf_range(1.31,1.74)*(1.0-0.30*absf(2.0*u-1.0))
-        var radius := rng.randf_range(0.127,0.176)
+        var length_v := rng.randf_range(1.21,2.18)*(1.0-0.31*absf(2.0*u-1.0))
+        var radius := rng.randf_range(0.15,0.221)
         var line := PackedVector4Array([child(socket,radius)])
         var torn := rng.randf()<0.56 or i==tip
         for j in range(1,6):
             var v := (j+rng.randf_range(-0.12,0.12))*0.2
-            var lateral := (fold*v+0.12)*v+0.073*sin(phase+v*9.0)
+            var lateral := (fold*v+0.07)*v+0.062*sin(phase+v*8.0)
             var p := shoulder+length_v*(arc*v+arc.orthogonal()*lateral)
-            var z := lerpf(socket.z,0.41*sin(u*5.7+phase),v)+0.146*sin(3.1*v)
-            var r := radius*(1.0-0.49*v)
+            var z := lerpf(socket.z,0.66*sin(u*5.7+phase),v)+0.146*sin(3.1*v)
+            var r := radius*(1.0-0.28*v)
             if j==5 and not torn: r = 0.006
-            line.append(pt(p.x,p.y,z,r,0.043))
-        path(line,Vector3(0.074,1.26 if torn else 0.85,rng.randf_range(1.11,1.47)))
+            line.append(pt(p.x,p.y,z,r,0.06))
+        var fold_v := path(line,Vector3(0.074,1.26 if torn else 0.85,rng.randf_range(1.11,1.47)))
+        fold_v.fan_limb = true
+        fold_v.flange = rng.randf_range(0.65,1.18)*(-1 if i%2 else 1)
         if i==tip: aim(Atypical.KEY,line[3])
         if i%2==0: spur(line[3],Vector3(arc.x*0.56+0.23,arc.y*0.56-0.12,-0.24),0.055,i==0)
-    spur(neck,Vector3(-0.63,-0.29,0.02),0.074,true)
+    spur(hinge,Vector3(-0.72,-0.08,-0.11),0.092,true)
 
 func path(knots: PackedVector4Array, cleft := Vector3.ZERO, mouth := false) -> Bolt:
     var b := Bolt.new()
