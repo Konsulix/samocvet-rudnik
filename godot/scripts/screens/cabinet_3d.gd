@@ -65,10 +65,21 @@ var _bend: Tween
 var _down_at := Vector2.ZERO
 var _down_us := 0
 var _strayed := false
-var _going := ""           # the place being opened, while the camera leans to it
-var _going_find := {}
+var _shade: ColorRect
+var _panel: Control
+var _bars_layer: Control
 # the wall left through one of its things: the way back into the room faces it again
-static var _left_yaw := 0.0
+static var _return_angle := Vector2(0, PITCH)
+# Rebuilding the case after a sale is still the same visit.
+static var _return_celebrated := false
+var _valley: ShaderMaterial
+var _celebrated := false
+var _look_time := 0.0
+const Fireworks := preload("res://scripts/screens/valley_fireworks.gd")
+var _fireworks: Fireworks
+var _show_time := 0.0
+var _show_duration := 0.0
+var _away := false
 var _last := Vector2.ZERO
 var _last_motion := 0
 var _open_us := Time.get_ticks_usec()
@@ -113,9 +124,11 @@ func _ready() -> void:
 	add_child(_camera)
 	_camera.make_current()
 	if not guest:
-		_angle.x = _left_yaw
-		_target.x = _left_yaw
-		_left_yaw = 0.0
+		_celebrated = _return_celebrated
+		_return_celebrated = false
+		_angle = _return_angle
+		_target = _angle
+		_return_angle = Vector2(0, PITCH)
 		add_child(places)
 		places.setup(house, _camera)
 	add_child(life)
@@ -168,6 +181,10 @@ func _panning() -> bool:
 
 
 func _bars() -> void:
+	_bars_layer = Control.new()
+	_bars_layer.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_bars_layer)
+	_bars_layer.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var pad := MarginContainer.new()
 	pad.mouse_filter = MOUSE_FILTER_IGNORE
 	for side: String in ["left", "right"]:
@@ -175,10 +192,10 @@ func _bars() -> void:
 	pad.add_theme_constant_override("margin_top", 10 + int(UI.safe_top()))
 	pad.add_theme_constant_override("margin_bottom", 6)
 	pad.add_child(Chrome.top_bar())
-	add_child(pad)
+	_bars_layer.add_child(pad)
 	pad.set_anchors_and_offsets_preset(PRESET_TOP_WIDE, PRESET_MODE_MINSIZE)
 	var nav := Chrome.nav_bar("museum", func(id: String) -> void: go.emit(id))
-	add_child(nav)
+	_bars_layer.add_child(nav)
 	nav.set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE, PRESET_MODE_MINSIZE)
 
 
@@ -193,6 +210,14 @@ func _material(shader: Shader) -> ShaderMaterial:
 	if shader in [SURFACE,CRAFT,FLAME,HALO]: life.lit.append(m)
 	if shader in [SURFACE,CRAFT]: life.shone.append(m)
 	return m
+
+
+# Approximate synodic cycle from the new moon of 6 January 2000.
+# Sample once per local date, so reopening the room keeps the same phase.
+static func lunar_sun(date: String) -> Vector2:
+	var days := (Time.get_unix_time_from_datetime_string(date)-947182440)/86400.0
+	var phase := TAU*fposmod(days/29.53059,1.0)
+	return Vector2(sin(phase),-cos(phase))
 
 
 func _fit_materials() -> void:
@@ -212,10 +237,14 @@ func _fit_materials() -> void:
 					m.set_shader_parameter("runnels", _tex("runnels"))
 				elif _night == Weather.MOON:
 					m.set_shader_parameter("sky_map", _tex("sidereal"))
-				if _night != Weather.STORM:
+					if key == "Pane_5":
+						m.set_shader_parameter("lunar_sun", lunar_sun(Time.get_date_string_from_system()))
+				if _night != Weather.STORM or key == "Pane_5":
 					m.set_shader_parameter("horizon", _tex("pines" if key == "Pane_5" else "valley"))
 				m.set_shader_parameter("vapour", _tex("draught"))
 				m.set_shader_parameter("garden", key == "Pane_5")
+				if not guest and _night == Weather.MOON and key != "Pane_5":
+					_valley = m
 			elif key == "Lamp":
 				m = _material(BULB)
 			else:
@@ -356,8 +385,8 @@ func _pose() -> void:
 		# over the open leaves, their heads up the screen
 		var near := _bench_view() if _watching else _book_view()
 		_camera.global_transform = _camera.global_transform.interpolate_with(near,_over)
-	if _going.is_empty(): _camera.fov = lerpf(75.0,58.0,_over) if _watching else 75.0
-	places.visible = _over < .02
+	_camera.fov = lerpf(75.0,58.0,_over) if _watching else 75.0
+	places.visible = _panel == null and _over < .02
 	places.follow()
 
 
@@ -407,10 +436,6 @@ func _read(on: bool, bench := false) -> void:
 
 
 func _press(id: int, down: bool, at: Vector2) -> void:
-	if not _going.is_empty():
-		# a second tap doesn't wait for the camera
-		if down: _arrive()
-		return
 	if down and _pointer == IDLE:
 		_pointer = id
 		_down_at = at
@@ -452,7 +477,12 @@ func _tap(at: Vector2) -> void:
 		var thing := life.hit(from,dir)
 		var stone := _stone_at(at)
 		if not stone.is_empty():
-			_leave("stones",stone)
+			var card := Museum.new()
+			card.case_stone = stone
+			Ov.born_at = at
+			_show_panel(card)
+		elif _on_awards(from, dir):
+			_awards()
 		elif book.side(from,dir) != 0 and book.global_position.distance_to(from) < float(thing.get("dist",INF))+.9:
 			Sfx.play("cab_page")
 			_read(true)
@@ -463,7 +493,71 @@ func _tap(at: Vector2) -> void:
 	if id == "artifacts":
 		Sfx.buzz(8)
 		_artifacts()
-	else: _leave(id,{})
+	elif id == "awards": _awards()
+	else:
+		var inventory := Museum.new()
+		inventory.tab = "spc" if id == "stones" else "jw"
+		Sfx.play("tab")
+		_show_panel(inventory)
+
+
+func _on_awards(from: Vector3, dir: Vector3) -> bool:
+	for id: String in ["cup", "crystal_medal", "mining_medal"]:
+		var trophy := house.get_node("place_fire/" + id) as MeshInstance3D
+		var inv := trophy.global_transform.affine_inverse()
+		if trophy.get_aabb().intersects_ray(inv * from, inv.basis * dir) != null: return true
+	return false
+
+
+func _awards() -> void:
+	var awards := Awards.new()
+	awards.over_cabinet = true
+	Sfx.play("tab")
+	_show_panel(awards)
+
+
+func _case_layout() -> Array:
+	var layout := [Save.d.coll.size()]
+	for st: Dictionary in Finds.select(Save.d.coll):
+		layout.append([st.id, st.get("cut", "")])
+	return layout
+
+
+func _show_panel(panel: Control) -> void:
+	Sfx.buzz(8)
+	_speed = Vector2.ZERO
+	_target = _angle
+	_panel = panel
+	if panel is Museum: (panel as Museum).cabinet = self
+	_blur()
+	places.hide()
+	_bars_layer.hide()
+	panel.connect("go", _panel_go.bind(_case_layout(), Awards.waiting()))
+	add_child(panel)
+
+
+func _panel_go(id: String, displayed: Array, waiting: int) -> void:
+	if id != "museum":
+		go.emit(id)
+		return
+	_shade.hide()
+	_panel.queue_free()
+	_panel = null
+	# A sale or a cut can change both the case and the field guide.
+	if displayed != _case_layout():
+		_return_celebrated = _celebrated
+		_return_angle = _angle
+		go.emit("museum")
+		return
+	if waiting != Awards.waiting():
+		places.queue_free()
+		places = Places.new()
+		add_child(places)
+		places.setup(house, _camera)
+	# A sale, crafting or a reward may have changed the balances.
+	_bars_layer.queue_free()
+	_bars()
+	_pose()
 
 
 func _on_machine(from: Vector3, dir: Vector3) -> bool:
@@ -487,36 +581,47 @@ func _stone_at(at: Vector2) -> Dictionary:
 	return {}
 
 
-func _leave(id: String, stone: Dictionary) -> void:
-	Sfx.buzz(8)
-	Sfx.play("tab")
-	_going = id
-	_going_find = stone
-	_speed = Vector2.ZERO
-	var wall := (places.anchors[id] as Node3D).global_position
-	var yaw := atan2(wall.x,-wall.z)
-	_target.x = _angle.x + wrapf(yaw-_angle.x,-PI,PI)
-	_left_yaw = yaw
+func _cabinet_shade() -> ColorRect:
+	var shade := ColorRect.new()
+	var mat := ShaderMaterial.new()
+	mat.shader = Shader.new()
+	mat.shader.code = """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D room : hint_screen_texture, filter_linear_mipmap, repeat_disable;
+void fragment() {
+	vec3 bg = textureLod(room, SCREEN_UV, 2.0).rgb;
+	COLOR = vec4(mix(bg, vec3(0.01, 0.02, 0.04), 0.29), 1.0);
+}
+"""
+	shade.material = mat
+	return shade
+
+
+func _blur() -> void:
+	if not _shade:
+		_shade = _cabinet_shade()
+		add_child(_shade)
+		_shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	move_child(_shade, -1)
+	_shade.show()
+
+
+# A simple cut uses this room's own wheel. The interactive wheel has its own lens.
+func simple_cut_view(near: bool) -> void:
+	_watching = true
+	_shade.hide()
 	var tw := create_tween()
-	tw.tween_property(_camera,"fov",60.0,.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_callback(_arrive)
-
-
-func _arrive() -> void:
-	var id := _going
-	if id.is_empty() or is_queued_for_deletion(): return
-	match id:
-		"stones":
-			Museum.start_tab = "spc"
-			Museum.start_open = int(_going_find.get("id",-1))
-			go.emit("stones")
-		"jewels", "workshop":
-			Museum.start_tab = "jw"
-			go.emit("stones")
-		"awards": go.emit(id)
+	tw.tween_method(func(k: float) -> void:
+		_over = k
+		_pose(), _over, 1.0 if near else 0.0, .9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await tw.finished
+	_shade.show()
 
 
 func _artifacts() -> void:
+	_blur()
+	Ov.closed.connect(_shade.hide, CONNECT_ONE_SHOT)
 	Sfx.play("open")
 	var v := Ov.card(330)
 	v.add_child(UI.title("Artifacts", 22))
@@ -549,6 +654,7 @@ func _drag(id: int, at: Vector2) -> void:
 
 
 func _gui_input(e: InputEvent) -> void:
+	if _panel != null: return
 	# A touch can also arrive as its emulated mouse. Only the pointer
 	# that took hold of the room can move or release it.
 	if e is InputEventScreenTouch:
@@ -568,7 +674,11 @@ func _gui_input(e: InputEvent) -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_APPLICATION_RESUMED:
+		_away = false
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		_away = true
+		_look_time = 0.0
 		_pointer = IDLE
 		_strayed = true
 		_speed = Vector2.ZERO
@@ -578,8 +688,44 @@ func _notification(what: int) -> void:
 		_report_us = _previous_us
 
 
+# Only the arch above the desk. A card, the book or a passing swipe
+# interrupts the wait. Keep a running celebration paused while out of sight.
+func _celebrate(dt: float) -> void:
+	if _celebrated and _show_duration == 0.0: return
+	if not _celebrated and Save.d.cabinet_events.is_empty(): return
+	if _away or not is_visible_in_tree() or _panel != null or Ov.is_open() or _reading or _over > .01 \
+			or absf(wrapf(_angle.x-PI*.25,-PI,PI)) > .16 or absf(_angle.y) > .28:
+		_look_time = 0.0
+		return
+	if not _celebrated:
+		_look_time += dt
+		if _look_time < 2.5: return
+		var event := String(Save.d.cabinet_events.pop_front())
+		_celebrated = true
+		if event == "lanterns":
+			_show_duration = 27.0
+		else:
+			_fireworks = Fireworks.new()
+			add_child(_fireworks)
+			_show_duration = _fireworks.setup(event == "boss")
+			_valley.set_shader_parameter("fireworks", _fireworks.get_texture())
+		_valley.set_shader_parameter("celebration", 1 if event == "lanterns" else (3 if event == "boss" else 2))
+		Save.persist()
+	_show_time += dt
+	if _fireworks: _fireworks.advance(_show_time)
+	_valley.set_shader_parameter("elapsed", _show_time)
+	if _show_time >= _show_duration:
+		_valley.set_shader_parameter("celebration", 0)
+		_show_duration = 0.0
+		if _fireworks:
+			_valley.set_shader_parameter("fireworks", null)
+			_fireworks.queue_free()
+			_fireworks = null
+
+
 func _process(dt: float) -> void:
 	if guest: return
+	if _valley: _celebrate(minf(dt,.1))
 	if _angle.is_equal_approx(_target) and _speed == Vector2.ZERO: return
 	dt = minf(dt,.05)
 	if _pointer == IDLE and not _speed.is_zero_approx():

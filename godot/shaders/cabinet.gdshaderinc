@@ -31,9 +31,36 @@ vec3 cabinet_out(vec3 at) {
 	return k;
 }
 
+// Integral of the wind. Its derivative never reverses the cloud bank.
+// The trees follow the same gusts a little later.
+float wind_travel(float t) {
+	return t + .93*sin(.61*t) + .13*sin(1.37*t);
+}
+
+// A broad front with trailing gaps. x is longitude relative to the moon.
+// The shafts on the floor sample the same front at the moon's centre.
+float cloud_front(float x, float t) {
+	float u = x + .031*wind_travel(t);
+	return smoothstep(-.55, .91, sin(8.7*u) + .46*sin(17.2*u+.6) + .28*sin(3.1*u));
+}
+
+float sheet_light(float t) {
+	float cycle = floor(t/31.);
+	float age = mod(t,31.) - (6.+17.*fract(.32+cycle*.618034));
+	return smoothstep(-.22,.0,age)*(1.-smoothstep(.0,.88,age));
+}
+
+// Keep warm lamps and the hearth independent of the light at the windows.
+vec3 window_light(vec3 light, float t) {
+	float blue = smoothstep(.0,.34,light.b-light.r);
+	float level = night == STORM ? .50*sheet_light(t) :
+		(night == MOON ? -.19*cloud_front(0.,t) : .15*(.5-cloud_front(0.,t*1.6)));
+	return light*(1.+level*blue);
+}
+
 vec3 cabinet_glass_light() {
-	if (night == MOON) return vec3(.611,.768,1.);
-	if (night == STORM) return vec3(.071,.097,.14);
+	if (night == MOON) return vec3(.611,.768,1.)*(1.-.33*cloud_front(0.,TIME));
+	if (night == STORM) return vec3(.071,.097,.14)*(1.+sheet_light(TIME));
 	return vec3(.313,.816,.93);
 }
 
@@ -45,7 +72,7 @@ float cabinet_spill(float mask) {
 // use the SAME visibility on the boards, rug, plinths and little props.
 vec3 cabinet_bounce(float spill, float texture_value, float fire) {
 	float tooth = clamp(.43+texture_value*1.04,.38,1.35);
-	if (night == MOON) return vec3(.174,.281,.437)*spill*tooth;
+	if (night == MOON) return vec3(.174,.281,.437)*spill*tooth*(1.-.56*cloud_front(0.,TIME));
 	if (night == STORM) return vec3(.424,.146,.034)*spill*tooth*fire;
 	return vec3(0.);
 }

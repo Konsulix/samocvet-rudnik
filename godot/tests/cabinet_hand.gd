@@ -66,7 +66,7 @@ func _check() -> void:
 	_heard = 0
 	hand.dripped.connect(_drip)
 	await _finger_tap(cam.unproject_position(hand.global_position))
-	assert(hand._touch >= 0.0 and room._going.is_empty())
+	assert(hand._touch >= 0.0 and room._panel == null)
 	var start := wheel.angle
 	var first := wheel.speed
 	for i in 75: await RenderingServer.frame_post_draw
@@ -86,7 +86,7 @@ func _check() -> void:
 	for i in 60: await RenderingServer.frame_post_draw
 	assert(not hand.released() and hand._grip.visible and hand._touch < 0.0 and _heard == 1)
 	assert(wheel.speed > .79 and hand.position.distance_to(wheel.grip()) < .0001)
-	assert(room._going.is_empty() and not Ov.is_open())
+	assert(room._panel == null and not Ov.is_open())
 	print("WATER ",room.weather," drag, tap, coast, single drip and return OK")
 
 

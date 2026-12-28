@@ -7,7 +7,7 @@ const PLACES := {
 	stones = ["place_stones", Vector3(0, 2.13, -.30), "Stones"],
 	awards = ["place_fire", Vector3(.23, 2.27, .10), "Awards"],
 	jewels = ["place_jewels", Vector3(0, 2.76, -.05), "Jewellery"],
-	workshop = ["place_bench", Vector3(-.40, .69, -.42), "Workshop"],
+	workshop = ["place_bench", Vector3(-.65, .69, -.42), "Workshop"],
 	artifacts = ["place_niche_1", Vector3(.72, 1.02, -.20), "Artifacts"],
 }
 const REACH := 16.0     # a finger this far off the plate still means it

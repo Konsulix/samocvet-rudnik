@@ -824,16 +824,19 @@ static func sheet_over(host: Control, e: Dictionary, bar: Control) -> Awards:
 	aw._sheet(e)
 	return aw
 
+var over_cabinet := false
+
 func _ready() -> void:
 	size = get_viewport_rect().size
 	if only_sheet: return
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("atab="): tab = a.substr(5)    # for a look: `-- screen=awards atab=coll`
 	backfill()
-	var bg := Atlas.SlateBg.new()
-	bg.size = size
-	bg.name = "Bg"
-	add_child(bg)
+	if not over_cabinet:
+		var bg := Atlas.SlateBg.new()
+		bg.size = size
+		bg.name = "Bg"
+		add_child(bg)
 	render()
 
 var _bar: Control
@@ -1052,6 +1055,7 @@ static func check(quiet := false) -> Array:
 		Save.d.aw_seen.append(String(e.n))
 		fresh.append(e)
 	if fresh.size():
+		if not quiet: Save.queue_lanterns()
 		Save.persist()
 		if not quiet:
 			Sfx.play("reveal_2")

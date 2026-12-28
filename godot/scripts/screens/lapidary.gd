@@ -263,9 +263,12 @@ static func can_cut(s: Dictionary) -> bool:
 	if s.get("form", "") == "skull" or String(s.get("kind", "crystal")) in ["fossil", "nugget"]: return false
 	return MOHS.has(String(s.get("sid", "")))
 
-static func run(s: Dictionary) -> bool:
+var _cabinet: Cabinet3D
+
+static func run(s: Dictionary, cabinet: Cabinet3D = null) -> bool:
 	var l := Lapidary.new()
 	l.stone = s
+	l._cabinet = cabinet
 	(Engine.get_main_loop() as SceneTree).root.add_child(l)
 	var r: bool = await l.done
 	return r
@@ -439,6 +442,9 @@ func _ready() -> void:
 				else:
 					_room.shader = load("res://shaders/lap_study.gdshader")
 					_study = Study.new()
+					if _cabinet:
+						_study.origin = _cabinet._camera.global_transform
+						_study.room.weather = _cabinet.weather
 					_root.add_child(_study)
 					bg.texture = _study.get_texture()
 			bg.stretch_mode = TextureRect.STRETCH_SCALE
@@ -638,13 +644,18 @@ func _arrive_at_bench() -> void:
 			(n as Control).modulate.a = 0.0
 	var rest_y := _drawer.position.y
 	_drawer.position.y = _vs().y
-	_bgt.modulate = Color.BLACK
+	if _cabinet:
+		_cabinet._shade.hide()
+		_root.hide()
+	else:
+		_bgt.modulate = Color.BLACK
 	_study.follow()
 	await RenderingServer.frame_post_draw
 	if not is_inside_tree(): return
 	var tw := create_tween()
+	_root.show()
 	tw.tween_property(_bgt, "modulate", Color.WHITE, 0.22)
-	tw.parallel().tween_property(_study, "arrive", 1.0, 1.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.parallel().tween_property(_study, "arrive", 1.0, 1.0 if _cabinet else 1.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_callback(func() -> void: _arriving = false)
 	tw.tween_property(_svc, "modulate:a", 1.0, 0.25)
 	tw.parallel().tween_property(_drawer, "position:y", rest_y, 0.40).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -2289,6 +2300,18 @@ func _show_appraisal(g: String, old: int, pull: Tween) -> void:
 	vt.tween_method(func(v: float): if is_instance_valid(val): val.text = "%s  →  %s" % [UI.coins(old), UI.coins(roundi(v))], float(old), float(now), 1.0)
 	Sfx.play("coin")
 	var b := _action("View stone", func():
+		if _arriving: return
+		if _cabinet and _study:
+			_arriving = true
+			set_process(false)
+			var back := create_tween().set_parallel()
+			for child in _root.get_children():
+				if child is Control and child != _bgt:
+					back.tween_property(child, "modulate:a", 0.0, .18)
+			back.tween_property(_room, "shader_parameter/reveal", 0.0, .25)
+			back.tween_property(_study, "arrive", 0.0, .9).set_delay(.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			await back.finished
+			_cabinet._shade.show()
 		done.emit(true)
 		queue_free())
 	if auto >= 0.0:

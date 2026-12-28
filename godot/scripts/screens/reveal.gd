@@ -26,7 +26,7 @@ func show_stone(s: Dictionary, others := []) -> void:
 	var says_before := Awards.said_ready()
 	# into the atlas whether it is kept or sold
 	Save.count_find(Save.area())
-	Save.note_find(s, Save.area(), mini(int(Save.d.depth_sel[Save.area()]), int(Save.d.depth[Save.area()])))
+	Save.note_find(s, Save.area(), mini(int(Save.d.depth_sel[Save.area()]), int(Save.d.depth[Save.area()])), true)
 	Save.persist()
 	var v := Ov.find_card()
 	var traits: Array = s.get("traits", [])

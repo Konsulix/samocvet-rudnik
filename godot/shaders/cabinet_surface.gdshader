@@ -32,6 +32,7 @@ void fragment() {
 	vec3 enc = atlas.rgb;
 	float spill_light = cabinet_spill(atlas.a);
 	vec3 light = enc / max(vec3(0.055), 1.0 - enc);
+	light = window_light(light, TIME);
 	vec3 normal = mat3(INV_VIEW_MATRIX) * NORMAL;
 	vec2 slopes = (map.gb - vec2(0.5)) * relief;
 	vec3 n = cabinet_dir(normal + mat3(INV_VIEW_MATRIX) * (TANGENT*slopes.x + BINORMAL*slopes.y));

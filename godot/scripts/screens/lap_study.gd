@@ -6,6 +6,7 @@ extends SubViewport
 const STAND := preload("res://shaders/lap_stand_in.gdshader")
 var room := Cabinet3D.new()
 var arrive := 0.0            # 0 - in the middle of the room, facing the bench; 1 - the lapidary's own frame
+var origin := Transform3D.IDENTITY
 var _lens: Camera3D
 var _source: Camera3D
 var _over := Transform3D.IDENTITY     # from the lapidary's world to the cabinet's
@@ -63,6 +64,7 @@ func follow() -> void:
 		var yaw := -PI * .25
 		var d := Vector3(sin(yaw), 0.0, -cos(yaw))
 		var from := Transform3D(Basis.from_euler(Vector3(Cabinet3D.PITCH, -yaw, 0.0)), Vector3.UP * Cabinet3D.EYE - d * Cabinet3D.BACK)
+		if origin != Transform3D.IDENTITY: from = origin
 		t = from.interpolate_with(t, k)
 	_lens.global_transform = t
 	_lens.set_frustum(lerpf(wide, cam.size, k), cam.frustum_offset * k, NEAR, 18.0)

@@ -42,6 +42,7 @@ void fragment() {
 	vec4 atlas = texture(light_atlas, UV2);
 	vec3 data = atlas.rgb;
 	vec3 light = data / max(vec3(.055), 1.-data);
+	light = window_light(light, TIME);
 	vec3 base = COLOR.rgb;
 	vec3 map;
 	float depth = .22;

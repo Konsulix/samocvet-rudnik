@@ -8,7 +8,7 @@ const Specimens := preload("res://tests/cabinet_specimens.gd")
 const Weather := Cabinet3D.Weather
 const MAPS := {
 	"light.png": ["rain"], "inlay.png": ["rain"], "runnels.png": ["rain"],
-	"valley.png": ["rain","moon"], "pines.png": ["rain","moon"],
+	"valley.png": ["rain","moon"], "pines.png": ["rain","moon","storm"],
 	"light_moon.png": ["moon"], "inlay_moon.png": ["moon"], "sidereal.png": ["moon"],
 	"light_storm.png": ["storm"], "inlay_storm.png": ["storm"],
 }
@@ -24,6 +24,10 @@ func _ready() -> void:
 		await _gallery()
 	elif args.has("bench"):
 		await _measure_turn()
+	elif args.has("phases"):
+		await _phases()
+	elif args.has("festivals"):
+		await _festivals()
 	elif args.has("verify"):
 		await _test_entry()
 	else:
@@ -538,12 +542,26 @@ func _open_things() -> void:
 		assert(plate.visible and plate.modulate.a > .9, id+" has no plate")
 		assert(get_viewport().get_visible_rect().encloses(plate.get_global_rect()), id+" plate is off the screen")
 		await _finger_tap(plate.get_global_rect().get_center())
-		await _opened()
-		assert(screen.get_script().get_global_name() == places[id][0], id+" opened "+Diag.where)
-		if places[id][1] != "": assert((screen as Museum).tab == places[id][1])
+		if id == "awards":
+			assert(screen == room and room._panel is Awards and not room.places.visible)
+			await _finger_tap(Vector2(130, UI.safe_top() + 78))
+			await RenderingServer.frame_post_draw
+			assert(room._panel == null, "Awards back button did not close the list")
+			var cup := room.house.get_node("place_fire/cup") as MeshInstance3D
+			await _finger_tap(room._camera.unproject_position(cup.to_global(cup.get_aabb().get_center())))
+			assert(room._panel is Awards)
+			(room._panel as Awards).go.emit("museum")
+			assert(screen == room and room.places.visible and room._panel == null)
+			assert(is_equal_approx(room._angle.x, yaw))
+			print("TEST tap Awards and cup -> live cabinet, back in place")
+			continue
+		assert(screen == room and room._panel is Museum and room._shade.visible)
+		assert((room._panel as Museum).tab == places[id][1])
+		assert(not room._panel.has_node("Bg"))
 		await _drain_previews()
-		go("museum")
-		room = screen as Cabinet3D
+		await _finger_tap(Vector2(130, UI.safe_top() + 78))
+		await RenderingServer.frame_post_draw
+		assert(screen == room and room._panel == null and not room._shade.visible)
 		assert(absf(wrapf(room._angle.x-yaw,-PI,PI)) < .001, "Does not face "+id)
 		print("TEST tap ",id," -> ",places[id][0],", back to its wall")
 	# The furniture itself: the drawers, a stone in the case, the niche, and a bare door.
@@ -555,13 +573,12 @@ func _open_things() -> void:
 	var middle := room.house.get_node("place_stones/mineral_case/plinth_1/seat_1") as Node3D
 	var best := Cabinet3D.Finds.select(Save.d.coll)
 	await _finger_tap(room._camera.unproject_position(middle.global_position+Vector3.UP*.3))
-	await _opened()
 	for i in 6: await RenderingServer.frame_post_draw
-	assert(screen is Museum and Ov.is_open(), "The stone's card did not open")
+	assert(screen == room and room._panel is Museum and Ov.is_open() and (room._panel as Museum).case_stone.id == best[0].id, "The stone's card did not open")
 	print("TEST tap a stone in the case -> its card, id ",best[0].id)
 	Ov.close()
 	for i in 30: await RenderingServer.frame_post_draw
-	assert(screen is Cabinet3D, "The card's end does not lead back to the case")
+	assert(screen == room and room._panel == null and room.places.visible, "The card's end does not lead back to the case")
 	await _drain_previews()
 	room = screen as Cabinet3D
 	# The furniture opens nothing: the drawer only slides.
@@ -569,7 +586,7 @@ func _open_things() -> void:
 	await RenderingServer.frame_post_draw
 	await _finger_tap(room._camera.unproject_position(Vector3(.3,.49,-3.36)))
 	for i in 25: await RenderingServer.frame_post_draw
-	assert(screen == room and room._going == "", "A drawer opened the stones")
+	assert(screen == room and room._panel == null, "A drawer opened the stones")
 	_at(-PI*.25)
 	await RenderingServer.frame_post_draw
 	await _finger_tap((room.places.plates.artifacts as Control).get_global_rect().get_center())
@@ -579,7 +596,7 @@ func _open_things() -> void:
 	_at(PI*.75)
 	await RenderingServer.frame_post_draw
 	await _finger_tap(room.size*.5)
-	assert(room._going == "" and not Ov.is_open(), "The door opened something")
+	assert(room._panel == null and not Ov.is_open(), "The door opened something")
 	print("TEST the niche explains itself, the door opens nothing")
 
 
@@ -593,6 +610,104 @@ func _finger_tap(at: Vector2) -> void:
 		for i in 3: await RenderingServer.frame_post_draw
 
 
-func _opened() -> void:
-	var start := Time.get_ticks_msec()
-	while screen == room and Time.get_ticks_msec()-start < 2000: await RenderingServer.frame_post_draw
+# -- save=codex_festivals quiet screen=stones festivals
+func _festivals() -> void:
+	if not Save.path.begins_with("user://codex_fest"):
+		push_error("Use a dedicated save=codex_festivals for this test")
+		return
+	if not Spec.warm_done: await Spec.warmed
+	Save.d = Save.blank()
+	Save.open_mine(1)
+	Save.open_mine(0)
+	Save.open_mine(1)
+	assert(Save.d.cabinet_events == ["mine"])
+	Save.d = Save.blank()
+	Awards.backfill()
+	Save.d.aw_ev.pairs = 10
+	var fresh := Awards.check()
+	assert(not fresh.is_empty() and Save.d.cabinet_events == ["lanterns"])
+	Save.d.cabinet_events.clear()
+	Awards.check()
+	assert(Save.d.cabinet_events.is_empty())
+	var rock := Stones.roll(5001,0,1.0,0)
+	var pool: Dictionary = Data.AREAS[0].pool
+	for sid: String in pool:
+		if sid != rock.sid: Save.d.atlas[sid] = {n=1,max_g=1,max_v=1,legend=false}
+	Save.note_find(rock,0,0,true)
+	assert(Save.d.cabinet_events == ["lanterns"])
+	Awards.check()
+	assert(Save.d.cabinet_events == ["lanterns"])
+	print("TEST first mine, new award and completed atlas, no duplicate lanterns")
+	Save.d = Save.blank()
+	Save.d.cabinet_events = ["boss","lanterns","mine"]
+	Save.persist()
+	for sky: String in ["rain","storm","moon","moon","moon","moon"]:
+		open_cabinet(sky)
+		room = screen as Cabinet3D
+		await _settled()
+		for i in 8: await RenderingServer.frame_post_draw
+		room.set_process(false)
+		_at(PI*.25)
+		if sky != "moon":
+			assert(room._valley == null and Save.d.cabinet_events.size() == 3)
+			continue
+		assert(room._valley != null)
+		var queue: Array = Save.d.cabinet_events
+		var left := queue.size()
+		room._celebrate(2.35)
+		_at(PI)
+		room._celebrate(3.0)
+		_at(PI*.25)
+		room._celebrate(2.35)
+		assert(queue.size() == left)
+		room._celebrate(.2)
+		if left == 0:
+			assert(not room._celebrated)
+			print("TEST empty queue, no repeat")
+			break
+		assert(room._celebrated and queue.size() == left-1)
+		var kind := int(room._valley.get_shader_parameter("celebration"))
+		assert(kind == [0,2,1,3][left])
+		var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Save.path))
+		assert(saved.cabinet_events == queue)
+		for moment: float in [0.49, 1.15, 1.18, 1.55, 2.44, 2.60, 3.65, 3.74, 5.15, 5.31, 5.57, 5.92, 5.97, 6.36, 7.3, 10.0]:
+			room._celebrate(moment-room._show_time)
+			if moment == 1.15 and kind != 1: assert(room._fireworks.echoes == 0)
+			if moment == 1.18 and kind != 1: assert(room._fireworks.echoes == 1)
+			if moment == 6.36 and kind == 3: assert(room._fireworks.echoes == 6)
+			for i in 3: await RenderingServer.frame_post_draw
+			if args.has("out"):
+				get_viewport().get_texture().get_image().save_png(str(args.out)+"/%d-%d.png" % [kind,roundi(moment*100.)])
+		room._celebrate(30.0)
+		room._celebrate(4.0)
+		assert(int(room._valley.get_shader_parameter("celebration")) == 0 and queue.size() == left-1)
+		assert(room._fireworks == null)
+		print("TEST festival ",kind," saved and consumed once, left ",queue)
+
+
+func _phases() -> void:
+	open_cabinet("moon")
+	room = screen as Cabinet3D
+	await _settled()
+	room.set_process(false)
+	_at(PI,.34)
+	var pane: ShaderMaterial
+	for node in room.house.get_children():
+		if node is MeshInstance3D and node.name == "Pane_5":
+			pane = node.get_active_material(0)
+	assert(pane != null)
+	assert(pane.get_shader_parameter("lunar_sun").is_equal_approx(Cabinet3D.lunar_sun(Time.get_date_string_from_system())))
+	var dates := ["01-07","01-11","01-14","01-18","01-21","01-25","01-29","02-02"]
+	for i in dates.size():
+		var sun := Cabinet3D.lunar_sun("2000-"+dates[i])
+		assert(sun.dot(Vector2.UP.rotated(TAU*i/8.)) > .97)
+		pane.set_shader_parameter("lunar_sun",sun)
+		for frame in 3: await RenderingServer.frame_post_draw
+		if args.has("out"):
+			get_viewport().get_texture().get_image().save_png(str(args.out)+"/phase%d.png" % i)
+	if args.has("out"):
+		for i in 4:
+			await get_tree().create_timer(.44).timeout
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(str(args.out)+"/stars%d.png" % i)
+	print("TEST lunar phases OK")

@@ -41,7 +41,7 @@ func blank() -> Dictionary:
 		maiden_day = -100,   # the day the Fire Maiden last danced (once a week)
 		# the mines: the furthest one reached, and what each mine left behind keeps till the player comes back to it
 		# (its own ore, its veins, its wins by depth: open_mine)
-		reached = 0, mines = {},
+		reached = 0, mines = {}, cabinet_events = [],
 		# what grew on each stone whose card was built (Awards.saw_grown): id -> the growths' ids
 		grown = {},
 		# the profile (Profile): the frame, portrait and title worn (empty: the starter ones), and what earned was looked at
@@ -282,7 +282,7 @@ func _mend_beasts() -> void:
 
 ## the atlas remembers every species ever found, whatever became of the stone: sid -> {best = the most valuable
 ## find of it (enough to build it again), n = how many were found, max_g, max_v, legend = a legendary one was found}
-func note_find(s: Dictionary, a: int, dl: int) -> void:
+func note_find(s: Dictionary, a: int, dl: int, celebrate := false) -> void:
 	if bool(s.get("legend", false)):
 		d.leg_lv = 0   # (the count to the next sure legendary starts again: Stones.LEGEND_EVERY)
 		d.leg_any = true   # (the first one has come: from now on every LEGEND_EVERY, not LEGEND_FIRST)
@@ -313,6 +313,11 @@ func note_find(s: Dictionary, a: int, dl: int) -> void:
 	for m in mk:
 		if not d.aw_ev.has(m): d.aw_ev[m] = 1
 	var aid := Stones.atlas_id(s)
+	# Only a real discovery, never restoring an old atlas or seeding a test save.
+	if celebrate and not d.atlas.has(aid):
+		var pool: Dictionary = Data.AREAS[a].pool
+		if aid in pool and Atlas.found_in(a) + 1 == pool.size():
+			queue_lanterns()
 	var e: Dictionary = d.atlas.get(aid, {n = 0, max_g = 0, max_v = 0, legend = false})
 	e.n = int(e.n) + 1
 	e.max_g = maxi(int(e.max_g), int(s.g))
@@ -503,6 +508,13 @@ func minutes_to_life() -> int:
 		return 0
 	return int(ceil((LIFE_MS - (now_ms() - d.life_at)) / 60000.0))
 
+# The last atlas entry may itself earn an award. Keep consecutive
+# reasons for the same lantern procession together.
+func queue_lanterns() -> void:
+	var events: Array = d.cabinet_events
+	if events.is_empty() or events.back() != "lanterns":
+		events.append("lanterns")
+
 func area() -> int:
 	return mini(d.area, Data.AREAS.size() - 1)
 
@@ -555,7 +567,9 @@ func open_mine(a: int) -> int:
 	d.mines.erase(str(a))
 	d.area = a
 	d.reached = maxi(int(d.reached), a)
-	if int(d.reached) > far0: legend_gain = Stones.reprice_legends(far0, int(d.reached))
+	if int(d.reached) > far0:
+		d.cabinet_events.append("mine")
+		legend_gain = Stones.reprice_legends(far0, int(d.reached))
 	d.ore = int(m.get("ore", 0))
 	var fv := fresh_veins(a)
 	var vs: Array = []

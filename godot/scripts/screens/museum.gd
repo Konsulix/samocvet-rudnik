@@ -18,35 +18,34 @@ var _favs := []         # the favourites as last laid out: a heart tapped on a c
 
 static var _round_mat: ShaderMaterial
 static var start_tab := "spc"
-static var start_open := -1     # the stone whose card opens at once (tapped in the cabinet's case)
+# A case specimen uses the same interactive card without creating the inventory behind it.
+var cabinet: Cabinet3D
+var case_stone := {}
+var _cutting := false
 
 func _ready() -> void:
+	if cabinet: Ov.closed.connect(_case_closed)
+	if not case_stone.is_empty():
+		_open_stone(case_stone)
+		return
 	size = get_viewport_rect().size
-	tab = start_tab
-	var bg: Control = Atlas.SlateBg.new()
-	bg.size = size
-	bg.name = "Bg"
-	add_child(bg)
+	if not cabinet:
+		tab = start_tab
+		var bg: Control = Atlas.SlateBg.new()
+		bg.size = size
+		bg.name = "Bg"
+		add_child(bg)
 	for a in OS.get_cmdline_user_args():   # (screenshots: sort=fav)
 		if a.begins_with("sort="): sort = a.substr(5)
 	Ov.closed.connect(_favs_moved)
 	render()
-	var tapped := start_open
-	start_open = -1
-	for st: Dictionary in Save.d.coll:
-		if tapped >= 0 and int(st.id) == tapped:
-			_open_stone.call_deferred(st)
-			_back_to_case()
-			break
 
-## The card of a stone from the cabinet's case is closed: back to the room, not to the grid of all stones. Cutting it, or
-## another window over this one, stays here.
-func _back_to_case() -> void:
-	await Ov.closed
-	await get_tree().create_timer(.12).timeout
-	if is_queued_for_deletion() or Ov.is_open(): return
-	if get_tree().root.find_children("*", "Lapidary", true, false).size(): return
-	go.emit("museum")
+func _case_closed() -> void:
+	# A confirmation or a cut can replace the card in the same visit.
+	await get_tree().process_frame
+	if not _cutting and not Ov.is_open() and not is_queued_for_deletion():
+		if case_stone.is_empty(): show()
+		else: go.emit("museum")
 
 static func fav_ids() -> Array:
 	return Save.d.coll.filter(func(st: Dictionary) -> bool: return bool(st.get("fav", false))).map(func(st: Dictionary) -> int: return int(st.id))
@@ -59,6 +58,7 @@ static func cut_ok(s: Dictionary) -> bool:
 	return c != "" and c != "broken"
 
 func render() -> void:
+	if not case_stone.is_empty(): return
 	_favs = fav_ids()
 	var keep_scroll := scroll.scroll_vertical if scroll else 0
 	for ch in get_children():
@@ -538,6 +538,7 @@ func _open_record() -> void:
 ## group: the stones of one species in the showcase's order; a sideways swipe over the info panel brings the next one
 ## (the stone itself turns under the finger, so the swipe is taken below it), from: -1 / 1 the side it slides in from
 func _open_stone(s: Dictionary, group := [], from := 0) -> void:
+	if cabinet: hide()
 	var v := Ov.find_card()
 	# (a kintsugi stone's back mends another and opens its card: CardKintsugi)
 	v.set_meta("open_stone", func(x: Dictionary) -> void: _open_stone(x))
@@ -680,7 +681,9 @@ func _cut_panel(s: Dictionary) -> void:
 		Ov.panel("Cut it into a gem?", "The specimen goes to the wheel and comes out a gem. All that grew on it — the rock, moss, butterflies — stays behind. How fine the gem is depends on your hand." + warn, [
 			["Cut", "green", func():
 				Ov.close()
-				await Lapidary.run(s)
+				_cutting = true
+				await Lapidary.run(s, cabinet)
+				_cutting = false
 				render()
 				_open_stone(s)],
 			["Keep it as it is", "glass", func(): _open_stone(s)]])
@@ -721,6 +724,10 @@ func _do_cut(s: Dictionary, c: Dictionary, chance: float) -> void:
 	Save.d.coins -= cost
 	Save.persist()
 	var win := randf() < chance
+	if cabinet:
+		_cutting = true
+		Ov.close()
+		await cabinet.simple_cut_view(true)
 	var v := Ov.card(350)
 	var view := SpecView.new(384)
 	view.custom_minimum_size = Vector2(314, 290)
@@ -751,7 +758,11 @@ func _do_cut(s: Dictionary, c: Dictionary, chance: float) -> void:
 	r.add_child(Ov.text("Now it is worth %s." % UI.coins(int(s.value))))
 	r.add_child(Ov.btn("Great", "green", func():
 		Ov.close()
-		render()))
+		if cabinet:
+			await cabinet.simple_cut_view(false)
+			_cutting = false
+		render()
+		if cabinet: _open_stone(s)))
 
 func _spark_at(p: Vector2) -> void:
 	var sp := CPUParticles2D.new()
@@ -923,6 +934,7 @@ func _craft(j: Dictionary) -> void:
 	_show_jewel(jw, true)
 
 func _show_jewel(j: Dictionary, fresh := false) -> void:
+	if cabinet: hide()
 	var R0: Dictionary = {}
 	for x in Data.JEWELS:
 		if x.id == j.rid: R0 = x

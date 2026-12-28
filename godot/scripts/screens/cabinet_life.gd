@@ -248,15 +248,19 @@ func _throw() -> void:
 	_logs.append(log_)
 	var a := basket.to_global(Vector3((_boxes[BASKET] as AABB).get_center().x, .56, (_boxes[BASKET] as AABB).get_center().z))
 	var slot := _logs.size() - 1
-	var b := Vector3(3.66 + .03 * slot, .46 + .05 * slot, randf_range(-.07, .07))
+	# The rear edge of the ironwork is at x=3.556. Keep both ends inside
+	# the firebox as the billet settles into the coals.
+	var b := Vector3(3.78, .46 + .05 * slot, randf_range(-.07, .07))
 	var from := Basis.from_euler(Vector3(.5, 1.2, .3))
-	var to := Basis.from_euler(Vector3(randf_range(-.22, .22), randf_range(-.35, .35), 0))
+	var yaw := randf_range(.78, 1.10) * (1.0 if slot % 2 == 0 else -1.0)
+	var to := Basis.from_euler(Vector3(randf_range(-.22, .22), yaw, 0))
 	var spin := randf_range(3.2, 4.6)
 	var tw := log_.create_tween()
 	tw.tween_method(func(t: float) -> void:
 		var p := a.lerp(b, t)
 		# out from under the mantel first, then in through the mouth of the fire
 		p.x -= .62 * sin(PI * minf(1.0, t * 1.04)) * (1.0 - .35 * t)
+		p.x = lerpf(p.x, b.x, smoothstep(.78, .91, t))
 		p.y += .50 * 4.0 * t * (1.0 - t)
 		log_.transform = Transform3D(from.slerp(to, smoothstep(0.0, 1.0, t)) * Basis(Vector3.RIGHT, spin * (1.0 - t)), p), 0.0, 1.0, .78)
 	tw.tween_callback(func() -> void:

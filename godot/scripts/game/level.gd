@@ -1941,6 +1941,7 @@ func _win() -> void:
 	if model.boss_on():
 		model.mined = {iron = 0, ore = 0}
 		Save.d.boss_won[Save.area()] = true
+		Save.d.cabinet_events.append("boss")
 		LevelBoss.line(self, "win")
 		# the reward, the boss's hoard (Hoard), is opened after the fight (Main._on_level_finished)
 	if hunt_lv >= 0: model.mined = {iron = 0, ore = 0}
