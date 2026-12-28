@@ -157,7 +157,7 @@ func _ready() -> void:
 		swipes += 1
 		await _swipe(340.0, -1.0, 1500.0)
 		await _wait(12)
-	_say(s._whirl.busy() and swipes >= 5 and swipes <= 9, "whirled: it broke at swipe %d" % swipes)
+	_say(s._whirl.busy() and swipes >= 10 and absf(s._whirl.turned) >= TAU * 6.0, "whirled: it broke at swipe %d" % swipes)
 	_finger(Vector2(200, 300), true)
 	_finger(Vector2(200, 300), false)
 	await _wait(330)
@@ -175,7 +175,7 @@ func _ready() -> void:
 		swipes += 1
 		await _swipe(380.0, -1.0, 3600.0)
 		await _wait(5)
-	_say(s._whirl.busy() and swipes >= 5, "the hardest: it broke at swipe %d" % swipes)
+	_say(s._whirl.busy() and swipes >= 10, "the hardest: it broke at swipe %d" % swipes)
 	# wherever it falls, no plate is over it, however one looks
 	for a in 5:
 		await _fresh(4)

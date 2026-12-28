@@ -57,7 +57,6 @@ func _put(off: float) -> void:
 	for k in 2:
 		var one: Label = [_a, _b][k]
 		var o := off - k * _long
-		one.position.x = -o
 		var m := one.material as ShaderMaterial
 		m.set_shader_parameter("off", o)
 		m.set_shader_parameter("fade_l", clampf(off / 4.0, 0.0, 1.0))

@@ -50,10 +50,10 @@ const CARD_H := 446.0
 const PIC_TOP := [0.27, 0.25, 0.17, 0.22, 0.20, 0.14, 0.20, 0.42]   # where each mine's picture is cut from, in its widths
 const AIM := 5.0               # a mine turned to stands this much under the middle
 # turning by finger: how much further than the finger the sky goes; a flick's push - radians a second at most, how fast it
-# dies (across, up and down); two strong flicks are the whole way round
+# dies (across, up and down); keep direct tracking at 1.5x and shorten the horizontal coast by a quarter
 const TURN := 1.5
 const FLICK := 6.5
-const DRAG := Vector2(3.0, 6.5)
+const DRAG := Vector2(4.0, 6.5)
 const ZOOM := 3.0
 
 static var _stars: MultiMesh

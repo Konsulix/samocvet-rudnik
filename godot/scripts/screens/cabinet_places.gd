@@ -29,7 +29,10 @@ func setup(house: Node3D, cam: Camera3D) -> void:
 		var waiting := Awards.waiting() if id == "awards" else 0
 		if waiting > 0: word += " · %d" % waiting
 		var p := Kit.plaque(word, "", UI.TEXT, UI.display)
-		add_child(p)
+		# As on the sky, let a Node2D carry the plate between whole UI points.
+		var holder := Node2D.new()
+		add_child(holder)
+		holder.add_child(p)
 		p.reset_size()
 		p.pivot_offset = p.size * .5
 		p.scale = Vector2.ONE * SMALL
@@ -51,7 +54,7 @@ func follow() -> void:
 		var s := camera.unproject_position(at)
 		p.modulate.a = 1.0 - smoothstep(.2, .42, absf(s.x / maxf(1.0, size.x) - .5))
 		p.visible = p.modulate.a > .01
-		p.position = (s - p.size * .5).round()
+		(p.get_parent() as Node2D).position = s - p.size * .5
 
 
 ## The plate under the finger, "" - none.

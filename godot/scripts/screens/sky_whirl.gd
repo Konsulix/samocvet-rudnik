@@ -1,14 +1,14 @@
 class_name SkyWhirl
 extends Node
 ## The secret of the Mines sky (25.12, the user's idea; docs/backlog.md): flick after flick the same way and the sky gathers
-## speed - its stars drawn out into arcs as on a long exposure, the land falling behind it, the wind rising. After three
+## speed - its stars drawn out into arcs as on a long exposure, the land falling behind it, the wind rising. After six
 ## whole turns on end it catches, hangs for a breath in silence - and the blow: sparks fly off the figures, a shower of stars, and the brightest of them comes down behind a
 ## settlement and lies there glowing. The first time - the secret award Star Shaker. What the fallen star is good for is
 ## not decided yet: tapped, it only says its name.
 ## One flick is as it always was: a throw joins the run only when the sky is still flying the same way (CARRY).
 
-const TURNS := 3.0
-const THROWS := 5              # and not in fewer swipes than this, however hard they are
+const TURNS := 6.0
+const THROWS := 10              # and not in fewer swipes than this, however hard they are
 const HUSH := 0.30             # it hangs still, dark, before the blow
 const TOP := 15.0              # radians a second, the most it can be whirled up to
 const CARRY := 2.0             # still flying so fast, a touch does not stop it at once
