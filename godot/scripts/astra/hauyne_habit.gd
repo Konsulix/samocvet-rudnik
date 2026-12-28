@@ -172,6 +172,10 @@ func emit(batch: Batch) -> void:
             _vertex(batch,a,n,u,v,face,0.0,mark)
             _vertex(batch,b,n,u,v,face,0.0,mark)
             batch.tri(i,i+1,i+2)
+            # A sharp grain has a shared edge already, no fillet to span.
+            if wear==0.0:
+                last = point
+                continue
             if edges.has([point,last]):
                 var other: Vector3 = edges[[point,last]]
                 var cap_a: Vector3 = sums[last].normalized()

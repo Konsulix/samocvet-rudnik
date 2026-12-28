@@ -41,15 +41,16 @@ var silica_faces := PackedVector3Array()
 var rock_faces := PackedVector3Array()
 var bounds: AABB
 
-func _init(seed_v: int, shape: Section, hollow: float, integ := 100, kind := "medium") -> void:
+func _init(seed_v: int, shape: Section, hollow: float, integ := 100, kind := "medium", small := false) -> void:
     s = shape
     integrity = integ
     matrix = kind
     cavity = hollow * s.depth
     rng.seed = seed_v ^ 0x3a1c8b7
     polish = 0.1 + pow(rng.randf(), 0.65) * 0.90
-    _relief()
-    _mesh()
+    var stride := 4 if small else 1
+    _relief(stride)
+    _mesh(stride)
 
 func _breaks(heel: Vector2) -> void:
     var span := Vector2(0.89, 0.83)
@@ -109,22 +110,29 @@ static func _smooth(values: PackedFloat32Array, radius: int) -> PackedFloat32Arr
             total -= a[col + (j - radius) * N]
     return b
 
-func _connected() -> void:
+func _connected(stride: int) -> void:
     var main := s.peak
+    if stride>1:
+        # A small section retains its full band field. Only the mesh is
+        # coarser. Keep the connected component in that same sampling grid.
+        var peak := Vector2i(main % N, main / N).snapped(Vector2i.ONE * stride)
+        main = peak.y * N + peak.x
     if edge[main] <= 0.0:
-        for k in COUNT:
-            if edge[k] > edge[main]:
-                main = k
+        for y in range(0, N, stride):
+            for x in range(0, N, stride):
+                var k := y * N + x
+                if edge[k] > edge[main]:
+                    main = k
     var reached := PackedByteArray()
     reached.resize(COUNT)
     var pending := PackedInt32Array([main])
     reached[main] = 1
-    const OFFSETS := [-1, 1, N, -N]
+    var offsets := [-stride, stride, N*stride, -N*stride]
     var at := 0
     while at < pending.size():
         var i := pending[at]
         at += 1
-        for offset in OFFSETS:
+        for offset in offsets:
             var j := i + int(offset)
             if not reached[j] and edge[j] > 0.0:
                 pending.append(j)
@@ -162,7 +170,7 @@ func _cleavage(p: Vector2) -> Vector2:
     var cut := maxf(-0.15, minf(0.15, ledge)) - 0.028 * (1.0 - chip)
     return Vector2(cut, (0.41 + 0.76 * u.z + 0.63 * u.w + 1.53 * steps[a]) * chip)
 
-func _relief() -> void:
+func _relief(stride: int) -> void:
     var heel := Vector2.DOWN.rotated(-s.turn + rng.randf_range(-0.61, 0.61))
     _breaks(heel)
     edge.resize(COUNT)
@@ -295,7 +303,7 @@ func _relief() -> void:
         slab[off + 3] = contact[ix]
     if integrity < 88:
         _damage(slab)
-    _connected()
+    _connected(stride)
     var atlas := Image.create_from_data(N, N, false, Image.FORMAT_RGBAF, slab.to_byte_array())
     atlas.convert(Image.FORMAT_RGBAH)
     field = ImageTexture.create_from_image(atlas)
@@ -370,7 +378,7 @@ func _damage(slab: PackedFloat32Array) -> void:
         side = -side
         angle += 1.27
 
-func _mesh() -> void:
+func _mesh(stride: int) -> void:
     ids.resize(COUNT)
     ids.fill(-1)
     var frame := s.basis
@@ -378,7 +386,7 @@ func _mesh() -> void:
     var mean_front := _smooth(top, 4)
     var mean_back := _smooth(base, 4)
     for i in range(N + 1, COUNT - N - 1):
-        if edge[i] <= 0.0:
+        if edge[i] <= 0.0 or (stride > 1 and ((i % N) % stride or (i / N) % stride)):
             continue
         ids[i] = verts.size()
         var p := Section.point(i)
@@ -405,17 +413,20 @@ func _mesh() -> void:
         var below := 1.0 - 0.49 * smoothstep(0.002, 0.049, base[i] - mean_back[i]) * rim
         surface.append(Vector2(condition[i].y, occlusion))
         surface.append(Vector2(condition[i].y, below))
-    for k in COUNT - N - 1:
-        var a := ids[k]
-        var b := ids[k + N]
-        var c := ids[k + N + 1]
-        var d := ids[k + 1]
-        if (a | b | c | d) >= 0:
-            _pair(a, b, d)
-            _pair(d, b, c)
-        elif a + b + c + d > -4:
-            _rim_triangle(k, k + N, k + 1)
-            _rim_triangle(k + 1, k + N, k + N + 1)
+    var row := N*stride
+    for y in range(0, N - 1, stride):
+        for x in range(0, N - 1, stride):
+            var k := y * N + x
+            var a := ids[k]
+            var b := ids[k + row]
+            var c := ids[k + row + stride]
+            var d := ids[k + stride]
+            if (a | b | c | d) >= 0:
+                _pair(a, b, d)
+                _pair(d, b, c)
+            elif a + b + c + d > -4:
+                _rim_triangle(k, k + row, k + stride)
+                _rim_triangle(k + stride, k + row, k + row + stride)
 
 func _pair(a: int, b: int, c: int) -> void:
     # Area of the footprint times mean thickness is exact for each

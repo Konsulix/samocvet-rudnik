@@ -260,9 +260,9 @@ func _light(mat: ShaderMaterial) -> void:
     mat.set_shader_parameter("spans",spans)
     mat.set_shader_parameter("spins",spins)
     mat.set_shader_parameter("studio_map",load("res://assets/astra/galena_room.png"))
-    mat.set_shader_parameter("roots",growth.roots)
-    mat.set_shader_parameter("guests",company.near)
-    if floating: return
+    if growth: mat.set_shader_parameter("roots",growth.roots)
+    if company: mat.set_shader_parameter("guests",company.near)
+    if floating or not bed: return
     mat.set_shader_parameter("ground_color",bed.tint())
     mat.set_shader_parameter("roof",contact_map)
     mat.set_shader_parameter("roof_scale",Bed.ROOF_SCALE)
@@ -274,6 +274,19 @@ func _backdrop(mat: ShaderMaterial) -> void:
         mat.set_shader_parameter("strata",bed.strike)
         mat.set_shader_parameter("shift",bed.shift)
     mat.set_shader_parameter("slip",load("res://assets/astra/galena_slip.png"))
+
+func material() -> ShaderMaterial:
+    var mat := ShaderMaterial.new()
+    mat.shader = load("res://shaders/astra/galena.gdshader")
+    _light(mat)
+    _backdrop(mat)
+    if company: mat.set_shader_parameter("axes_to_tips",company.axes_to_tips)
+    mat.set_shader_parameter("metal_tone",temper)
+    mat.set_shader_parameter("has_split",split)
+    mat.set_shader_parameter("perforated",layout==4)
+    if split: mat.set_shader_parameter("clefts",stones[0].clefts)
+    mat.set_shader_parameter("seed_shift",rng.randf())
+    return mat
 
 func roll_find(seed_v: int) -> void:
     rng.seed = seed_v ^ 0x4c79ac21
@@ -400,16 +413,7 @@ func _make(seed_v: int, integ := 100) -> Node3D:
     else:
         Floater.publish(root)
         Survey.publish(root,metal.triangles(),[])
-    var mat := ShaderMaterial.new()
-    mat.shader = load("res://shaders/astra/galena.gdshader")
-    _light(mat)
-    _backdrop(mat)
-    mat.set_shader_parameter("axes_to_tips",company.axes_to_tips)
-    mat.set_shader_parameter("metal_tone",temper)
-    mat.set_shader_parameter("has_split",split)
-    mat.set_shader_parameter("perforated",layout==4)
-    if split: mat.set_shader_parameter("clefts",hero.clefts)
-    mat.set_shader_parameter("seed_shift",rng.randf())
+    var mat := material()
     metal.finish(root,"Lead",mat,"crystal")
     var bounds := AABB()
     for item: MeshInstance3D in root.get_children(): bounds = bounds.merge(item.transform*item.get_aabb())

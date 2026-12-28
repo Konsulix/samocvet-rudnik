@@ -54,7 +54,7 @@ var pins := {}
 func r(a: float, b: float) -> float:
     return rng.randf_range(a, b)
 
-func _init(seed_v: int, make_bodies := true, integ := 100) -> void:
+func _init(seed_v: int, make_bodies := true, integ := 100, recipe_only := false) -> void:
     sd = seed_v
     rng.seed = hash([sd, "Realgar"])
     var layout := rng.randf()
@@ -126,6 +126,7 @@ func _init(seed_v: int, make_bodies := true, integ := 100) -> void:
     heat = [0.57, 0.116, 0.872][palette] + r(-0.086, 0.076)
     lattice = Vector3(hand*r(0.13, 0.47), r(-0.08, 0.35), hand*r(0.08, 0.25))
     dip = Vector2(r(-0.24, 0.24), r(-0.28, 0.06))
+    if recipe_only: return
     match shape:
         Form.THRONE: _throne()
         Form.TWINS: _scissors()

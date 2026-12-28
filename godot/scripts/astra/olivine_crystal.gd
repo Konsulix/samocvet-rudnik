@@ -128,7 +128,7 @@ func pin(at := Vector3.ZERO) -> Array:
             face=(axes*(plane.normal/size)).normalized()
     return [world(sample),face]
 
-func emit(dst: Batch, id: int) -> void:
+func emit(dst: Batch, id: int, bevels := true) -> void:
     dst.origin=centre
     dst.frame=axes
     dst.rotation=axes.get_rotation_quaternion()
@@ -141,6 +141,11 @@ func emit(dst: Batch, id: int) -> void:
         var n := (solid.planes[i].normal/size).normalized()
         var chip := i>=crest
         var color := Color(surface,age,float(chip),0)
+        if not bevels:
+            # At the scale of a grain the shared arris is subpixel.
+            for j in range(2,loop.size()):
+                dst.local_tri(loop[0]*size,loop[j-1]*size,loop[j]*size,n,color,uv)
+            continue
         var bevel := Color(surface,age,float(chip),1)
         var inner := PackedVector3Array()
         var mid := Solid.mean(loop)*size

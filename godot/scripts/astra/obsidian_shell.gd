@@ -11,7 +11,7 @@ var _bend := PackedFloat32Array()
 var center: Vector3
 var frame: Basis
 var axes: Vector3
-# z += a*x² + b*y² + c*x*y, x += d*y² in a flake's own frame.
+# z += a*xВІ + b*yВІ + c*x*y, x += d*yВІ in a flake's own frame.
 # Inverse transpose normals preserve the sharp lip between curved scars.
 var curl := Vector4.ZERO
 var _id: int
@@ -27,6 +27,7 @@ var _wear := FastNoiseLite.new()
 var _depth := 0.0
 var faces := PackedVector3Array()
 var volume := 0.0
+var coarse := false
 
 func cut(axis: Vector3, reach: float, curve: float) -> void:
     var n := axis.normalized() * (1.0 / reach - curve)
@@ -180,6 +181,14 @@ func _sample(dir: Vector3, active: PackedInt32Array) -> void:
 
 # The join is shared in space, but not in normal. Keep the two vertices
 # adjacent so each neighbour can use the side belonging to its own cut.
+# On very small fragments a single triangle can span several intervening
+# scars. The two endpoint planes may meet far outside the shard. Project
+# the shared seam back onto the full envelope, once for both sides.
+func _support(dir: Vector3) -> float:
+    var h := 0.0
+    for i in _norm.size(): h=maxf(h,_norm[i].dot(dir)+_bend[i])
+    return h
+
 func _divide(a: int, b: int, i: int, j: int) -> int:
     # Two cube patches can approach this edge from opposite directions.
     # Always interpolate starting at the lower cut ID, including across
@@ -194,6 +203,7 @@ func _divide(a: int, b: int, i: int, j: int) -> int:
     var db := n.dot(_dirs[b])+k
     var dir := _dirs[a].lerp(_dirs[b],clampf(da/maxf(da-db,1e-10),0.0,1.0)).normalized()
     var h := (_norm[i].dot(dir)+_bend[i]+_norm[j].dot(dir)+_bend[j])*0.5
+    if coarse: h=_support(dir)
     seam = _point(dir,h,i,0.0)
     _point(dir,h,j,0.0)
     _edges[key]=seam
@@ -234,6 +244,7 @@ func _triangle(a: int, b: int, c: int) -> void:
         var ca := _divide(c,a,k,i)
         var dir := (_dirs[ab]+_dirs[bc]+_dirs[ca]).normalized()
         var h := ((_norm[i]+_norm[j]+_norm[k]).dot(dir)+_bend[i]+_bend[j]+_bend[k])/3.0
+        if coarse: h=_support(dir)
         var mid := _point(dir,h,i,0.0)
         _point(dir,h,j,0.0)
         _point(dir,h,k,0.0)

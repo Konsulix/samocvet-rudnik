@@ -30,7 +30,7 @@ var bounds: AABB
 var volume := 0.0
 var faces := PackedVector3Array()
 
-func _init(seed_v: int, body: Body) -> void:
+func _init(seed_v: int, body: Body, external_sites := false) -> void:
     rng.seed = seed_v ^ 0x2509ec07
     for i in 6:
         ring.append(Vector2.from_angle((i - 0.5) * TAU / 6.0))
@@ -38,6 +38,7 @@ func _init(seed_v: int, body: Body) -> void:
         template.append_array(PackedInt32Array([i, i+6, j, j, i+6, j+6, i+6, 12, j+6]))
         if i >= 1 and i < 5:
             template.append_array(PackedInt32Array([0, i, i+1]))
+    if external_sites: return
     if not body:
         return
     frame = body.s.basis
@@ -203,7 +204,9 @@ func _stone(phase: float, surrounding: Color) -> MeshInstance3D:
 
 func add(root: Node3D, phase: float, surrounding: Color) -> void:
     if not points.is_empty():
-        root.add_child(_stone(phase, surrounding))
+        var stone := _stone(phase, surrounding)
+        if root.has_meta("survey_crystals"): stone.set_meta("crystal",true)
+        root.add_child(stone)
 
 # The living druse repeats the last quartz generation in the open air.
 # Several smaller points share part of the elder's foot. Each keeps its

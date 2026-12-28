@@ -8,6 +8,13 @@ const Scan := preload("res://scripts/astra/skull_scan.gd")
 const MAG := 64.0
 const SEGMENTS := 44
 const STONE := {
+    "rhodochrosite":Vector3(.073,.067,.068),
+    "fern":Vector3(.060,.078,.073),
+    "agate":Vector3(.066,.083,.101),
+    "sphalerite":Vector3(.071,.071,.085),
+    "galena":Vector3(.106,.073,.046),
+    "barite":Vector3(.099,.067,.055),
+    "siderite":Vector3(.048,.065,.089),
     "nativecu":Vector3(.041,.067,.067),
     "chrysocolla":Vector3(.086,.061,.045),
     "malachite":Vector3(.080,.061,.049),
@@ -15,6 +22,14 @@ const STONE := {
     "aquamarine":Vector3(.093,.097,.117),
     "cuprite":Vector3(.071,.051,.041),
     "azurite":Vector3(.128,.083,.051),
+    "hauyne":Vector3(.061,.049,.043),
+    "hematite":Vector3(.112,.059,.039),
+    "realgar":Vector3(.067,.054,.064),
+    "olivine":Vector3(.047,.049,.044),
+    "fulgurite":Vector3(.113,.072,.041),
+    "obsidian":Vector3(.107,.069,.056),
+    "aragonite":Vector3(.092,.058,.039),
+    "sulphur":Vector3(.044,.057,.077),
     "amethyst2":Vector3(.058,.052,.065), "quartz":Vector3(.122,.078,.050),
     "smoky":Vector3(.15,.125,.095), "calcite":Vector3(.088,.064,.058),
     "garnet":Vector3(.095,.106,.112), "gold":Vector3(.090,.076,.065),

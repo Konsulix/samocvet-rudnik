@@ -818,6 +818,14 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
         # Looking straight down would reduce that entire face to a line.
         if not root.has_meta("skull_genes") and rock_box.size.y>rock_width*0.86 and rock_box.size.y>rock_box.size.z*1.35:
             field.chart=Basis(Vector3.RIGHT,1.08)
+    # Older specimens keep the exact planting budget of a single pilot.
+    # A Fire Horizon or Proval skull reserves the whole flock before planting.
+    var wings := 35600 if posmod(sd,5)==0 else 7000
+    if "flies" in kinds and root.get_meta("reserve_flock",false):
+        var flight := preload("res://scripts/astra/life_flight.gd")
+        wings=0
+        for kind: String in flight.flock(sd,int(root.get_meta("life_mine",-1))):
+            wings+=35600 if kind=="monarch" else (9400 if kind=="bluetiger" else 7000)
     if kinds.any(func(k): return k in ["fern","fronds","flowers","fungi","mushrooms","moss","lichen"]):
         field.collect(root)
     reserve(root)
@@ -839,9 +847,6 @@ func grow(root: Node3D, sd: int, kinds: Array, width: float, sparse: bool) -> vo
         if packs.has(path) and packs[path]==null: packs[path]=ResourceLoader.load_threaded_get(path)
     lock.unlock()
     var caps := "fungi" in kinds or "mushrooms" in kinds
-    # The monarch has eight surfaces (35,528 triangles). The other
-    # four animated models need at most 7,000.
-    var wings := 35600 if posmod(sd,5)==0 else 7000
     limit=198000-body_tris-(wings if "flies" in kinds else 0)
     if "moss" in kinds or "lichen" in kinds:
         moss=Moss.new()

@@ -30,12 +30,12 @@ const SILT := preload("res://assets/astra/siderite_silt.png")
 
 var rng := RandomNumberGenerator.new()
 var cutter := RandomNumberGenerator.new()
-var specimen := Node3D.new()
 var bodies := Batch.new()
 var starts := PackedInt32Array()
 var crystals: Array[Habit] = []
 var sites := {}
 var labels_by_id := {}
+var film_area := 0.
 var damage := 0
 var iron: float
 var rough: float
@@ -542,7 +542,7 @@ func _decorate(mat: ShaderMaterial, deposit: int) -> void:
     if deposit==1:
         var area := .284+.291*phase
         mat.set_shader_parameter("irid_area",area)
-        specimen.set_meta("irid_area",area)
+        film_area = area
         uv = Vector2(.48,.073)
     elif deposit==2:
         var salt := crystals[index].salt
@@ -554,12 +554,10 @@ func _decorate(mat: ShaderMaterial, deposit: int) -> void:
     if not fold_pin.is_empty(): pin=fold_pin
     _badge(DEPOSITS[deposit],LABELS[deposit],pin)
 
-func _make(seed_v: int) -> Node3D:
+# Also usable on another host, without constructing the specimen or its bed.
+func prepare(seed_v: int) -> Dictionary:
     rng.seed = seed_v ^ 0x7f31ab57
     cutter.seed = seed_v ^ 0x16916d45
-    specimen.name = TITLE
-    share = rock_share(seed_v)
-    if share.kind!="none" and Survey.prefetch.is_valid(): Survey.prefetch.call(seed_v)
     phase = _f(0,1)
     hand = -1.0 if rng.randf()<.5 else 1.0
     var choice := recipe(seed_v)
@@ -581,6 +579,14 @@ func _make(seed_v: int) -> Node3D:
             oxide = _f(.056,.41)
     rough = _f(.128,.757)
     richness = _f(.941,1.26)
+    return choice
+
+func _make(seed_v: int) -> Node3D:
+    var specimen := Node3D.new()
+    specimen.name = TITLE
+    share = rock_share(seed_v)
+    if share.kind!="none" and Survey.prefetch.is_valid(): Survey.prefetch.call(seed_v)
+    var choice := prepare(seed_v)
     match composition:
         "floater": _floater()
         "sheaf": _sheaf()
@@ -597,26 +603,13 @@ func _make(seed_v: int) -> Node3D:
             _offsets(crystals[0],hand)
             if rng.randf()<.73: _offsets(crystals[1],-hand)
         _apron()
-    var mat := ShaderMaterial.new()
-    mat.shader = load("res://shaders/astra/siderite.gdshader")
-    mat.set_shader_parameter("steps",STEPS)
-    mat.set_shader_parameter("silt",SILT)
-    mat.set_shader_parameter("phase",phase)
-    mat.set_shader_parameter("richness",richness)
-    mat.set_shader_parameter("red",oxide)
+    var mat := material(choice.deposit)
     mat.set_shader_parameter("looped",composition=="mobius")
-    _decorate(mat,choice.deposit)
     if palette in ["honey","coffee"]:
         var index := 1 if composition in ["rose","comb","sheaf"] else 0
         var pin := crystals[index].pin(Vector2(-.397,-.301))
         if not fold_pin.is_empty() and not choice.deposit: pin = fold_pin
         _badge(palette,palette.capitalize(),pin)
-    var frames := PackedVector4Array()
-    frames.resize(32)
-    var amount := mini(8,large)
-    for i in amount: crystals[i].pack_frame(frames,i)
-    mat.set_shader_parameter("frames",frames)
-    mat.set_shader_parameter("count",amount)
     var guest: Guest
     if choice.guest:
         guest = Guest.new(seed_v,choice.guest,rock,bodies)
@@ -644,12 +637,13 @@ func _make(seed_v: int) -> Node3D:
         druse.finish(specimen,phase,Vector3(.961,.627-.17*oxide,.211))
         frost=druse.coat.positions
         _badge("druzy","Druzy",druse.pin)
-    _weigh(guest)
+    _weigh(specimen,guest)
     Sites.new().publish(specimen,rock,bodies,starts,other,frost,composition=="mobius")
     if choice.growth=="sprout":
         var width: float = specimen.get_meta("mass").span
         var pin := Sprout.grow(specimen,seed_v,_bud,.047*width,Color(.86,.442,.119))
         _badge("sprout","Living druse",pin)
+    if film_area>0.: specimen.set_meta("irid_area",film_area)
     specimen.set_meta("rock_share",share)
     specimen.set_meta("astra_genes",labels_by_id)
     specimen.set_meta("grown",sites)
@@ -684,7 +678,7 @@ func _bud(root: Node3D, stream: RandomNumberGenerator, r: float, length_v: float
     bud.set_meta("sprout_faces",batch.positions)
     return bud
 
-func _weigh(guest: Guest) -> void:
+func _weigh(specimen: Node3D, guest: Guest) -> void:
     var box := AABB()
     for part in specimen.get_children():
         if part is MeshInstance3D:
@@ -696,3 +690,20 @@ func _weigh(guest: Guest) -> void:
     var density := 4.89 if guest and guest.metal else 2.65
     specimen.set_meta("mass",{rock=wall*1.47,min=siderite*3.96+other*density,
             units=siderite+other,span=box.get_longest_axis_size()})
+
+func material(deposit := 0) -> ShaderMaterial:
+    var mat := ShaderMaterial.new()
+    mat.shader = load("res://shaders/astra/siderite.gdshader")
+    mat.set_shader_parameter("steps",STEPS)
+    mat.set_shader_parameter("silt",SILT)
+    mat.set_shader_parameter("phase",phase)
+    mat.set_shader_parameter("richness",richness)
+    mat.set_shader_parameter("red",oxide)
+    _decorate(mat,deposit)
+    var frames := PackedVector4Array()
+    frames.resize(32)
+    var amount := mini(8,large)
+    for i in amount: crystals[i].pack_frame(frames,i)
+    mat.set_shader_parameter("frames",frames)
+    mat.set_shader_parameter("count",amount)
+    return mat

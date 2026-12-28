@@ -331,8 +331,9 @@ static func roll(seed_id: int, area: int, luck: float, dl: int = 0, sure_legend 
 			g = roundi(900.0 * (1.0 + sr.next() * 0.8) * (1.0 + dl * DEPTH_G * 0.5))
 	var beast := ""
 	# (22.12, owner) and any mineral Astra's skull can grow — gold, malachite, copper — though it has no crystals to crown one with
-	if BEAST_AREAS.has(area) and skull == "" and kind != "fossil" and dl >= beast_from(area) and not sid in BEAST_NOT \
-			and (AstraSpecies.on_skull(sid) or (kind != "nugget" and String(Data.HABIT.get(sid, "prism")) in BEAST_HABITS)):
+	if BEAST_AREAS.has(area) and skull == "" and dl >= beast_from(area) and not sid in BEAST_NOT \
+			and ((AstraSpecies.on_skull(sid) and (kind != "fossil" or not legend)) \
+				or (kind not in ["nugget", "fossil"] and String(Data.HABIT.get(sid, "prism")) in BEAST_HABITS)):
 		var br := Rng32.new((seed_id * 2246822519 + 13) % 4294967296)
 		if br.next() < BEAST_P:
 			beast = String((BEAST_AREAS[area] as Array)[int(br.next() * (BEAST_AREAS[area] as Array).size())])

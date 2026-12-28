@@ -37,6 +37,9 @@ func make(growth: Growth, root: Node3D) -> void:
         _gather(place,tilt,extent,width,rng.randi_range(7,19))
     if growth.form==Growth.Form.STILLFALL: _vapour()
     if growth.hopper: _lip(growth.hero)
+    finish(root,growth)
+
+func finish(root: Node3D, growth: Growth) -> void:
     mat.shader = load("res://shaders/astra/sulphur_seeds.gdshader")
     mat.set_shader_parameter("tint",growth.honey)
     mat.set_shader_parameter("fields",load("res://assets/astra/sulphur_fields.png"))

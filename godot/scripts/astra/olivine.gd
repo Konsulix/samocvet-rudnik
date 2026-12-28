@@ -91,39 +91,7 @@ static func _land(root: Node3D,plan: Plan,grown: Dictionary) -> void:
         grown.zoned=[gems[0].pin(Vector3(-0.13,0.67,0.0))]
     if not plan.heart.is_empty():
         var lead := gems[0]
-        var w := Crystal.VIEW
-        var u := Vector3.RIGHT
-        var v := w.cross(u).normalized()
-        var tilt := plan.stream(0x87aef).randf_range(-0.88,0.85)
-        var basis := lead.axes.transposed()*Basis(u,v,w.normalized())*Basis(Vector3.BACK,tilt)
-        var offset := Vector3(plan.hand*(0.23-plan.tint*0.32),0.07,0.075)
-        if plan.heart==Dendrite.KEY:
-            offset=Vector3(0,0.06,0.018)
-            mat.set_shader_parameter("heart_mode",2)
-            Dendrite.bind(mat,plan.sd,{
-                tones=[Dendrite.Tone.MANGANESE,Dendrite.Tone.BLACK,Dendrite.Tone.MANGANESE],
-                habits=[Dendrite.Habit.LACE,Dendrite.Habit.PLUME,Dendrite.Habit.CORAL],
-                scale=Vector2(2.06,0.78)})
-        elif plan.heart=="hidden_horizon":
-            mat.set_shader_parameter("heart_mode",3)
-            basis=lead.axes.transposed()*Basis(u,v,w.normalized())*Basis(Vector3.BACK,tilt*0.095)
-            offset=Vector3(0,0.043,0.0)
-        elif plan.heart=="ol_bloom":
-            basis=Basis(Vector3.BACK,tilt)*Basis(Vector3.RIGHT,0.29*plan.hand)
-            basis*=Basis(Vector3.UP,(plan.tint-0.5)*0.63)
-            offset=Vector3(0.048*plan.hand,0.13,0.094)
-            _bloom(plan,mat)
-        elif plan.heart=="phantom":
-            mat.set_shader_parameter("heart_mode",4)
-            offset=Vector3(0.0,0.56,0.0)
-        elif plan.heart==Plan.Iris.KEY:
-            mat.set_shader_parameter("heart_mode",1)
-            Plan.Iris.bind(mat,&"clouds",&"scratches")
-            offset=Vector3(0.0,0.063,0.017)
-        mat.set_shader_parameter("heart_frame",basis)
-        mat.set_shader_parameter("core",offset*lead.size)
-        if plan.heart=="hidden_horizon":
-            offset+=basis*Vector3(plan.hand*(plan.tint-0.5)*0.46,0.081+plan.tint*0.102,-0.256)*lead.size.x/lead.size
+        var offset := inclusion(mat,plan,lead)
         grown[plan.heart]=[lead.pin(offset)]
     if group.bed:
         group.bed.attach(mat)
@@ -198,6 +166,42 @@ static func _bloom(plan: Plan, mat: ShaderMaterial) -> void:
     shells.resize(15)
     mat.set_shader_parameter("film_axes",axes)
     mat.set_shader_parameter("film_shell",shells)
+
+static func inclusion(mat: ShaderMaterial, plan: Plan, lead: Crystal) -> Vector3:
+    var w := Crystal.VIEW
+    var u := Vector3.RIGHT
+    var v := w.cross(u).normalized()
+    var tilt := plan.stream(0x87aef).randf_range(-0.88,0.85)
+    var basis := lead.axes.transposed()*Basis(u,v,w.normalized())*Basis(Vector3.BACK,tilt)
+    var offset := Vector3(plan.hand*(0.23-plan.tint*0.32),0.07,0.075)
+    if plan.heart==Dendrite.KEY:
+        offset=Vector3(0,0.06,0.018)
+        mat.set_shader_parameter("heart_mode",2)
+        Dendrite.bind(mat,plan.sd,{
+            tones=[Dendrite.Tone.MANGANESE,Dendrite.Tone.BLACK,Dendrite.Tone.MANGANESE],
+            habits=[Dendrite.Habit.LACE,Dendrite.Habit.PLUME,Dendrite.Habit.CORAL],
+            scale=Vector2(2.06,0.78)})
+    elif plan.heart=="hidden_horizon":
+        mat.set_shader_parameter("heart_mode",3)
+        basis=lead.axes.transposed()*Basis(u,v,w.normalized())*Basis(Vector3.BACK,tilt*0.095)
+        offset=Vector3(0,0.043,0.0)
+    elif plan.heart=="ol_bloom":
+        basis=Basis(Vector3.BACK,tilt)*Basis(Vector3.RIGHT,0.29*plan.hand)
+        basis*=Basis(Vector3.UP,(plan.tint-0.5)*0.63)
+        offset=Vector3(0.048*plan.hand,0.13,0.094)
+        _bloom(plan,mat)
+    elif plan.heart=="phantom":
+        mat.set_shader_parameter("heart_mode",4)
+        offset=Vector3(0.0,0.56,0.0)
+    elif plan.heart==Plan.Iris.KEY:
+        mat.set_shader_parameter("heart_mode",1)
+        Plan.Iris.bind(mat,&"clouds",&"scratches")
+        offset=Vector3(0.0,0.063,0.017)
+    mat.set_shader_parameter("heart_frame",basis)
+    mat.set_shader_parameter("core",offset*lead.size)
+    if plan.heart=="hidden_horizon":
+        offset+=basis*Vector3(plan.hand*(plan.tint-0.5)*0.46,0.081+plan.tint*0.102,-0.256)*lead.size.x/lead.size
+    return offset
 
 static func _material(plan: Plan, gems: Array[Crystal], host: ShaderMaterial, variant: Shader=null) -> ShaderMaterial:
     var mat := ShaderMaterial.new()

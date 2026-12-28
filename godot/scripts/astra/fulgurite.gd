@@ -23,20 +23,9 @@ static func genes(seed_v: int) -> Dictionary:
 static func rock_share(seed_v: int) -> Dictionary:
     return Stroke.new(seed_v,true).share
 
-static func build(seed_v: int, opts := {}) -> Node3D:
-    var strike := Stroke.new(seed_v,false,clampi(int(opts.get("integ",100)),0,100))
-    var shell := Shell.new(seed_v,strike)
-    for bolt: Stroke.Bolt in strike.bolts:
-        shell.sweep(bolt)
+static func material(strike: Stroke, negative := false) -> ShaderMaterial:
     var mat := ShaderMaterial.new()
-    mat.shader = negative_shader if strike.form==Stroke.Form.NEGATIVE else melt_shader
-    if strike.form==Stroke.Form.PEAL:
-        Peal.new(seed_v,strike,shell)
-    elif strike.form==Stroke.Form.NEGATIVE:
-        Negative.new(seed_v,strike,shell,mat)
-    shell.burst(strike)
-    var root := Node3D.new()
-    root.name = TITLE
+    mat.shader = negative_shader if negative else melt_shader
     mat.set_shader_parameter("sand_map",Sand)
     mat.set_shader_parameter("rough_map",Relief)
     mat.set_shader_parameter("fields",Fields)
@@ -47,6 +36,21 @@ static func build(seed_v: int, opts := {}) -> Node3D:
     mat.set_shader_parameter("sand",strike.sand)
     mat.set_shader_parameter("phase",strike.phase)
     mat.set_shader_parameter("etch",strike.polish)
+    return mat
+
+static func build(seed_v: int, opts := {}) -> Node3D:
+    var strike := Stroke.new(seed_v,false,clampi(int(opts.get("integ",100)),0,100))
+    var shell := Shell.new(seed_v,strike)
+    for bolt: Stroke.Bolt in strike.bolts:
+        shell.sweep(bolt)
+    var mat := material(strike,strike.form==Stroke.Form.NEGATIVE)
+    if strike.form==Stroke.Form.PEAL:
+        Peal.new(seed_v,strike,shell)
+    elif strike.form==Stroke.Form.NEGATIVE:
+        Negative.new(seed_v,strike,shell,mat)
+    shell.burst(strike)
+    var root := Node3D.new()
+    root.name = TITLE
     var bed: Bed
     if strike.rock>=0:
         bed = Bed.new(seed_v,strike)

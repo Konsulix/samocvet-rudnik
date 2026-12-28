@@ -8,7 +8,15 @@ const Batch := preload("res://scripts/astra/batch.gd")
 const Amethyst := preload("res://scripts/astra/amethyst2.gd")
 const Mineral := preload("res://scripts/astra/skull_mineral.gd")
 const Site := Mineral.Site
+const FIRE := ["sulphur","aragonite","obsidian","fulgurite","olivine","realgar","hematite","hauyne"]
 const BUILDERS := {
+    "rhodochrosite":"res://scripts/astra/skull_rhodochrosite.gd",
+    "fern":"res://scripts/astra/skull_fern.gd",
+    "agate":"res://scripts/astra/skull_agate.gd",
+    "sphalerite":"res://scripts/astra/skull_sphalerite.gd",
+    "galena":"res://scripts/astra/skull_galena.gd",
+    "barite":"res://scripts/astra/skull_barite.gd",
+    "siderite":"res://scripts/astra/skull_siderite.gd",
     "nativecu":"res://scripts/astra/skull_nativecu.gd",
     "chrysocolla":"res://scripts/astra/skull_chrysocolla.gd",
     "malachite":"res://scripts/astra/skull_malachite.gd",
@@ -16,6 +24,14 @@ const BUILDERS := {
     "aquamarine":"res://scripts/astra/skull_aquamarine.gd",
     "cuprite":"res://scripts/astra/skull_cuprite.gd",
     "azurite":"res://scripts/astra/skull_azurite.gd",
+    "hauyne":"res://scripts/astra/skull_hauyne.gd",
+    "hematite":"res://scripts/astra/skull_hematite.gd",
+    "realgar":"res://scripts/astra/skull_realgar.gd",
+    "olivine":"res://scripts/astra/skull_olivine.gd",
+    "fulgurite":"res://scripts/astra/skull_fulgurite.gd",
+    "obsidian":"res://scripts/astra/skull_obsidian.gd",
+    "aragonite":"res://scripts/astra/skull_aragonite.gd",
+    "sulphur":"res://scripts/astra/skull_sulphur.gd",
     "pyrite":"res://scripts/astra/skull_pyrite.gd",
     "calcite":"res://scripts/astra/skull_calcite.gd",
     "alexandrite":"res://scripts/astra/skull_alexandrite.gd",
@@ -58,6 +74,7 @@ var region := "vault"
 var size_k: float
 var crown: Vector3
 var width: float
+var between_horns := false
 
 func _f(a: float,b: float) -> float:
     return rng.randf_range(a,b)
@@ -77,6 +94,11 @@ func grow(sd: int, traits: Dictionary, scan: Dictionary, side: float, pose: Basi
         patch.resize(parts[key].verts.size())
         crust[key] = patch
     var b: Array = BROW.get(g.beast,[0.58,-0.08,0.24])
+    # These two mounts have the broad horn socket *above* the old brush.
+    # The Fire Horizon grows on the exposed ridge, clear of the socket.
+    between_horns = g.mineral in FIRE and g.beast in ["ram","longhorn"]
+    if between_horns:
+        b = [0.705,-0.077,0.128] if g.beast=="ram" else [0.785,0.027,0.214]
     width = b[2]
     crown = Vector3(0,b[0],b[1])
     size_k = _f(0.90,1.15)
@@ -163,6 +185,15 @@ func _point(p: Vector3, axis: Vector3, radius: float, length: float) -> Site:
 func _brush(key: String, aim: Vector3, axis: Vector3, r: float, length: float, count: int, spread := 1.0) -> Site:
     var part: Scan = parts[key]
     var dir := axis.normalized()
+    if between_horns:
+        if region=="vault":
+            var ram: bool = g.beast=="ram"
+            aim.y=maxf(aim.y,crown.y-0.054)
+            if ram: aim.x=clampf(aim.x,-0.133,0.133)
+            dir=Vector3(dir.x*(0.39 if ram else 0.90),dir.y+0.12,dir.z*0.68+0.36).normalized()
+            length*=1.33 if ram else 1.13
+            spread*=0.83
+        elif region=="eye": spread*=0.47 if g.beast=="longhorn" else 0.79
     var idx := _nearest(key,aim,dir)
     var p := part.verts[idx]
     var gem := _point(p,dir,r,length)

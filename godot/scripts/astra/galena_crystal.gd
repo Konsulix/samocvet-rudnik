@@ -266,9 +266,9 @@ func _layers(mesh: Surface, poly: PackedVector3Array, n: Vector3, shade: Color) 
         h += lift
     mesh.patch(previous,n,shade)
 
-func grow(mesh: Surface) -> void:
+func grow(mesh: Surface, detail_radius := 0.27) -> void:
     mesh.place(origin,axes,extent,body)
-    var main := extent.length() > 0.27
+    var main := extent.length() > detail_radius
     var stock := Section.new()
     _trim(stock,main)
     if damage: _impact(stock)

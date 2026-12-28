@@ -35,7 +35,7 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     for member in cluster:
         member.emit(batch)
     var guests := Guests.new(seed_v,group)
-    var glass := _glass(cluster)
+    var glass := material(cluster,plan)
     if bed:
         bed.shade(cluster,guests.shadows)
         Breccia.new(seed_v,group)
@@ -44,10 +44,6 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     else:
         glass.set_shader_parameter("has_rock",false)
         Plan.Floater.publish(root)
-    glass.set_shader_parameter("density",plan.opacity)
-    glass.set_shader_parameter("hue",plan.color_shift)
-    glass.set_shader_parameter("zone",plan.heart)
-    glass.set_shader_parameter("handedness",plan.hand)
     var sites := Sites.new()
     var badges := plan.badges()
     var pins := {}
@@ -130,6 +126,14 @@ static func _bud(root: Node3D, rng: RandomNumberGenerator, r: float, length: flo
     body.set_meta("socket_radius",r)
     body.set_meta("sprout_faces",batch.faces())
     return body
+
+static func material(stones: Array[Habit], plan: Plan) -> ShaderMaterial:
+    var glass := _glass(stones)
+    glass.set_shader_parameter("density",plan.opacity)
+    glass.set_shader_parameter("hue",plan.color_shift)
+    glass.set_shader_parameter("zone",plan.heart)
+    glass.set_shader_parameter("handedness",plan.hand)
+    return glass
 
 static func _glass(stones: Array[Habit], bud := false) -> ShaderMaterial:
     var mat := ShaderMaterial.new()

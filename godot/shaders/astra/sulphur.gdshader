@@ -79,7 +79,9 @@ void vertex() {
 
 // Intersect the actual rasterised upper or lower break. The initial
 // plane follows the local dip. Refine twice from measured elevations.
+uniform bool on_bone = false;
 float rock_depth(vec3 p, vec3 d, float limit) {
+    if (on_bone) return 9.0;
     if (free_growth) return 9.0;
     float fall = dot(d.xz,tilt)-d.y;
     float altitude = p.y-dot(p.xz,tilt);
@@ -357,7 +359,7 @@ void fragment() {
         float strength = mix(0.92,0.14+0.12*(1.0-cosine),smoothstep(0.51,1.0,irid_area));
         gloss += rainbow(UV2,uv,cosine,vec3(marks.b,pits.b,marks.a),COLOR.r,strength);
     }
-    float depth = free_growth ? 3.0 : site.y-column(site.xz).x;
+    float depth = on_bone ? (cell.y+0.74)*UV.y : free_growth ? 3.0 : site.y-column(site.xz).x;
     float ao = contact*(0.24+0.76*smoothstep(-0.011,min(0.19,UV.y*0.52),depth));
     if (coil_path.w<0.0) ao *= 0.61+0.39*smoothstep(0.0,0.18,length(cell-coil_path.xyz));
     if (hollow && cell.z*s.z> -0.15) {

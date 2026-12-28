@@ -6,6 +6,7 @@ uniform vec3 absorption;
 #include "res://shaders/astra/common/sprout.gdshaderinc"
 #endif
 uniform bool pair = false;
+uniform bool on_bone = false;
 uniform bool coil = false;
 uniform vec4 nearby[128];
 varying vec3 local_p;
@@ -366,6 +367,7 @@ void fragment() {
     }
     if (!pair && size.x<0.124) {
         float ore=smoothstep(0.046,0.124,size.x);
+        if (on_bone) ore=0.89+0.11*ore;
         glass*=0.35+0.47*ore;
         body*=vec3(0.51,0.47,0.42)+ore*0.39;
     }

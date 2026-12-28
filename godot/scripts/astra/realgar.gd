@@ -222,6 +222,16 @@ static func _weigh(root: Node3D, wall: Bed, guest: Guest, glass: Batch) -> void:
     root.set_meta("mass",{rock=host*1.47, min=volume*3.56+other*density,
             span=bounds.get_longest_axis_size(), units=volume+other})
 
+static func bind_crystals(mat: ShaderMaterial, plan: Group, seats: Array[PackedVector4Array]) -> void:
+    _set_common(mat,plan,seats)
+    mat.set_shader_parameter("mark", plan.mark)
+    mat.set_shader_parameter("sections",plan.sections)
+    if plan.sections:
+        mat.set_shader_parameter("shards_from",plan.shards[0])
+    mat.set_shader_parameter("major", plan.major)
+    mat.set_shader_parameter("fields", FIELDS)
+    mat.set_shader_parameter("hulls", _hulls(plan.bodies))
+
 static func _assemble(plan: Group, wall: Bed, guest: Guest, glass: Batch, film: Batch.ThinFilm) -> Node3D:
     var root: Node3D
     var mat := ShaderMaterial.new()
@@ -236,7 +246,7 @@ static func _assemble(plan: Group, wall: Bed, guest: Guest, glass: Batch, film: 
         mat.shader = resin
     root.name = TITLE
     var seats := _seats(plan)
-    _set_common(mat, plan, seats)
+    bind_crystals(mat,plan,seats)
     var depth: ImageTexture
     if wall:
         depth = wall.profile.texture()
@@ -256,13 +266,7 @@ static func _assemble(plan: Group, wall: Bed, guest: Guest, glass: Batch, film: 
         mat.set_shader_parameter("irid_area",film.area)
         root.set_meta("irid_area",film.area)
         plan.pins["irid"] = [film.pin]
-    mat.set_shader_parameter("mark", plan.mark)
-    mat.set_shader_parameter("sections",plan.sections)
-    if plan.sections:
-        mat.set_shader_parameter("shards_from",plan.shards[0])
-    mat.set_shader_parameter("major", plan.major)
-    mat.set_shader_parameter("fields", FIELDS)
-    mat.set_shader_parameter("hulls", _hulls(plan.bodies))
+
     glass.finish(root, "Realgar", mat, "crystal")
     if guest:
         if guest.spar:

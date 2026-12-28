@@ -569,20 +569,23 @@ func grain(i: int, p: Vector3, x: Vector3, y: Vector3, cross_vec: Vector3) -> vo
 
 # The moving front of the shock has stopped. These are sectors of the
 # same vitrified annulus as the parent, with a matching return surface.
-func spall(hub: Vector3, direction: Vector3, r: float, size: float) -> void:
+func spall(hub: Vector3, direction: Vector3, r: float, size: float, embedded := false) -> void:
     var axis := direction.rotated(Vector3.BACK,rng.randf_range(-1.06,1.06))
     axis = axis.rotated(axis.cross(Vector3.BACK).normalized(),rng.randf_range(-0.74,0.74))
     var radial := Vector3.BACK.slide(axis).normalized().rotated(axis,rng.randf_range(-2.9,2.9))
     var center := hub-radial*r*0.81
     var ro := r*rng.randf_range(0.94,1.04)
     var ri := ro-size*rng.randf_range(0.23,0.45)
+    # A small stationary chip grows through the contact, midway between
+    # the outer sand and the inner glass, instead of flying off the tube.
+    if embedded: center=hub-radial*(ro+ri)*0.5
     var sweep_width := size*rng.randf_range(0.61,1.16)/r
     var skew := rng.randf_range(-0.33,0.33)
     var twist := rng.randf_range(-0.37,0.37)
     var crust := rng.randf_range(0.39,1.12)
     var start := verts.size()
-    var cols := 9
-    var rows := 6
+    var cols := 5 if embedded else 9
+    var rows := 3 if embedded else 6
     var ends := PackedVector2Array()
     for col in cols:
         var u := float(col)/(cols-1)

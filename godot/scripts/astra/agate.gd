@@ -97,17 +97,15 @@ static func _matrix(seed_v: int, loose: bool) -> Dictionary:
 static func rock_share(seed_v: int) -> Dictionary:
     return _matrix(seed_v, traits(seed_v).loose)
 
-static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
-    if LifeSurvey.prefetch.is_valid():
-        LifeSurvey.prefetch.call(seed_v)
-    var root := Node3D.new()
-    root.name = TITLE
-    var plan := traits(seed_v)
-    var section := Section.new(seed_v, plan.shape, plan.woven)
-    var integ := clampi(int(opts.get("integ", 100)), 0, 100)
-    var share := _matrix(seed_v, plan.loose)
-    var body := Body.new(seed_v, section, plan.hollow, integ, share.kind)
-    var bands := Bands.new(seed_v, plan.palette, plan.iron, plan.layers)
+static func _horizon(plan: Dictionary, body: Body) -> float:
+    if body.s.crown: return 0.41
+    if plan.chips.has("enhydro"): return 0.50 * body.s.depth
+    if plan.chips.has("inkspots"): return 0.43 * body.s.depth
+    if plan.winter: return 0.384 * body.s.depth
+    return minf(0.87 * body.s.depth, body.cavity)
+
+static func material(plan: Dictionary, body: Body, bands: Bands) -> ShaderMaterial:
+    var section := body.s
     var mat := ShaderMaterial.new()
     mat.shader = silica
     mat.set_shader_parameter("frame_basis", section.basis)
@@ -124,15 +122,24 @@ static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
     mat.set_shader_parameter("phase", plan.phase)
     mat.set_shader_parameter("depth", section.depth)
     mat.set_shader_parameter("vug", body.cavity)
-    var horizon := minf(0.87 * section.depth, body.cavity)
-    if plan.winter:
-        horizon = 0.384 * section.depth
+    mat.set_shader_parameter("horizon", _horizon(plan, body))
     if plan.chips.has("inkspots") or plan.chips.has("enhydro"):
-        horizon = (0.50 if plan.chips.has("enhydro") else 0.43) * section.depth
         mat.set_shader_parameter("pool_hue", Color(Bands.RAMPS[plan.palette][3]))
-    if section.crown:
-        horizon = 0.41
-    mat.set_shader_parameter("horizon", horizon)
+    return mat
+
+static func build(seed_v: int, opts: Dictionary = {}) -> Node3D:
+    if LifeSurvey.prefetch.is_valid():
+        LifeSurvey.prefetch.call(seed_v)
+    var root := Node3D.new()
+    root.name = TITLE
+    var plan := traits(seed_v)
+    var section := Section.new(seed_v, plan.shape, plan.woven)
+    var integ := clampi(int(opts.get("integ", 100)), 0, 100)
+    var share := _matrix(seed_v, plan.loose)
+    var body := Body.new(seed_v, section, plan.hollow, integ, share.kind)
+    var bands := Bands.new(seed_v, plan.palette, plan.iron, plan.layers)
+    var mat := material(plan, body, bands)
+    var horizon := _horizon(plan, body)
     body.add(root, mat)
     var grown := {}
     if plan.film > 0.0:

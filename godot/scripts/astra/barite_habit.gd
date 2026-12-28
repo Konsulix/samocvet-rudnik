@@ -12,10 +12,11 @@ var plates: Array[Table] = []
 var grown := {}
 
 
-func _init(recipe: Plan) -> void:
+func _init(recipe: Plan, external_sites := false) -> void:
     plan = recipe
     rng = recipe.dice(0x482743e)
     cuts = recipe.dice(0xb4e1f12)
+    if external_sites: return
     match recipe.form:
         Plan.Form.TABLET: _tablet()
         Plan.Form.CREST: _crest()

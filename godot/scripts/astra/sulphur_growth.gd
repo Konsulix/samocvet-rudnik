@@ -259,7 +259,11 @@ func _add(at: Vector3, r: float, axis: Vector3, yaw: float, elongation := 1.0) -
         yaw = yaw*0.14+0.12
         dir = Vector3(dir.x,dir.y,minf(dir.z,-0.17)).normalized()
     var frame := Basis(Quaternion(Vector3.UP,dir))*Basis(Vector3.UP,yaw*flip)
-    var gem := Habit.new(Vector3(at.x*flip,at.y,at.z),frame,r)
+    return cut(Vector3(at.x*flip,at.y,at.z),frame,r,elongation,window)
+
+# Same optical hull on a host which supplies its own contact and axes.
+func cut(center: Vector3, frame: Basis, r: float, elongation: float, window := false) -> Habit:
+    var gem := Habit.new(center,frame,r)
     var rise := aspect*elongation*cut_rng.randf_range(0.92,1.09)
     var thick := cut_rng.randf_range(0.61,0.89)
     var waist := plump*cut_rng.randf_range(0.72,1.19)

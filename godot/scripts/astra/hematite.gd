@@ -30,6 +30,14 @@ static func genes(seed_v: int) -> Dictionary:
 static func rock_share(seed_v: int) -> Dictionary:
     return Roll.new(seed_v).rock
 
+static func bind_metal(mat: ShaderMaterial, plan: Roll, field: Shadow) -> void:
+    mat.set_shader_parameter("tent",LIGHT)
+    mat.set_shader_parameter("steps",STEPS)
+    mat.set_shader_parameter("phase",plan.phase)
+    mat.set_shader_parameter("steel",plan.shade)
+    if plan.peacock: mat.set_shader_parameter("irid_area",1.0)
+    field.bind(mat)
+
 static func build(seed_v: int, opts := {}) -> Node3D:
     var plan := Roll.new(seed_v)
     var wear := Wear.grade(clampi(int(opts.get("integ",100)),0,100))
@@ -85,13 +93,8 @@ static func build(seed_v: int, opts := {}) -> Node3D:
     if pulse: pulse.bind(mat)
     elif mirror: mirror.bind(mat)
     else: mat.shader = metal
-    mat.set_shader_parameter("tent",LIGHT)
-    mat.set_shader_parameter("steps",STEPS)
-    mat.set_shader_parameter("phase",plan.phase)
-    mat.set_shader_parameter("steel",plan.shade)
+    bind_metal(mat,plan,field)
     mat.set_shader_parameter("wear",float(wear))
-    if plan.peacock: mat.set_shader_parameter("irid_area",1.0)
-    field.bind(mat)
     if bed:
         mat.set_shader_parameter("ground",bed.stain)
         bed.rock.finish(root,"Breccia",bed.material(field),"base")

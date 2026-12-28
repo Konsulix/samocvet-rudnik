@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_back, specular_schlick_ggx, diffuse_burley;
 
 uniform mat3 frame_basis;
+uniform bool mounted_sections = false;
 uniform sampler2D field : repeat_disable, filter_linear;
 uniform sampler2D years : source_color, repeat_disable, filter_linear_mipmap;
 uniform vec4 core : source_color;
@@ -59,8 +60,15 @@ varying flat vec4 spin;
 
 void vertex() {
     mat3 m = mat3(MODELVIEW_MATRIX) * frame_basis;
-    frame = mat3(normalize(m[0]), normalize(m[1]), normalize(m[2]));
     site = transpose(frame_basis) * VERTEX;
+    if (mounted_sections) {
+        mat3 orientation = mat3(rotate_by(CUSTOM1,vec3(1.,0.,0.)),
+                                 rotate_by(CUSTOM1,vec3(0.,1.,0.)),
+                                 rotate_by(CUSTOM1,vec3(0.,0.,1.)));
+        m = mat3(MODELVIEW_MATRIX) * orientation;
+        site = CUSTOM0.xyz;
+    }
+    frame = mat3(normalize(m[0]), normalize(m[1]), normalize(m[2]));
     spin = vec4(0,0,0,1);
 }
 

@@ -188,7 +188,7 @@ func _neighbours(gem: Habit) -> Vector4:
     return ids
 
 func _glass(root: Node3D, opposite: Habit = null, relative := Transform3D.IDENTITY,
-        top_film: Rainbow = null, top_film_seed := 0) -> void:
+        top_film: Rainbow = null, top_film_seed := 0, on_bone := false) -> void:
     var crystals := growth.crystals
     var bed := growth.bed
     var mat := glass_material
@@ -244,7 +244,9 @@ func _glass(root: Node3D, opposite: Habit = null, relative := Transform3D.IDENTI
     mat.set_shader_parameter("terrace_floors",growth.hero.floors)
     mat.set_shader_parameter("pit_drift",growth.hero.drift)
     if melt: melt.bind(mat)
-    if bed:
+    if on_bone:
+        mat.set_shader_parameter("on_bone",true)
+    elif bed:
         bed.bind(mat)
         bed.finish(root,centers)
     else:
