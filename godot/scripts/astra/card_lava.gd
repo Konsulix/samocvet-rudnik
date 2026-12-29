@@ -6,6 +6,8 @@ const MAX_TRIANGLES := 62000
 const SLOTS := 5
 const GRAVITY := 1050.0
 const STAIN_LIFE := 6.7
+const METAL_INSET := Reveal.CARD_PAD + 15.0
+const SLATE := 4.0  # split just below the divider, in points from the drop's landing height
 var _field := Field.new()
 var _parts: Array[MeshInstance3D] = []
 var _bed: AABB
@@ -73,6 +75,7 @@ func prepare(step: int) -> void:
 		2:
 			_bind_surfaces(1, 4)
 			material = _field.spill
+			_field.spill.set_shader_parameter("divider_radius", Reveal.INFO_R + Reveal.CARD_PAD)
 			_marks.resize(SLOTS)
 			_beads.resize(3)
 			_light = Node2D.new()
@@ -243,7 +246,7 @@ func advance(dt: float) -> void:
 	_field.furnace.set_shader_parameter("phase", seconds)
 	_field.spill.set_shader_parameter("phase", seconds)
 	_field.spill.set_shader_parameter("ledge", rim)
-	_field.spill.set_shader_parameter("frame", card.size)
+	_field.spill.set_shader_parameter("frame", Vector4(width, card.size.y, Reveal.CARD_R, Reveal.CARD_PAD))
 	_field.spill.set_shader_parameter("heat", _heat)
 	_field.spill.set_shader_parameter("marks", _marks)
 	if _age > 0.0:
@@ -265,22 +268,22 @@ func _quad(layer: Node2D, kind: int, p: Vector2, half_size: Vector2, tint := Col
 
 
 func _paint_below() -> void:
+	# The spill and the lettering both sit on top of the reflected heat.
+	_divider(_under, SLATE, METAL_INSET)
 	if seconds - _landed >= STAIN_LIFE:
 		return
-	# Conduction reaches across the brass. Below it only visit the narrow
-	# area the runnels could reach, including room for their glow and soot.
-	_quad(_under, 0, Vector2(width * 0.5, rim + 10.0), Vector2(width * 0.5, 6.0))
+	# Only visit the area the runnels could reach, including glow and soot.
 	var x0 := width
 	var x1 := 0.0
 	var bottom := 17.0
 	for mark in _marks:
 		if mark.z > 0.0 and seconds - mark.y < STAIN_LIFE:
-			var margin := 3.6 * mark.z + 19.0
+			var margin := 5.6 * mark.z + 17.0
 			x0 = minf(x0, mark.x - margin)
 			x1 = maxf(x1, mark.x + margin)
 			bottom = maxf(bottom, mark.z * (3.15 + 2.68 * mark.w) + 18.0)
 	if x1 > x0:
-		_quad(_under, 0, Vector2((x0 + x1) * 0.5, rim + 8.0 + bottom * 0.5), Vector2((x1 - x0) * 0.5, (bottom - 16.0) * 0.5))
+		_quad(_under, 0, Vector2((x0 + x1) * 0.5, rim + (SLATE + bottom) * 0.5), Vector2((x1 - x0) * 0.5, (bottom - SLATE) * 0.5))
 
 
 func _embers(p: Vector2, t: float, radius: float, power: float, splash: bool) -> void:
@@ -337,19 +340,37 @@ func _spray() -> void:
 			_quad(self, 10, Vector2(bead.x, rim), Vector2(9.0 + k * 9.0, 4), Color(1,1,1,1.0-k))
 
 
+func _divider(layer: Node2D, y0: float, y1: float) -> void:
+	_quad(layer, 8, Vector2(width * 0.5, rim + (y0 + y1) * 0.5), Vector2(width * 0.5 - METAL_INSET, (y1 - y0) * 0.5))
+
+
+# Four disjoint strips cover the case and its warm reflections, including
+# the corners. The divider meets the side strips without a second blend.
+func _paint_metal() -> void:
+	var lip := METAL_INSET
+	var outer := 13.0
+	var half := card.size * 0.5
+	var middle := (lip - outer) * 0.5
+	var band := (lip + outer) * 0.5
+	for y in [middle, card.size.y - middle]:
+		_quad(self, 8, Vector2(half.x, y), Vector2(half.x + outer, band))
+	for x in [middle, width - middle]:
+		_quad(self, 8, Vector2(x, half.y), Vector2(band, half.y - lip))
+	_divider(self, -METAL_INSET, SLATE)
+
+
 func paint() -> void:
+	_paint_metal()
 	var bed := project(_bed.get_center())
 	_embers(bed, seconds, width * 0.23, minf(1.0, _heat * 1.4), false)
 	_spray()
 	if seconds - _stoked < 0.98:
 		_embers(_sprout, seconds - _stoked, 13.0, 1.0, true)
-	for x in [2.0, width - 2.0]:
-		_quad(self, 8, Vector2(x, card.size.y * 0.5), Vector2(18, card.size.y * 0.5))
 	if _age > 0.0:
 		_quad(self, 2, _centre - Vector2.DOWN * 12.0, Vector2(38, 51))
 	if seconds - _landed < STAIN_LIFE:
 		var top := 31.0 + 18.0 * (1.0 - smoothstep(0.0, 0.29, seconds - _landed))
-		_quad(self, 0, Vector2(width * 0.5, rim + (4.0 - top) * 0.5), Vector2(width * 0.5, (top + 4.0) * 0.5))
+		_quad(self, 0, Vector2(width * 0.5, rim + (SLATE - top) * 0.5), Vector2(width * 0.5, (top + SLATE) * 0.5))
 	for mark in _marks:
 		var t := seconds - mark.y
 		if mark.z <= 0.0 or t > 1.71:
