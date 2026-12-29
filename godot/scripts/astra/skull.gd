@@ -15,6 +15,13 @@ const OLD_ADIT := ["amethyst2","quartz","smoky","fluorite","garnet","gold","alex
 
 # Label, species gene and chip (empty for layout only), colour in the fracture, studio glow.
 const MINERALS := {
+    "celestine":["Celestine","","",Vector3(.055,.122,.184),Color(.27,.41,.58)],
+    "trilobite":["Trilobite","","",Vector3(.105,.097,.083),Color(.35,.32,.28)],
+    "ammonite":["Ammonite","","",Vector3(.089,.061,.037),Color(.41,.33,.23)],
+    "wood":["Petrified Wood","","",Vector3(.164,.074,.031),Color(.51,.26,.18)],
+    "amber":["Amber","","",Vector3(.213,.087,.024),Color(.56,.295,.12)],
+    "opal":["Precious Opal","","",Vector3(.067,.143,.173),Color(.23,.37,.45)],
+    "selenite":["Selenite","","",Vector3(.107,.096,.073),Color(.42,.41,.38)],
     "amethyst2":["Amethyst","","",Vector3(.11,.047,.16),Color(.39,.25,.54)],
     "quartz":["Quartz","scepter","Scepter",Vector3(.094,.135,.164),Color(.25,.39,.54)],
     "smoky":["Smoky quartz","morion","Morion",Vector3(.072,.037,.021),Color(.48,.32,.23)],

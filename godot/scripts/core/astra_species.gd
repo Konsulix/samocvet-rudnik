@@ -34,6 +34,14 @@ const LIST := {
 		tints = {"Glacier blue": 0xa9d3e2, "Shoal blue": 0x74bfd2, "Lagoon beryl": 0x4fb0b4, "Santa Maria": 0x2f7fc4}},
 	emerald = {script = "emerald", many = "emeralds",
 		tints = {"Taiga green": 0x24a858, "Chrome meadow": 0x48cc66, "Blue fir": 0x24ac8c, "Velvet chrome": 0x1c9646}},
+	# Whale Cove. Save IDs stay the same even where the scripts have shorter names.
+	ammonite = {script = "ammonite", many = "ammonites", tints = {"Honey stone": 0xc89255, "Blue lace": 0x78a4c9, "Pyritized": 0xb69b57, "Violet agate": 0x986ebc}},
+	trilobite = {script = "trilobite", many = "trilobites", tints = {"Carbon shale": 0x626774, "Pyrite": 0xb69b57, "Honey calcite": 0xe0a43a, "Black opal": 0x275275}},
+	petrified_wood = {script = "wood", many = "pieces of petrified wood", tints = {"Red jasper": 0xb4452b, "Blue agate": 0x78a4c9, "Honey opal": 0xe5ac53, "Plum jasper": 0x97466d}},
+	gypsum = {script = "selenite", many = "selenites", tints = {"White selenite": 0xe6e5de, "Honey": 0xe0a43a, "Celadon": 0x89c7b9, "Peach": 0xf3ad90}},
+	celestine = {script = "celestine", many = "celestines", tints = {"Ice blue": 0xb5e0f0, "Sky blue": 0x72b5ed, "Vespers": 0x8069b8}},
+	opal = {script = "opal", many = "precious opals", tints = {"Black opal": 0x275275, "Milk opal": 0xe6e4da, "Honey opal": 0xe5ac53, "Water opal": 0xa2d7e5}},
+	amber = {script = "amber", many = "pieces of amber", tints = {"Lemon": 0xf4dd53, "Honey": 0xe0a43a, "Cognac": 0xd57326, "Cherry": 0xc82440, "Green": 0x7d9842, "Bone": 0xe7dcb0, "Black": 0x402827, "Wine": 0x932659, "Blue": 0x3984c4}},
 	# Fire Horizon (27.12)
 	sulphur = {script = "sulphur", many = "sulphurs", tints = {"Honey": 0xd89a24, "Golden": 0xe8b820, "Primrose": 0xe6d470, "Lemon": 0xe2d42a}},
 	aragonite = {script = "aragonite", many = "aragonites",

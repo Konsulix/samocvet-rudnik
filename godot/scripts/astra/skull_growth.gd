@@ -10,6 +10,13 @@ const Mineral := preload("res://scripts/astra/skull_mineral.gd")
 const Site := Mineral.Site
 const FIRE := ["sulphur","aragonite","obsidian","fulgurite","olivine","realgar","hematite","hauyne"]
 const BUILDERS := {
+    "celestine":"res://scripts/astra/skull_celestine.gd",
+    "trilobite":"res://scripts/astra/skull_trilobite.gd",
+    "ammonite":"res://scripts/astra/skull_ammonite.gd",
+    "wood":"res://scripts/astra/skull_wood.gd",
+    "amber":"res://scripts/astra/skull_amber.gd",
+    "opal":"res://scripts/astra/skull_opal.gd",
+    "selenite":"res://scripts/astra/skull_selenite.gd",
     "rhodochrosite":"res://scripts/astra/skull_rhodochrosite.gd",
     "fern":"res://scripts/astra/skull_fern.gd",
     "agate":"res://scripts/astra/skull_agate.gd",

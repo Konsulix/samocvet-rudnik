@@ -29,6 +29,23 @@
 		"twin": 7.7,
 		"zoned": 13.5
 	},
+	"amber": {
+		"amber_black": 4.5,
+		"amber_blue": 5.7,
+		"amber_bone": 6.5,
+		"amber_cherry": 8.4,
+		"amber_fish": 1.7,
+		"amber_green": 6.5,
+		"amber_medusa": 1.9,
+		"amber_wine": 5.9,
+		"atypical": 6.2,
+		"enhydro": 4.9,
+		"hidden_horizon": 2.5,
+		"irid": 6.8,
+		"iris_veil": 3.9,
+		"living_tide": 2.2,
+		"zoned": 6.7
+	},
 	"amethyst2": {
 		"ametrine": 10.3,
 		"anomaly": 2.1,
@@ -51,6 +68,18 @@
 		"sprout": 4.5,
 		"tufts": 11.9,
 		"zoned": 14.5
+	},
+	"ammonite": {
+		"atypical": 6.3,
+		"countercoil": 2.4,
+		"druzy": 11.0,
+		"enhydro": 5.8,
+		"horns": 11.3,
+		"living_tide": 2.8,
+		"mirror": 6.1,
+		"phantom": 2.2,
+		"two_tides": 8.3,
+		"violet_agate": 6.3
 	},
 	"aquamarine": {
 		"aquamarine_inland_tide": 7.5,
@@ -121,6 +150,23 @@
 		"tufts": 12.1,
 		"twin": 14.9,
 		"zoned": 12.9
+	},
+	"celestine": {
+		"atypical": 6.0,
+		"calcite": 12.7,
+		"celestine_breath": 2.5,
+		"celestine_cloud": 10.3,
+		"celestine_echo": 2.3,
+		"druzy": 10.1,
+		"enhydro": 5.5,
+		"floater": 8.6,
+		"hidden_horizon": 2.2,
+		"irid": 14.9,
+		"iris_veil": 6.9,
+		"phantom": 10.5,
+		"rutile": 5.9,
+		"sulphur": 14.3,
+		"twin": 7.0
 	},
 	"chrysocolla": {
 		"atypical": 6.5,
@@ -337,6 +383,16 @@
 		"sprout": 3.9,
 		"stillfall": 1.7
 	},
+	"opal": {
+		"druzy": 7.7,
+		"hidden_horizon": 1.8,
+		"opal_abyss": 2.4,
+		"opal_bloom": 1.7,
+		"opal_surf": 1.7,
+		"opal_thunder": 1.7,
+		"opal_water": 11.7,
+		"pseudo": 8.8
+	},
 	"pyrite": {
 		"atypical": 6.7,
 		"bubbles": 7.2,
@@ -393,6 +449,21 @@
 		"rhodo_wings": 1.7,
 		"sprout": 4.4,
 		"zoned": 13.8
+	},
+	"selenite": {
+		"atypical": 6.9,
+		"druzy": 10.5,
+		"floater": 8.4,
+		"inkspots": 14.3,
+		"irid": 14.5,
+		"living_tide": 2.4,
+		"rutile": 10.8,
+		"sel_brine": 2.4,
+		"sel_peach": 10.5,
+		"sel_rejoin": 2.6,
+		"sulphur": 12.8,
+		"twin": 12.3,
+		"zoned": 9.5
 	},
 	"siderite": {
 		"atypical": 6.9,
@@ -453,5 +524,32 @@
 		"sulphur_coil": 1.7,
 		"sulphur_ductile": 2.1,
 		"sulphur_poise": 1.9
+	},
+	"trilobite": {
+		"atypical": 5.5,
+		"druzy": 7.4,
+		"irid": 9.5,
+		"phantom": 5.7,
+		"silver": 7.3,
+		"trilo_ammon": 2.0,
+		"trilo_arch": 7.8,
+		"trilo_flight": 2.3,
+		"trilo_pair": 8.8,
+		"trilo_roll": 8.4,
+		"trilo_split": 7.5,
+		"trilo_thorns": 14.9,
+		"trilo_watch": 2.5,
+		"twin": 7.6
+	},
+	"wood": {
+		"amethyst": 7.9,
+		"ancestor": 1.6,
+		"citrine": 4.5,
+		"hidden_horizon": 1.8,
+		"pebble": 2.9,
+		"quartz": 9.7,
+		"spiral": 1.7,
+		"stone_bloom": 1.9,
+		"winter_sap": 1.7
 	}
 }

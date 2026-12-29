@@ -1,6 +1,7 @@
 extends Node
 ## Run headless with -- save=codex_skulls. Exercise the actual drop and appraisal path.
 const MINES := {
+	2: ["ammonite","trilobite","petrified_wood","gypsum","celestine","opal","amber"],
 	3: ["sulphur","aragonite","obsidian","fulgurite","olivine","realgar","hematite","hauyne"],
 	4: ["siderite","barite","galena","sphalerite","chalcedony","fern","rhodochrosite"],
 }
@@ -11,7 +12,10 @@ func _ready() -> void:
 		return
 	var count := 0
 	var damaged := OS.get_cmdline_user_args().has("damaged")
+	var expected := 0
 	for area: int in MINES:
+		if OS.get_cmdline_user_args().has("cove") and area != 2: continue
+		expected += MINES[area].size()*3
 		var sids: Array = MINES[area]
 		var seen := {}
 		for i in range(1,10001):
@@ -43,5 +47,5 @@ func _ready() -> void:
 			count+=1
 			if seen.size()==sids.size()*3: break
 		print("MINE ",area," ",seen.keys())
-	print("Checked ",count,"/45")
-	get_tree().quit(0 if count==45 else 1)
+	print("Checked ",count,"/",expected)
+	get_tree().quit(0 if count==expected else 1)

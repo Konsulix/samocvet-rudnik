@@ -172,6 +172,24 @@ func _kintsugi_skulls() -> void:
 
 ## (21.12) Old Adit moved onto Astra's builders (Stones.astra_mark): the stones kept before, and the atlas's best of each
 ## page, are built by her now — each by its own seed, priced and weighed again the first time its card is built. Once
+func _port_find(s: Dictionary) -> bool:
+	# Old saves normally store only the seed. Capture its inclusion before
+	# astra_mark replaces traits. A plant may also have an unused bug roll.
+	var inclusion := {}
+	var silkfall: bool = s.sid == "gypsum" and "sel_fall" in s.get("traits", [])
+	if s.sid == "amber" and not s.has("astra") and s.get("form", "") != "skull":
+		var old: Dictionary = s.get("fossil", s)
+		if not old.has("sprig") and not old.has("bug"):
+			old = SpecFlower.genes(int(s.id), "amber", s.get("traits", []), old)
+		var key := "sprig" if old.has("sprig") else "bug"
+		if old.has(key): inclusion[key] = old[key]
+	if not Stones.astra_mark(s): return false
+	if not inclusion.is_empty():
+		if not s.has("fossil"): s.fossil = {}
+		s.fossil.merge(inclusion)
+	if silkfall: s.sel_fall = true
+	return true
+
 func _astra_port() -> void:
 	# (22.12) by species, each once as it comes to AstraSpecies — and once more when her skull learns the mineral
 	if not d.has("astra_ported"): d.astra_ported = ["quartz", "smoky", "amethyst", "fluorite", "garnet", "gold", "calcite", "pyrite",
@@ -184,11 +202,14 @@ func _astra_port() -> void:
 				d.astra_ported.append(k)
 				due[sid] = true
 	if due.is_empty(): return
+	if due.has("trilobite"): Awards.port_eyes(d)
 	var n := 0
 	for s: Dictionary in d.coll:
-		if due.has(String(s.get("sid", ""))) and Stones.astra_mark(s): n += 1
+		if due.has(String(s.get("sid", ""))) and _port_find(s): n += 1
+	for s: Dictionary in d.owed:
+		if due.has(String(s.get("sid", ""))) and _port_find(s): n += 1
 	for e: Dictionary in (d.atlas as Dictionary).values():
-		if e.has("best") and due.has(String((e.best as Dictionary).get("sid", ""))) and Stones.astra_mark(e.best as Dictionary): n += 1
+		if e.has("best") and due.has(String((e.best as Dictionary).get("sid", ""))) and _port_find(e.best as Dictionary): n += 1
 	if n: print("save: ", n, " find(s) moved onto Astra's builders")
 	persist()
 
