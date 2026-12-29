@@ -25,8 +25,8 @@ void fragment(){
 	float r=length(q)*cos(cut*TAU/12.);
 	float band=fract(r*8.+clock.x*0.15);
 	float glow=peak((band-0.5)*11.)+peak((band-0.5)*2.)*0.24;
-	sky+=phosphor(0.5+0.5*sin(a*3.+clock.x))*(glow*0.29+0.13*peak(9.*cut))*uv;
+	sky+=phosphor(0.5+0.5*sin(a*3.+clock.x))*(glow*0.083+0.037*peak(9.*cut))*uv;
 	sky+=vec3(0.28,0.054,0.94)*peak(6.*d);
-	ALBEDO=sky*(0.4+0.6*smoothstep(0.08,0.23,p.y));
+	ALBEDO=sky*smoothstep(0.01,0.22,p.y)*(0.4+0.6*smoothstep(0.08,0.23,p.y));
 	ALPHA=smoothstep(0.,0.47,clock.x);
 }

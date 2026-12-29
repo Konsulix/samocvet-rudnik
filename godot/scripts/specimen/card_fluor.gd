@@ -17,6 +17,8 @@ const TOP := 90.0              # or by its name's strip
 static var test_flip := 0.0    # a test key (-- fluor_flip=S): the card turns over S s after it is built
 static var test_show := false  # a test key (-- fluor_show): the plan shown all the while (not only in the dark)
 
+# Astra's moving lamp has a local cycle. Legacy finds share the studio's UV.
+var local_uv := -1.0
 var card: Control
 var view: SpecView
 var info: Control
@@ -44,6 +46,7 @@ var _ang := 0.0
 var _av := 0.0
 var _ang_to := 0.0
 var _turning := false
+var _capturing := false
 var _drag := false
 var _grab := 0.0
 var _vel := 0.0
@@ -67,6 +70,9 @@ static func attach(card_: Control, view_: SpecView, info_: Control, p: Node3D, s
 		var mx := maxf(c.r, maxf(c.g, c.b))
 		cf.glow = Color(c.r / mx, c.g / mx, c.b / mx)
 	card_.add_child(cf)
+
+func _light() -> float:
+	return 1.0 if test_show else (local_uv if local_uv >= 0.0 else Spec.uv)
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -252,7 +258,7 @@ func _scrawl(n: Control, at: Vector2, len_: float, rng: RandomNumberGenerator, c
 func _draw_plan() -> void:
 	var code := Stones.code_of(s)
 	if code.is_empty(): return
-	var k := 1.0 if test_show else Spec.uv
+	var k := _light()
 	if k <= 0.01: return
 	var done := bool(s.get("code_done", false))
 	var pts: Array[Vector2] = [Vector2.ZERO]
@@ -338,7 +344,7 @@ func _draw_plan() -> void:
 
 ## the fingerprints lie where the panel's sides are (the panel is a container: laid out again each frame)
 func _lay_prints() -> void:
-	var k := (1.0 if test_show else Spec.uv) if (_side == 0 and not _turning) else 0.0
+	var k := _light() if (_side == 0 and not _turning) else 0.0
 	# (in the card's own space: this node is laid out inside the card's padding)
 	_pclip.position = (get_global_transform().affine_inverse() * card.get_global_transform()).origin
 	_pclip.size = card.size
@@ -347,7 +353,7 @@ func _lay_prints() -> void:
 	# (the panel is a container: its layers are laid out inside its margins — back over the whole of it)
 	_dim.position = Vector2.ZERO
 	_dim.size = info.size
-	_dim.color.a = 0.62 * (1.0 if test_show else Spec.uv)
+	_dim.color.a = 0.62 * _light()
 	var ig: Rect2 = card.get_global_transform().affine_inverse() * info.get_global_transform() * Rect2(Vector2.ZERO, info.size)
 	for n in _prints.get_children():
 		var r := n as ColorRect
@@ -400,7 +406,7 @@ func _process(dt: float) -> void:
 	_turn(dt)
 	_lay_prints()
 	if _side == 1 or _turning:
-		var k := 1.0 if test_show else Spec.uv
+		var k := _light()
 		_dark.color.a = 0.86 * k
 		_plan.queue_redraw()
 	if test_flip > 0.0 and not _flipped and not _turning and _clock > test_flip:
@@ -452,7 +458,7 @@ func _let_go() -> void:
 func flip(dir := -1.0) -> void:
 	if _turning: return
 	await _begin()
-	_ang_to = signf(dir) * PI
+	if _turning: _ang_to = signf(dir) * PI
 
 ## the turn begins: the face snapshotted (it turns as a picture), the back drawn, the card and its glow hidden behind
 ## their turning pictures
@@ -466,13 +472,21 @@ func _begin() -> void:
 	_bvp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_hvp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	if _side == 0:
+		# Do not settle at angle zero while the front is still on the GPU.
+		_capturing = true
 		await RenderingServer.frame_post_draw
 		if not is_instance_valid(card): return
 		var vp := get_viewport()
 		var xf := vp.get_final_transform() * card.get_global_transform_with_canvas()
 		var r := Rect2i(xf * Rect2(Vector2.ZERO, card.size))
 		var img := await GpuRead.image(vp.get_texture())
-		if not is_instance_valid(card) or img == null: return
+		_capturing = false
+		if not is_instance_valid(card): return
+		if img == null:
+			_ang_to = 0.0
+			_drag = false
+			_end_turn()
+			return
 		r = r.intersection(Rect2i(Vector2i.ZERO, img.get_size()))
 		_snap = ImageTexture.create_from_image(img.get_region(r))
 	_bshow.visible = true
@@ -513,7 +527,7 @@ func _turn(dt: float) -> void:
 	_hshow.global_position = card.global_position - Vector2.ONE * HP - hsz0 * GROW
 	_hshow.size = hsz0 * (Vector2.ONE + GROW * 2.0)
 	(_hshow.material as ShaderMaterial).set_shader_parameter("grow", GROW)
-	if not _turning: return
+	if not _turning or _capturing: return
 	if _drag:
 		_ang = lerpf(_ang, _ang_to, minf(1.0, dt * 22.0))
 		_av = 0.0

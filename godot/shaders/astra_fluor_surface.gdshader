@@ -24,7 +24,8 @@ void fragment(){
 	float strata=0.5+0.5*sin(f*1.84+0.31*sin(f*4.77));
 	float color=0.5+0.5*sin(f+1.3*sin(p.y*8.)+p.x*4.);
 	float edge=pow(clamp(1.-dot(NORMAL,VIEW),0.,1.),1.8);
+	float section=peak((strata-0.64)*5.0);
 	float light=lamp.y*smoothstep(-0.02,0.052,d);
-	ALBEDO=phosphor(color);
-	ALPHA=(light*(0.27+0.65*strata*strata+0.42*edge)+0.69*peak(d*12.)+flash(at))*(1.-host*0.64);
+	ALBEDO=phosphor(color*0.74+0.16*clock.w);
+	ALPHA=(light*(0.068+0.46*strata*strata+0.32*edge+0.28*section)+0.41*peak(d*12.)+flash(at))*(1.-host*0.64);
 }

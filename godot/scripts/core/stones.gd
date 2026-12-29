@@ -248,8 +248,9 @@ static func first_legend(stone: Dictionary, area: int, luck: float, dl: int) -> 
 ## mine, it brings a rare geode (Level._code_step). Empty: not such a stone
 static func code_of(st: Dictionary) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	if not bool(st.get("legend", false)): return out
-	var fx := String(st.get("fx", ""))
+	var astra_uv: bool = st.get("astra_fx", "") == "fluor"
+	if not astra_uv and not bool(st.get("legend", false)): return out
+	var fx := "fluor" if astra_uv else String(st.get("fx", ""))
 	if fx == "": fx = String(SpecGenome.of(Spec.of_stone(st)).get("fx", ""))
 	if fx != "fluor": return out
 	var rng := RandomNumberGenerator.new()
@@ -274,7 +275,8 @@ static func code_of(st: Dictionary) -> Array[Vector2i]:
 static func codes_for(dl: int) -> Array:
 	var out := []
 	for st: Dictionary in Save.d.coll:
-		if not bool(st.get("legend", false)) or bool(st.get("code_done", false)) or bool(st.get("gulp", false)): continue
+		if not bool(st.get("legend", false)) and st.get("astra_fx", "") != "fluor": continue
+		if bool(st.get("code_done", false)) or bool(st.get("gulp", false)): continue
 		if int(st.get("dl", 0)) != dl: continue
 		var c := code_of(st)
 		if not c.is_empty(): out.append({id = int(st.get("id", -1)), code = c})
