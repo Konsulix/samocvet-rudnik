@@ -21,5 +21,5 @@ void fragment() {
 	float reflection = (ripple*0.16+foil*0.5+0.019*gloss)*(0.35+gloss*0.59+wax(at));
 	vec3 base = vec3(0.014,0.035,0.039);
 	vec3 gold = vec3(0.99,0.72,0.25);
-	COLOR = vec4(base+gold*reflection*(0.39+0.92*d),0.94*smoothstep(0.05,0.91,clock.x));
+	COLOR = vec4(base+gold*reflection*(0.39+0.92*d),(0.27+0.26*envelope(fracture.z,0.05,0.47,1.92,2.43))*smoothstep(0.05,0.91,clock.x));
 }

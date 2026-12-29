@@ -36,13 +36,15 @@ void fragment() {
 	float stroke = laying()*1.39-0.17-(0.5-p.y+0.16*p.x-0.09*p.z);
 	float gaze = clamp(dot(normalize(NORMAL),normalize(VIEW)),0.0,1.0);
 	float polish = wax(at);
-	float laid = max(smoothstep(-0.027,0.025,stroke),polish);
+	float previous = step(1.5,fracture.w)*(1.0-smoothstep(0.0,0.17,fracture.z-length(at-fracture.xy)/763.0));
+	float laid = max(previous,smoothstep(-0.027,0.025,stroke));
 	float flash = peak(stroke*21.0);
-	float light = 0.28+0.54*peak((x-0.48)*1.67)+0.23*gaze;
+	float open = step(0.5,fracture.w)*max(previous,smoothstep(-0.12,0.19,fracture.z-length(at-fracture.xy)/622.0));
+	float light = 0.21+0.16*texture(aurotex,p.xy*3.1+p.z*1.6).r+0.54*peak((x-0.48)*1.67)+0.23*gaze;
 	light += 0.23*cos(17.0*p.y+5.0*NORMAL.x+clock.x*1.46);
 	light += 0.095*teeth(140.0*p.x+259.0*p.y);
 	vec3 gold = leaf(light+polish*0.95)+vec3(1.51,0.83,0.16)*(flash+polish);
 	vec3 ditch = mix(vec3(0.009,0.001,0.0),vec3(0.114,0.026,0.006),peak(x));
 	ALBEDO = mix(ditch,gold,metal*laid);
-	ALPHA = channel*envelope(clock.y,0.20,0.91,12.68,13.18);
+	ALPHA = channel*open*smoothstep(0.17,0.83,clock.x);
 }

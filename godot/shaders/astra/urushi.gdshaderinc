@@ -1,5 +1,8 @@
 // The front of the repair passes once down the find. A fingertip burnishes
 // the gilding again locally, throwing a reflection onto the surrounding brass.
+uniform vec4 fracture = vec4(175.0,177.0,100.0,0.0);
+uniform sampler2D aurotex : source_color, repeat_enable, filter_linear_mipmap;
+
 vec3 leaf(float glint) {
 	vec3 base = mix(vec3(0.13,0.022,0.003),vec3(0.99,0.42,0.032),smoothstep(0.04,0.6,glint));
 	return mix(base,vec3(1.82,1.35,0.51),smoothstep(0.48,1.0,glint));
@@ -10,7 +13,7 @@ float wax(vec2 p) {
 }
 
 float laying() {
-	return envelope(clock.y,0.68,3.98,11.86,13.18);
+	return smoothstep(1.53,3.18,fracture.z);
 }
 
 float wash(float x) {
