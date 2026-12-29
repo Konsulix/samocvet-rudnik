@@ -324,7 +324,7 @@ static func is_record(s: Dictionary) -> bool:
 
 ## (24.12) Astra's own legendary effects of the card (her round 7, art/astra: res://scripts/astra/card_<id>.gd, `attach`), on a
 ## stone of her builders: the record's `astra_fx`. Only the tester's panel gives them (Admin.pick_astra), the game does not yet
-const ASTRA_FX := {lightning = "Living lightning", lava = "Lava", frost = "Frost bloom", aurora = "Northern lights", phoenix = "Phoenix", kintsugi = "Kintsugi"}
+const ASTRA_FX := {lightning = "Living lightning", lava = "Lava", frost = "Frost bloom", aurora = "Northern lights", phoenix = "Phoenix", kintsugi = "Kintsugi", levitation = "Levitation"}
 
 ## the info panel of the find card (and of a mine's: MinesSky): the screens' stone, round at the top, `v` in it
 static func lining(v: Control) -> PanelContainer:
