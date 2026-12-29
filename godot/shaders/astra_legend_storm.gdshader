@@ -6,6 +6,7 @@ render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, fog_
 uniform float extent = 1.0;
 uniform float charge = 0.2;
 uniform float clock_s = 0.0;
+uniform float front = -1.0;
 // The colour of the lightning (CardLightning.TONES); the defaults are the blue one.
 uniform vec3 tone_deep = vec3(0.028, 0.002, 0.55);
 uniform vec3 tone_mid = vec3(0.04, 0.50, 1.0);
@@ -27,7 +28,10 @@ void vertex() {
 	float spark = fract(frame * 0.618 + id * 0.821);
 	float taper = id < 0.5 ? 1.0 : 1.0 - smoothstep(0.50, 1.0, UV.y);
 	float feed = id < 0.5 ? 1.0 : (0.12 + 0.88 * smoothstep(0.42, 0.93, spark + charge * 0.47)) * taper;
-	intensity = (0.20 + 0.99 * charge) * (0.76 + 0.24 * spark) * feed;
+	// The pulse runs from the foot into the tip, then back down
+	// towards the base when the divider catches the discharge.
+	float wave = 1.0 - smoothstep(0.0, 0.27, abs(UV.y - front));
+	intensity = (0.20 + 0.98 * charge + 0.87 * wave) * (0.76 + 0.24 * spark) * feed;
 	at.xy += size * side * UV.x * (0.016 + 0.009 * charge) * UV2.x * (0.52 + 0.48 * taper);
 	VERTEX = at;
 }

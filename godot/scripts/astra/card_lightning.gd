@@ -6,6 +6,40 @@ const IMPACT := 1.0
 const RETURN := 1.32
 const CATCH := 2.0
 const LEAP := 3.68
+const ECHO := 5.26
+
+# Additional discharges in the gaps between the main contacts. Each row
+# records start time, point on the specimen, side and height on the brass
+# (negative = entry side), and strength. Mirror the whole field each lap.
+enum { CROWN, SHOULDER, BED }
+const CASCADE := [
+	Vector4(0.52, CROWN, 0.27, 0.43),
+	Vector4(0.71, BED, -0.69, 0.39),
+	Vector4(0.97, CROWN, 0.246, 0.85),
+	Vector4(1.03, BED, 0.735, 0.80),
+	Vector4(1.11, SHOULDER, -0.616, 0.74),
+	Vector4(1.28, BED, -0.78, 0.94),
+	Vector4(1.34, CROWN, -0.255, 0.83),
+	Vector4(1.43, BED, 0.81, 0.87),
+	Vector4(1.62, SHOULDER, -0.64, 0.63),
+	Vector4(CATCH, BED, -0.883, 0.86),
+	Vector4(2.28, SHOULDER, 0.56, 0.5),
+	Vector4(2.76, CROWN, -0.35, 0.85),
+	Vector4(2.84, BED, 0.62, 0.89),
+	Vector4(2.93, BED, -0.84, 0.74),
+	Vector4(3.62, BED, -0.91, 0.94),
+	Vector4(LEAP, SHOULDER, 0.68, 0.80),
+	Vector4(3.82, CROWN, -0.42, 0.73),
+	Vector4(4.05, CROWN, 0.27, 0.61),
+	Vector4(ECHO, CROWN, -0.33, 0.96),
+	Vector4(5.33, BED, 0.73, 0.85),
+	Vector4(5.46, SHOULDER, 0.26, 0.70),
+	Vector4(5.55, BED, -0.66, 0.56),
+	# At the loudest stroke, bridge both rails at once.
+	Vector4(IMPACT + 0.026, BED, -0.86, 0.76),
+	Vector4(IMPACT + 0.112, SHOULDER, 0.53, 0.79),
+]
+
 # (ours, 24.12, the user: several colours of lightning; blue is hers, to the number.) ion_a, ion_b: the corona, near and
 # far; edge: its outer fringe; wire: the hot thread; deep, mid, glow: the spine in the crystal; name_t, price_t, btn_t: what
 # the current does to the title, the price and the buttons
@@ -51,6 +85,16 @@ var _catch := 0.0
 var _entry := Vector2.ZERO
 var _sink := Vector2.ZERO
 var _hot := Vector2.ZERO
+var _crown: Vector3
+var _shoulder: Vector3
+var _base_pos := Vector2.ZERO
+var _crown_pos := Vector2.ZERO
+var _branch_pos := Vector2.ZERO
+var _bursts := PackedVector4Array()
+var _upper := 0.0
+var _lower := 0.0
+var _upper_x := 0.0
+var _lower_x := 0.0
 var _caption: Label
 var _gap := 29.0
 
@@ -91,6 +135,14 @@ func prepare(step: int) -> void:
 		_arcs = _paths.result.arcs
 		material = _flash
 		_reflectors()
+		_crown = source
+		_shoulder = heart.lerp(source, 0.41)
+		for p in tips:
+			if p.y > _crown.y:
+				_crown = p
+			if p.y > heart.y and p.y < source.y and absf(p.x - heart.x) > absf(_shoulder.x - heart.x):
+				_shoulder = p
+		_crown = source.lerp(_crown, 0.64)
 	else:
 		_thunder = AudioStreamPlayer.new()
 		_crackle = AudioStreamPlayer.new()
@@ -141,24 +193,48 @@ func _reflectors() -> void:
 			break
 
 
+# The drawing and both reflected lights use the same timed contacts.
+# The list holds only the few branches that can contribute this frame.
+func _cascade(t: float) -> void:
+	_bursts.clear()
+	_upper = maxf(_touch, maxf(_strike, _return))
+	_upper_x = _entry.x if _strike > _return else _sink.x
+	_lower = _catch
+	_lower_x = point(price).x if _catch > 0.0 else width * 0.5
+	for i in CASCADE.size():
+		var arc: Vector4 = CASCADE[i]
+		var age := t - arc.x
+		if age < -0.126 or age > 0.57:
+			continue
+		var strength := arc.w * _stroke(age * 1.18)
+		if strength < 0.024:
+			continue
+		var x := _entry.x if arc.z < 0.0 else _sink.x
+		var y := (absf(arc.z) + 0.043 * sin(_lap * (2.37 + i))) * rim
+		_bursts.append(Vector4(i, age, strength, y))
+		if int(arc.y) == CROWN:
+			if strength > _upper:
+				_upper = strength
+				_upper_x = x
+		elif strength > _lower:
+			_lower = strength
+			_lower_x = x
+
+
 func _illuminate() -> void:
-	var peak := maxf(maxf(_strike, _return), maxf(_catch, _touch))
-	_facets.visible = peak > 0.035
+	_facets.visible = maxf(_upper, _lower) > 0.035
 	if not _facets.visible:
 		return
-	var anchor := source
-	var dir := _entry - _hot if _strike > _return else _sink - _hot
-	if peak == _catch:
-		anchor = heart
-		dir = point(price) - project(heart)
-	elif peak == _touch:
-		dir = Vector2(_sink.x, rim * 0.26) - _hot
-	dir = dir.normalized()
 	var span := reach * stone.global_basis.x.length()
-	var lamp := cam.to_local(stone.to_global(anchor)) + Vector3(dir.x, -dir.y, 0.54) * span * 0.17
-	_bounce.set_shader_parameter("light_view", lamp)
+	var top := cam.to_local(stone.to_global(source))
+	var base := cam.to_local(stone.to_global(heart))
+	top += Vector3(signf(_upper_x - _hot.x), 0.28, 0.62) * span * 0.17
+	base += Vector3(signf(_lower_x - _base_pos.x), -0.08, 0.68) * span * 0.17
+	_bounce.set_shader_parameter("light_view", top)
+	_bounce.set_shader_parameter("lower_view", base)
 	_bounce.set_shader_parameter("span", span)
-	_bounce.set_shader_parameter("energy", 0.92 * peak)
+	_bounce.set_shader_parameter("energy", 0.96 * _upper)
+	_bounce.set_shader_parameter("lower_energy", 0.89 * _lower)
 
 
 func touch() -> void:
@@ -196,12 +272,12 @@ func _sound(cue: String, gain := 0.0) -> void:
 # down the same channel. The diffuse light lasts longer than the white core.
 static func _stroke(age: float) -> float:
 	if age < 0.0:
-		return 0.28 * smoothstep(-0.1, 0.0, age)
+		return 0.47 * smoothstep(-0.135, 0.0, age)
 	if age > 0.8:
 		return 0.0
-	var energy := 0.84 * exp(-24.0 * age) + 0.21 * exp(-5.3 * age)
+	var energy := 0.74 * exp(-19.0 * age) + 0.34 * exp(-4.83 * age)
 	if age >= 0.115:
-		energy += 0.84 * exp(-12.0 * (age - 0.115))
+		energy += 0.72 * exp(-10.2 * (age - 0.115))
 	return energy
 
 
@@ -229,13 +305,16 @@ func advance(dt: float) -> void:
 		_sound("bolt_price")
 	if previous < LEAP and t >= LEAP:
 		_sound("bolt_rim")
+	if previous < ECHO and t >= ECHO:
+		_sound("frost_snap", -6.5)
 	_tap_age += dt
 	_touch = _stroke(_tap_age * 1.6)
 	_stress = pulse(t, 0.08, IMPACT, 1.06, 1.76)
 	_strike = _stroke(t - IMPACT)
 	_return = _stroke((t - RETURN) * 1.25)
 	_grab = pulse(t, 1.86, 2.43, 3.07, 3.73)
-	_catch = _stroke(t - CATCH) + 0.67 * _stroke((t - 2.82) * 1.4) + 0.17 * _grab
+	_catch = _stroke(t - CATCH) + 0.81 * _stroke((t - 2.82) * 1.22) + 0.28 * _grab
+	_catch += 0.34 * _stroke((t - 2.4) * 1.6) + 0.38 * _stroke((t - 3.21) * 1.6)
 	# The price's static swells with the current instead of buzzing at
 	# full volume for as long as the number is off its plinth.
 	if t >= CATCH and t < LEAP and _crackle.playing:
@@ -245,12 +324,30 @@ func advance(dt: float) -> void:
 	var first_x := 3.5 if _lap % 2 == 0 else width - 3.5
 	_entry = Vector2(first_x, rim * (0.34 + 0.08 * sin(_lap * 2.35)))
 	_sink = Vector2(width - first_x, rim * (0.59 - 0.10 * cos(_lap * 2.1)))
-	var power := 0.19 + 0.075 * sin(4.4 * seconds) + 0.45 * _stress
-	power += 0.84 * maxf(_strike, _return) + 0.46 * _catch + 0.68 * _touch
+	_base_pos = project(heart)
+	_crown_pos = project(_crown)
+	_branch_pos = project(_shoulder)
+	_conduct(t)
+	_cascade(t)
+	var power := 0.15 + 0.083 * sin(4.4 * seconds) + 0.39 * _stress
+	power += 0.79 * maxf(_upper, _lower) + 0.19 * minf(_upper, _lower)
+	var wave := -1.0
+	if t < IMPACT:
+		wave = (t - 0.40) * 1.87
+	elif t < 2.2:
+		wave = 1.24 - (t - RETURN) * 2.0
+	elif t < 4.7:
+		wave = (t - 3.47) * 2.02
+	else:
+		wave = 1.0 - (t - ECHO) * 2.35
+	_plasma.set_shader_parameter("front", wave)
 	_plasma.set_shader_parameter("clock_s", seconds)
 	_plasma.set_shader_parameter("charge", power)
 	_flash.set_shader_parameter("clock_s", seconds)
-	_conduct(t)
+	var title_bottom := point(title_label, Vector2(0.5, 1.0)).y
+	var lo := global_transform * Vector2(3.0, title_bottom + 2.0)
+	var hi := global_transform * Vector2(width - 3.0, rim)
+	_flash.set_shader_parameter("field_bounds", Vector4(lo.x, lo.y, hi.x, hi.y))
 	_illuminate()
 
 
@@ -288,7 +385,7 @@ func _conduct(t: float) -> void:
 
 
 # Color.r controls ribbon width, g clips the leader, b leaves each
-# filament's atlas coordinate intact and a scales the branch energy.
+# filament's ignition time intact and a scales the branch energy.
 func _trace(a: Vector2, b: Vector2, mesh: ArrayMesh, power: float, radius: float, flat := 1.0, front := 1.0) -> void:
 	var axis := b - a
 	var distance := axis.length()
@@ -333,13 +430,37 @@ func _spray(p: Vector2, age: float, inward: float) -> void:
 func _hit(at: Vector2, age: float, power: float, id: int) -> void:
 	if power < 0.008:
 		return
-	_trace(_hot, at, _channels[id], power, 9.0, 1.0, smoothstep(-0.1, 0.0, age))
+	_trace(_hot, at, _channels[id], power, 11.6, 0.88, smoothstep(-0.135, 0.0, age))
 	if age < 0.0:
 		return
 	_spark(at, 72.0, power)
 	_light(at, Vector2(23, 0), Vector2(0, 106), power, 0.09)
 	_trace(at, at - Vector2(0.0, 68.0), _arcs[id % 4], power * 0.68, 6.0, 0.43)
 	_spray(at, age, 1.0 if at.x < width * 0.5 else -1.0)
+
+
+func _forks() -> void:
+	for burst in _bursts:
+		var i := int(burst.x)
+		var arc: Vector4 = CASCADE[i]
+		var start := _base_pos
+		if int(arc.y) == CROWN:
+			start = _crown_pos
+		elif int(arc.y) == SHOULDER:
+			start = _branch_pos
+		var at := Vector2(_entry.x if arc.z < 0.0 else _sink.x, burst.w)
+		var power := burst.z
+		var id := (i * 3 + _lap + 1) % _channels.size()
+		var flat := 0.66 if int(arc.y) == CROWN else 0.89
+		_trace(start, at, _channels[id], power, 8.3 + arc.w, flat, smoothstep(-0.115, 0.0, burst.y))
+		if int(arc.y) != BED:
+			var root := _hot if int(arc.y) == CROWN else _base_pos
+			_trace(root, start, _arcs[id % 4], power * 0.89, 5.35, 0.54)
+		_spark(start, 37.0, 0.71 * power)
+		if burst.y >= 0.0:
+			_spark(at, 52.0, power)
+			_light(at, Vector2(11, 0), Vector2(0, 73), power * 0.92, 0.05)
+			_light(at, Vector2(29, -1), Vector2(0.065, 1.1), power * 0.83, 0.14, true)
 
 
 # Only the moving front and the part of the frame just behind it glow.
@@ -393,16 +514,28 @@ func _buttons(age: float) -> void:
 
 func paint() -> void:
 	var t := _time
-	var core := project(heart)
-	var energy := maxf(_touch, maxf(_strike, _return))
+	var core := _base_pos
+	var energy := maxf(_upper, _lower)
 	var spine := _hot - core
 	if spine.length_squared() > 1.0:
 		_light(core.lerp(_hot, 0.5), spine * 0.94, spine.orthogonal().normalized() * 64.0, 0.12 + 0.36 * _stress + 0.49 * energy, 0.54)
-	_spark(_hot, 28.0 + 39.0 * _stress, 0.17 + 0.28 * _stress + energy)
+	_spark(_hot, 28.0 + 39.0 * _stress, 0.17 + 0.28 * _stress + _upper)
+	_spark(core, 62.0, _lower)
+	_light(_hot, Vector2(52.0, -2.0), Vector2(0.12, 1.45), 0.86 * _upper, 0.09, true)
+	var surge := minf(_upper, _lower) * pulse(t, 0.92, 1.035, 1.39, 1.60)
+	if surge > 0.02:
+		_light(core.lerp(_hot, 0.58), Vector2(width * 0.58, 0), Vector2(0, rim * 0.51), 0.33 * surge, 0.59)
+		_light(core, Vector2(72.0, -3.1), Vector2(0.13, 1.55), 0.95 * surge, 0.11, true)
+	_forks()
+	_spray(_hot, t - IMPACT, 0.0)
+	_spray(core, t - RETURN, 0.0)
 	if _touch > 0.01:
 		var tap := Vector2(_sink.x, rim * 0.26)
 		_trace(_hot, tap, _channels[(_lap + 3) % _channels.size()], _touch, 10.0)
 		_spark(tap, 46.0, _touch)
+		var other := Vector2(_entry.x, rim * 0.71)
+		_trace(other, core, _channels[(_lap + 6) % _channels.size()], _touch * 0.93, 10.1)
+		_spark(other, 56.0, _touch)
 		_spray(_hot, _tap_age, 0.0)
 	_hit(_entry, t - IMPACT, _strike, _lap % _channels.size())
 	_hit(_sink, (t - RETURN) * 1.25, _return, (_lap + 2) % _channels.size())
@@ -415,3 +548,4 @@ func paint() -> void:
 	_run(second, join, t - 1.70, 0.25, 3)
 	_price_arc(core, Vector2(width - 3.5, rim + 1.0))
 	_buttons(t - LEAP)
+	_spray(_crown_pos, t - ECHO, 0.0)

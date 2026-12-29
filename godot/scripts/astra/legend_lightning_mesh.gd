@@ -24,8 +24,8 @@ func build(heart: Vector3, source: Vector3, bounds: AABB, tips: Array[Vector3], 
 	_rng.seed = stone_seed ^ 92271
 	_filaments(heart, source, bounds, tips, reach)
 	_rng.seed = stone_seed ^ 31717
-	for i in 6:
-		channels.append(_tree(true))
+	for i in 10:
+		channels.append(_tree(true, i % 3 != 1))
 	for i in 4:
 		arcs.append(_tree(false))
 
@@ -123,27 +123,44 @@ class Branches:
 	var indices := PackedInt32Array()
 
 
-func _tree(forked: bool) -> ArrayMesh:
+# Arrival of the two converging leaders, as a fraction of the buildup.
+static func _arrival(x: float) -> float:
+	return minf(x / 0.63, (1.0 - x) / 0.37)
+
+
+func _tree(forked: bool, split := false) -> ArrayMesh:
 	var data := Branches.new()
-	var path := _path(Vector2.ZERO, Vector2.RIGHT, 6 if forked else 4, 0.25 if forked else 0.14)
-	_ribbon(data, path, 0.0, 1.0, 1.0)
+	var path := _path(Vector2.ZERO, Vector2.RIGHT, 6 if forked else 4, 0.23 if forked else 0.14)
+	_ribbon(data, path, -1.0, 1.0, 1.0)
 	if forked:
-		var count := _rng.randi_range(5, 8)
+		# A second, thinner channel parts from the leader, runs beside it
+		# and rejoins. Keep the major bends of the original path.
+		if split:
+			var start := _rng.randi_range(5, 23)
+			var stop := _rng.randi_range(42, 59)
+			var drift := _rng.randf_range(0.038, 0.094) * (-1.0 if _rng.randf() > 0.5 else 1.0)
+			var parallel := PackedVector2Array()
+			for i in range(start, stop + 1):
+				var u := float(i - start) / (stop - start)
+				parallel.append(path[i] + Vector2.UP * sin(PI * u) * (drift + _rng.randf_range(-0.013, 0.013)))
+			_ribbon(data, parallel, -1.0, 1.0, 0.61, true)
+		var count := _rng.randi_range(8, 11)
 		var side := 1.0
 		for i in count:
-			var j := int((0.08 + 0.78 * (i + _rng.randf()) / count) * (path.size() - 1))
+			var j := int((0.075 + 0.78 * (i + _rng.randf()) / count) * (path.size() - 1))
 			var at := float(j) / (path.size() - 1)
-			if _rng.randf() < 0.72:
+			if _rng.randf() < 0.71:
 				side = -side
-			var direction := Vector2.from_angle(side * _rng.randf_range(0.42, 1.26))
-			var length := _rng.randf_range(0.17, 0.53) * (1.0 - 0.56 * at)
-			var twig := _path(path[j], path[j] + direction * length, 4, 0.27)
-			_ribbon(data, twig, at, length, _rng.randf_range(0.52, 0.78))
-			for k in _rng.randi_range(1, 3):
-				var root := _rng.randi_range(3, 12)
-				var end := twig[root] + direction.rotated(_rng.randf_range(-1.25, 1.25)) * length * _rng.randf_range(0.19, 0.48)
-				var delay := at + minf(length, 1.0 - at) * root / (twig.size() - 1)
-				_ribbon(data, _path(twig[root], end, 3, 0.24), delay, end.distance_to(twig[root]), 0.44)
+			var direction := Vector2.from_angle(side * _rng.randf_range(0.39, 1.33))
+			var length := _rng.randf_range(0.17, 0.54) * (1.0 - 0.46 * at)
+			var twig := _path(path[j], path[j] + direction * length, 4, 0.28)
+			var ignition := _arrival(path[j].x)
+			_ribbon(data, twig, ignition, length, _rng.randf_range(0.59, 0.84))
+			for k in _rng.randi_range(2, 4):
+				var root := _rng.randi_range(2, 12)
+				var end := twig[root] + direction.rotated(_rng.randf_range(-1.32, 1.32)) * length * _rng.randf_range(0.21, 0.55)
+				var delay := ignition + length * root / (twig.size() - 1)
+				_ribbon(data, _path(twig[root], end, 3, 0.24), delay, end.distance_to(twig[root]), 0.49)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = data.verts
@@ -156,19 +173,26 @@ func _tree(forked: bool) -> ArrayMesh:
 	return result
 
 
-# UV.x is time of arrival along the leader, including the parent's delay.
-# UV.y carries the side and normal angle for camera-size-independent width.
-func _ribbon(data: Branches, path: PackedVector2Array, start: float, length: float, weight: float) -> void:
-	var lane := _rng.randi_range(1, 15) / 16.0
+# UV.x follows the filament texture. UV.y packs side, atlas lane and
+# ribbon normal. The blue channel stores the independent ignition time.
+# Negative start denotes a through-channel with leaders at both ends.
+func _ribbon(data: Branches, path: PackedVector2Array, start: float, length: float, weight: float, join := false) -> void:
+	var fork := start >= 0.0
+	var lane := _rng.randi_range(1, 15)
 	var last := path.size() - 1
-	var normal := 2.0 + (path[last] - path[0]).orthogonal().angle() / TAU
+	var angle := (path[last] - path[0]).orthogonal().angle()
+	var normal := float(lane + (16 if fork else 0)) + angle * 0.9 / TAU
 	for j in path.size():
 		var u := float(j) / last
-		var taper := 1.0 if start == 0.0 else 1.0 - smoothstep(0.25, 1.0, u)
-		var width := weight * lerpf(0.25, 1.0, taper) * _rng.randf_range(0.85, 1.0)
+		var along := u * length if fork else path[j].x
+		var arrival := minf(1.0, start + along) if fork else _arrival(along)
+		var taper := 1.0 - smoothstep(0.34, 1.0, u) if fork else 1.0
+		if join:
+			taper = smoothstep(0.0, 0.2, u) * (1.0 - smoothstep(0.76, 1.0, u))
+		var width := weight * lerpf(0.32, 1.0, taper) * _rng.randf_range(0.85, 1.0)
 		if j:
 			_quad(data.indices, data.verts.size() - 2)
 		for side in [-1, 1]:
 			data.verts.append(path[j])
-			data.uv.append(Vector2(start + u * minf(length, 1.0 - start), side * normal))
-			data.colors.append(Color(width, 1.0, lane, weight * taper))
+			data.uv.append(Vector2(along, side * normal))
+			data.colors.append(Color(width, 1.0, arrival, weight * taper))
