@@ -17,7 +17,7 @@ void fragment(){
 	float star=hash21(floor(cells));
 	sky+=vec3(0.8,0.86,1.0)*step(0.79,star)*peak(length(fract(cells)-vec2(star,1.0-star))*6.0);
 	vec3 gilt=vec3(1.0,0.56,0.16)*(0.48+0.4*sin(clock.x+8.0*p.x+6.0*p.y));
-	sky+=gilt*(dial(p,0.374,0.08,96.)+dial(p,0.319,-0.21,36.));
+	sky+=smoothstep(0.12,0.2,SCREEN_UV.y)*gilt*(dial(p,0.374,0.08,96.)+dial(p,0.319,-0.21,36.));
 	vec2 foot=(p-vec2(0.0,0.358))*vec2(1.0,4.7);
 	float ring=length(foot);
 	sky+=vec3(0.02,0.76,1.)*(0.6*peak((ring-0.212)*36.)+0.47*peak((ring-0.269)*57.)+0.53*peak(ring*2.7))*lift;
