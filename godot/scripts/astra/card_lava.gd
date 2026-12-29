@@ -1,47 +1,60 @@
-# A basalt sill grows across the card in the same thermal field as the stone.
+# A pendant forms on the host rock. After the neck breaks it has its own
+# momentum. Each splash cools independently, under the writing on the slate.
 extends "res://scripts/astra/legend_stage.gd"
 
-const PERIOD := 10.8
 const MAX_TRIANGLES := 62000
-var _rock: ShaderMaterial
-var _stream: ShaderMaterial
+const SLOTS := 5
+const GRAVITY := 1050.0
+const STAIN_LIFE := 6.7
 var _field := Field.new()
 var _parts: Array[MeshInstance3D] = []
-var _labels: Array[Label] = []
-var _anchors := PackedVector2Array()
-var _vent := Vector2.ZERO
-var _clock := 0.0
-var _flow := 0.0
-var _force := 0.0
-var _pool := 0.0
-var _extent := 0.0
-var _pinch := 0.0
-var _cool := 0.0
-var _fade := 0.0
-var _bank_l := 0.0
-var _bank_r := 0.0
-var _stoke := 0.0
-var _again := false
+var _bed: AABB
 var _triangles := 0
+var _under: Node2D
+var _light: Node2D
+var _beads := PackedVector4Array()
+var _last_bead := -1
+var _rng := RandomNumberGenerator.new()
+var _marks := PackedVector4Array()
+var _slot := 0
+var _side := 0.0
+var _radius := 0.0
+var _form := 0.0
+var _age := -0.46
+var _root := Vector2.ZERO
+var _centre := Vector2.ZERO
+var _speed := Vector2.ZERO
+var _boost := 0.0
+var _heat := 0.0
+var _landed := -10.0
+var _stoked := -10.0
+var _sprout := Vector2.ZERO
+var _last_crackle := -10.0
+var _rumble: AudioStreamPlayer
+var _hiss: AudioStreamPlayer
+var _crackle: AudioStreamPlayer
+var _knock: AudioStreamPlayer
 
 
 class Field:
 	var furnace := ShaderMaterial.new()
 	var spill := ShaderMaterial.new()
+	var fire: AudioStream
 
-	# Only private resources here. The scene and its specimen stay on
-	# the main thread. Both materials are ready before the first draw.
+	# Private resources only. Both shaders participate in Spec's card warm-up.
 	func read() -> void:
 		var map: Texture2D = load("res://assets/astra/legend_basalt.png")
-		furnace.shader = load("res://shaders/astra/legend_furnace.gdshader")
+		furnace.shader = load("res://shaders/astra_legend_furnace.gdshader")
 		furnace.set_shader_parameter("basalt", map)
 		furnace.render_priority = 79
-		spill.shader = load("res://shaders/astra/legend_spill.gdshader")
+		spill.shader = load("res://shaders/astra_legend_spill.gdshader")
 		spill.set_shader_parameter("basalt", map)
+		fire = load("res://assets/audio/amb/copper/furnace.ogg")
 
 
 static func attach(ctx: Dictionary) -> void:
 	var effect = load("res://scripts/astra/card_lava.gd").new()
+	effect._rng.seed = int(ctx.data.get("astra_seed", ctx.data.get("seed", 0)))
 	effect.install(ctx, "lava")
 
 
@@ -52,35 +65,61 @@ func setup_job() -> Callable:
 func prepare(step: int) -> void:
 	match step:
 		1:
-			_rock = _field.furnace
-			_rock.set_shader_parameter("centre", bounds.get_center())
-			_rock.set_shader_parameter("span", bounds.size.max(Vector3.ONE * 0.001))
-			_rock.set_shader_parameter("from_world", stone.global_transform.affine_inverse())
+			_field.furnace.set_shader_parameter("centre", bounds.get_center())
+			_field.furnace.set_shader_parameter("span", bounds.size.max(Vector3.ONE * 0.001))
+			_field.furnace.set_shader_parameter("from_world", stone.global_transform.affine_inverse())
 			_choose_surfaces()
 			_bind_surfaces(0, 1)
 		2:
-			_stream = _field.spill
-			material = _stream
 			_bind_surfaces(1, 4)
-			for item in info.find_children("*", "Label", true, false):
-				var tag := item as Label
-				if tag.is_visible_in_tree() and tag.size.x > 0.0:
-					_labels.append(tag)
-					_anchors.append(point(tag) - point(info, Vector2.ZERO))
+			material = _field.spill
+			_marks.resize(SLOTS)
+			_beads.resize(3)
+			_light = Node2D.new()
+			_light.material = FxLayer.add_material()
+			_light.draw.connect(_reflections)
+			add_child(_light)
+			# The slate is the first child. A Node2D does not take part in
+			# PanelContainer layout or intercept taps on labels and buttons.
+			_under = Node2D.new()
+			_under.material = material
+			_under.draw.connect(_paint_below)
+			info.add_child(_under)
+			info.move_child(_under, 1)
 		3:
 			_bind_surfaces(4, 9)
+			_rumble = AudioStreamPlayer.new()
+			_hiss = AudioStreamPlayer.new()
+			_crackle = AudioStreamPlayer.new()
+			_knock = AudioStreamPlayer.new()
+			for voice in [_rumble, _hiss, _crackle, _knock]:
+				add_child(voice)
+			_rumble.stream = _field.fire
+			_next_drop()
 			if _meter:
 				print("[astra.legend] lava shells=", inner.get_child_count(), " triangles<=", _triangles)
 
 
 func _choose_surfaces() -> void:
-	# Share the largest existing geometries. No conversion, copying of
-	# vertices, GPU readback, or changes to the specimen's materials.
-	for node in stone.find_children("*", "MeshInstance3D", true, false):
-		var part := node as MeshInstance3D
-		if part.visible and part.mesh and part.get_aabb().size.length() > 0.19 * reach:
-			_parts.append(part)
+	# Batches mark host rock separately. Without a host, use the lowest
+	# substantial part of the specimen (e.g. the jaw of a skull).
+	var local := stone.global_transform.affine_inverse()
+	var best := -INF
+	_bed = bounds
+	for part: MeshInstance3D in stone.find_children("*", "MeshInstance3D", true, false):
+		if not part.visible or not part.mesh is ArrayMesh or part.has_meta("gene"):
+			continue
+		var b := (local * part.global_transform) * part.get_aabb()
+		if b.size.length() < 0.19 * reach:
+			continue
+		_parts.append(part)
+		var score := (2.0 * reach if part.has_meta("base") else 0.0) - b.position.y + 0.09 * b.size.length()
+		if score > best:
+			best = score
+			_bed = b
 	_parts.sort_custom(func(a: MeshInstance3D, b: MeshInstance3D) -> bool:
+		if a.has_meta("base") != b.has_meta("base"):
+			return a.has_meta("base")
 		return a.get_aabb().get_volume() > b.get_aabb().get_volume())
 
 
@@ -89,208 +128,239 @@ func _bind_surfaces(first: int, last: int) -> void:
 	for i in range(first, mini(_parts.size(), last)):
 		var src := _parts[i]
 		var count := 0
-		if src.mesh is ArrayMesh:
-			var shape := src.mesh as ArrayMesh
-			for surface in shape.get_surface_count():
-				count += ceili(maxi(shape.surface_get_array_index_len(surface), shape.surface_get_array_len(surface)) / 3.0)
+		var shape := src.mesh as ArrayMesh
+		for surface in shape.get_surface_count():
+			count += ceili(maxi(shape.surface_get_array_index_len(surface), shape.surface_get_array_len(surface)) / 3.0)
 		if _triangles + count > MAX_TRIANGLES:
 			continue
 		_triangles += count
 		var copy := MeshInstance3D.new()
-		copy.mesh = src.mesh
-		copy.material_override = _rock
+		copy.mesh = shape
+		copy.material_override = _field.furnace
 		copy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		copy.transform = local * src.global_transform
 		inner.add_child(copy)
+		copy.set_instance_shader_parameter("host", 1.0 if src.has_meta("base") else 0.0)
+
+
+func _next_drop() -> void:
+	var sign_x := -1.0 if _side > 0 else 1.0
+	_side = sign_x * _rng.randf_range(0.13, 0.55)
+	_radius = _rng.randf_range(7.5, 11.6)
+	_form = 0.43 + _radius * 0.045
+	_speed = Vector2.ZERO
 
 
 func touch() -> void:
-	_stoke = 1.0
-	if _clock < 0.82 or _clock > 9.18:
-		_clock = 0.82
-	elif _clock > 5.85:
-		_again = true
+	_boost = 1.0
+	if seconds - _stoked > 0.86:
+		_stoked = seconds
+		_sprout = project(_bed.get_center())
+	# Stoke an existing drop; repeated taps cannot restart it or stack sounds.
+	if _age < 0.0 and seconds - _landed >= 0.42:
+		_age = minf(-0.001, _age + 0.65)
+
+
+func _play(voice: AudioStreamPlayer, key: String, gain: float, pitch: float) -> void:
+	var sample: Dictionary = Sfx.SAMPLES[key]
+	voice.stream = Sfx._sample(sample.f[0])
+	voice.volume_db = float(sample.db) + gain
+	voice.pitch_scale = pitch
+	voice.play()
+
+
+func _audio(hit: bool, charge: bool) -> void:
+	if not is_visible_in_tree() or not view.is_visible_in_tree() or card.is_queued_for_deletion() or Save.d.get("mute", false):
+		for voice in [_rumble, _hiss, _crackle, _knock]:
+			if voice.playing:
+				voice.stop()
+		return
+	_rumble.volume_db = -22.5 + 11.5 * _heat
+	if (charge or seconds - _stoked <= 0.055) and seconds - _last_crackle > 1.14:
+		_last_crackle = seconds
+		_play(_crackle, "yaga_sizzle", -3.2, 1.80 - _radius * 0.087 + 0.13 * _side)
+		if not _rumble.playing:
+			_rumble.play()
+	if hit:
+		var landed := _marks[posmod(_slot - 1, SLOTS)]
+		var size_k := (landed.z - 7.5) / 4.1
+		_play(_hiss, "steam_hiss", -9.0 + 4.0 * size_k, 0.89 - 0.28 * size_k + 0.32 * landed.w)
+		_play(_knock, "heart_lub" if landed.w > 0.42 else "heart_dub", -1.0, 0.94 - 0.26 * size_k)
 
 
 func advance(dt: float) -> void:
-	_clock = fposmod(_clock + dt, PERIOD)
-	if _again and _clock >= 9.18:
-		_clock = 0.82
-		_again = false
-		_flow = 0.0
-	var t := _clock
-	_stoke = maxf(0.0, _stoke - 0.89 * dt)
-	_extent = smoothstep(1.13, 2.45, t)
-	_pool = smoothstep(2.27, 3.94, t)
-	_bank_l = smoothstep(3.43, 5.86, t)
-	_bank_r = smoothstep(3.79, 6.43, t)
-	_pinch = smoothstep(4.21, 5.27, t)
-	_cool = smoothstep(4.65, 8.87, t) * (1.0 - 0.68 * _stoke)
-	_force = minf(1.0, 0.095 + 0.87 * pulse(t, 0.19, 1.84, 3.75, 6.55) + 0.52 * _stoke)
-	_fade = pulse(t, 1.08, 1.33, 7.98, 9.18)
-	_flow += dt * (0.08 + 0.92 * _force) * (1.0 - _cool)
-	if t < 0.2:
-		_flow = 0.0
-	_react(t)
-	rim = point(info, Vector2.ZERO).y
-	_vent = project(bounds.get_center() - Vector3.UP * 0.285 * bounds.size.y)
-	_vent.y = minf(_vent.y, rim - 19.0)
-	_rock.set_shader_parameter("from_world", stone.global_transform.affine_inverse())
-	_rock.set_shader_parameter("flow_s", _flow)
-	_rock.set_shader_parameter("spread", pulse(t, 0.04, 1.91, 4.89, 8.04))
-	_rock.set_shader_parameter("pressure", _force)
-	_stream.set_shader_parameter("pressure", _force)
-	_stream.set_shader_parameter("flow_s", _flow)
-	_stream.set_shader_parameter("phase", t)
-	_stream.set_shader_parameter("vent", _vent)
-	_stream.set_shader_parameter("ledge", rim)
-	_stream.set_shader_parameter("frame", card.size)
-	_stream.set_shader_parameter("extent", _extent)
-	_stream.set_shader_parameter("pinch", _pinch)
-	_stream.set_shader_parameter("flood", _pool)
-	_stream.set_shader_parameter("cooling", _cool)
-	_stream.set_shader_parameter("fade", _fade)
-	_stream.set_shader_parameter("left_run", _bank_l)
-	_stream.set_shader_parameter("right_run", _bank_r)
+	rim -= Reveal.CARD_PAD * 0.65
+	_boost = move_toward(_boost, 0.0, 1.12 * dt)
+	var previous := _age
+	_age += dt * (1.0 + (0.66 * _boost if _age < _form else 0.0))
+	var charge := previous < 0.0 and _age >= 0.0
+	var grow := clampf(_age / _form, 0.0, 1.0)
+	var hit := false
+	# The support point of an ellipsoid in screen-down direction follows
+	# both drag axes, without reading any vertices back from the GPU.
+	var local := stone.global_transform.affine_inverse()
+	var radii := _bed.size * 0.5
+	var down := (radii * (local.basis * -cam.global_basis.y)).normalized()
+	var right := (radii * (local.basis * cam.global_basis.x)).slide(down).normalized()
+	var vent := _bed.get_center() + radii * (down * sqrt(1.0 - _side * _side) * 0.91 + right * _side)
+	# Smaller beads shed from other low points. Once free they too fall
+	# in screen gravity, with no second hiss for the little splashes.
+	var cycle := floori(seconds / 0.56)
+	if cycle != _last_bead:
+		_last_bead = cycle
+		var side := 0.59 * sin(1.0 + cycle * 4.66)
+		var lower := project(_bed.get_center() + radii * (down * sqrt(1.0 - side * side) * 0.89 + right * side))
+		_beads[cycle % 3] = Vector4(clampf(lower.x, 33.0, width - 33.0), minf(lower.y - 3.0, rim - 23.0), seconds, 1.95 + 0.65 * sin(1.8 * cycle))
+	var mouth := project(vent)
+	mouth.x = clampf(mouth.x, 40.0, width - 40.0)
+	mouth.y = minf(mouth.y - 7.0, rim - 33.0)
+	var drift := (mouth.x - _root.x) / maxf(dt, 0.001)
+	if previous < _form:
+		_root = mouth
+		var length := minf(2.35 * _radius, rim - _root.y - 1.8 * _radius)
+		_centre = _root + Vector2(0, length * (0.54 * grow + 0.46 * grow * grow * grow))
+		_speed = Vector2(clampf(drift, -35.0, 35.0), 1.92 * length / _form)
+	if _age >= _form:
+		# The drop is free. Do not bend the trajectory if the player spins the stone.
+		var step := minf(_age - _form, dt)
+		_centre += (_speed + Vector2.DOWN * GRAVITY * step * 0.5) * step
+		_speed.y += GRAVITY * step
+		if _centre.y + 1.33 * _radius >= rim:
+			_marks[_slot] = Vector4(clampf(_centre.x, 36.0, width - 36.0), seconds, _radius, _rng.randf())
+			_slot = (_slot + 1) % SLOTS
+			hit = true
+			_landed = seconds
+			_age = -_rng.randf_range(0.75, 1.65)
+			_next_drop()
+	var feeding := pulse(_age, -0.45, _form * 0.71, _form - 0.09, _form + 0.14)
+	_heat = minf(1.0, smoothstep(0.0, 0.73, seconds) * (0.56 + 0.073 * sin(seconds * 2.64)
+		+ 0.26 * feeding + 0.49 * _boost))
+	_audio(hit, charge)
+	_field.furnace.set_shader_parameter("from_world", local)
+	_field.furnace.set_shader_parameter("source", vent)
+	_field.furnace.set_shader_parameter("heat", _heat)
+	_field.furnace.set_shader_parameter("supply", maxf(feeding, 0.75 * _boost))
+	_field.furnace.set_shader_parameter("phase", seconds)
+	_field.spill.set_shader_parameter("phase", seconds)
+	_field.spill.set_shader_parameter("ledge", rim)
+	_field.spill.set_shader_parameter("frame", card.size)
+	_field.spill.set_shader_parameter("heat", _heat)
+	_field.spill.set_shader_parameter("marks", _marks)
+	if _age > 0.0:
+		_field.spill.set_shader_parameter("root", _root)
+		_field.spill.set_shader_parameter("drop", Vector4(_centre.x, _centre.y, _radius * smoothstep(0.0, 0.62, grow), _age - _form))
+	_under.transform = info.get_global_transform().affine_inverse() * get_global_transform()
+	_under.queue_redraw()
+	_light.queue_redraw()
+	var warmth := _heat + 0.21 * maxf(0.0, 1.0 - (seconds - _landed) * 1.6)
+	pose(title_label, Vector2.ZERO, Vector2.ONE, 0.0, Color.WHITE.lerp(Color(1.38, 0.73, 0.42), warmth))
 
 
-func _react(t: float) -> void:
-	var impact := pulse(t, 2.27, 2.47, 2.53, 3.47)
-	var weight := pulse(t, 2.21, 2.82, 6.84, 8.6)
-	var sun := pulse(t, 0.31, 1.77, 3.9, 6.3)
-	if sun > 0.0:
-		pose(title_label, Vector2(0, -2.0 * sun), Vector2(1.0 + 0.025 * sun, 1.0), 0.0, Color.WHITE.lerp(Color(1.48, 0.66, 0.32), sun))
-	else:
-		release(title_label)
-	if weight > 0.0:
-		var shove := cos(14.0 * (t - 2.47)) * impact
-		pose(info, Vector2(0, weight * 3.8 + shove * 3.2), Vector2(1.0, 1.0 - 0.026 * weight), 0.004 * shove)
-	else:
-		release(info)
-	for i in _labels.size():
-		var p := _anchors[i]
-		var item := _labels[i]
-		var dx := p.x / info.size.x - 0.5
-		var delay := absf(dx) * 1.95 + 0.006 * p.y
-		var temp := pulse(t - delay, 2.11, 2.54, 4.47, 6.95)
-		if temp < 0.001:
-			release(item)
+# One small quad per region. The integer part of U selects the material.
+func _quad(layer: Node2D, kind: int, p: Vector2, half_size: Vector2, tint := Color.WHITE) -> void:
+	var a := p - half_size
+	var b := p + half_size
+	layer.draw_primitive(PackedVector2Array([a, Vector2(b.x,a.y), b, Vector2(a.x,b.y)]),
+		PackedColorArray([tint]), PackedVector2Array([Vector2(kind,0), Vector2(kind+1,0), Vector2(kind+1,1), Vector2(kind,1)]))
+
+
+func _paint_below() -> void:
+	if seconds - _landed >= STAIN_LIFE:
+		return
+	# Conduction reaches across the brass. Below it only visit the narrow
+	# area the runnels could reach, including room for their glow and soot.
+	_quad(_under, 0, Vector2(width * 0.5, rim + 10.0), Vector2(width * 0.5, 6.0))
+	var x0 := width
+	var x1 := 0.0
+	var bottom := 17.0
+	for mark in _marks:
+		if mark.z > 0.0 and seconds - mark.y < STAIN_LIFE:
+			var margin := 3.6 * mark.z + 19.0
+			x0 = minf(x0, mark.x - margin)
+			x1 = maxf(x1, mark.x + margin)
+			bottom = maxf(bottom, mark.z * (3.15 + 2.68 * mark.w) + 18.0)
+	if x1 > x0:
+		_quad(_under, 0, Vector2((x0 + x1) * 0.5, rim + 8.0 + bottom * 0.5), Vector2((x1 - x0) * 0.5, (bottom - 16.0) * 0.5))
+
+
+func _embers(p: Vector2, t: float, radius: float, power: float, splash: bool) -> void:
+	for i in (16 if splash else 24):
+		var k := float(i)
+		var u := t * (1.4 + 0.49 * sin(7.5 * k)) if splash else fposmod(t * (0.45 + 0.13 * cos(k * 3.8)) + k * 0.618, 1.0)
+		if u >= 1.0:
 			continue
-		var glow := Color.WHITE.lerp(Color(1.67, 0.83, 0.51), temp)
-		var dip := temp * (4.4 + 2.8 * sin((t - delay) * 5.16)) * (-0.43 if p.y > 61.0 else 1.0)
-		pose(item, Vector2(-dx * 11.0 * temp, dip), Vector2(1.0 - 0.041 * temp, 1.0), -0.11 * dx * temp, glow)
-	for i in mini(2, buttons.size()):
-		var wave := pulse(t - 0.41 * i, 4.18, 5.27, 6.38, 7.93)
-		if wave > 0.0:
-			var side := 1.0 if i == 0 else -1.0
-			var lift := 5.2 + 1.8 * cos(5.5 * (t - 0.39*i))
-			pose(buttons[i], Vector2(3.1 * side, -lift) * wave, Vector2(1.0 - 0.048*wave, 1.0), side * wave * 0.055, Color.WHITE.lerp(Color(1.5, 0.84, 0.59), wave))
+		var pos: Vector2
+		if splash:
+			pos = p + Vector2(sin(k * 4.2) * (4.1 + 2.0 * sin(k * 1.9)) * u, -(11.0 + 6.0 * cos(k * 3.1)) * u * (1.0 - u)) * radius
 		else:
-			release(buttons[i])
+			var drift := 9.0 * sin(2.45 * k + u * 5.1) + u * (1.0 - u) * 58.0 * cos(k * 2.4)
+			pos = p + Vector2(cos(k * 1.73) * radius + drift, -(54.0 + 103.0 * (0.5 + 0.5 * sin(k * 2.38))) * u * u)
+		var r := (3.4 if splash else 2.4) + 1.1 * cos(k * 8.53)
+		_quad(self, 4, pos, Vector2(r, r * (1.16 + 0.47 * u)), Color(1.0 - u * 0.85, 0, 0, power * pulse(u, 0.0, 0.08, 0.42, 1.0)))
 
 
-func _light(p: Vector2, axis: Vector2, cross_axis: Vector2, intensity: float, spark := false) -> void:
-	if intensity < 0.01:
+func _bounce(p: Vector2, radius: Vector2, strength: float) -> void:
+	_light.draw_texture_rect(GemArt.glow_tex(), Rect2(p - radius, radius * 2.0), false, Color(1.0, 0.32, 0.046, strength))
+
+
+func _reflections() -> void:
+	if seconds <= 0.0:
 		return
-	var a := axis
-	var b := cross_axis
-	draw_primitive(PackedVector2Array([p-a-b, p+a-b, p+a+b, p-a+b]),
-		PackedColorArray([Color(1 if spark else 0, 0, 0, intensity)]),
-		PackedVector2Array([Vector2(2, 0), Vector2(3, 0), Vector2(3, 1), Vector2(2, 1)]))
+	_bounce(project(_bed.get_center()), Vector2(158, 111), 0.22 * _heat)
+	if _age > 0.0:
+		var k := smoothstep(0.0, _form * 0.51, _age)
+		_bounce(_centre, Vector2(44, 37), 0.35 * k)
+		_bounce(Vector2(_centre.x, rim), Vector2(44, 12), k * 0.37 * (1.0 - smoothstep(0.0, 65.0, rim - _centre.y)))
+	for mark in _marks:
+		var t := seconds - mark.y
+		if mark.z > 0.0 and t < 2.7:
+			var p := Vector2(mark.x, rim)
+			_bounce(p, Vector2(97, 37), 0.34 * (1.0 - smoothstep(0.0, 1.54, t)))
+			_bounce(p, Vector2(48, 14), 0.38 * (1.0 - smoothstep(0.05, 2.7, t)))
 
 
-func _embers(at: Vector2, power: float, spread: float, amount: int, id: float) -> void:
-	if power < 0.015:
-		return
-	for i in amount:
-		var j := float(i) + id
-		var u := fposmod(seconds * (0.65 + 0.18 * cos(j * 9.4)) + j * 0.617, 1.0)
-		var drift := 9.0 * sin(2.45 * j + u * 5.1) + u * (1.0 - u) * 114.0 * cos(j * 2.4)
-		var height := 47.0 + 92.0 * (0.5 + 0.5 * sin(j * 2.38))
-		var pos := at + Vector2(cos(j * 1.73) * spread + drift, -height * u * u)
-		var bright := power * sin(PI*u)
-		var r := 1.89 + 1.05 * cos(j * 8.53)
-		_light(pos, Vector2(r,0), Vector2(-u, r * (0.93 + 1.1*u)), bright, true)
-
-
-func _bead(p: Vector2, axis: Vector2, radius: float, warmth: float, alpha: float, id: int) -> void:
-	if alpha < 0.01:
-		return
-	var a := axis
-	var b := axis.orthogonal().normalized() * radius
-	draw_primitive(PackedVector2Array([p-a-b, p+a-b, p+a+b, p-a+b]),
-		PackedColorArray([Color(fposmod(id * 0.311, 1.0), warmth, fposmod(id * 0.699, 1.0), alpha)]),
-		PackedVector2Array([Vector2(4, 0), Vector2(5, 0), Vector2(5, 1), Vector2(4, 1)]))
-
-
-func _drops(t: float) -> void:
-	# Thin strands beside the main fall separate under their own weight.
-	var dist := maxf(24, rim - _vent.y)
-	for i in 6:
-		var u := (t - 1.71 - i*0.53) * 1.43
-		if u < 0.0 or u > 1.0:
+func _spray() -> void:
+	for bead in _beads:
+		if bead.w < 0.1:
 			continue
-		var side := 1.0 if i%2 else -1.0
-		var pos := _vent + Vector2((21.0 + 8.0 * sin(i*1.72) + 4.0*u) * side, dist * (0.25 + 0.73 * u*u))
-		var rad := 4.7 + 1.4 * cos(i * 3.8)
-		_light(pos, Vector2(15,0), Vector2(0,20), sin(u*PI)*0.63)
-		_bead(pos, Vector2(0.55 * side, rad * (1.2 + u)), rad, 0.89, pulse(u,0,0.35,0.89,1), i)
-	# Slugs drop clear of the lower corners. The last, cooler chips break away.
-	for i in 16:
-		var side := 0.0 if i%2 == 0 else width
-		var start := (5.82 if side == 0.0 else 6.31) + i * 0.115
-		var u := (t-start) * 1.31
-		if u < 0 or u > 1:
+		var age := seconds - bead.z
+		var u := maxf(0.0, age - 0.18)
+		var travel := sqrt(2.0 * maxf(0.1, rim - bead.y - bead.w) / GRAVITY)
+		if age <= 0.0:
 			continue
-		var rad := 4.8 + 1.92 * sin(i * 3.74)
-		var out_x := 1.0 if side == 0.0 else -1.0
-		var pos := Vector2(side + out_x * (6.0 + 5.2 * u * cos(i*2.3)), card.size.y + (12.0 if side == 0.0 else 4.0) + u*u*89.0)
-		var warm := 0.91 - 0.68 * _cool
-		_light(pos, Vector2(18,0), Vector2(0,23), warm*0.71*sin(PI*u))
-		_bead(pos, Vector2(0.1, rad * (1.7 + u)), rad, warm, pulse(u,0,0.1,0.64,1), i+6)
-	var blast := pulse(t, 2.27, 2.51, 2.61, 3.19)
-	if _stoke > 0.0 or blast > 0.0:
-		var origin := _vent if _stoke > 0 else Vector2(_vent.x, rim)
-		var a := 1.0 - _stoke if _stoke > 0 else (t - 2.27) / 0.92
-		for i in 14:
-			var vx := sin(2.4 * i) * (112.0 + 25.0*cos(i*3.1))
-			var vy := -96.0 - sin(4.2*i) * 68.0
-			var u := a * (0.98 + 0.28 * cos(3.2*i))
-			if u < 0.0 or u > 1.0:
-				continue
-			var pos := origin + Vector2(vx*u, vy * u * (1.0-u))
-			var axis := Vector2(vx, vy*(1.0 - 2.0*u)).normalized()
-			_bead(pos, axis * (4.0 + 1.9*sin(i * 1.82)), 2.3, 0.97-0.42*u, pulse(u,0.0,0.13,0.6,1.0), i)
-
-
-func _zone(r: Rect2) -> void:
-	var a := r.position
-	var b := r.end
-	draw_primitive(PackedVector2Array([a, Vector2(b.x,a.y), b, Vector2(a.x,b.y)]),
-		PackedColorArray([Color.WHITE]),
-		PackedVector2Array([Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN]))
+		if u < travel:
+			var p := Vector2(bead.x, bead.y + 0.5 * GRAVITY * u * u)
+			var r := bead.w * smoothstep(0.0, 0.22, age)
+			_quad(self, 10, p, Vector2(r * 2.7, r * (3.3 + u * 4.1)))
+		elif u < travel + 0.28:
+			var k := (u-travel) / 0.28
+			_quad(self, 10, Vector2(bead.x, rim), Vector2(9.0 + k * 9.0, 4), Color(1,1,1,1.0-k))
 
 
 func paint() -> void:
-	var core := project(heart)
-	_light(core, Vector2(124,0), Vector2(0,123), 0.41 * _force)
-	_light(_vent, Vector2(87,0), Vector2(0,57), 0.53 * _force)
-	if _fade > 0.001:
-		# Four non-overlapping rectangles follow the active area. The labels
-		# and the rest of the window pay no procedural shading cost.
-		var top := _vent.y - 54.0
-		var bottom := rim - 50.0
-		if _pinch < 1.0 and top < bottom:
-			_zone(Rect2(_vent.x - 64, top, 128, bottom - top))
-		_zone(Rect2(-42, bottom, width + 84, 150))
-		if _bank_l > 0.0:
-			_zone(Rect2(-42, rim + 100, 84, card.size.y-rim-35))
-		if _bank_r > 0.0:
-			_zone(Rect2(width-42, rim + 100, 84, card.size.y-rim-35))
-	var shine := _pool * (1.0 - _cool)
-	_drops(_clock)
-	_light(Vector2(width/2, rim-8), Vector2(width * 0.72,0), Vector2(0,75), shine * 0.39)
-	_embers(_vent, 0.92 * _force, 65.0, 32, 0.0)
-	_embers(Vector2(width * 0.5,rim), 0.89 * shine, 0.44 * width, 28, 43.0)
-	_embers(Vector2(5, lerpf(rim,card.size.y+16,_bank_l)), _bank_l * shine, 11, 12, 72.0)
-	_embers(Vector2(width-5,lerpf(rim,card.size.y+7,_bank_r)), _bank_r * shine, 11, 11, 86.0)
+	var bed := project(_bed.get_center())
+	_embers(bed, seconds, width * 0.23, minf(1.0, _heat * 1.4), false)
+	_spray()
+	if seconds - _stoked < 0.98:
+		_embers(_sprout, seconds - _stoked, 13.0, 1.0, true)
+	for x in [2.0, width - 2.0]:
+		_quad(self, 8, Vector2(x, card.size.y * 0.5), Vector2(18, card.size.y * 0.5))
+	if _age > 0.0:
+		_quad(self, 2, _centre - Vector2.DOWN * 12.0, Vector2(38, 51))
+	if seconds - _landed < STAIN_LIFE:
+		var top := 31.0 + 18.0 * (1.0 - smoothstep(0.0, 0.29, seconds - _landed))
+		_quad(self, 0, Vector2(width * 0.5, rim + (4.0 - top) * 0.5), Vector2(width * 0.5, (top + 4.0) * 0.5))
+	for mark in _marks:
+		var t := seconds - mark.y
+		if mark.z <= 0.0 or t > 1.71:
+			continue
+		var p := Vector2(mark.x, rim)
+		if t < 0.94:
+			_embers(p, t, mark.z, 1.0, true)
+		_quad(self, 6, p - Vector2(0, 49), Vector2(47, 51), Color(t / 1.71, mark.w, mark.z / 12.0, 1.0))
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_under) and not _under.is_queued_for_deletion():
+		_under.queue_free()
+	super._exit_tree()
