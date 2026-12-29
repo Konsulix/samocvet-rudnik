@@ -87,8 +87,23 @@ func card(width := 340.0, glow := Color.TRANSPARENT) -> VBoxContainer:
 	return v
 
 ## The specimen's case casts a soft shadow. Rarity lives inside the frame, under its name.
-func find_card() -> VBoxContainer:
+func find_card(outside_close := false) -> VBoxContainer:
 	var v := card(350)
+	if outside_close:
+		var frame_ := _card
+		var down := [Vector2.INF]
+		_center.gui_input.connect(func(event: InputEvent) -> void:
+			if frame_ != _card: return
+			if event is InputEventMouseButton and event.button_index != MOUSE_BUTTON_LEFT: return
+			if event is InputEventScreenTouch and event.index != 0: return
+			if not (event is InputEventMouseButton or event is InputEventScreenTouch): return
+			var at: Vector2 = event.position
+			var outside := not frame_.get_global_rect().has_point(_center.get_global_transform()*at)
+			if event.pressed:
+				down[0] = at if outside else Vector2.INF
+			else:
+				if outside and not event.canceled and at.distance_to(down[0]) < 12.0: close()
+				down[0] = Vector2.INF)
 	var shade := Panel.new()
 	shade.set_meta("halo", true)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE

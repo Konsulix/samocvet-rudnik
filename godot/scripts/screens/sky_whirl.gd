@@ -112,11 +112,15 @@ func lamp() -> Vector4:
 ## a new throw on top of what is left of the last
 func join(left: float, flick: Vector2) -> Vector2:
 	if absf(flick.x) > 1.5: _throws += 1
-	if left * flick.x <= 0.0 or s._zoom > 1.3: return flick
+	if s._zoom > 1.3: return flick
+	if _throws >= 2 and turned * flick.x > 0.: flick.x /= MinesSky.COAST
+	if left * flick.x <= 0.0: return flick
 	return Vector2(clampf(left * 0.84 + flick.x, -TOP, TOP), flick.y)
 
 func drag() -> float:
-	return lerpf(1.0, 0.62, strain())
+	# Only a sustained series of throws gets a lighter brake.
+	var chain := smoothstep(1., 3., float(_throws))
+	return lerpf(1.0, 0.62, strain()) * lerpf(1., 3.2 / MinesSky.DRAG.x, chain)
 
 ## every frame, the sky already turned
 func step(dt: float) -> void:

@@ -36,7 +36,8 @@ func _ready() -> void:
 			go("museum")
 		room = screen as Cabinet3D
 		_smooth()
-		await _proofs()
+		if args.has("live_case"): await _live_case()
+		else: await _proofs()
 	await _drain_previews()
 	# The test quits while the tab click, album reveals and music are
 	# still playing. Give the mixer time to release their Ogg streams.
@@ -119,6 +120,77 @@ func _at(yaw: float, pitch := Cabinet3D.PITCH) -> void:
 	room._target = room._angle
 	room._speed = Vector2.ZERO
 	room._pose()
+
+func _live_slot() -> Dictionary:
+	for slot: Dictionary in room.finds._slots:
+		if slot.view: return slot
+	return {}
+
+func _live_case() -> void:
+	room._away = false  # Hidden test window
+	if not Spec.warm_done: await Spec.warmed
+	await _settled()
+	_at(0.)
+	for i in 45: await RenderingServer.frame_post_draw
+	_assert_display()
+	var view: SpecView = _live_slot().view
+	var start := view.live.rotation
+	get_viewport().get_texture().get_image().save_png("res://build/live-case.png")
+	for i in 105: await RenderingServer.frame_post_draw
+	var rain := false
+	for node: Node in room.get_children():
+		if node is AudioStreamPlayer and node.stream.resource_path.ends_with("/cab_rain.ogg"):
+			rain = node.playing
+	assert(rain == (room._night == Weather.RAIN))
+	assert(room._hum.volume_db < Lapidary.HUM_DB - 18.)
+	assert(start.distance_to(view.live.rotation) > .01)
+	get_viewport().get_texture().get_image().save_png("res://build/live-case-after.png")
+	var mesh: MeshInstance3D = _live_slot().mesh
+	await _finger_tap(room._camera.unproject_position(mesh.global_position))
+	for i in 36: await RenderingServer.frame_post_draw
+	assert(Ov.is_open() and room._panel is Museum)
+	assert(not view.can_process())
+	get_viewport().get_texture().get_image().save_png("res://build/live-card.png")
+	await _finger_tap(Ov._card.get_global_rect().get_center())
+	assert(Ov.is_open())
+	await _finger_tap(Vector2(5.,40.))
+	for i in 15: await RenderingServer.frame_post_draw
+	room = screen as Cabinet3D
+	room._away = false
+	await _settled()
+	for i in 5: await RenderingServer.frame_post_draw
+	view = _live_slot().view
+	assert(not Ov.is_open() and room._panel == null and view.can_process())
+	_at(-PI*.25,-.06)
+	room._read(true,true)
+	for i in 95: await RenderingServer.frame_post_draw
+	assert(not view.can_process())
+	assert(absf(room._hum.volume_db - Lapidary.HUM_DB) < 1.)
+	var hand := room.wheel.hand
+	var frames := 0
+	var last := Vector3.ZERO
+	var sampled := false
+	var detached := false
+	for i in 620:
+		await RenderingServer.frame_post_draw
+		if hand._stage == "draw" and hand._stage_t > .86 and frames < 12 and i%3 == 0:
+			get_viewport().get_texture().get_image().save_png("res://build/wrist-%02d.png" % frames)
+			frames += 1
+		if not hand._crown.is_empty():
+			last = hand._crown.at
+			sampled = true
+		elif sampled:
+			var bead: Dictionary = hand._rain.filter(func(d: Dictionary) -> bool: return d.life == 7.9 and d.t < .05).front()
+			assert(last.distance_to(bead.at) < .035)
+			detached = true
+			print("TEST detachment step ", last.distance_to(bead.at))
+			for j in 3:
+				for k in 6: await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png("res://build/wrist-%02d.png" % (frames+j))
+			break
+	assert(detached)
+	print("TEST shelf, tap outside, bench sound and wrist OK")
+
 
 func _proofs() -> void:
 	# Don't capture the loading work or a transient achievement toast.
@@ -518,13 +590,13 @@ func _assert_display() -> void:
 				assert(absf(local.x) < .397 and local.y > 0.)
 			print("TEST a live cut, ",m.get_shader_parameter("sides")," sides, ",m.get_shader_parameter("stone"))
 		else:
-			assert(m and m.get_shader_parameter("plates") is ImageTexture)
+			assert(m and m.get_shader_parameter("specimen") is ViewportTexture)
 			var dimensions := (mineral.mesh as QuadMesh).size
 			assert(dimensions.x < .85 and mineral.global_position.y+.5*dimensions.y < 2.296)
 			var contact := (find.get_node("contact") as MeshInstance3D).material_override as ShaderMaterial
 			assert(contact.get_shader_parameter("silhouette") is ImageTexture)
 		assert(is_equal_approx(float(m.get_shader_parameter("presence")),1.))
-	print("TEST ",best.size()," finds in correct places, no empty supports or surviving studio")
+	print("TEST ",best.size()," finds in correct places, live studios and contacts")
 
 
 ## Real touches: every thing opens its screen, the way back faces its wall, a drag and a bare wall open nothing.

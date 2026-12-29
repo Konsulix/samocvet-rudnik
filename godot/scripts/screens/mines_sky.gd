@@ -50,10 +50,11 @@ const CARD_H := 446.0
 const PIC_TOP := [0.27, 0.25, 0.17, 0.22, 0.20, 0.14, 0.20, 0.42]   # where each mine's picture is cut from, in its widths
 const AIM := 5.0               # a mine turned to stands this much under the middle
 # turning by finger: how much further than the finger the sky goes; a flick's push - radians a second at most, how fast it
-# dies (across, up and down); keep direct tracking at 1.5x and shorten the horizontal coast by a quarter
+# dies (across, up and down); keep direct tracking at 1.5x; halve horizontal travel after release
 const TURN := 1.5
-const FLICK := 6.5
-const DRAG := Vector2(4.0, 6.5)
+const COAST := 0.8
+const FLICK := 6.5 * COAST
+const DRAG := Vector2(6.4, 7.5)
 const ZOOM := 3.0
 
 static var _stars: MultiMesh
@@ -785,7 +786,7 @@ func _flick() -> Vector2:
 		else: way += m[1]
 	if _path.is_empty() or now - int(_path[-1][0]) > 60000 or from == 0 or now - from < 4000: return Vector2.ZERO
 	var v := way / (maxf(16000.0, now - from) / 1000000.0)
-	v.x *= lerpf(0.30, 1.0, smoothstep(2.0, 12.0, absf(v.x) * _zoom))
+	v.x *= COAST * lerpf(0.30, 1.0, smoothstep(2.0, 12.0, absf(v.x) * _zoom))
 	return Vector2(clampf(v.x, -FLICK / _zoom, FLICK / _zoom), clampf(v.y, -2.5 / _zoom, 2.5 / _zoom))
 
 ## a tap: a mine's plate or its figure - its card; a small figure - its name; twice on the bare sky (or anywhere, looking

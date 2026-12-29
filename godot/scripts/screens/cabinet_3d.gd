@@ -73,6 +73,11 @@ static var _return_angle := Vector2(0, PITCH)
 # Rebuilding the case after a sale is still the same visit.
 static var _return_celebrated := false
 var _valley: ShaderMaterial
+var _garden: ShaderMaterial
+var _hum: AudioStreamPlayer
+var _creak_in := randf_range(24., 53.)
+var _owl_visit := 0.
+var _owl_in := randf_range(37., 114.)
 var _celebrated := false
 var _look_time := 0.0
 const Fireworks := preload("res://scripts/screens/valley_fireworks.gd")
@@ -145,6 +150,11 @@ func _ready() -> void:
 	if guest:
 		book.fill()
 		return
+	Sfx.amb_bus()
+	_loop("sfx/cab_hearth", -12.)
+	if _night == Weather.RAIN: _loop("sfx/cab_rain", -13.)
+	if _night == Weather.STORM: _loop("amb/ice/wind", -8.)
+	_hum = _loop("sfx/lap_run", -60., &"Master")
 	_pose()
 	_bars()
 	RenderingServer.frame_post_draw.connect(_measure)
@@ -243,6 +253,7 @@ func _fit_materials() -> void:
 					m.set_shader_parameter("horizon", _tex("pines" if key == "Pane_5" else "valley"))
 				m.set_shader_parameter("vapour", _tex("draught"))
 				m.set_shader_parameter("garden", key == "Pane_5")
+				if key == "Pane_5": _garden = m
 				if not guest and _night == Weather.MOON and key != "Pane_5":
 					_valley = m
 			elif key == "Lamp":
@@ -477,6 +488,7 @@ func _tap(at: Vector2) -> void:
 		var thing := life.hit(from,dir)
 		var stone := _stone_at(at)
 		if not stone.is_empty():
+			Sfx.play("cab_glass")
 			var card := Museum.new()
 			card.case_stone = stone
 			Ov.born_at = at
@@ -723,8 +735,49 @@ func _celebrate(dt: float) -> void:
 			_fireworks = null
 
 
+func _loop(path: String, db: float, bus: StringName = Sfx.AMB_BUS) -> AudioStreamPlayer:
+	var player := AudioStreamPlayer.new()
+	var stream := load("res://assets/audio/"+path+".ogg") as AudioStreamOggVorbis
+	stream.loop = true
+	player.stream = stream
+	player.bus = bus
+	player.volume_db = -60.
+	add_child(player)
+	player.play()
+	if db > -60.: create_tween().tween_property(player,"volume_db",db,.6)
+	return player
+
+
+func _listen(dt: float) -> void:
+	# The wheel coasts while the hand is away. Match the lapidary's level at the bench.
+	var pace := clampf(wheel.speed / wheel.RATE,0.,1.3)
+	# The lap runs on the same dry bus as at the cutting bench.
+	var muted := bool(Save.d.get("mute",false))
+	if muted != _hum.stream_paused: _hum.stream_paused = muted
+	var db := Lapidary.HUM_DB - 20.*(1.-(_over if _watching else 0.))
+	db += linear_to_db(maxf(.001,smoothstep(.03,.72,pace)))
+	_hum.volume_db = lerpf(_hum.volume_db,db,1.-exp(-dt*9.))
+	_hum.pitch_scale = lerpf(.55,1.,minf(1.,pace))
+	if _away: return
+	_creak_in -= dt
+	if _creak_in <= 0.:
+		Sfx.play("cab_creak")
+		_creak_in = randf_range(32.,76.)
+	if _garden and _night != Weather.STORM:
+		_owl_in -= dt
+		var period := 180. if _night == Weather.MOON else 240.
+		if _owl_in <= 0. and _owl_in+dt > 0.: Sfx.play("cab_owl")
+		if _owl_in < -4.5:
+			_owl_in += period + randf_range(-24.,24.)
+			_owl_visit += 1.
+			_garden.set_shader_parameter("owl_visit", _owl_visit)
+		_garden.set_shader_parameter("owl_age", -_owl_in-.65)
+
+
 func _process(dt: float) -> void:
-	if guest: return
+	if guest or not _hum: return
+	_listen(dt)
+	finds.advance(dt,_camera,not _away and _panel == null and _over < .5 and absf(_angle.x) < .85)
 	if _valley: _celebrate(minf(dt,.1))
 	if _angle.is_equal_approx(_target) and _speed == Vector2.ZERO: return
 	dt = minf(dt,.05)

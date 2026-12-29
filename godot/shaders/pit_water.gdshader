@@ -16,6 +16,7 @@ uniform float melt = 0.;
 uniform vec4 lobe = vec4(1.,0.,0.,-1.);
 // A place on the arm about to let a drop go, and how high it stands.
 uniform vec4 mound;
+uniform float thread = 0.;
 uniform vec3 upward = vec3(0.,1.,0.);
 
 varying vec3 world;
@@ -43,6 +44,9 @@ void part(inout vec3 p, inout vec3 n) {
 	float end = smoothstep(-.008,.012,y);
 	p = mix(p, mix(neck+vec3(0.,.004,0.)+.13*(p-axis), p, lobe.x), end);
 	p += upward*lobe.z*smoothstep(-.085,.022,y);
+	// Draw the narrowing tip into the rising bead until the thread snaps.
+	vec3 stem = neck + vec3(.041,.146,.018)*clamp(y/.106,0.,1.);
+	p = mix(p, stem + .105*(p-axis), thread*end);
 	float swell = rest.y-lobe.w;
 	p += n*.0165*exp(-swell*swell*520.)*step(0.,lobe.w);
 	vec3 d = rest-mound.xyz;

@@ -20,6 +20,7 @@ var spin_v := 0.45
 const LifeSway := preload("res://scripts/astra/life_sway.gd")
 var _life_sway: LifeSway
 var tilt := 0.0
+var shelf := false  # CabinetFinds schedules only visible studios, one per frame
 var still := false     # a fixed three-quarter pose, as in thumbnails
 var _drag := false
 var _t := 0.0
@@ -347,12 +348,12 @@ func _process(dt: float) -> void:
 	elif _lamp_glow:
 		_lamp_glow.modulate.a = 0.0
 	_shake_cd = maxf(0.0, _shake_cd - dt)
-	if _shake_cd <= 0.0 and is_instance_valid(live):
+	if not shelf and _shake_cd <= 0.0 and is_instance_valid(live):
 		var jerk := (Input.get_accelerometer() - Input.get_gravity()).length()
 		if jerk > SHAKE_G:
 			_shake_cd = 1.0
 			shake_find(clampf(jerk / SHAKE_G - 0.4, 0.6, 1.6))
-	if _since >= 1.0 / FPS - 0.002 and is_visible_in_tree():
+	if not shelf and _since >= 1.0 / FPS - 0.002 and is_visible_in_tree():
 		_since = 0.0
 		studio.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	# (the camera's own rise is kept while the stone is not zoomed: the card sets it as it lays itself out)
@@ -392,7 +393,7 @@ func _process(dt: float) -> void:
 		live.rotation.y += spin_v * dt
 		tilt *= maxf(0.0, 1.0 - dt * 0.8)
 	live.rotation.x += (tilt + sin(_t * 0.7) * 0.06 - live.rotation.x) * minf(1.0, dt * 6.0)
-	live.position.y = sin(_t * 1.1) * 0.06
+	live.position.y = sin(_t * 1.1) * (0.035 if shelf else 0.06)
 	if _life_sway: _life_sway.step(dt, live, _drag, spin_v)
 	for a in live.get_meta("anim", []):
 		var n: Node3D = a[0]

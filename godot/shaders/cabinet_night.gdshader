@@ -10,6 +10,8 @@ uniform sampler2D horizon : filter_linear_mipmap, repeat_disable;
 uniform sampler2D vapour : filter_linear_mipmap, repeat_enable;
 uniform sampler2D runnels : filter_linear_mipmap, repeat_enable;
 uniform bool garden = false;
+uniform float owl_visit = 0.;
+uniform float owl_age = -10.;
 // Horizontal and front components of the sun in the moon's local frame.
 uniform vec2 lunar_sun = vec2(0.,1.);
 // Driven by a saved occasion, never the global sky clock.
@@ -26,13 +28,11 @@ varying flat vec3 owl_wing;
 
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	float t = TIME;
 	owl_path = vec4(0.);
 	owl_wing = vec3(0.);
-	float period = night == MOON ? 180. : 240.;
-	float visit = floor(t/period);
+	float visit = owl_visit;
 	float seed = fract(visit*.618034);
-	float age = mod(t,period)-56.-seed*67.;
+	float age = owl_age;
 	if (garden && night != STORM && abs(age) <= 3.6) {
 		float side = mod(visit,2.) < 1. ? 1. : -1.;
 		float u = age*(night == MOON ? .32 : .38);

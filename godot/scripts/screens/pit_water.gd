@@ -15,7 +15,6 @@ const SOUND := 1.62
 # and the arm fills it again. Between, the back of the hand lets go of
 # smaller ones. The same places as in pit_water.gdshader.
 const RAIN := 18
-const NECK := Vector3(-.270, .487, -.156)
 const LOBE := Vector3(-.229, .567, -.138)
 const FILL := 1.45
 const DRAW := 1.25
@@ -60,6 +59,7 @@ var _back: Array[Vector3] = []        # where the arm can let go: points on its 
 var _mound := Vector3.ZERO
 var _mound_t := -1.1                  # below 0 - the wait
 var _bead_of := {}
+var _crown := {}
 var _dice := RandomNumberGenerator.new()
 
 
@@ -121,6 +121,7 @@ func touch(cam: Camera3D, at: Vector2) -> bool:
 	var palm := Geometry2D.get_closest_point_to_segment(at, a, b).distance_to(at)
 	var wrist := Geometry2D.get_closest_point_to_segment(at, b, c).distance_to(at)
 	if palm > maxf(15., .21*width) and wrist > maxf(12., .11*width): return false
+	Sfx.play("cab_touch")
 	_touch = 0.0
 	_loose = position
 	return true
@@ -192,7 +193,7 @@ func _climb(dt: float) -> void:
 	_wrist(dt, up, whole)
 	_arm(dt, up, whole)
 	for d: Dictionary in _rain.duplicate():
-		if d.held: continue
+		if d.held or d.erase("fresh"): continue
 		d.t = float(d.t) + dt
 		d.murk = maxf(0., float(d.murk) - dt*.75)
 		var age := float(d.t)
@@ -201,7 +202,11 @@ func _climb(dt: float) -> void:
 			continue
 		var at := d.at as Vector3
 		var phase := float(d.phase)
-		# Out of the water's pull at first, then at its own slow pace.
+		# Ease from the velocity of the moving wrist to free buoyant drift.
+		if d.has("velocity"):
+			var carry := exp(-age*5.5)
+			at += (d.velocity as Vector3)*dt*carry
+			if carry < .001: d.erase("velocity")
 		at.y += dt * float(d.rise) * (.30 + .70*smoothstep(0., 1.6, age))
 		at.x += dt * .017*sin(age*1.31 + phase)
 		at.z += dt * .019*cos(age*1.07 + 1.7*phase)
@@ -214,6 +219,8 @@ func _wrist(dt: float, up: Vector3, whole: bool) -> void:
 	_since += dt
 	var flow := -1.0
 	if not whole:
+		_detach(_crown)
+		_crown = {}
 		# Touched: it runs together first, and starts anew with the hand.
 		_neck = move_toward(_neck, 0., dt*5.)
 		_lift = move_toward(_lift, 0., dt*.5)
@@ -224,8 +231,8 @@ func _wrist(dt: float, up: Vector3, whole: bool) -> void:
 	elif _stage == "fill":
 		var k := minf(1., _stage_t/FILL)
 		_tip = smoothstep(.34, 1., k)
-		_neck = .55*(1.-smoothstep(.30,.62,k))
-		_lift = -.042*exp(-4.6*_since)*cos(12.*_since)
+		_neck = 1.-smoothstep(.04,.62,k)
+		_lift = -.038*exp(-4.6*_since)*sin(12.*_since)
 		flow = lerpf(.13, .60, smoothstep(0.,1.,k))
 		if k >= 1.: _turn_to("hold", _dice.randf_range(.10,.35) if _dice.randf() < .5 else _dice.randf_range(.6,1.5))
 	elif _stage == "hold":
@@ -233,22 +240,27 @@ func _wrist(dt: float, up: Vector3, whole: bool) -> void:
 		if _stage_t >= _stage_for and _to_top < DRAW - .10 and _to_top > DRAW - .55: _turn_to("draw", DRAW)
 	else:
 		var k := minf(1., _stage_t/DRAW)
-		_lift = .088*k*k
-		_neck = smoothstep(.10, 1., k)
+		# Grow the free surface inside the swollen wrist before the neck
+		# narrows. Keep the same bead and velocity through the handoff.
+		var part := smoothstep(.60,1.,k)
+		_lift = .055*k*k*(1.-part)
+		_neck = smoothstep(.12,.94,k)
+		_tip = 1.-smoothstep(.71,.99,k)
+		if k >= .38:
+			var local := LOBE + up*(.055*k*k+.036*part)
+			var at := position + basis*(local + smoothstep(.08,.634,local.y)*_reach)
+			if _crown.is_empty():
+				_crown = _drop(at,.0445)
+				_crown.life = 7.9
+				_crown.rise = .150
+				_rain.append(_crown)
+			_follow(_crown, at, smoothstep(.38,.79,k), dt)
 		if k >= 1.:
-			# It parts: the lobe itself goes, with what is left of its thread.
-			var gone := position + basis*(LOBE + _reach + up*_lift)
-			var big := _drop(gone, .0445)
-			big.life = 7.9
-			big.rise = .150
-			_rain.append(big)
-			for j in 2:
-				var bit := _drop(position + basis*(NECK + _reach + up*(_lift*.62 + .012 - .021*j)), .0125 - .004*j)
-				bit.rise = .118 - .017*j
-				_rain.append(bit)
-			_tip = 0.
+			_detach(_crown)
+			_crown = {}
 			_since = 0.
 			_turn_to("fill", FILL)
+	surface.set_shader_parameter("thread", smoothstep(.55,.82,_stage_t/DRAW)*(1.-smoothstep(.88,1.,_stage_t/DRAW)) if _stage == "draw" else 0.)
 	surface.set_shader_parameter("lobe", Vector4(_tip, _neck, _lift, flow))
 	surface.set_shader_parameter("upward", up)
 
@@ -265,7 +277,7 @@ func _arm(dt: float, up: Vector3, whole: bool) -> void:
 	var tall := 0.0
 	if not whole:
 		if _bead_of.size():
-			_rain.erase(_bead_of)
+			_detach(_bead_of)
 			_bead_of = {}
 		_mound_t = -.8
 	elif _mound_t >= 0.0 and _bead_of.is_empty() and _mound_t < .1 and not _sinking(SWELL): _mound_t = 0.0
@@ -273,18 +285,17 @@ func _arm(dt: float, up: Vector3, whole: bool) -> void:
 		if _bead_of.is_empty() and _mound_t < SWELL and _rain.size() < RAIN - 3:
 			_mound = _back[_dice.randi() % _back.size()]
 			_bead_of = _drop(position, _dice.randf_range(.018,.028))
-			_bead_of.held = true
 			_rain.append(_bead_of)
 		var k := _mound_t / SWELL
 		if k < 1.0:
 			tall = .058*smoothstep(0.,.92,k)
 			if _bead_of.size():
-				var sway := smoothstep(.08,.634,_mound.y)*_reach
-				_bead_of.at = position + basis*(_mound + sway + up*(-.020 + .088*smoothstep(.30,1.,k)))
-				_bead_of.grown = smoothstep(.12,.72,k)
+				var local := _mound + up*(-.020 + .095*smoothstep(.30,1.,k))
+				var sway := smoothstep(.08,.634,local.y)*_reach
+				_follow(_bead_of, position + basis*(local+sway), smoothstep(.12,.72,k), dt)
 		else:
 			if _bead_of.size():
-				_bead_of.held = false
+				_detach(_bead_of)
 				_bead_of = {}
 			var after := _mound_t - SWELL
 			tall = .058*exp(-7.*after)*cos(15.*after)
@@ -296,6 +307,27 @@ func _arm(dt: float, up: Vector3, whole: bool) -> void:
 func _sinking(ahead: float) -> bool:
 	var past := fposmod(ahead - _to_top, _round)
 	return past > .10 and past < _round*.40
+
+
+func _follow(d: Dictionary, at: Vector3, growth: float, dt: float) -> void:
+	if d.held:
+		var v := (at - (d.at as Vector3))/dt
+		d.velocity = (d.velocity as Vector3).lerp(v,1.-exp(-dt*24.))
+	else:
+		d.velocity = Vector3.ZERO
+	d.held = true
+	d.at = at
+	d.grown = growth
+
+
+func _detach(d: Dictionary) -> void:
+	if d.is_empty(): return
+	if float(d.grown) < .1:
+		_rain.erase(d)
+		return
+	d.held = false
+	d.fresh = true
+	d.velocity = (d.velocity as Vector3).limit_length(.65)
 
 
 func _drop(at: Vector3, size_: float) -> Dictionary:
@@ -315,6 +347,7 @@ func _suspend(melt: float) -> void:
 		var k := age / float(d.life)
 		# Still long from the parting, trembling, then a drop with its thin end below.
 		var long := 1.26 + .42*exp(-2.6*age) + .13*exp(-1.1*age)*sin(age*11.) + .07*sin(age*2.9 + float(d.phase))
+		if d.has("velocity"): long = lerpf(1.22,long,smoothstep(.0,.14,age))
 		_bead(i, back*((d.at as Vector3)-position), float(d.size)*float(d.grown)*(1.-smoothstep(.22,1.,k)), long, PI)
 		_drops.set_instance_custom_data(i, Color(.5, fposmod(float(d.phase),1.), float(d.murk), 1.))
 	if melt > 0.0:

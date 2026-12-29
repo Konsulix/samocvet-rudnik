@@ -282,7 +282,8 @@ void fragment() {
     float frost = young*smoothstep(0.42,0.89,wear*0.74+0.41*facet+0.16*broken)
             *smoothstep(0.33,0.76,striae.r+0.28*striae.g+0.24*broken);
     float steps = (striae.b-0.48)*side;
-    float etched = striae.a*wear*(0.71-0.55*side+1.25*frost);
+    // The alpha channel contains triangular pits that read as outlines at card zoom.
+    float etched = 0.065*striae.g*wear*(0.71-0.55*side+1.25*frost);
     float scars = broken*(striae.r-0.5+striae.g*0.53);
     vec2 warp = vec2(0.027*across+0.021*(striae.r-0.5),steps*0.164+0.012*(face.y-0.52*h));
     warp *= wear+0.17;

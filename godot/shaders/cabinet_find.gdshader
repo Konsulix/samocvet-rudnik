@@ -2,11 +2,7 @@ shader_type spatial;
 render_mode unshaded, fog_disabled, shadows_disabled, depth_draw_never;
 #include "res://shaders/cabinet.gdshaderinc"
 
-// Fifteen photographs of ONE player's specimen. The camera, not the
-// specimen, moved round it. CabinetFinds uses this same angular spacing.
-uniform sampler2D plates : source_color, filter_linear, repeat_disable;
-uniform float angle_step = 0.028;
-uniform float offset = 0.0;
+uniform sampler2D specimen : source_color, filter_linear, repeat_disable;
 uniform float presence = 0.0;
 uniform vec3 glint : source_color = vec3(.38, .52, .6);
 uniform bool shadow = false;
@@ -16,27 +12,6 @@ uniform float mean = .5;
 uniform sampler2D silhouette : filter_linear_mipmap, repeat_disable;
 uniform vec2 span = vec2(1.);
 uniform float lift = 0.;
-varying flat float frame;
-
-void vertex() {
-	vec3 eye = INV_VIEW_MATRIX[3].xyz - MODEL_MATRIX[3].xyz;
-	float x = dot(MODEL_MATRIX[0].xyz,eye);
-	float z = dot(MODEL_MATRIX[2].xyz,eye);
-	// Bearing relative to THIS plinth. No link to screen UV, yaw wrap,
-	// time, or tilt. Parallax comes from the actual eye's translation.
-	float a = atan(x, max(.001,z));
-	frame = clamp(7.+(a-offset)/angle_step, 0., 14.);
-	if (!shadow) {
-		// The recorded angles already include foreshortening.
-		VERTEX.x /= max(.94,cos(a));
-	}
-}
-
-vec4 view_at(float i, vec2 st) {
-	vec2 cell = vec2(mod(i,5.), floor(i/5.));
-	return texture(plates, (cell+st)/vec2(5.,3.));
-}
-
 float shade(vec2 uv) {
 	vec2 p = (uv-.5)*2.;
 	vec2 st = p*.5*span + vec2(.5,.5+lift);
@@ -64,10 +39,7 @@ void fragment() {
 		ALBEDO = vec3(.00148,.00089,.00125);
 		ALPHA = presence*shade(UV);
 	} else {
-		float low = floor(frame);
-		vec4 a = view_at(low,UV);
-		vec4 b = view_at(min(14.,low+1.),UV);
-		vec4 c = mix(a,b,fract(frame));
+		vec4 c = texture(specimen, UV);
 		// A pool above each cushion. Let a dense, black stone catch the
 		// side light without washing a pale slab or quartz to white.
 		vec2 d = (UV-vec2(.436,.01))*vec2(1.14,1.05);

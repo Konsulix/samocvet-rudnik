@@ -539,7 +539,7 @@ func _open_record() -> void:
 ## (the stone itself turns under the finger, so the swipe is taken below it), from: -1 / 1 the side it slides in from
 func _open_stone(s: Dictionary, group := [], from := 0) -> void:
 	if cabinet: hide()
-	var v := Ov.find_card()
+	var v := Ov.find_card(not case_stone.is_empty())
 	# (a kintsugi stone's back mends another and opens its card: CardKintsugi)
 	v.set_meta("open_stone", func(x: Dictionary) -> void: _open_stone(x))
 	var view := Reveal.stone_card(v, s, 400, func(): Ov.close())

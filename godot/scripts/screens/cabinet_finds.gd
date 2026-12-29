@@ -1,16 +1,13 @@
 extends RefCounted
-## The case looks straight at the player. From the entire visible arc of
-## a turn the eye moves only about 11 degrees either side of a specimen.
-## Shoot just that arc, with the original builders and MSAA.
-## Only the tiny legacy cuts keep their actual geometry, without a studio.
-
+## Live card studios share a draw budget. Only the small legacy cuts
+## use the room's own lighting and geometry.
 const PHOTO := preload("res://shaders/cabinet_find.gdshader")
 const CUT := preload("res://shaders/cabinet_cut.gdshader")
 const Weather := preload("res://scripts/screens/cabinet_weather.gd")
-const PX := 512
-const HALF := 7
-const STEP := .028
-const VIEWS := HALF * 2 + 1
+const PX := 256
+const DRAW_HZ := 24.
+var _slots: Array[Dictionary] = []
+var _next := 0
 const SIZE := .75           # a specimen fills its bay by three quarters, not to the glass
 const SLOTS := [1, 0, 2] # first pick in the middle, on the taller cushion
 
@@ -45,14 +42,6 @@ func display(room: Control, seats: Array[Node3D], collection: Array, moving: Cal
 		complete = true
 		return
 	var tree := room.get_tree()
-	var front := room.get_viewport().get_camera_3d().global_position
-	# Allocate the render buffers in a separate frame, before the worker
-	# has delivered the first (and potentially very complex) specimen.
-	var studio := SpecStudio.make(PX,Viewport.MSAA_4X,true)
-	_light_case(studio,night)
-	studio.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	studio.vp.name = "Photographs"
-	room.add_child(studio.vp)
 	# Don't start even the first geometry build until the room is visible.
 	await RenderingServer.frame_post_draw
 	await tree.process_frame
@@ -69,44 +58,79 @@ func display(room: Control, seats: Array[Node3D], collection: Array, moving: Cal
 			await _prime_life(room,moving,batch)
 			if not _here(room): return
 			primed = true
+		var view := SpecView.new(PX,true)
+		view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		view.shelf = true
+		var studio := view.studio.lite()
+		studio.vp.msaa_3d = Viewport.MSAA_2X
+		_light_case(studio,night)
+		room.add_child(view)
 		var pivot := await _prepare(studio,o,room,moving)
 		if not _here(room): return
-		if pivot == null: continue
+		if pivot == null:
+			view.queue_free()
+			continue
 		var exposure := _small_cut(pivot,o)
 		if exposure.is_empty():
 			_pose(pivot,o)
 			await _stage(studio,pivot,room,moving,batch)
 			if not _here(room): return
-			# Let the card position its bubbles, shoots and little animals.
-			# Only THEN hold still while the lens moves.
-			for j in 2:
-				await tree.process_frame
-				if not _here(room): return
-			pivot.process_mode = Node.PROCESS_MODE_DISABLED
-			# A front-on view should hit one plate exactly, even for
-			# the two plinths turned slightly towards the middle.
-			var eye := seat.to_local(front)
-			var offset := wrapf(atan2(eye.x,eye.z),-STEP*.5,STEP*.5)
-			var pictures := await _expose(studio,room,offset)
+			view.live = pivot
+			view._life_sway = SpecView.LifeSway.for_card(pivot)
+			view._t = 2.1*i
+			view.tilt = pivot.rotation.x
+			# Only read the initial silhouette for the contact shadow.
+			studio.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+			await RenderingServer.frame_post_draw
 			if not _here(room): return
-			var glow: Color = pivot.get_meta("glow",Color(.2,.27,.33))
-			studio.clear()
-			if pictures.is_empty(): continue
-			exposure = await _develop(pictures,tree)
-			if not _here(room): return
-			if exposure.is_empty(): continue
-			exposure.offset = offset
-			exposure.glow = glow
+			var im := studio.vp.get_texture().get_image()
+			var bounds := im.get_used_rect()
+			if not bounds.has_area():
+				bounds = Rect2i(0,0,PX,PX)
+			exposure = _shadow_data(im,bounds)
+			exposure.texture = studio.vp.get_texture()
+			exposure.glow = pivot.get_meta("glow",Color(.2,.27,.33))
 		else:
-			studio.clear()
+			view.queue_free()
 		_mount(seat,st,exposure,i == 0,night)
+		var mesh := seat.get_node("find/mineral") as MeshInstance3D
+		_slots.append({mesh=mesh, view=view if exposure.has("texture") else null,
+			rest=mesh.basis, time=i*2.1, elapsed=0.})
 		shown += 1
 		Diag.note("Cabinet3D slot %d, %s #%d at %.0f ms" % [
 			SLOTS[i],st.sid,int(st.id),(Time.get_ticks_usec()-_start)*.001])
 		await tree.process_frame
 		if not _here(room): return
-	studio.vp.queue_free()
 	complete = true
+
+
+func advance(dt: float, camera: Camera3D, visible: bool) -> void:
+	if _slots.is_empty(): return
+	var drew := false
+	var start := _next
+	for j in _slots.size():
+		var i := (start+j)%_slots.size()
+		var slot := _slots[i]
+		var mesh: MeshInstance3D = slot.mesh
+		var view: SpecView = slot.view
+		var active := visible and camera.is_position_in_frustum(mesh.global_position)
+		if view:
+			var mode := Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
+			if view.process_mode != mode: view.process_mode = mode
+		if not active: continue
+		slot.time += dt
+		if not view:
+			mesh.basis = slot.rest * Basis(Vector3.UP,slot.time*.36)
+			continue
+		slot.elapsed += dt
+		if drew or slot.elapsed < 1./DRAW_HZ-.001: continue
+		slot.elapsed = 0.
+		var eye := mesh.to_local(camera.global_position)
+		var a := clampf(atan2(eye.x,eye.z),-.24,.24)
+		view.studio.cam.look_at_from_position(Vector3(6.6*sin(a),.3,6.6*cos(a)),Vector3.ZERO)
+		view.studio.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		_next = i+1
+		drew = true
 
 
 static func _light_case(s: SpecStudio, night: int) -> void:
@@ -260,30 +284,6 @@ static func _pose(pivot: Node3D, o: Dictionary) -> void:
 			return
 
 
-static func _expose(s: SpecStudio, room: Control, offset: float) -> Array[Image]:
-	var photos: Array[Image] = []
-	photos.resize(VIEWS)
-	var tree := room.get_tree()
-	# Request a readback every frame, without waiting on the GPU in
-	# between. The studio renders once per angle, never three at once.
-	for i in range(-1,VIEWS):
-		var angle := (maxi(i,0)-HALF)*STEP+offset
-		s.cam.look_at_from_position(Vector3(6.6*sin(angle),.3,6.6*cos(angle)),Vector3.ZERO)
-		s.vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-		await RenderingServer.frame_post_draw
-		if not _here(room): return []
-		if i >= 0:
-			GpuRead.image_async(s.vp.get_texture(),func(im: Image) -> void: photos[i] = im)
-	var deadline := Time.get_ticks_msec()+2000
-	while photos.has(null):
-		await tree.process_frame
-		if not _here(room): return []
-		if Time.get_ticks_msec() > deadline:
-			Diag.note("Cabinet3D failed to read studio")
-			return []
-	return photos
-
-
 static func _quad(parent: Node3D, title: String, size: Vector2, position: Vector3,
 		m: ShaderMaterial) -> MeshInstance3D:
 	var geom := QuadMesh.new()
@@ -296,18 +296,6 @@ static func _quad(parent: Node3D, title: String, size: Vector2, position: Vector
 	mesh.material_override = m
 	parent.add_child(mesh)
 	return mesh
-
-
-static func _develop(photos: Array[Image], tree: SceneTree) -> Dictionary:
-	# Boundary search and copying all fifteen plates used to spend up
-	# to a frame on the main thread. The worker sees only private Images,
-	# never a Viewport, Texture, room or save. Reap it even on early exit.
-	var result: Array[Dictionary] = [{}]
-	var id := WorkerThreadPool.add_task(func() -> void: result[0] = _pack(photos))
-	while not WorkerThreadPool.is_task_completed(id):
-		await tree.process_frame
-	WorkerThreadPool.wait_for_task_completion(id)
-	return result[0]
 
 
 static func _bottom(im: Image, box: Rect2i) -> int:
@@ -325,31 +313,13 @@ static func _bottom(im: Image, box: Rect2i) -> int:
 	return box.end.y
 
 
-static func _pack(photos: Array[Image]) -> Dictionary:
-	var bounds: Array[Rect2i] = []
-	var footprint := PackedInt32Array()
-	var box := Rect2i()
-	for im in photos:
-		var b := im.get_used_rect()
-		if b.size.x < 2 or b.size.y < 2: return {}
-		bounds.append(b)
-		var bottom := _bottom(im,b)
-		footprint.append(bottom)
-		b.position.y -= bottom
-		box = box.merge(b) if box.has_area() else b
-	var crop := box.grow(3)
-	var atlas := Image.create_empty(crop.size.x*5,crop.size.y*3,false,Image.FORMAT_RGBA8)
-	for i in photos.size():
-		var at := Vector2i(i%5,i/5)*crop.size+bounds[i].position-crop.position
-		at.y -= footprint[i]
-		atlas.blit_rect(photos[i],bounds[i],at)
-	# A tiny soft silhouette for the boards, and a height profile for
-	# the contact on velvet. A split ammonite leaves two separate marks.
+static func _shadow_data(im: Image, box: Rect2i) -> Dictionary:
+	var bottom := _bottom(im,box)
 	const N := 64
-	var tile := atlas.get_region(Rect2i(Vector2i(2,1)*crop.size,crop.size))
+	var tile := im.duplicate() as Image
 	tile.resize(N,N,Image.INTERPOLATE_BILINEAR)
 	var mask := Image.create_empty(N,N,false,Image.FORMAT_RG8)
-	var foot := -float(crop.position.y)/crop.size.y
+	var foot := float(bottom)/PX
 	var sum := 0.
 	var weight := 0.
 	for x in N:
@@ -363,7 +333,7 @@ static func _pack(photos: Array[Image]) -> Dictionary:
 		for y in N:
 			mask.set_pixel(x,y,Color(tile.get_pixel(x,y).a,contact,0.))
 	mask.generate_mipmaps()
-	return {box=box,crop=crop,atlas=atlas,mask=mask,mean=sum/maxf(weight,1.)}
+	return {bottom=foot,mask=mask,mean=sum/maxf(weight,1.)}
 
 
 static func _mount(seat: Node3D, stone: Dictionary, exposure: Dictionary, middle: bool, night: int) -> void:
@@ -406,18 +376,12 @@ static func _mount(seat: Node3D, stone: Dictionary, exposure: Dictionary, middle
 		size = Vector2(width,width*sin(tilt))
 		centre = .34 if cab else .404
 	else:
-		var box: Rect2i = exposure.box
-		var crop: Rect2i = exposure.crop
-		var width := .794 if middle else .765
-		var height := (1.053 if middle else 1.155)-riser
-		var unit := minf(width/box.size.x,height/maxi(1,-box.position.y))
-		size = Vector2(crop.size)*unit
-		centre = -crop.position.y*unit-size.y*.5-.013+riser
+		var width := .84 if middle else .81
+		size = Vector2.ONE*width
+		centre = (float(exposure.bottom)-.5)*width+.018+riser
 		mask = ImageTexture.create_from_image(exposure.mask)
 		m.shader = PHOTO
-		m.set_shader_parameter("plates",ImageTexture.create_from_image(exposure.atlas))
-		m.set_shader_parameter("angle_step",STEP)
-		m.set_shader_parameter("offset",exposure.offset)
+		m.set_shader_parameter("specimen",exposure.texture)
 		m.set_shader_parameter("glint",exposure.glow)
 		m.set_shader_parameter("mean",exposure.mean)
 		var place := Vector3(0.,centre,.077 if raised else .0)
