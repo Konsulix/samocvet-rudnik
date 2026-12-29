@@ -13,9 +13,9 @@ def wind(seconds, touch):
     count = int(seconds * RATE)
     rng = random.Random(211 + int(touch))
     audio = [0.] * count
-    for band, level, sweep, loss in [(90, .85, 110, 29), (310, .67, 254, 53),
-                                     (455, .37, 339, 11), (1920, .28, 879, 352),
-                                     (3694, .11, 1695, 725)]:
+    for band, level, sweep, loss in [(104, .94, 65, 27), (214, .66, 130, 48),
+                                     (386, .29, 312, 7), (1250, .21, 879, 167),
+                                     (3294, .067, 1055, 270)]:
         re = im = 0.
         phase = rng.random() * tau
         k = exp(-tau * loss / RATE)
@@ -29,16 +29,16 @@ def wind(seconds, touch):
             re, im = re*c-im*s+(rng.random()-.5)*sqrt(1-k), re*s+im*c
             audio[i] += level * e * re * (1.1 + .21*sin(15*u+phase))
     # Dispersive, irregular whistler tails trail the front of the wind.
-    for _ in range(13 if touch else 31):
+    for _ in range(10 if touch else 9):
         onset = rng.uniform(.04, .5 if touch else 3.42)
-        f = rng.uniform(1320, 3790)
-        decay = rng.uniform(8.7, 18)
-        amp = rng.uniform(.03, .14) * (1.7 if touch else 1.)
+        f = rng.uniform(1670, 4790)
+        decay = rng.uniform(3.2, 9.0)
+        amp = rng.uniform(.004, .028) * (1.68 if touch else .43)
         p = rng.random() * tau
         for i in range(min(count - int(onset * RATE), int(.91 * RATE))):
             t = i / RATE
-            p += tau * f * (.56 + .4 * exp(-15*t) + .0021*sin(321*t)) / RATE
-            audio[i+int(onset*RATE)] += amp * (1-exp(-93*t)) * exp(-decay*t) * sin(p)
+            p += tau * f * (.87 + .042 * exp(-13*t) + .0007*sin(147*t)) / RATE
+            audio[i+int(onset*RATE)] += amp * (1-exp(-42*t)) * exp(-decay*t) * sin(p)
     for lag, gain in [(.071, .17), (.154, .22), (.343, .14)]:
         n = round(lag*RATE)
         for i in range(n, count):
