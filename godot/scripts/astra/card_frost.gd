@@ -6,7 +6,7 @@ const Water := preload("res://scripts/astra/rime_water.gd")
 const PERIOD := 13.2
 const TRIANGLES := 68000 # Includes the host under a 51k-triangle native gold specimen.
 const MAX_SURFACES := 12
-const MARGIN := 34.0
+const MARGIN := 54.0
 const SILL := Reveal.CARD_PAD
 enum { GROW, SNAP, THAW, DRIP }
 var _field := Field.new()
@@ -19,8 +19,10 @@ var _buffer: BackBufferCopy
 var _next := 0
 var _last_tap := -10.0
 var _last_drop := -10.0
-var _marks := [Vector3(0,0,-10), Vector3(0,0,-10)]
+var _marks: Array[Vector3] = [Vector3(0,0,-10), Vector3(0,0,-10)]
 var _plumes: Array[Plume] = []
+var _flowers: Array[Plume] = []
+var _seeds := PackedVector2Array()
 var _layout := Vector3.ZERO
 var _cycle := -1
 var _phase := 0.0
@@ -37,11 +39,14 @@ class Field:
 
 	func read() -> void:
 		var chip: Texture2D = load("res://assets/astra/rime_crystals.png")
+		var corona: Texture2D = load("res://assets/astra/rime_corona.png")
 		ice.shader = load("res://shaders/astra_rime_surface.gdshader")
+		ice.set_shader_parameter("corona",corona)
 		ice.render_priority = 80
 		ice.set_shader_parameter("crystal_map", chip)
 		silver.shader = load("res://shaders/astra_rime_case.gdshader")
 		silver.set_shader_parameter("crystal_map", chip)
+		silver.set_shader_parameter("corona",corona)
 		silver.set_shader_parameter("plume_map", load("res://assets/astra/rime_plumes.png"))
 		silver.set_shader_parameter("metal", Reveal.CARD_PAD)
 		water = load("res://shaders/astra_rime_water.gdshader")
@@ -60,9 +65,18 @@ class Plume:
 
 	func _init(p: Vector2, axis: Vector2, side: float, index: int, start: float, strength: float) -> void:
 		root = p
-		tip = p + axis
 		born = start
-		duration = 0.43 + axis.length() * 0.009
+		if index < 0:
+			# One can nucleate inside a bead or at a junction on the pane.
+			var arm := axis.orthogonal()
+			tip = p
+			duration = 0.62 if index == -2 else 1.21
+			points = PackedVector2Array([p-axis+arm,p+axis+arm,p+axis-arm,p-axis-arm])
+			tex = PackedVector2Array([Vector2(12,0),Vector2(13,0),Vector2(13,1),Vector2(12,1)])
+			data = PackedColorArray([Color(born/6.0,duration/3.0,1.0 if index == -2 else 0.0,strength)])
+			return
+		tip = p + axis
+		duration = 0.41 + axis.length() * 0.0069
 		var cross := axis.orthogonal() * side * 0.5
 		points = PackedVector2Array([tip-cross, tip+cross, p+cross, p-cross])
 		var uv := Vector2(2.0 + 0.5 * (index % 2), 0.5 * (index >> 1))
@@ -149,7 +163,7 @@ func _sound(index: int, level: float, ratio: float) -> void:
 	if voice.playing: return
 	voice.volume_db = level
 	voice.pitch_scale = ratio
-	voice.play(0.13 if index == THAW and _next == 1 else 0.0)
+	voice.play(0.083 if index == THAW and _next == 1 else 0.0)
 
 
 func touch() -> void:
@@ -171,7 +185,7 @@ func touch() -> void:
 func _thaw(p: Vector2, factor: float, natural := false) -> void:
 	p.x = clampf(p.x, 33.0, width - 33.0)
 	p.y = clampf(p.y, 63.0, maxf(63.0, rim - 52.0))
-	_water[_next].condense(p, factor, 1.0 if _next == 0 else -1.0)
+	_water[_next].condense(p, factor, 1.0 if _next == 0 else -1.0, natural)
 	if not natural:
 		_sound(THAW, -11.2 if _next == 0 else -13.1, 1.09 if _next == 0 else 0.84)
 	_next = 1 - _next
@@ -180,8 +194,11 @@ func _thaw(p: Vector2, factor: float, natural := false) -> void:
 func _warmth(i: int) -> void:
 	var mark: Vector3 = _marks[i]
 	var age := seconds - mark.z
-	var rad := 77.0 * pulse(age, 0.0, 0.47, 1.11, 2.9)
-	var heat := Vector4(mark.x,mark.y,rad*0.68,rad)
+	# A late tap merges into the general thaw. Don't grow a ring of
+	# new ice around a shrinking hole while the neighbouring glass melts.
+	var late := fposmod(mark.z,PERIOD) >= 6.78
+	var rad := 74.0*pulse(age,0.0,0.45,2.1 if late else 1.12,4.0 if late else 3.02)
+	var heat := Vector4(mark.x,mark.y,rad*0.74,rad)
 	var key := "heat_a" if i == 0 else "heat_b"
 	_field.silver.set_shader_parameter(key, heat)
 	var top := point(view, Vector2.ZERO)
@@ -193,7 +210,7 @@ func _liquid(dt: float) -> void:
 	for patch in _water:
 		if patch.step(dt, _rim_line+1.6) and seconds - _last_drop >= 0.46:
 			_last_drop = seconds
-			_sound(DRIP, -13.0 - 3.2 * smoothstep(7.5, 10.1, _phase), 1.04 + 0.18 * sin(seconds*2.7))
+			_sound(DRIP, -17.0 - 4.1*smoothstep(7.3,10.0,_phase), 0.97 + 0.24*sin(seconds*2.19))
 		if patch.visible:
 			clip = patch.area if not clip.has_area() else clip.merge(patch.area)
 	if clip.has_area():
@@ -205,33 +222,58 @@ func _liquid(dt: float) -> void:
 # Pin the propagation to the first point of contact. The frame stays still
 # as the player turns the specimen. Regenerate only for a new cycle or layout.
 func _branch(p: Vector2, axis: Vector2, side: float, intensity: float, jitter := 0.0) -> void:
-	var start := 1.49 + ((p - _focus) * Vector2(1.0,1.05)).length() * 0.0059 + jitter
+	# In the continuous metal below the ledge, conduction is faster
+	# than across the window. Keep this in step with the silver shader.
+	var point_on_case := p - Vector2.DOWN * maxf(0.0,p.y-_rim_line)*0.46
+	var start := 0.72 + ((point_on_case-_focus)*Vector2(1.0,1.05)).length()*0.0081 + jitter
 	var variant := posmod(_seed + 3 * _plumes.size() + _cycle, 4)
+	if axis.length() > 122.0:
+		variant = 0 if axis.x > 0 else 1
+		if axis.y >= 0: variant = 2
 	_plumes.append(Plume.new(p, axis, side, variant, start, intensity))
 
 
 func _edge() -> void:
 	_plumes.clear()
+	_flowers.clear()
 	_layout = Vector3(width,card.size.y,_rim_line)
 	_focus = project(source)
 	_focus.x = clampf(_focus.x, width * 0.22, width * 0.78)
 	_focus.y = clampf(_focus.y, 74.0, maxf(74.0,_rim_line * 0.72))
 	_field.silver.set_shader_parameter("focus", _focus)
 	_field.silver.set_shader_parameter("frame", Vector4(width,card.size.y,Reveal.CARD_R,_rim_line))
+	var headline := Vector2(width*0.63,54.0)
+	if is_instance_valid(title_label):
+		var end := point(title_label,Vector2.ONE)
+		headline = Vector2(clampf(end.x,84.0,width-94.0),clampf(end.y,44.0,62.0))
+	_field.silver.set_shader_parameter("headline",headline)
 	var k := minf(1.0, _rim_line / 364.0)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _seed + _cycle * 37
 	var wind := 1.0 if rng.randf() > 0.5 else -1.0
+	var breeze := Vector2.from_angle(rng.randf_range(-0.49,0.44))
+	_field.silver.set_shader_parameter("wind",breeze)
+	for i in _seeds.size():
+		var nucleus := Plume.new(_seeds[i],breeze.rotated(0.55*i)*(36.0+9.0*i),1.0,-2,0.015+i*0.17,0.96)
+		_flowers.append(nucleus)
 	for s in [1.0, -1.0]:
 		var sign_x := float(s)
 		var x := 3.5 if s > 0 else width - 3.5
 		var d := sign_x * 6.0
-		var tall := rng.randf_range(0.96,1.08) if sign_x == wind else rng.randf_range(0.67,0.84)
+		var tall := rng.randf_range(0.95,1.08) if sign_x == wind else rng.randf_range(0.61,0.78)
 		_branch(Vector2(x+d,12), Vector2(rng.randf_range(22,46)*sign_x,112*k/tall), sign_x*0.91, 0.89)
 		_branch(Vector2(x,46), Vector2(19.0*sign_x,72*k), -sign_x, 0.74, 0.21)
-		var curl := Vector2(rng.randf_range(68,99)*sign_x,-rng.randf_range(123,158)*k)*tall
-		_branch(Vector2(x+d,_rim_line-rng.randf_range(4,17)), curl, -sign_x*0.98, 0.93)
-		_branch(Vector2(x+d,_rim_line-24.0), Vector2(22*sign_x,-105*k)*tall, sign_x, 0.85)
+		var curl := Vector2(rng.randf_range(51,85)*sign_x,-rng.randf_range(142,175)*k)*tall
+		var root := Vector2(x+d,_rim_line-rng.randf_range(4,17))
+		_branch(root, curl*1.12, -sign_x*1.04, 0.98)
+		_branch(Vector2(x+d,_rim_line-24.0), Vector2(22*sign_x,-121*k)*tall, sign_x, 0.72)
+		var fork := root + curl*0.72
+		var bud := Plume.new(fork,breeze.rotated(sign_x*0.34)*(48.0*tall),1.0,-1,_plumes[-2].born+0.68,0.78)
+		_flowers.append(bud)
+		if sign_x != wind:
+			var hanging := Vector2(x+sign_x*51,131*k)
+			_branch(Vector2(x+d,56),Vector2(70*sign_x,131*k),-sign_x*0.87,0.76,0.16)
+			_flowers.append(Plume.new(hanging,breeze.rotated(1.27)*45.0,1.0,-1,2.72,0.84))
 		_branch(Vector2(x+d,card.size.y-11.0), Vector2(rng.randf_range(57,83)*sign_x,-rng.randf_range(19,45)), sign_x*0.9, 0.70)
 		# Clusters shear in a common direction. Leave dark pockets between
 		# them and vary both the silhouette and delays from stone to stone.
@@ -239,8 +281,8 @@ func _edge() -> void:
 			var u := (float(j)+rng.randf_range(0.10,0.93))/7.0
 			var y := 47.0 + u*(_rim_line-75.0)
 			var slant := rng.randf_range(32,94) * (1.0 if u < 0.48 else -1.0)
-			var inward := rng.randf_range(24,60) * (1.25 if j == 4 else 0.83)
-			_branch(Vector2(x,y), Vector2(sign_x*inward, slant)*k, sign_x, rng.randf_range(0.68,0.95), rng.randf()*0.28)
+			var inward := rng.randf_range(27,65) * (1.23 if j == 4 else 0.80)
+			_branch(Vector2(x,y), Vector2(sign_x*inward, slant)*k, sign_x, rng.randf_range(0.60,0.89), rng.randf()*0.28)
 			if j == 4 and sign_x > 0.0:
 				_side_bloom = Vector2(x, y) + Vector2(inward, slant) * k * 0.64
 		for j in 4:
@@ -252,7 +294,7 @@ func _edge() -> void:
 		_branch(Vector2(width-x,card.size.y-3.0), Vector2(-wind*rng.randf_range(29,55),-rng.randf_range(6,20)), wind, 0.54)
 		var toward := 1.0 if x < width*0.5 else -1.0
 		var reach_x := rng.randf_range(36,84)
-		var rise := rng.randf_range(13,42) * (0.73 if absf(x-width*0.5)<60 else 1.0)
+		var rise := rng.randf_range(17,43) * (0.73 if absf(x-width*0.5)<60 else 1.0)
 		_branch(Vector2(x,_rim_line+1.5), Vector2(reach_x*toward,-rise), -toward*0.81, rng.randf_range(0.68,0.86))
 
 
@@ -263,6 +305,12 @@ func advance(dt: float) -> void:
 	var reset := lap != _cycle
 	_cycle = lap
 	_rim_line = rim - SILL
+	if reset:
+		_seeds.clear()
+		for patch in _water:
+			if patch.pin != Vector2.ZERO:
+				_seeds.append(patch.pin)
+				patch.freeze()
 	if reset or _layout != Vector3(width,card.size.y,_rim_line):
 		_edge()
 	if reset: previous = 0.0
@@ -313,8 +361,10 @@ func _shine(p: Vector2, extent: float, strength: float) -> void:
 
 
 func paint() -> void:
-	if _phase < 0.04 or _phase >= 12.35: return
-	if _phase > 1.5:
+	if _phase >= 12.35 and seconds - _last_tap > 3.02: return
+	if _phase > 0.36 and _phase < 5.86:
+		_quad(Vector2(width, _rim_line)*0.5,Vector2(width, _rim_line)*0.5,6.0)
+	if _phase > 0.67:
 		_metal()
 		for frond in _plumes:
 			if frond.born <= _phase:
@@ -322,6 +372,23 @@ func paint() -> void:
 			var t := (_phase-frond.born)/frond.duration
 			if t > 0.0 and t < 0.84:
 				_shine(frond.root.lerp(frond.tip,t),17.0,0.72*pulse(t,0.0,0.22,0.54,0.84))
+	for bloom in _flowers:
+		if _phase < bloom.born or (bloom.data[0].b > 0.5 and _phase > 3.8): continue
+		draw_primitive(bloom.points,bloom.data,bloom.tex)
+		var v := (_phase-bloom.born)/bloom.duration
+		if v < 1.2:
+			_shine(bloom.root,18.0,0.56*pulse(v,0.02,0.21,0.38,1.20))
+		elif _phase < 8.18 and bloom.data[0].b < 0.5:
+			var a := fposmod(_phase+bloom.root.x*0.019,1.8)
+			var spot := bloom.root + (bloom.points[1]-bloom.root)*0.27
+			var clear := true
+			for mark: Vector3 in _marks:
+				if seconds-mark.z < 2.71 and spot.distance_to(Vector2(mark.x,mark.y)) < 80: clear = false
+			if clear: _shine(spot,18.0,0.68*pulse(a,0.12,0.33,0.34,0.68))
+	for i in _marks.size():
+		var m: Vector3 = _marks[i]
+		var age := seconds - m.z
+		if age < 4.0: _quad(Vector2(m.x,m.y),Vector2.ONE*107.0,8.0+2.0*i)
 	var cold := pulse(_phase,0.08,0.42,0.59,1.71)
 	if cold > 0.01:
 		_shine(project(source), 36.0, cold * 0.85)

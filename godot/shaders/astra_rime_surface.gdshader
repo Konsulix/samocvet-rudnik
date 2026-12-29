@@ -44,36 +44,54 @@ void fragment() {
 	vec3 chip = texture(crystal_map, tex.xy).rgb * m.z
 	          + texture(crystal_map, tex.zx + vec2(0.42, 0.75)).rgb * m.y
 	          + texture(crystal_map, tex.zy + vec2(0.17, 0.28)).rgb * m.x;
-	// Put the six-armed seed of the baked lattice on the crown.
+	// Large, angular plates radiate from the crystal crown. A coarser
+	// triplanar lace follows the smaller faces. Both turn with the stone.
 	vec3 branch = (site-origin) / span;
-	vec2 sprout = branch.xy + vec2(-0.21,0.16)*branch.z;
-	vec3 kernel = texture(crystal_map, vec2(0.471,0.639) + sprout*0.94).rgb;
-	float seed = 1.0 - smoothstep(0.045,0.195,length(sprout));
-	chip = mix(chip, kernel, seed);
-	float fern = clamp(chip.r * 1.44, 0.0, 1.0);
-	float vein = chip.g / max(0.08, chip.r);
-	float bevel = chip.b / max(0.08, chip.r);
-	float grain = ice_noise(floor((p.xy + p.z * vec2(0.64,-0.29)) * 174.0));
+	vec2 sprout = branch.xy + vec2(-0.31,0.12)*branch.z;
+	float spin = 0.92*tilt;
+	vec2 axis = vec2(cos(spin),sin(spin));
+	vec2 st = vec2(dot(sprout,axis),dot(sprout,vec2(-axis.y,axis.x)));
+	vec4 seed = texture(corona,vec2(0.5)+st*vec2(1.71,1.52));
+	float germ = 1.0 - smoothstep(0.17,0.37,length(st));
+	float path = seed.g / max(seed.r,0.035);
+	float vein = chip.g / max(chip.r,0.056);
+	float ridge = seed.r * germ;
+	float field = water_field((p.xy+p.z*vec2(-0.62,0.18))*287.0);
+	float grain = ice_noise(floor((p.xy+p.z*vec2(0.64,-0.29))*174.0));
 	float d = length(branch);
-	float t = phase - 0.072 - 2.64 * d - 0.61 * vein - 0.103 * grain;
-	float loss = phase - 9.16 + 1.75 * p.y + 0.66 * p.x + 0.45 * vein;
-	float coverage = smoothstep(-0.15, 0.18, t) * (1.0 - smoothstep(-0.38,1.14,loss));
-	if (coverage < 0.001) { discard; }
-	float rough = (grain - 0.5) * 2.8 + (vein - 0.4) * 6.3;
-	float warmth = max(eroded(to_card(at_a), heat_a, rough), eroded(to_card(at_b), heat_b, rough));
-	if (warmth > 0.998) { discard; }
-	float rim = pow(max(0.0, 1.0 - abs(dot(VIEW, NORMAL))), 2.3);
-	float sky = clamp(0.40 + 0.57 * NORMAL.y - 0.28 * NORMAL.x + 0.24 * rim, 0.0, 1.0);
-	float flare = sparkle((t - 0.13) * 2.7);
-	float wet = 4.0 * warmth * (1.0 - warmth);
-	float beam = sparkle(sin(phase * 2.16 + tilt * 2.0 + dot(p, vec3(3.2, 2.3, -1.6))) * 3.2);
-	float flash = beam * smoothstep(0.69, 0.97, grain + 0.27 * bevel);
-	vec3 tone = mix(vec3(0.06,0.22,0.35), vec3(0.46,0.8,0.9), 0.68 * sky + 0.25 * grain);
-	vec3 needles = mix(vec3(0.34,0.66,0.82), vec3(1.0,1.0,1.0), clamp(0.86 * bevel + 0.41 * sky,0.0,1.0));
-	vec3 color = mix(tone, needles, fern) + vec3(0.12,0.31,0.38) * (rim + 0.47 * wet);
-	float glints = (0.65 * flash + 0.62 * flare) * (0.18 + fern) + wet * 0.31;
-	ALBEDO = color * color;
-	EMISSION = vec3(0.47, 0.88, 1.0) * glints;
-	float body = (0.092 + 0.18 * sky + 0.17 * rim + 0.058 * grain) * (1.0 - 0.26 * bed);
-	ALPHA = clamp(body + 0.59 * fern + 0.27 * flare + 0.28 * wet, 0.0, 0.98) * coverage * (1.0 - warmth);
+	float t = phase - 0.094 - 2.92*d - 0.48*vein - 0.13*grain + 0.34*(field-0.5);
+	float growing = phase - 0.082 - path*0.94 - 0.45*d;
+	float crystal = ridge*smoothstep(-0.07,0.10,growing);
+	float hairs = clamp(chip.r*1.48,0.0,1.0) * smoothstep(-0.10,0.21,t);
+	float fern = max(0.78*hairs,crystal);
+	float facet = mix(chip.b / max(0.056,chip.r),seed.b / max(seed.r,0.056),crystal);
+	float bevel = 0.57*facet + 0.43*fern;
+	// Sloped flanks catch a white reflection on one side and cool shadow
+	// on the other. Keep these derivatives outside the discard branches.
+	vec2 slope = vec2(dFdx(bevel),dFdy(bevel)) * 2.6;
+	float relief = dot(slope,vec2(-0.65,-0.76)) * inversesqrt(1.0+dot(slope,slope));
+	float loss = phase - 9.40 + 1.88*p.y + 0.75*p.x + 0.48*vein + 1.79*(field-0.5);
+	float natural = smoothstep(-0.31,0.64,loss);
+	float rough = (grain-0.5)*2.1 + (vein-0.38)*6.9 + (field-0.5)*22.0;
+	float touch = max(eroded(to_card(at_a),heat_a,rough),eroded(to_card(at_b),heat_b,rough));
+	float thaw = max(natural,touch);
+	float spread = max(crystal,smoothstep(-0.20,0.19,t));
+	if (spread < 0.001 || thaw > 0.999) { discard; }
+	float rim = pow(max(0.0,1.0-abs(dot(VIEW,NORMAL))),2.1);
+	float sky = clamp(0.42+0.41*NORMAL.y-0.39*NORMAL.x+0.17*rim,0.0,1.0);
+	float flare = max(sparkle((t-0.10)*2.83),ridge*sparkle((growing-0.085)*3.02));
+	float wet = wet_lip(thaw);
+	float beam = sparkle(sin(phase*1.8 + tilt*2.0 + dot(p,vec3(3.1,2.1,-1.62)))*3.2);
+	float flash = beam * smoothstep(0.64,0.98,grain + 0.30*facet);
+	float glints = (0.67*flash + 0.62*flare)*(0.11+fern) + 0.24*wet*(0.43+sky);
+	float light = clamp(0.74*facet + 0.46*sky + 0.55*relief,0.0,1.0);
+	float sheen = sparkle((field+0.52*sky+relief*0.36-0.9)*4.6);
+	vec3 frost = mix(vec3(0.02,0.15,0.27),vec3(0.27,0.73,0.89),clamp(sky+0.31*relief,0.0,1.0));
+	vec3 prisms = mix(vec3(0.14,0.31,0.58),vec3(0.99,0.98,1.0),light);
+	vec3 color = mix(frost,prisms,fern) + vec3(0.16,0.29,0.39)*(rim+0.72*wet);
+	color += vec3(0.56,0.84,0.97)*(0.24*sheen + 0.24*max(0.0,relief));
+	ALBEDO = color*color;
+	EMISSION = vec3(0.49,0.89,1.0) * glints;
+	float body = (0.083+0.12*sky+0.22*rim+0.069*grain+0.08*sheen)*(1.0-0.53*bed);
+	ALPHA = clamp(body + 0.68*fern + 0.28*flare + 0.23*wet, 0.0, 0.99) * spread * (1.0-thaw);
 }
