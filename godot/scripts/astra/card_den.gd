@@ -1,67 +1,37 @@
 extends "res://scripts/astra/legend_display.gd"
 
 var _head: Node3D
-var _jaw: Node3D
+var _panel: Node2D
+var _wall: ColorRect
+var _mark := -99.0
+var _hand := Vector2.ZERO
 var _wake := 0.0
 var _attack := 0.0
 var _growl := 0.0
-var _eye := Vector2.ZERO
 
-
-# Join the sculpt into two buffers, leaving only the jaw articulated.
+# The project's CC BY 3.0 bear by Poly by Google (see ghosts/bear.json).
+# The studio faces +Z. Keep the nose forward and pivot the lower jaw only.
 class Totem extends Materials:
 	var skull: ArrayMesh
-	var chin: ArrayMesh
 	var fur := ShaderMaterial.new()
+	var wall := ShaderMaterial.new()
 
 	func read() -> void:
 		super.read()
 		fur.shader = load("res://shaders/astra_den_fur.gdshader")
 		fur.render_priority = -72
-		var skull_parts := SurfaceTool.new()
-		var jaw_parts := SurfaceTool.new()
-		for st in [skull_parts,jaw_parts]: st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var umber := Color("47291e")
-		var soot := Color("1f1217")
-		var black := Color("0d0911")
-		var ochre := Color("a96c3e")
-		var ivory := Color("edcd87")
-		oval(skull_parts,Vector3(0,0,-0.46),Vector3(1.11,1.04,1.21),umber)
-		oval(skull_parts,Vector3(0,-0.54,-1.23),Vector3(1.48,1.23,1.27),soot)
-		oval(skull_parts,Vector3(0,0.06,0.64),Vector3(0.39,0.41,0.68),ochre,-0.21)
-		oval(skull_parts,Vector3(0,-0.052,1.32),Vector3(0.34,0.226,0.184),black)
-		oval(skull_parts,Vector3(0,-0.374,0.79),Vector3(0.45,0.19,0.56),black)
-		oval(jaw_parts,Vector3(0,-0.12,0.52),Vector3(0.438,0.208,0.69),umber)
-		oval(jaw_parts,Vector3(0,0.01,0.59),Vector3(0.34,0.115,0.6),Color("881f25"))
-		for side in [-1.0,1.0]:
-			var s := float(side)
-			oval(skull_parts,Vector3(s*0.82,0.71,-0.54),Vector3(0.35,0.35,0.24),umber)
-			oval(skull_parts,Vector3(s*0.84,0.75,-0.409),Vector3(0.217,0.226,0.154),soot)
-			oval(skull_parts,Vector3(s*0.61,-0.28,0.11),Vector3(0.39,0.534,0.48),umber)
-			oval(skull_parts,Vector3(s*0.45,0.224,0.452),Vector3(0.279,0.197,0.161),black)
-			oval(skull_parts,Vector3(s*0.435,0.207,0.582),Vector3(0.11,0.074,0.062),Color("ffb735"))
-			oval(skull_parts,Vector3(s*0.427,0.21,0.639),Vector3(0.033,0.05,0.021),black)
-			oval(skull_parts,Vector3(s*0.465,0.416,0.386),Vector3(0.406,0.176,0.3),umber,0.0,0.29*s)
-			oval(skull_parts,Vector3(s*0.21,-0.205,1.068),Vector3(0.303,0.234,0.283),ochre)
-			oval(skull_parts,Vector3(s*0.155,-0.07,1.472),Vector3(0.08,0.06,0.041),Color.BLACK)
-			oval(skull_parts,Vector3(s*0.325,-0.533,1.057),Vector3(0.085,0.198,0.09),ivory,-0.2,0.0,true)
-			oval(jaw_parts,Vector3(s*0.24,0.116,1.039),Vector3(0.064,0.14,0.074),ivory,PI,0.0,true)
-		skull = skull_parts.commit()
-		chin = jaw_parts.commit()
+		skull = SpecBeastFx.ghost_mesh("bear").mesh
+		wall.shader = load("res://shaders/astra_den_wall.gdshader")
+		wall.set_shader_parameter("rock",load("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"))
+		wall.set_shader_parameter("ochre",load("res://assets/specimen/den/paint_bear_walk.png"))
+		wall.set_shader_parameter("hand",load("res://assets/specimen/den/prints/stencil_0.png"))
+		wall.set_shader_parameter("paw",load("res://assets/specimen/den/prints/paw_0.png"))
+		sounds.append(load("res://assets/audio/amb/bear/roar_0.ogg"))
 
-	func oval(st: SurfaceTool, pos: Vector3, size: Vector3, color: Color, tilt := 0.0, turn := 0.0, tooth := false) -> void:
-		var rot := Basis(Vector3.BACK,turn)*Basis(Vector3.RIGHT,tilt)
-		for j in 9:
-			for i in 16:
-				for corner in [0,1,2,2,1,3]:
-					var a := TAU*float(i+int(corner)%2)/16.0
-					var t := float(j+int(corner>=2))/9.0
-					var b := PI*(t-0.5)
-					var r := t if tooth else cos(b)
-					var n := Vector3(cos(a)*r,sin(b),sin(a)*r)
-					st.set_normal(rot*(n/size).normalized())
-					st.set_color(color)
-					st.add_vertex(pos+rot*(n*size))
+	func set_all(key: StringName, value: Variant) -> void:
+		super.set_all(key,value)
+		wall.set_shader_parameter(key,value)
+
 
 static func attach(ctx: Dictionary) -> void:
 	var fx: Node2D = load("res://scripts/astra/card_den.gd").new()
@@ -74,21 +44,40 @@ func prepare(step: int) -> void:
 	if step != 3: return
 	var model := layers as Totem
 	_head = MeshInstance3D.new()
-	_jaw = MeshInstance3D.new()
 	_head.visible = false
 	cam.add_child(_head)
-	_head.add_child(_jaw)
-	for piece: MeshInstance3D in [_head,_jaw]:
-		piece.mesh = model.skull if piece == _head else model.chin
-		piece.material_override = model.fur
-		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_jaw.position = Vector3(0,-0.43,0.12)
+	var bust := _head as MeshInstance3D
+	bust.mesh = model.skull
+	bust.material_override = model.fur
+	bust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_panel = Node2D.new()
+	info.add_child(_panel)
+	info.move_child(_panel,mini(1,info.get_child_count()-1))
+	_wall = ColorRect.new()
+	_wall.material = model.wall
+	_wall.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.add_child(_wall)
+
+
+func _input(event: InputEvent) -> void:
+	if not is_instance_valid(_wall) or not is_visible_in_tree() or not view.is_visible_in_tree(): return
+	if not ((event is InputEventScreenTouch and event.pressed) or
+		(event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)): return
+	var at: Vector2 = info.get_global_transform_with_canvas().affine_inverse()*event.position
+	if at.y < 3.0 or at.y > info.size.y-59.0 or at.x<5.0 or at.x>info.size.x-5.0: return
+	if seconds-_mark < 0.35: return
+	_hand = (at/info.size).clamp(Vector2(0.13,0.22),Vector2(0.87,0.64))
+	_mark = seconds
+	sound(0,-12.0,1.18)
 
 
 func advance(dt: float) -> void:
 	var age := seconds-cue_at
 	_attack = pulse(age,0.0,0.22,0.64,1.97)
 	update_display(8.0,_attack)
+	_wall.size = info.size
+	(layers as Totem).wall.set_shader_parameter("mark",Vector3(_hand.x,_hand.y,seconds-_mark))
+	if pace >= 1.31 and pace-dt<1.31: sound(2,-10.0,0.88)
 	if pace >= 0.39 and pace-dt<0.39: sound(0,-9.0,0.89+tune*0.13)
 	_wake = maxf(_attack,pulse(pace,0.18,1.28,3.8,5.98))
 	_growl = maxf(pulse(pace,1.34,1.89,2.38,3.38),pulse(age,0.0,0.22,0.71,1.46))
@@ -98,17 +87,19 @@ func advance(dt: float) -> void:
 	var vp := cam.get_viewport().get_visible_rect().size
 	var depth := clampf(-cam.to_local(stone.global_position).z+reach*0.75,2.0,30.0)
 	var unit := cam.project_position(Vector2.ZERO,depth).distance_to(cam.project_position(Vector2(0,vp.y),depth))
-	var center := Vector2(0.27+0.026*sin(seconds*1.6)+0.039*_attack,0.326+0.027*sin(seconds*2.7))
+	var center := Vector2(0.258+0.021*sin(seconds*1.6)+0.039*_attack,0.406+0.018*sin(seconds*2.7))
 	_head.global_position = cam.project_position(center*vp,depth)
-	_head.scale = Vector3.ONE*unit*(0.132+0.018*_attack)*(0.65+0.35*_wake)
-	_head.rotation = Vector3(-0.15+0.21*_growl,0.53+0.16*sin(seconds*1.76)-0.25*_attack,0.11*cos(seconds*2.0))
-	_jaw.rotation.x = 0.019+_growl*(0.529+0.039*sin(45.0*seconds))
+	_head.scale = Vector3.ONE*unit*(0.49+0.033*_attack)*(0.65+0.35*_wake)
+	_head.rotation = Vector3(-0.15+0.21*_growl,0.39+0.12*sin(seconds*1.76)-0.25*_attack,0.11*cos(seconds*2.0))
+	(layers as Totem).fur.set_shader_parameter("jaw",_growl)
 	(layers as Totem).fur.set_shader_parameter("strength",_wake)
-	_eye = point(view,center)
+
 
 
 func touch() -> void:
-	if press(1.05): sound(1,-8.0,0.87+0.16*contact.x/width)
+	if press(1.05):
+		sound(1,-9.0,0.87+0.16*contact.x/width)
+		sound(2,-10.0,0.94+tune*0.08)
 
 
 func paint() -> void:
@@ -121,5 +112,6 @@ func paint() -> void:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(_panel): _panel.queue_free()
 	if is_instance_valid(_head): _head.queue_free()
 	super._exit_tree()
