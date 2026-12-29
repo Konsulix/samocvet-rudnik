@@ -49,25 +49,26 @@ func _feather(a: Vector2, b: Vector2, c: Vector2, d: Vector2, width: float, row:
 func _train(side: int) -> void:
 	for i in 6:
 		var f := float(i)/5.0
-		_feather(Vector2(0,148),Vector2(111-67*f,160+30*f),Vector2(132-178*f,306-36*f),
-			Vector2(56-49*f,320+48*f),13.8-5.3*f,0,f,side)
+		_feather(Vector2(0,148),Vector2(128-87*f,166+35*f),Vector2(161-204*f,278-27*f),
+			Vector2(93-81*f,295+86*f+8.0*sin(i*1.87)),10.9-4.3*f,0,f,side)
 
 
 func _wing(side: int) -> void:
 	# Hand, secondaries, then two layers of overlapping coverts.
 	for i in 13:
 		var f := float(i)/12.0
-		var end := Vector2(151.0+22.0*sin(f*PI)-52.0*f*f,60.0+199.0*f-28.0*f*f)
-		_feather(Vector2(28-13*f,142+15*f),Vector2(46,45+161*f),
-			Vector2(122-16*f,123+118*f),end,11.0+1.6*f,1,f,side)
+		var finger := sin(i*1.912+side*0.13)
+		var end := Vector2(149.0+24.0*sin(f*PI)-54.0*f*f+finger*7.0,56.0+183.0*f+12.0*sin(f*PI)+4.0*finger)
+		_feather(Vector2(35-29*f,129+29*f),Vector2(57+8.0*finger,47+142*f),
+			Vector2(119-22*f,133+103*f+14.0*finger),end,9.3+2.3*f+1.05*finger,1,f,side)
 	for i in 11:
 		var f := float(i)/10.0
-		_feather(Vector2(17,145+13*f),Vector2(42,59+92*f),Vector2(76,110+85*f),
-			Vector2(127-39*f,87+127*f),11.2,2,f,side)
+		_feather(Vector2(16,137+23*f),Vector2(43,58+99*f),Vector2(76,107+89*f),
+			Vector2(117-34*f+12.0*sin(f*6.8),80+137*f+6.0*cos(i*2.15)),10.8,2,f,side)
 	for i in 9:
 		var f := float(i)/8.0
 		_feather(Vector2(8,137+24*f),Vector2(34,90+52*f),Vector2(55,93+95*f),
-			Vector2(92-35*f,95+101*f),9.2,3,f,side)
+			Vector2(80-29*f+10.0*sin(PI*f),90+115*f),10.4,3,f,side)
 	for i in 6:
 		var f := float(i)/5.0
 		_feather(Vector2(4,136+25*f),Vector2(31,119+19*f),Vector2(32,106+70*f),
@@ -88,10 +89,10 @@ func _profile() -> void:
 	for i in 6:
 		var f := float(i)/5.0
 		_feather(Vector2(15,91),Vector2(-9,92+8*f),Vector2(-23,78+37*f),
-			Vector2(-45+21*f,60+71*f),4.3+1.6*f,3,f)
+			Vector2(-55+29*f,47+79*f),3.12+1.54*f,3,f)
 	_feather(Vector2(-6,143),Vector2(-6,97),Vector2(1,84),Vector2(24,87),13.6,5,0.5)
 	_feather(Vector2(-8,97),Vector2(0,84),Vector2(21,83),Vector2(32,94),9.2,6,0.4)
-	_feather(Vector2(18,89),Vector2(29,91),Vector2(40,90),Vector2(38,102),3.7,7,0.8)
+	_feather(Vector2(18,89),Vector2(29,91),Vector2(43,87),Vector2(40,103),4.25,7,0.8)
 	_feather(Vector2(13,93),Vector2(21,99),Vector2(30,99),Vector2(34,95),2.1,6,0.83)
 	_feather(Vector2(-2,84),Vector2(12,86),Vector2(12,91),Vector2(21,92),3.4,8,0.67)
-	_feather(Vector2(9,88),Vector2(14,86),Vector2(17,89),Vector2(20,90),1.27,9,0.74)
+	_feather(Vector2(9,88),Vector2(14,86),Vector2(17,89),Vector2(20,90),1.67,9,0.74)

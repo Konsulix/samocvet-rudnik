@@ -9,12 +9,12 @@ RATE = 32000
 DIR = Path(__file__).resolve().parents[2] / "godot/assets/audio/astra"
 
 
-def bake(name, duration, beats):
+def bake(name, duration, beats, rewind=False):
     rng = random.Random(1729)
     out = [0.] * round(duration*RATE)
     for start, weight in beats:
         # A low displacement of air, brief leading edge and trailing vanes.
-        for freq, decay, gain in [(116, 5., .58), (274, 5.7, .56), (854, 9.3, .24), (3128, 16., .08)]:
+        for freq, decay, gain in [(102, 3.8, .37), (254, 4.7, .34), (874, 5.4, .18), (2930, 7.8, .094)]:
             a = b = 0.
             for j in range(round(1.2*RATE)):
                 i = round(start*RATE) + j
@@ -25,7 +25,7 @@ def bake(name, duration, beats):
                 r = exp(-tau*hz*.45/RATE)
                 c,s = r*cos(angle), r*sin(angle)
                 a,b = c*a-s*b+rng.uniform(-1,1)*(1-r)**.5, s*a+c*b
-                e = (1-exp(-t*12))*exp(-t*decay)
+                e = (1-exp(-t*9))*exp(-t*decay)
                 out[i] += weight*gain*a*e*(1+.27*sin(79*t+start)+.17*sin(118*t))
     # The faint hiss of the fire bed under the strokes.
     bed = air = 0.
@@ -33,7 +33,7 @@ def bake(name, duration, beats):
         bed += .032*(rng.uniform(-1,1)-bed)
         air += .34*(rng.uniform(-1,1)-air)
         e = min(1.,i/(.31*RATE)) * (1+.16*sin(8.7*i/RATE))
-        out[i] += (bed*.21+air*.027)*e
+        out[i] += (bed*.34+air*.032)*e
     # A scatter of little pops after the first rush.
     for _ in range(round(116*duration)):
         onset = rng.random()**1.41 * duration
@@ -49,11 +49,20 @@ def bake(name, duration, beats):
     for delay, gain in [(.016,.14),(.081,.21),(.13,.14),(.197,.12)]:
         n = round(delay*RATE)
         for i in range(n,len(out)):out[i]+=out[i-n]*gain
+    if rewind:
+        out.reverse()
+        for i in range(len(out)):
+            t=i/RATE
+            out[i] *= min(1.,t/.38,(duration-t)/.18)
+            if t>1.17:
+                x=t-1.17
+                out[i] += .047*exp(-7.3*x)*sin(tau*(1364*x+2.6*x*x)+.081*sin(417*x))
     with wave.open(str(DIR/('phoenix_'+name+'.wav')),'wb') as w:
         w.setparams((1,2,RATE,0,'NONE',''))
         w.writeframes(array('h',(round(26107*tanh(v*2.7)*min(1,(len(out)-i)/(.48*RATE))) for i,v in enumerate(out))).tobytes())
 
 
 if __name__ == '__main__':
-    bake("flight",4.47,[(.03,.51),(.46,.79),(.62,.44),(1.32,1.),(1.45,.32),(3.25,.78)])
-    bake("kindle",1.82,[(.0,.38),(.086,1.04),(.24,.54),(.71,.81)])
+    bake("flight",3.64,[(.016,.37),(.49,.81),(.73,.41),(2.28,.56),(2.47,.24)])
+    bake("kindle",2.32,[(.0,.78),(.062,.71),(.19,.62),(.53,.46),(.82,.48),(1.17,.29)])
+    bake("return",1.71,[(.112,.87),(.28,.65),(.47,.57),(.81,.37)],True)

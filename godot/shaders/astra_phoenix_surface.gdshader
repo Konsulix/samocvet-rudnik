@@ -10,7 +10,10 @@ void fragment() {
 	float back = 0.5+0.5*sin(7.5*r.x+4.0*pos.y+clock.x*2.15);
 	float flare = 0.53*pow(clamp(1.0-dot(NORMAL,VIEW),0.0,1.0),2.2);
 	float surge = spark_wave(at);
-	float light = (0.25+0.6*phoenix())*(back*back*0.46+flare)+surge*0.78;
-	ALBEDO = hearth(0.31+0.42*back+0.38*surge);
+	float burned = envelope(clock.z,0.18,0.78,2.95,3.8);
+	float seam = peak((sin(dot(pos,vec3(23.0,18.0,17.0))+r.x*5.7)+sin(18.4*pos.z))/0.42);
+	float coal = burned*(0.44*seam+0.84*flare+0.064);
+	float light = (0.15+0.43*phoenix())*(back*back*0.38+flare)+surge*0.52+coal;
+	ALBEDO = hearth(0.31+0.42*back+0.38*surge+0.42*coal);
 	ALPHA = light*smoothstep(0.08,0.72,clock.x)*(1.0-host*0.44);
 }
