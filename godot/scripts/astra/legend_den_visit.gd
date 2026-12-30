@@ -4,8 +4,10 @@ extends RefCounted
 
 const Stage := preload("res://scripts/astra/legend_stage.gd")
 const Sound := preload("res://scripts/astra/legend_den_sound.gd")
+const Approach := preload("res://scripts/astra/legend_den_approach.gd")
 enum { WATCH, SNIFF, RAKE, AMBUSH }
 
+var approach := Approach.new()
 var at := -1.0
 var kind := WATCH
 var side := 1.0
@@ -36,7 +38,6 @@ var _last := -20.0
 var _go := 5.0
 var _strike := INF
 var _grip := 0.0
-var _blink_at := 3.01
 var tease := 0.0
 var _visits := 0
 var _rng := RandomNumberGenerator.new()
@@ -44,6 +45,7 @@ var _rng := RandomNumberGenerator.new()
 
 func setup(number: int) -> void:
 	_rng.seed = number
+	approach.setup(number)
 	_next = _rng.randf_range(5.64,7.36)
 	side = 1.0 if _rng.randf()<0.57 else -1.0
 
@@ -63,11 +65,12 @@ func _begin(called: bool) -> void:
 	else:
 		kind = WATCH
 	_visits += 1
-	_blink_at = _rng.randf_range(2.61,3.56)
+	var blink_at := _rng.randf_range(2.61,3.56)
 	_grip = _rng.randf_range(0.82,1.08)
 	_go = _rng.randf_range(4.54,5.67)
 	if kind>=RAKE:
 		_attack(_rng.randf_range(3.43,4.14) if kind==RAKE else _rng.randf_range(4.84,5.45))
+	approach.begin(_strike,kind==SNIFF,blink_at)
 
 
 func _attack(instant: float) -> void:
@@ -168,12 +171,15 @@ func advance(now: float, dt: float, sound: Sound) -> void:
 	var reveal := Stage.pulse(at,1.27,2.50,_go,_go+1.23)
 	var shine := Stage.pulse(at,0.87,1.54,_go+0.28,_go+1.53)
 	eyes = maxf(shine,_look)
-	blink = 1.0-Stage.pulse(at,_blink_at,_blink_at+0.065,_blink_at+0.101,_blink_at+0.23)
 	rear = Stage.pulse(swing,-1.34,-0.98,-0.89,-0.55)
 	rush = Stage.pulse(swing,-0.99,-0.62,0.028,0.97)
 	var jolt := Stage.pulse(swing,-0.36,-0.051,0.071,0.45)
 	var watch := Stage.pulse(at,1.71,2.85,_go-0.78,_go+0.25)
 	face = maxf(reveal*(_grip+0.12*tease+0.47*rush),_look*.103)
+	# After a held hand fades, finish releasing its fixation too.
+	if eyes>.001 or face>.001 or approach.focus!=Vector2.ZERO:
+		approach.advance(at,swing,_go,side,_look,dt)
+		blink = approach.blink
 	lean = maxf(maxf(shine,_look*0.82),reveal)
 	shadow = maxf(Stage.pulse(at,0.547,1.628,2.52,3.81),maxf(0.346*reveal,0.973*rush))
 	shadow = maxf(shadow,0.34*_look)

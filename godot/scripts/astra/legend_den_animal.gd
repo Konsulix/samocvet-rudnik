@@ -56,7 +56,8 @@ func prepare(stage: Stage, step: int) -> void:
 			var wall := QuadMesh.new()
 			wall.size = Vector2(59.,59.)
 			_floor = _body(cam,backdrop,wall)
-			_floor.position.z = -35.0
+			# Behind the distant shoulders, in front of SpecStudio's haze.
+			_floor.position.z = -39.0
 			_floor.visible = true
 		2:
 			_head = _body(cam,_hide,Keep.res("res://assets/astra/den/spelaeus.res"))
@@ -110,24 +111,48 @@ func advance(stage: Stage, visit: Visit, lamps: Vector2, turn: float) -> void:
 	_shade.set_shader_parameter("foot",1.24-lamps.x)
 	_head.visible = visit.eyes>0.001 or visit.face>0.001
 	if _head.visible:
+		_pose(cam,vp,visit,time,turn)
+	_exhale(stage,visit,vp)
+
+
+func _pose(cam: Camera3D, vp: Vector2, visit: Visit, time: float, turn: float) -> void:
+	var a := visit.approach
+	var side := visit.side
+	var aim := a.aim
+	var angles := a.angles
+	var apparent := .304
+	if a.weight<1.:
+		# The original rear, roar, swipe and retreat take over in full
+		# at the first note of the roar, including a player-called attack.
 		var heave := sin(time*2.7)*0.011
 		var tension := visit.rush
 		var move := 0.032*visit.sniff+0.17*visit.rear+0.11*tension
 		var nod := 0.091 + 0.042*sin(visit.at*1.73)-move+heave
 		var yaw := turn+0.023*sin(time*1.76)
 		var bank := side*(heave*1.7+0.037+0.041*visit.rear-0.127*visit.rumple)
-		_head.rotation = Vector3(nod,yaw,bank)
-		var apparent := 0.262+0.042*minf(1.0,visit.face)+0.029*tension+0.036*visit.rumple
-		var size := _span(cam,vp,DISTANCE)*apparent
-		_head.scale = Vector3.ONE*size
-		var aim := Vector2(0.5-side*(0.097+0.024*cos(visit.at*1.31)+0.028*tension),
+		angles = Vector3(nod,yaw,bank).lerp(angles,a.weight)
+		var extent := 0.262+0.042*minf(1.0,visit.face)+0.029*tension+0.036*visit.rumple
+		apparent = lerpf(extent,apparent,a.weight)
+		var attack := Vector2(0.5-side*(0.097+0.024*cos(visit.at*1.31)+0.028*tension),
 				0.322+heave-0.036*visit.rear+0.017*visit.rumple-0.008*tension+0.014*visit.sniff)
-		_head.global_position = cam.project_position(aim*vp,DISTANCE)-_head.global_basis*EYES
-		var light := Vector4(0.934+0.126*sin(time*9.67),0.72+0.088*sin(time*5.53),visit.blink,-yaw)
-		_hide.set_shader_parameter("animal",Vector4(visit.face,visit.jaw,visit.curl,visit.eyes))
-		_hide.set_shader_parameter("lamps",light)
-		_hide.set_shader_parameter("live",Vector3(time,visit.sniff,visit.rush))
-	_exhale(stage,visit,vp)
+		aim = attack.lerp(aim,a.weight)
+	var range_z := DISTANCE+a.distance*a.weight
+	_head.rotation = angles
+	_head.scale = Vector3.ONE*(_span(cam,vp,DISTANCE)*apparent)
+	_head.global_position = cam.project_position(aim*vp,range_z)-_head.global_basis*EYES
+	# Both corneas aim at the same point on the player's side of the
+	# screen. Work in bind coordinates, even as the head turns under it.
+	var target := cam.to_global(Vector3(a.focus.x,a.focus.y,0.)*range_z)
+	var light := Vector4(.934+.126*sin(time*9.67),.72+.088*sin(time*5.53),visit.blink,angles.y)
+	var scent := lerpf(visit.sniff,a.sniff,a.weight)
+	var fire := lerpf(visit.face,maxf(visit.face,.93),a.weight)
+	_hide.set_shader_parameter("animal",Vector4(fire,visit.jaw,visit.curl,visit.eyes))
+	_hide.set_shader_parameter("lamps",light)
+	_hide.set_shader_parameter("live",Vector3(time,scent,visit.rush))
+	_hide.set_shader_parameter("focus",_head.to_local(target))
+	_hide.set_shader_parameter("neck",a.neck)
+	_hide.set_shader_parameter("ears",a.ears)
+	_hide.set_shader_parameter("approach",Vector3(a.weight,a.exposure,a.squint))
 
 
 func _exhale(stage: Stage, visit: Visit, vp: Vector2) -> void:

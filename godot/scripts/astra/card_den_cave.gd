@@ -98,10 +98,18 @@ func touch() -> void:
 	_visit.call_bear(seconds,_sound)
 
 
+func _watch_hand(p: Vector2) -> void:
+	var uv := (info.get_global_transform_with_canvas().affine_inverse()*p)/info.size
+	_visit.approach.finger = Vector2((uv.x-.5)*.81,-.13-.26*uv.y).limit_length(.52)
+
+
 func _input(event: InputEvent) -> void:
 	# Leave every event to the view or the control which originally owned
 	# it. Keep a single contact; the mouse can be emulated from a touch.
 	if seconds<=0.0 or not is_instance_valid(info):
+		return
+	if (event is InputEventScreenDrag and event.index==_held) or (event is InputEventMouseMotion and _held==-1):
+		_watch_hand(event.position)
 		return
 	var finger := -1
 	if event is InputEventScreenTouch:
@@ -124,6 +132,7 @@ func _input(event: InputEvent) -> void:
 			if Rect2(Vector2.ZERO,button.size).has_point(button.get_global_transform_with_canvas().affine_inverse()*p):
 				return
 	_held = finger
+	_watch_hand(p)
 	_visit.hand(true)
 	_cave.wall.paint_hand(local,seconds,_sound)
 
