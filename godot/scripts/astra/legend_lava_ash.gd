@@ -1,4 +1,4 @@
-# A fixed pool and one triangle list. No emitter node or timer per impact.
+# A fixed pool and a triangle list on either side of the lettering. No emitter node or timer per impact.
 extends RefCounted
 
 const LIMIT := 144
@@ -14,11 +14,13 @@ class Fleck:
 	var energy: float
 	var phase: float
 	var age: float
+	var below := false
 
 
 var _rng := RandomNumberGenerator.new()
 var _pool: Array[Fleck] = []
 var _used := 0
+var fallen := 0
 var _drift := 0.0
 var _spray := 0.0
 var _indices := PackedInt32Array()
@@ -48,6 +50,7 @@ func _emit(kind: int, p: Vector2, speed: Vector2, g: float, r: float, life: floa
 	f.energy = power
 	f.phase = _rng.randf()
 	f.age = 0.0
+	f.below = false
 
 
 func splash(p: Vector2, weight: float, tap := false) -> void:
@@ -69,13 +72,18 @@ func splash(p: Vector2, weight: float, tap := false) -> void:
 
 func shed(p: Vector2, strength := 1.0) -> void:
 	var speed := Vector2(_rng.randf_range(-42,42),_rng.randf_range(-68,21))
-	_emit(CHIP,p,speed,411.0,_rng.randf_range(3.7,8.9)*strength,
-		_rng.randf_range(0.59,1.06),_rng.randf_range(0.33,0.73))
+	_emit(CHIP,p,speed,411.0,_rng.randf_range(3.7,8.6)*strength,
+		_rng.randf_range(0.59,1.06),_rng.randf_range(0.37,0.91))
 	if _rng.randf()<0.63:
 		_emit(SPARK,p,-speed*0.8,223.0,2.69,0.53,0.92)
 
 
-func step(dt: float, base: Vector2, spread: float, heat: float) -> void:
+func airborne() -> bool:
+	return _used>fallen
+
+
+func step(dt: float, base: Vector2, spread: float, heat: float, rim: float) -> void:
+	fallen = 0
 	var i := 0
 	while i < _used:
 		var f := _pool[i]
@@ -87,6 +95,9 @@ func step(dt: float, base: Vector2, spread: float, heat: float) -> void:
 			continue
 		f.p += (f.speed + Vector2(0,0.5*dt*f.gravity))*dt
 		f.speed.y += f.gravity*dt
+		if f.kind==CHIP and f.p.y>rim+16.0:
+			f.below = true
+			fallen += 1
 		i += 1
 	_drift += dt * (2.1 + heat*12.6)
 	while _drift >= 1.0:
@@ -125,15 +136,18 @@ func _quad(p: Vector2, a: Vector2, b: Vector2, kind: int, data: Color) -> void:
 	_n += 1
 
 
-func draw(layer: Node2D) -> void:
-	if _used == 0:
+func draw(layer: Node2D, below := false) -> void:
+	var count := fallen if below else _used-fallen
+	if count == 0:
 		return
 	_n = 0
-	_xy.resize(4*_used)
-	_uv.resize(4*_used)
-	_rgba.resize(4*_used)
+	_xy.resize(4*count)
+	_uv.resize(4*count)
+	_rgba.resize(4*count)
 	for i in _used:
 		var f := _pool[i]
+		if f.below != below:
+			continue
 		var u := f.age/f.life
 		var p := f.p
 		var dir := f.speed / maxf(0.001,f.speed.length())
@@ -147,8 +161,9 @@ func draw(layer: Node2D) -> void:
 			opacity *= f.energy * (1.0-u)
 		elif f.kind == CHIP:
 			dir = Vector2.from_angle(8.7*u+f.phase*10.6)
-			r *= 0.36+0.64*absf(sin(u*6.2+f.phase*PI))
-			len = 1.32
+			var flat := 0.19+0.81*absf(sin(u*6.2+f.phase*PI))
+			r *= flat
+			len = 1.46/flat
 		elif f.gravity < 0.0:
 			p.x += 8.0*sin(f.phase*TAU+6.0*u)
 			opacity *= 0.64+0.35*f.phase

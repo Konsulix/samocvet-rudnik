@@ -2,7 +2,7 @@ shader_type canvas_item;
 render_mode unshaded, blend_mix;
 #include "res://shaders/astra/legend_melt.gdshaderinc"
 
-// The entire spray, including the puffs and ballistic scale, is one draw.
+// One batch of spray and, during quenching, a second under the text.
 vec4 sprite(vec2 uv, float kind, vec4 data) {
 	vec2 q = 2.0*uv-1.0;
 	float rr = dot(q,q);
@@ -32,15 +32,22 @@ vec4 sprite(vec2 uv, float kind, vec4 data) {
 		float opacity = body * (1.0-smoothstep(0.02,0.91,r+0.18*(swirl-0.47)));
 		return vec4(rgb,data.a*opacity);
 	}
-	// Polygonal chips turn over; a hairline of red survives on one face.
-	vec3 chip = texture(basalt,q*0.066+k).rgb;
-	float d = max(dot(abs(q),vec2(0.81,0.47)),abs(q.y+0.26*q.x));
-	d = max(d,0.97*q.x-0.38*q.y)+0.21*(chip.b-0.47);
-	float edge = smoothstep(0.54,0.79,d);
-	float heat_in = light*(1.0-t)*(0.18+edge*(0.66-0.47*q.y)+0.28*(1.0-chip.g));
-	vec3 rgb = mix(vec3(0.068,0.061,0.071)+chip.b*0.17,blackbody(heat_in),smoothstep(0.08,0.27,heat_in));
-	rgb += vec3(0.63,0.46,0.31)*edge*max(0.0,-q.y);
-	return vec4(rgb,data.a*(1.0-smoothstep(0.68,0.85,d)));
+	// Splinters of basalt tumble on the way down. Only the torn face is
+	// still red. The two dull facets take turns catching the overhead light.
+	vec3 chip = texture(basalt,q*0.092+k).rgb;
+	float cut = 0.87*q.x + (k-0.64)*q.y;
+	float back = -q.x*0.93-0.39*q.y;
+	float top = -q.y+q.x*(k-0.48);
+	float d = max(max(cut,back),max(top,0.92*q.y+0.43*q.x));
+	d += 0.27*(chip.r-0.43) + 0.08*(chip.b-0.36);
+	float lip = smoothstep(0.39,0.79,d);
+	float fold = smoothstep(0.13,0.18,chip.r-0.47+0.61*q.x+0.25*q.y);
+	float sky = clamp((0.69-0.42*fold+0.24*top)*(0.42+0.55*sin(t*10.0+k*TAU)),0.0,1.0);
+	float hot = light*(1.0-t)*(smoothstep(0.03,0.68,cut)+0.26*(1.0-smoothstep(0.0,0.13,chip.g)));
+	vec3 rgb = vec3(0.053,0.045,0.051)+0.11*chip.b+vec3(0.59,0.55,0.51)*sky*sky;
+	rgb = mix(rgb,blackbody(hot),smoothstep(0.07,0.28,hot));
+	rgb += vec3(0.56,0.47,0.32)*lip*max(0.0,top)*sky;
+	return vec4(rgb,data.a*(1.0-smoothstep(0.63,0.82,d)));
 }
 
 void fragment() {

@@ -74,6 +74,7 @@ var _mouth: Vector2
 var _hearth: Vector2
 var _under: Node2D
 var _gold: Node2D
+var _scale: Node2D
 var _light: Node2D
 var _pool: Node2D
 var _jet: Node2D
@@ -86,6 +87,7 @@ var _falling := false
 var _number: int
 var _placed_y := INF
 var _rest_y := 0.0
+var _rise_at := 0.0
 
 
 func start(ctx: Dictionary) -> void:
@@ -136,6 +138,7 @@ func prepare(step: int) -> void:
 			# container layout, input dispatch and all button states.
 			_under = _layer(info,_field.spill,_underlay,1)
 			_gold = _layer(info,_field.fall,_golden_drops,2)
+			_scale = _layer(info,_field.ash,_chips,3)
 			_light = _layer(self,_field.light,_reflected_light)
 			_pool = _layer(self,_field.spill,_surface)
 			_jet = _layer(self,_field.fall,_fall)
@@ -294,6 +297,7 @@ func _reset() -> void:
 	_marks.fill(Vector4.ZERO)
 	_blows.fill(Vector4.ZERO)
 	_parcel = 0
+	_rise_at = seconds+0.35
 	_next = seconds+_rng.randf_range(1.16,1.91)
 	_landed = -21.0
 
@@ -305,7 +309,10 @@ func _float_stone() -> void:
 		_rest_y = stone.position.y
 	var support := 0.110 if _bed.jaw else 0.013
 	var rise := 0.019*_charge + 0.042*_cast.rupture + 0.005*_beat
-	stone.position.y = _rest_y+reach*(support+rise)*smoothstep(0.0,0.84,seconds)
+	var buoyancy := smoothstep(0.0,0.84,seconds-_rise_at)
+	if _cast.active:
+		buoyancy *= 1.0-smoothstep(2.07,4.01,_cast.surge.x-_cast.surge.y)
+	stone.position.y = _rest_y+reach*(support+rise)*buoyancy
 	_placed_y = stone.position.y
 
 
@@ -342,7 +349,7 @@ func advance(dt: float) -> void:
 	_bed.fire(local,_vent,seconds,_heat,maxf(feed,_boost),_charge,_beat,_cast.rupture)
 	_sound.bed(_heat,_charge,_cast.rupture)
 	_hearth = project(_bed.bed.get_center())
-	_ash.step(dt,_hearth,width*0.19,_heat)
+	_ash.step(dt,_hearth,width*0.19,_heat,rim)
 	var response := smoothstep(0.12,0.65,_charge)
 	var title := minf(1.0,(0.18*_charge+0.29*_beat)*response+0.54*_boost+0.81*_cast.rupture)
 	_panel.respond(self,_blows,_cast.surge,_cast.course,title)
@@ -383,10 +390,11 @@ func _update_layers() -> void:
 	if gold or edge:
 		_field.fall.set_shader_parameter("hinges",_cast.hinges)
 		_field.fall.set_shader_parameter("beads",beads)
-	if wet or gold:
+	if wet or gold or _ash.fallen>0:
 		var xform := info.get_global_transform().affine_inverse()*get_global_transform()
 		_under.transform = xform
 		_gold.transform = xform
+		_scale.transform = xform
 	if wet:
 		_field.spill.set_shader_parameter("scars",_marks)
 		var left := width
@@ -409,7 +417,8 @@ func _update_layers() -> void:
 	_show(_gold,gold)
 	_show(_jet,_falling or stream or edge)
 	_show(_light,_heat>0.01)
-	_show(_spray,true)
+	_show(_spray,_ash.airborne())
+	_show(_scale,_ash.fallen>0)
 
 
 # These are the same rectangle draws Spec._warm_cards makes on the splash.
@@ -519,11 +528,15 @@ func _sparks() -> void:
 	_ash.draw(_spray)
 
 
+func _chips() -> void:
+	_ash.draw(_scale,true)
+
+
 func _exit_tree() -> void:
 	if is_instance_valid(stone) and stone.position.y == _placed_y:
 		stone.position.y = _rest_y
 	_sound.listen(false)
-	for layer in [_gold,_under]:
+	for layer in [_gold,_under,_scale]:
 		if is_instance_valid(layer) and not layer.is_queued_for_deletion():
 			layer.queue_free()
 	if _had_rim and is_instance_valid(_rim_node):
