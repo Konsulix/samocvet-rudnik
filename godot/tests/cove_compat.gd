@@ -16,6 +16,9 @@ func _ready() -> void:
 		print("ARCHIVE ", Save.d.coll.size(), " ", Save.d.genes.size())
 		get_tree().quit()
 		return
+	var cached := {astra_g = {"1": {ammolite = "Ammolite · Violet 40%", living_tide = "Living tide · Sea marrow"}}}
+	Save._cove_labels(cached)
+	assert(cached.astra_g["1"] == {ammolite = "Ammolite", _fire = "violet", living_tide = "Living tide"})
 	for mask in 64:
 		var d := {genes = [], gfirst = {}}
 		for i in 6:
@@ -67,7 +70,9 @@ func _ready() -> void:
 			assert("fire:"+String(r.fire) in Awards.genes_of(stone))
 			shell.free()
 			fires[r.fire] = true
-		var pose: String = Trilobite.LAYOUT[Trilobite.plan(sd).composition]
+		var tri := Trilobite.plan(sd)
+		for label: String in r.genes.values() + tri.labels.values(): assert(not label.contains(" · "))
+		var pose: String = Trilobite.LAYOUT[tri.composition]
 		if not poses.has(pose):
 			var stone := {sid = "trilobite", id = sd+300000, gi = 0, astra = "trilobite", astra_seed = sd}
 			var model := SpecStudio.seat(SpecimenBuilder.build(Spec.of_stone(stone)))

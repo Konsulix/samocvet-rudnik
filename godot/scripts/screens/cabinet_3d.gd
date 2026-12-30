@@ -151,8 +151,8 @@ func _ready() -> void:
 		book.fill()
 		return
 	Sfx.amb_bus()
-	_loop("sfx/cab_hearth", -12.)
-	if _night == Weather.RAIN: _loop("sfx/cab_rain", -13.)
+	_loop("sfx/cab_hearth", 1.)
+	if _night == Weather.RAIN: _loop("sfx/cab_rain", -2.)
 	if _night == Weather.STORM: _loop("amb/ice/wind", -8.)
 	_hum = _loop("sfx/lap_run", -60., &"Master")
 	_pose()
@@ -248,6 +248,8 @@ func _fit_materials() -> void:
 				elif _night == Weather.MOON:
 					m.set_shader_parameter("sky_map", _tex("sidereal"))
 					if key == "Pane_5":
+						m.set_shader_parameter("moon_albedo", load(DIR+"lroc_color_poles_1k.jpg"))
+						m.set_shader_parameter("moon_height", load(DIR+"ldem_3_8bit.jpg"))
 						m.set_shader_parameter("lunar_sun", lunar_sun(Time.get_date_string_from_system()))
 				if _night != Weather.STORM or key == "Pane_5":
 					m.set_shader_parameter("horizon", _tex("pines" if key == "Pane_5" else "valley"))
@@ -754,7 +756,7 @@ func _listen(dt: float) -> void:
 	# The lap runs on the same dry bus as at the cutting bench.
 	var muted := bool(Save.d.get("mute",false))
 	if muted != _hum.stream_paused: _hum.stream_paused = muted
-	var db := Lapidary.HUM_DB - 20.*(1.-(_over if _watching else 0.))
+	var db := Lapidary.HUM_DB - 7.*(1.-(_over if _watching else 0.))
 	db += linear_to_db(maxf(.001,smoothstep(.03,.72,pace)))
 	_hum.volume_db = lerpf(_hum.volume_db,db,1.-exp(-dt*9.))
 	_hum.pitch_scale = lerpf(.55,1.,minf(1.,pace))

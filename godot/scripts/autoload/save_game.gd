@@ -141,6 +141,7 @@ func _ready() -> void:
 	_kintsugi_skulls()
 	_astra_port()
 	_gene_table()
+	_cove_labels(d)
 	_renamed_awards()
 	_gem_tints()
 	# (23.11) the legendary finds priced before their effect's worth went with the furthest mine: once, each from its own
@@ -230,6 +231,24 @@ func _gene_table() -> void:
 		if recs.has(k) and String(s.get("form", "")) != "skull": recs[k] = _by_table(String(s.sid), recs[k])
 	for sid: String in d.get("seen_g", {}): d.seen_g[sid] = _by_table(sid, d.seen_g[sid])
 	(d.get("seen_g", {}).get("fluorite", {}) as Dictionary).erase("phantom")
+
+# Old cut stones can still draw their badges from astra_g. Keep the
+# ammolite colour for Dragon's Palette before dropping the subtitle.
+static func _cove_labels(save: Dictionary) -> void:
+	if save.get("cove_labels", false): return
+	for entry: Variant in save.get("astra_g", {}).values():
+		if not entry is Dictionary: continue
+		var rec: Dictionary = entry
+		for key: String in ["ammolite","living_tide","atypical","druzy","phantom","twin"]:
+			if not rec.get(key) is String: continue
+			var label := String(rec[key])
+			if not label.contains(" · "): continue
+			if key == "ammolite" and String(rec.get("_fire","")).is_empty():
+				var fire := label.get_slice(" · ",1).get_slice(" ",0).to_lower()
+				if fire not in ["red","green","blue","violet"]: continue
+				rec._fire = fire
+			rec[key] = label.get_slice(" · ",0)
+	save.cove_labels = true
 
 ## (22.12) an achievement renamed: what is kept by its name goes with it (claimed stays claimed)
 const AWARD_NAMES := {"Matryoshka": "Hopper"}

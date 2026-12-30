@@ -9,6 +9,7 @@ const Weather := Cabinet3D.Weather
 const MAPS := {
 	"light.png": ["rain"], "inlay.png": ["rain"], "runnels.png": ["rain"],
 	"valley.png": ["rain","moon"], "pines.png": ["rain","moon","storm"],
+	"lroc_color_poles_1k.jpg": ["moon"], "ldem_3_8bit.jpg": ["moon"],
 	"light_moon.png": ["moon"], "inlay_moon.png": ["moon"], "sidereal.png": ["moon"],
 	"light_storm.png": ["storm"], "inlay_storm.png": ["storm"],
 }
@@ -142,7 +143,8 @@ func _live_case() -> void:
 		if node is AudioStreamPlayer and node.stream.resource_path.ends_with("/cab_rain.ogg"):
 			rain = node.playing
 	assert(rain == (room._night == Weather.RAIN))
-	assert(room._hum.volume_db < Lapidary.HUM_DB - 18.)
+	assert(absf(room._hum.volume_db - (Lapidary.HUM_DB - 7.)) < 1.)
+	if not Sfx.music_off(): assert(is_equal_approx(Sfx._music[Sfx._cur].volume_db, Sfx.MUSIC_DB - 8.))
 	assert(start.distance_to(view.live.rotation) > .01)
 	get_viewport().get_texture().get_image().save_png("res://build/live-case-after.png")
 	var mesh: MeshInstance3D = _live_slot().mesh
@@ -189,7 +191,10 @@ func _live_case() -> void:
 				get_viewport().get_texture().get_image().save_png("res://build/wrist-%02d.png" % (frames+j))
 			break
 	assert(detached)
-	print("TEST shelf, tap outside, bench sound and wrist OK")
+	go("map")
+	for i in 80: await RenderingServer.frame_post_draw
+	if not Sfx.music_off(): assert(is_equal_approx(Sfx._music[Sfx._cur].volume_db, Sfx.MUSIC_DB))
+	print("TEST shelf, tap outside, bench sound, music return and wrist OK")
 
 
 func _proofs() -> void:
@@ -758,6 +763,7 @@ func _festivals() -> void:
 
 
 func _phases() -> void:
+	await _drain_previews()
 	open_cabinet("moon")
 	room = screen as Cabinet3D
 	await _settled()

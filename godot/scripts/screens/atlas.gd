@@ -381,8 +381,8 @@ static func _emblem(sign: String, k: float, box: Control) -> Control:
 static func _shadowed(t: String, sz: int, col := Kit.CREAM) -> Label:
 	var l := Kit.label(t, sz, UI.display, col)
 	l.add_theme_constant_override("outline_size", 0)
-	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.75))
-	l.add_theme_constant_override("shadow_offset_y", 2)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
+	l.add_theme_constant_override("shadow_offset_y", 1)
 	return l
 
 ## "4/8" and a thin brass line
@@ -643,7 +643,7 @@ func _tile(id: String, w: float) -> Control:
 	tm.add_child(txt)
 	if got:
 		var nl := Kit.label(String(Stones.SKULL_N[skin]) if skin != "" else String(Data.SP[id].n), UI.TINY, UI.display, Kit.CREAM)
-		nl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
+		nl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
 		nl.add_theme_constant_override("shadow_offset_y", 1)
 		nl.clip_text = true
 		nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

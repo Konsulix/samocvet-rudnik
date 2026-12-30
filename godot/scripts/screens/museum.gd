@@ -309,7 +309,7 @@ func _tile(g: Array, w: float) -> Control:
 	txt.add_theme_constant_override("separation", 2)
 	txt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var nl := Kit.label(Stones.name_of(s0), UI.TINY, UI.display, Kit.CREAM)
-	nl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
+	nl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
 	nl.add_theme_constant_override("shadow_offset_y", 1)
 	nl.clip_text = true
 	nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -356,7 +356,7 @@ func _tile(g: Array, w: float) -> Control:
 		nl.custom_minimum_size.x -= 8 + (14 if cut_ok(s0) else 0)
 	var price := Kit.label(UI.fmt(int(s0.value)), 11, UI.body_bold, Kit.AMBER)
 	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	price.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	price.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
 	price.add_theme_constant_override("shadow_offset_y", 1)
 	price.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	price.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -367,7 +367,7 @@ func _tile(g: Array, w: float) -> Control:
 	b.add_child(price)
 	if g.size() > 1:
 		var cnt := Kit.label("×%d" % g.size(), 11, UI.body_bold, Kit.DIM)
-		cnt.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+		cnt.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
 		cnt.add_theme_constant_override("shadow_offset_y", 1)
 		cnt.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 		cnt.grow_vertical = Control.GROW_DIRECTION_BEGIN

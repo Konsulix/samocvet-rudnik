@@ -47,7 +47,7 @@ func card(width := 340.0, glow := Color.TRANSPARENT) -> VBoxContainer:
 	root.add_child(dim)
 	var born := born_at
 	born_at = Vector2.INF
-	create_tween().tween_property(dim, "color:a", 0.42 if born.is_finite() else 0.62, 0.2)
+	create_tween().tween_property(dim, "color:a", 0.36 if born.is_finite() else 0.49, 0.2)
 	var center := CenterContainer.new()
 	_center = center
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -110,9 +110,9 @@ func find_card(outside_close := false) -> VBoxContainer:
 	var shadow := StyleBoxFlat.new()
 	shadow.set_corner_radius_all(int(Reveal.CARD_R))
 	shadow.bg_color = Color.TRANSPARENT
-	shadow.shadow_color = Color(0, 0, 0, 0.88)
-	shadow.shadow_size = 18
-	shadow.shadow_offset = Vector2(0, 5)
+	shadow.shadow_color = Color(0, 0, 0, 0.38)
+	shadow.shadow_size = 7
+	shadow.shadow_offset = Vector2(0, 2)
 	shade.add_theme_stylebox_override("panel", shadow)
 	var frame := _card
 	frame.resized.connect(func(): shade.size = frame.size)
@@ -170,7 +170,7 @@ func _halo(glow: Color, card: Control) -> Control:
 		"muted": layers = [[Color(glow.lerp(brass, 0.55), 0.45), 7, 20]]
 		"lamp": layers = [[Color(1.0, 0.78, 0.45, 0.3), 18, 22]]
 		"ember": layers = [[Color(glow.darkened(0.35), 0.55), 12, 22], [Color(glow.lerp(brass, 0.3), 0.25), 3, 18]]
-		"rim": layers = [[Color(0, 0, 0, 0.7), 18, 22], [Color(glow.lerp(brass, 0.25), 0.7), 2, 18]]
+		"rim": layers = [[Color(0, 0, 0, 0.38), 7, 22], [Color(glow.lerp(brass, 0.25), 0.7), 2, 18]]
 		_: layers = [[Color(glow, 0.8), 5, 20]]
 	var box := Control.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
