@@ -1,9 +1,11 @@
 shader_type spatial;
 render_mode unshaded, cull_back, depth_draw_never, fog_disabled;
 
-#include "res://shaders/astra/rime.gdshaderinc"
+#include "res://shaders/astra/rime_contact.gdshaderinc"
 
 uniform mat4 from_world;
+uniform mat4 casting;
+uniform vec2 pane;
 uniform mat4 shot_a;
 uniform mat4 shot_b;
 uniform vec2 window;
@@ -14,6 +16,7 @@ uniform float tilt;
 instance uniform float bed = 0.0;
 varying vec3 site;
 varying vec3 face;
+varying vec4 cast_at;
 varying vec4 at_a;
 varying vec4 at_b;
 
@@ -23,8 +26,9 @@ void vertex() {
 	site = local.xyz;
 	face = mat3(from_world) * MODEL_NORMAL_MATRIX * NORMAL;
 	// Capture where THIS facet was when touched, even after a spin or zoom.
-	at_a = shot_a * local;
-	at_b = shot_b * local;
+	cast_at = phase < 5.2 ? casting * local : vec4(0.0);
+	at_a = heat_a.w > 0.1 ? shot_a * local : vec4(0.0);
+	at_b = heat_b.w > 0.1 ? shot_b * local : vec4(0.0);
 	VERTEX += NORMAL * (span * 0.0007 / max(0.001, length(to_stone[0].xyz)));
 }
 
@@ -57,41 +61,50 @@ void fragment() {
 	float vein = chip.g / max(chip.r,0.056);
 	float ridge = seed.r * germ;
 	float field = water_field((p.xy+p.z*vec2(-0.62,0.18))*287.0);
-	float grain = ice_noise(floor((p.xy+p.z*vec2(0.64,-0.29))*174.0));
 	float d = length(branch);
-	float t = phase - 0.094 - 2.92*d - 0.48*vein - 0.13*grain + 0.34*(field-0.5);
-	float growing = phase - 0.082 - path*0.94 - 0.45*d;
-	float crystal = ridge*smoothstep(-0.07,0.10,growing);
-	float hairs = clamp(chip.r*1.48,0.0,1.0) * smoothstep(-0.10,0.21,t);
-	float fern = max(0.78*hairs,crystal);
+	float wave = phase < 5.2 ? front_age(to_card(cast_at)+pane) : 2.0;
+	float t = wave + 0.10*(field-0.5) - 0.21*vein;
+	float growing = phase - 0.064 - path*0.94 - 0.45*d;
+	float crystal = ridge*smoothstep(-0.07,0.10,min(growing,wave));
 	float facet = mix(chip.b / max(0.056,chip.r),seed.b / max(seed.r,0.056),crystal);
-	float bevel = 0.57*facet + 0.43*fern;
-	// Sloped flanks catch a white reflection on one side and cool shadow
-	// on the other. Keep these derivatives outside the discard branches.
-	vec2 slope = vec2(dFdx(bevel),dFdy(bevel)) * 2.6;
-	float relief = dot(slope,vec2(-0.65,-0.76)) * inversesqrt(1.0+dot(slope,slope));
-	float loss = phase - 9.40 + 1.88*p.y + 0.75*p.x + 0.48*vein + 1.79*(field-0.5);
-	float natural = smoothstep(-0.31,0.64,loss);
-	float rough = (grain-0.5)*2.1 + (vein-0.38)*6.9 + (field-0.5)*22.0;
-	float touch = max(eroded(to_card(at_a),heat_a,rough),eroded(to_card(at_b),heat_b,rough));
-	float thaw = max(natural,touch);
-	float spread = max(crystal,smoothstep(-0.20,0.19,t));
-	if (spread < 0.001 || thaw > 0.999) { discard; }
-	float rim = pow(max(0.0,1.0-abs(dot(VIEW,NORMAL))),2.1);
-	float sky = clamp(0.42+0.41*NORMAL.y-0.39*NORMAL.x+0.17*rim,0.0,1.0);
-	float flare = max(sparkle((t-0.10)*2.83),ridge*sparkle((growing-0.085)*3.02));
-	float wet = wet_lip(thaw);
-	float beam = sparkle(sin(phase*1.8 + tilt*2.0 + dot(p,vec3(3.1,2.1,-1.62)))*3.2);
-	float flash = beam * smoothstep(0.64,0.98,grain + 0.30*facet);
-	float glints = (0.67*flash + 0.62*flare)*(0.11+fern) + 0.24*wet*(0.43+sky);
-	float light = clamp(0.74*facet + 0.46*sky + 0.55*relief,0.0,1.0);
-	float sheen = sparkle((field+0.52*sky+relief*0.36-0.9)*4.6);
-	vec3 frost = mix(vec3(0.02,0.15,0.27),vec3(0.27,0.73,0.89),clamp(sky+0.31*relief,0.0,1.0));
-	vec3 prisms = mix(vec3(0.14,0.31,0.58),vec3(0.99,0.98,1.0),light);
-	vec3 color = mix(frost,prisms,fern) + vec3(0.16,0.29,0.39)*(rim+0.72*wet);
-	color += vec3(0.56,0.84,0.97)*(0.24*sheen + 0.24*max(0.0,relief));
-	ALBEDO = color*color;
-	EMISSION = vec3(0.49,0.89,1.0) * glints;
-	float body = (0.083+0.12*sky+0.22*rim+0.069*grain+0.08*sheen)*(1.0-0.53*bed);
-	ALPHA = clamp(body + 0.68*fern + 0.28*flare + 0.23*wet, 0.0, 0.99) * spread * (1.0-thaw);
+	float bevel = 0.39*facet + 0.61*chip.r;
+	vec2 slope = vec2(dFdx(bevel),dFdy(bevel))*2.4;
+	float relief = dot(slope,vec2(-0.65,-0.76))*inversesqrt(1.0+dot(slope,slope));
+
+	// Negative normal curvature on a smooth recess catches snow too.
+	// Use a screen-independent radial test on the flat cut faces.
+	vec3 dx = dFdx(p);
+	vec3 dy = dFdy(p);
+	float bend = dot(dFdx(n),dx)+dot(dFdy(n),dy);
+	float hollow = smoothstep(0.8,11.0,-bend/max(dot(dx,dx)+dot(dy,dy),0.000001));
+	float pocket = 1.0-smoothstep(-0.12,0.09,dot(p,n));
+	float deposit = clamp(0.62*smoothstep(0.02,0.86,n.y)+0.33*pocket+0.38*hollow,0.0,1.0);
+	float loss = phase-9.46+1.79*p.y+0.59*p.x+0.24*vein+1.03*(field-0.5);
+	float thaw = smoothstep(-0.53,0.82,loss);
+	vec2 a = footprint(to_card(at_a),heat_a,return_a,vein,field-0.5);
+	vec2 b = footprint(to_card(at_b),heat_b,return_b,vein,field-0.5);
+	float regrow = max(a.y,b.y);
+	float heat = max(a.x,b.x);
+	float spread = max(regrow,max(crystal,smoothstep(-0.054,0.18,t)));
+	float fern = max(chip.r*1.29*spread,crystal);
+	// A brief local whitening just behind the tips, with clear mineral ahead.
+	float shock = wave+(field-0.5)*0.085;
+	float snap = smoothstep(-0.02,0.07,shock)*(1.0-smoothstep(0.09,0.53,shock));
+	float wet = wet_lip(thaw)*(1.0-regrow)*spread;
+	float keep = max(1.0-thaw,regrow)*(1.0-heat);
+	if ((spread+snap)*keep+wet < 0.001) { discard; }
+
+	float rim = max(0.0,1.0-abs(dot(VIEW,NORMAL)));
+	float sky = clamp(0.46+0.44*NORMAL.y-0.28*NORMAL.x+0.11*rim,0.0,1.0);
+	float light = clamp(0.54*facet+0.51*sky+0.48*relief+0.13*deposit,0.0,1.0);
+	vec3 frost = mix(vec3(0.37,0.43,0.49),vec3(0.98,0.99,1.0),light);
+	vec3 color = mix(frost,vec3(0.86,0.90,0.94),snap*0.73);
+	// Narrow, view-dependent flashes on individual platelets.
+	float reflection = dot(NORMAL,vec3(-0.31,0.53,0.79))+0.12*relief;
+	float flash = sparkle((reflection-0.94)*17.0)*smoothstep(0.53,0.82,facet);
+	float glint = flash*fern + wet*max(0.0,relief)*sky;
+	ALBEDO = color*color + vec3(1.0)*glint*0.89;
+	float body = (0.035+0.081*sky+0.13*rim*rim+0.20*deposit*field)*(1.0-0.46*bed);
+	float ice = body*spread+(0.39+0.27*deposit)*fern+snap*(0.27+0.19*field);
+	ALPHA = clamp(ice*keep+wet*(0.048+0.19*glint)*(1.0-heat),0.0,0.95);
 }
