@@ -91,7 +91,7 @@ void vertex() {
 
 // Use the same non-tiling nine-patch as Reveal's KitBox. The studio
 // window and the slate have different radii where they meet the brass.
-vec4 foundation(vec2 p,float inset,float panel) {
+vec4 foundation(vec2 p,float inset,float panel,out float brass) {
 	vec2 extent = vec2(textureSize(casing,0))/3.0;
 	vec2 inner = clamp((p-26.0)/(frame.xy-52.0),vec2(0.0),vec2(1.0));
 	vec2 patch = p+(extent-frame.xy)*inner;
@@ -103,7 +103,9 @@ vec4 foundation(vec2 p,float inset,float panel) {
 	base = mix(base,vec4(mix(haze,rock,panel),1.0),inset);
 	float y = (at.y+window.x)*3.0/float(textureSize(divider,0).y);
 	vec4 lip = texture(divider,vec2(p.x/frame.x,y));
-	base.rgb = mix(base.rgb,lip.rgb,lip.a*step(0.0,y)*step(y,1.0));
+	float band = lip.a*step(0.0,y)*step(y,1.0);
+	brass = max(1.0-inset,band);
+	base.rgb = mix(base.rgb,lip.rgb,band);
 	return base;
 }
 
@@ -117,33 +119,28 @@ float arrival(vec2 p,float route) {
 	return mix(glass,tail,smoothstep(frame.z-62.0,frame.z+9.0,p.y));
 }
 
-vec3 bead(vec3 color,vec2 p,vec2 seam,float opened,float motion) {
+// The slate keeps its gold. Glass only lets it run through: the crack
+// closes behind the cooling front. Brass mends clean, no gold on it.
+vec3 bead(vec3 color,vec2 p,vec2 seam,float opened,float motion,float brass,float glass) {
 	float d = seam.x;
 	float age = fracture.z-pour-arrival(p,seam.y);
 	float heat = molten(age);
 	float laid = smoothstep(-0.042,0.018,age);
-	vec2 grain = p/42.0;
-	vec2 scar = texture(hammered,grain).rg*2.0-1.0;
-	float beaten = texture(aurotex,grain).r;
-	float width = (0.94+0.18*sin(p.y*0.18+p.x*0.093)+0.26*beaten+0.14*scar.x);
-	width *= 1.0+0.35*heat+0.19*sin(p.x*0.033-p.y*0.049);
-	width *= mix(0.90,1.08,smoothstep(frame.z-46.0,frame.z+36.0,p.y));
-	float x = d/max(0.25,width);
-	vec3 n = normalize(vec3(-detail.xy*x*0.91+scar*0.39,1.0));
-	vec3 refl = reflect(vec3(0.0,0.0,-1.0),n);
-	float key = max(0.0,dot(refl,vec3(-0.61,-0.56,0.56)));
-	float glint = peak((refl.x+0.55+0.2*sin(p.y*0.04)+tilt)*2.1);
-	float light = 0.30+0.25*beaten+0.15*n.z+0.71*pow(key,8.0)+0.43*glint;
-	light += 0.13*sin(p.x*0.086+p.y*0.062)+0.18*scar.y-0.32*x+0.13*detail.y*x;
-	vec3 metal = anneal(leaf(light),age);
-	float fill = 1.0-smoothstep(width-0.23,width+0.24,d);
-	float cut = 1.0-smoothstep(width+0.10,width+0.85,d);
+	float closed = max(brass*laid,glass*smoothstep(0.12,0.95,age));
+	float width = 1.62*(1.0+0.17*sin(p.y*0.18+p.x*0.093)+0.13*sin(p.x*0.033-p.y*0.049));
+	width *= 1.0+0.25*heat;
+	float x = d/width;
+	float gap = 1.12;
+	vec3 metal = native(vec3(-detail.xy*min(x,1.0)*0.8,1.0),p*0.05,(p.x*0.6+p.y*0.4)/320.0+tilt*0.2,vec3(0.94,0.75,0.30));
+	metal = anneal(metal,age);
+	float fill = 1.0-smoothstep(width-0.27,width+0.2,d);
+	float cut = 1.0-smoothstep(gap+0.10,gap+0.85,d);
 	vec3 split = mix(vec3(0.022,0.013,0.019),vec3(0.12,0.05,0.016),motion);
-	vec3 c = mix(color,split,opened*cut);
-	float lip = peak((d-width-0.46)*1.12);
+	vec3 c = mix(color,split,opened*cut*(1.0-max(closed,laid)));
+	float lip = peak((d-gap-0.46)*1.12);
 	c += vec3(0.61,0.51,0.34)*lip*opened*(1.0-laid)*(0.68+0.51*detail.y);
-	c = mix(c,metal,laid*fill);
-	c += vec3(1.0,0.38,0.052)*heat*(0.82*peak(d*0.067)+0.23*peak(d*0.021));
+	c = mix(c,metal,laid*fill*(1.0-closed));
+	c += vec3(1.0,0.38,0.052)*heat*(0.82*peak(d*0.067)+0.23*peak(d*0.021))*(1.0-0.7*brass);
 	return c;
 }
 
@@ -171,7 +168,10 @@ void fragment() {
 		float panel = 1.0-smoothstep(21.65,22.35,length(h));
 		vec2 mirrored = vec2(frame.x-p.x,p.y);
 		vec3 backing = texture(reverse,(mirrored-art.xy)/art.zw).rgb;
-		base = foundation(p,inset,panel);
+		float brass;
+		base = foundation(p,inset,panel,brass);
+		float glass = verso ? 0.0 : inset*(1.0-panel);
+		if (verso) brass = 1.0-inset;
 		bool turned = flight.y>0.5;
 		bool opposite = fired.z<0.0;
 		if (verso) {
@@ -183,7 +183,7 @@ void fragment() {
 			float keep = 1.0-smoothstep(1.25,1.89,age);
 			base.rgb = mix(base.rgb,texture(previous,uv).rgb,keep*float(!opposite && !turned));
 		}
-		if (seam.x<48.0) base.rgb = bead(base.rgb,p,seam,opened,motion);
+		if (seam.x<48.0) base.rgb = bead(base.rgb,p,seam,opened,motion,brass,glass*(1.0-brass));
 		if (!verso && !substrate) {
 			if (!flying) {
 				vec4 jewel = texture(specimen,(p-window.xy)/window.zw);

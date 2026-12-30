@@ -37,7 +37,7 @@ void fragment() {
 	float seed = max(0.0,fracture.w-1.0);
 	float d = weld(p,seed);
 	float pixel = clamp(fwidth(d),0.00052,0.006);
-	float w = 0.00625*(1.0-host*0.31)*(1.0+0.19*sin(57.0*p.y+29.0*p.z));
+	float w = 0.0084*(1.0-host*0.31)*(1.0+0.19*sin(57.0*p.y+29.0*p.z));
 	float x = d/w;
 	float channel = 1.0-smoothstep(w*1.45,w*1.45+pixel,d);
 	float metal = 1.0-smoothstep(w,w+pixel,d);
@@ -49,15 +49,16 @@ void fragment() {
 	vec3 n = NORMAL/max(length(NORMAL),0.0001);
 	float gaze = clamp(dot(n,VIEW/max(length(VIEW),0.0001)),0.0,1.0);
 	vec2 uv = p.xy*3.1+p.z*1.6;
-	float light = 0.18+0.20*texture(aurotex,uv).r+0.57*peak((x-0.35)*1.57)+0.19*gaze;
-	light -= 0.19*x;
-	light += 0.18*cos(17.0*p.y+5.0*n.x)+0.19*texture(hammered,uv).r;
-	light += 0.095*teeth(140.0*p.x+259.0*p.y);
-	vec3 gold = anneal(leaf(light),age);
-	gold = gold*gold+vec3(2.4,1.19,0.23)*molten(age);
+	// the bead's slope away from its crest, on the stone's own face
+	vec2 away = vec2(dFdx(d),-dFdy(d));
+	away /= max(length(away),0.000001);
+	vec3 crest = vec3(n.x*0.35+away.x*min(x,1.0)*0.8,-n.y*0.35-away.y*min(x,1.0)*0.8,1.0);
+	vec3 gold = native(crest,uv,dot(p,vec3(0.9,1.5,0.6)),vec3(0.94,0.75,0.30));
+	gold = anneal(gold,age);
+	gold = gold*gold*gold*1.3+vec3(2.4,1.19,0.23)*molten(age);
 	vec3 ditch = mix(vec3(0.008,0.001,0.0),vec3(0.086,0.022,0.005),peak(x));
-	vec3 color = mix(ditch,gold,metal*laid);
-	float alpha = opened*channel;
+	vec3 color = mix(ditch,gold,laid);
+	float alpha = opened*mix(channel,metal,laid);
 	if (seed>0.5) {
 		float prior = weld(p,seed-1.0);
 		float holding = (1.0-smoothstep(w,w+pixel,prior))*(1.0-smoothstep(0.53,1.35,fire));

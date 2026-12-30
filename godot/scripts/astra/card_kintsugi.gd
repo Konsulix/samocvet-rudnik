@@ -5,7 +5,7 @@ extends "res://scripts/astra/legend_stage.gd"
 const PlaneView := preload("res://scripts/astra/legend_kintsugi_plane.gd")
 const Shape := preload("res://scripts/astra/legend_porcelain.gd")
 const POUR := 3.92
-const SOUND := ["frost_snap","crack","crust","pop","swap","br_pour","price_up","open"]
+const SOUND := ["frost_snap","crack","crust","pop","swap","price_up","open"]
 var _plane: PlaneView
 var _mounting := false
 var _data: Dictionary
@@ -78,6 +78,7 @@ func prepare(step: int) -> void:
 			for mat: ShaderMaterial in [_surface,_face]:
 				mat.set_shader_parameter("aurotex",preload("res://assets/textures/gold/gold_diff.png"))
 				mat.set_shader_parameter("hammered",preload("res://assets/textures/gold/gold_nrm.png"))
+				mat.set_shader_parameter("worn",preload("res://assets/textures/gold/gold_rough.png"))
 				mat.set_shader_parameter("pour",POUR)
 			_face.set_shader_parameter("reverse",_clips.reverse)
 			_face.set_shader_parameter("slate",preload("res://assets/ui/kit/stone_big.png"))
@@ -260,14 +261,7 @@ func _soundtrack(t: float,dt: float) -> void:
 		_play("swap" if i%2 else "pop",-13.0 if i<10 else -6.0,0.81+0.12*(i%4),i)
 		if i%4==2: _buzz(15 if i<10 else 38)
 	if t>=POUR and t-dt<POUR:
-		_play("br_pour",-14,0.93)
-		_play("br_pour",-10,0.77,1)
 		_buzz(32)
-	if t>POUR:
-		var burn: AudioStreamPlayer = _voices.br_pour[0]
-		burn.volume_db = -14.0-50.0*smoothstep(6.76,7.77,t)
-		if t>=7.77 and burn.playing: burn.stop()
-	if t>=5.96 and t-dt<5.96: _play("br_pour",-15,0.73,1)
 	if t>=7.43 and t-dt<7.43:
 		_play("price_up",-11,1.23)
 		_buzz(18)
