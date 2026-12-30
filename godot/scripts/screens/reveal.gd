@@ -557,7 +557,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 				fit.call_deferred()
 				break
 	# kintsugi breaks the card's panel and mends it with gold; its buttons on the card's back (CardKintsugi)
-	var kin_fx := String(gene.fx)
+	var kin_fx := "" if s.has("astra_fx") else String(gene.fx)   # (30.12: her card has it — ours stays away)
 	view.built.connect(func(p: Node3D) -> void: CardKintsugi.attach(card, view, info, v, p, kin_fx, s))
 	# and the opal fire turns the panel's slate to opal (CardOpal)
 	view.built.connect(func(_p: Node3D) -> void: CardOpal.attach(card, view, info, kin_fx, s))
@@ -711,6 +711,15 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 				ac.modulate.a = 0.0
 				chips[id] = ac
 				flow.add_child(ac)
+			# (mended with gold: not a gene of hers, but it is on the stone)
+			if s.get("mended", false) and grown.has("mended"):
+				genes["mended"] = ["Mended with gold", true]
+				order.push_front("mended")
+				var gc := chip("Mended with gold", true, false, true)
+				gc.modulate.a = 0.0
+				chips["mended"] = gc
+				flow.add_child(gc)
+				flow.move_child(gc, 0)
 			flow.visible = order.size() > 0
 		else:
 			Awards.saw_grown(s, grown)

@@ -741,6 +741,9 @@ func _ready() -> void:
 		fst.area = 0
 		fst.dl = 1
 		fst.id = Save.next_uid()
+		# (built as the game would: Astra's stone for a legend of hers; `fx_ours` - our old one)
+		for ak: String in ["astra", "astra_seed", "astra_fx"]: fst.erase(ak)
+		if not args.has("fx_ours"): Stones.astra_mark(fst)
 		fst.value = Stones.price(fst, 0, 1)
 		fst.test = true
 		fst.fx_inv = true
@@ -895,6 +898,7 @@ func _ready() -> void:
 		ks.integ = 100
 		ks.area = 0
 		ks.dl = 1
+		Stones.astra_again(ks)
 		ks.value = Stones.price(ks, 0, 1)
 		ks.test = true
 		ks.kin_inv = true

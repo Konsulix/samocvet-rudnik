@@ -59,6 +59,7 @@ static func build(o: Dictionary) -> Node3D:
 		if ar: ar.set_meta("life_mine", Nature.area_of(AstraSpecies.sid_of(String(aopts.get("mineral", "")) if String(o.astra) == "skull" else String(o.astra))))
 		if ar and not bool(OL.get("forced")): OL.call("grow_rolled", ar, int(o.get("seed", 1)))
 		elif ar: OL.call("grow", ar, int(o.get("seed", 1)))
+		if ar and o.get("mend", false): _mend_astra(ar, int(o.get("seed", 1)))
 		return ar
 	b.mended = bool(o.get("mend", false))
 	var r := b._specimen(o)
@@ -166,6 +167,59 @@ func _mend(r: Node3D) -> void:
 	var gr: Dictionary = r.get_meta("grown", {})
 	gr["mended"] = [spot] if not spot.is_empty() else [[Vector3.ZERO, UP]]
 	r.set_meta("grown", gr)
+
+## (30.12) and one of Astra's: the seams of her own kintsugi card over the stone and its rock (what grows on it is left
+## alone); the badge points at a seam high on the stone's face
+static func _mend_astra(r: Node3D, seed_v: int) -> void:
+	var parts: Array[MeshInstance3D] = []
+	var box := AABB()
+	for n in r.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null or not mi.visible or mi.has_meta("gene") or mi.has_meta("our_life"): continue
+		var b := SpecUtil.rel_xform(mi, r) * mi.get_aabb()
+		if b.size.length() < 0.001: continue
+		box = b if parts.is_empty() else box.merge(b)
+		parts.append(mi)
+	if parts.is_empty(): return
+	var span := maxf(box.size.length() * 0.5, 0.001)
+	var own := posmod(seed_v, 101) / 101.0
+	var mats := []
+	var spot := []
+	var best := INF
+	for mi in parts:
+		var x := SpecUtil.rel_xform(mi, r)
+		if (x * mi.get_aabb()).size.length() < span * 0.15: continue
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/astra_mend.gdshader")
+		m.set_shader_parameter("part", Projection(x))
+		m.set_shader_parameter("centre", box.get_center())
+		m.set_shader_parameter("span", span)
+		m.set_shader_parameter("own", own)
+		m.set_shader_parameter("host", 1.0 if mi.has_meta("base") else 0.0)
+		for k: String in ["diff", "nrm", "rough"]: m.set_shader_parameter("gold_" + k, load("res://assets/textures/gold/gold_%s.png" % k))
+		mi.material_overlay = m
+		mats.append(m)
+		if mi.has_meta("base") and best < INF: continue
+		var pts := mi.mesh.get_faces()
+		var step := maxi(1, pts.size() / 1200)
+		for i in range(0, pts.size(), step):
+			var p := x * pts[i]
+			var q := (p - box.get_center()) / span
+			var score := absf(_weld(q, own)) * 8.0 - 0.4 * q.dot(VIEW_DIR.normalized()) - 0.25 * q.y
+			if score < best:
+				best = score
+				spot = [p, VIEW_DIR]
+	r.set_meta("mend_mats", mats)
+	r.set_meta("mend_caps", [])
+	var gr: Dictionary = r.get_meta("grown", {})
+	gr["mended"] = [spot] if spot.size() else [[box.get_center(), VIEW_DIR]]
+	r.set_meta("grown", gr)
+
+## shaders/astra/weld.gdshaderinc weld_at's main fracture (seed 0)
+static func _weld(p: Vector3, own: float) -> float:
+	var t := func(v: float) -> float: return absf(v - floorf(v) - 0.5) * 2.0 - 0.5
+	var c: Vector3 = p + 0.033 * Vector3(t.call(p.y * 8.6 + own), t.call(p.z * 6.4 + p.x * 4.2), t.call(p.x * 7.9))
+	return c.y + 0.36 * c.x + 0.28 * c.z - 0.076 + 0.066 * float(t.call(c.x * 4.31 + own))
 
 static var _mend_sh := {}
 static func _has_mend(sh: Shader) -> bool:

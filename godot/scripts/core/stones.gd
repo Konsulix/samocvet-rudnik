@@ -380,9 +380,10 @@ const ASTRA_SKINS := ["bone", "nacre", "gilt", "kintsugi", "glass", "agate", "op
 	"gold", "feathers"]
 
 ## (30.12) the legends the owner has accepted from Astra (docs/astra-legends.md): our effect -> her card
-## (scripts/astra/card_<id>.gd). The others, the pairs and the skulls are still ours. A new one is added here, and its
+## (scripts/astra/card_<id>.gd). The others, the pairs and the other skulls are still ours. A new one is added here, and its
 ## finds kept before move over once (Save._astra_legends)
-const ASTRA_LEGENDS := {lightning = "lightning", discharge = "lightning", lava = "lava", heart = "heart"}
+const ASTRA_LEGENDS := {lightning = "lightning", discharge = "lightning", lava = "lava", heart = "heart",
+	levitate = "levitation", frost = "frost", kintsugi = "kintsugi", den = "den"}
 
 ## a legend set by hand on a rolled find: its body is chosen again (astra_mark)
 static func astra_again(st: Dictionary) -> void:
@@ -406,8 +407,10 @@ static func astra_mark(st: Dictionary) -> bool:
 	var own := ""
 	if bool(st.get("legend", false)) or st.has("fx"):
 		# (30.12) a legend whose card Astra has made anew stands on her stone; the rest keep our builder
-		if String(st.get("form", "")) == "skull": return false
 		var gene := SpecGenome.of(Spec.of_stone(st))
+		# (of the skulls only the cave bear's den is hers yet)
+		if (String(st.get("form", "")) == "skull") != (String(gene.fx) == "den"): return false
+		if String(gene.fx) == "den" and not AstraSpecies.on_skull(sid): return false
 		own = String(ASTRA_LEGENDS.get(String(gene.fx), "")) if String(gene.get("pair", "")) == "" else ""
 		if own == "": return false
 		st.fx = String(gene.fx)      # (pinned: the genome chose it by our body, and prices it)
