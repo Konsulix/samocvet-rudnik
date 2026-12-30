@@ -1,8 +1,9 @@
 """Two projections of the animal for the 2D layers.
 
--P strike.py -- <directory> --views shadow --coat .23 --res 768 --samples 5
--P strike.py -- <directory> --views paw --res 384 --samples 18
-Pack paw00..15.png with ffmpeg -i paw%02d.png -vf tile=4x4 -frames:v 1 strike.png
+-P strike.py -- <directory> --views shadow --coat .23 --res 448 --samples 5
+-P strike.py -- <directory> --views paw --res 368 --samples 18
+ffmpeg -i shadow%02d.png -vf alphaextract,tile=4x4 -frames:v 1 shadow.png
+ffmpeg -i paw%02d.png -vf tile=4x4 -frames:v 1 strike.png
 """
 import sys
 from pathlib import Path
@@ -89,20 +90,18 @@ def cast():
     for name,p,_,_,_,_,_,_ in geo.parts:
         p[:,1] -= .80*np.maximum(0.,-p[:,2]-.27)**1.48
         if name=='Notched pinna':
-            p[:,1] += (.232 if p[0,0]<0 else -.049)*fade(.63,1.044,p[:,1])
-            p[:,2] -= .063
+            p[:,1] += (.317 if p[0,0]<0 else -.048)*fade(.63,1.044,p[:,1])
+            p[:,2] += .29*(p[:,2]+.135)-.047
     # Chest and forelimbs continue below the silhouette of the actual
     # head. The paw is clear of the jaws in profile even at phone size.
     geo.ball('Chest',L(.15,-2.16,-.87),L(1.09,1.977,1.066),L(.11,.08,.063),FUR,res=29)
     arc = np.linspace(0,1,39)
     line = vec(-.661-.137*arc,-2.502+.601*arc,-.96+1.963*arc)
-    geo.tube('Raised arm',line,.45-.217*arc,L(.113,.079,.049),FUR,sides=23)
+    geo.tube('Raised arm',line,.457-.197*arc,L(.113,.079,.049),FUR,sides=23)
     geo.ball('Raised paw',L(-.814,-1.947,1.026),L(.39,.271,.372),L(.08,.063,.029),FUR)
     for i in range(5):
         line = vec(-.583-i*.117-.04*arc,-2.146+.088*i-.26*arc**2,1.2+.445*arc-.017*(i-2)**2)
         geo.tube('Nail',line,.047*(1.025-arc),L(.65,.5,.32),ENAMEL,axes=(1,0,0))
-    root = realize()
-    root.rotation_euler[0] = -.378
     cam = rig(sc,opts)
     mat = bpy.data.materials.new('Occlusion')
     nodes = mat.node_tree.nodes
@@ -111,13 +110,43 @@ def cast():
     mat.node_tree.links.new(emit.outputs[0],nodes['Material Output'].inputs[0])
     sc.view_layers[0].material_override = mat
     cam.data.type = 'ORTHO'
-    cam.data.ortho_scale = 5.299
-    center = Vector((0,.236,-1.045))
+    cam.data.ortho_scale = 5.45
+    center = Vector((0,.181,-1.045))
     cam.location = center+Vector((-11,-3.45,0))
     cam.rotation_euler = (center-cam.location).to_track_quat('-Z','Y').to_euler()
     sc.render.film_transparent = True
-    sc.render.filepath = str(opts.out/'shadow.png')
-    bpy.ops.render.render(write_still=True)
+    # The silhouette is a real side projection. The bear rears, the foreleg
+    # swings from the shoulder and the jaw gapes through the same hinge as
+    # in the card. Only the alpha channel is needed on stone.
+    joint = Vector((0,.96,-2.502))
+    for i in range(16):
+        t = i/15.
+        opts.jaw = .035+.965*fade(.086,.95,t)
+        opts.snarl = .13+.87*fade(.043,.702,t)
+        root = realize()
+        arm = bpy.data.objects.new('Shoulder',None)
+        bpy.context.collection.objects.link(arm)
+        arm.parent = root
+        arm.location = joint
+        for obj in root.children:
+            if obj.name.startswith(('Raised','Nail')):
+                obj.parent = arm
+                obj.location = -joint
+        arm.rotation_euler[0] = .76-.618*fade(.01,.917,t)
+        arm.rotation_euler[2] = .12*(1.-t)
+        root.rotation_euler[0] = -.053-.438*t
+        root.rotation_euler[2] = .194*(1.-t)
+        root.location.z = -.107*(1.-t)
+        sc.render.filepath = str(opts.out/('shadow%02d.png'%i))
+        bpy.ops.render.render(write_still=True)
+        for obj in list(root.children_recursive)+[root]:
+            data = obj.data
+            bpy.data.objects.remove(obj,do_unlink=True)
+            if data and not data.users:
+                if isinstance(data,bpy.types.Mesh):
+                    bpy.data.meshes.remove(data)
+                elif isinstance(data,bpy.types.Curves):
+                    bpy.data.hair_curves.remove(data)
 
 
 def strike():
