@@ -5,6 +5,10 @@ render_mode unshaded, cull_disabled, fog_disabled, shadows_disabled;
 // The glazing itself is the portal. The sky is at infinity, the wooded
 // ground at finite distance, so both panes of a corner agree while
 // the eye travels. No transparent full-screen pass or second camera.
+// NASA SVS CGI Moon Kit #4720, LRO WAC albedo and LOLA elevation.
+// Both cylindrical maps are centred on the near side at longitude zero.
+uniform sampler2D moon_albedo : filter_linear_mipmap, repeat_disable;
+uniform sampler2D moon_height : filter_linear_mipmap, repeat_disable;
 uniform sampler2D sky_map : filter_linear_mipmap, repeat_disable;
 uniform sampler2D horizon : filter_linear_mipmap, repeat_disable;
 uniform sampler2D vapour : filter_linear_mipmap, repeat_enable;
@@ -207,11 +211,11 @@ vec3 twinkle(vec2 st) {
 	vec2 offset = vec2(crystal_hash(cell+7.13),crystal_hash(cell-5.67));
 	vec2 d = fract(grid)-(.18+.64*offset);
 	float r2 = dot(d,d);
-	float wave = .5+.5*sin(TIME*(1.9+seed*2.7)+offset.x*42.);
-	float pulse = wave*wave*(.63+.37*sin(TIME*1.35+offset.y*59.));
+	float phase = offset.x*42.;
+	float pulse = sin(TIME*(.52+.44*seed)+phase)*sin(TIME*.37+offset.y*59.);
 	float core = exp(-970.*r2);
 	float halo = exp(-114.*r2);
-	float power = (.09+2.35*pulse)*smoothstep(.36,.9,seed);
+	float power = (.49+.12*pulse)*smoothstep(.36,.9,seed);
 	return mix(vec3(.64,.81,1.),vec3(1.,.91,.73),offset.y)
 		*power*(core+.21*halo);
 }
@@ -221,8 +225,8 @@ vec3 clear_sky(vec3 ray, vec2 st, vec2 a, vec2 clouds) {
 	stars *= mix(vec3(.912,.921,.997),vec3(1.18,1.122,1.07),smoothstep(.3,.84,stars.r));
 	// Scintillation is tied to bright texels of the star atlas, never the camera.
 	float phase = dot(st,vec2(457.,291.));
-	float pulse = sin(phase+TIME*2.7)*sin(phase*.43-TIME*1.71);
-	stars *= 1.+.88*pulse*smoothstep(.17,.43,stars.r);
+	float pulse = sin(phase+TIME*.83)*sin(phase*.43-TIME*.49);
+	stars *= 1.+.07*pulse*smoothstep(.17,.43,stars.r);
 	stars += twinkle(st);
 	if (garden) stars += vec3(.69,.85,1.)*meteor(a,TIME);
 	float distance2 = 1.;
@@ -233,17 +237,34 @@ vec3 clear_sky(vec3 ray, vec2 st, vec2 a, vec2 clouds) {
 		vec3 m = ray-moon;
 		float rr = dot(m,m);
 		distance2 = rr;
-		float maria = texture(vapour,m.xy*4.7).b;
-		moonlight = .09+.91*(.5+.5*lunar_sun.y);
-		stars += moonlight*vec3(.368,.541,.754)*(.356/(1.+87.*rr)+.516/(1.+1146.*rr));
-		float edge = 1.-smoothstep(.00068,.000758,rr);
-		// Project the sphere onto the sky. The lit limb grows on the right.
-		vec3 east = normalize(cross(moon,vec3(0.,1.,0.)));
-		float x = dot(m,east)/.02681;
-		float z = sqrt(max(0.,1.-rr/.000719));
-		float lit = smoothstep(-.045,.045,dot(vec2(x,z),lunar_sun));
-		vec3 disc = mix(vec3(.063,.107,.194),vec3(.947,.969,1.),lit);
-		stars = mix(stars,disc*(.786+.318*maria),edge);
+		moonlight = .015+.985*(.5+.5*lunar_sun.y);
+		stars += moonlight*vec3(.368,.541,.754)*(.356/(1.+87.*rr)+.46/(1.+1146.*rr));
+		const float radius = .031;
+		float dist = sqrt(rr)/radius;
+		float aa = max(.004, .6*fwidth(dist));
+		if (dist < 1.+aa) {
+			vec3 east = normalize(cross(moon,vec3(0.,1.,0.)));
+			vec3 north = cross(east,moon);
+			float x = dot(m,east)/radius;
+			float y = dot(m,north)/radius;
+			float z = sqrt(max(.00001,1.-dist*dist));
+			float lon = atan(x,z);
+			float lat = asin(clamp(y,-1.,1.));
+			vec2 uv = vec2(.5+lon/TAU,.5-lat/PI);
+			float lod = clamp(log2(163.*aa/.6),.0,3.);
+			float maria = textureLod(moon_albedo,uv,lod).g;
+			// East-west slope faces the moving sun. Limit relief near the poles.
+			vec2 step_u = vec2(2./1024.,0.);
+			float slope = textureLod(moon_height,uv+step_u,lod+.4).r - textureLod(moon_height,uv-step_u,lod+.4).r;
+			float sun = dot(vec2(x,z),lunar_sun);
+			float grazing = dot(vec2(cos(lon),-sin(lon)),lunar_sun);
+			float light = sun - clamp(1.65*slope,-.135,.135)*grazing;
+			float lit = smoothstep(-.052,.09,light);
+			float rock = clamp(.13+1.26*maria,.26,1.12);
+			vec3 earthshine = vec3(.057,.092,.153)*(.67+rock*.40);
+			vec3 day = vec3(1.,.98,.92)*rock*sqrt(clamp(1.7*light+.16,.0,1.45));
+			stars = mix(stars,mix(earthshine,day,lit),1.-smoothstep(1.-aa,1.+aa,dist));
+		}
 	}
 	float front = cloud_front(a.x-.061+.24*(a.y-.468),TIME);
 	float veil = .22*clouds.x + (.10+.32*front)*clouds.y + .16*front;

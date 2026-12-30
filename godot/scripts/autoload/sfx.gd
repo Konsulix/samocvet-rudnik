@@ -403,11 +403,15 @@ func _sample(f: String) -> AudioStream:
 	return _streams[f]
 
 ## background music for "home" or "level": cross-fades to it (levels alternate between their two loops)
-func music(track: String) -> void:
+var _in_cabinet := false
+func music(track: String, cabinet := false) -> void:
 	if Reveal.chips_max > 0: return   # the showcase's recordings: only the game's sounds, the film brings its own music
+	var balance_changed := _in_cabinet != cabinet
+	_in_cabinet = cabinet
 	var own := "%s_%d" % [track, Save.area()]
 	if MUSIC.has(own): track = own
 	if track == _track and _music[_cur].playing:
+		if balance_changed: duck(0., .75)
 		return
 	_track = track
 	var list: Array = MUSIC[track]
@@ -415,6 +419,7 @@ func music(track: String) -> void:
 	if track.begins_with("level"): _level_i += 1
 	# the same theme on both screens plays on without a restart
 	if _music[_cur].playing and _music[_cur].stream and _music[_cur].stream.resource_path == path:
+		if balance_changed: duck(0., .75)
 		return
 	var st: AudioStream = load(path)
 	st.set("loop", true)   # Ogg and MP3 both loop
@@ -458,7 +463,7 @@ func music_off() -> bool:
 	return no_music or Save.d.get("mute", false) or Save.d.get("no_music", false)
 
 func _music_db() -> float:
-	return -80.0 if music_off() else MUSIC_DB
+	return -80.0 if music_off() else MUSIC_DB - (8. if _in_cabinet else 0.)
 
 ## sound switched on or off, or the music alone
 func apply_mute() -> void:

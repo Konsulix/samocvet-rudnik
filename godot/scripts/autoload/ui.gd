@@ -103,9 +103,9 @@ func glass(radius := 16, alpha := 0.66) -> StyleBoxFlat:
 	s.border_color = Color(1, 1, 1, 0.14)
 	s.set_border_width_all(1)
 	s.set_corner_radius_all(radius)
-	s.shadow_color = Color(0, 0, 0, 0.35)
-	s.shadow_size = 8
-	s.shadow_offset = Vector2(0, 4)
+	s.shadow_color = Color(0, 0, 0, 0.25)
+	s.shadow_size = 5
+	s.shadow_offset = Vector2(0, 2)
 	s.set_content_margin_all(10)
 	return s
 
@@ -120,8 +120,8 @@ func button_style(kind: String, pressed := false) -> StyleBoxFlat:
 	s.border_width_bottom = 2 if pressed else 6
 	s.set_content_margin_all(12)
 	s.content_margin_top = 14 if pressed else 12
-	s.shadow_color = Color(top, 0.35) if kind in ["gold", "green"] else Color(0, 0, 0, 0.3)
-	s.shadow_size = 10
+	s.shadow_color = Color(top, 0.35) if kind in ["gold", "green"] else Color(0, 0, 0, 0.22)
+	s.shadow_size = 6
 	return s
 
 ## a quiet button for cards: dark glass with a thin coloured rim and coloured text (soft_gold, soft_green, ...);
@@ -197,8 +197,8 @@ func marble(radius := 18, raised := true) -> StyleBoxFlat:
 	s.border_width_bottom = 4 if raised else 1
 	s.set_corner_radius_all(radius)
 	s.shadow_color = Color(0.25, 0.18, 0.1, 0.22)
-	s.shadow_size = 10
-	s.shadow_offset = Vector2(3, 5)
+	s.shadow_size = 6
+	s.shadow_offset = Vector2(2, 3)
 	s.set_content_margin_all(10)
 	return s
 
@@ -210,8 +210,8 @@ func slate(radius := 22) -> StyleBoxFlat:
 	s.set_border_width_all(2)
 	s.set_corner_radius_all(radius)
 	s.shadow_color = Color(0.2, 0.14, 0.08, 0.3)
-	s.shadow_size = 12
-	s.shadow_offset = Vector2(3, 6)
+	s.shadow_size = 7
+	s.shadow_offset = Vector2(2, 3)
 	s.set_content_margin_all(10)
 	return s
 
@@ -255,7 +255,7 @@ func over_picture(l: Label) -> Label:
 	l.add_theme_color_override("font_outline_color", EDGE_COL)
 	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
 	l.add_theme_constant_override("shadow_offset_x", 0)
-	l.add_theme_constant_override("shadow_offset_y", 2)
+	l.add_theme_constant_override("shadow_offset_y", 1)
 	l.add_theme_constant_override("shadow_outline_size", 7)
 	return l
 
@@ -281,7 +281,7 @@ func title(text: String, size := TITLE) -> Label:
 	var l := label(text, size, display)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
-	l.add_theme_constant_override("shadow_offset_y", 2)
+	l.add_theme_constant_override("shadow_offset_y", 1)
 	l.add_theme_constant_override("shadow_outline_size", 4)
 	return l
 

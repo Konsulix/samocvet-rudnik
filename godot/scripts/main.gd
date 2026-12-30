@@ -1554,7 +1554,7 @@ func _swap(n: Node) -> void:
 	Diag.where = n.get_script().get_global_name() if n.get_script() else String(n.name)
 	# a boss fight has started its own theme while mounting
 	if n is Level and (n as Level).model.boss_on(): return
-	Sfx.music("level" if n is Level else "home")
+	Sfx.music("level" if n is Level else "home", n is Cabinet3D)
 
 ## the loading screen over everything; the home screen appears under it as it fades
 func _boot() -> void:

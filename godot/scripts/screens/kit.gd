@@ -52,13 +52,13 @@ static func note(metal := "", pad := 10.0) -> KitBox:
 	var b := box("title", pad)
 	if metal != "": b.tex = tex("find/%s/note" % metal)
 	b.shadow = StyleBoxFlat.new()
-	# (25.12, the user: a strip of light between the frame's foot and its shadow) the shadow lies 3 pt lower than the note:
+	# (25.12, the user: a strip of light between the frame's foot and its shadow) the shadow lies 2 pt lower than the note:
 	# hollow, it began that much under the frame. Filled, it goes on beneath it
 	b.shadow.bg_color = Color(0, 0, 0, 0)
 	b.shadow.set_corner_radius_all(9)
-	b.shadow.shadow_color = Color(0, 0, 0, 0.6)
-	b.shadow.shadow_size = 10
-	b.shadow.shadow_offset = Vector2(0, 3)
+	b.shadow.shadow_color = Color(0, 0, 0, 0.34)
+	b.shadow.shadow_size = 6
+	b.shadow.shadow_offset = Vector2(0, 2)
 	return b
 
 static func tex(name: String) -> Texture2D:

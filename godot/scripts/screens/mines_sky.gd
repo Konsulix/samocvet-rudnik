@@ -1051,8 +1051,8 @@ func open(a: int) -> void:
 	for c in Ov.holder().get_children():
 		if c is Panel and c.has_meta("halo"):
 			var sh: StyleBoxFlat = (c as Panel).get_theme_stylebox("panel")
-			sh.shadow_color = Color(0, 0, 0, 0.42)
-			sh.shadow_size = 7
+			sh.shadow_color = Color(0, 0, 0, 0.3)
+			sh.shadow_size = 5
 			sh.shadow_offset = Vector2(0, 2)
 	var card: PanelContainer = Ov.get("_card")
 	var rim_box := Kit.box("window", Reveal.CARD_PAD)
@@ -1072,7 +1072,7 @@ func open(a: int) -> void:
 	for w: Array in [[String(A.n), UI.NAME, Color("#f6eddb")], [String(A.get("sub", "")), UI.NOTE, Color("#d9cdb4")]]:
 		var l := Kit.label(w[0], w[1], UI.body_bold, w[2])
 		l.add_theme_constant_override("outline_size", 0)
-		l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.75))
+		l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
 		l.add_theme_constant_override("shadow_offset_y", 1)
 		l.add_theme_constant_override("shadow_outline_size", 3)
 		head.add_child(l)

@@ -23,7 +23,6 @@ const NAMES := ["Honey stone","Blue lace","Pyritized","Ammolite","Violet agate"]
 const HALOS := ["b26d37","346d94","9b743b","4c7478","61536c"]
 const FIRES := ["red","green","blue","violet"]
 const FORMS := ["whole","crozier","open","turreted"]
-const RARE := ["","Crozier","Open coil","Turreted coil"]
 const CUTS := ["sawn","window","mirror"]
 const WET := {chance=0.19,max_wear=1.0,min_light=0.50}
 const INCLUDE_CALCITE := true
@@ -99,16 +98,16 @@ static func roll(seed_v: int, opts: Dictionary = {}) -> Dictionary:
     var spar:=calcite and geode<0.24 and form in ["sawn","window"] and not counter
     var wet:=not (counter or past or spar) and form in ["sawn","window"] and mineral!=3 and Enhydro.eligible(seal,WET,0.0,Vector3(0.31,0.23,0.25))
     var labels:={}
-    if habit: labels[Atypical.KEY]=Atypical.LABEL+" · "+RARE[habit]
+    if habit: labels[Atypical.KEY]=Atypical.LABEL
     if counter: labels.countercoil="Countercoil"
     if form=="two_tides": labels.two_tides="Two tides"
     if form=="mirror": labels.mirror="Mirror cut"
-    if past: labels.phantom="Phantom · Past lives"
-    if tide: labels.living_tide="Living tide · Sea marrow"
+    if past: labels.phantom="Phantom"
+    if tide: labels.living_tide="Living tide"
     if horns: labels.horns="Ram's horns"
-    if spar: labels.druzy="Druzy · Dogtooth spar"
+    if spar: labels.druzy="Druzy"
     if wet: labels.enhydro="Enhydro"
-    if mineral==3: labels.ammolite="Ammolite · %s %d%%"%[fire.capitalize(),cover]
+    if mineral==3: labels.ammolite="Ammolite"
     elif mineral!=0: labels[MINERALS[mineral]]=NAMES[mineral]
     var integ:=clampi(int(opts.get("integ",100)),0,100)
     var stage:=0 if integ>=88 else (1 if integ>=70 else (2 if integ>=50 else 3))

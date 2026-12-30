@@ -70,15 +70,15 @@ static func plan(seed_v: int, opts: Dictionary = {}) -> Plan:
     elif m<0.139:
         out.myth = Myth.JANUS
         out.composition = Pose.SLAB if rng.randf()<0.72 else Pose.FREE
-        out.labels.twin = "Twin · Janus"
+        out.labels.twin = "Twin"
     elif Atypical.choose(m,0.139,0.063,[Myth.DELTA],Myth.NONE)==Myth.DELTA:
         out.myth = Myth.DELTA
         out.composition = Pose.FREE
-        out.labels[Atypical.KEY] = Atypical.LABEL+" · Three tails"
+        out.labels[Atypical.KEY] = Atypical.LABEL
     elif m<0.261:
         out.myth = Myth.MOLT
         out.composition = Pose.FREE
-        out.labels.phantom = "Phantom · Nested molts"
+        out.labels.phantom = "Phantom"
     else:
         var habit := rng.randf()
         if habit<0.371: out.composition = Pose.SLAB

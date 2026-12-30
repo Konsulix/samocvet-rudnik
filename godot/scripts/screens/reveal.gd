@@ -525,13 +525,9 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	# the condition: how carefully it was dug out (the old grade letter is gone). A stone from a geode or a reward
 	# was never blasted: pristine
 	var cond := Stones.condition(int(s.get("integ", 100)))
-	var ci := int(cond[0])
 	# (by its place in the list, not the old thresholds: Pristine is 88 and up now, Fine 70 — 20.11)
 	var cix := Stones.CONDITION.find(cond)
-	if s.get("astra", "") == "trilobite" and String(s.get("cut", "")) == "":
-		var preserved: int = (load("res://scripts/astra/trilobite.gd") as GDScript).call("preservation", int(s.get("astra_seed", s.id)), int(s.get("integ", 100)))
-		_stat(stats, "Preserved", "%d%%" % preserved)
-	elif s.get("mended", false): _stat(stats, "Condition", "Mended", UI.GOLD)
+	if s.get("mended", false): _stat(stats, "Condition", "Mended", UI.GOLD)
 	else: _stat(stats, "Condition", String(cond[1]), [Color("#8bdabb"), Kit.CREAM, Color("#f0b040"), Color("#ff8071")][clampi(cix, 0, 3)])
 	var vl := _stat(stats, "Value", UI.fmt(int(s.value)), UI.GOLD)
 	v.add_child(stats)

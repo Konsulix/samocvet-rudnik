@@ -8156,7 +8156,7 @@
 		"genes": {
 			"ammolite": {
 				"count": 273.0,
-				"n": "Ammolite · Red",
+				"n": "Ammolite",
 				"seeds": [
 					7.0,
 					13.0,
@@ -8222,7 +8222,7 @@
 			},
 			"atypical": {
 				"count": 94.0,
-				"n": "Atypical habit · Crozier",
+				"n": "Atypical habit",
 				"seeds": [
 					24.0,
 					31.0,
@@ -8396,7 +8396,7 @@
 			},
 			"druzy": {
 				"count": 165.0,
-				"n": "Druzy · Dogtooth spar",
+				"n": "Druzy",
 				"seeds": [
 					1.0,
 					3.0,
@@ -9521,7 +9521,7 @@
 			},
 			"living_tide": {
 				"count": 42.0,
-				"n": "Living tide · Sea marrow",
+				"n": "Living tide",
 				"seeds": [
 					39.0,
 					47.0,
@@ -9635,7 +9635,7 @@
 			},
 			"phantom": {
 				"count": 33.0,
-				"n": "Phantom · Past lives",
+				"n": "Phantom",
 				"seeds": [
 					29.0,
 					76.0,
@@ -66328,7 +66328,7 @@
 		"genes": {
 			"atypical": {
 				"count": 82.0,
-				"n": "Atypical habit · Three tails",
+				"n": "Atypical habit",
 				"seeds": [
 					15.0,
 					30.0,
@@ -67387,7 +67387,7 @@
 			},
 			"phantom": {
 				"count": 85.0,
-				"n": "Phantom · Nested molts",
+				"n": "Phantom",
 				"seeds": [
 					7.0,
 					25.0,
@@ -68102,7 +68102,7 @@
 			},
 			"twin": {
 				"count": 114.0,
-				"n": "Twin · Janus",
+				"n": "Twin",
 				"seeds": [
 					18.0,
 					28.0,
