@@ -2,6 +2,7 @@
 # the next footfall and the delayed reply to a hand on the rock.
 extends "res://scripts/astra/legend_stage.gd"
 
+const Bone := preload("res://scripts/astra/legend_den_bone.gd")
 const Animal := preload("res://scripts/astra/legend_den_animal.gd")
 const Visit := preload("res://scripts/astra/legend_den_visit.gd")
 const Sound := preload("res://scripts/astra/legend_den_sound.gd")
@@ -18,6 +19,8 @@ var _held := -2
 # textures, mesh and sounds before the stone can be opened.
 class Cave:
 	var visitor := Animal.new()
+	var bone := Bone.new()
+	var seed_v: int
 	var wall := Wall.new()
 	var strike := Strike.new()
 	var debris := Debris.new()
@@ -25,6 +28,7 @@ class Cave:
 
 	func build() -> void:
 		visitor.build()
+		bone.build(seed_v)
 		wall.build()
 		strike.build()
 		debris.build(number)
@@ -39,7 +43,8 @@ static func attach(ctx: Dictionary) -> void:
 
 
 func start(ctx: Dictionary) -> void:
-	_number = randi() ^ int(ctx.data.get("astra_seed",0))
+	_cave.seed_v = int(ctx.data.get("astra_seed",ctx.data.get("id",1)))
+	_number = randi() ^ _cave.seed_v
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("den_seed="):
 			_number = int(arg.get_slice("=",1))
@@ -57,6 +62,7 @@ func prepare(step: int) -> void:
 	_cave.visitor.prepare(self,step)
 	match step:
 		2:
+			_cave.bone.setup(self)
 			_cave.wall.setup(_number)
 		3:
 			_sound.prepare(self,_number)
@@ -116,7 +122,8 @@ func advance(dt: float) -> void:
 	_sound.listen(true,_cave.wall.lamps.x,_visit.hush,seconds)
 	_visit.advance(seconds,dt,_sound)
 	_cave.wall.advance(seconds,dt,_visit,_sound)
-	_cave.visitor.advance(self,_visit,_cave.wall.lamps)
+	var turn := _cave.bone.advance(self,_visit,_cave.wall.lamps)
+	_cave.visitor.advance(self,_visit,_cave.wall.lamps,turn)
 	_cave.strike.advance(self,_visit,_cave.wall.lamps)
 	_cave.debris.advance(self,_visit,_sound)
 	_cave.wall.rock.set_shader_parameter("drop",_cave.debris.wet)
@@ -131,4 +138,5 @@ func _exit_tree() -> void:
 	_sound.stop()
 	_cave.wall.restore()
 	_cave.visitor.restore(stone)
+	_cave.bone.restore()
 	super._exit_tree()

@@ -131,6 +131,10 @@ func _recoil(stage: Stage, t: float, side: float) -> void:
 		var split := Stage.pulse(age,0.0,0.12,0.86,1.58)*near
 		var jolt := sin(31.3*age)*exp(-6.19*age)
 		var shift := Vector2(-1.78*side,2.55)*split+Vector2(dx*0.011,3.8)*jolt
+		if item==stage.price.get_parent():
+			var gleam := Stage.pulse(age,0.02,0.23,0.31,0.74)
+			stage.pose(stage.price,Vector2(0.,-2.25*gleam),Vector2.ONE*(1.+.087*gleam),0.,
+					Color.WHITE.lerp(Color(1.29,1.12,.87),gleam))
 		stage.pose(item,shift,Vector2.ONE,side*(0.027*split+0.044*jolt),
 				Color.WHITE.lerp(Color(1.09,0.854,0.609),split))
 

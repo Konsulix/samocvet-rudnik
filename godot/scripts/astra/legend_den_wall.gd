@@ -143,7 +143,8 @@ func advance(now: float, dt: float, visit: Visit, sound: Sound) -> void:
 	if now>=_answer:
 		_answer = INF
 		_imprint(_spot,now,true)
-		sound.play("den_paw",-11.0,0.567,0)
+		sound.play("den_paw",-15.8,0.517,0)
+		sound.play("den_step",-16.6,0.596,0)
 		sound.play("den_paw",-15.0,0.61,1)
 		Sfx.buzz(24)
 	var a := 0.844+0.077*sin(now*7.3)+0.05*sin(now*17.9)+0.023*sin(now*31.0)

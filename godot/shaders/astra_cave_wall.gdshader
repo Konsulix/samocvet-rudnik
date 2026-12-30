@@ -37,16 +37,18 @@ float silhouette(vec2 p, vec3 n) {
 	// down to the feet of the wall. The stone breaks the penumbra up.
 	float dark = cast.x;
 	if (dark<.001) return 0.;
-	float extent = (ledge*2.35+33.)*(.92+.08*dark+.129*cast.z);
-	vec2 at = vec2(size.x*(.5-.084*cast.y),
-		ledge*(1.43-1.39*dark)-.028*extent-7.*cast.z+6.*cast.w);
+	float extent = (ledge*2.10+25.)*(.91+.09*dark+.122*cast.z);
+	vec2 at = vec2(size.x*(.5-(.093+.022*sin(phase.x*2.19))*cast.y),
+		ledge*(1.56-1.49*dark)-.037*extent-5.*cast.z+5.*cast.w);
 	vec2 q = p-at+n.xy*1.07;
 	q.x += (phase.y-phase.z)*5.;
 	q.x *= cast.y;
 	q.x -= (.24*cast.w-.09*cast.z)*(extent-q.y);
-	q = q/extent+vec2(.5,0.);
-	if (q.x<=0. || q.x>=1. || q.y<=0. || q.y>=1.) return 0.;
-	float soft = 1.94+0.76*q.y+.45*sin(phase.x*5.);
+	q.y += q.x*(.077+.037*cast.z-.072*cast.w);
+	q = q/vec2(extent*1.32,extent)+vec2(.5,0.);
+	q.y = min(.981,q.y);
+	if (q.x<=0. || q.x>=1. || q.y<=0.) return 0.;
+	float soft = 1.93+1.29*q.y+.45*sin(phase.x*5.);
 	float shadow = textureLod(bear,q,soft).r;
 	return dark*mix(shadow,textureLod(bear,q+vec2(-.017,.006),soft+.6).r,.21);
 }
@@ -104,7 +106,7 @@ void fragment() {
 			print_k = power;
 		}
 	}
-	rock *= mix(vec3(1.),ink,soot_k*worn*mask);
+	rock *= mix(vec3(1.),ink,soot_k*worn*mask*(1.-.978*smoothstep(.04,.79,cast_k)));
 	rock *= mix(vec3(1.),mark,print_k*worn*(1.-.77*cast.x));
 	vec3 lit = vec3(.106,.096,.092);
 	float shine = 0.;
@@ -124,7 +126,7 @@ void fragment() {
 	float lane = 1.-smoothstep(ledge-13.,ledge+11.,p.y);
 	float wash = exp(-abs(p.y-.52*ledge)*.016);
 	float fire = .5*(phase.y+phase.z);
-	lit += vec3(1.,.718,.447)*wash*(.46*fire+.287*cast.x);
+	lit += vec3(1.,.718,.447)*wash*(.46*fire+.396*cast.x);
 	vec3 color = rock*lit*(.79+.31*lane)+vec3(1.,.715,.435)*shine*.44;
 	color *= .74+.26*smoothstep(0.,20.,min(p.x,size.x-p.x));
 	color *= 1.-.33*smoothstep(ledge+28.,size.y,p.y);
@@ -137,6 +139,6 @@ void fragment() {
 		color *= 1.-.39*fade*streak*(1.-smoothstep(y,y+2.,p.y));
 		color += vec3(.75,.746,.651)*max(0.,.46+.47*nt.y)*bead*fade;
 	}
-	color *= 1.-.806*cast_k;
+	color *= 1.-.856*cast_k;
 	COLOR = vec4(color,1.);
 }

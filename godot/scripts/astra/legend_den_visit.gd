@@ -37,7 +37,7 @@ var _go := 5.0
 var _strike := INF
 var _grip := 0.0
 var _blink_at := 3.01
-var _tease := 0.0
+var tease := 0.0
 var _visits := 0
 var _rng := RandomNumberGenerator.new()
 
@@ -80,7 +80,7 @@ func call_bear(now: float, sound: Sound) -> void:
 		return
 	var provoked := now-_last<3.6
 	_last = now
-	_tease = 1.0
+	tease = 1.0
 	sound.play("knock",-17.0,1.06)
 	if at<0.0:
 		_begin(true)
@@ -141,13 +141,13 @@ func advance(now: float, dt: float, sound: Sound) -> void:
 	if mark>=5.16 and mark-dt<5.16:
 		sound.play("rockfall",-22.0,0.81)
 	if mark>=6.49 and mark-dt<6.49:
-		sound.play("br_clang",-27.0,1.21,0,0.03)
+		sound.play("br_clang",-25.0,1.04,0,1.67)
 	if _hold>=0.0:
 		_hold += dt
 		if _hold>=0.76 and _hold-dt<0.76 and at<0.0:
 			sound.play("bear_lurk",-15.6,0.78,0,0.42)
 	_look = move_toward(_look,smoothstep(0.41,1.21,_hold),dt*1.72)
-	_tease = move_toward(_tease,0.0,dt*1.28)
+	tease = move_toward(tease,0.0,dt*1.28)
 	if at<0.0 and now>=_next and _look<0.04:
 		_begin(false)
 	if at>=0.0:
@@ -171,9 +171,9 @@ func advance(now: float, dt: float, sound: Sound) -> void:
 	rush = Stage.pulse(swing,-0.99,-0.62,0.028,0.97)
 	var jolt := Stage.pulse(swing,-0.36,-0.051,0.071,0.45)
 	var watch := Stage.pulse(at,1.71,2.85,_go-0.78,_go+0.25)
-	face = maxf(reveal*(_grip+0.12*_tease+0.47*rush),_look*.103)
+	face = maxf(reveal*(_grip+0.12*tease+0.47*rush),_look*.103)
 	lean = maxf(maxf(shine,_look*0.82),reveal)
-	shadow = maxf(Stage.pulse(at,0.545,1.81,2.16,3.43),maxf(0.48*reveal,0.93*rush))
+	shadow = maxf(Stage.pulse(at,0.547,1.628,2.52,3.81),maxf(0.346*reveal,0.973*rush))
 	shadow = maxf(shadow,0.34*_look)
 	duck = maxf(0.42*_look,maxf(warning*0.82,reveal*0.31+0.59*rush))
 	sniff = Stage.pulse(breath,0.0,0.21,0.39,0.96)
@@ -184,4 +184,4 @@ func advance(now: float, dt: float, sound: Sound) -> void:
 	turn *= 1.0-_look*(1.0-shine)
 	rumple = jolt
 	jaw = maxf(0.032+0.042*sniff+0.041*watch,Stage.pulse(swing,-1.23,-0.63,-0.018,0.91))
-	curl = maxf(0.17*_tease+0.083*watch,Stage.pulse(swing,-1.41,-0.79,0.09,0.89))
+	curl = maxf(0.17*tease+0.083*watch,Stage.pulse(swing,-1.41,-0.79,0.09,0.89))

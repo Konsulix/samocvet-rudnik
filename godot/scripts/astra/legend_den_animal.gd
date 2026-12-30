@@ -7,6 +7,7 @@ const Visit := preload("res://scripts/astra/legend_den_visit.gd")
 const EYES := Vector3(0.0,0.319,0.674)
 const NOSE := Vector3(0.0,0.053,1.77)
 const DISTANCE := 19.0
+const BREATH_DEPTH := 13.28
 const STONE := "res://assets/textures/rock_face_03/rock_face_03_"
 
 var _den := ShaderMaterial.new()
@@ -16,14 +17,12 @@ var _shade := ShaderMaterial.new()
 var _head: MeshInstance3D
 var _air: MeshInstance3D
 var _floor: MeshInstance3D
-var _light: OmniLight3D
 var _veil: ColorRect
 var _scale := Vector3.ONE
 var _placed := Vector3.INF
 var _rest := Vector3.ZERO
 var _origin := Vector2.ZERO
 var _age := -1.0
-var _depth := 0.0
 var _wind := 0.0
 
 
@@ -59,18 +58,11 @@ func prepare(stage: Stage, step: int) -> void:
 			_floor = _body(cam,_den,wall)
 			_floor.position.z = -35.0
 			_floor.visible = true
-			_light = OmniLight3D.new()
-			_light.light_color = Color(1.0,0.573,0.293)
-			_light.omni_range = 5.18
-			_light.light_energy = 0.0
-			_light.shadow_enabled = false
-			_light.position = Vector3(-1.6,-1.23,-4.88)
-			cam.add_child(_light)
 		2:
 			_head = _body(cam,_hide,Keep.res("res://assets/astra/den/spelaeus.res"))
 			_head.name = "Ursus"
 			var puff := QuadMesh.new()
-			puff.size = Vector2(1.0,0.66)
+			puff.size = Vector2(1.0,0.731)
 			_air = _body(cam,_steam,puff)
 		3:
 			_veil = ColorRect.new()
@@ -106,7 +98,7 @@ func _seat(stage: Stage, vp: Vector2, amount: float, side: float, lunge: float) 
 		_placed = Vector3.INF
 
 
-func advance(stage: Stage, visit: Visit, lamps: Vector2) -> void:
+func advance(stage: Stage, visit: Visit, lamps: Vector2, turn: float) -> void:
 	var cam := stage.cam
 	var vp := cam.get_viewport().get_visible_rect().size
 	var time := stage.seconds
@@ -114,8 +106,6 @@ func advance(stage: Stage, visit: Visit, lamps: Vector2) -> void:
 	var side := visit.side
 	_seat(stage,vp,visit.lean,side,visit.rush)
 	_den.set_shader_parameter("lamp",Vector3(lamps.x,lamps.y,dark))
-	_light.position.x = -1.72+0.094*sin(time*6.6)
-	_light.light_energy = (0.21+1.66*lamps.x)*(1.0-0.936*dark)
 	_shade.set_shader_parameter("shade",visit.lean)
 	_shade.set_shader_parameter("foot",1.24-lamps.x)
 	_head.visible = visit.eyes>0.001 or visit.face>0.001
@@ -124,7 +114,7 @@ func advance(stage: Stage, visit: Visit, lamps: Vector2) -> void:
 		var tension := visit.rush
 		var move := 0.032*visit.sniff+0.17*visit.rear+0.11*tension
 		var nod := 0.091 + 0.042*sin(visit.at*1.73)-move+heave
-		var yaw := visit.turn+0.023*sin(time*1.76)
+		var yaw := turn+0.023*sin(time*1.76)
 		var bank := side*(heave*1.7+0.037+0.041*visit.rear-0.127*visit.rumple)
 		_head.rotation = Vector3(nod,yaw,bank)
 		var apparent := 0.262+0.042*minf(1.0,visit.face)+0.029*tension+0.036*visit.rumple
@@ -148,16 +138,15 @@ func _exhale(stage: Stage, visit: Visit, vp: Vector2) -> void:
 	var cam := stage.cam
 	if _age<0.0 or t<_age:
 		_wind = visit.side
-		_depth = 13.28
 		_origin = cam.unproject_position(_head.to_global(NOSE))/vp if _head.visible else Vector2(0.50-0.061*_wind,0.396)
 	_age = t
-	var drift := Vector2(_wind*t*0.098,0.023+t*(0.081-0.082*t))
-	var extent := _span(cam,vp,_depth)*(.145+.32*t)
+	var drift := Vector2(_wind*t*0.072,0.021+t*(0.139-0.124*t))
+	var extent := _span(cam,vp,BREATH_DEPTH)*(.163+.36*t)
 	_air.scale = Vector3.ONE*extent
-	_air.global_position = cam.project_position((_origin+drift)*vp,_depth)
+	_air.global_position = cam.project_position((_origin+drift)*vp,BREATH_DEPTH)
 	_steam.set_shader_parameter("wind",_wind)
 	_steam.set_shader_parameter("age",t)
-	_steam.set_shader_parameter("gain",0.51+0.42*visit.rush)
+	_steam.set_shader_parameter("gain",0.456+0.186*visit.rush)
 
 
 func restore(stone: Node3D) -> void:
@@ -166,6 +155,6 @@ func restore(stone: Node3D) -> void:
 			if stone.position[axis]==_placed[axis]:
 				stone.position[axis] = _rest[axis]
 		stone.scale = _scale
-	for item in [_head,_air,_light,_floor,_veil]:
+	for item in [_head,_air,_floor,_veil]:
 		if is_instance_valid(item) and not item.is_queued_for_deletion():
 			item.queue_free()

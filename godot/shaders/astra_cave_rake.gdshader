@@ -37,7 +37,7 @@ float letters(vec2 uv, vec2 p, vec3 base) {
 	float a = letter(texture(screen,uv-shift(d)).rgb);
 	float b = letter(texture(screen,uv-shift(d*1.77)).rgb);
 	float c = letter(texture(screen,uv-shift(d*2.43+vec2(.58,.13))).rgb);
-	return sat(.51*a+.31*b+.24*c)*(1.-letter(base));
+	return sat(.44*a+.26*b+.183*c)*(1.-letter(base));
 }
 
 vec4 rake(vec2 p, vec2 uv) {
@@ -51,7 +51,7 @@ vec4 rake(vec2 p, vec2 uv) {
 	vec4 under = vec4(0.,0.,0.,letters(uv,p,rest));
 	// In the window only the narrow vertical return of the metal frame
 	// can take the blow. There is no stroke through the floating skull.
-	if (age>=6.84 || x>hit.z+3. || x<3. || (!panel && y<-.4 && x<hit.z-7.5)) return under;
+	if (age>=6.84 || x>hit.z+3. || x<3. || (!panel && y< -6.1 && x<hit.z-7.5)) return under;
 	float middle = hit.z*.854-.40*y-y*y*(y>0.?.00375:-.00158);
 	float space = 23.5+.026*y;
 	float f = (x-middle)/space;
@@ -71,7 +71,7 @@ vec4 rake(vec2 p, vec2 uv) {
 	float rail = 1.-smoothstep(2.42,7.23,abs(from_rail));
 	float side = 1.-smoothstep(1.98,5.25,abs(from_side));
 	float metal = max(rail,side*(1.-smoothstep(-2.,13.,y)));
-	if (metal<.001 && !panel) return under;
+	if (metal<.001 && !panel && y< -6.) return under;
 	float rough = hash(floor(vec2(x,y)*1.21));
 	float fleck = hash(floor(vec2(x,y)*.53));
 	float nick = sin(.142*y+1.84*id)+.45*sin(.78*y-id*1.64);
@@ -130,6 +130,19 @@ vec4 rake(vec2 p, vec2 uv) {
 	c += vec3(.43,.328,.25)*max(0.,chip_edge-skirt)*rough*opening;
 	float rolled = smoothstep(1.61,4.2,kink)*(.27+.67*rough);
 	c += glint*rolled*smoothstep(.7,1.42,from_rail)*(1.-smoothstep(2.17,5.4,from_rail))*(1.-line);
+	// A bent lip of metal, lit on the upturned edge. Keep its silhouette
+	// slightly proud of the divider. Break individual tabs at the roots.
+	if (from_rail>-8. && from_rail<6. && d<11.) {
+		float tooth = dist*(abs(id)>.5 && id<1.5 ? -1. : 1.);
+		float curl = tooth+from_rail*.63;
+		float cuff = smoothstep(1.61,4.14,curl)*(1.-smoothstep(6.7,9.,curl));
+		float v = from_rail+max(0.,8.36-tooth)*(.98+.23*id)*open;
+		float tab = cuff*smoothstep(-1.17,.23,v+.68*fleck)*(1.-smoothstep(1.19,3.6,v));
+		float edge = 1.-smoothstep(0.,1.61,abs(v+.21));
+		vec3 facing = vec3(.175,.087,.034)+vec3(1.03,.826,.571)*edge;
+		facing += vec3(.61,.349,.124)*smoothstep(4.79,7.44,curl)*(.71+.63*grit);
+		c = mix(c,facing*amber,tab*open);
+	}
 	float hot = (1.-smoothstep(.013,.286,dt))*(.62+metal*.87);
 	float join = smoothstep(.41,.92,1.-mended)*(1.-mended*.21);
 	c += vec3(.95,.493,.148)*(hot+.52*join)*burr*opening;

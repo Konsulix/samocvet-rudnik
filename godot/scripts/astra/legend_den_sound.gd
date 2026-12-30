@@ -94,5 +94,5 @@ func step(nearby: float) -> void:
 func hit() -> void:
 	play("bear_claw",-6.5,0.74,0)
 	play("den_scrape",-10.0,1.28,0)
-	play("br_clang",-17.0,0.74)
+	play("br_clang",-17.0,0.747,0,1.666)
 	play("heart_lub",-9.5,0.51)

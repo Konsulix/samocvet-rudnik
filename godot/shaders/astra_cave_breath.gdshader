@@ -25,12 +25,17 @@ void fragment() {
 		p.x *= wind;
 		float swirl = fog(4.3*p+vec2(age*.326,age*.18));
 		p += vec2(.09,.145)*(swirl-.5);
-		p.y -= .154*sin(3.12*p.x-age*1.83);
+		p.y -= .096*sin(3.12*p.x-age*1.83);
 		float w = fog(p*6.1+vec2(-age*.472,age*.403));
 		float curls = w*.52+.32*fog(12.*p+vec2(w+age,.71*age))+.16*fog(p*24.+w-age*.46);
-		float billow = 1.-smoothstep(.04,.461,length(p*vec2(.854,1.23))+.23*(curls-.51));
-		a = smoothstep(.19,.861,curls)*billow*(1.-smoothstep(.119,.234,dot(q,q)));
-		a *= smoothstep(0.,.388,age)*(1.-smoothstep(.473,1.65,age))*gain;
+		// Two lobes roll out of the nostrils, then meet and cool.
+		float split = .173*(1.-smoothstep(.031,.88,age));
+		vec2 l = (p+vec2(split,-.038))*vec2(1.05,1.18);
+		vec2 r = (p-vec2(split,.097*swirl))*vec2(1.12,1.03);
+		float radius = min(length(l),length(r)+.016);
+		float billow = 1.-smoothstep(.028,.39,radius+.174*(curls-.51));
+		a = smoothstep(.229,.881,curls)*billow*(1.-smoothstep(.119,.234,dot(q,q)));
+		a *= smoothstep(0.,.307,age)*(1.-smoothstep(.396,1.54,age))*gain;
 		color = mix(vec3(.178,.237,.269),vec3(.306,.18,.094),.5+.81*q.x);
 	}
 	ALBEDO = color;
