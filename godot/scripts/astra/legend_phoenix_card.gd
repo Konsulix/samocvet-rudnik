@@ -17,6 +17,7 @@ var _panel: Node2D
 var _rail: MeshInstance2D
 var _lining: MeshInstance2D
 var _shade: Node2D
+var _read: Node2D
 var _fit := Vector4.ZERO
 var _shadow: Array[Rect2] = []
 var _players: Array[Control] = []
@@ -100,6 +101,7 @@ func setup(stage: Stage) -> void:
 	_panel = _layer(stage.info,_paper,1,_draw_panel)
 	_lining = _mesh(stage.info,plumes.panel,2)
 	_shade = _layer(stage.info,_veil,3,_darken)
+	_read = _layer(stage.view,_veil,stage.title_label.get_parent().get_index(),_caption)
 	_rail = _mesh(stage.card,plumes.brass,-1)
 
 
@@ -115,6 +117,10 @@ func _draw_panel() -> void:
 	_panel.draw_rect(Rect2(0.,_fit.z,_fit.x,_fit.y-_fit.z),Color.WHITE)
 
 
+func _caption() -> void:
+	_read.draw_rect(Rect2(-46.,-7.,_fit.x+92.,95.),Color(1.,.0,.0,.76))
+
+
 func _darken() -> void:
 	for rect in _shadow:
 		_shade.draw_rect(rect,Color(1.,1.,1.,.79))
@@ -128,6 +134,7 @@ func _layout(stage: Stage, frame: Vector4) -> void:
 	var to_info := stage.info.get_global_transform().affine_inverse()*stage.get_global_transform()
 	for layer in [_panel,_lining,_shade]:
 		layer.transform = to_info
+	_read.transform = stage.view.get_global_transform().affine_inverse()*stage.get_global_transform()
 	for m in [_coat,_case,_paper,_veil,sky,_gloom]:
 		m.set_shader_parameter("frame",frame)
 	var head := stage.title_label.get_parent() as Control
@@ -138,6 +145,9 @@ func _layout(stage: Stage, frame: Vector4) -> void:
 			_players.append(c)
 	for block in stage.box.get_children():
 		if block is not Control or not block.visible:
+			continue
+		# The 7-point dots of a stack are navigation, outside the gust.
+		if block is HBoxContainer and block.size.y<=9.:
 			continue
 		if block is HBoxContainer or block is HFlowContainer:
 			for item in block.get_children():
@@ -150,12 +160,19 @@ func _layout(stage: Stage, frame: Vector4) -> void:
 		else:
 			var at: Rect2 = local*block.get_global_transform()*Rect2(Vector2.ZERO,block.size)
 			_shadow.append(at.grow(10.))
-	for layer in [_sky_layer,_panel,_shade,_nightfall]:
+	for layer in [_sky_layer,_panel,_shade,_nightfall,_read]:
 		layer.queue_redraw()
 
 
 func kindle(p: Vector2, seconds: float) -> void:
-	if _touch.size()>=18:
+	var n := _touch.size()
+	# Keep evenly spaced stations along the path. Long swipes should
+	# not erase their own beginning as the finger reaches the far edge.
+	if n>=2:
+		var b := _touch[n-2]
+		if seconds-b.z<.37 and p.distance_squared_to(Vector2(b.x,b.y))<222.:
+			_touch.remove_at(n-1)
+	if _touch.size()>=32:
 		_touch.remove_at(0)
 	_touch.append(Vector4(p.x,p.y,seconds,1.))
 	_changed = true
@@ -169,7 +186,7 @@ func _trace(seconds: float) -> void:
 		return
 	_changed = false
 	var points := _touch.duplicate()
-	points.resize(18)
+	points.resize(32)
 	_coat.set_shader_parameter("touches",_touch.size())
 	_coat.set_shader_parameter("finger",points)
 
@@ -213,6 +230,7 @@ func advance(stage: Stage, origin: Vector2, front: Vector4, rhythm: Vector4, hea
 	var show := rhythm.y<2.59 or gust>=0.
 	for layer in [_panel,_lining,_shade,_sky_layer,_rail]:
 		layer.visible = show
+	_read.visible = show and rhythm.y>=.0 and front.z>65.
 	if show:
 		_trace(stage.seconds)
 		sky.set_shader_parameter("source",origin)
@@ -244,6 +262,6 @@ func restore() -> void:
 		_cam.cull_mask = _mask
 		if _cam.environment:
 			_cam.environment.background_mode = _sky
-	for layer in [_panel,_lining,_shade,_sky_layer,_rail,_nightfall]:
+	for layer in [_panel,_lining,_shade,_sky_layer,_rail,_nightfall,_read]:
 		if is_instance_valid(layer) and not layer.is_queued_for_deletion():
 			layer.queue_free()

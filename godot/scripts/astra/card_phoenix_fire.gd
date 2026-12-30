@@ -4,6 +4,7 @@ extends "res://scripts/astra/legend_stage.gd"
 
 const Skull := preload("res://scripts/astra/legend_phoenix_skull.gd")
 const Case := preload("res://scripts/astra/legend_phoenix_card.gd")
+const Embers := preload("res://scripts/astra/legend_phoenix_embers.gd")
 const Sound := preload("res://scripts/astra/legend_phoenix_sound.gd")
 const Wings := preload("res://scripts/astra/legend_phoenix_wings.gd")
 const RISE := 3.40
@@ -13,6 +14,7 @@ const END := 8.86
 
 class Pyre:
 	var skull := Skull.new()
+	var embers := Embers.new()
 	var frame := Case.new()
 	var wings := Wings.new()
 	var seed_v: int
@@ -20,6 +22,7 @@ class Pyre:
 
 	func build() -> void:
 		skull.build(field)
+		embers.build(field,seed_v)
 		wings.build(field)
 		frame.build(seed_v,skull.palette)
 
@@ -36,17 +39,6 @@ var _held := -2
 var _finger := Vector2.ZERO
 var _drag := Vector2.ZERO
 var _turned := false
-
-
-# The main loader retains the script on the splash. The original builders
-# use nested shader paths, outside the sweep of top-level card shaders.
-static func _static_init() -> void:
-	if Engine.is_editor_hint() or not OS.get_cmdline_user_args().has("phx=new"):
-		return
-	for path in ["skull_feathers","fluorite","amethyst2","skull","skull_rock"]:
-		var m := ShaderMaterial.new()
-		m.shader = Keep.res("res://shaders/astra/"+path+".gdshader")
-		m.get_rid()
 
 
 func start(ctx: Dictionary, bone: MeshInstance3D, genes: Dictionary) -> void:
@@ -73,6 +65,7 @@ func prepare(step: int) -> void:
 			_pyre.frame.setup(self)
 			_pyre.wings.rig(self)
 		3:
+			_pyre.embers.prepare(self)
 			_sound.prepare(self,_pyre.seed_v)
 			_pyre.skull.advance(self,Vector4(0.,-20.,.5,0.),Vector4.ZERO)
 
@@ -121,6 +114,7 @@ func _trace(p: Vector2, down: bool) -> void:
 				_pyre.frame.kindle(q,seconds)
 	_finger = p
 	_sound.finger(seconds)
+	_pyre.embers.kindle(p,seconds)
 	_pyre.frame.kindle(p,seconds)
 
 
@@ -138,7 +132,7 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventScreenDrag or e is InputEventMouseMotion:
 		if who!=_held:
 			return
-		if _drag.distance_to(p)>10.:
+		if _drag.distance_to(p)>7.:
 			_turned = true
 		if _age<.0 and _feathered(_drag) and _feathered(p):
 			_trace(p,false)
@@ -148,7 +142,7 @@ func _input(e: InputEvent) -> void:
 			_held = -2
 		return
 	if _held!=-2:
-		if who>=0 and who!=_held:
+		if who>=0 and _held>=0 and who!=_held:
 			_turned = true
 		return
 	_turned = false
@@ -158,7 +152,7 @@ func _input(e: InputEvent) -> void:
 		_trace(p,true)
 
 
-func advance(_dt: float) -> void:
+func advance(dt: float) -> void:
 	if not _front():
 		_sound.stop()
 		_pyre.wings.hide()
@@ -194,10 +188,12 @@ func advance(_dt: float) -> void:
 		radius = lerpf(-61.,horizon,part)
 	var front := Vector4(origin.x,origin.y,radius,_variation)
 	_pyre.frame.advance(self,_pyre.skull.centre,front,rhythm,heat,gust)
+	_pyre.embers.advance(self,_pyre.skull,front,rhythm,heat,dt)
 
 
 func paint() -> void:
-	pass
+	if _front():
+		_pyre.embers.paint(self)
 
 
 func _exit_tree() -> void:

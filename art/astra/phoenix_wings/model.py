@@ -371,6 +371,29 @@ def cape(name):
             length = radius*rand(.52,1.02)
             tuft(p, (sign*X + along*.25).normalized(), axis, length, length*.25,
                  rand(.19,.42),.28,.97)
+    if name == 'spoonbill':
+        # Its eye takes most of the available skull. Long, swept nape
+        # plumes grow from behind the socket, rising clear of the ferns
+        # on the supporting stone without obstructing the bill.
+        for row in range(3):
+            for col in range(-10,11):
+                a = (col+.38*(row%2)+rand(-.18,.18))*.181
+                radial = V((sin(a),cos(a),0.))
+                z = -.682+.019*row+rand(-.007,.007)
+                p, _, _, _ = mesh.ray_cast(V((0.,-.222,z))+radial*.6,-radial,.59)
+                if p is None:
+                    continue
+                p -= .004*radial
+                lift = (radial+Y*(.29+rand(-.09,.12))).normalized()
+                span = (.60-.14*row)*rand(.89,1.08)
+                b = p+span*(lift*.34-Z*.16)
+                c = p+span*(lift*.78-Z*.54+Y*.16)
+                d = p+span*(lift*(.67+.12*abs(sin(a)))-Z*.89+Y*.106)
+                d += V((rand(-.03,.03),rand(-.041,.033),rand(-.05,.05)))
+                wide = span*rand(.081,.121)
+                out.loft((p,b,c,d),(radial+Z*.73).normalized(),wide,(0.,0.),
+                         .94-.18*row,.66 if col%5==1 else .27,.96,
+                         roll=rand(-.41,.4), roundness=rand(.41,.57),train=True)
     out.save(name)
 
 

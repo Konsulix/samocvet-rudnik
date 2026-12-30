@@ -2,7 +2,7 @@ shader_type canvas_item;
 render_mode unshaded;
 #include "res://shaders/astra/pyre_front.gdshaderinc"
 uniform int bird;
-uniform vec4 finger[18];
+uniform vec4 finger[32];
 uniform int touches;
 varying vec2 sheet;
 varying vec2 local;

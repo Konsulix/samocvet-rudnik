@@ -11,7 +11,7 @@ var orbit: Vector4
 var neck: Vector2
 var centre: Vector2
 var brow: Vector2
-var beak: Vector2
+var _beast: String
 var heading: Vector3
 var scale_pt: float
 var _cranium: MeshInstance3D
@@ -42,7 +42,8 @@ func read(cranium: MeshInstance3D, genes: Dictionary) -> void:
 	to_scan = m.get_shader_parameter("to_scan")
 	orbit = m.get_shader_parameter("orbit")
 	palette = int(genes.get("feather_pal",2))
-	_mantle = Keep.res(FOLDER+String(genes.beast)+".res")
+	_beast = String(genes.beast)
+	_mantle = Keep.res(FOLDER+_beast+".res")
 	_scan = to_scan.transposed()
 	_nape = Vector3(0.,orbit.y-.033,orbit.z-.12)
 	_source = Vector3(0.,orbit.y,orbit.z*.78)
@@ -112,7 +113,6 @@ func advance(stage: Stage, rhythm: Vector4, heat: Vector4) -> void:
 	neck = project(stage,_nape)
 	brow = project(stage,_at)
 	centre = project(stage,_source)
-	beak = project(stage,Vector3(0.,.12,.60))
 	var frame := stage.cam.global_basis.transposed()*_back.global_basis
 	heading = frame.z / maxf(.000001,frame.z.length())
 	var n := _back.to_global(_nape)
@@ -125,15 +125,26 @@ func advance(stage: Stage, rhythm: Vector4, heat: Vector4) -> void:
 		m.set_shader_parameter("heat",heat)
 
 
-func on_skull(stage: Stage, p: Vector2) -> bool:
-	var a := project(stage,_nape)
-	var b := project(stage,Vector3(0.,.124,.65))
+func _along(p: Vector2, a: Vector2, b: Vector2, start: float, end: float) -> bool:
 	var k := clampf((p-a).dot(b-a)/maxf(1.,a.distance_squared_to(b)),0.,1.)
-	var r := maxf(24.,lerpf(.43,.17,k)*scale_pt)
-	if p.distance_to(a.lerp(b,k))<r:
+	return p.distance_to(a.lerp(b,k))<maxf(17.,scale_pt*lerpf(start,end,k))
+
+
+func on_skull(stage: Stage, p: Vector2) -> bool:
+	# Baked scan-space bill ends. A single shared sphere misses both
+	# the lower blade of a spoonbill and the casque on a hornbill.
+	if _along(p,neck,brow,.38,.35):
 		return true
-	# Include the crown and a wide spoon-shaped bill.
-	return p.distance_to(brow)<.46*scale_pt or p.distance_to(project(stage,Vector3.ZERO))<.32*scale_pt
+	var mid := project(stage,Vector3.ZERO)
+	if _along(p,brow,mid,.33,.23):
+		return true
+	if _beast=="spoonbill":
+		return _along(p,mid,project(stage,Vector3(0.,-.11,.69)),.26,.19) or \
+			_along(p,mid,project(stage,Vector3(0.,.28,.51)),.19,.16)
+	if _beast=="hornbill":
+		return _along(p,mid,project(stage,Vector3(0.,-.046,.69)),.27,.12) or \
+			_along(p,brow,project(stage,Vector3(0.,.21,.41)),.31,.16)
+	return _along(p,mid,project(stage,Vector3(0.,.22,.69)),.25,.105)
 
 
 func restore() -> void:
