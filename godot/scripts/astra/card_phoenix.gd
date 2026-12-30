@@ -39,6 +39,13 @@ class Plumage extends Materials:
 
 
 static func attach(ctx: Dictionary) -> void:
+	if OS.get_cmdline_user_args().has("phx=new"):
+		var genes: Dictionary = ctx.stone.get_meta("skull_genes",{})
+		if genes.get("beast","") in ["raven","spoonbill","hornbill"]:
+			var bone := ctx.stone.find_child("cranium",true,false) as MeshInstance3D
+			if bone and bone.get_active_material(0) is ShaderMaterial:
+				Keep.res("res://scripts/astra/card_phoenix_fire.gd").new().start(ctx,bone,genes)
+				return
 	var fx: Node2D = load("res://scripts/astra/card_phoenix.gd").new()
 	fx.layers = Plumage.new()
 	fx.start(ctx,"phoenix",["flight","kindle","return"])
