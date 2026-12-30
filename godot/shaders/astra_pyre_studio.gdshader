@@ -8,7 +8,12 @@ void fragment() {
 	// The dark reaches the entire specimen, including the flowers, slab
 	// and insects. Preserve the amber veins and the original alpha.
 	vec3 c = COLOR.rgb;
-	float hot = smoothstep(.032,.38,c.r-c.g)*smoothstep(.06,.46,c.r-c.b);
+	// The brightest crystal facets approach yellow after tonemapping.
+	// Red minus green alone would turn those highlights to grey ash.
+	float red = smoothstep(.025,.36,c.r-c.g)*smoothstep(.06,.43,c.r-c.b);
+	float amber = smoothstep(.47,.91,c.r)*smoothstep(-.037,.084,c.r-c.g);
+	amber *= smoothstep(.088,.31,c.r-c.b);
+	float hot = max(red,amber);
 	float cool = dot(c,vec3(.28,.58,.14));
 	float cover = smoothstep(.0,.94,heat.x);
 	vec3 soot = cool*vec3(.23,.18,.19)+.079*c;
