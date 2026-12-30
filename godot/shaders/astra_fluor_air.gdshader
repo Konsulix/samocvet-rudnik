@@ -1,32 +1,35 @@
-shader_type spatial;
-render_mode unshaded,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
-#include "res://shaders/astra/display.gdshaderinc"
-uniform vec2 lamp;
-vec3 phosphor(float hue){
-	vec3 green=vec3(0.045,1.0,0.59);
-	vec3 violet=vec3(0.35,0.074,1.);
-	return mix(mix(green,violet,smoothstep(0.14,0.49,hue)),vec3(1.,0.055,0.43),smoothstep(0.56,0.89,hue));
-}
-float excitation(vec2 p){
-	return lamp.x-(p.y-(p.x-0.5*frame.x)*0.186)/frame.z;
-}
-float flash(vec2 p){
-	float d=length(p-contact.xy)-clock.z*275.;
-	return contact.z*(peak(d*0.018)+0.4*peak(d*0.064));
-}
-void fragment(){
-	vec2 p=SCREEN_UV;
-	float d=excitation(window.xy+p*window.zw);
-	float uv=lamp.y*smoothstep(-0.02,0.05,d);
-	vec3 sky=mix(vec3(0.011,0.013,0.05),vec3(0.14,0.027,0.35),peak(length(p-0.5)*1.6));
-	vec2 q=(p-0.5)*vec2(0.81,1.);
-	float a=atan(q.y,q.x+0.00001);
-	float cut=abs(fract(a*12./TAU+0.5)-0.5);
-	float r=length(q)*cos(cut*TAU/12.);
-	float band=fract(r*8.+clock.x*0.15);
-	float glow=peak((band-0.5)*11.)+peak((band-0.5)*2.)*0.24;
-	sky+=phosphor(0.5+0.5*sin(a*3.+clock.x))*(glow*0.083+0.037*peak(9.*cut))*uv;
-	sky+=vec3(0.28,0.054,0.94)*peak(6.*d);
-	ALBEDO=sky*smoothstep(0.01,0.22,p.y)*(0.4+0.6*smoothstep(0.08,0.23,p.y));
-	ALPHA=smoothstep(0.,0.47,clock.x);
+shader_type canvas_item;
+
+// Compose the two exposures at the stone's own window, below all type.
+uniform sampler2D night : filter_linear;
+uniform vec3 tint;
+uniform vec4 exposure; // darkness, outer zones, residual core, touch
+
+void fragment() {
+	vec3 day = COLOR.rgb;
+	if (dot(exposure,vec4(1))>0.0) {
+		vec3 data = texture(night,UV).rgb;
+		vec2 px = 1.0/vec2(textureSize(night,0));
+		vec3 a = texture(night,UV+vec2(px.x,0)).rgb;
+		vec3 b = texture(night,UV-vec2(px.x,0)).rgb;
+		vec3 c = texture(night,UV+vec2(0,px.y)).rgb;
+		vec3 d = texture(night,UV-vec2(0,px.y)).rgb;
+		vec3 near = (a+b+c+d)*0.25;
+		float face = smoothstep(0.06,0.18,data.b);
+		float edge = length(vec2(a.b-b.b,c.b-d.b));
+		float bevel = smoothstep(0.037,0.32,edge)*face;
+		float contact = smoothstep(0.05,0.32,near.b-data.b);
+		float value = dot(day,vec3(0.26,0.61,0.13));
+		float detail = (value-0.42)*face;
+		float emission = (data.r*(1.0+0.38*detail)+0.035*face+0.31*bevel)
+			*(1.0-0.65*contact);
+		float deep = data.g*(0.78+0.22*data.r);
+		// Narrow zoning responds first. The core charges more slowly.
+		float k = exposure.y*max(0.0,emission-deep)
+			+ (exposure.y*exposure.y+exposure.z)*min(deep,emission)
+			+ exposure.w*(0.24*emission+0.16*deep);
+		vec3 hue = mix(tint*tint,tint,smoothstep(0.0,0.68,k));
+		vec3 light = hue*k+vec3(0.46*max(k-0.67,0.0));
+		COLOR.rgb = day*(1.0-exposure.x)+light*(1.0-day*(1.0-exposure.x)*0.73);
+	}
 }
