@@ -15,6 +15,7 @@ uniform vec3 tone_glow = vec3(0.46, 0.89, 1.0);
 uniform sampler2D strands : filter_linear, repeat_disable;
 varying float intensity;
 varying float lane;
+varying float current_k;
 
 void vertex() {
 	vec3 at = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -22,29 +23,39 @@ void vertex() {
 	vec2 side = vec2(tangent.y, -tangent.x) / max(length(tangent), 0.0001);
 	float size = extent * length(MODELVIEW_MATRIX[0].xyz);
 	float id = UV2.y;
-	// Each vein can kindle independently during the quiet part of a cycle.
-	float frame = floor(clock_s * 9.0 + id * 1.71);
+	float branch = mod(id, 16.0);
+	float route = floor(id / 16.0);
+	float phase = clock_s * 0.73 + 0.19 * sin(clock_s * 2.4);
+	float swap = smoothstep(0.82, 1.0, fract(phase));
+	current_k = mix(1.0 - step(0.5, abs(route - mod(floor(phase), 3.0))),
+		1.0 - step(0.5, abs(route - mod(floor(phase) + 1.0, 3.0))), swap);
+	float frame = floor(clock_s * 12.0 + id * 1.71);
 	lane = (1.0 + mod(id * 7.0 + floor(frame * 0.35) * 4.0, 15.0)) / 16.0;
 	float spark = fract(frame * 0.618 + id * 0.821);
-	float taper = id < 0.5 ? 1.0 : 1.0 - smoothstep(0.50, 1.0, UV.y);
-	float feed = id < 0.5 ? 1.0 : (0.12 + 0.88 * smoothstep(0.42, 0.93, spark + charge * 0.47)) * taper;
-	// The pulse runs from the foot into the tip, then back down
-	// towards the base when the divider catches the discharge.
-	float wave = 1.0 - smoothstep(0.0, 0.27, abs(UV.y - front));
-	intensity = (0.20 + 0.98 * charge + 0.87 * wave) * (0.76 + 0.24 * spark) * feed;
-	at.xy += size * side * UV.x * (0.016 + 0.009 * charge) * UV2.x * (0.52 + 0.48 * taper);
+	float fork = step(0.5, branch);
+	float taper = 1.0 - fork * smoothstep(0.36, 1.0, UV.y);
+	float feed = mix(1.0, 0.2 + 0.8 * smoothstep(0.31, 0.94, spark + charge * 0.41), fork);
+	float u = mix(UV.y, UV2.x, fork);
+	float wave = 1.0 - smoothstep(0.0, 0.24, abs(u - front));
+	intensity = (0.77 + 0.77 * charge + 0.86 * wave) * (0.83 + 0.21 * spark);
+	current_k *= feed * taper;
+	float end_k = smoothstep(0.0, 0.083, min(UV.y, 1.0 - UV.y));
+	float width = (0.021 + 0.008 * charge + 0.004 * wave) * mix(0.14 + 0.86 * end_k, 0.49, fork);
+	at.xy += size * side * UV.x * width * (0.59 + 0.41 * taper);
 	VERTEX = at;
 }
 
 void fragment() {
 	float r = abs(UV.x);
-	if (r > 0.98 || intensity < 0.035) { discard; }
+	if (r > 0.99 || current_k < 0.015) { discard; }
 	float fil = texture(strands, vec2(lane + UV.x * (0.47 / 16.0), 0.06 + UV.y * 0.87)).a;
-	float wire = smoothstep(0.45, 0.95, fil);
-	float halo = exp2(-4.6 * r);
-	float fade = smoothstep(0.0, 0.06, UV.y) * (1.0 - smoothstep(0.93, 1.0, UV.y));
-	vec3 body = mix(tone_deep, tone_mid, clamp(halo * 0.7 + fil, 0.0, 1.0));
+	// A continuous hot thread inside a saturated sheath. The sheath takes
+	// some of the face colour away even on a clear, sunlit crystal.
+	float wire = max(1.0 - smoothstep(0.032, 0.18, r), smoothstep(0.41, 0.92, fil));
+	float corona = exp2(-5.3 * r);
+	float sheath = exp2(-2.7 * r) * (1.0 - smoothstep(0.74, 1.0, r));
+	vec3 body = mix(tone_deep, tone_mid, min(1.0, corona * 1.65 + 0.46 * fil));
 	ALBEDO = mix(body, tone_core, wire);
-	EMISSION = intensity * (tone_glow * (0.66 * wire) + body * (0.58 * halo + 0.47 * fil));
-	ALPHA = fade * min(1.0, intensity * (1.65 * fil * fil + 0.36 * halo));
+	EMISSION = intensity * (tone_glow * wire * 1.55 + body * (0.67 * corona + 0.43 * fil));
+	ALPHA = current_k * min(1.0, wire + sheath * (0.89 + 0.43 * intensity) + fil * 0.69);
 }
