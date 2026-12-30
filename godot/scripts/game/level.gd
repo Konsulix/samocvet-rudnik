@@ -40,6 +40,8 @@ var booster := ""
 var idle := 0.0
 var _hinted := false
 var _flights := 0
+const COUNTER_GAIN_DB := -3.5
+var _counter_timers: Dictionary = {}
 var aw_boost := false    # a booster was used on this board (Awards: Bare Hands)
 var _kegs := 0           # kegs gone off in this move (Awards: Powder Party)
 # the achievements' watch over a board (Awards): a move in the lower half, a special or a combo in this move, the dark
@@ -863,7 +865,7 @@ func _on_swipe(r1: int, c1: int, r2: int, c2: int) -> void:
 		return
 	if not res.get("undone", false): _coach_done()
 	busy = true
-	Sfx.play("swap")
+	Sfx.play("field_swap" if board.minerals else "swap")
 	if res.get("undone", false):
 		await board.animate_swap(a_id, b_id, true)
 		Sfx.play("bad")
@@ -919,7 +921,7 @@ func _swipe_mid(r1: int, c1: int, r2: int, c2: int) -> void:
 	var ok := _mid_swap_ok(r1, c1, r2, c2)
 	_touched()
 	_swipes_in_flight += 1
-	Sfx.play("swap")
+	Sfx.play("field_swap" if board.minerals else "swap")
 	if not ok:
 		await board.animate_swap(a.id, b.id, true)
 		Sfx.play("bad")
@@ -994,11 +996,9 @@ func _side_blast(ev0: Array, sw: Array) -> void:
 	var before := board.snap()
 	var t := model.run_blast(ev)
 	board.hold(before, true)
-	_play_fx(model.fx.duplicate(), merges)
-	Sfx.play("pop", 1)
-	if not created.is_empty(): get_tree().create_timer(0.12).timeout.connect(func(): Sfx.play("special"))
+	var duration := _show_blast(merges, created, 1, t)
 	_side_created.append_array(created)
-	_side_until = maxi(_side_until, Time.get_ticks_msec() + int(t + 260.0))
+	_side_until = maxi(_side_until, Time.get_ticks_msec() + ceili(duration * 1000.0))
 
 ## testing (`-- rush`, with `autoplay=N`): while a cascade runs, now and then a move of the stones at rest, as a quick
 ## player would - to see moves made mid-cascade and the board staying in step
@@ -1030,6 +1030,7 @@ func _still(r: int, c: int) -> bool:
 	if not model.open(r, c) or model.LOCK[r][c]: return false
 	var g: BoardModel.Gem = model.G[r][c]
 	if g == null or not g.alive() or g.merge.x >= 0 or g.convert_t >= 0.0: return false
+	if board.minerals and board.minerals.motion.has(g.id): return false
 	var n: GemNode = board.nodes.get(g.id)
 	if n == null or n.position.distance_to(board.cell_center(r, c)) > 1.0: return false
 	for rr in range(r + 1, model.R):
@@ -1115,14 +1116,11 @@ func _resolve(first: Array, swap_cells: Array) -> void:
 		var before := board.snap()
 		var max_t := model.run_blast(ev)
 		board.hold(before)
-		_play_fx(model.fx.duplicate(), merges)
-		Sfx.play("pop", cascade)
-		if not created.is_empty():
-			get_tree().create_timer(0.12).timeout.connect(func(): Sfx.play("special"))
+		var duration := _show_blast(merges, created, cascade, max_t)
 		_phase = "blast"
-		await _wait(max_t / 1000.0 + 0.26)
+		await _wait(duration)
 		# a move made meanwhile is still going off: its hits land before the stones are taken away
-		while Time.get_ticks_msec() < _side_until: await _wait(0.03)
+		while Time.get_ticks_msec() < _side_until or (board.minerals and not board.minerals.shots.is_empty()): await _wait(0.016)
 		_phase = ""
 		created.append_array(_side_created)
 		_side_created = []
@@ -1146,7 +1144,7 @@ func _resolve(first: Array, swap_cells: Array) -> void:
 			for n in got:
 				board.remove_node(n.id)
 				fx.sparkle(n.r, n.c, Color("#ffd24a"), 18)
-				Sfx.play("coin")
+				_counter_sound("coin")
 				_play_fx(n.goal_fx, {})
 			await _wait(0.12)
 			await board.animate_collapse(model.collapse())
@@ -1156,6 +1154,38 @@ func _resolve(first: Array, swap_cells: Array) -> void:
 		model.shuffle()
 		await board.animate_shuffle()
 
+## Bridge the approved mineral timings to real cell events. The board model
+## still owns damage, rewards, ore, objectives and concurrent input.
+func _show_blast(merges: Dictionary, created: Array, cascade: int, max_t: float) -> float:
+	var list := model.fx.duplicate(true)
+	var tray = board.minerals
+	if not tray:
+		_play_fx(list, merges)
+		Sfx.play("pop", cascade)
+		if not created.is_empty(): get_tree().create_timer(0.12).timeout.connect(func(): Sfx.play("special"))
+		return max_t * 0.001 + 0.26
+	var turn := maxi(0, cascade - 1)
+	tray.turn_index = turn
+	var shot = tray.present(list, merges, turn)
+	var rate: float = tray.RATES[mini(turn, 3)]
+	var offset: float = shot.delay if shot else 0.0
+	var duration := (max_t * 0.001 + offset + 0.26) / rate
+	if shot:
+		duration = maxf(duration, shot.effect.end_time / rate)
+	else:
+		get_tree().create_timer(0.073).timeout.connect(func(): Sfx.play("field_pop" if turn == 0 else "field_cascade", turn))
+	if not created.is_empty():
+		get_tree().create_timer(0.17).timeout.connect(tray.play_sound.bind("bind", -14.0, 1.06))
+	for e: Dictionary in list:
+		var dt: float = (e.t * 0.001 + offset) / rate
+		if shot:
+			if e.type in ["rocket","boom","drill","orb","zap","convert","combo"]: e.mineral = true
+			if e.type == "clear" and shot.taken.has(e.id): e.mineral = true
+		var cb := _fx_one.bind(e, merges)
+		if dt <= 0.0: cb.call()
+		else: get_tree().create_timer(dt).timeout.connect(cb)
+	return duration
+
 ## turn the model's effect list into the show, each at its moment
 func _play_fx(list: Array, merges: Dictionary) -> void:
 	for e in list:
@@ -1163,10 +1193,25 @@ func _play_fx(list: Array, merges: Dictionary) -> void:
 		if e.t <= 0.0: cb.call()
 		else: get_tree().create_timer(e.t / 1000.0).timeout.connect(cb)
 
+## One audible tick per group of arrivals. Their flight times vary by up to
+## 120 ms. Keep completion chimes separate so progress never masks a goal.
+func _counter_sound(key: String, arg := 0) -> void:
+	var timer: SceneTreeTimer = _counter_timers.get(key)
+	if timer and timer.time_left > 0.0: return
+	_counter_timers[key] = get_tree().create_timer(0.25 if key == "special" else 0.14, false)
+	Sfx.play(key, arg, COUNTER_GAIN_DB)
+
 ## the effects that change a cell's look: the cell shows its new state from the moment of its hit (BoardView.hold)
 const CELL_FX := ["rock", "gas", "mud", "lock", "crust", "ice", "metal", "ink", "roof", "nodule", "pot", "tube", "spill", "tentacle_cut"]
 
 func _fx_one(e: Dictionary, merges: Dictionary) -> void:
+	if e.get("mineral", false) and e.type != "combo":
+		if e.type == "clear":
+			if e.sp != "": _sp_move = true
+			board.remove_node(e.id)
+		elif e.type == "rocket": Sfx.buzz(20)
+		elif e.type == "boom": Sfx.buzz(45)
+		return
 	if String(e.type) in CELL_FX:
 		if e.has("cells"):
 			for p: Vector2i in e.cells: board.release(p.x, p.y)
@@ -1175,7 +1220,7 @@ func _fx_one(e: Dictionary, merges: Dictionary) -> void:
 		"clear":
 			if String(e.get("sp", "")) != "": _sp_move = true
 			board.pop_gem(e.id, merges.get(e.id, Vector2i(-1, -1)))
-			if e.color >= 0 and not merges.has(e.id):
+			if not board.minerals and e.color >= 0 and not merges.has(e.id):
 				fx.gem_chips(e.r, e.c, Color.html(Data.GEMS[e.color].c))
 				fx.pop_glow(e.r, e.c, Color.html(Data.GEMS[e.color].c))
 		"rock":
@@ -1296,11 +1341,11 @@ func _fx_one(e: Dictionary, merges: Dictionary) -> void:
 					tw.tween_property(box, "scale", Vector2(1.6, 1.6), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 					tw.tween_property(box, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_SINE)
 					_goal_burst(box)
-					Sfx.play("special")
+					_counter_sound("special")
 				else:
 					tw.tween_property(box, "scale", Vector2(1.25, 1.25), 0.08)
 					tw.tween_property(box, "scale", Vector2.ONE, 0.12)
-				Sfx.play("pop", 2))
+				_counter_sound("pop", 2))
 		"ore":
 			_flights += 1
 			var kind: String = e.kind
@@ -1314,7 +1359,7 @@ func _fx_one(e: Dictionary, merges: Dictionary) -> void:
 				var tw := create_tween()
 				tw.tween_property(box, "scale", Vector2(1.08, 1.08), 0.07)
 				tw.tween_property(box, "scale", Vector2.ONE, 0.12)
-				Sfx.play("coin"))
+				_counter_sound("coin"))
 		"light":
 			board.light_cell(int(e.r), int(e.c))
 			fx.sparkle(e.r, e.c, Color(1.0, 0.8, 0.45), 5)
@@ -1469,6 +1514,7 @@ func _fx_one(e: Dictionary, merges: Dictionary) -> void:
 			# (Overkill: a resonator with another special — two sticks of dynamite together came every level, 15.11)
 			if "orb" in ab: _combo_move = true
 			_sp_move = true
+			if e.get("mineral", false): return
 			# two specials together: a white-hot burst and the game holding its breath a moment
 			fx.flash(e.r, e.c, Color(1.0, 0.85, 0.5), 3.0, 0.4)
 			fx.ring(e.r, e.c, 2.5, Color(1.0, 0.85, 0.55))
