@@ -11,20 +11,41 @@ var arcs: Array[ArrayMesh] = []
 var bows: Array[ArrayMesh] = []
 var roots := PackedVector3Array()
 var _rng := RandomNumberGenerator.new()
+var surfaces: Array[Dictionary] = []
+var _contacts := PackedVector3Array()
+const DIRECTIONS := 12
+var _facing := -1
+
+
+func add_surface(mesh: ArrayMesh, xf: Transform3D, label: StringName, host: bool) -> void:
+	var relief := -1.0 if host else 0.0
+	match label:
+		&"cranium", &"mandible", &"teeth_up", &"teeth_low": relief = 1.0
+		&"Specularite": relief = 2.0
+		&"NativeGold": relief = 3.0
+	surfaces.append({mesh = mesh, xf = xf, relief = relief})
 
 
 func build(heart: Vector3, source: Vector3, bounds: AABB, shape: ArrayMesh, xf: Transform3D, stone_seed: int) -> void:
 	var reach := bounds.size[bounds.size.max_axis_index()]
-	plasma.shader = preload("res://shaders/astra_legend_storm.gdshader")
 	plasma.render_priority = 80
-	plasma.set_shader_parameter("extent", reach)
-	plasma.set_shader_parameter("strands", SpecBolt.STRANDS)
 	flash.shader = preload("res://shaders/astra_legend_arc.gdshader")
 	flash.set_shader_parameter("strands", SpecBolt.STRANDS)
 	bounce.shader = preload("res://shaders/astra_legend_glint.gdshader")
 	bounce.render_priority = 79
-	_rng.seed = stone_seed ^ 92271
-	_filaments(_spine(heart, source, bounds, shape, xf, reach), reach)
+	if surfaces.is_empty():
+		plasma.shader = preload("res://shaders/astra_legend_storm.gdshader")
+		plasma.set_shader_parameter("extent", reach)
+		plasma.set_shader_parameter("strands", SpecBolt.STRANDS)
+		_rng.seed = stone_seed ^ 92271
+		_filaments(_spine(heart, source, bounds, shape, xf, reach), reach)
+	else:
+		plasma.shader = preload("res://shaders/astra_lightning_surface.gdshader")
+		plasma.set_shader_parameter("fields", preload("res://assets/astra/skull_fields.png"))
+		plasma.set_shader_parameter("centre", bounds.get_center())
+		plasma.set_shader_parameter("extent", reach)
+		plasma.set_shader_parameter("salt", posmod(stone_seed * 73, 1009) / 1009.0)
+		_electrodes(bounds)
 	_rng.seed = stone_seed ^ 31717
 	for i in 10:
 		channels.append(_tree(true, i % 3 != 1))
@@ -32,6 +53,62 @@ func build(heart: Vector3, source: Vector3, bounds: AABB, shape: ArrayMesh, xf: 
 		arcs.append(_tree(false))
 	for i in 9:
 		bows.append(_tree(false, false, _rng.randf_range(0.17, 0.41)))
+
+
+# Support points in twelve directions at the foot, shoulder and crown.
+# Sample the exterior once on the worker, even for large merged ores.
+func _electrodes(box: AABB) -> void:
+	var scores := PackedFloat32Array()
+	_contacts.resize(DIRECTIONS * 3)
+	scores.resize(_contacts.size())
+	scores.fill(-INF)
+	var axes := PackedVector3Array()
+	for i in DIRECTIONS:
+		axes.append(Vector3.BACK.rotated(Vector3.UP, TAU * i / DIRECTIONS))
+	var centre := box.get_center()
+	var span := maxf(box.get_longest_axis_size(), 0.0001)
+	var fallback := centre
+	for part in surfaces:
+		var shape: ArrayMesh = part.mesh
+		var xf: Transform3D = part.xf
+		for s in shape.get_surface_count():
+			var data := shape.surface_get_arrays(s)
+			var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+			for j in range(0, points.size(), maxi(1, ceili(points.size() / 1300.0))):
+				var p := xf * points[j]
+				var h := (p.y - box.position.y) / maxf(box.size.y, 0.0001)
+				var level := clampi(roundi((h - 0.21) / 0.32), 0, 2)
+				var bias := -absf(h - (0.21 + 0.36 * level)) * 0.87
+				if part.relief < 0.0:
+					bias -= 0.15
+				elif part.relief == 1.0 and data[Mesh.ARRAY_TEX_UV][j].y > 0.5:
+					bias += 0.12
+				var delta := (p - centre) / span
+				fallback = p
+				for i in DIRECTIONS:
+					var index := 3 * i + level
+					var score := axes[i].dot(delta) + bias
+					if score > scores[index]:
+						scores[index] = score
+						_contacts[index] = p
+	for i in scores.size():
+		if scores[i] == -INF:
+			var middle := i - i % 3 + 1
+			_contacts[i] = _contacts[middle] if scores[middle] > -INF else fallback
+	roots.resize(9)
+	face(Vector3.BACK)
+
+
+func face(eye: Vector3) -> bool:
+	var front := posmod(roundi(atan2(eye.x, eye.z) * DIRECTIONS / TAU), DIRECTIONS)
+	if _facing == front:
+		return false
+	_facing = front
+	for side in 3:
+		var start := 3 * posmod(front + [0, -2, 2][side], DIRECTIONS)
+		for i in 3:
+			roots[side * 3 + i] = _contacts[start + i]
+	return true
 
 
 # Displace successive midpoints in the segment's own normal. Large turns

@@ -9,6 +9,8 @@ const LAND := 3.73
 const LIVE_END := LAND + 1.6
 const PRICE_SWING := 0.2
 const INSET := 3.5
+const OPAQUE := ["skull", "hematite", "pyrite", "gold", "nativecu", "galena", "malachite",
+	"chrysocolla", "azurite", "wood", "trilobite", "ammonite", "fern", "fulgurite"]
 
 # (ours, 24.12, the user: several colours of lightning; blue is hers, to the number.) ion_a, ion_b: the corona, near and
 # far; edge: its outer fringe; wire: the hot thread; deep, mid, glow: the spine in the crystal; name_t, price_t, btn_t: what
@@ -78,6 +80,20 @@ var _caption: Label
 var _gap := 29.0
 
 
+# A burst keeps its own path and contact until both pulses have faded.
+class Burst:
+	var at: float
+	var origin: int
+	var contact: Vector2
+	var path: int
+	var strength: float
+	var rate: float
+	var spread: float
+
+
+var _bursts: Array[Burst] = []
+
+
 static func attach(ctx: Dictionary) -> void:
 	var effect := new()
 	effect._tone = TONES[tone_of(ctx.data)]
@@ -94,8 +110,8 @@ static func tone_of(s: Dictionary) -> String:
 
 
 func setup_job() -> Callable:
-	# Hand only immutable resources and transforms to the worker. Measure
-	# one surface, with a bounds-only fallback for very large specimens.
+	# Only immutable resources and transforms go to the worker.
+	var skin := String(_record.get("astra", "")) in OPAQUE or stone.has_meta("skull_genes")
 	var shape: ArrayMesh
 	var xf := Transform3D.IDENTITY
 	var local := stone.global_transform.affine_inverse()
@@ -106,6 +122,10 @@ func setup_job() -> Callable:
 		var m := item.mesh as ArrayMesh
 		var transform_local := local * item.global_transform
 		var b := transform_local * item.get_aabb()
+		if skin:
+			if not item.has_meta("gene") and b.size.length() > 0.1 * reach:
+				_paths.add_surface(m, transform_local, item.name, item.has_meta("base"))
+			continue
 		if b.end.y < bounds.end.y - reach * 0.09 or b.size.y < bounds.size.y * 0.22:
 			continue
 		var score := b.end.y + 0.18 * b.size.y
@@ -124,11 +144,21 @@ func prepare(step: int) -> void:
 		_plasma = _paths.plasma
 		for k in ["deep", "mid", "core", "glow"]:
 			_plasma.set_shader_parameter("tone_" + k, _tone[k])
-		var filaments := MeshInstance3D.new()
-		filaments.mesh = _paths.core
-		filaments.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		filaments.extra_cull_margin = 0.11 * reach
-		inner.add_child(filaments)
+		if _paths.surfaces.is_empty():
+			var filaments := MeshInstance3D.new()
+			filaments.mesh = _paths.core
+			filaments.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			filaments.extra_cull_margin = 0.11 * reach
+			inner.add_child(filaments)
+		else:
+			for part in _paths.surfaces:
+				var shell := MeshInstance3D.new()
+				shell.mesh = part.mesh
+				shell.transform = part.xf
+				shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				shell.material_override = _plasma
+				shell.set_instance_shader_parameter("relief", part.relief)
+				inner.add_child(shell)
 	elif step == 2:
 		_flash = _paths.flash
 		for k in ["ion_a", "ion_b", "edge", "wire"]:
@@ -139,7 +169,7 @@ func prepare(step: int) -> void:
 		_reflectors()
 		_bows = _paths.bows
 		heart = _paths.roots[0]
-		source = _paths.roots[-1]
+		source = _paths.roots[2]
 		_metal = Node2D.new()
 		var additive := CanvasItemMaterial.new()
 		additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -213,8 +243,10 @@ func _illuminate() -> void:
 	_bounce.set_shader_parameter("light_view", top)
 	_bounce.set_shader_parameter("lower_view", base)
 	_bounce.set_shader_parameter("span", span)
-	_bounce.set_shader_parameter("energy", 0.68 * _upper)
-	_bounce.set_shader_parameter("lower_energy", 0.73 * _lower)
+	# The opaque pass already scatters light around the hot surface.
+	var reflection := 1.0 if _paths.surfaces.is_empty() else 0.62
+	_bounce.set_shader_parameter("energy", reflection * 0.68 * _upper)
+	_bounce.set_shader_parameter("lower_energy", reflection * 0.73 * _lower)
 
 
 func _plan() -> void:
@@ -227,11 +259,60 @@ func _plan() -> void:
 	_speeds = Vector2(_rng.randf_range(630, 855), _rng.randf_range(520, 820))
 	var x := INSET if _rng.randf() < 0.5 else card.size.x - INSET
 	var height := point(info, Vector2.ZERO).y
-	_entry = Vector2(x, height * _rng.randf_range(0.23, 0.83))
+	# A steep bolt from the crown can run back down over the whole spine.
+	var level := 0.76 - _primary * 0.22
+	_entry = Vector2(x, height * clampf(level + _rng.randf_range(-0.15, 0.15), 0.21, 0.89))
 	if not previous.is_zero_approx() and _entry.distance_to(previous) < 88.0:
 		_entry.x = card.size.x - x
 	var band := _rng.randf_range(0.61, 0.88) if _entry.y < height * 0.52 else _rng.randf_range(0.22, 0.43)
 	_sink = Vector2(card.size.x - _entry.x, height * band)
+	_storm(height)
+
+
+func _burst(time: float, slot: int, power: float, height: float) -> void:
+	var b := Burst.new()
+	b.at = time
+	b.origin = slot % 3
+	b.path = (_pattern + _bursts.size() + 1) % _channels.size()
+	b.strength = power
+	b.rate = _rng.randf_range(0.94, 1.53)
+	b.spread = _rng.randf_range(0.59, 0.94)
+	var y := 0.82 - 0.275 * b.origin + _rng.randf_range(-0.085, 0.102)
+	if slot < 3 and absf(time - IMPACT) < 0.05:
+		# Separate simultaneous contacts, even at the extremes of the roll.
+		var main_y := _entry.y / maxf(height, 1.0)
+		y = minf(y, main_y - 0.16) if b.origin > _primary else maxf(y, main_y + 0.16)
+	b.contact = Vector2(_entry.x if slot < 3 else _sink.x, height * y)
+	_bursts.append(b)
+
+
+func _storm(height: float) -> void:
+	_bursts.clear()
+	# All six exits take part in the flash. Leave the primary corridor
+	# to the thick channel. Stagger the other leaders, then relight them.
+	var slots := [0, 1, 2, 3, 4, 5]
+	slots.erase(_primary)
+	for i in range(slots.size() - 1, 0, -1):
+		var j := _rng.randi_range(0, i)
+		var swap: int = slots[i]
+		slots[i] = slots[j]
+		slots[j] = swap
+	for i in slots.size():
+		_burst(IMPACT - 0.008 * i, slots[i], _rng.randf_range(0.46, 0.68), height)
+	for i in slots.size():
+		_burst(0.18 + i * 0.153 + _rng.randf_range(-0.07, 0.07), slots[i], 0.22 + 0.074 * i, height)
+	# Smaller clusters jump across the window while the price is aloft.
+	var t := IMPACT + 0.19
+	while t < LAND - 0.15:
+		var first := _rng.randi_range(0, 5)
+		for i in _rng.randi_range(2, 4):
+			var slot := (first + 3 * i + (i >> 1)) % 6
+			var k := _rng.randf_range(0.53, 0.81) * (1.0 - 0.32 * smoothstep(1.7, LAND, t))
+			_burst(t, slot, k, height)
+			t += _rng.randf_range(0.045, 0.135)
+		t += _rng.randf_range(0.065, 0.24)
+	if _time < -3.0:
+		_burst(_rng.randf_range(_time + 0.6, -1.1), _rng.randi_range(0, 5), 0.29, height)
 
 
 func touch() -> void:
@@ -313,8 +394,9 @@ func advance(dt: float) -> void:
 	_time += dt
 	_shock_age += dt
 	if _time >= LIVE_END:
-		# As in CardBolt, the 8–14 s wait starts when the price lands.
-		_time -= LAND + _rng.randf_range(8.0, 14.0)
+		# Subtract the whole interval so the flash-to-flash gap includes
+		# the price flight, charged tail and next warning.
+		_time -= _rng.randf_range(9.0, 12.0)
 		_plan()
 	var t := _time
 	if previous <= 0.0 and t > 0.0:
@@ -344,6 +426,18 @@ func advance(dt: float) -> void:
 	if t >= CATCH and t < LAND and _crackle.playing:
 		_crackle.volume_db = float(Sfx.SAMPLES.bolt_price.db) + linear_to_db(0.24 + 0.76 * minf(1.0, _catch))
 	_jump = _stroke((t - LEAP) * 0.91)
+	if not _paths.surfaces.is_empty():
+		# Pick the exposed contacts just before the warning. Keep those
+		# vertices fixed on the specimen as the player turns it.
+		if previous <= 0.0 or t < 0.0:
+			var eye := stone.global_basis.inverse() * cam.global_basis.z
+			if _paths.face(eye) or t > 0.0:
+				heart = _paths.roots[0]
+				source = _paths.roots[2]
+				var outlet := _paths.roots[_outlet_index(_primary, _entry)]
+				_plasma.set_shader_parameter("outlet", (outlet - bounds.get_center()) / reach)
+		_plasma.set_shader_parameter("to_stone", stone.global_transform.affine_inverse())
+		_plasma.set_shader_parameter("ignition", 0.44 * _stress + _strike)
 	_roots.clear()
 	for root in _paths.roots:
 		_roots.append(project(root))
@@ -525,8 +619,10 @@ func _spray(p: Vector2, age: float, inward: float) -> void:
 func _hit(start: Vector2, at: Vector2, age: float, power: float, id: int, main: bool) -> void:
 	if power < 0.008:
 		return
-	var radius := 14.0 * _strength if main else 8.6
-	_trace(start, at, _channels[id], power, radius, 0.84, smoothstep(-0.135, 0.0, age))
+	var radius := 17.0 * _strength if main else 8.6
+	if main and age >= 0.0:
+		power = maxf(power, _strength * 0.82 * (1.0 - smoothstep(0.025, 0.26, age)))
+	_trace(start, at, _channels[id], power, radius, 0.72 if main else 0.84, smoothstep(-0.135, 0.0, age))
 	_spark(start, 36.0, power * 0.69)
 	if age < 0.0:
 		return
@@ -654,14 +750,40 @@ func _buttons(age: float) -> void:
 	_spray(ground, age - 0.41, 0.0)
 
 
+func _cascade() -> void:
+	for b in _bursts:
+		var age := (_time - b.at) * b.rate
+		if age < -0.135 or age > 0.56:
+			continue
+		var power := b.strength * _stroke(age)
+		if b.at <= IMPACT and b.at > IMPACT - 0.05 and _time >= IMPACT:
+			power = maxf(power, b.strength * (1.0 - smoothstep(IMPACT, IMPACT + 0.16, _time)))
+		if power < 0.022:
+			continue
+		var start := _roots[_outlet_index(b.origin, b.contact)]
+		_trace(start, b.contact, _channels[b.path], power, 6.1 + 3.2 * b.strength, b.spread, smoothstep(-0.135, 0.0, age))
+		_spark(start, 23.0, 0.52 * power)
+		if age >= 0.0:
+			_spark(b.contact, 47.0, power)
+			_light(b.contact, Vector2(10, 0), Vector2(0, 58), 0.83 * power, 0.08)
+
+
+func _outlet_index(level: int, contact: Vector2) -> int:
+	if _paths.surfaces.is_empty():
+		return level
+	return level + (3 if contact.x < width * 0.5 else 6)
+
+
 func paint() -> void:
 	var age := _time - IMPACT
-	var launch := _roots[_primary]
+	var launch := _roots[_outlet_index(_primary, _entry)]
+	_cascade()
 	if _stress > 0.0 and age < 0.0:
 		_spark(launch, 27.0 + 24.0 * _stress, _stress * (0.42 + 0.21 * sin(seconds * 49)))
 		_spark(_entry, 34.0, _stress * 0.56)
 		# A corona curls around the charged exit before the leader escapes.
-		for i in 3:
+		var curls := 3 if _paths.surfaces.is_empty() else 0
+		for i in curls:
 			var k := pulse(age + i * 0.16, -0.5, -0.31, -0.26, -0.10)
 			var other := launch.lerp(_roots[0 if _primary > 0 else 2], 0.23 + i * 0.075)
 			var bow := _bows[(_pattern + i) % _bows.size()]
@@ -671,7 +793,8 @@ func paint() -> void:
 				_trace(launch, other, bow, k * 0.77, 5.6, 1.42)
 		_spray(launch, age + 0.46, 0.0)
 	_hit(launch, _entry, age, _strike, _pattern % _channels.size(), true)
-	_hit(_roots[0 if _primary > 0 else 2], _sink, (age - _delay) * 1.36, _return, (_pattern + 3) % _channels.size(), false)
+	var secondary := _roots[_outlet_index(0 if _primary > 0 else 2, _sink)]
+	_hit(secondary, _sink, (age - _delay) * 1.36, _return, (_pattern + 3) % _channels.size(), false)
 	_rim_arcs(age)
 	_buttons(_time - LEAP)
 	_price_arc(_roots[0], Vector2(width - INSET, rim + 1.0))
