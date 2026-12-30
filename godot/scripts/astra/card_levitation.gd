@@ -235,6 +235,8 @@ func _drift(amount: float, age: float, down: float) -> void:
 		dy -= 7.0 * hop + 2.7 * _jump(down - delay * 0.5, 0.115)
 		var dx := cos(seconds * 0.77 + phase) * amount * 0.96
 		var turn := 0.013 * sin(phase + seconds) * (amount + hop)
+		# The badges are still fading in when first moved: follow their live tint, never a remembered one.
+		if _poses.has(c): _poses[c].tint = c.modulate
 		pose(c, Vector2(dx, dy), Vector2.ONE, turn)
 
 
