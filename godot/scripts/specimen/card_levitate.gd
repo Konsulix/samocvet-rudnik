@@ -110,7 +110,7 @@ func _ready() -> void:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0, 0, 0, 0)
 	sb.draw_center = false
-	sb.shadow_color = Color(0, 0, 0, 0.55)
+	sb.shadow_color = Color(0, 0, 0, 0.28)
 	sb.set_corner_radius_all(16)
 	_shadow.add_theme_stylebox_override("panel", sb)
 	_holder.add_child(_shadow)
@@ -338,8 +338,8 @@ func _proc(dt: float) -> void:
 	_shadow.size = card.size
 	_shadow.position = Vector2(0, 10.0 + h * 0.6)
 	var sb := _shadow.get_theme_stylebox("panel") as StyleBoxFlat
-	sb.shadow_size = int(14.0 + h * 1.6)
-	sb.shadow_color = Color(0, 0, 0, clampf(0.6 - h * 0.018, 0.25, 0.6))
+	sb.shadow_size = int(7.0 + h * 0.8)
+	sb.shadow_color = Color(0, 0, 0, clampf(0.31 - h * 0.009, 0.12, 0.31))
 	_shadow.visible = settled
 	# 2. the shards round the card
 	var rect := Rect2(-Vector2.ONE * MARGIN, card.size + Vector2.ONE * MARGIN * 2.0)

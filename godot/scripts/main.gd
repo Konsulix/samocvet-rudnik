@@ -741,6 +741,9 @@ func _ready() -> void:
 		fst.area = 0
 		fst.dl = 1
 		fst.id = Save.next_uid()
+		# (built as the game would: Astra's stone for a legend of hers; `fx_ours` - our old one)
+		for ak: String in ["astra", "astra_seed", "astra_fx"]: fst.erase(ak)
+		if not args.has("fx_ours"): Stones.astra_mark(fst)
 		fst.value = Stones.price(fst, 0, 1)
 		fst.test = true
 		fst.fx_inv = true
@@ -895,6 +898,7 @@ func _ready() -> void:
 		ks.integ = 100
 		ks.area = 0
 		ks.dl = 1
+		Stones.astra_again(ks)
 		ks.value = Stones.price(ks, 0, 1)
 		ks.test = true
 		ks.kin_inv = true
@@ -1273,7 +1277,7 @@ func _ready() -> void:
 			Save.d.hunt = {won = 3, geode = true, lost = false, clean = true}
 			_hunt_lv = 3
 			_hunt_level_done({won = true, coins = 1298})
-		elif args.ui == "kit_toast": Ov.toast("Added to the inventory")
+		elif args.ui == "kit_toast": Ov.toast("Added to your cabinet")
 	if args.has("tap"):
 		# real taps at points of the screen (pt), ui_after s apart: `-- screen=museum tap=370,400` or `tap=200,300;180,700`;
 		# with tap_bg they go on by themselves and the keys after (reveal=…) are not held up till they are done
@@ -1554,7 +1558,7 @@ func _swap(n: Node) -> void:
 	Diag.where = n.get_script().get_global_name() if n.get_script() else String(n.name)
 	# a boss fight has started its own theme while mounting
 	if n is Level and (n as Level).model.boss_on(): return
-	Sfx.music("level" if n is Level else "home")
+	Sfx.music("level" if n is Level else "home", n is Cabinet3D)
 
 ## the loading screen over everything; the home screen appears under it as it fades
 func _boot() -> void:
@@ -1615,6 +1619,13 @@ func _go_mine(a: int) -> void:
 	Ov.toast("Back in %s" % Data.AREAS[a].n + (" · leftover ore sold for %s" % UI.coins(sold) if sold else ""))
 	Stones.tell_legends(self)
 
+## the Cabinet tab: a room to turn round in (`weather=rain|moon|storm` - that night)
+func open_cabinet(preview: String = "") -> void:
+	var room := Cabinet3D.new()
+	room.weather = preview if not preview.is_empty() else String(args.get("weather",""))
+	_swap(room)
+	room.go.connect(go)
+
 func go(id: String) -> void:
 	match id:
 		"map":
@@ -1641,10 +1652,7 @@ func go(id: String) -> void:
 			_swap(at)
 			at.go.connect(go)
 			at.replay.connect(_replay_boss)
-		"museum":
-			var cb := Cabinet.new()
-			_swap(cb)
-			cb.go.connect(go)
+		"museum": open_cabinet()
 		"stones":
 			var m := Museum.new()
 			_swap(m)
@@ -1905,7 +1913,7 @@ func _hunt_done(res: Dictionary) -> void:
 		await GeodeOpen.run([st], {title = "From the plesiosaur's belly", short = true})
 	if res.won:
 		Ov.panel("He gave it back!", (("Your %s is yours again - a little wet." % Stones.name_of(back)) if not back.is_empty() else "The plesiosaur coughed it up and went under.") + " +%s coins." % UI.fmt(coins), [
-			["To the inventory", "green", func():
+			["To the stones", "green", func():
 				Ov.close()
 				go("stones")]])
 	else:

@@ -1,7 +1,7 @@
 class_name BoardKit
 extends RefCounted
 ## The board's stone kit for one mine (rendered by prototype/tools/blender/board_kit.py into assets/board/kit/<rock>/):
-## cell tiles, long frame bars and the caps on their joints. draw() builds any board shape out of them:
+## Original tiles with cast rails and bronze fasteners from art/level_concepts/game_field. draw() builds any board shape out of them:
 ## a dark bed, a tile per cell, a bar along every outside edge, a cap on every corner, and their shadows.
 ## The tiles are the mine's own set (AREA_TILES: look F, drawn by GPT - art/board_look/gen_tiles.sh, cut_tiles.py), laid as
 ## a checkerboard, so every gem stands out on them. `-- tray=old` brings back the frame rock's own dark tiles.
@@ -9,8 +9,8 @@ extends RefCounted
 # sizes in cells, as board_kit.py renders them (FW, CAP, MARGIN, BAR_N there)
 const PX := 192.0
 const MARGIN := 0.06
-const FW := 0.34
-const CAP := 0.46
+const FW := 0.28
+const CAP := 0.36
 # which rock each mine's board is cut from (Data.AREAS order); `-- rock=<name>` overrides it
 const AREA_ROCK := ["basalt", "serpentine", "basalt", "basalt", "coalfrost"]
 # the bed between the tiles, the rock's darkest tone (kit.json's "bed")
@@ -46,12 +46,11 @@ static func for_area(area: int) -> BoardKit:
 		var k := BoardKit.new()
 		k.rock = r
 		k.tile_rock = t
-		var dir := "res://assets/board/kit/%s/" % r
 		for i in 3:
 			k.tiles.append(load("res://assets/board/kit/%s/tile%d.png" % [t, i]))
-		k.bar_h = load(dir + "bar_h.png")
-		k.bar_v = load(dir + "bar_v.png")
-		k.cap = load(dir + "cap.png")
+		k.bar_h = preload("res://assets/board/mineral/rail_h.res")
+		k.bar_v = preload("res://assets/board/mineral/rail_v.res")
+		k.cap = preload("res://assets/board/mineral/cap.res")
 		_kits[key] = k
 	return _kits[key]
 

@@ -2,6 +2,7 @@
 
 Run with Python, numpy and Pillow. The frame and buttons are KitBox nine-patches.
 """
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -52,19 +53,23 @@ METALS = {
     "silver": [[16, 18, 22], [56, 62, 72], [112, 120, 132], [172, 180, 190], [226, 232, 238], [255, 255, 255]],
     # Champagne gold in the light, umber in the reflections.
     "gold": [[25, 16, 15], [79, 52, 33], [153, 111, 63], [213, 176, 113], [255, 233, 178], [255, 252, 235]],
-    "rose": [[28, 14, 15], [88, 48, 44], [160, 98, 84], [214, 156, 134], [250, 212, 192], [255, 244, 236]],
-    # oxidised silver: nearly black, only its edges lit, so a legendary effect burns on it
-    "oxide": [[7, 8, 11], [22, 25, 31], [48, 53, 62], [96, 103, 114], [188, 197, 207], [250, 252, 255]],
+    # (30.12, the owner) between silver and gold two metals of a colour of their own: blued steel, as a watch's hands,
+    # and amethyst gold (gold with aluminium), the calmer of the two. Gold is a legend's.
+    "blue": [[6, 10, 26], [16, 34, 82], [30, 66, 146], [58, 108, 198], [134, 178, 238], [226, 240, 255]],
+    "violet": [[18, 11, 20], [52, 33, 58], [96, 64, 104], [140, 102, 146], [198, 166, 200], [246, 236, 246]],
     "calm": [[22, 15, 14], [70, 48, 32], [132, 98, 58], [182, 148, 96], [222, 196, 146], [246, 232, 204]],
     # the same gold out of the light: a tab not chosen
     "calm_dim": [[14, 10, 9], [42, 29, 20], [76, 57, 35], [104, 84, 56], [134, 115, 84], [170, 154, 126]],
 }
+# rose gold: no frame's any more, but bronze takes its glyphs and its gene bars from it
+METALS["rose"] = [[28, 14, 15], [88, 48, 44], [160, 98, 84], [214, 156, 134], [250, 212, 192], [255, 244, 236]]
 NOW = "gold"
 
 
 def ramp(light, name):
-    return np.stack([np.interp(light, [0, .25, .48, .68, .92, 1.17], channel)
-                     for channel in np.array(METALS[name], float).T], axis=-1)
+    rgb = np.stack([np.interp(light, [0, .25, .48, .68, .92, 1.17], channel)
+                    for channel in np.array(METALS[name], float).T], axis=-1)
+    return rgb
 
 
 def metal(light):
@@ -234,8 +239,8 @@ def controls():
     h = heart(x, y)
     top, foot = np.array([255, 244, 216.]), np.array([212, 196, 163.])
     if NOW != "gold":
-        # the glyphs take a light tone of the card's metal (oxidised silver is too dark for them: silver's)
-        p = np.array(METALS["silver" if NOW == "oxide" else NOW], float)
+        # the glyphs take a light tone of the card's metal
+        p = np.array(METALS[NOW], float)
         if NOW == "bronze":
             p = np.array(METALS["rose"], float) * .5 + np.array(METALS["gold"], float) * .5
         top, foot = .6 * p[4] + .4 * p[5], .45 * p[3] + .55 * p[4]
@@ -252,7 +257,7 @@ def underline():
     kit = np.array(Image.open(DEST.parents[1] / "underline.png").convert("RGBA"), float)
     if NOW != "gold":
         light = np.clip(kit[..., :3] @ [.3, .59, .11] / 255 * 1.15, 0, 1.17)
-        kit[..., :3] = ramp(light, {"oxide": "silver", "bronze": "rose"}.get(NOW, NOW))
+        kit[..., :3] = ramp(light, {"bronze": "rose"}.get(NOW, NOW))
         if NOW == "bronze":
             kit[..., :3] *= [.86, .84, .8]
     write("underline", kit[..., :3], kit[..., 3] / 255)
@@ -550,7 +555,7 @@ def ground():
 
 if __name__ == "__main__":
     KIT = DEST.parent
-    for NOW in ["bronze", "silver", "gold", "rose", "oxide"]:
+    for NOW in sys.argv[1:] or ["bronze", "silver", "blue", "violet", "gold"]:
         DEST = KIT / "find" / NOW
         DEST.mkdir(parents=True, exist_ok=True)
         frame()
@@ -562,6 +567,7 @@ if __name__ == "__main__":
         button("green", [35, 112, 78], [11, 48, 36], 47)
         button("dark", [63, 64, 66], [25, 24, 24], 54)
         button("ruby", [135, 47, 54], [65, 17, 26], 65)
+    if sys.argv[1:]: sys.exit()      # only the metals named
     # every other window and button of the game: calm gold (Kit)
     NOW, DEST = "calm", KIT
     window()

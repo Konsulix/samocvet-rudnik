@@ -1,4 +1,15 @@
 {
+	"agate": {
+		"agate_braid": 2.9,
+		"agate_crown": 6.3,
+		"agate_frost": 2.3,
+		"atypical": 6.1,
+		"enhydro": 5.5,
+		"floater": 5.5,
+		"inkspots": 8.4,
+		"irid": 12.5,
+		"sprout": 5.0
+	},
 	"alexandrite": {
 		"anomaly": 4.5,
 		"atypical": 6.8,
@@ -17,6 +28,23 @@
 		"tufts": 11.2,
 		"twin": 7.7,
 		"zoned": 13.5
+	},
+	"amber": {
+		"amber_black": 4.5,
+		"amber_blue": 5.7,
+		"amber_bone": 6.5,
+		"amber_cherry": 8.4,
+		"amber_fish": 1.7,
+		"amber_green": 6.5,
+		"amber_medusa": 1.9,
+		"amber_wine": 5.9,
+		"atypical": 6.2,
+		"enhydro": 4.9,
+		"hidden_horizon": 2.5,
+		"irid": 6.8,
+		"iris_veil": 3.9,
+		"living_tide": 2.2,
+		"zoned": 6.7
 	},
 	"amethyst2": {
 		"ametrine": 10.3,
@@ -41,6 +69,18 @@
 		"tufts": 11.9,
 		"zoned": 14.5
 	},
+	"ammonite": {
+		"atypical": 6.3,
+		"countercoil": 2.4,
+		"druzy": 11.0,
+		"enhydro": 5.8,
+		"horns": 11.3,
+		"living_tide": 2.8,
+		"mirror": 6.1,
+		"phantom": 2.2,
+		"two_tides": 8.3,
+		"violet_agate": 6.3
+	},
 	"aquamarine": {
 		"aquamarine_inland_tide": 7.5,
 		"aquamarine_mantle": 6.9,
@@ -55,6 +95,21 @@
 		"phantom": 9.7,
 		"rutile": 9.1
 	},
+	"aragonite": {
+		"ar_breath": 1.5,
+		"ar_cradle": 1.7,
+		"ar_flower": 8.7,
+		"ar_molt": 1.6,
+		"ar_well": 1.5,
+		"atypical": 6.2,
+		"druzy": 8.9,
+		"floater": 6.0,
+		"hidden_horizon": 1.5,
+		"irid": 13.7,
+		"phantom": 6.9,
+		"sprout": 5.2,
+		"zoned": 14.0
+	},
 	"azurite": {
 		"atypical": 7.1,
 		"azurite_spindle": 6.9,
@@ -63,6 +118,19 @@
 		"druzy": 10.6,
 		"hidden_horizon": 8.4,
 		"malachite": 14.5
+	},
+	"barite": {
+		"atypical": 7.5,
+		"barite_antipodes": 2.9,
+		"barite_rose": 8.4,
+		"barite_teal": 10.7,
+		"barite_veins": 2.1,
+		"druzy": 9.4,
+		"floater": 7.5,
+		"irid": 11.7,
+		"iris_veil": 8.3,
+		"phantom": 8.8,
+		"sprout": 5.1
 	},
 	"calcite": {
 		"anomaly": 4.4,
@@ -82,6 +150,23 @@
 		"tufts": 12.1,
 		"twin": 14.9,
 		"zoned": 12.9
+	},
+	"celestine": {
+		"atypical": 6.0,
+		"calcite": 12.7,
+		"celestine_breath": 2.5,
+		"celestine_cloud": 10.3,
+		"celestine_echo": 2.3,
+		"druzy": 10.1,
+		"enhydro": 5.5,
+		"floater": 8.6,
+		"hidden_horizon": 2.2,
+		"irid": 14.9,
+		"iris_veil": 6.9,
+		"phantom": 10.5,
+		"rutile": 5.9,
+		"sulphur": 14.3,
+		"twin": 7.0
 	},
 	"chrysocolla": {
 		"atypical": 6.5,
@@ -127,6 +212,18 @@
 		"trapiche": 6.2,
 		"tufts": 10.5
 	},
+	"fern": {
+		"atypical": 5.8,
+		"druzy": 8.7,
+		"fern_copper": 8.3,
+		"fern_cubes": 11.3,
+		"fern_damsel": 12.5,
+		"fern_mica": 10.1,
+		"fern_pair": 8.9,
+		"fern_reprise": 2.5,
+		"inkspots": 11.7,
+		"irid": 10.2
+	},
 	"fluorite": {
 		"anomaly": 4.6,
 		"atypical": 6.9,
@@ -153,6 +250,26 @@
 		"tufts": 11.8,
 		"violet": 6.3,
 		"zoned": 14.7
+	},
+	"fulgurite": {
+		"atypical": 6.3,
+		"bubbles": 1.7,
+		"druzy": 10.7,
+		"dusk": 10.3,
+		"fulgurite_ball": 1.5,
+		"fulgurite_echo": 1.4,
+		"fulgurite_negative": 1.5,
+		"fulgurite_peal": 1.6,
+		"fulgurite_scar": 8.1,
+		"irid": 14.9,
+		"stillfall": 1.7
+	},
+	"galena": {
+		"atypical": 5.9,
+		"druzy": 11.0,
+		"floater": 7.9,
+		"galena_infinity": 2.7,
+		"sprout": 4.9
 	},
 	"garnet": {
 		"anomaly": 4.1,
@@ -190,6 +307,27 @@
 		"tufts": 8.9,
 		"zoned": 13.9
 	},
+	"hauyne": {
+		"atypical": 6.6,
+		"druzy": 13.7,
+		"floater": 4.6,
+		"hauyne_rain": 2.0,
+		"irid": 8.5,
+		"iris_veil": 10.2,
+		"phantom": 10.6,
+		"sprout": 4.0
+	},
+	"hematite": {
+		"atypical": 7.5,
+		"druzy": 13.1,
+		"floater": 7.6,
+		"hematite_ascent": 1.9,
+		"hematite_false_mirror": 1.9,
+		"hematite_field": 2.0,
+		"hematite_pulse": 1.8,
+		"hematite_rose": 9.3,
+		"sprout": 5.3
+	},
 	"malachite": {
 		"atypical": 6.7,
 		"azurite": 13.1,
@@ -212,6 +350,48 @@
 		"quartz": 7.4,
 		"silver": 8.7,
 		"twin": 4.6
+	},
+	"obsidian": {
+		"atypical": 6.7,
+		"druzy": 10.2,
+		"floater": 6.9,
+		"hidden_horizon": 1.5,
+		"irid": 12.2,
+		"obsidian_backflow": 1.5,
+		"obsidian_echo": 1.5,
+		"obsidian_fall": 1.5,
+		"obsidian_mahogany": 14.5,
+		"obsidian_oracle": 1.4,
+		"obsidian_rose": 8.1,
+		"obsidian_sheen": 14.1,
+		"obsidian_tears": 8.5,
+		"sprout": 4.6
+	},
+	"olivine": {
+		"atypical": 6.8,
+		"druzy": 10.5,
+		"floater": 8.4,
+		"hidden_horizon": 1.6,
+		"inkspots": 13.3,
+		"irid": 13.9,
+		"iris_veil": 14.4,
+		"ol_bloom": 1.7,
+		"ol_pallasite": 8.3,
+		"ol_tide": 1.6,
+		"ol_volute": 2.2,
+		"phantom": 14.2,
+		"sprout": 3.9,
+		"stillfall": 1.7
+	},
+	"opal": {
+		"druzy": 7.7,
+		"hidden_horizon": 1.8,
+		"opal_abyss": 2.4,
+		"opal_bloom": 1.7,
+		"opal_surf": 1.7,
+		"opal_thunder": 1.7,
+		"opal_water": 11.7,
+		"pseudo": 8.8
 	},
 	"pyrite": {
 		"atypical": 6.7,
@@ -245,6 +425,60 @@
 		"twin": 13.6,
 		"zoned": 14.5
 	},
+	"realgar": {
+		"atypical": 5.9,
+		"druzy": 11.8,
+		"floater": 6.8,
+		"irid": 13.8,
+		"realgar_cage": 1.3,
+		"realgar_tide": 1.7,
+		"realgar_wreath": 2.3,
+		"sprout": 4.6,
+		"stillfall": 1.9,
+		"zoned": 14.1
+	},
+	"rhodochrosite": {
+		"atypical": 6.5,
+		"druzy": 11.1,
+		"floater": 6.5,
+		"inkspots": 7.0,
+		"irid": 11.7,
+		"iris_veil": 8.3,
+		"rhodo_lace": 8.1,
+		"rhodo_rose": 7.7,
+		"rhodo_wings": 1.7,
+		"sprout": 4.4,
+		"zoned": 13.8
+	},
+	"selenite": {
+		"atypical": 6.9,
+		"druzy": 10.5,
+		"floater": 8.4,
+		"inkspots": 14.3,
+		"irid": 14.5,
+		"living_tide": 2.4,
+		"rutile": 10.8,
+		"sel_brine": 2.4,
+		"sel_peach": 10.5,
+		"sel_rejoin": 2.6,
+		"sulphur": 12.8,
+		"twin": 12.3,
+		"zoned": 9.5
+	},
+	"siderite": {
+		"atypical": 6.9,
+		"druzy": 10.1,
+		"floater": 7.9,
+		"irid": 13.1,
+		"mobius": 3.3,
+		"phantom": 11.7,
+		"rutile": 10.7,
+		"septaria": 9.3,
+		"siderite_loom": 2.8,
+		"siderite_rose": 7.3,
+		"sprout": 5.1,
+		"zoned": 13.0
+	},
 	"smoky": {
 		"anomaly": 4.9,
 		"atypical": 6.4,
@@ -264,5 +498,58 @@
 		"tufts": 12.9,
 		"twin": 14.8,
 		"zoned": 13.7
+	},
+	"sphalerite": {
+		"atypical": 5.6,
+		"druzy": 9.1,
+		"floater": 7.2,
+		"hopper": 11.4,
+		"irid": 11.2,
+		"iris_veil": 8.5,
+		"phantom": 11.6,
+		"sph_green": 8.7,
+		"sph_harp": 2.7,
+		"sph_hourglass": 2.9,
+		"sprout": 4.5
+	},
+	"sulphur": {
+		"atypical": 7.0,
+		"druzy": 12.9,
+		"floater": 7.9,
+		"hopper": 11.7,
+		"iris_veil": 10.6,
+		"sprout": 5.2,
+		"stillfall": 1.8,
+		"sulphur_catena": 2.6,
+		"sulphur_coil": 1.7,
+		"sulphur_ductile": 2.1,
+		"sulphur_poise": 1.9
+	},
+	"trilobite": {
+		"atypical": 5.5,
+		"druzy": 7.4,
+		"irid": 9.5,
+		"phantom": 5.7,
+		"silver": 7.3,
+		"trilo_ammon": 2.0,
+		"trilo_arch": 7.8,
+		"trilo_flight": 2.3,
+		"trilo_pair": 8.8,
+		"trilo_roll": 8.4,
+		"trilo_split": 7.5,
+		"trilo_thorns": 14.9,
+		"trilo_watch": 2.5,
+		"twin": 7.6
+	},
+	"wood": {
+		"amethyst": 7.9,
+		"ancestor": 1.6,
+		"citrine": 4.5,
+		"hidden_horizon": 1.8,
+		"pebble": 2.9,
+		"quartz": 9.7,
+		"spiral": 1.7,
+		"stone_bloom": 1.9,
+		"winter_sap": 1.7
 	}
 }

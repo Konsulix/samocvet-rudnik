@@ -1,14 +1,14 @@
 class_name SkyWhirl
 extends Node
 ## The secret of the Mines sky (25.12, the user's idea; docs/backlog.md): flick after flick the same way and the sky gathers
-## speed - its stars drawn out into arcs as on a long exposure, the land falling behind it, the wind rising. After three
+## speed - its stars drawn out into arcs as on a long exposure, the land falling behind it, the wind rising. After six
 ## whole turns on end it catches, hangs for a breath in silence - and the blow: sparks fly off the figures, a shower of stars, and the brightest of them comes down behind a
 ## settlement and lies there glowing. The first time - the secret award Star Shaker. What the fallen star is good for is
 ## not decided yet: tapped, it only says its name.
 ## One flick is as it always was: a throw joins the run only when the sky is still flying the same way (CARRY).
 
-const TURNS := 3.0
-const THROWS := 5              # and not in fewer swipes than this, however hard they are
+const TURNS := 6.0
+const THROWS := 10              # and not in fewer swipes than this, however hard they are
 const HUSH := 0.30             # it hangs still, dark, before the blow
 const TOP := 15.0              # radians a second, the most it can be whirled up to
 const CARRY := 2.0             # still flying so fast, a touch does not stop it at once
@@ -112,11 +112,15 @@ func lamp() -> Vector4:
 ## a new throw on top of what is left of the last
 func join(left: float, flick: Vector2) -> Vector2:
 	if absf(flick.x) > 1.5: _throws += 1
-	if left * flick.x <= 0.0 or s._zoom > 1.3: return flick
+	if s._zoom > 1.3: return flick
+	if _throws >= 2 and turned * flick.x > 0.: flick.x /= MinesSky.COAST
+	if left * flick.x <= 0.0: return flick
 	return Vector2(clampf(left * 0.84 + flick.x, -TOP, TOP), flick.y)
 
 func drag() -> float:
-	return lerpf(1.0, 0.62, strain())
+	# Only a sustained series of throws gets a lighter brake.
+	var chain := smoothstep(1., 3., float(_throws))
+	return lerpf(1.0, 0.62, strain()) * lerpf(1., 3.2 / MinesSky.DRAG.x, chain)
 
 ## every frame, the sky already turned
 func step(dt: float) -> void:

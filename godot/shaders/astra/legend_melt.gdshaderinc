@@ -1,28 +1,26 @@
-// Colour in display space. Shared by the rotating rock, the viscous column
-// and the sill. The only texture is a packed, tileable material field.
+// Basalt is a tileable data map. R is the broad height field, G the
+// seams, B the relief of the smaller scales. Keep crust and current apart.
 uniform sampler2D basalt : repeat_enable, filter_linear_mipmap;
-uniform float flow_s = 0.0;
-uniform float pressure = 0.0;
+uniform float phase = 0.0;
+uniform float heat = 0.0;
 
-vec3 plates(vec2 q, vec2 drift) {
-	vec3 broad = texture(basalt, q - drift).rgb;
-	vec3 grain = texture(basalt, q * 2.71 - drift * 2.14 + 0.021 * broad.rg).rgb;
-	float split = min(broad.g, grain.g * 0.8 + 0.09 + 0.43 * broad.r);
-	return vec3(0.69 * broad.r + 0.31 * grain.r, split, 0.66 * broad.b + 0.34 * grain.b);
+// Display-space ramp. The hot centre of a fissure can burn almost white
+// while its walls stay dull cherry red and the outside turns to glass.
+vec3 blackbody(float t) {
+	vec3 c = mix(vec3(0.13, 0.011, 0.007), vec3(0.74, 0.068, 0.011), smoothstep(0.01, 0.34, t));
+	c = mix(c, vec3(1.0, 0.37, 0.016), smoothstep(0.25, 0.54, t));
+	c = mix(c, vec3(1.0, 0.78, 0.21), smoothstep(0.48, 0.81, t));
+	return mix(c, vec3(1.0, 0.986, 0.74), smoothstep(0.76, 1.03, t));
 }
 
-vec3 incandescent(float heat, float relief) {
-	vec3 basalt_dark = mix(vec3(0.026, 0.021, 0.037), vec3(0.23, 0.235, 0.27), smoothstep(0.03, 0.98, relief));
-	vec3 c = mix(basalt_dark, vec3(0.42, 0.025, 0.006), smoothstep(0.0, 0.26, heat));
-	c = mix(c, vec3(0.98, 0.129, 0.009), smoothstep(0.21, 0.47, heat));
-	c = mix(c, vec3(1.0, 0.49, 0.022), smoothstep(0.41, 0.68, heat));
-	c = mix(c, vec3(1.0, 0.84, 0.19), smoothstep(0.66, 0.89, heat));
-	return mix(c, vec3(1.0, 0.986, 0.76), smoothstep(0.9, 1.17, heat));
-}
-
-float temperature(vec3 rock, float energy) {
-	float crack = 1.0 - smoothstep(0.018, 0.084 + energy * 0.15, rock.g);
-	float exposed = (0.28 + energy * 0.92) * smoothstep(0.036, 0.35, energy) * crack;
-	float melt = 1.26 * energy - 0.50 * rock.g + 0.68 * (rock.r - 0.54) - 0.205;
-	return max(exposed, melt);
+// Distort the cell edges at two different wavelengths. Opening up parts
+// of a contour gives uneven channels rather than a regular polygon grid.
+vec3 fractures(vec2 q, vec2 v) {
+	vec3 bend = texture(basalt, v * 1.18 + 0.38).rgb;
+	vec3 grain = texture(basalt, q * 4.65 + 0.16 * v).rgb;
+	vec2 warp = 0.069 * vec2(bend.r, grain.r) + 0.011 * (grain.bg - 0.4);
+	vec3 skin = texture(basalt, q + warp).rgb;
+	float depth = abs(0.70 * bend.r + 0.30 * skin.r - 0.49 + 0.075 * (grain.r - 0.5));
+	float gap = min(depth * 3.68, skin.g + max(0.0, 0.57 - bend.r) * 1.8);
+	return vec3(gap, 0.71 * skin.r + 0.29 * grain.r, 0.43 * skin.b + 0.57 * grain.b);
 }

@@ -69,7 +69,7 @@ static var LIST := [
 		names = ["Moss", "Lichen", "Fern fronds", "Flowers", "Golden strands", "Fibre puffs", "Needles", "Crystal crust"]},
 	{tab = "coll", icon = "star_crystal", n = "Once in a Blue Moon", t = "Some stones are alive. Find every one of them.", r = "the Hall of Legends", opens = true, legends = true},
 	{tab = "coll", icon = "trilobite", n = "Crystal Eyes", t = "They saw the world through stone lenses. Some of them are still staring.", r = "trilobite portrait",
-		tags = ["genus:elrathia", "genus:phacops", "genus:asaphus", "genus:dicranurus", "genus:walliserops", "genus:isotelus"], names = ["Elrathia", "Phacops", "Asaphus", "Dicranurus", "Walliserops", "Isotelus"]},
+		tags = ["trilobite:slab", "trilobite:free", "trilobite:nursery", "trilobite:enrolled", "trilobite:rising", "trilobite:split_nodule"], names = ["Slab", "Free specimen", "Nursery", "Enrolled", "Rising", "Split nodule"]},
 	{tab = "coll", icon = "amber_fly", n = "Stuck in Time", t = "Came for the resin. Stayed forty million years.", r = "amber gems",
 		tags = ["bug:wasp_hornet", "bug:wasp_carpenter", "bug:spider_argiope", "bug:spider_scorpion", "bug:spider_scorpion_b", "bug:beetle_longhorn", "bug:beetle_fruit", "bug:beetle_tiger", "bug:beetle_stag", "bug:beetle_diving", "bug:beetle_eudicella", "bug:beetle_dynastes", "bug:beetle_cerambyx", "bug:cicada_kaempfer", "bug:cicada_locust", "bug:dragonfly_demoiselle", "bug:dragonfly_darner", "bug:mantis_korean", "bug:mantis_stick", "bug:other_centipede", "bug:other_bug", "bug:other_snail"],
 		names = ["Black-tailed hornet", "Carpenter bee", "Wasp spider", "Forest scorpion", "Scorpion", "Blue longhorn beetle", "Fruit chafer", "Tiger beetle", "Stag beetle", "Diving beetle", "Flower beetle", "Rhinoceros beetle", "Longhorn beetle", "Cicada", "Migratory locust", "Demoiselle", "Dragonfly nymph", "Mantis nymph", "Stick insect", "Centipede", "Leaf-footed bug", "Snail"]},
@@ -347,15 +347,32 @@ static func genes_of(s: Dictionary) -> Array:
 ## (21.12) Astra's stones: our genome from the seed knows nothing of them (a pink fluorite of hers read "Colourless").
 ## Their genes are what her stone grew — kept when its card is first built (saw_astra) — put in our tags.
 const ASTRA_PAL := {"fluorite": {"Green": 0, "Violet": 1, "Blue": 2, "Honey": 3, "Clear": 4, "Wild rose": 5}}
+const ASTRA_PLANT := ["fern", "fern", "fern", "fern", "ginkgo", "redwood", "horsetail", "palm", "annularia", "lepido"]   # (fern.gd HABITS)
+const ASTRA_OB := {"obsidian_snow": "snowflake", "obsidian_mahogany": "mahogany", "irid": "rainbow", "obsidian_tears": "tears"}
 const ASTRA_LIFE := {"life_moss": "tr:moss", "life_lichen": "acc:lichen", "life_ferns": "acc:fronds", "life_flowers": "acc:flowers"}
 static func _astra_genes(s: Dictionary) -> Array:
 	var rec: Variant = (Save.d.get("astra_g", {}) as Dictionary).get(str(int(s.get("id", 0))))
 	if not rec is Dictionary: return []
-	return _record_tags(s, rec)
+	var tags := _record_tags(s, rec)
+	if s.get("legend", false) and s.has("fx"): tags.append("fx:" + String(s.fx))   # (30.12: her legends in the game)
+	return tags
 
 ## does an achievement collect this gene of her stone (AstraSpecies.rank)
 static func collects(s: Dictionary, key: String, name: String) -> bool:
+	if s.get("astra", "") == "trilobite" and key in ["trilo_pair", "trilo_roll", "trilo_arch", "trilo_split"]: return true
 	return _record_tags(s, {key: name}).any(func(t: String) -> bool: return tracked().has(t))
+
+const EYES_WAS := ["elrathia", "phacops", "asaphus", "dicranurus", "walliserops", "isotelus"]
+const EYES := ["slab", "free", "nursery", "enrolled", "rising", "split_nodule"]
+
+# Retain the old first finds, even after sale. Never replace a newer first specimen.
+static func port_eyes(d: Dictionary) -> void:
+	for i in EYES.size():
+		var old := "genus:" + String(EYES_WAS[i])
+		var tag := "trilobite:" + String(EYES[i])
+		if old in d.genes or d.gfirst.has(old):
+			if not tag in d.genes: d.genes.append(tag)
+			if d.gfirst.has(old) and not d.gfirst.has(tag): d.gfirst[tag] = d.gfirst[old].duplicate(true)
 
 static func _record_tags(s: Dictionary, rec: Dictionary) -> Array:
 	var sid := String(s.get("sid", ""))
@@ -363,9 +380,22 @@ static func _record_tags(s: Dictionary, rec: Dictionary) -> Array:
 	for t: Dictionary in Data.TRAITS: traits[String(t.id)] = true
 	var pal: Dictionary = ASTRA_PAL.get(sid, {})
 	var out: Array = []
+	if s.get("form", "") != "skull":
+		match sid:
+			"amber":
+				var tag: String = (load("res://scripts/astra/amber.gd") as GDScript).call("collection_tag", rec)
+				if not tag.is_empty(): out.append(tag)
+			"ammonite":
+				var fire := String(rec.get("_fire", ""))
+				if fire.is_empty() and rec.has("ammolite"):
+					fire = String(rec.ammolite).get_slice(" · ", 1).get_slice(" ", 0).to_lower()
+				if fire in ["red", "green", "blue", "violet"]: out.append("fire:" + fire)
+			"trilobite":
+				if rec.get("_layout", "") in EYES: out.append("trilobite:" + String(rec._layout))
 	for k: String in rec:
 		if k.begins_with("_") or Stones.astra_plain(sid, k): continue
 		var nm := String(rec[k])
+		if sid == "obsidian" and ASTRA_OB.has(k): out.append("ob:" + String(ASTRA_OB[k]))   # (Fifty Shades of Black)
 		if k == "planet": out.append("planet:" + nm)
 		elif pal.has(nm): out.append("pal:%s:%d" % [sid, int(pal[nm])])
 		elif ASTRA_LIFE.has(k): out.append(String(ASTRA_LIFE[k]))
@@ -376,10 +406,13 @@ static func _record_tags(s: Dictionary, rec: Dictionary) -> Array:
 		elif AstraSpecies.HOPPERS.has(k): out.append("hopper:" + sid)
 		elif AstraSpecies.MISTRESS.has(k): out.append("mistress:" + String(AstraSpecies.MISTRESS[k]))
 		elif SpecGenome.ACC_N.has(k): out.append("acc:" + k)                      # (crust, … — A Rolling Stone)
-		elif Data.SP.has(k) and k != sid and not traits.has(k) and not k in ["morion", "smoky"]:                                         # (a companion: Old Friends, Matchmaker)
+		elif Data.SP.has(k) and k != sid and not traits.has(k) and not k in ["morion", "smoky", "amber"]:                                         # (a companion: Old Friends, Matchmaker)
 			var pr: Array = [sid, k]
 			pr.sort()
 			out.append("pair:%s+%s" % pr)
+	if sid == "obsidian" and not rec.keys().any(func(k: String) -> bool: return ASTRA_OB.has(k)): out.append("ob:black")
+	if sid == "fern" and s.has("astra"):   # (The Stone Herbarium: which plant, by her seed)
+		out.append("plant:" + ASTRA_PLANT[int((load("res://scripts/astra/fern.gd") as GDScript).call("recipe", int(s.get("astra_seed", s.get("id", 0)))).plan.x)])
 	# what our life layer grew on it — which flower, which mushroom, which butterfly: by its seed, as the bridge picks
 	# them (life_plants.gd, life_flight.gd) — Rock Garden, Fairy Ring, Pinned by Nature
 	var sd := int(s.get("astra_seed", s.get("id", 0)))
@@ -415,7 +448,9 @@ static func saw_astra(s: Dictionary, root: Node3D) -> bool:
 	if not Save.d.has("astra_g"): Save.d.astra_g = {}
 	var key := str(int(s.id))
 	var had: Variant = (Save.d.astra_g as Dictionary).get(key)
-	if had is Dictionary and int((had as Dictionary).get("_seen", 0)) >= 5: return false
+	var cove: bool = s.sid in ["ammonite", "trilobite", "amber"] and s.get("form", "") != "skull"
+	var version := 6 if cove else 5
+	if had is Dictionary and int((had as Dictionary).get("_seen", 0)) >= version: return false
 	var an: Dictionary = root.get_meta("astra_genes", {})
 	var grown: Dictionary = root.get_meta("grown", {})
 	var rec := {}
@@ -435,7 +470,9 @@ static func saw_astra(s: Dictionary, root: Node3D) -> bool:
 	# (3: its butterflies by kind)
 	# (4: a skull's crown, sockets and teeth by name — King, Prince)
 	# (5: how gold grew, the names reviewed)
-	rec["_seen"] = 5
+	rec["_seen"] = version
+	if cove and s.sid == "trilobite": rec._layout = String(root.get_meta("composition", ""))
+	if cove and s.sid == "ammonite": rec._fire = String(root.get_meta("fire", ""))
 	if String(s.sid) == "gold" and AstraSpecies.GOLD_FORMS.has(String(root.get_meta("composition", ""))):
 		rec["_form"] = String(AstraSpecies.GOLD_FORMS[String(root.get_meta("composition"))])
 	if had is Dictionary:
@@ -773,6 +810,7 @@ static func backfill() -> void:
 	Save.d.aw_ev.pairs = seen.filter(func(t: String) -> bool: return t.begins_with("pair:")).size()
 	# (gver 8: hopper fluorite for Matryoshka; gver 9: the kinds of flowers for Rock Garden; gver 10: every model held
 	# in amber and quartz — bug:, sprig:, quartz:; gver 11: the living sea floor — sea:; gver 12: its small fish)
+	Awards.port_eyes(Save.d)
 	Save.d.gver = 14
 	Save.persist()
 
@@ -818,16 +856,19 @@ static func sheet_over(host: Control, e: Dictionary, bar: Control) -> Awards:
 	aw._sheet(e)
 	return aw
 
+var over_cabinet := false
+
 func _ready() -> void:
 	size = get_viewport_rect().size
 	if only_sheet: return
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("atab="): tab = a.substr(5)    # for a look: `-- screen=awards atab=coll`
 	backfill()
-	var bg := Bg.new()
-	bg.size = size
-	bg.name = "Bg"
-	add_child(bg)
+	if not over_cabinet:
+		var bg := Atlas.SlateBg.new()
+		bg.size = size
+		bg.name = "Bg"
+		add_child(bg)
 	render()
 
 var _bar: Control
@@ -1046,6 +1087,7 @@ static func check(quiet := false) -> Array:
 		Save.d.aw_seen.append(String(e.n))
 		fresh.append(e)
 	if fresh.size():
+		if not quiet: Save.queue_lanterns()
 		Save.persist()
 		if not quiet:
 			Sfx.play("reveal_2")
@@ -1650,7 +1692,7 @@ func _reward(e: Dictionary, fs: int, w: float, lead := "") -> HBoxContainer:
 	return h
 
 ## the species a gene shows on (for the hint of where to look)
-const GENE_SP := {hopper = ["fluorite"], gold = ["gold"], genus = ["trilobite"], pearl = ["trilobite"], ob = ["obsidian"], fire = ["ammonite"],
+const GENE_SP := {hopper = ["fluorite"], gold = ["gold"], trilobite = ["trilobite"], pearl = ["trilobite"], ob = ["obsidian"], fire = ["ammonite"],
 	bug = ["amber", "simetite"], sprig = ["amber", "simetite"], quartz = ["flower_quartz"], plant = ["fern"]}
 
 ## a hint for a '?': which mine (named only once opened) and among what to look — not the name of the thing itself
@@ -1881,12 +1923,3 @@ func _open_first() -> void:
 			best = e
 	if not best.is_empty(): _sheet(best)
 
-## the cabinet's back wall behind, dim
-class Bg extends Control:
-	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Color("#120d09"))
-		var t := Kit.tex_at("res://assets/cabinet/room.png")
-		var k := maxf(size.x / t.get_width(), size.y / t.get_height()) * 1.25
-		var s := Vector2(t.get_size()) * k
-		draw_texture_rect(t, Rect2((size - s) * Vector2(0.75, 0.3), s), false, Color(0.32, 0.27, 0.22))
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.03, 0.02, 0.35))

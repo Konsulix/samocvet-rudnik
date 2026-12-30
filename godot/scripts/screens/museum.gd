@@ -1,6 +1,6 @@
 class_name Museum
 extends Control
-## The inventory (for now the old museum): glass cases with the specimens you kept, jewellery and the workshop
+## The stones (opened from the cabinet, Cabinet3D): glass cases with the specimens you kept, jewellery and the workshop
 ## that makes it from cut stones. Every species ever found is in the atlas (Atlas), not here.
 ## Any piece opens in 3D; kept stones can be cut (a gamble on their value) or sold.
 
@@ -18,18 +18,34 @@ var _favs := []         # the favourites as last laid out: a heart tapped on a c
 
 static var _round_mat: ShaderMaterial
 static var start_tab := "spc"
+# A case specimen uses the same interactive card without creating the inventory behind it.
+var cabinet: Cabinet3D
+var case_stone := {}
+var _cutting := false
 
 func _ready() -> void:
+	if cabinet: Ov.closed.connect(_case_closed)
+	if not case_stone.is_empty():
+		_open_stone(case_stone)
+		return
 	size = get_viewport_rect().size
-	tab = start_tab
-	var bg: Control = Atlas.SlateBg.new()
-	bg.size = size
-	bg.name = "Bg"
-	add_child(bg)
+	if not cabinet:
+		tab = start_tab
+		var bg: Control = Atlas.SlateBg.new()
+		bg.size = size
+		bg.name = "Bg"
+		add_child(bg)
 	for a in OS.get_cmdline_user_args():   # (screenshots: sort=fav)
 		if a.begins_with("sort="): sort = a.substr(5)
 	Ov.closed.connect(_favs_moved)
 	render()
+
+func _case_closed() -> void:
+	# A confirmation or a cut can replace the card in the same visit.
+	await get_tree().process_frame
+	if not _cutting and not Ov.is_open() and not is_queued_for_deletion():
+		if case_stone.is_empty(): show()
+		else: go.emit("museum")
 
 static func fav_ids() -> Array:
 	return Save.d.coll.filter(func(st: Dictionary) -> bool: return bool(st.get("fav", false))).map(func(st: Dictionary) -> int: return int(st.id))
@@ -42,6 +58,7 @@ static func cut_ok(s: Dictionary) -> bool:
 	return c != "" and c != "broken"
 
 func render() -> void:
+	if not case_stone.is_empty(): return
 	_favs = fav_ids()
 	var keep_scroll := scroll.scroll_vertical if scroll else 0
 	for ch in get_children():
@@ -261,6 +278,9 @@ func _tile(g: Array, w: float) -> Control:
 		st.bg_color = Color("#17130f").lerp(RUBY, 0.07)
 	st.set_corner_radius_all(10)
 	st.anti_aliasing = true
+	if Stones.frame_tier(s0) == 4 and not hunted:     # a legend's rim is broader, and of the frame's bright gold: the edging's is dull in a line
+		st.border_color = Reveal.stroke_col(4)
+		st.set_border_width_all(2)
 	for k in ["normal", "hover", "focus"]: b.add_theme_stylebox_override(k, st)
 	var sp := st.duplicate() as StyleBoxFlat
 	sp.bg_color = Color("#17130f").lerp(spc, 0.16)
@@ -289,7 +309,7 @@ func _tile(g: Array, w: float) -> Control:
 	txt.add_theme_constant_override("separation", 2)
 	txt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var nl := Kit.label(Stones.name_of(s0), UI.TINY, UI.display, Kit.CREAM)
-	nl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
+	nl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
 	nl.add_theme_constant_override("shadow_offset_y", 1)
 	nl.clip_text = true
 	nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -336,7 +356,7 @@ func _tile(g: Array, w: float) -> Control:
 		nl.custom_minimum_size.x -= 8 + (14 if cut_ok(s0) else 0)
 	var price := Kit.label(UI.fmt(int(s0.value)), 11, UI.body_bold, Kit.AMBER)
 	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	price.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	price.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
 	price.add_theme_constant_override("shadow_offset_y", 1)
 	price.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	price.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -347,7 +367,7 @@ func _tile(g: Array, w: float) -> Control:
 	b.add_child(price)
 	if g.size() > 1:
 		var cnt := Kit.label("×%d" % g.size(), 11, UI.body_bold, Kit.DIM)
-		cnt.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+		cnt.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
 		cnt.add_theme_constant_override("shadow_offset_y", 1)
 		cnt.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 		cnt.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -512,7 +532,8 @@ func _open_record() -> void:
 ## group: the stones of one species in the showcase's order; a sideways swipe over the info panel brings the next one
 ## (the stone itself turns under the finger, so the swipe is taken below it), from: -1 / 1 the side it slides in from
 func _open_stone(s: Dictionary, group := [], from := 0) -> void:
-	var v := Ov.find_card()
+	if cabinet: hide()
+	var v := Ov.find_card(not case_stone.is_empty())
 	# (a kintsugi stone's back mends another and opens its card: CardKintsugi)
 	v.set_meta("open_stone", func(x: Dictionary) -> void: _open_stone(x))
 	var view := Reveal.stone_card(v, s, 400, func(): Ov.close())
@@ -654,7 +675,9 @@ func _cut_panel(s: Dictionary) -> void:
 		Ov.panel("Cut it into a gem?", "The specimen goes to the wheel and comes out a gem. All that grew on it — the rock, moss, butterflies — stays behind. How fine the gem is depends on your hand." + warn, [
 			["Cut", "green", func():
 				Ov.close()
-				await Lapidary.run(s)
+				_cutting = true
+				await Lapidary.run(s, cabinet)
+				_cutting = false
 				render()
 				_open_stone(s)],
 			["Keep it as it is", "glass", func(): _open_stone(s)]])
@@ -695,6 +718,10 @@ func _do_cut(s: Dictionary, c: Dictionary, chance: float) -> void:
 	Save.d.coins -= cost
 	Save.persist()
 	var win := randf() < chance
+	if cabinet:
+		_cutting = true
+		Ov.close()
+		await cabinet.simple_cut_view(true)
 	var v := Ov.card(350)
 	var view := SpecView.new(384)
 	view.custom_minimum_size = Vector2(314, 290)
@@ -725,7 +752,11 @@ func _do_cut(s: Dictionary, c: Dictionary, chance: float) -> void:
 	r.add_child(Ov.text("Now it is worth %s." % UI.coins(int(s.value))))
 	r.add_child(Ov.btn("Great", "green", func():
 		Ov.close()
-		render()))
+		if cabinet:
+			await cabinet.simple_cut_view(false)
+			_cutting = false
+		render()
+		if cabinet: _open_stone(s)))
 
 func _spark_at(p: Vector2) -> void:
 	var sp := CPUParticles2D.new()
@@ -897,6 +928,7 @@ func _craft(j: Dictionary) -> void:
 	_show_jewel(jw, true)
 
 func _show_jewel(j: Dictionary, fresh := false) -> void:
+	if cabinet: hide()
 	var R0: Dictionary = {}
 	for x in Data.JEWELS:
 		if x.id == j.rid: R0 = x

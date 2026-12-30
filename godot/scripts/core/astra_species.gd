@@ -34,6 +34,35 @@ const LIST := {
 		tints = {"Glacier blue": 0xa9d3e2, "Shoal blue": 0x74bfd2, "Lagoon beryl": 0x4fb0b4, "Santa Maria": 0x2f7fc4}},
 	emerald = {script = "emerald", many = "emeralds",
 		tints = {"Taiga green": 0x24a858, "Chrome meadow": 0x48cc66, "Blue fir": 0x24ac8c, "Velvet chrome": 0x1c9646}},
+	# Whale Cove. Save IDs stay the same even where the scripts have shorter names.
+	ammonite = {script = "ammonite", many = "ammonites", tints = {"Honey stone": 0xc89255, "Blue lace": 0x78a4c9, "Pyritized": 0xb69b57, "Violet agate": 0x986ebc}},
+	trilobite = {script = "trilobite", many = "trilobites", tints = {"Carbon shale": 0x626774, "Pyrite": 0xb69b57, "Honey calcite": 0xe0a43a, "Black opal": 0x275275}},
+	petrified_wood = {script = "wood", many = "pieces of petrified wood", tints = {"Red jasper": 0xb4452b, "Blue agate": 0x78a4c9, "Honey opal": 0xe5ac53, "Plum jasper": 0x97466d}},
+	gypsum = {script = "selenite", many = "selenites", tints = {"White selenite": 0xe6e5de, "Honey": 0xe0a43a, "Celadon": 0x89c7b9, "Peach": 0xf3ad90}},
+	celestine = {script = "celestine", many = "celestines", tints = {"Ice blue": 0xb5e0f0, "Sky blue": 0x72b5ed, "Vespers": 0x8069b8}},
+	opal = {script = "opal", many = "precious opals", tints = {"Black opal": 0x275275, "Milk opal": 0xe6e4da, "Honey opal": 0xe5ac53, "Water opal": 0xa2d7e5}},
+	amber = {script = "amber", many = "pieces of amber", tints = {"Lemon": 0xf4dd53, "Honey": 0xe0a43a, "Cognac": 0xd57326, "Cherry": 0xc82440, "Green": 0x7d9842, "Bone": 0xe7dcb0, "Black": 0x402827, "Wine": 0x932659, "Blue": 0x3984c4}},
+	# Fire Horizon (27.12)
+	sulphur = {script = "sulphur", many = "sulphurs", tints = {"Honey": 0xd89a24, "Golden": 0xe8b820, "Primrose": 0xe6d470, "Lemon": 0xe2d42a}},
+	aragonite = {script = "aragonite", many = "aragonites",
+		tints = {"Honeycomb": 0xd8a04a, "Lilac smoke": 0xa88cc0, "Wild peach": 0xe0987a, "Sea silk": 0x7cc0b4, "Hoarfrost": 0xdfe6ea}},
+	obsidian = {script = "obsidian", many = "obsidians"},
+	fulgurite = {script = "fulgurite", many = "fulgurites"},
+	olivine = {script = "olivine", many = "olivines",
+		tints = {"Sun gold": 0xb8b030, "Spring leaf": 0x8cb428, "Olive grove": 0x7a9a30, "Citron": 0xb4c040}},
+	realgar = {script = "realgar", many = "realgars", tints = {"Persimmon": 0xe06a28, "Poppy red": 0xd83a1c, "Carmine": 0xb82424}},
+	hematite = {script = "hematite", many = "hematites"},
+	hauyne = {script = "hauyne", many = "hauynes"},
+	# Proval (27.12)
+	siderite = {script = "siderite", many = "siderites", tints = {"Honey": 0xd89a40, "Coffee": 0x7a4c2c, "Chestnut": 0xb06a34, "Bronze": 0x9a7038}},
+	barite = {script = "barite", many = "barites",
+		tints = {"Cornflower": 0x5c8cd0, "Wild honey": 0xd8a040, "Tea rose": 0xd88a98, "Glacial lake": 0x50a8a0, "Nacre": 0xdfe6ea}},
+	galena = {script = "galena", many = "galenas"},
+	sphalerite = {script = "sphalerite", many = "sphalerites", tints = {"Ruby blende": 0xc83a30, "Black jack": 0x3a2a24, "Cleiophane": 0x8cb440}},
+	chalcedony = {script = "agate", many = "Svalbard agates",
+		tints = {"Soundings": 0x3c9484, "Polar dusk": 0x8468b4, "Blue ice": 0x5c94d0, "Sea smoke": 0x8aa0b4}},
+	fern = {script = "fern", many = "fossil ferns"},
+	rhodochrosite = {script = "rhodochrosite", many = "rhodochrosites", tints = {"Raspberry": 0xe03a5a, "Rose": 0xe8788c, "Cherry": 0xc82440}},
 }
 
 ## (22.12, the names' review with the owner) What the player reads on a badge, where her builder says it otherwise: one gene one
@@ -44,7 +73,7 @@ const LABELS := {"druzy": "Druzy", "azurite_spindle": "Mistress's spindle", "chr
 	"aquamarine_tidal_well": "Hopper", "maw": "Crystal maw", "feather_k": "Full plumage", "calcite/tide": "Turquoise"}
 ## another mineral grown on the stone: "With quartz" (alone it read as the stone's own name)
 const GUESTS := ["quartz", "malachite", "azurite", "chrysocolla", "cuprite", "nativecu", "calcite", "pyrite", "garnet", "celestine",
-	"tourmaline", "assoc", "aquamarine_muscovite"]
+	"tourmaline", "assoc", "aquamarine_muscovite", "rhodo_quartz", "sph_galena", "sulphur_celestine", "sulphur_aragonite"]
 ## the Mistress's own things, one to a species of her mountain (The Mistress's Casket): her key → ours
 const MISTRESS := {malachite_gaze = "gaze", azurite_spindle = "spindle", chrysocolla_scroll = "scroll", nativecu_mobius = "loop",
 	aquamarine_mantle = "mantle", cuprite_casket = "coffer", keepers_loom = "loom"}

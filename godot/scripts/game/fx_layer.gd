@@ -762,7 +762,7 @@ func pop_text(r: float, c: float, txt: String, col := UI.RUBY, fs := UI.TEXT) ->
 func fly_badge(r: float, c: float, target: Vector2, kind: String, on_land: Callable) -> void:
 	var n := Node2D.new()
 	var rad: float = board.TS * 0.26
-	var it: Texture2D = Kit.res_icon(kind, 1).texture   # the kit's own ore, as in the HUD it flies to
+	var it: Texture2D = Kit.tex("icons/" + Kit.res_name(kind))   # the kit's own ore, as in the HUD it flies to
 	n.draw.connect(func(): n.draw_texture_rect(it, Rect2(-Vector2(rad, rad) * 1.2, Vector2(rad, rad) * 2.4), false))
 	n.position = cell(r, c)
 	add_child(n)

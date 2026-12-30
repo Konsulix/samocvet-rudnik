@@ -66,6 +66,14 @@ static func open() -> void:
 	sc.add_child(v)
 	v.add_child(Ov.text("%s · open to %d m · iron %d · %s %d · %s" % [Data.AREAS[a].n, Data.depth_m(a, int(Save.d.depth[a])),
 		int(Save.d.fe), String(Data.ore(a).n).to_lower(), int(Save.d.ore), UI.coins(Save.d.coins)], 12))
+	v.add_child(_head("Cabinet weather · one visit"))
+	var nights := _row()
+	for sky: String in Cabinet3D.Weather.NAMES:
+		var choice := sky
+		nights.add_child(_btn(choice.capitalize(), false, func():
+			Ov.close()
+			main().open_cabinet(choice)))
+	v.add_child(nights)
 	# the mine
 	v.add_child(_head("Mine"))
 	var mines := _row()
@@ -411,6 +419,7 @@ static func fx_beasts(fx: String) -> Array:
 
 ## the effect a find will really show (its genome's: one its body cannot carry was swapped for one it can)
 static func fx_of(st: Dictionary) -> String:
+	if st.has("astra_fx") and st.has("fx"): return String(st.fx)
 	return SpecLegend.id_of(SpecGenome.of(Spec.of_stone(st)))   # (a pair by its own name)
 
 ## (10.12) a pair of legends asked for: the body is made as for its leading half (the storm's thunder on a bull)
@@ -488,6 +497,7 @@ static func _make(sd: int, sid: String, fx: String) -> Dictionary:
 	# — a legend, rare traits by hand
 	st.erase("astra")
 	st.erase("astra_seed")
+	st.erase("astra_fx")
 	if f_traits.is_empty(): Stones.astra_mark(st)
 	st.value = Stones.price(st, a, int(st.dl))
 	return st
@@ -978,6 +988,12 @@ static func pick_astra() -> void:
 ## the last `n` stones added take her effect ticked in the panel
 static func _astra_fx(n: int) -> void:
 	if a_fx == "": return
+	# (30.12) the cave bear's den lives in a bear's skull only: that is what is given, whatever was ticked
+	if a_fx == "den":
+		for i in n: Save.d.coll.pop_back()
+		for i in n: Save.d.coll.append(_find(1 + randi() % 999999, "", "den@bear"))
+		Save.persist()
+		return
 	for i in n:
 		var st: Dictionary = Save.d.coll[-1 - i]
 		st.astra_fx = a_fx

@@ -86,7 +86,7 @@ func _face(r: Rect2) -> void:
 	# (25.12, the user) no glow round a rare one: the frame's metal and the stroke under the name say it
 	var st := StyleBoxFlat.new()
 	st.bg_color = _col.darkened(0.84)
-	st.border_color = Color(rim, 0.95)
+	st.border_color = Reveal.stroke_col(4) if _rim == 4 else Color(rim, 0.95)   # (a legend's: the frame's bright gold)
 	st.set_border_width_all(2 if _rim >= 2 else 1)
 	st.set_corner_radius_all(9)
 	st.anti_aliasing = true

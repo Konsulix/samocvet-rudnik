@@ -41,7 +41,7 @@ func blank() -> Dictionary:
 		maiden_day = -100,   # the day the Fire Maiden last danced (once a week)
 		# the mines: the furthest one reached, and what each mine left behind keeps till the player comes back to it
 		# (its own ore, its veins, its wins by depth: open_mine)
-		reached = 0, mines = {},
+		reached = 0, mines = {}, cabinet_events = [],
 		# what grew on each stone whose card was built (Awards.saw_grown): id -> the growths' ids
 		grown = {},
 		# the profile (Profile): the frame, portrait and title worn (empty: the starter ones), and what earned was looked at
@@ -140,7 +140,9 @@ func _ready() -> void:
 	_mend_tiers()
 	_kintsugi_skulls()
 	_astra_port()
+	_astra_legends()
 	_gene_table()
+	_cove_labels(d)
 	_renamed_awards()
 	_gem_tints()
 	# (23.11) the legendary finds priced before their effect's worth went with the furthest mine: once, each from its own
@@ -172,6 +174,44 @@ func _kintsugi_skulls() -> void:
 
 ## (21.12) Old Adit moved onto Astra's builders (Stones.astra_mark): the stones kept before, and the atlas's best of each
 ## page, are built by her now — each by its own seed, priced and weighed again the first time its card is built. Once
+func _port_find(s: Dictionary) -> bool:
+	# Old saves normally store only the seed. Capture its inclusion before
+	# astra_mark replaces traits. A plant may also have an unused bug roll.
+	var inclusion := {}
+	var silkfall: bool = s.sid == "gypsum" and "sel_fall" in s.get("traits", [])
+	if s.sid == "amber" and not s.has("astra") and s.get("form", "") != "skull":
+		var old: Dictionary = s.get("fossil", s)
+		if not old.has("sprig") and not old.has("bug"):
+			old = SpecFlower.genes(int(s.id), "amber", s.get("traits", []), old)
+		var key := "sprig" if old.has("sprig") else "bug"
+		if old.has(key): inclusion[key] = old[key]
+	if not Stones.astra_mark(s): return false
+	if not inclusion.is_empty():
+		if not s.has("fossil"): s.fossil = {}
+		s.fossil.merge(inclusion)
+	if silkfall: s.sel_fall = true
+	return true
+
+## (30.12) and the legendary finds kept, as each effect comes to Stones.ASTRA_LEGENDS: once an effect
+func _astra_legends() -> void:
+	if not d.has("astra_legends"): d.astra_legends = []
+	var due := {}
+	for fx: String in Stones.ASTRA_LEGENDS:
+		if not fx in d.astra_legends:
+			d.astra_legends.append(fx)
+			due[fx] = true
+	if due.is_empty(): return
+	var n := 0
+	var all: Array = (d.coll as Array) + (d.owed as Array)
+	for e: Dictionary in (d.atlas as Dictionary).values():
+		if e.has("best"): all.append(e.best)
+	for s: Dictionary in all:
+		if not bool(s.get("legend", false)) or s.has("astra") or not _port_find(s): continue
+		n += 1
+		for k: String in ["value0", "bolt_v"]: s.erase(k)   # (our lightning's swing: priced afresh by her stone)
+	if n: print("save: ", n, " legendary find(s) moved onto Astra's stones")
+	persist()
+
 func _astra_port() -> void:
 	# (22.12) by species, each once as it comes to AstraSpecies — and once more when her skull learns the mineral
 	if not d.has("astra_ported"): d.astra_ported = ["quartz", "smoky", "amethyst", "fluorite", "garnet", "gold", "calcite", "pyrite",
@@ -184,11 +224,14 @@ func _astra_port() -> void:
 				d.astra_ported.append(k)
 				due[sid] = true
 	if due.is_empty(): return
+	if due.has("trilobite"): Awards.port_eyes(d)
 	var n := 0
 	for s: Dictionary in d.coll:
-		if due.has(String(s.get("sid", ""))) and Stones.astra_mark(s): n += 1
+		if due.has(String(s.get("sid", ""))) and _port_find(s): n += 1
+	for s: Dictionary in d.owed:
+		if due.has(String(s.get("sid", ""))) and _port_find(s): n += 1
 	for e: Dictionary in (d.atlas as Dictionary).values():
-		if e.has("best") and due.has(String((e.best as Dictionary).get("sid", ""))) and Stones.astra_mark(e.best as Dictionary): n += 1
+		if e.has("best") and due.has(String((e.best as Dictionary).get("sid", ""))) and _port_find(e.best as Dictionary): n += 1
 	if n: print("save: ", n, " find(s) moved onto Astra's builders")
 	persist()
 
@@ -209,6 +252,24 @@ func _gene_table() -> void:
 		if recs.has(k) and String(s.get("form", "")) != "skull": recs[k] = _by_table(String(s.sid), recs[k])
 	for sid: String in d.get("seen_g", {}): d.seen_g[sid] = _by_table(sid, d.seen_g[sid])
 	(d.get("seen_g", {}).get("fluorite", {}) as Dictionary).erase("phantom")
+
+# Old cut stones can still draw their badges from astra_g. Keep the
+# ammolite colour for Dragon's Palette before dropping the subtitle.
+static func _cove_labels(save: Dictionary) -> void:
+	if save.get("cove_labels", false): return
+	for entry: Variant in save.get("astra_g", {}).values():
+		if not entry is Dictionary: continue
+		var rec: Dictionary = entry
+		for key: String in ["ammolite","living_tide","atypical","druzy","phantom","twin"]:
+			if not rec.get(key) is String: continue
+			var label := String(rec[key])
+			if not label.contains(" · "): continue
+			if key == "ammolite" and String(rec.get("_fire","")).is_empty():
+				var fire := label.get_slice(" · ",1).get_slice(" ",0).to_lower()
+				if fire not in ["red","green","blue","violet"]: continue
+				rec._fire = fire
+			rec[key] = label.get_slice(" · ",0)
+	save.cove_labels = true
 
 ## (22.12) an achievement renamed: what is kept by its name goes with it (claimed stays claimed)
 const AWARD_NAMES := {"Matryoshka": "Hopper"}
@@ -282,7 +343,7 @@ func _mend_beasts() -> void:
 
 ## the atlas remembers every species ever found, whatever became of the stone: sid -> {best = the most valuable
 ## find of it (enough to build it again), n = how many were found, max_g, max_v, legend = a legendary one was found}
-func note_find(s: Dictionary, a: int, dl: int) -> void:
+func note_find(s: Dictionary, a: int, dl: int, celebrate := false) -> void:
 	if bool(s.get("legend", false)):
 		d.leg_lv = 0   # (the count to the next sure legendary starts again: Stones.LEGEND_EVERY)
 		d.leg_any = true   # (the first one has come: from now on every LEGEND_EVERY, not LEGEND_FIRST)
@@ -313,6 +374,11 @@ func note_find(s: Dictionary, a: int, dl: int) -> void:
 	for m in mk:
 		if not d.aw_ev.has(m): d.aw_ev[m] = 1
 	var aid := Stones.atlas_id(s)
+	# Only a real discovery, never restoring an old atlas or seeding a test save.
+	if celebrate and not d.atlas.has(aid):
+		var pool: Dictionary = Data.AREAS[a].pool
+		if aid in pool and Atlas.found_in(a) + 1 == pool.size():
+			queue_lanterns()
 	var e: Dictionary = d.atlas.get(aid, {n = 0, max_g = 0, max_v = 0, legend = false})
 	e.n = int(e.n) + 1
 	e.max_g = maxi(int(e.max_g), int(s.g))
@@ -503,6 +569,13 @@ func minutes_to_life() -> int:
 		return 0
 	return int(ceil((LIFE_MS - (now_ms() - d.life_at)) / 60000.0))
 
+# The last atlas entry may itself earn an award. Keep consecutive
+# reasons for the same lantern procession together.
+func queue_lanterns() -> void:
+	var events: Array = d.cabinet_events
+	if events.is_empty() or events.back() != "lanterns":
+		events.append("lanterns")
+
 func area() -> int:
 	return mini(d.area, Data.AREAS.size() - 1)
 
@@ -555,7 +628,9 @@ func open_mine(a: int) -> int:
 	d.mines.erase(str(a))
 	d.area = a
 	d.reached = maxi(int(d.reached), a)
-	if int(d.reached) > far0: legend_gain = Stones.reprice_legends(far0, int(d.reached))
+	if int(d.reached) > far0:
+		d.cabinet_events.append("mine")
+		legend_gain = Stones.reprice_legends(far0, int(d.reached))
 	d.ore = int(m.get("ore", 0))
 	var fv := fresh_veins(a)
 	var vs: Array = []

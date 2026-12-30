@@ -214,6 +214,7 @@ static func maiden_gold(seed_id: int) -> Dictionary:
 		if String(s.sid) != "gold": continue
 		s.legend = true
 		s.fx = "lava"
+		astra_again(s)
 		s.value = price(s, 0, 5)
 		s.tier = tier_of(String(s.sid), int(s.gi), true)
 		s.maiden = true
@@ -237,6 +238,7 @@ static func first_legend(stone: Dictionary, area: int, luck: float, dl: int) -> 
 		var g := SpecGenome.of(Spec.of_stone(s))
 		if String(g.get("fx", "")) in LIGHTNING:
 			s.fx = String(g.fx)
+			astra_again(s)
 			s.value = price(s, area, dl)
 			return s
 		s.erase("fx")
@@ -248,8 +250,9 @@ static func first_legend(stone: Dictionary, area: int, luck: float, dl: int) -> 
 ## mine, it brings a rare geode (Level._code_step). Empty: not such a stone
 static func code_of(st: Dictionary) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	if not bool(st.get("legend", false)): return out
-	var fx := String(st.get("fx", ""))
+	var astra_uv: bool = st.get("astra_fx", "") == "fluor"
+	if not astra_uv and not bool(st.get("legend", false)): return out
+	var fx := "fluor" if astra_uv else String(st.get("fx", ""))
 	if fx == "": fx = String(SpecGenome.of(Spec.of_stone(st)).get("fx", ""))
 	if fx != "fluor": return out
 	var rng := RandomNumberGenerator.new()
@@ -274,7 +277,8 @@ static func code_of(st: Dictionary) -> Array[Vector2i]:
 static func codes_for(dl: int) -> Array:
 	var out := []
 	for st: Dictionary in Save.d.coll:
-		if not bool(st.get("legend", false)) or bool(st.get("code_done", false)) or bool(st.get("gulp", false)): continue
+		if not bool(st.get("legend", false)) and st.get("astra_fx", "") != "fluor": continue
+		if bool(st.get("code_done", false)) or bool(st.get("gulp", false)): continue
 		if int(st.get("dl", 0)) != dl: continue
 		var c := code_of(st)
 		if not c.is_empty(): out.append({id = int(st.get("id", -1)), code = c})
@@ -331,8 +335,9 @@ static func roll(seed_id: int, area: int, luck: float, dl: int = 0, sure_legend 
 			g = roundi(900.0 * (1.0 + sr.next() * 0.8) * (1.0 + dl * DEPTH_G * 0.5))
 	var beast := ""
 	# (22.12, owner) and any mineral Astra's skull can grow — gold, malachite, copper — though it has no crystals to crown one with
-	if BEAST_AREAS.has(area) and skull == "" and kind != "fossil" and dl >= beast_from(area) and not sid in BEAST_NOT \
-			and (AstraSpecies.on_skull(sid) or (kind != "nugget" and String(Data.HABIT.get(sid, "prism")) in BEAST_HABITS)):
+	if BEAST_AREAS.has(area) and skull == "" and dl >= beast_from(area) and not sid in BEAST_NOT \
+			and ((AstraSpecies.on_skull(sid) and (kind != "fossil" or not legend)) \
+				or (kind not in ["nugget", "fossil"] and String(Data.HABIT.get(sid, "prism")) in BEAST_HABITS)):
 		var br := Rng32.new((seed_id * 2246822519 + 13) % 4294967296)
 		if br.next() < BEAST_P:
 			beast = String((BEAST_AREAS[area] as Array)[int(br.next() * (BEAST_AREAS[area] as Array).size())])
@@ -367,21 +372,52 @@ static func roll(seed_id: int, area: int, luck: float, dl: int = 0, sure_legend 
 	return out
 
 ## (21.12) Old Adit's species are built by GPT-6.3 Astra's builders (scripts/astra/), and so are the skulls whose crystals
-## are one of them (scripts/astra/skull.gd): our species id → her builder. A legendary find, a cut gem, a swallowed one
-## and the old-body test stones keep our builder (the legends move over one by one later)
+## are one of them (scripts/astra/skull.gd): our species id → her builder. A cut gem, a swallowed one, the old-body test
+## stones and the legends not in ASTRA_LEGENDS keep our builder
 static var ASTRA_OF: Dictionary = AstraSpecies.scripts()   # our species id -> her script (AstraSpecies.LIST)
 ## the bones her skull knows (skull.gd SKINS + feathers); ours she has not (lapis, sugar, rhodo) become bone
 const ASTRA_SKINS := ["bone", "nacre", "gilt", "kintsugi", "glass", "agate", "opal", "pyrite", "geode", "copper", "silver",
 	"gold", "feathers"]
+
+## (30.12) the legends the owner has accepted from Astra (docs/astra-legends.md): our effect -> her card
+## (scripts/astra/card_<id>.gd). The others, the pairs and the other skulls are still ours. A new one is added here, and its
+## finds kept before move over once (Save._astra_legends)
+const ASTRA_LEGENDS := {lightning = "lightning", discharge = "lightning", lava = "lava", heart = "heart",
+	levitate = "levitation", frost = "frost", kintsugi = "kintsugi", den = "den"}
+
+## a legend set by hand on a rolled find: its body is chosen again (astra_mark)
+static func astra_again(st: Dictionary) -> void:
+	for k: String in ["astra", "astra_seed", "astra_fx"]: st.erase(k)
+	astra_mark(st)
+
+## her lava comes up out of the rock, and a few of her stones have none (seen only once built): such a one has the star
+## heart instead, a legend of the same price
+static func lava_needs_rock(s: Dictionary, root: Node3D) -> void:
+	if String(s.get("astra_fx", "")) != "lava" or not bool(s.get("legend", false)): return
+	if (load("res://scripts/astra/card_lava.gd") as GDScript).call("has_rock", root): return
+	s.astra_fx = "heart"
+	s.fx = "heart"
 
 ## marks a find to be built by Astra (st.astra, st.astra_seed); true if it now is
 static func astra_mark(st: Dictionary) -> bool:
 	if st.has("astra"): return false
 	var sid := String(st.get("sid", ""))
 	if not ASTRA_OF.has(sid): return false
-	if bool(st.get("legend", false)) or st.has("fx") or String(st.get("cut", "")) != "" or st.get("gulp", false) \
-			or String(st.get("kind", "")) == "fossil" or st.has("jewel"):
-		return false
+	if String(st.get("cut", "")) != "" or st.get("gulp", false) or st.has("jewel"): return false
+	var own := ""
+	if bool(st.get("legend", false)) or st.has("fx"):
+		# (30.12) a legend whose card Astra has made anew stands on her stone; the rest keep our builder
+		var gene := SpecGenome.of(Spec.of_stone(st))
+		# (of the skulls only the cave bear's den is hers yet)
+		if (String(st.get("form", "")) == "skull") != (String(gene.fx) == "den"): return false
+		if String(gene.fx) == "den" and not AstraSpecies.on_skull(sid): return false
+		own = String(ASTRA_LEGENDS.get(String(gene.fx), "")) if String(gene.get("pair", "")) == "" else ""
+		if own == "": return false
+		st.fx = String(gene.fx)      # (pinned: the genome chose it by our body, and prices it)
+		st.astra_fx = own
+	# (27.12) her fulgurite and fern are rolled as fossils: hers are priced by their genes and weighed by their model, as
+	# any crystal (settle, price) — ours, the legends, stay fossils
+	if String(st.get("kind", "")) == "fossil": st.kind = "crystal"
 	if String(st.get("form", "")) == "skull":
 		if not AstraSpecies.on_skull(sid): return false   # (her skull has not this mineral yet: ours)
 		st.astra = "skull"
@@ -487,7 +523,7 @@ static func price(st: Dictionary, area: int, dl := 0, reach := -1) -> int:
 	var value: float = (Worth.body(sid) * kind_m + Worth.UNIT * pts) * VALUE_K
 	var fx := 0.0
 	if bool(st.get("legend", false)) and String(gene.fx) != "":
-		fx = Worth.fx_value(SpecLegend.id_of(gene))
+		fx = Worth.fx_value(String(st.fx) if st.has("astra_fx") and st.has("fx") else SpecLegend.id_of(gene))
 		value += fx
 	# a bigger stone is dearer (the square root of its weight against its kind's middle size): deeper ones grow bigger
 	value *= 1.3 * size_k(st) * Worth.PRICE
@@ -560,7 +596,7 @@ const DENSITY := {gold = 19.3, nativecu = 8.9, acanthite = 7.2, galena = 7.5, ci
 	smithsonite = 4.4, garnet = 4.1, pyrope = 3.7, ruby = 4.0, sapphire = 4.0, diamond = 3.5, fluorite = 3.2, apatite = 3.2,
 	tourmaline = 3.1, olivine = 3.3, dioptase = 3.3, jadeite = 3.3, erythrite = 3.1, rhodochrosite = 3.7, vivianite = 2.7,
 	amber = 1.1, simetite = 1.1, opal = 2.1, hyalite = 2.1, sulphur = 2.07, gypsum = 2.3, chrysocolla = 2.2, obsidian = 2.4,
-	cavansite = 2.3, natrolite = 2.2, whewellite = 2.2, realgar = 3.5}
+	cavansite = 2.3, natrolite = 2.2, whewellite = 2.2, realgar = 3.5, hauyne = 2.45}
 const ROCK_D := 2.7
 ## grams a unit of the model's mass (tests/mass_calib: the mean price of the finds at each depth stays as it was)
 const MASS_K := 570.0
@@ -569,6 +605,7 @@ const MASS_K := 570.0
 const MODEL_REF := {crystal = 485.0, druse = 500.0, geode = 1400.0, nugget = 650.0}
 
 static func settle(s: Dictionary, root: Node3D) -> bool:
+	lava_needs_rock(s, root)
 	# (a cut gem is not its specimen: weighed in carats at the wheel — Lapidary)
 	# (21.12) an Astra find: what her stone grew is its genes — kept the first time it is built, and priced by them
 	var astra_new := s.has("astra") and not s.has("astra_n") and Awards.saw_astra(s, root)

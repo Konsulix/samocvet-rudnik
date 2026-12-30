@@ -1,0 +1,91 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+godot --headless --path godot -s res://tests/astra_time.gd -- name=galena seeds=1-48
+ASTRATIME seed 1: 361 ms, 20874 triangles, genes ["atypical"]
+ASTRATIME seed 2: 278 ms, 18050 triangles, genes []
+ASTRATIME seed 3: 237 ms, 15286 triangles, genes []
+ASTRATIME seed 4: 235 ms, 12336 triangles, genes []
+ASTRATIME seed 5: 387 ms, 21802 triangles, genes ["atypical", "calcite"]
+ASTRATIME seed 6: 93 ms, 2430 triangles, genes ["floater", "irid"]
+ASTRATIME seed 7: 274 ms, 18338 triangles, genes []
+ASTRATIME seed 8: 279 ms, 17222 triangles, genes ["atypical"]
+ASTRATIME seed 9: 429 ms, 33926 triangles, genes ["druzy"]
+ASTRATIME seed 10: 316 ms, 16140 triangles, genes []
+ASTRATIME seed 11: 327 ms, 17496 triangles, genes ["irid"]
+ASTRATIME seed 12: 450 ms, 18632 triangles, genes ["hopper", "irid", "calcite"]
+ASTRATIME seed 13: 96 ms, 3004 triangles, genes ["floater"]
+ASTRATIME seed 14: 496 ms, 18298 triangles, genes ["irid"]
+ASTRATIME seed 15: 363 ms, 18340 triangles, genes ["calcite"]
+ASTRATIME seed 16: 329 ms, 14758 triangles, genes []
+ASTRATIME seed 17: 95 ms, 2632 triangles, genes ["floater"]
+ASTRATIME seed 18: 459 ms, 22150 triangles, genes ["hopper"]
+ASTRATIME seed 19: 349 ms, 14880 triangles, genes []
+ASTRATIME seed 20: 435 ms, 17488 triangles, genes ["irid", "calcite"]
+ASTRATIME seed 21: 296 ms, 18496 triangles, genes ["atypical"]
+ASTRATIME seed 22: 413 ms, 19318 triangles, genes ["calcite"]
+ASTRATIME seed 23: 403 ms, 20168 triangles, genes ["calcite"]
+ASTRATIME seed 24: 97 ms, 1458 triangles, genes ["floater"]
+ASTRATIME seed 25: 306 ms, 16406 triangles, genes []
+ASTRATIME seed 26: 85 ms, 3222 triangles, genes ["hopper", "floater"]
+ASTRATIME seed 27: 414 ms, 23652 triangles, genes ["irid", "sprout"]
+ASTRATIME seed 28: 370 ms, 16040 triangles, genes ["calcite"]
+ASTRATIME seed 29: 326 ms, 17172 triangles, genes []
+ASTRATIME seed 30: 349 ms, 20568 triangles, genes ["irid"]
+ASTRATIME seed 31: 321 ms, 19722 triangles, genes ["hopper"]
+ASTRATIME seed 32: 382 ms, 20602 triangles, genes []
+ASTRATIME seed 33: 314 ms, 18528 triangles, genes []
+ASTRATIME seed 34: 233 ms, 13034 triangles, genes []
+ASTRATIME seed 35: 366 ms, 18558 triangles, genes ["atypical", "irid"]
+ASTRATIME seed 36: 305 ms, 13076 triangles, genes ["irid"]
+ASTRATIME seed 37: 275 ms, 16410 triangles, genes []
+ASTRATIME seed 38: 87 ms, 3000 triangles, genes ["hopper", "floater"]
+ASTRATIME seed 39: 84 ms, 1604 triangles, genes ["floater"]
+ASTRATIME seed 40: 483 ms, 47238 triangles, genes ["irid", "druzy"]
+ASTRATIME seed 41: 304 ms, 13696 triangles, genes []
+ASTRATIME seed 42: 438 ms, 19470 triangles, genes ["hopper"]
+ASTRATIME seed 43: 379 ms, 18654 triangles, genes []
+ASTRATIME seed 44: 86 ms, 1168 triangles, genes ["floater"]
+ASTRATIME seed 45: 355 ms, 20466 triangles, genes ["hopper"]
+ASTRATIME seed 46: 371 ms, 20594 triangles, genes []
+ASTRATIME seed 47: 427 ms, 23684 triangles, genes ["hopper", "calcite"]
+ASTRATIME seed 48: 390 ms, 28208 triangles, genes ["hopper", "irid"]
+ASTRATIME worst 496 ms
+
+godot --headless --path godot res://tests/astra_check.tscn -- save=check_galena sp=galena group=metal
+CHECK galena (metal), seeds 1–200, 50 s: OK
+  common: irid 25%, druzy 10%, floater 9%, atypical 8%, sprout 6%
+  its own: calcite 23%, hopper 17%, galena_infinity 3%
+  slowest build 568 ms
+
+art/astra/proval/galena_audit.gd -- 1-2000 life
+DONE 2000 2000 records in 488.678 s
+COUNT atypical 133 6.65% [1, 5, 8, 21, 35, 69, 71, 91, 111, 130, 147, 155]
+COUNT split 371 18.55% [2, 6, 15, 24, 37, 55, 61, 65, 67, 89, 94, 95]
+COUNT citadel 509 25.45% [2, 3, 9, 25, 28, 29, 32, 36, 37, 49, 50, 54]
+COUNT ordinary 635 31.75% [2, 3, 4, 7, 10, 16, 19, 25, 29, 32, 33, 34]
+COUNT interlock 489 24.45% [4, 7, 11, 15, 19, 27, 34, 40, 41, 46, 52, 53]
+COUNT calcite 419 20.95% [5, 12, 15, 20, 22, 23, 28, 47, 50, 54, 58, 69]
+COUNT floater 159 7.95% [6, 13, 17, 24, 26, 38, 39, 44, 63, 77, 79, 97]
+COUNT irid 583 29.15% [6, 11, 12, 14, 20, 27, 30, 35, 36, 40, 48, 52]
+COUNT free 159 7.95% [6, 13, 17, 24, 26, 38, 39, 44, 63, 77, 79, 97]
+COUNT druzy 224 11.20% [9, 40, 65, 72, 90, 93, 122, 128, 131, 146, 156, 160]
+COUNT octahedra 375 18.75% [10, 14, 16, 20, 22, 23, 30, 33, 43, 51, 64, 75]
+COUNT hopper 304 15.20% [12, 18, 26, 31, 38, 42, 45, 47, 48, 57, 60, 62]
+COUNT sprout 101 5.05% [27, 58, 66, 105, 109, 115, 126, 136, 156, 162, 174, 187]
+COUNT galena_infinity 56 2.80% [58, 102, 104, 138, 184, 204, 218, 278, 305, 371, 473, 481]
+RESULT 2000 records, rock { "wide": 819, "medium": 673, "compact": 349, "none": 159 } slowest (ms,seed) (805, 528) largest (tris,seed) (54430, 1881) seats 900133 failures 0
+
+art/astra/proval/galena_check.gd
+RESULT 32 seeds, 8 genes, max 7 maps, 683480 triangles in total. Failures 0
+
+art/astra/proval/galena_contacts.gd -- 1 200 all
+CONTACTS 1-200 tested 200 integ 100 unattached 0
+
+art/astra/proval/galena_contacts.gd -- 1 2000 all seam
+CONTACTS 1-2000 tested 57 integ 100 unattached 0
+
+art/astra/proval/galena_contacts.gd -- 1 2000 all gene=galena_infinity integ=100
+CONTACTS 1-2000 tested 56 integ 100 unattached 0
+
+art/astra/proval/galena_contacts.gd -- 1 2000 all gene=galena_infinity integ=27
+CONTACTS 1-2000 tested 56 integ 27 unattached 0

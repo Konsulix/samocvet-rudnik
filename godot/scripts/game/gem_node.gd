@@ -15,6 +15,7 @@ static var _mat_special: ShaderMaterial
 static var _mat_ore: ShaderMaterial
 static var _mat_iron: ShaderMaterial
 
+var mineral := false
 var id := 0
 var t := 0
 var sp := ""
@@ -65,7 +66,7 @@ func setup(gem: BoardModel.Gem, size: float) -> GemNode:
 func _special_fx() -> void:
 	for n in live_fx: n.queue_free()
 	live_fx.clear()
-	if sp == "" or BoardSprites.gem_style == "": return
+	if mineral or sp == "" or BoardSprites.gem_style == "": return
 	var an := BoardSprites.anchors(sp)
 	var spots := []
 	for p in an.get("spark", []): spots.append([0, Vector2(p[0], p[1]), 0.0])
@@ -100,7 +101,7 @@ func ore_kind() -> String:
 ## or cubes painted over it (ore_overlay.gdshader); the badge look is drawn in _draw
 func _ore_glow(kind: String) -> void:
 	var look := BoardSprites.ore_look_now()
-	if kind == "" or look == "badge":
+	if kind == "" or look == "badge" or (mineral and look == "rendered"):
 		if ore_glow: ore_glow.queue_free()
 		ore_glow = null
 		return
@@ -148,12 +149,14 @@ func _draw() -> void:
 	if item == "nug":
 		BoardSprites.draw(self, BoardSprites.tex("nug"), Vector2.ZERO, S)
 	elif sp != "":
+		if mineral: return
 		BoardSprites.draw(self, BoardSprites.tex(sp), Vector2.ZERO, S)
 	elif t >= 0:
 		var kind := ore_kind()
 		var look := BoardSprites.ore_look_now()
-		var tx := BoardSprites.gem_ore(t, kind) if kind != "" and look == "rendered" else BoardSprites.gem(t)
-		BoardSprites.draw(self, tx, Vector2.ZERO, S * BoardSprites.gem_scale())
+		if not mineral:
+			var tx := BoardSprites.gem_ore(t, kind) if kind != "" and look == "rendered" else BoardSprites.gem(t)
+			BoardSprites.draw(self, tx, Vector2.ZERO, S * BoardSprites.gem_scale())
 		if kind != "" and look == "badge":
 			# a coin at the stone's lower right: a gold nugget for the mine's ore, the same in steel for iron
 			var at := Vector2(S * 0.27, S * 0.26)

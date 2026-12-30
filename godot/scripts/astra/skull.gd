@@ -15,6 +15,13 @@ const OLD_ADIT := ["amethyst2","quartz","smoky","fluorite","garnet","gold","alex
 
 # Label, species gene and chip (empty for layout only), colour in the fracture, studio glow.
 const MINERALS := {
+    "celestine":["Celestine","","",Vector3(.055,.122,.184),Color(.27,.41,.58)],
+    "trilobite":["Trilobite","","",Vector3(.105,.097,.083),Color(.35,.32,.28)],
+    "ammonite":["Ammonite","","",Vector3(.089,.061,.037),Color(.41,.33,.23)],
+    "wood":["Petrified Wood","","",Vector3(.164,.074,.031),Color(.51,.26,.18)],
+    "amber":["Amber","","",Vector3(.213,.087,.024),Color(.56,.295,.12)],
+    "opal":["Precious Opal","","",Vector3(.067,.143,.173),Color(.23,.37,.45)],
+    "selenite":["Selenite","","",Vector3(.107,.096,.073),Color(.42,.41,.38)],
     "amethyst2":["Amethyst","","",Vector3(.11,.047,.16),Color(.39,.25,.54)],
     "quartz":["Quartz","scepter","Scepter",Vector3(.094,.135,.164),Color(.25,.39,.54)],
     "smoky":["Smoky quartz","morion","Morion",Vector3(.072,.037,.021),Color(.48,.32,.23)],
@@ -31,6 +38,21 @@ const MINERALS := {
     "aquamarine":["Aquamarine","","",Vector3(.052,.144,.171),Color(.19,.42,.55)],
     "cuprite":["Cuprite","","",Vector3(.113,.025,.019),Color(.44,.18,.20)],
     "azurite":["Azurite","","",Vector3(.014,.040,.141),Color(.20,.30,.57)],
+    "hauyne":["Haüyne","","",Vector3(.013,.038,.158),Color(.16,.31,.60)],
+    "hematite":["Hematite","","",Vector3(.094,.044,.032),Color(.33,.30,.39)],
+    "realgar":["Realgar","","",Vector3(.164,.027,.009),Color(.55,.18,.09)],
+    "olivine":["Olivine","","",Vector3(.078,.103,.015),Color(.36,.46,.16)],
+    "fulgurite":["Fulgurite","","",Vector3(.044,.092,.098),Color(.18,.39,.43)],
+    "obsidian":["Obsidian","","",Vector3(.027,.023,.042),Color(.28,.33,.46)],
+    "aragonite":["Aragonite","","",Vector3(.091,.119,.135),Color(.32,.42,.51)],
+    "sulphur":["Sulphur","","",Vector3(.158,.103,.009),Color(.55,.39,.11)],
+    "rhodochrosite":["Rhodochrosite","","",Vector3(.117,.021,.047),Color(.5,.18,.27)],
+    "fern":["Fossil Fern","","",Vector3(.054,.074,.069),Color(.22,.33,.31)],
+    "agate":["Svalbard Agate","","",Vector3(.028,.071,.129),Color(.21,.37,.53)],
+    "sphalerite":["Sphalerite","","",Vector3(.102,.036,.027),Color(.51,.17,.13)],
+    "galena":["Galena","","",Vector3(.047,.059,.095),Color(.22,.31,.40)],
+    "barite":["Barite","","",Vector3(.089,.111,.144),Color(.22,.39,.56)],
+    "siderite":["Siderite","","",Vector3(.116,.059,.022),Color(.49,.29,.16)],
 }
 
 # (22.12, owner) A skull with a crown of crystals, crystals in its sockets and crystal teeth is a King, any two of them a
@@ -271,7 +293,7 @@ func _make(sd: int, g: Dictionary) -> Node3D:
     root.set_meta("face",true)
     root.set_meta("face_at",0.0)
     root.set_meta("sway",0.34 if not lm.get("mount",false) else 0.21)
-    root.set_meta("glow",ore[4])
+    if not root.has_meta("glow"): root.set_meta("glow",ore[4])
     return root
 
 func _surface(key: String, part: Scan, growth: Growth, front: PackedVector2Array) -> void:

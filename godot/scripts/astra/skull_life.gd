@@ -21,6 +21,8 @@ static func publish(root: Node3D,growth: RefCounted,plumes: PackedVector3Array) 
     if rock:
         root.set_meta("life_top",[rock.top,Rock.MAG])
         _ledges(root,rock,parts)
+        if growth.g.mineral in growth.FIRE:
+            root.set_meta("reserve_flock",true)
     else:
         _sutures(root,growth)
 

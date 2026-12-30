@@ -24,7 +24,7 @@ func _ready() -> void:
 			await get_tree().create_timer(float(args.get("delay", "2.0"))).timeout
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(folder.path_join("guest_%d.png" % i))
-			var k := Reveal.kept_entry(g, {id = g.id, sid = g.sid, kind = g.kind, gi = g.gi, traits = g.traits, legend = false, g = g.g, value = g.value, tier = g.tier, area = Save.area(), dl = dl})
+			var k := Reveal.kept_entry(g, {id = g.id, sid = g.sid, kind = g.kind, gi = g.gi, traits = g.traits, legend = false, g = g.g, value = g.value, tier = mini(int(g.tier), 3), area = Save.area(), dl = dl})
 			print("GUEST ", g.sid, " ", g.get("beast", g.get("form", "")), " from ", g.guest, " news ", news, " value ", g.value, " page ", Stones.atlas_id(g), " same kept ", str(Spec.of_stone(k)) == str(Spec.of_stone(g)), " genes ", (Save.d.astra_g as Dictionary).get(str(int(g.id)), {}).keys(), " table ", MineGuests.genes_at(String(g.astra), int(g.astra_seed)))
 			Ov.close(false)
 			await get_tree().process_frame

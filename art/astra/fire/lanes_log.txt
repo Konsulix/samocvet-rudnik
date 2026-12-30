@@ -1,0 +1,21 @@
+26.12 17:50:18 start obsidian, 83 GB free
+26.12 18:09:52 start sulphur, 80 GB free
+26.12 19:10:51 end obsidian (0)
+26.12 19:14:25 start aragonite, 75 GB free
+26.12 19:28:59 end sulphur (0)
+26.12 19:31:43 start hematite, 71 GB free
+26.12 20:40:55 end aragonite (0)
+26.12 20:44:06 start fulgurite, 67 GB free
+26.12 21:08:47 end hematite (0)
+26.12 21:12:05 start olivine, 63 GB free
+26.12 22:23:26 end fulgurite (0)
+26.12 22:26:17 start simetite, 55 GB free
+26.12 22:40:52 end olivine (0)
+26.12 22:44:01 start realgar, 51 GB free
+26.12 23:48:25 end simetite (0)
+26.12 23:48:25 lane obsidian,aragonite,fulgurite,simetite over
+27.12 00:00:38 start hauyne, 45 GB free
+27.12 00:00:45 end realgar (0)
+27.12 00:00:45 lane sulphur,hematite,olivine,realgar over
+27.12 01:30:09 end hauyne (0)
+27.12 01:30:09 lane hauyne over

@@ -13,7 +13,11 @@ uniform float fade_r = 0.0;
 uniform float fade_l = 0.0;
 uniform float fade = 34.0;
 varying float x;
-void vertex() { x = VERTEX.x; }
+void vertex() {
+	// Move both title and marquee glyphs continuously, bypassing Control pixel snapping.
+	x = VERTEX.x;
+	VERTEX.x -= off;
+}
 void fragment() {
 	float sx = x - off;
 	float a = mix(1.0, smoothstep(w, w - fade, sx), fade_r) * mix(1.0, smoothstep(0.0, fade * 0.7, sx), fade_l);
@@ -65,7 +69,6 @@ func _most() -> float:
 
 func _slide(v: float) -> void:
 	off = v
-	label.position.x = -off
 	var m := label.material as ShaderMaterial
 	m.set_shader_parameter("w", room)
 	m.set_shader_parameter("off", off)

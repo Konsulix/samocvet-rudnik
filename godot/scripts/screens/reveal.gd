@@ -26,7 +26,7 @@ func show_stone(s: Dictionary, others := []) -> void:
 	var says_before := Awards.said_ready()
 	# into the atlas whether it is kept or sold
 	Save.count_find(Save.area())
-	Save.note_find(s, Save.area(), mini(int(Save.d.depth_sel[Save.area()]), int(Save.d.depth[Save.area()])))
+	Save.note_find(s, Save.area(), mini(int(Save.d.depth_sel[Save.area()]), int(Save.d.depth[Save.area()])), true)
 	Save.persist()
 	var v := Ov.find_card()
 	var traits: Array = s.get("traits", [])
@@ -55,7 +55,7 @@ func show_stone(s: Dictionary, others := []) -> void:
 		# (where a kept stone went: told the first time only — after every find and geode it was noise)
 		if not Save.told("t_inv"):
 			Save.tell("t_inv")
-			Ov.toast("Added to the inventory")
+			Ov.toast("Added to your cabinet")
 		await Awards.say_after_find(says_before)
 		finished.emit()
 	# (a new record says so by its ribbon - a tap on it tells the rule the first time - not by a line on every find)
@@ -216,7 +216,7 @@ func unmask(s: Dictionary) -> void:
 ## the stroke under a find's name: how rare the mineral is (Stones.body_tier), in the metals the frames are of (24.12, the
 ## user: a colour of its own - blue on silver, purple on gold - was a second language)
 ## (METALS in turn, as the frames read from afar: the edging's light gold is near white in a line this thin)
-const STROKES := [Color(0.72, 0.49, 0.35), Color(0.8, 0.86, 0.93), Color(0.91, 0.72, 0.42), Color(0.95, 0.66, 0.56), Color(0.47, 0.51, 0.58)]
+const STROKES := [Color(0.72, 0.49, 0.35), Color(0.8, 0.86, 0.93), Color(0.36, 0.6, 0.98), Color(0.76, 0.57, 0.8), Color(0.91, 0.72, 0.42)]
 static func stroke_col(tier: int) -> Color:
 	return STROKES[clampi(tier, 0, 4)]
 
@@ -250,9 +250,11 @@ const CHIPS_MAX := 5
 ## (23.12, the owner; 24.12: the gene's rarity, the mineral's is the stroke under the name) the card's metal tells how
 ## rare the find's rarest gene is (Stones.frame_tier): the frame, the rims of the
 ## buttons and of the bookmarks, the bars under the genes, the cross and the heart. Not the meaning's own colours: a gold
-## Sell, a green Keep, the price, a rare gene's word. Oxidised silver for a legend: quiet, its effect burns on it.
+## Sell, a green Keep, the price, a rare gene's word. Each step a colour of its own; gold is a legend's.
 ## Pictures: assets/ui/kit/find/<metal>/, baked by art/astra/find_frame.py
-const METALS := ["bronze", "silver", "gold", "rose", "oxide"]
+## (30.12, the user: the film of hot steel, six colours at once, was too loud for a legend, rose gold too near bronze)
+## bronze, silver, blued steel, amethyst gold, gold
+const METALS := ["bronze", "silver", "blue", "violet", "gold"]
 static var metal := "gold"    # of the card being built: what its caller adds after stone_card wears it too
 
 static func _worn(n: Object, kind: String) -> Texture2D:
@@ -299,8 +301,9 @@ static func is_record(s: Dictionary) -> bool:
 	return e.has("best") and int(e.best.id) == int(s.id)
 
 ## (24.12) Astra's own legendary effects of the card (her round 7, art/astra: res://scripts/astra/card_<id>.gd, `attach`), on a
-## stone of her builders: the record's `astra_fx`. Only the tester's panel gives them (Admin.pick_astra), the game does not yet
-const ASTRA_FX := {lightning = "Living lightning", lava = "Lava"}
+## stone of her builders: the record's `astra_fx`. The game gives those in Stones.ASTRA_LEGENDS, the tester's panel all of
+## them (Admin.pick_astra)
+const ASTRA_FX := {lightning = "Living lightning", lava = "Lava", frost = "Frost bloom", aurora = "Northern lights", phoenix = "Phoenix", kintsugi = "Kintsugi", levitation = "Levitation", den = "Cave bear", fluor = "Fluorescence", heart = "Star heart"}
 
 ## the info panel of the find card (and of a mine's: MinesSky): the screens' stone, round at the top, `v` in it
 static func lining(v: Control) -> PanelContainer:
@@ -501,7 +504,6 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	# the condition: how carefully it was dug out (the old grade letter is gone). A stone from a geode or a reward
 	# was never blasted: pristine
 	var cond := Stones.condition(int(s.get("integ", 100)))
-	var ci := int(cond[0])
 	# (by its place in the list, not the old thresholds: Pristine is 88 and up now, Fine 70 — 20.11)
 	var cix := Stones.CONDITION.find(cond)
 	if s.get("mended", false): _stat(stats, "Condition", "Mended", UI.GOLD)
@@ -555,7 +557,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 				fit.call_deferred()
 				break
 	# kintsugi breaks the card's panel and mends it with gold; its buttons on the card's back (CardKintsugi)
-	var kin_fx := String(gene.fx)
+	var kin_fx := "" if s.has("astra_fx") else String(gene.fx)   # (30.12: her card has it — ours stays away)
 	view.built.connect(func(p: Node3D) -> void: CardKintsugi.attach(card, view, info, v, p, kin_fx, s))
 	# and the opal fire turns the panel's slate to opal (CardOpal)
 	view.built.connect(func(_p: Node3D) -> void: CardOpal.attach(card, view, info, kin_fx, s))
@@ -709,6 +711,15 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 				ac.modulate.a = 0.0
 				chips[id] = ac
 				flow.add_child(ac)
+			# (mended with gold: not a gene of hers, but it is on the stone)
+			if s.get("mended", false) and grown.has("mended"):
+				genes["mended"] = ["Mended with gold", true]
+				order.push_front("mended")
+				var gc := chip("Mended with gold", true, false, true)
+				gc.modulate.a = 0.0
+				chips["mended"] = gc
+				flow.add_child(gc)
+				flow.move_child(gc, 0)
 			flow.visible = order.size() > 0
 		else:
 			Awards.saw_grown(s, grown)

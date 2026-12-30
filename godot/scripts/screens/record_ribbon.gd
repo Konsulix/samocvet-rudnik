@@ -220,8 +220,8 @@ static var _brass := {}
 const EDGES := {gold = [Color(0.86, 0.8, 0.69), Color(0.63, 0.56, 0.45), Color(0.34, 0.29, 0.22)],
 	bronze = [Color(0.67, 0.48, 0.37), Color(0.44, 0.3, 0.22), Color(0.24, 0.155, 0.115)],
 	silver = [Color(0.86, 0.89, 0.92), Color(0.6, 0.63, 0.67), Color(0.33, 0.36, 0.4)],
-	rose = [Color(0.96, 0.8, 0.72), Color(0.77, 0.54, 0.46), Color(0.47, 0.285, 0.25)],
-	oxide = [Color(0.67, 0.7, 0.75), Color(0.35, 0.38, 0.42), Color(0.17, 0.185, 0.215)]}
+	blue = [Color(0.6, 0.75, 0.95), Color(0.25, 0.45, 0.8), Color(0.11, 0.22, 0.48)],
+	violet = [Color(0.8, 0.68, 0.81), Color(0.57, 0.42, 0.6), Color(0.3, 0.2, 0.33)]}
 static func brass(of := "gold") -> ImageTexture:
 	if not _brass.has(of):
 		const TW := 192

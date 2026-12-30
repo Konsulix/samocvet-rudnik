@@ -8,6 +8,9 @@ const RATE := 22050
 const SFX := "res://assets/audio/sfx/"
 ## name -> takes, volume (dB), pitch step per arg (a cascade climbs), synth layer underneath
 const SAMPLES := {
+	field_swap = {f = ["impactGlass_light_001"], db = -20.0, pitch = 1.08},
+	field_pop = {f = ["impactGlass_medium_001"], db = -14.0},
+	field_cascade = {f = ["impactGlass_medium_001"], db = -19.0, step = 0.065},
 	swap = {f = ["impactGlass_light_000", "impactGlass_light_001", "impactGlass_light_002"], db = -8.0},
 	pop = {f = ["impactGlass_medium_000", "impactGlass_medium_001", "impactGlass_medium_002"], db = -6.0, step = 0.06},
 	# a swap that does not match: the two stones clack back into place, low and dull, over a soft thud of rock
@@ -219,6 +222,24 @@ const SAMPLES := {
 	# time»; a second and a half cut from it now, `amb/horse/flame`)
 	steed_blow = {f = ["amb/copper/snort_0", "amb/horse/flame", "roar_06"], all = true, db = -8.0, pitch = 0.7},
 	fox_fires = {f = ["amb/seam/flame"], db = -15.0, pitch = 1.5},
+	# (27.12) the cabinet under a finger (CabinetLife, CabinetBook): from what the game has
+	cab_page = {f = ["bookFlip1"], db = -5.0},
+	cab_touch = {f = ["cab_touch"], db = -8.0},
+	cab_owl = {f = ["cab_owl"], db = -22.0},
+	cab_creak = {f = ["amb/copper/creak_0", "amb/copper/creak_1", "amb/copper/creak_2"], db = -25.0},
+	cab_drip = {f = ["cab_drip"], db = -11.0, exact = true},
+	cab_fire = {f = ["amb/horse/flame", "amb/seam/flame"], all = true, db = -9.0, pitch = 0.9},
+	cab_lamp = {f = ["amb/barrow/chain_0", "amb/barrow/chain_1"], db = -17.0, pitch = 1.5},
+	cab_log = {f = ["impactPlank_medium_000", "chips-collide-1"], all = true, db = -9.0, pitch = 0.75},
+	cab_switch = {f = ["switch_002"], db = -8.0, pitch = 1.1},
+	cab_iron = {f = ["metalLatch"], db = -12.0, pitch = 1.15},
+	cab_wood = {f = ["bookPlace1", "bookPlace2", "bookPlace3"], db = -10.0, pitch = 0.85},
+	cab_cloth = {f = ["bookFlip1"], db = -15.0, pitch = 0.6},
+	cab_leaf = {f = ["bookFlip1"], db = -20.0, pitch = 1.7},
+	cab_door = {f = ["impactPlank_medium_000"], db = -8.0, pitch = 0.6},
+	cab_drawer = {f = ["bookPlace2"], db = -7.0, pitch = 0.6},
+	cab_glass = {f = ["bfh1_glass_hit_01", "bfh1_glass_hit_02"], db = -20.0, pitch = 1.3},
+	cab_geode = {f = ["reveal_1"], db = -14.0, pitch = 0.9},
 	glass_tap = {f = ["bfh1_glass_hit_01", "bfh1_glass_hit_02"], db = -18.0, pitch = 1.5},
 	# (2.12) the surge of the dragon fire (CardDragon): a bowl note and a glitter of chimes over it, soft
 	dragon_ring = {f = ["bowl_ping", "magical_5"], all = true, db = -16.0, pitch = 1.3},
@@ -319,7 +340,7 @@ func _ready() -> void:
 		add_child(m)
 		_music.append(m)
 
-func play(sfx_name: String, arg := 0) -> void:
+func play(sfx_name: String, arg := 0, gain_db := 0.0) -> void:
 	if Save.d.get("mute", false): return
 	if sfx_name == "reveal": sfx_name = "reveal_%d" % clampi(arg, 0, 4)
 	# a press sounds as the book set down, even when it opens a window: the window's page turn is only for
@@ -335,7 +356,7 @@ func play(sfx_name: String, arg := 0) -> void:
 		for f in pick:
 			var p := _player()
 			p.stream = _sample(f)
-			p.volume_db = d.get("db", 0.0)
+			p.volume_db = d.get("db", 0.0) + gain_db
 			p.pitch_scale = float(d.get("pitch", 1.0)) * (1.0 + float(d.get("step", 0.0)) * mini(arg, 10)) * randf_range(0.96, 1.04)
 			if d.get("exact", false): p.pitch_scale = float(d.get("pitch", 1.0))
 			p.play()
@@ -346,7 +367,7 @@ func play(sfx_name: String, arg := 0) -> void:
 		_cache[key] = _make(sfx_name, arg)
 	var sp := _player()
 	sp.stream = _cache[key]
-	sp.volume_db = 0.0
+	sp.volume_db = gain_db
 	sp.pitch_scale = 1.0
 	sp.play()
 
@@ -385,11 +406,15 @@ func _sample(f: String) -> AudioStream:
 	return _streams[f]
 
 ## background music for "home" or "level": cross-fades to it (levels alternate between their two loops)
-func music(track: String) -> void:
+var _in_cabinet := false
+func music(track: String, cabinet := false) -> void:
 	if Reveal.chips_max > 0: return   # the showcase's recordings: only the game's sounds, the film brings its own music
+	var balance_changed := _in_cabinet != cabinet
+	_in_cabinet = cabinet
 	var own := "%s_%d" % [track, Save.area()]
 	if MUSIC.has(own): track = own
 	if track == _track and _music[_cur].playing:
+		if balance_changed: duck(0., .75)
 		return
 	_track = track
 	var list: Array = MUSIC[track]
@@ -397,6 +422,7 @@ func music(track: String) -> void:
 	if track.begins_with("level"): _level_i += 1
 	# the same theme on both screens plays on without a restart
 	if _music[_cur].playing and _music[_cur].stream and _music[_cur].stream.resource_path == path:
+		if balance_changed: duck(0., .75)
 		return
 	var st: AudioStream = load(path)
 	st.set("loop", true)   # Ogg and MP3 both loop
@@ -440,7 +466,7 @@ func music_off() -> bool:
 	return no_music or Save.d.get("mute", false) or Save.d.get("no_music", false)
 
 func _music_db() -> float:
-	return -80.0 if music_off() else MUSIC_DB
+	return -80.0 if music_off() else MUSIC_DB - (8. if _in_cabinet else 0.)
 
 ## sound switched on or off, or the music alone
 func apply_mute() -> void:

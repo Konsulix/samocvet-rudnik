@@ -43,6 +43,7 @@ const FACTS := {
 	olivine = "(Mg,Fe)₂SiO₄ · hardness 6.5 · brought up from the mantle in Etna's lava bombs",
 	realgar = "As₄S₄ · hardness 1.5 · light turns it slowly to yellow dust: keep it in the dark",
 	hematite = "Fe₂O₃ · hardness 6 · black as iron, yet its streak on stone is blood-red",
+	hauyne = "sodium-calcium silicate · hardness 5.5–6 · the volcanoes' own blue, first found on Vesuvius",
 	simetite = "Sicilian amber · from the Simeto river · glows blue under the sun, red against it",
 	quartz = "SiO₂ · hardness 7 · the Urals' miners took clear crystals for ice that never melts",
 	calcite = "CaCO₃ · hardness 3 · fizzes in acid and doubles whatever you look at through it",
@@ -380,8 +381,8 @@ static func _emblem(sign: String, k: float, box: Control) -> Control:
 static func _shadowed(t: String, sz: int, col := Kit.CREAM) -> Label:
 	var l := Kit.label(t, sz, UI.display, col)
 	l.add_theme_constant_override("outline_size", 0)
-	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.75))
-	l.add_theme_constant_override("shadow_offset_y", 2)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
+	l.add_theme_constant_override("shadow_offset_y", 1)
 	return l
 
 ## "4/8" and a thin brass line
@@ -642,7 +643,7 @@ func _tile(id: String, w: float) -> Control:
 	tm.add_child(txt)
 	if got:
 		var nl := Kit.label(String(Stones.SKULL_N[skin]) if skin != "" else String(Data.SP[id].n), UI.TINY, UI.display, Kit.CREAM)
-		nl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
+		nl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
 		nl.add_theme_constant_override("shadow_offset_y", 1)
 		nl.clip_text = true
 		nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -722,11 +723,12 @@ func _open_species(id: String) -> void:
 	Reveal._stat(rec, "Heaviest", Stones.fmt_weight(int(e.max_g)))
 	Reveal._stat(rec, "Most valuable", UI.fmt(int(e.max_v)), UI.GOLD)
 	v.add_child(rec)
-	var inv := Reveal.find_button(("You have %d · Inventory ›" % kept) if kept else "None kept · Inventory ›", "dark", 15)
+	var inv := Reveal.find_button(("You have %d · Stones ›" % kept) if kept else "None kept · Stones ›", "dark", 15)
 	inv.custom_minimum_size = Vector2(0, 44)
 	inv.pressed.connect(func():
 		Ov.close()
-		go.emit("museum"))
+		Museum.start_tab = "spc"
+		go.emit("stones"))
 	v.add_child(inv)
 
 ## for screenshots: ui=board_all shows the whole board of islands

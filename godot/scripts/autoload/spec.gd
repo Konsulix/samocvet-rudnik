@@ -267,6 +267,18 @@ static func of_stone(s: Dictionary) -> Dictionary:
 	var hers: bool = s.has("astra") and String(s.get("cut", "")) in ["", "broken"]
 	if hers: o.astra = s.astra
 	if hers and s.has("astra_seed"): o.seed = int(s.astra_seed)   # (astra experiment: SpecimenBuilder.build)
+	if hers and s.astra in ["amber", "wood", "selenite"]:
+		var rec: Dictionary = Save.d.get("astra_g", {}).get(str(int(s.id)), {})
+		if s.astra == "amber":
+			var fossil: Dictionary = s.get("fossil", s)
+			for k in ["sprig", "bug"]:
+				if fossil.has(k) or rec.has(k):
+					o.astra_opts = {fossil = {k: fossil.get(k, rec.get(k))}}
+					break
+		elif s.astra == "selenite" and (s.get("sel_fall", false) or rec.has("sel_fall") or "sel_fall" in s.get("traits", []) or "sel_fall" in s.get("astra_genes", {})):
+			o.astra_opts = {sel_fall = true}
+		elif s.astra == "wood" and rec.has("reunion"):
+			o.astra_opts = {astra_genes = {reunion = true}}
 	# (21.12) her skull is told what the find is: the beast, the bone, its crystals' species (Stones.astra_mark)
 	if hers and String(s.astra) == "skull":
 		var ao := {beast = String(s.get("beast", "")), mineral = String(Stones.ASTRA_OF.get(String(s.sid), "amethyst2"))}
