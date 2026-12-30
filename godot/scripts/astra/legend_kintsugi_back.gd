@@ -51,6 +51,9 @@ func build(frame: Control, box: VBoxContainer, data: Dictionary, back: Texture2D
 	# it telling how far, taped on; the Mend button taped under it
 	_gauge = Control.new()
 	_gauge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var liquid := ShaderMaterial.new()
+	liquid.shader = preload("res://shaders/astra_kintsugi_vial.gdshader")
+	_gauge.material = liquid
 	_gauge.draw.connect(_draw_gauge)
 	add_child(_gauge)
 	_vial = _sprite("vial")
@@ -192,61 +195,14 @@ func _layout_back() -> void:
 		_tapes.append(t)
 	_gauge.queue_redraw()
 
-## the gold in the vial: how full — molten gold drawn by code across the whole glass tube, from under its left cap
-## (25.11: a thin bead along the middle left the tube empty at its sides and ends), its surface rounded at the front
+## the gold in the vial: how full; the liquid itself is the shader's (the hollow of the glass is there too)
 func _draw_gauge() -> void:
-	var k := 1.0 - float(CardKintsugi.mend_wait(s)) / MEND_EVERY
+	var k := clampf(1.0 - float(CardKintsugi.mend_wait(s)) / MEND_EVERY, 0.0, 1.0)
 	if k <= 0.0: return
-	var sz := _gauge.size
-	# the tube's inside (of the vial's picture): from under one cap to under the other, inside the glass walls
-	var x0 := sz.x * 0.098
-	var x1 := sz.x * 0.902
-	var y0 := sz.y * 0.13
-	var y1 := sz.y * 0.87
-	var xe := lerpf(x0, x1, clampf(k, 0.0, 1.0))
-	var hh := (y1 - y0) * 0.5
-	var cy := (y0 + y1) * 0.5
-	var full := k >= 0.999
-	var t := Time.get_ticks_msec() / 1000.0
-	# the outline: the bottom, up the meniscus (a half-round bulge, swaying a hair), along the top back
-	var pts := PackedVector2Array()
-	var cols := PackedColorArray()
-	var dark := Color(0.42, 0.24, 0.05)
-	var mid := Color(0.93, 0.66, 0.2)
-	var hi := Color(1.0, 0.9, 0.55)
-	var shade := func(y: float) -> Color:
-		var v := (y - y0) / (y1 - y0)
-		# the light along the tube's upper third, darker to the bottom, a dark rim at the glass
-		var c: Color = dark.lerp(mid, smoothstep(0.0, 0.3, v)) if v < 0.3 else mid.lerp(hi, smoothstep(0.3, 0.42, v) - smoothstep(0.42, 0.6, v)) if v < 0.6 else mid.lerp(dark, smoothstep(0.6, 1.0, v))
-		return c
-	const N := 14
-	for i in N + 1:
-		var y := lerpf(y1, y0, float(i) / N)
-		var x := xe
-		if not full:
-			var u := (y - cy) / hh
-			x += sqrt(maxf(0.0, 1.0 - u * u)) * hh * 0.55 + sin(t * 2.3 + u * 2.0) * 0.6
-		pts.append(Vector2(x, y))
-		cols.append(shade.call(y))
-	for i in N + 1:
-		var y := lerpf(y0, y1, float(i) / N)
-		pts.append(Vector2(x0, y))
-		cols.append((shade.call(y) as Color) * 0.8)
-	# (a strip of quads, top to bottom: the polygon of the two edges)
-	var idx := PackedInt32Array()
-	for i in N:
-		var a := i
-		var b := i + 1
-		var c := 2 * N + 1 - (i + 1)
-		var d := 2 * N + 1 - i
-		idx.append_array([a, b, c, a, c, d])
-	RenderingServer.canvas_item_add_triangle_array(_gauge.get_canvas_item(), idx, pts, cols)
-	# a slow glint running along the gold
-	var gx := fmod(t * 0.35, 1.6) - 0.3
-	var gxp := lerpf(x0, xe, clampf(gx, 0.0, 1.0))
-	if gx > 0.0 and gx < 1.0:
-		_gauge.draw_rect(Rect2(gxp - 6.0, y0 + (y1 - y0) * 0.32, 12.0, (y1 - y0) * 0.14), Color(1.0, 0.97, 0.8, 0.45))
-
+	var m := _gauge.material as ShaderMaterial
+	m.set_shader_parameter("extent", _gauge.size)
+	m.set_shader_parameter("amount", k)
+	_gauge.draw_texture_rect(preload("res://assets/ui/card_back/vial.png"), Rect2(Vector2.ZERO, _gauge.size), false)
 
 
 ## the stones the mending can take: kept, broken (Chipped or Damaged), not mended yet, not swallowed, not this one
