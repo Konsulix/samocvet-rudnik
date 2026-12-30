@@ -25,11 +25,21 @@ var _shine := ShaderMaterial.new()
 var _pose := Basis.IDENTITY
 
 
-# Keep.PATHS loads the cave script on the splash screen. Cache the same
-# bear scan Reveal requests for the badges, and register the materials
-# now. Only their shaders and the landmark coordinates need to survive.
+# Keep loads the cave script during the splash. A cached inventory
+# thumbnail skips the first specimen build. Prime the packs that the
+# builder requests even for a bare skull, before they can stall the
+# entrance. Leave the actual roll, forced kinds and seed to the builder.
 static func prewarm() -> void:
+	var growth := Keep.res("res://scripts/astra/our_life.gd") as GDScript
+	if not growth.forced and growth.kinds.is_empty():
+		growth.Plants.prepare(growth.ROLL.keys())
+		growth.Flight.prepare()
 	_landmarks = SpecSkull.body("bear").lm
+	Keep.res(Skull.Scan.LIGHT)
+	Keep.res(Skull.Growth.Amethyst.Bed.FIELDS)
+	Keep.res("res://assets/astra/skull_fields.png")
+	Keep.res("res://assets/textures/rock_04/rock_04_diff_1k.jpg")
+	Keep.res("res://assets/textures/rock_04/rock_04_nor_gl_1k.jpg")
 	for path: String in SURFACES:
 		var surface := ShaderMaterial.new()
 		surface.shader = Keep.res(path)

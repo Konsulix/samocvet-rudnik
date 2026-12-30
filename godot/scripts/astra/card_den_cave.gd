@@ -47,6 +47,10 @@ static func _static_init() -> void:
 	Kit.box("window")
 	var strip := TitleStrip.wrap(Label.new())
 	strip.free()
+	# Prime the sell button's cached coin through its normal constructor.
+	# Otherwise its first GPU readback stalls the card before attach.
+	if is_instance_valid(UI) and UI.display:
+		Reveal.find_button(UI.COIN,"gold",16).free()
 
 
 static func attach(ctx: Dictionary) -> void:
