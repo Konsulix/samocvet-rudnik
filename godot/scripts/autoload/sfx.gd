@@ -8,6 +8,9 @@ const RATE := 22050
 const SFX := "res://assets/audio/sfx/"
 ## name -> takes, volume (dB), pitch step per arg (a cascade climbs), synth layer underneath
 const SAMPLES := {
+	field_swap = {f = ["impactGlass_light_001"], db = -20.0, pitch = 1.08},
+	field_pop = {f = ["impactGlass_medium_001"], db = -14.0},
+	field_cascade = {f = ["impactGlass_medium_001"], db = -19.0, step = 0.065},
 	swap = {f = ["impactGlass_light_000", "impactGlass_light_001", "impactGlass_light_002"], db = -8.0},
 	pop = {f = ["impactGlass_medium_000", "impactGlass_medium_001", "impactGlass_medium_002"], db = -6.0, step = 0.06},
 	# a swap that does not match: the two stones clack back into place, low and dull, over a soft thud of rock
@@ -337,7 +340,7 @@ func _ready() -> void:
 		add_child(m)
 		_music.append(m)
 
-func play(sfx_name: String, arg := 0) -> void:
+func play(sfx_name: String, arg := 0, gain_db := 0.0) -> void:
 	if Save.d.get("mute", false): return
 	if sfx_name == "reveal": sfx_name = "reveal_%d" % clampi(arg, 0, 4)
 	# a press sounds as the book set down, even when it opens a window: the window's page turn is only for
@@ -353,7 +356,7 @@ func play(sfx_name: String, arg := 0) -> void:
 		for f in pick:
 			var p := _player()
 			p.stream = _sample(f)
-			p.volume_db = d.get("db", 0.0)
+			p.volume_db = d.get("db", 0.0) + gain_db
 			p.pitch_scale = float(d.get("pitch", 1.0)) * (1.0 + float(d.get("step", 0.0)) * mini(arg, 10)) * randf_range(0.96, 1.04)
 			if d.get("exact", false): p.pitch_scale = float(d.get("pitch", 1.0))
 			p.play()
@@ -364,7 +367,7 @@ func play(sfx_name: String, arg := 0) -> void:
 		_cache[key] = _make(sfx_name, arg)
 	var sp := _player()
 	sp.stream = _cache[key]
-	sp.volume_db = 0.0
+	sp.volume_db = gain_db
 	sp.pitch_scale = 1.0
 	sp.play()
 

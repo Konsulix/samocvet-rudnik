@@ -20,6 +20,7 @@ var gems: Node2D
 var gem_clip: Control   # the stones' clip: from the top of the first row down (_fit_clip)
 var over: Node2D             # timber locks sit on top of their stones
 var marks: Array = []        # cells the boss is about to hit (LevelBoss)
+var minerals
 var find_tex: Texture2D       # the sealed specimen, rendered in 3D when available
 var find_hit_at := -10.0
 var find_done_at := -10.0
@@ -192,6 +193,9 @@ func _draw_clip() -> void:
 	for r in R:
 		for c in C:
 			if not model.playable(r, c): continue
+			# Keep the stone layer (including shadows) behind occupied cells
+			# during drop-in, diagonal falls and refills below an obstacle.
+			if model.FIND[r][c] or model.GEOC[r][c] >= 0 or cell("ROCK", r, c): continue
 			var x0 := PAD + c * TS
 			var y0 := PAD + r * TS
 			var x1 := x0 + TS
@@ -211,6 +215,13 @@ func cell_at(p: Vector2) -> Vector2i:
 
 func rebuild(m: BoardModel) -> void:
 	model = m
+	if not "classic_field" in OS.get_cmdline_user_args():
+		if minerals:
+			minerals.grid.queue_free()
+			minerals.overlays.queue_free()
+			minerals.get_parent().queue_free()
+		minerals = preload("mineral/tray.gd").new()
+		minerals.mount(self)
 	if gem_clip: gem_clip.queue_redraw()
 	_eye_tex = {}
 	# (the eye's layer is redrawn only while there is an eye: a board without one kept the last eye drawn over it -
@@ -270,6 +281,7 @@ func rebuild(m: BoardModel) -> void:
 
 func _spawn_node(g: BoardModel.Gem, r: int, c: int) -> GemNode:
 	var n := GemNode.new()
+	n.mineral = minerals != null
 	n.setup(g, TS)
 	n.position = cell_center(r, c)
 	gems.add_child(n)
@@ -302,6 +314,9 @@ func drop_in() -> void:
 
 ## after the model's gravity step: move every stone to its cell, spawning new ones above the tray
 func animate_collapse(spawned: Array) -> void:
+	if minerals:
+		await minerals.collapse(spawned)
+		return
 	var spawned_ids := {}
 	for g in spawned:
 		spawned_ids[g.id] = g
@@ -339,6 +354,10 @@ func animate_swap(a_id: int, b_id: int, back := false) -> void:
 	var na: GemNode = nodes.get(a_id)
 	var nb: GemNode = nodes.get(b_id)
 	if na == null or nb == null: return
+	if minerals:
+		if not back and na.sp != "" and nb.sp != "": return
+		await minerals.exchange(na,nb,back)
+		return
 	var pa := na.position
 	var pb := nb.position
 	# the stone moved lifts a little over the other as they pass
@@ -368,6 +387,14 @@ func pop_gem(id: int, merge_to: Vector2i) -> void:
 	var n: GemNode = nodes.get(id)
 	if n == null: return
 	nodes.erase(id)
+	if minerals and merge_to.x >= 0:
+		minerals.merge_into(n, cell_center(merge_to.x, merge_to.y))
+		return
+	if minerals and n.t >= 0 and n.sp == "" and n.item == "":
+		var at := cell_at(n.position)
+		minerals.fracture(n, clampi(at.x * C + at.y, 0, R*C-1))
+		n.create_tween().tween_callback(n.queue_free).set_delay(0.10)
+		return
 	var tw := create_tween()
 	if merge_to.x >= 0:
 		tw.set_parallel(true)
@@ -534,6 +561,7 @@ func release_all() -> void:
 	held = {}
 
 func redraw_under() -> void:
+	if gem_clip: gem_clip.queue_redraw()
 	under.queue_redraw()
 	gas_layer.queue_redraw()
 	live.queue_redraw()
@@ -1000,6 +1028,7 @@ func _gui_input(e: InputEvent) -> void:
 		_down = {}
 	elif e is InputEventMouseMotion and not _down.is_empty() and not _down.moved:
 		var d: Vector2 = e.position - _down.pos
+		if minerals: _down.drag = (d / TS).limit_length(0.37)
 		# (half a cell: a finger's tap on a touch screen jitters more than a third of one, and it made swaps)
 		if d.length() >= TS * 0.5:
 			_down.moved = true
