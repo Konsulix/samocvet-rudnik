@@ -7,6 +7,9 @@ uniform sampler2D band : source_color, filter_linear;
 uniform sampler2D steel : source_color, filter_linear;
 uniform sampler2D window_tex : source_color, filter_linear;
 uniform vec4 window_box = vec4(5.0,5.0,340.0,422.0);
+// The case never cools to bare metal while the find is hot. Blows and the
+// breach still run over it as brighter fronts, a fresh casting starts dimmer.
+uniform float glow = 0.0;
 varying vec2 point;
 
 void vertex() {
@@ -81,13 +84,45 @@ vec2 metal_uv(vec2 p) {
 	return mix(outside,26.0+mid*(extent-52.0),step(vec2(26.0),inset))/max(extent,vec2(1.0));
 }
 
+// The standing heat of the case (from astra_legend_spill's temper): seams of
+// fire wander along the band, the grain is fixed in the die, the heat moves.
+// rgb: the glowing metal; a: its fire, for the cover and the halo.
+vec4 ember(vec2 p, float v) {
+	vec2 at = vec2(p.x+0.58*p.y, p.y-0.58*p.x);
+	vec3 grain = texture(basalt,at*0.0065).rgb;
+	vec3 ash = texture(basalt,p*0.0203+grain.rb*0.057).rgb;
+	float cloud = texture(basalt,p*0.00197+vec2(0.031,-0.019)*phase).r;
+	float breath = 0.5+0.5*sin(dot(p,vec2(0.034,0.039))+1.7*phase+2.8*grain.r);
+	float fire = glow*(0.31+0.126*breath+0.22*(cloud-0.47));
+	float edge = hood((v-0.16)/0.15);
+	float ridge = hood((v-0.56)/0.12);
+	float inner = hood((v-0.82)/0.103);
+	float groove = hood((v-0.70)/0.136);
+	float profile = 0.87+0.13*edge+0.135*ridge+0.057*inner-0.43*groove;
+	vec3 scale = texture(basalt,at*0.013+v*vec2(0.094,-0.112)+0.035*ash.bg).rgb;
+	float split = 1.0-smoothstep(0.010,0.053,abs(0.39*grain.r+0.46*scale.r+0.15*cloud-0.49));
+	float thread = 1.0-smoothstep(0.016,0.166,abs(v-0.115-0.61*grain.r-0.12*(ash.r-0.5)));
+	float vein = max(split*(0.62+0.41*ash.r),thread*(0.43+0.43*cloud));
+	float speck = 0.19*(grain.r-0.47)+0.11*(ash.r-0.49)-0.11*(scale.b-0.49);
+	float temp = (max(0.236,fire+speck)+0.37*vein*smoothstep(0.11,0.47,fire))*profile;
+	vec3 rgb = blackbody(temp);
+	rgb += vec3(1.0,0.78,0.57)*(0.19*edge+0.13*ridge+0.14*inner)*(0.26+grain.b+0.43*ash.r);
+	return vec4(rgb,fire);
+}
+
 vec4 temper(vec2 p, vec4 die, float d, float hot, float soft, float polish) {
 	float gap = max(0.0, max(-d,d-5.0));
 	float halo = exp2(-gap*0.30) * (0.53*hot*hot + 0.044*soft) * (1.0-smoothstep(8.0,14.0,gap));
+	float v = clamp(d*0.2,0.0,1.0);
+	vec4 coal = vec4(0.0);
+	if (glow > 0.003) {
+		coal = ember(p,v);
+		halo += (0.049+0.66*coal.a*coal.a)*glow*exp2(-gap*0.39)*(1.0-smoothstep(8.0,12.0,gap))*(1.0-soft);
+	}
 	vec4 shine = vec4(1.0,0.12+0.19*hot,0.019,min(halo,0.89));
 	if (die.a < 0.001 && gap > 1.0) { return shine; }
-	float v = clamp(d*0.2,0.0,1.0);
 	vec3 cold = die.rgb * vec3(0.75,0.72,0.70);
+	cold = mix(cold,coal.rgb,glow*(0.66+0.29*smoothstep(0.12,0.6,coal.a))*(1.0-0.8*polish));
 	if (hot+soft+polish < 0.003) { return vec4(cold,die.a); }
 	vec3 grit = texture(basalt,p*0.0087+v*vec2(0.037,-0.071)).rgb;
 	float rough = grit.r-0.45;

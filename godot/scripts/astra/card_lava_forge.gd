@@ -70,6 +70,7 @@ var _banked := 0.0
 var _breath := 0.0
 var _beat := 0.0
 var _heat := 0.0
+var _glow_case := 0.0
 var _mouth: Vector2
 var _hearth: Vector2
 var _under: Node2D
@@ -88,6 +89,14 @@ var _number: int
 var _placed_y := INF
 var _rest_y := 0.0
 var _rise_at := 0.0
+
+
+# Lava lives in host rock. A bare skull, a floater or a nugget has none.
+static func has_rock(find: Node3D) -> bool:
+	for part: MeshInstance3D in find.find_children("*", "MeshInstance3D", true, false):
+		if part.has_meta("base") and part.mesh and part.is_visible_in_tree():
+			return true
+	return false
 
 
 func start(ctx: Dictionary) -> void:
@@ -353,6 +362,11 @@ func advance(dt: float) -> void:
 	var response := smoothstep(0.12,0.65,_charge)
 	var title := minf(1.0,(0.18*_charge+0.29*_beat)*response+0.54*_boost+0.81*_cast.rupture)
 	_panel.respond(self,_blows,_cast.surge,_cast.course,title)
+	# The case stays red-hot for as long as the card is open, more so as the
+	# pressure climbs. A new casting comes out of the mould at half its heat.
+	var fresh := _cast.active and _cast.surge.x-_cast.surge.y>1.6
+	var target := 0.50 if fresh else 0.80+0.20*_charge
+	_glow_case = move_toward(_glow_case,target,dt*(0.62 if fresh or seconds<2.0 else 0.17))
 	_update_layers()
 
 
@@ -370,6 +384,7 @@ func _update_layers() -> void:
 		_field.metal.set_shader_parameter("window_box",Vector4(tl.x,tl.y,view.size.x,view.size.y))
 		for mat: ShaderMaterial in [_field.metal,_field.spill,_field.fall]:
 			mat.set_shader_parameter("frame",frame)
+	_field.metal.set_shader_parameter("glow",_glow_case)
 	var t := _cast.surge.x
 	var wet := seconds-_landed<LIFE or t>=0.0
 	var stream := _cast.active and t>Cast.OPEN and t<_cast.surge.y+0.53
