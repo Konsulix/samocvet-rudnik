@@ -13,12 +13,13 @@ void vertex() {
 	VERTEX.y -= LIFT*(1.-UV.y);
 }
 
-vec4 brass(sampler2D band, vec2 uv) {
-	float height = float(textureSize(band,0).y)/3.;
+// Return the edge light and the fraction of the original colour left.
+// Find the sampling point first so even a bent edge reads the rim once.
+vec4 brass(vec2 uv, float height, out vec2 src, out float opacity) {
 	float y = uv.y*(height+LIFT)-LIFT;
-	vec2 at = vec2(uv.x,y/height);
-	vec4 base = texture(band,at);
-	if (y<0.) base = vec4(0.);
+	src = vec2(uv.x,y/height);
+	opacity = step(0.,y);
+	vec4 base = vec4(0.,0.,0.,1.);
 	float x = (hit.y>0. ? uv.x : 1.-uv.x)*hit.z;
 	float edge = hit.z-x;
 	if (y>24. || edge>hit.z*.146+65. || edge<4.7) return base;
@@ -32,9 +33,7 @@ vec4 brass(sampler2D band, vec2 uv) {
 	vec4 k = cut(f,id,y,1.12*(fleck-.5)+.58*(rough-.5),chatter(y,id));
 	if (k.z<.001) return base;
 	vec2 pull = buckle(k.x,id,inside,k.z);
-	vec2 src = at-pull*vec2(hit.y/hit.z,1./height);
-	vec4 c = texture(band,src);
-	c.a *= smoothstep(-.27,.27,src.y*height);
+	src -= pull*vec2(hit.y/hit.z,1./height);
 	float d = abs(k.x);
 	float wall = margin(k,id,rough,fleck);
 	float gap = 1.-smoothstep(-.30,.30,wall);
@@ -48,13 +47,17 @@ vec4 brass(sampler2D band, vec2 uv) {
 	face *= amber*(.81+.27*rough);
 	face += vec3(.71,.598,.438)*bevel*(.45+.53*lifted+hot+.6*k.w);
 	float crush = (1.-smoothstep(1.1,7.3,d))*(1.-lifted);
-	c.rgb *= 1.-k.z*(.44*shade+.29*crush);
-	c.rgb = mix(c.rgb,face,burr*k.z);
-	c.rgb += vec3(.28,.164,.083)*k.z*lifted*(1.-smoothstep(1.3,4.8,d))*(1.-burr);
-	c.a *= 1.-gap*smoothstep(.0,.32,k.z);
-	return c;
+	float keep = (1.-k.z*(.44*shade+.29*crush))*(1.-burr*k.z);
+	vec3 gold = face*burr*k.z;
+	gold += vec3(.28,.164,.083)*k.z*lifted*(1.-smoothstep(1.3,4.8,d))*(1.-burr);
+	opacity = smoothstep(-.27,.27,src.y*height)*(1.-gap*smoothstep(.0,.32,k.z));
+	return vec4(gold,keep);
 }
 
 void fragment() {
-	COLOR = brass(TEXTURE,UV)*tint;
+	vec2 src;
+	float opacity;
+	vec4 edge = brass(UV,float(textureSize(TEXTURE,0).y)/3.,src,opacity);
+	vec4 band = texture(TEXTURE,src);
+	COLOR = vec4(band.rgb*edge.a+edge.rgb,band.a*opacity)*tint;
 }
