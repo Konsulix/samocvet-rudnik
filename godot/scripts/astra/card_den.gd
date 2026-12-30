@@ -34,7 +34,7 @@ class Totem extends Materials:
 
 
 static func attach(ctx: Dictionary) -> void:
-	if "den=new" in OS.get_cmdline_user_args():
+	if "den=old" not in OS.get_cmdline_user_args():   # (30.12) accepted; the old one to compare
 		if ctx.data.get("beast","")=="bear" and ctx.data.get("form","")=="skull":
 			Keep.res("res://scripts/astra/card_den_cave.gd").call("attach",ctx)
 		return
