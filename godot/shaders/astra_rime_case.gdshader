@@ -97,13 +97,11 @@ vec4 window_ice(vec2 p, float d) {
 		if (bed.r > fern.r) { edge = vec2(p.x,frame.w); }
 		fern = stronger(fern,bed);
 	}
-	if (p.y < 17.0 || p.y > frame.y-17.0 || sill < 0.0) {
+	// (the info panel has its own ferns, under its words: astra_rime_panel)
+	if (p.y < 17.0) {
 		float margin = min(p.y,frame.y-p.y);
 		fern = stronger(fern,bank(margin,p.x/frame.x,banks.x,34.0,melt));
 		if (margin < side) { edge = vec2(p.x,p.y < 17.0 ? 0.0 : frame.y); }
-		if (sill < 0.0) {
-			fern = stronger(fern,bank(side,(p.y-frame.w)/(frame.y-frame.w),banks.y,44.0,melt));
-		}
 	}
 	float vein = fern.g/max(0.027,fern.r);
 	float facet = fern.b/max(0.027,fern.r);
@@ -139,7 +137,7 @@ vec4 window_ice(vec2 p, float d) {
 	float brass = 0.0;
 	float snow = 0.0;
 	float grit = 0.0;
-	if (rail < 21.0) {
+	if (rail < 10.0) {
 		float margin = min(p.y,frame.y-p.y);
 		float joint = 1.0-smoothstep(12.0,72.0,length(vec2(side,min(margin,abs(sill)))));
 		float upper = 1.0-smoothstep(0.0,21.0,min(p.y,abs(sill)));
@@ -149,17 +147,17 @@ vec4 window_ice(vec2 p, float d) {
 		snow = clamp(0.29+0.35*joint+0.16*upper+0.67*cloud+0.19*moisture+0.21*grain,0.12,0.92);
 		// Hoar, not a halo: it hugs the bevel, breaks into grains and lets the metal through.
 		float flake = smoothstep(0.16,0.74,snow+0.62*(grit-0.5)+0.95*grain);
-		float mantle = exp2(-rail*rail/(5.0+13.0*snow+9.0*joint))*mix(0.30,1.0,flake);
+		float mantle = exp2(-rail*rail/(2.6+3.4*snow+3.0*joint))*mix(0.30,1.0,flake);
 		float run = abs(fract(along/103.0+wind.y)*2.0-1.0);
-		float y = clamp(0.5+across/(18.0+22.0*snow),0.015,0.985);
+		float y = clamp(0.5+across/(9.0+7.0*snow),0.015,0.985);
 		vec2 comb = vec2(0.252+0.246*run,0.5+0.5*y);
 		float spines = textureLod(lace_map,comb,0.88).r;
-		float hairs = spines*(0.62+0.62*snow)*(1.0-smoothstep(8.0,19.0,rail));
+		float hairs = spines*(0.62+0.62*snow)*(1.0-smoothstep(3.6,8.5,rail));
 		brass = held*max(mantle*snow*(0.72+0.22*grit),hairs);
 	}
 	float open = smoothstep(2.0,17.0,rail);
 	float drift = 1.0-smoothstep(27.0,123.0+37.0*cloud,side);
-	float haze = drift*(0.026+0.052*moisture+0.09*fine.r)*held;
+	float haze = step(0.0,sill)*drift*(0.026+0.052*moisture+0.09*fine.r)*held;
 	float shadow = smoothstep(-0.26,0.27,0.69*cloud+0.52*moisture-0.091*sin(vein*17.0));
 	float frost = (0.72*fern.r+0.28*fern.r*facet)*growth*mix(0.09,1.19,open);
 	frost *= mix(0.82,1.0,shadow)*(1.0-0.63*smoothstep(60.0,123.0,side)*smoothstep(18.0,51.0,sill));

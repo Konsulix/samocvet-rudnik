@@ -15,6 +15,8 @@ var _triangles := 0
 var _voices: Array[AudioStreamPlayer] = []
 var _water: Water
 var _labels: SpecCallouts
+var _panel_hold: Control
+var _panel: ColorRect
 var _captioned := false
 var _buffer: BackBufferCopy
 var _touch_id := 0
@@ -46,6 +48,7 @@ class Field:
 	var ice := ShaderMaterial.new()
 	var silver := ShaderMaterial.new()
 	var water := ShaderMaterial.new()
+	var panel := ShaderMaterial.new()
 	var sounds: Array[AudioStream] = []
 
 	func read() -> void:
@@ -60,6 +63,10 @@ class Field:
 		silver.set_shader_parameter("corona",corona)
 		silver.set_shader_parameter("plume_map", load("res://assets/astra/rime_window.png"))
 		silver.set_shader_parameter("metal", Reveal.CARD_PAD)
+		panel.shader = load("res://shaders/astra_rime_panel.gdshader")
+		panel.set_shader_parameter("plume_map", silver.get_shader_parameter("plume_map"))
+		panel.set_shader_parameter("corona", corona)
+		panel.set_shader_parameter("crystal_map", chip)
 		water.shader = load("res://shaders/astra_rime_water.gdshader")
 		var lace: Texture2D = load("res://assets/astra/rime_lace.png")
 		silver.set_shader_parameter("lace_map",lace)
@@ -98,6 +105,7 @@ func prepare(step: int) -> void:
 			_coat(0, 2)
 		2:
 			_coat(2, 6)
+			_lay_panel()
 			material = _field.silver
 			_buffer = BackBufferCopy.new()
 			_buffer.copy_mode = BackBufferCopy.COPY_MODE_DISABLED
@@ -120,6 +128,27 @@ func prepare(step: int) -> void:
 				add_child(player)
 			if _meter:
 				print("[astra.legend] frost shells=", inner.get_child_count(), " triangles<=", _triangles)
+
+
+# The panel's own frost goes on its slate, before the words and buttons. The panel is a
+# container: a holder takes its place in the layout and the layer covers the whole panel.
+func _lay_panel() -> void:
+	_panel_hold = Control.new()
+	_panel_hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel = ColorRect.new()
+	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.material = _field.panel
+	_panel_hold.add_child(_panel)
+	info.add_child(_panel_hold)
+	info.move_child(_panel_hold, mini(1, info.get_child_count()-1))
+	if info is Container: (info as Container).sort_children.connect(_fit_panel)
+
+
+func _fit_panel() -> void:
+	if not is_instance_valid(_panel): return
+	_panel.global_position = info.global_position
+	_panel.size = info.size
+	_field.panel.set_shader_parameter("panel", info.size)
 
 
 # Reuse existing buffers. Reading the faces back would stall the first frame.
@@ -165,6 +194,7 @@ func _silence() -> void:
 
 func _exit_tree() -> void:
 	_silence()
+	if is_instance_valid(_panel_hold): _panel_hold.queue_free()
 	super._exit_tree()
 
 
@@ -297,6 +327,16 @@ func _edge() -> void:
 	mat.set_shader_parameter("banks",Vector4(west,east,rng.randf_range(0.85,1.06),rng.randf_range(0.89,1.06)))
 	mat.set_shader_parameter("wind",Vector2.from_angle(rng.randf_range(-0.49,0.44)))
 	mat.set_shader_parameter("reverse",float(_cycle%2))
+	# One side of the panel leads, one lags; depths differ, so it never closes in evenly.
+	var late := Vector4(rng.randf_range(0.2,0.9),rng.randf_range(0.2,0.9),rng.randf_range(0.3,1.0),rng.randf_range(0.3,1.0))
+	var first := rng.randi()%4
+	late[first] = 0.0
+	late[(first+2)%4] = rng.randf_range(1.0,1.5)
+	var ice := _field.panel
+	ice.set_shader_parameter("late",late)
+	ice.set_shader_parameter("pace",Vector4(rng.randf_range(0.6,0.85),rng.randf_range(0.6,0.85),rng.randf_range(0.6,0.85),rng.randf_range(0.6,0.85)))
+	ice.set_shader_parameter("shift",Vector4(rng.randf(),rng.randf(),rng.randf(),rng.randf()))
+	ice.set_shader_parameter("reach",Vector4(rng.randf_range(72,94),rng.randf_range(72,94),rng.randf_range(27,35),rng.randf_range(50,66)))
 
 
 # The optional specimen labels appear over the pane. Their layout is
@@ -348,6 +388,9 @@ func advance(dt: float) -> void:
 	_field.ice.set_shader_parameter("window",view.size)
 	_field.ice.set_shader_parameter("phase",_phase)
 	_field.silver.set_shader_parameter("phase",_phase)
+	_field.panel.set_shader_parameter("phase",_phase)
+	_fit_panel()
+	_panel.visible = _phase > 1.0 and _phase < 11.6
 	_captions()
 	_field.silver.set_shader_parameter("turn",stone.global_basis.z)
 	if _heated:
