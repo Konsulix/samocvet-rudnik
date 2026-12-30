@@ -77,7 +77,10 @@ float wink(vec2 p) {
 vec4 window_ice(vec2 p, float d) {
 	float side = min(p.x,frame.x-p.x);
 	float sill = frame.w-p.y;
-	float exposure = guard(p,d);
+	// Two layers of one ice: the pane lies in the stone's window, under the name and the buttons,
+	// and runs on beneath the panel's round shoulders; the case is only the frosted brass on top.
+	bool pane = data.r < 0.5;
+	float exposure = pane ? smoothstep(0.0,2.0,d) : guard(p,d);
 	if (phase >= 0.0 && phase < 1.4 && count == 0 && heat_a.w+heat_b.w < 0.1
 			&& length(p-focus) > phase*125.0+44.0) { discard; }
 	if (exposure < 0.001) { discard; }
@@ -90,11 +93,19 @@ vec4 window_ice(vec2 p, float d) {
 	float index = p.x < frame.x*0.5 ? banks.x : banks.y;
 	float depth = p.x < frame.x*0.5 ? banks.z : banks.w;
 	vec3 fern = vec3(0.0);
-	if (side < 150.0 && sill > 0.0) {
-		fern = bank(side,p.y/frame.w,index,140.0*depth,melt);
+	float round_r = frame.z+metal*0.6;
+	vec2 shoulder = vec2(round_r-side,round_r+sill);
+	float above = length(max(shoulder,vec2(0.0)))-round_r;  // height over the panel's rounded top
+	if (pane && side < 150.0 && above > -4.0) {
+		fern = bank(side,clamp(p.y/(frame.w+26.0),0.0,1.0),index,140.0*depth,melt);
 	}
-	if (sill < 74.0 && sill > -4.0) {
-		vec3 bed = bank(sill+4.0,1.0-p.x/frame.x,banks.y,71.0,melt);
+	if (pane && p.y < 66.0) {
+		vec3 lintel = bank(p.y,p.x/frame.x,mod(index+2.0,3.0),64.0,melt);
+		if (lintel.r > fern.r) { edge = vec2(p.x,2.5); }
+		fern = stronger(fern,lintel);
+	}
+	if (pane && above < 74.0 && above > -4.0) {
+		vec3 bed = bank(above+4.0,1.0-p.x/frame.x,banks.y,71.0,melt);
 		if (bed.r > fern.r) { edge = vec2(p.x,frame.w); }
 		fern = stronger(fern,bed);
 	}
@@ -133,7 +144,7 @@ vec4 window_ice(vec2 p, float d) {
 	float brass = 0.0;
 	float snow = 0.0;
 	float grit = 0.0;
-	if (rail < 10.0) {
+	if (!pane && rail < 10.0) {
 		float margin = min(p.y,frame.y-p.y);
 		float joint = 1.0-smoothstep(12.0,72.0,length(vec2(side,min(margin,abs(sill)))));
 		float upper = 1.0-smoothstep(0.0,21.0,min(p.y,abs(sill)));
@@ -154,7 +165,7 @@ vec4 window_ice(vec2 p, float d) {
 	// The ferns are rooted on the brass: no dark gap along it.
 	float open = smoothstep(0.5,4.0,rail);
 	float drift = 1.0-smoothstep(27.0,123.0+37.0*cloud,side);
-	float haze = step(0.0,sill)*drift*(0.026+0.052*moisture+0.09*fine.r)*held;
+	float haze = (pane ? 1.0 : 0.0)*drift*(0.026+0.052*moisture+0.09*fine.r)*held;
 	float shadow = smoothstep(-0.26,0.27,0.69*cloud+0.52*moisture-0.091*sin(vein*17.0));
 	float frost = (0.72*fern.r+0.28*fern.r*facet)*growth*mix(0.45,1.19,open);
 	frost *= mix(0.82,1.0,shadow)*(1.0-0.63*smoothstep(60.0,123.0,side)*smoothstep(18.0,51.0,sill));
@@ -174,7 +185,7 @@ vec4 window_ice(vec2 p, float d) {
 
 	// A short belt of fractures branches ahead of the six main ribs.
 	// As the tips reach the brass, the crown clears from the inside out.
-	if (phase > 0.18 && phase < 5.2 && sill > 0.0) {
+	if (pane && phase > 0.18 && phase < 5.2 && sill > 0.0) {
 		vec2 delta = p-focus;
 		float dist = length(delta);
 		float wave = front_age(p);
@@ -194,7 +205,7 @@ vec4 window_ice(vec2 p, float d) {
 			float filaments = fringe*(0.78*split.r+0.31*split.b);
 			float web = max(filaments,needles*0.72);
 			float fresh = max(arm*0.94*hold,web)*mix(0.56,1.0,smoothstep(22.0,91.0,dist));
-			fresh = min(0.95,fresh)*(1.0-heat)*smoothstep(1.0,13.0,sill)*smoothstep(51.0,75.0,p.y);
+			fresh = min(0.95,fresh)*(1.0-heat)*smoothstep(1.0,13.0,sill)*smoothstep(0.0,10.0,p.y);
 			float facet_ray = ray.b/max(0.04,ray.r)+0.26*sparkle(3.5*(t-0.09));
 			vec3 white = mix(vec3(0.51,0.56,0.62),vec3(1.0),clamp(max(facet_ray,fringe*0.79+0.2*fine.b),0.0,1.0));
 			rgb = mix(rgb,white,fresh/max(0.001,fresh+alpha*(1.0-fresh)));

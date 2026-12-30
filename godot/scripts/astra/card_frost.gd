@@ -16,6 +16,8 @@ var _voices: Array[AudioStreamPlayer] = []
 var _water: Water
 var _labels: SpecCallouts
 var _panel_hold: Control
+var _pane: Node2D
+var _pane_size := Vector2.ZERO
 var _panel: ColorRect
 var _captioned := false
 var _buffer: BackBufferCopy
@@ -106,6 +108,7 @@ func prepare(step: int) -> void:
 		2:
 			_coat(2, 6)
 			_lay_panel()
+			_lay_pane()
 			material = _field.silver
 			_buffer = BackBufferCopy.new()
 			_buffer.copy_mode = BackBufferCopy.COPY_MODE_DISABLED
@@ -142,6 +145,20 @@ func _lay_panel() -> void:
 	info.add_child(_panel_hold)
 	info.move_child(_panel_hold, mini(1, info.get_child_count()-1))
 	if info is Container: (info as Container).sort_children.connect(_fit_panel)
+
+
+# The window's ferns lie on the stone's picture, under its name, shade and buttons. The layer
+# keeps the card's own coordinates, so it shares the material with the brass drawn over the card.
+func _lay_pane() -> void:
+	_pane = Node2D.new()
+	_pane.material = _field.silver
+	_pane.draw.connect(func() -> void:
+		var hi := card.size
+		_pane.draw_primitive(PackedVector2Array([Vector2.ZERO,Vector2(hi.x,0),hi,Vector2(0,hi.y)]),
+			PackedColorArray([Color(0,1,1,1)]),
+			PackedVector2Array([Vector2(0,0),Vector2(1,0),Vector2(1,1),Vector2(0,1)])))
+	view.add_child(_pane)
+	view.move_child(_pane, (view as SpecView)._img.get_index()+1 if view is SpecView else 1)
 
 
 func _fit_panel() -> void:
@@ -195,6 +212,7 @@ func _silence() -> void:
 func _exit_tree() -> void:
 	_silence()
 	if is_instance_valid(_panel_hold): _panel_hold.queue_free()
+	if is_instance_valid(_pane): _pane.queue_free()
 	super._exit_tree()
 
 
@@ -390,6 +408,11 @@ func advance(dt: float) -> void:
 	_field.silver.set_shader_parameter("phase",_phase)
 	_field.panel.set_shader_parameter("phase",_phase)
 	_fit_panel()
+	_pane.position = view.get_global_transform().affine_inverse()*card.global_position
+	if _pane_size != card.size:
+		_pane_size = card.size
+		_pane.queue_redraw()
+	_pane.visible = (_phase > -1.17 and _phase < 12.35) or seconds-_last_tap < 3.6
 	_panel.visible = _phase > 1.0 and _phase < 11.6
 	_captions()
 	_field.silver.set_shader_parameter("turn",stone.global_basis.z)
