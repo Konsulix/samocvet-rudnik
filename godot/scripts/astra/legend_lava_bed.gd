@@ -7,7 +7,7 @@ var shader := ShaderMaterial.new()
 var bed: AABB
 var _parts: Array[MeshInstance3D] = []
 var _teeth: AABB
-var _jaw := false
+var jaw := false
 var _cost := 0
 
 
@@ -32,7 +32,7 @@ func select(stone: Node3D, bounds: AABB, reach: float) -> void:
 		if score > best:
 			best = score
 			bed = b
-			_jaw = part.name == &"mandible"
+			jaw = part.name == &"mandible"
 	_parts.sort_custom(func(a: MeshInstance3D, b: MeshInstance3D) -> bool:
 		if a.has_meta("base") != b.has_meta("base"):
 			return a.has_meta("base")
@@ -57,6 +57,7 @@ func bind_parts(root: Node3D, first: int, last: int) -> void:
 		skin.transform = local * part.global_transform
 		root.add_child(skin)
 		skin.set_instance_shader_parameter("host", 1.0 if part.has_meta("base") else 0.0)
+		skin.set_instance_shader_parameter("bone", 1.0 if jaw else 0.0)
 
 
 # The chin is in front of the centre of a hollow jaw. Use the dental arch as
@@ -64,7 +65,7 @@ func bind_parts(root: Node3D, first: int, last: int) -> void:
 # direction of gravity and come a little way back inside the cracked surface.
 func outlet(side: float, camera_axes: Basis) -> Vector3:
 	var r := bed.size.max(Vector3.ONE * 0.001) * 0.5
-	if _jaw and _teeth.has_surface():
+	if jaw and _teeth.has_surface():
 		var chin := _teeth.get_center().lerp(bed.get_center(), -0.29)
 		chin.y = bed.position.y + r.y * 0.31
 		var across := Vector3(chin.z - bed.get_center().z, 0, bed.get_center().x - chin.x)

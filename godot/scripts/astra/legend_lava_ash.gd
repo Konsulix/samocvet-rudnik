@@ -2,7 +2,7 @@
 extends RefCounted
 
 const LIMIT := 144
-enum { SPARK = 0, BEAD = 2, STEAM = 4, CHIP = 6, GLOW = 8 }
+enum { SPARK = 0, BEAD = 2, STEAM = 4, CHIP = 6 }
 
 class Fleck:
 	var kind := 0
@@ -69,8 +69,8 @@ func splash(p: Vector2, weight: float, tap := false) -> void:
 
 func shed(p: Vector2, strength := 1.0) -> void:
 	var speed := Vector2(_rng.randf_range(-42,42),_rng.randf_range(-68,21))
-	_emit(CHIP,p,speed,411.0,_rng.randf_range(2.9,7.4)*strength,
-		_rng.randf_range(0.59,1.06),_rng.randf_range(0.32,0.84))
+	_emit(CHIP,p,speed,411.0,_rng.randf_range(3.7,8.9)*strength,
+		_rng.randf_range(0.59,1.06),_rng.randf_range(0.33,0.73))
 	if _rng.randf()<0.63:
 		_emit(SPARK,p,-speed*0.8,223.0,2.69,0.53,0.92)
 
@@ -88,13 +88,13 @@ func step(dt: float, base: Vector2, spread: float, heat: float) -> void:
 		f.p += (f.speed + Vector2(0,0.5*dt*f.gravity))*dt
 		f.speed.y += f.gravity*dt
 		i += 1
-	_drift += dt * (1.6 + heat*9.2)
+	_drift += dt * (2.1 + heat*12.6)
 	while _drift >= 1.0:
 		_drift -= 1.0
 		var p := base+Vector2(_rng.randf_range(-spread,spread),_rng.randf_range(-13,10))
 		var v := Vector2(_rng.randf_range(-13,13),_rng.randf_range(-29,-6))
-		_emit(SPARK,p,v,-_rng.randf_range(19,63),_rng.randf_range(1.22,2.76),
-			_rng.randf_range(0.71,2.23),_rng.randf_range(0.59,0.91))
+		_emit(SPARK,p,v,-_rng.randf_range(19,63),_rng.randf_range(1.47,3.33),
+			_rng.randf_range(0.71,2.23),_rng.randf_range(0.72,1.0))
 
 
 func spray(dt: float, p: Vector2, power: float) -> void:
@@ -125,20 +125,13 @@ func _quad(p: Vector2, a: Vector2, b: Vector2, kind: int, data: Color) -> void:
 	_n += 1
 
 
-func begin() -> void:
-	_n = 0
-	var capacity := _used+32
-	_xy.resize(4*capacity)
-	_uv.resize(4*capacity)
-	_rgba.resize(4*capacity)
-
-
-func glow(p: Vector2, extent: Vector2, energy: float, gold := 0.0) -> void:
-	if energy > 0.004 and _n<32:
-		_quad(p,Vector2(extent.x,0),Vector2(0,extent.y),GLOW,Color(0,0,gold,energy))
-
-
 func draw(layer: Node2D) -> void:
+	if _used == 0:
+		return
+	_n = 0
+	_xy.resize(4*_used)
+	_uv.resize(4*_used)
+	_rgba.resize(4*_used)
 	for i in _used:
 		var f := _pool[i]
 		var u := f.age/f.life
@@ -149,22 +142,20 @@ func draw(layer: Node2D) -> void:
 		var opacity := smoothstep(0.0,0.082,u)*(1.0-smoothstep(0.42,1.0,u))
 		if f.kind == STEAM:
 			p.x += sin(u*7.0+f.phase*TAU) * (2.0+6.0*u)
-			r *= 0.27+u*1.49
+			r *= 0.24+u*1.74
 			len = 1.36
 			opacity *= f.energy * (1.0-u)
 		elif f.kind == CHIP:
 			dir = Vector2.from_angle(8.7*u+f.phase*10.6)
 			r *= 0.36+0.64*absf(sin(u*6.2+f.phase*PI))
-			len = 1.41
+			len = 1.32
 		elif f.gravity < 0.0:
 			p.x += 8.0*sin(f.phase*TAU+6.0*u)
-			opacity *= 0.42+0.57*f.phase
+			opacity *= 0.64+0.35*f.phase
 			len = 1.22+u
 		else:
 			len = 1.1 + minf(1.69,f.speed.length()*0.008)
 		_quad(p,Vector2(dir.y,-dir.x)*r,dir*r*len,f.kind,Color(u,f.phase,f.energy,opacity))
-	if _n == 0:
-		return
 	var first := _indices.size()/6
 	_indices.resize(6*_n)
 	for i in range(first,_n):
@@ -175,7 +166,4 @@ func draw(layer: Node2D) -> void:
 		_indices[index+3] = i*4
 		_indices[index+4] = i*4+2
 		_indices[index+5] = i*4+3
-	_xy.resize(4*_n)
-	_uv.resize(4*_n)
-	_rgba.resize(4*_n)
 	RenderingServer.canvas_item_add_triangle_array(layer.get_canvas_item(),_indices,_xy,_rgba,_uv)

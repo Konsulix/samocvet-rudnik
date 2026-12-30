@@ -59,8 +59,9 @@ float lake(vec2 p, float local, float stop, float h, float k) {
 	float fresh = hood((p.x-course.y) * 0.014);
 	float live = 1.0-smoothstep(0.0,1.55,stop);
 	float crest = hood(local*6.2);
-	float motion = min(surge.x, surge.y+0.87) * sign(x);
-	float swell = (2.4*sin(0.076*x-motion*4.8) + 1.2*sin(0.163*x-motion*7.3)) * live;
+	float motion = min(surge.x, surge.y+0.87);
+	float distance_x = sqrt(x*x+49.0);
+	float swell = (2.4*sin(0.076*distance_x-motion*4.8) + 1.2*sin(0.163*distance_x-motion*7.3)) * live;
 	float mass = 0.55 + 0.45 * smoothstep(0.0,0.42,local);
 	float deep = mass*(3.74+1.37*h+1.1*k+3.1*crest+7.03*fresh+1.17*swell);
 	deep *= surge.w * (0.59+0.41*live);
@@ -131,7 +132,7 @@ vec4 deposit(vec2 p, bool under) {
 		float k = cos(p.x*0.13+0.41*surge.z);
 		float l = lake(vec2(p.x,y),local,stop,h,k);
 		float loss = smoothstep(-0.15,2.49,stop - 0.35*hood((p.x-course.y)*0.015));
-		float temp = (0.86+0.14*hood(local*7.0))*(1.0-loss);
+		float temp = (0.78+0.18*hood(local*7.0)+0.067*hood((p.x-course.y)*0.024))*(1.0-loss);
 		float warm = max(0.0,temp-max(l,0.0)*0.021);
 		energy = max(energy,warm);
 		poured = 1.0-smoothstep(-0.41,8.0,l);
@@ -142,7 +143,7 @@ vec4 deposit(vec2 p, bool under) {
 		d = join_skin(d,l,3.84);
 	}
 	if (d>16.0) { discard; }
-	float halo = energy*0.67*exp2(-max(d,0.0)*0.235)*(1.0-smoothstep(9.0,16.0,d));
+	float halo = energy*0.56*exp2(-max(d,0.0)*0.235)*(1.0-smoothstep(9.0,16.0,d));
 	vec3 shine = vec3(1.0,0.24,0.012);
 	if (d>8.5) { return vec4(shine,halo); }
 	float motion = mix(min(age*2.44,4.35), min(surge.x,surge.y+0.67)*2.59, poured);
@@ -157,14 +158,14 @@ vec4 deposit(vec2 p, bool under) {
 	float core = 1.0-exp2(-max(0.0,-d)*0.42);
 	float lip = 1.0-smoothstep(0.0,2.68,-d);
 	float release = smoothstep(-0.63,0.02,forge);
-	float crack = 1.0-smoothstep(0.0,0.074+0.17*energy+0.07*release,rock.x);
-	float raft = smoothstep(0.36,0.70,rock.y+0.14*(current-0.4)) * smoothstep(0.069,0.25,rock.x);
-	float t = energy*(0.34+0.66*core+0.51*(current-0.48)+0.13*exp2(-age*3.6));
+	float crack = 1.0-smoothstep(0.0,0.088+0.12*energy+0.07*release,rock.x);
+	float raft = smoothstep(0.29,0.63,rock.y+0.13*(current-0.4)) * smoothstep(0.069,0.25,rock.x);
+	float t = energy*(0.34+0.57*core+0.63*(current-0.48)+0.12*exp2(-age*3.6));
 	t -= raft*(0.52+0.18*poured) + (1.0-energy)*(0.054+0.24*rock.y);
-	float fracture = 0.28*(1.0-smoothstep(2.1,5.8,age)) + 0.68*energy;
-	fracture += 0.44*hood((forge+0.33)*3.2);
+	float fracture = 0.33*(1.0-smoothstep(2.2,7.8,age)) + 0.69*energy;
+	fracture += 0.56*hood((forge+0.25)*3.3);
 	t = max(t,crack*fracture);
-	vec3 slag = vec3(0.018,0.018,0.027) + rock.z*vec3(0.15,0.15,0.17);
+	vec3 slag = vec3(0.033,0.027,0.036) + rock.z*vec3(0.21,0.20,0.25);
 	slag *= 0.58+0.41*smoothstep(0.02,0.34,rock.x);
 	vec3 rgb = mix(slag,blackbody(t),smoothstep(0.004,0.21,t));
 	float bevel = clamp(dot(vec2(dFdx(d),dFdy(d)),vec2(-0.89,-1.62)),0.0,1.0);

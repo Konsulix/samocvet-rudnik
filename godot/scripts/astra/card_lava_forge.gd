@@ -16,6 +16,7 @@ class Field:
 	var spill := ShaderMaterial.new()
 	var fall := ShaderMaterial.new()
 	var ash := ShaderMaterial.new()
+	var light := ShaderMaterial.new()
 	var basalt: Texture2D
 
 	# All resources are in the loading-screen set. No live scene objects
@@ -25,6 +26,7 @@ class Field:
 		metal.shader = preload("res://shaders/astra_lava_metal.gdshader")
 		spill.shader = preload("res://shaders/astra_lava_spill.gdshader")
 		fall.shader = preload("res://shaders/astra_lava_fall.gdshader")
+		light.shader = preload("res://shaders/astra_lava_light.gdshader")
 		ash.shader = preload("res://shaders/astra_lava_ash.gdshader")
 		for m: ShaderMaterial in [rock,metal,spill,fall,ash]:
 			m.set_shader_parameter("basalt",basalt)
@@ -71,6 +73,7 @@ var _heat := 0.0
 var _mouth: Vector2
 var _under: Node2D
 var _gold: Node2D
+var _light: Node2D
 var _pool: Node2D
 var _jet: Node2D
 var _spray: Node2D
@@ -80,6 +83,8 @@ var _box := Vector4.ZERO
 var _stain := Rect2()
 var _falling := false
 var _number: int
+var _placed_y := INF
+var _rest_y := 0.0
 
 
 func start(ctx: Dictionary) -> void:
@@ -130,6 +135,7 @@ func prepare(step: int) -> void:
 			# container layout, input dispatch and all button states.
 			_under = _layer(info,_field.spill,_underlay,1)
 			_gold = _layer(info,_field.fall,_golden_drops,2)
+			_light = _layer(self,_field.light,_reflected_light)
 			_pool = _layer(self,_field.spill,_surface)
 			_jet = _layer(self,_field.fall,_fall)
 			_spray = _layer(self,_field.ash,_sparks)
@@ -290,6 +296,17 @@ func _reset() -> void:
 	_landed = -21.0
 
 
+# A little buoyancy opens a gap under low mandibles. SpecView writes its
+# own bob first. Keep that value, including on a still or paused frame.
+func _float_stone() -> void:
+	if stone.position.y != _placed_y:
+		_rest_y = stone.position.y
+	var support := 0.110 if _bed.jaw else 0.013
+	var rise := 0.019*_charge + 0.042*_cast.rupture + 0.005*_beat
+	stone.position.y = _rest_y+reach*(support+rise)*smoothstep(0.0,0.84,seconds)
+	_placed_y = stone.position.y
+
+
 func advance(dt: float) -> void:
 	rim -= Reveal.CARD_PAD*0.5
 	if is_instance_valid(_rim_node) and not _had_rim and _rim_node.visible:
@@ -297,6 +314,7 @@ func advance(dt: float) -> void:
 		_rim_node.visible = false
 	_sound.listen(_audible())
 	_boost = move_toward(_boost,0.0,dt*1.14)
+	_float_stone()
 	var local := stone.global_transform.affine_inverse()
 	var axes := local.basis*cam.global_basis
 	var feed := 0.0
@@ -322,7 +340,8 @@ func advance(dt: float) -> void:
 	_bed.fire(local,_vent,seconds,_heat,maxf(feed,_boost),_charge,_beat,_cast.rupture)
 	_sound.bed(_heat,_charge,_cast.rupture)
 	_ash.step(dt,project(_bed.bed.get_center()),width*0.19,_heat)
-	var title := minf(1.0,0.18*_charge+0.29*_beat+0.54*_boost+0.81*_cast.rupture)
+	var response := smoothstep(0.12,0.65,_charge)
+	var title := minf(1.0,(0.18*_charge+0.29*_beat)*response+0.54*_boost+0.81*_cast.rupture)
 	_panel.respond(self,_blows,_cast.surge,_cast.course,title)
 	_update_layers()
 
@@ -386,6 +405,7 @@ func _update_layers() -> void:
 	_show(_pool,wet)
 	_show(_gold,gold)
 	_show(_jet,_falling or stream or edge)
+	_show(_light,_heat>0.01)
 	_show(_spray,true)
 
 
@@ -452,43 +472,52 @@ func _fall() -> void:
 			_strand(_jet,10+2*i,_cast.hinges[i],_cast.beads[i])
 
 
-func _sparks() -> void:
-	_ash.begin()
+func _glow(p: Vector2, extent: Vector2, energy: float, gold := 0.0) -> void:
+	if energy>0.004:
+		_quad(_light,0,Rect2(p-extent,2.0*extent),Color(1,gold,0,energy))
+
+
+func _reflected_light() -> void:
 	var bed := project(_bed.bed.get_center())
-	_ash.glow(bed,Vector2(166,125),_heat*(0.16+0.061*_beat))
+	_glow(bed,Vector2(166,125),_heat*(0.12+0.058*_beat))
 	if _boost>0.01:
-		_ash.glow(bed,Vector2(137,105),_boost*0.27,0.42)
+		_glow(bed,Vector2(137,105),_boost*0.27,0.42)
 	if _falling:
 		for d in _drops:
 			if d.done or d.age<0.0:
 				continue
 			var amount := smoothstep(0.0,d.grow*0.51,d.age)*d.radius/11.0
-			_ash.glow(d.tip,Vector2(45,42),amount*0.33)
+			_glow(d.tip,Vector2(45,42),amount*0.31)
 			var reflected := 1.0-smoothstep(0.0,66.0,rim-d.tip.y)
-			_ash.glow(Vector2(d.tip.x,rim),Vector2(46,15),amount*0.52*reflected)
+			_glow(Vector2(d.tip.x,rim),Vector2(46,15),amount*0.52*reflected)
 	for mark in _blows:
 		if mark.z<=0.0 or seconds-mark.y>2.76:
 			continue
 		var t := seconds-mark.y
 		var k := mark.z/11.0
 		var p := Vector2(mark.x,rim)
-		_ash.glow(p,Vector2(104,48),k*0.42*(1.0-smoothstep(0.0,1.56,t)))
-		_ash.glow(p,Vector2(57,16),k*0.42*(1.0-smoothstep(0.04,2.76,t)))
+		_glow(p,Vector2(104,48),k*0.32*(1.0-smoothstep(0.0,1.56,t)))
+		_glow(p,Vector2(57,16),k*0.35*(1.0-smoothstep(0.04,2.76,t)))
 	if _cast.active:
 		var t := _cast.surge.x
 		var sun := _cast.rupture
 		var origin := Vector2(_cast.course.y,rim)
-		_ash.glow(_mouth,Vector2(123,103),0.38*sun)
-		_ash.glow(origin,Vector2(187,79),0.39*sun*smoothstep(-0.4,0.17,t))
-		_ash.glow(origin,Vector2(166,46),0.74*pulse(t,-0.05,0.09,0.15,0.57),0.52)
+		_glow(_mouth,Vector2(123,103),0.23*sun)
+		_glow(origin,Vector2(187,79),0.29*sun*smoothstep(-0.4,0.17,t))
+		_glow(origin,Vector2(166,46),0.74*pulse(t,-0.05,0.09,0.15,0.57),0.52)
 		for i in 4:
 			var drop := _cast.beads[i]
 			if drop.z>0.0:
-				_ash.glow(Vector2(drop.x,drop.y),Vector2(28,27),0.29,1.0)
+				_glow(Vector2(drop.x,drop.y),Vector2(28,27),0.29,1.0)
+
+
+func _sparks() -> void:
 	_ash.draw(_spray)
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(stone) and stone.position.y == _placed_y:
+		stone.position.y = _rest_y
 	_sound.listen(false)
 	for layer in [_gold,_under]:
 		if is_instance_valid(layer) and not layer.is_queued_for_deletion():

@@ -14,7 +14,7 @@ vec4 sprite(vec2 uv, float kind, vec4 data) {
 	if (kind < 1.5) {
 		// Very hot, needle-shaped sparks with a soft corona.
 		float core = 1.0-smoothstep(0.0,0.52,r);
-		return vec4(blackbody(light*(0.6+0.59*core)-0.25*t),data.a*(0.41*(1.0-r)+0.87*core));
+		return vec4(blackbody(light*(0.6+0.59*core)-0.25*t),data.a*(0.49*(1.0-r)+0.97*core));
 	}
 	if (kind < 3.5) {
 		// Rain and little ejected globules are heavier and rounder.
@@ -32,20 +32,15 @@ vec4 sprite(vec2 uv, float kind, vec4 data) {
 		float opacity = body * (1.0-smoothstep(0.02,0.91,r+0.18*(swirl-0.47)));
 		return vec4(rgb,data.a*opacity);
 	}
-	if (kind < 7.5) {
-		// Polygonal chips turn over; a hairline of red survives on one face.
-		vec3 chip = texture(basalt,q*0.066+k).rgb;
-		float d = max(dot(abs(q),vec2(0.81,0.47)),abs(q.y+0.26*q.x));
-		d = max(d,0.97*q.x-0.38*q.y)+0.21*(chip.b-0.47);
-		float edge = smoothstep(0.54,0.79,d);
-		float heat_in = light*(1.0-t)*(0.29+0.89*edge+0.34*(1.0-chip.g));
-		vec3 rgb = mix(vec3(0.068,0.061,0.071)+chip.b*0.17,blackbody(heat_in),smoothstep(0.08,0.27,heat_in));
-		rgb += vec3(0.35,0.24,0.16)*edge*max(0.0,-q.y);
-		return vec4(rgb,data.a*(1.0-smoothstep(0.68,0.85,d)));
-	}
-	// Radiance on the nearest material. No backbuffer or full-screen bloom.
-	float body = (1.0-r)*(1.0-r);
-	return vec4(mix(vec3(1.0,0.20,0.015),vec3(1.0,0.64,0.21),light),data.a*body);
+	// Polygonal chips turn over; a hairline of red survives on one face.
+	vec3 chip = texture(basalt,q*0.066+k).rgb;
+	float d = max(dot(abs(q),vec2(0.81,0.47)),abs(q.y+0.26*q.x));
+	d = max(d,0.97*q.x-0.38*q.y)+0.21*(chip.b-0.47);
+	float edge = smoothstep(0.54,0.79,d);
+	float heat_in = light*(1.0-t)*(0.18+edge*(0.66-0.47*q.y)+0.28*(1.0-chip.g));
+	vec3 rgb = mix(vec3(0.068,0.061,0.071)+chip.b*0.17,blackbody(heat_in),smoothstep(0.08,0.27,heat_in));
+	rgb += vec3(0.63,0.46,0.31)*edge*max(0.0,-q.y);
+	return vec4(rgb,data.a*(1.0-smoothstep(0.68,0.85,d)));
 }
 
 void fragment() {

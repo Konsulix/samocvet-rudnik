@@ -41,7 +41,7 @@ vec4 pendant(vec2 p, vec2 root, vec4 drop, bool metal) {
 	if (d>18.0) { discard; }
 	vec2 q = ell/r;
 	float a = 1.0-smoothstep(-0.51,0.51,d);
-	float halo = 0.71*exp2(-max(d,0.0)*0.28)*(1.0-smoothstep(12.0,18.0,d));
+	float halo = 0.68*exp2(-max(d,0.0)*0.33)*(1.0-smoothstep(12.0,18.0,d));
 	float inside = clamp(-d/r,0.0,1.0);
 	float edge = 1.0-smoothstep(0.0,0.16,inside);
 	if (metal) {
@@ -53,9 +53,9 @@ vec4 pendant(vec2 p, vec2 root, vec4 drop, bool metal) {
 	}
 	vec3 grain = texture(basalt,q*vec2(0.096,0.041)-vec2(0.0,phase*0.34)).rgb;
 	vec2 hot = (q-vec2(-0.15,0.18))*vec2(1.15,0.85);
-	float temp = 0.42+0.51*(1.0-smoothstep(0.01,1.10,length(hot)));
-	temp += 0.46*(grain.r-0.51)-0.25*edge+0.09*smoothstep(0.13,0.68,grain.g);
-	temp += 0.34*hood((stripe+(grain.r-0.5)*0.27)*3.9)*smoothstep(0.18,0.84,-q.y);
+	float temp = 0.37+0.61*(1.0-smoothstep(0.01,1.15,length(hot)));
+	temp += 0.52*(grain.r-0.45)-0.25*edge-0.24*smoothstep(0.34,0.79,grain.g);
+	temp += 0.46*hood((stripe+0.61*(grain.r-0.5))*3.19)*smoothstep(0.18,0.84,-q.y);
 	vec3 rgb = blackbody(temp);
 	vec2 glint = (q+vec2(0.49,0.07))*vec2(1.3,0.74);
 	rgb += vec3(1.0,0.91,0.74)*0.82*exp2(-23.0*dot(glint,glint));
@@ -78,48 +78,58 @@ vec4 torrent(vec2 p) {
 	float bend = sin(u*PI);
 	float mouth = 1.0-smoothstep(0.0,0.48,u);
 	float stretch = smoothstep(0.60,1.0,u/max(0.01,front));
-	float centre = mix(nozzle.x,course.y,u*u*(1.53-0.53*u));
-	centre += bend*(4.4*sin(u*4.8-travel)+4.0*surge.z);
+	float centre = mix(nozzle.x,course.y,u*(1.36-0.36*u));
+	centre += bend*(3.2*sin(u*4.8-travel)+2.4*surge.z);
 	float x = p.x-centre;
 	float axial = p.y-nozzle.y-u*span;
-	float width = (9.1 + mouth*9.3 + stretch*5.1 + 1.54*sin(13.0*u-travel*3.2));
+	float width = (9.3 + mouth*6.6 + stretch*6.1 + 1.23*sin(13.0*u-travel*3.2));
 	width *= (0.25+0.75*smoothstep(0.0,0.29,front)) * surge.w;
 	width *= max(0.04,1.0-0.64*pinch-0.52*smoothstep(0.0,0.42,pinch)*(1.0-u));
 	float d = length(vec2(x,axial))-width;
 	float tail = split*smoothstep(0.11,0.36,front)*(1.0-pinch);
+	float fork = 0.0;
 	if (tail > 0.01) {
-		// A second, thinner tongue lengths out under a surge then joins the pool.
-		float x2 = x - surge.z * (28.0*bend+15.0*u) * tail;
-		float filament = length(vec2(x2,axial))-(3.7+1.1*cos(9.0*u-travel*2.0)+stretch*3.1)*tail;
-		if (filament < d) { x = x2; }
-		d = join_skin(d,filament,6.1*tail);
+		// The second tongue peels away, stretches into pearls and hits a
+		// different part of the strip. Its course never loops back uphill.
+		float offset = surge.z*(7.1 + (36.0+4.0*sin(t*3.8))*u*(1.41-0.41*u));
+		float x2 = x-offset;
+		float neck = smoothstep(0.11,0.76,u)*sin(20.0*u-8.6*t);
+		float w = 3.5+1.6*mouth+stretch*2.7+1.82*neck;
+		float filament = length(vec2(x2,axial))-w*tail+4.2*(1.0-tail);
+		if (filament < d) {
+			x = x2;
+			bottom = frame.z + bow(course.y+offset);
+			fork = 1.0;
+		}
+		d = join_skin(d,filament,4.0*tail);
 	}
 	if (d > 25.0 || p.y > bottom+5.0) { discard; }
 	float fade = smoothstep(0.0,0.063,front)*(1.0-smoothstep(0.89,1.0,pinch));
 	float foot = 1.0-smoothstep(-9.0,4.0,p.y-bottom);
 	float light = exp2(-max(0.0,d)*0.217);
-	vec4 halo = vec4(1.0,0.21,0.012,0.73*light*fade*foot);
+	vec4 halo = vec4(1.0,0.21,0.012,0.57*light*fade*foot);
 	if (d > 3.0) { return halo; }
-	float wind = t*0.71;
-	vec2 q = vec2(x*0.0071,(p.y-nozzle.y)*0.0029-wind);
-	q.x += 0.018*sin(8.7*u-4.9*t) + 0.011*sin(14.1*u+0.09*x-7.9*t);
-	vec3 grain = texture(basalt,q*vec2(0.84,1.18)+0.085).rgb;
-	vec3 rock = fractures(q+0.043*grain.rb,q*vec2(1.73,1.31));
-	float flow = texture(basalt,q*vec2(1.96,1.03)+0.03*grain.r-vec2(0.0,t*0.22)).r;
-	d += (rock.y-0.5)*2.4+(grain.b-0.48)*1.99;
-	float core = 1.0-exp2(-max(0.0,-d)*0.24);
+	// Advect the skin more slowly than the liquid in its open seams.
+	float wind = t*0.52;
+	vec2 q = vec2(x*0.0129,(p.y-nozzle.y)*0.0039-wind);
+	q.x += 0.015*sin(8.7*u-4.9*t) + 0.012*sin(14.1*u+0.09*x-7.9*t) + fork*0.44;
+	vec3 grain = texture(basalt,q*vec2(0.93,1.34)+0.085).rgb;
+	vec3 rock = fractures(q+0.055*grain.rb,q*vec2(1.33,1.19));
+	float flow = texture(basalt,q*vec2(2.06,1.06)+0.03*grain.r-vec2(0.0,t*0.25)).r;
+	d += (rock.y-0.45)*2.71+(grain.b-0.33)*2.06;
+	float core = 1.0-exp2(-max(0.0,-d)*(0.21+0.31*fork));
 	float flank = 1.0-smoothstep(0.0,3.8,-d);
-	float wake = 0.5+0.5*sin(0.41*x+10.0*grain.r+1.91*rock.y);
-	float crust = smoothstep(0.39,0.74,rock.y+0.26*grain.r) * smoothstep(0.066,0.38,rock.x);
-	float seam = 1.0-smoothstep(0.015,0.24,rock.x);
-	float film = 0.38+0.47*core + 0.43*(flow-0.48) + 0.16*wake - 0.29*flank;
-	film -= (0.41+0.32*(1.0-core))*crust + 0.13*pinch;
-	float heat_in = max(film,seam*(0.64+0.24*flow));
-	vec3 lava = mix(vec3(0.109,0.055,0.044)+rock.z*0.11,blackbody(heat_in),smoothstep(0.04,0.28,heat_in));
+	float wake = 0.5+0.5*sin(0.51*x+8.0*grain.r+1.91*rock.y);
+	float crust = smoothstep(0.31,0.60,rock.y+0.13*(grain.r-0.49)) * smoothstep(0.04,0.22,rock.x);
+	float seam = 1.0-smoothstep(0.006,0.185,rock.x);
+	float film = 0.21+0.49*core + 0.51*(flow-0.45) + 0.20*wake - 0.22*flank;
+	film -= (0.32+0.31*(1.0-core))*crust + 0.15*pinch;
+	float heat_in = max(film,seam*(0.39+0.38*core+0.33*flow));
+	vec3 lava = mix(vec3(0.097,0.052,0.048)+rock.z*0.16,blackbody(heat_in),smoothstep(0.06,0.26,heat_in));
 	float bevel = clamp(dot(vec2(dFdx(d),dFdy(d)),vec2(-1.09,-1.7)),0.0,1.0);
-	lava += vec3(0.85,0.50,0.14)*bevel*flank;
+	lava += vec3(0.82,0.58,0.31)*bevel*flank;
 	float a = 1.0-smoothstep(-0.61,0.56,d);
-	float wet = smoothstep(-8.0,18.0,p.y-nozzle.y+11.0*(rock.r-0.36));
+	float wet = smoothstep(-9.0,10.0,p.y-nozzle.y+12.0*(rock.r-0.32));
 	return vec4(mix(halo.rgb,lava,a),max(a*fade*foot,halo.a)*wet);
 }
 
