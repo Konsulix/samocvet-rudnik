@@ -1,6 +1,5 @@
-# Two rectangle batches, one below the paw for quiet water / embers,
-# one above for the spray. The first chip and the last grain share
-# the same material and the same ballistic clock.
+# Falling water belongs to the recess behind the two 3D models. Only
+# the splash on the lip joins the embers in the foreground batch.
 extends RefCounted
 
 const Stage := preload("res://scripts/astra/legend_stage.gd")
@@ -68,9 +67,13 @@ var _drift := Paper.new()
 var _spray := Paper.new()
 var _chips: Array[Flake] = []
 var _dust := ShaderMaterial.new()
+var _backdrop: ShaderMaterial
 var _rng := RandomNumberGenerator.new()
 var _hit := 2.67
-var _drop := Vector2(49.,170.)
+var _formed := 0.0
+var _x := 0.0
+var _grow := 1.0
+var _falling := false
 var _first := true
 var _number := 0.0
 var _splash := false
@@ -118,7 +121,8 @@ func build(number: int) -> void:
 		_chips.append(f)
 
 
-func setup(stage: Stage, root: Node2D) -> void:
+func setup(stage: Stage, root: Node2D, backdrop: ShaderMaterial) -> void:
+	_backdrop = backdrop
 	stage.material = _dust
 	_layer = Node2D.new()
 	_layer.material = _dust
@@ -131,26 +135,59 @@ func _above() -> void:
 	_spray.draw(_layer)
 
 
-func _next_drop(width: float) -> void:
+func _next_drop(width: float, now: float) -> void:
 	var right := _rng.randf()<.5
-	var x := _rng.randf_range(17.2,59.6)
-	_drop = Vector2(width-x if right else x,_rng.randf_range(114.,229.))
+	var offset := _rng.randf()
+	# Clear both rounded corners. Some of the later drops fall further
+	# in, behind the skull or the bear's ruff.
+	var margin := 29.0+offset*(44.0 if _first else width*.36)
+	_x = width-margin if right else margin
+	_grow = _rng.randf_range(1.03,1.58)
+	_formed = now
+
+
+func _fall(stage: Stage, t: float) -> void:
+	if t>=0.0 or t< -_grow-1.0:
+		if _falling:
+			_backdrop.set_shader_parameter("bead",Vector4.ZERO)
+			_falling = false
+		return
+	var top := stage.point(stage.view,Vector2.ZERO)
+	var length := maxf(1.,stage.rim-Strike.EDGE+2.-top.y-7.5)
+	var flight := sqrt(length/640.)
+	var age := t+flight
+	# A second drip can come only 1.34 seconds after the last trail
+	# dried. Shorten its swelling so even that bead starts at zero.
+	var grow := minf(_grow,_hit-_formed-flight)
+	if age<= -grow:
+		return
+	_falling = true
+	var mass := smoothstep(-grow,-.15,age)
+	var stretch := smoothstep(-.30,0.,age)
+	var y := 1.35*mass+6.15*stretch+640.*maxf(0.,age)*maxf(0.,age)
+	var pull := stretch*(1.-smoothstep(.0,.109,age))
+	var radius := mass*(2.49-.55*pull-.43*smoothstep(.15,.77,age))
+	var height := mass*(2.65+1.86*pull+4.14*smoothstep(.20,.77,age))
+	var neck := mass*(1.-smoothstep(-.196,.012,age))
+	_backdrop.set_shader_parameter("pane",Vector3(stage.view.size.x,stage.view.size.y,neck))
+	_backdrop.set_shader_parameter("bead",Vector4(_x-top.x,y,radius,height))
 
 
 func advance(stage: Stage, visit: Visit, sound: Sound) -> void:
 	var time := stage.seconds
 	if _first:
-		_next_drop(stage.width)
+		_next_drop(stage.width,time)
 		_first = false
 	if time>_hit+3.05:
 		_hit = time+_rng.randf_range(1.34,3.98)
 		_splash = false
-		_next_drop(stage.width)
+		_next_drop(stage.width,time)
 	if time>=_hit-.059 and not _splash:
 		_splash = true
 		if visit.hush<.9:
 			sound.play("den_drip",-21.5-11.0*visit.hush,_rng.randf_range(.77,1.26),0)
-	wet = Vector2(_drop.x-Strike.EDGE,time-_hit)
+	wet = Vector2(_x-Strike.EDGE,time-_hit)
+	_fall(stage,time-_hit)
 	_layer.visible = visit.mark<1.78
 	if _layer.visible:
 		_spray.n = 0
@@ -236,24 +273,15 @@ func calm(stage: Stage, strike: Strike, visit: Visit, lamps: Vector2) -> void:
 
 
 func _water(t: float, lip: float, light: float) -> void:
-	if t<= -1.63 or t>1.17:
+	if t<0.0 or t>1.17:
 		return
-	var edge := Vector2(_drop.x,lip+2.)
+	var edge := Vector2(_x,lip+2.)
 	var drop_k := .47+.53*light
-	if t<0.0:
-		var span := sqrt(_drop.y/612.)
-		var t0 := maxf(0.,t+span)
-		var p := edge+Vector2(0.0,-_drop.y+612.*t0*t0)
-		var f := smoothstep(-1.63,-span,t)
-		var radius := Vector2(2.07,2.46+8.31*t0)*f
-		_drift.add(WATER,p,Vector2.DOWN,radius,Color(f,.5,.92,drop_k*f))
-		_drift.add(FLASH,p,Vector2.DOWN,Vector2.ONE*9.,Color(.5,0.,.26,.17*f*drop_k))
-	else:
-		var k := t/1.17
-		var a := (1.-smoothstep(.06,.91,k))*drop_k
-		_drift.add(RING,edge,Vector2.DOWN,Vector2(3.2+20.*k,1.9+3.6*k),Color(k,.5,.84,a))
-		for i in 5:
-			var v := Vector2(-56.+27.*i,-122.+39.*sin(i*13.54))
-			var q := edge+t*v+Vector2(0.,406.*t*t)
-			if q.y<edge.y:
-				_drift.add(WATER,q,Vector2.DOWN,Vector2(.92,1.63),Color(k,i*.14,.83,a))
+	var k := t/1.17
+	var a := (1.-smoothstep(.06,.91,k))*drop_k
+	_drift.add(RING,edge,Vector2.DOWN,Vector2(3.2+20.*k,1.9+3.6*k),Color(k,.5,.84,a))
+	for i in 5:
+		var v := Vector2(-56.+27.*i,-122.+39.*sin(i*13.54))
+		var q := edge+t*v+Vector2(0.,406.*t*t)
+		if q.y<edge.y:
+			_drift.add(WATER,q,Vector2.DOWN,Vector2(.92,1.63),Color(k,i*.14,.83,a))

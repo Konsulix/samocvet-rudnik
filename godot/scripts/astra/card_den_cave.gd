@@ -83,7 +83,7 @@ func prepare(step: int) -> void:
 		3:
 			_sound.prepare(self,_number)
 			_cave.strike.setup(self)
-			_cave.debris.setup(self,_cave.strike.root)
+			_cave.debris.setup(self,_cave.strike.root,_cave.visitor.backdrop)
 
 
 func _front() -> bool:

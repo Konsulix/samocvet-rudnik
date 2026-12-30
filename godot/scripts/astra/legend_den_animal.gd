@@ -10,7 +10,7 @@ const DISTANCE := 19.0
 const BREATH_DEPTH := 13.28
 const STONE := "res://assets/textures/rock_face_03/rock_face_03_"
 
-var _den := ShaderMaterial.new()
+var backdrop := ShaderMaterial.new()
 var _hide := ShaderMaterial.new()
 var _steam := ShaderMaterial.new()
 var _shade := ShaderMaterial.new()
@@ -27,7 +27,7 @@ var _wind := 0.0
 
 
 func build() -> void:
-	_den.shader = preload("res://shaders/astra_cave_stone.gdshader")
+	backdrop.shader = preload("res://shaders/astra_cave_stone.gdshader")
 	_hide.shader = preload("res://shaders/astra_cave_bear.gdshader")
 	_steam.shader = preload("res://shaders/astra_cave_breath.gdshader")
 	_steam.render_priority = -46
@@ -51,11 +51,11 @@ func prepare(stage: Stage, step: int) -> void:
 		1:
 			_scale = stage.stone.scale
 			_rest = stage.stone.position
-			_den.set_shader_parameter("rock",Keep.res(STONE+"diff_1k.jpg"))
-			_den.set_shader_parameter("relief",Keep.res(STONE+"nor_gl_1k.jpg"))
+			backdrop.set_shader_parameter("rock",Keep.res(STONE+"diff_1k.jpg"))
+			backdrop.set_shader_parameter("relief",Keep.res(STONE+"nor_gl_1k.jpg"))
 			var wall := QuadMesh.new()
 			wall.size = Vector2(59.,59.)
-			_floor = _body(cam,_den,wall)
+			_floor = _body(cam,backdrop,wall)
 			_floor.position.z = -35.0
 			_floor.visible = true
 		2:
@@ -105,7 +105,7 @@ func advance(stage: Stage, visit: Visit, lamps: Vector2, turn: float) -> void:
 	var dark := visit.hush
 	var side := visit.side
 	_seat(stage,vp,visit.lean,side,visit.rush)
-	_den.set_shader_parameter("lamp",Vector3(lamps.x,lamps.y,dark))
+	backdrop.set_shader_parameter("lamp",Vector3(lamps.x,lamps.y,dark))
 	_shade.set_shader_parameter("shade",visit.lean)
 	_shade.set_shader_parameter("foot",1.24-lamps.x)
 	_head.visible = visit.eyes>0.001 or visit.face>0.001
