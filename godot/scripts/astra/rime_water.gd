@@ -1,165 +1,208 @@
-# A melt patch on the glass. Small menisci feed one another. The release
-# time is set by the mass of each drop. Its track stays wet after impact.
+# A bead keeps its position and mass through the change of season.
+# Only its own small bounding box is shaded, even during the main thaw.
 extends Node2D
 
-const COUNT := 8
-const TERMINAL := 226.0
-const SITES := [
-	Vector2(-5.3,-10.0),Vector2(1.7,-2.8),Vector2(-3.9,9.3),Vector2(10.2,14.4),
-	Vector2(0.7,27.0),Vector2(17.2,-4.7),Vector2(-15.3,-1.7),Vector2(8.9,-17.1)
-]
-const RADII := [3.71,4.27,3.54,2.50,2.66,1.67,1.91,2.55]
+signal seized(at: Vector2, radius: float, contact: int)
+signal released
+
+class Drop:
+	var p: Vector2
+	var r := 0.0
+	var mass: float
+	var born: float
+	var lock: float
+	var slip: float
+	var salt: float
+	var speed := 0.0
+	var distance := 0.0
+	var pause := 0.0
+	var landed := false
+	var runoff := false
+	var frozen := false
+	var squash := 0.0
+	var tail := 0.0
+	var contact := -1
+	var fade := 1.0
+
+var _drops: Array[Drop] = []
 var _water := ShaderMaterial.new()
-var _drops := PackedVector4Array()
-var _sites := PackedVector2Array()
-var _dry := PackedFloat32Array()
-var _vx := PackedFloat32Array()
-var _vy := PackedFloat32Array()
-var _route := Vector4.ZERO
-var _scale := 1.0
-var _clock := 10.0
-var _landed := false
-var _hit_time := 0.0
-var _hold := false
-var area: Rect2
-var merges := 0
-var pin := Vector2.ZERO
+var _rng := RandomNumberGenerator.new()
+var _now := 0.0
+var _sill := 0.0
+var _bottom := 0.0
+var area := Rect2()
 
 
-func setup(shader: Shader) -> void:
+func setup(shader: Shader, seed_value: int) -> void:
 	_water.shader = shader
 	material = _water
-	for a in [_drops,_sites,_dry,_vx,_vy]:
-		a.resize(COUNT)
+	_rng.seed = seed_value
 	visible = false
 
 
-func condense(at: Vector2, factor: float, sign_x: float, natural: bool) -> void:
-	_clock = 0.0
-	_scale = factor
-	_landed = false
-	_hit_time = 9.0
-	_hold = natural
-	pin = Vector2.ZERO
-	# Centre of the drainage channel, upper end, lower end and phase.
-	_route = Vector4(at.x,at.y-6.0,at.y-6.0,at.x*0.39+at.y*0.24)
-	_drops.fill(Vector4.ZERO)
-	_dry.fill(0.0)
-	_vx.fill(0.0)
-	_vy.fill(0.0)
-	for i in COUNT:
-		_sites[i] = at + SITES[i] * Vector2(sign_x,1.0) * factor
+func _bead(p: Vector2, radius: float, birth: float, freeze: float, speed: float, runoff: bool, contact := -1) -> void:
+	var b := Drop.new()
+	b.p = p
+	b.born = birth
+	b.mass = radius * radius
+	b.lock = freeze
+	b.slip = speed
+	b.salt = _rng.randf_range(0.0, TAU)
+	b.runoff = runoff
+	b.contact = contact
+	_drops.append(b)
 
 
-func freeze() -> void:
-	pin = Vector2.ZERO
-	_clock = 10.0
+# Start in the melting combs, on the crown and on the cold sill. Small
+# menisci in the path of a larger drop are swept into it on contact.
+func thaw(size: Vector2, crown: Vector2, next_snap: float) -> void:
+	var mirror := _rng.randf() < 0.5
+	var order := [6, 2, 9, 0, 5, 10, 3, 8, 1, 7, 4, 11]
+	var sites := [Vector2(0.85,0.25), Vector2(0.13,0.28), Vector2(0.69,0.81),
+		Vector2(0.22,0.74), Vector2(0.47,0.31), Vector2(0.93,0.59),
+		Vector2(0.06,0.54), Vector2(0.76,0.38), Vector2(0.38,0.90),
+		Vector2(0.32,0.23), Vector2(0.61,0.53), Vector2(0.46,0.80)]
+	for i in sites.size():
+		var uv: Vector2 = sites[i]
+		if mirror: uv.x = 1.0 - uv.x
+		var p := uv * size + Vector2(_rng.randf_range(-6,6), _rng.randf_range(-11,11))
+		if i == 4: p = crown
+		p = p.clamp(Vector2(21,76),size-Vector2(21,19))
+		var birth := _now + 0.225*i + 0.54*uv.y + _rng.randf_range(-0.15,0.15)
+		var freeze := next_snap - 1.22 + float(order[i]) * 0.145
+		var r := _rng.randf_range(6.1,9.3) if i % 3 == 1 else _rng.randf_range(10.3,14.4)
+		var runoff := i in [2,3,8]
+		var speed := _rng.randf_range(15,41) if not runoff else 94.0
+		_bead(p, r, birth, freeze, speed, runoff)
+		var side := 1.0 if i%2 == 0 else -1.0
+		_bead(p+Vector2(6.0*side, 2.18*r),r*0.52,birth+0.12,freeze+0.25,4.0,false)
+		if i % 2 == 0:
+			_bead(p+Vector2(-13.0*side,-17), r*0.34,birth+0.33,freeze+0.13,14.0,false)
+
+
+func finger(p: Vector2, size: Vector2, contact: int) -> void:
+	var side := 1.0 if p.x < size.x * 0.5 else -1.0
+	# A touch during the snap also releases any star caught underneath.
+	for b in _drops:
+		if b.frozen and p.distance_squared_to(b.p) < 52.0*52.0:
+			b.frozen = false
+			b.contact = contact
+			b.lock = _now+1.15
+			b.mass *= b.fade*b.fade
+			b.fade = 1.0
+	# Two larger drops on the lower lip and three beads on the sides.
+	for i in 5:
+		var offset: Vector2 = [Vector2(18,34),Vector2(-31,19),Vector2(51,-4),Vector2(-12,46),Vector2(38,-29)][i]
+		offset.x *= side
+		var at := (p+offset).clamp(Vector2(15,68),size-Vector2(15,13))
+		_bead(at,[10.7,7.6,4.9,5.1,3.8][i],_now+0.065*i,_now+1.23+0.13*i,
+			[49.0,35.0,15.0,7.0,13.0][i],false,contact)
+
+
+func _slide(b: Drop, dt: float) -> void:
+	var age := _now-b.born
+	if age <= 0.0: return
+	if b.frozen:
+		var t := _now-b.lock
+		var life := 1.18 if b.contact >= 0 else 2.47
+		b.fade = 1.0-smoothstep(life*0.52,life,t)
+		b.tail = maxf(0.0,b.tail-58.0*dt)
+		return
+	b.r = sqrt(b.mass)*smoothstep(0.0,0.39,age)
+	var rail := _sill-0.64*b.r
+	var gap := rail-b.p.y
+	if gap < 0.01 and not b.landed:
+		b.landed = true
+		b.pause = _now + 0.46 + 0.07*b.salt
+		b.speed = 0.0
+		if b.runoff: released.emit()
+	var limit := _bottom-0.45*b.r if b.runoff and b.landed and _now > b.pause else rail
+	var pinned := b.p.y >= limit-0.01
+	var flatten := 0.59 if pinned else 0.0
+	if b.p.y >= _bottom-0.45*b.r-0.1: flatten = 0.96
+	b.squash = move_toward(b.squash,flatten,dt*4.8)
+	# Contact-line pinning and release. Distance controls the wobble,
+	# so it stops moving when the bead stops.
+	var gate := sin(age*5.4+b.salt) + 0.38*sin(age*12.3-b.salt)
+	var pull := 0.09+1.98*smoothstep(-0.48,0.68,gate)
+	if b.p.y > _sill: pull = maxf(0.93,pull)
+	var target := b.slip*pull*smoothstep(0.30,0.69,age)
+	b.speed = 0.0 if pinned else lerpf(b.speed,target, minf(dt*14.0,1.0))
+	var dy := minf(b.speed*dt,maxf(0.0,limit-b.p.y))
+	b.p.y += dy
+	b.distance += dy
+	b.p.x += dy*(0.115*cos(0.064*b.distance+b.salt)+0.05*cos(0.16*b.distance))
+	var retreat := 10.0 if b.speed > 15.0 else 31.0
+	if b.runoff and b.p.y > _sill:
+		# Flatten against the foot before stopping. Wait for the wet
+		# trail to leave the button before freezing the puddle.
+		var gap_bottom := _bottom-0.45*b.r-b.p.y
+		b.squash = maxf(b.squash,0.96*(1.0-smoothstep(0.0,1.26*b.r,gap_bottom)))
+		if gap_bottom < 0.1: retreat = 115.0
+	b.tail = clampf(b.tail+dy-dt*retreat,0.0,3.54*b.r)
+	if _now < b.lock: return
+	if b.runoff and (b.squash < 0.95 or b.tail > 0.3*b.r): return
+	b.frozen = true
+	b.speed = 0.0
+	b.lock = _now
+	if b.r > 0.5: seized.emit(b.p,b.r,b.contact)
+
+
+func _coalesce(a: Drop, b: Drop) -> void:
+	if a.frozen or b.frozen or a.r < 0.8 or b.r < 0.8: return
+	if a.contact != b.contact or a.p.distance_squared_to(b.p) > (a.r+b.r)*(a.r+b.r)*0.84: return
+	if b.mass > a.mass:
+		_coalesce(b,a)
+		return
+	var total := a.mass+b.mass
+	a.p = a.p.lerp(b.p, b.mass/total)
+	a.mass = minf(total, 17.5*17.5)
+	a.slip = minf(115.0,a.slip*1.13)
+	a.speed += 16.0
+	b.r = 0.0
+	b.fade = 0.0
+
+
+func step(now: float, dt: float, sill: float, bottom: float) -> void:
+	_now = now
+	_sill = sill
+	_bottom = bottom-4.2
 	area = Rect2()
-	visible = false
-
-
-func _move(i: int, dt: float, ledge: float) -> void:
-	if _dry[i] > 0.0: return
-	var t := _clock - 0.045 - i * 0.031
-	if t <= 0.0: return
-	var b := _drops[i]
-	if b.z < 0.001:
-		b.x = _sites[i].x
-		b.y = _sites[i].y
-	var r: float = RADII[i] * _scale
-	if b.y < ledge and t < 0.70: b.z = maxf(b.z,r*smoothstep(0.0,0.36+0.03*i,t))
-	if _hold and i == COUNT-1:
-		# A pinned impurity stalls the contact line. It remains at the
-		# end of the thaw and becomes the nucleus of the next cycle.
-		var drag := smoothstep(0.21,2.96,t)
-		b.y = minf(ledge-14.0,_sites[i].y + 59.0*drag)
-		var dy := b.y-_route.y
-		var drain := _route.x + 1.75*sin(dy*0.052+_route.w) + 0.64*sin(dy*0.143)
-		b.x = lerpf(_sites[i].x,drain,smoothstep(0.0,0.69,drag))
-		b.w = 0.15*drag + 0.21*sin(PI*drag)
-		b.z = lerpf(b.z,3.15+1.23*_scale,minf(1.0,dt*1.41*drag))
-		pin = Vector2(b.x,b.y)
-	elif b.y >= ledge:
-		b.y += 7.0*dt
-		b.z = maxf(0.0,b.z-17.5*dt)
-		if b.z < 0.25:
-			_dry[i] = 1.0
-			b.z = 0.0
-	else:
-		var tug := smoothstep(0.04,0.49,t)
-		var dy := b.y-_route.y
-		var drain := _route.x + 1.75*sin(dy*0.052+_route.w) + 0.64*sin(dy*0.143)
-		var tension := (drain-b.x) * (3.4+5.9*b.w) * tug
-		_vx[i] = lerpf(_vx[i],tension,minf(dt*14.0,1.0))
-		# Gravity beats pinning first for the larger drops, in sudden
-		# starts as the front crosses fine scratches on the glass.
-		var loose := smoothstep(0.20,0.55,t+(b.z-4.2)*0.132)
-		var drag := 0.44 + 0.56*smoothstep(-0.96,0.24,sin(dy*0.107+_route.w))
-		var pull := (104.0+10.2*b.z*b.z)*loose*drag
-		_vy[i] = minf(TERMINAL,_vy[i]+pull*dt)
-		b.x += _vx[i]*dt
-		b.y = minf(ledge,b.y+_vy[i]*dt)
-		b.w = _vy[i]/TERMINAL
-	_drops[i] = b
-
-
-func _join(i: int) -> void:
-	var a := _drops[i]
-	if a.z < 0.36: return
-	for j in range(i+1,COUNT-1 if _hold else COUNT):
-		var b := _drops[j]
-		if b.z < 0.36: continue
-		var d := Vector2(a.x-b.x,(a.y-b.y)*0.82)
-		if d.length_squared() > pow((a.z+b.z)*0.93,2.0): continue
-		var total := a.z*a.z+b.z*b.z
-		var ratio := b.z*b.z/total
-		a = a.lerp(b,ratio)
-		a.z = sqrt(total)
-		_vx[i] = lerpf(_vx[i],_vx[j],ratio)
-		_vy[i] = lerpf(_vy[i],_vy[j],ratio)
-		_dry[j] = 1.0
-		_drops[j] = Vector4.ZERO
-		merges += 1
-	_drops[i] = a
-
-
-# One impact at most per thaw. Copy only what's needed for refraction.
-func step(dt: float, ledge: float) -> bool:
-	if not visible and _clock > 3.65: return false
-	_clock += dt
-	area = Rect2()
-	var hit := false
-	var fade := 1.0 - smoothstep(2.41,3.14,_clock)
-	for i in COUNT:
-		_move(i,dt,ledge)
-	for i in COUNT:
-		_join(i)
+	for b in _drops: _slide(b,dt)
+	for i in _drops.size():
 		var b := _drops[i]
-		if b.z < 0.16: continue
-		if b.y >= ledge and b.z > 2.7 and not _landed:
-			_hit_time = _clock
-			_landed = true
-			hit = true
-		if b.z > 3.1 and b.w > 0.12 and (not _hold or i != COUNT-1):
-			_route.z = maxf(_route.z,minf(ledge,b.y))
-		var w := 2.6 + b.z * (2.43 if b.y >= ledge-b.z else 1.17)
-		var h := 2.6 + b.z * maxf(1.6,b.w*5.7)
-		var rect := Rect2(b.x-w,b.y-h,2*w,h+1.6*b.z+2.6)
-		area = rect if area.size.x <= 0.0 else area.merge(rect)
-	if _route.z-_route.y > 8.0 and fade > 0.004:
-		var track := Rect2(_route.x-7,_route.y-4,14,_route.z-_route.y+7)
-		area = track if not area.has_area() else area.merge(track)
-	if area.size.x > 0.0:
-		area.size.y = minf(area.size.y,ledge+5.0-area.position.y)
+		if not b.frozen and b.r > 0.8:
+			for j in range(i+1,_drops.size()): _coalesce(b,_drops[j])
+	for i in range(_drops.size()-1,-1,-1):
+		var b := _drops[i]
+		if b.fade <= 0.0:
+			_drops.remove_at(i)
+		elif b.r >= 0.55:
+			var rect := _box(b)
+			area = area.merge(rect) if area.has_area() else rect
 	visible = area.has_area()
-	if visible:
-		_water.set_shader_parameter("beads",_drops)
-		_water.set_shader_parameter("route",_route)
-		_water.set_shader_parameter("film",Vector3(_clock,fade,maxf(0.0,_clock-_hit_time)))
-		_water.set_shader_parameter("ledge",ledge)
-		queue_redraw()
-	return hit
+	if visible: queue_redraw()
+
+
+func _box(b: Drop) -> Rect2:
+	var w := 3.0+b.r*(1.15+0.74*b.squash)
+	var h := 3.0+1.7*b.r
+	var top := maxf(h, b.tail+0.42*b.r)
+	return Rect2(b.p.x-w, b.p.y-top, w*2.0, top+h)
 
 
 func _draw() -> void:
-	draw_rect(area, Color.WHITE)
+	for b in _drops:
+		if b.r < 0.55: continue
+		var rect := _box(b)
+		var pts := PackedVector2Array([rect.position,Vector2(rect.end.x,rect.position.y),
+			rect.end,Vector2(rect.position.x,rect.end.y)])
+		var q := PackedVector2Array()
+		var packed := Vector2(16.0*roundf(b.r*10.0),16.0*roundf(b.tail/b.r*10.0))
+		for p in pts: q.append((p-b.p)/b.r + packed)
+		# Pack the wake and the radius into vertex attributes above the range of
+		# local UVs (±8 radii). No per-drop materials.
+		var freeze := smoothstep(0.0,0.44,_now-b.lock) if b.frozen else 0.0
+		var data := Color(clampf(b.speed/132.0,0.0,1.0),b.squash,freeze,b.fade)
+		var attributes := PackedColorArray([data])
+		draw_primitive(pts,attributes,q)
