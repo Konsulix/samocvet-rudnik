@@ -2,17 +2,18 @@
 extends RefCounted
 
 const Batch := preload("res://scripts/astra/batch.gd")
-const COUNT := 16
+const Quartz := preload("res://scripts/astra/quartz_point.gd")
+const Amethyst := preload("res://scripts/astra/amethyst2_point.gd")
+const COUNT := 10
 const OPTICS := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 var pieces: Array[ArrayMesh] = []
 var contour := PackedVector3Array()
-var powder := ArrayMesh.new()
 var _rng := RandomNumberGenerator.new()
 
 
-func build(parts: Array, seed_value: int, dye: Color) -> void:
+func build(parts: Array, seed_value: int, species: String, habit: String, colour: Color,
+		maps: Dictionary) -> void:
 	_rng.seed = seed_value ^ 34129
-	_build_powder()
 	var mineral := {}
 	var host := {}
 	var samples := PackedVector3Array()
@@ -27,7 +28,6 @@ func build(parts: Array, seed_value: int, dye: Color) -> void:
 			host = part
 		elif mineral.is_empty() or part.rank > mineral.rank:
 			mineral = part
-			mineral.arrays = arrays
 	# Support points for the camera, so a tall tip can approach the title
 	# without the empty corners of a rotating AABB pumping the stone up and down.
 	for i in 72:
@@ -42,73 +42,85 @@ func build(parts: Array, seed_value: int, dye: Color) -> void:
 				best = d
 				tip = p
 		if not contour.has(tip): contour.append(tip)
-	var points: Array[ArrayMesh] = []
-	if mineral.get("name") in [&"VioletQuartz", &"Points"]:
-		points = _prisms(mineral.arrays, mineral.mat)
-	if mineral.is_empty(): mineral = host
-	var fallback := ShaderMaterial.new()
-	fallback.shader = preload("res://shaders/astra_levitation_surface.gdshader")
-	fallback.set_shader_parameter("tint", dye)
-	var index := 0
+	var kind: StringName = mineral.get("name", &"")
+	var native := kind in [&"NativeGold", &"Specularite", &"cranium"]
+	var cuts := Rng32.new(seed_value + 413)
+	var surface: Material
 	for i in COUNT:
-		var bed := not host.is_empty() and (i % 3 == 1 or i == 12 or i == 15)
-		if not bed and not points.is_empty():
-			pieces.append(points[index % points.size()])
-			index += 1
-			continue
-		var src := host if bed else mineral
-		var kind: StringName = src.get("name", &"")
-		var mat := fallback as Material
-		if not src.is_empty() and (src.base or kind in [&"NativeGold", &"Specularite", &"cranium"]):
-			mat = src.mat
-		var centre := Vector3.ZERO
-		if not src.is_empty(): centre = (src.mesh as Mesh).get_aabb().get_center()
-		pieces.append(_fracture(kind, centre, mat))
+		if i == 5 and not host.is_empty():
+			pieces.append(_fragment(host))
+		elif native:
+			pieces.append(_fragment(mineral))
+		elif not maps.is_empty():
+			pieces.append(_point(maps, i))
+		else:
+			# Use the game's ordinary habit and colour, without its genome.
+			var broken := habit in ["nugget", "obsidian", "botryoid", "fossil"]
+			if not surface: surface = _surface(species, colour, broken)
+			if broken:
+				pieces.append(_fracture(&"", Vector3.ZERO, surface))
+			else:
+				var cfg := {h = 0.52 + cuts.next() * 0.58, blunt = species in ["aquamarine", "emerald"]}
+				var crystal := RockKit.crystal(habit, cuts, cfg).to_mesh()
+				crystal.surface_set_material(0, surface)
+				pieces.append(crystal)
 
 
-# Static quads. UV carries each mote's phase and height into the vertex shader.
-func _build_powder() -> void:
-	var vertices := PackedVector2Array()
-	var phase := PackedVector2Array()
-	var indices := PackedInt32Array()
-	for i in 78:
-		var j := vertices.size()
-		for p in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-			vertices.append(p)
-			phase.append(Vector2(i, fposmod(i * 0.618, 1.0)))
-		indices.append_array(PackedInt32Array([j, j+1, j+2, j, j+2, j+3]))
-	var data := []
-	data.resize(Mesh.ARRAY_MAX)
-	data[Mesh.ARRAY_VERTEX] = vertices
-	data[Mesh.ARRAY_TEX_UV] = phase
-	data[Mesh.ARRAY_INDEX] = indices
-	powder.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
+func _surface(species: String, colour: Color, broken: bool) -> Material:
+	var metal := species in ["pyrite", "galena", "nativecu", "gold", "hematite"]
+	if metal or broken:
+		var solid := StandardMaterial3D.new()
+		solid.albedo_color = colour
+		solid.metallic = 0.87 if metal else 0.0
+		solid.roughness = 0.24 if metal else 0.35
+		return solid
+	var glass := ShaderMaterial.new()
+	glass.shader = preload("res://shaders/astra_levitation_surface.gdshader")
+	var dye := colour.srgb_to_linear()
+	glass.set_shader_parameter("albedo", Vector3(dye.r, dye.g, dye.b))
+	glass.set_shader_parameter("tint_k", 0.6)
+	glass.set_shader_parameter("frost_k", 0.09)
+	glass.set_shader_parameter("g_seed", _rng.randf() * 40.0)
+	return glass
 
 
-# Batch.local_vertex stores the prism's inverse rotation in CUSTOM1.
-# Keep complete runs, including their bevels, inclusions and optical coordinates.
-func _prisms(a: Array, mat: Material) -> Array[ArrayMesh]:
-	var result: Array[ArrayMesh] = []
-	if not a[Mesh.ARRAY_CUSTOM1] is PackedFloat32Array or a[Mesh.ARRAY_INDEX] != null: return result
-	var q: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM1]
-	var start := 0
-	var count := q.size() >> 2
-	for stop in range(3, count + 1, 3):
-		if stop < count and q[stop*4] == q[start*4] and q[stop*4+1] == q[start*4+1] and q[stop*4+2] == q[start*4+2]: continue
-		if stop - start >= 36:
-			var piece := []
-			piece.resize(Mesh.ARRAY_MAX)
-			for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
-				if a[k] != null: piece[k] = a[k].slice(start, stop)
-			for k in [Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM1]:
-				piece[k] = a[k].slice(start * 4, stop * 4)
-			var m := ArrayMesh.new()
-			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, piece, [], {}, OPTICS)
-			m.surface_set_material(0, mat)
-			result.append(m)
-			if result.size() == 8: break
-		start = stop
-	return result
+func _fragment(part: Dictionary) -> ArrayMesh:
+	return _fracture(part.name, (part.mesh as Mesh).get_aabb().get_center(), part.mat)
+
+
+# Grow a single clean solid. Its glass traces the actual bevelled shape
+# without the specimen's neighbours, deposits, zoning or colour mutations.
+func _point(maps: Dictionary, index: int) -> ArrayMesh:
+	var b := Batch.new()
+	var glass := ShaderMaterial.new()
+	var radius := 0.19
+	var length := radius * _rng.randf_range(2.85, 4.65)
+	var both := index % 3 == 0
+	glass.shader = maps.shader
+	if maps.has("fields"):
+		var gem := Amethyst.new(Vector3.ZERO, Vector3.UP, radius, length, 0, 0.03, _rng, both)
+		gem.draw(b, -1)
+		glass.set_shader_parameter("fields", maps.fields)
+		glass.set_shader_parameter("quartz_density", 1.14)
+		glass.set_shader_parameter("hue", 0.38)
+	else:
+		var gem := Quartz.new(_rng, Vector3.ZERO, Vector3.UP, 0, length, radius, 0.14, both)
+		gem.emit(b, 0)
+		glass.set_shader_parameter("veils", maps.veils)
+		glass.set_shader_parameter("striae", maps.striae)
+		glass.set_shader_parameter("bed", Vector4(1, 1, 0, 0))
+		glass.set_shader_parameter("count", 1)
+		glass.set_shader_parameter("quartz_tint", 0.43)
+		var traits := Vector4(gem.height, gem.phase, gem.haze, gem.wear)
+		var data := {cores = Vector4(0, 0, 0, radius), spins = Vector4(0, 0, 0, 1),
+				widths = gem.widths, crowns = gem.crown, cuts = gem.chip, breaks = gem.fracture, traits = traits}
+		for key in data:
+			var values := PackedVector4Array()
+			values.resize(16)
+			values[0] = data[key]
+			glass.set_shader_parameter(key, values)
+	glass.set_shader_parameter("free_crystal", true)
+	return _mesh(b, glass)
 
 
 # A chipped edge between two fracture planes. Mica peels into thin leaves,
@@ -155,6 +167,10 @@ func _fracture(kind: StringName, centre: Vector3, mat: Material) -> ArrayMesh:
 					b.rotations.append_array(PackedFloat32Array([p.length() * 4.8, 0.15, thick * 0.1, 0]))
 			_:
 				b.tints[i] = Color(absf(axis.x), absf(axis.y), absf(axis.z), 0.72)
+	return _mesh(b, mat)
+
+
+func _mesh(b: Batch, mat: Material) -> ArrayMesh:
 	var data := []
 	data.resize(Mesh.ARRAY_MAX)
 	data[Mesh.ARRAY_VERTEX] = b.positions

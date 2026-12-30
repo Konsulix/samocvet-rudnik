@@ -4,26 +4,22 @@ extends Node2D
 
 const PlaneView := preload("res://scripts/astra/legend_levitation_plane.gd")
 const CELL := 112
-const SIDE := 4
-const DIAMETERS := [57, 28, 39, 30, 51, 35, 58, 31, 47, 51, 25, 45]
+const COLUMNS := 4
+const ROWS := 3
+const DIAMETERS := [44, 24, 49, 27, 35, 23, 41, 31, 51, 26]
+const SMALL := [12, 21, 14, 17, 10, 13, 22, 12, 15, 18]
 
 var _plane: PlaneView
 var _studio: SpecStudio
 var _far := Node2D.new()
 var _near := Node2D.new()
 var _bodies: Array[Chip] = []
-var _angle := 0.13
-var _time := 0.0
-var _grains: Array[Vector3] = []
+var _angle := 0.19
 var _order: Array[Chip] = []
-var _floor := 0.0
-var _width := 0.0
-var _small := 0.0
-var _gust := 0.0
 
 
 class Chip:
-	var mesh := MeshInstance3D.new()
+	var mesh: MeshInstance3D
 	var source: Rect2
 	var pivot: Vector3
 	var initial: Basis
@@ -34,8 +30,10 @@ class Chip:
 	var span: float
 	var depth: float
 	var spin := 0.0
+	var small := false
 
 	func make(geometry: ArrayMesh, i: int, rng: RandomNumberGenerator) -> void:
+		mesh = MeshInstance3D.new()
 		mesh.mesh = geometry
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var b := geometry.get_aabb()
@@ -44,14 +42,14 @@ class Chip:
 		initial *= 0.96 / maxf(0.001, b.size.length())
 		axis = Vector3(0.4, rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized()
 		phase = TAU * i / DIAMETERS.size() + rng.randf_range(-0.035, 0.035)
-		diameter = DIAMETERS[i] if i < DIAMETERS.size() else 9.0
-		source = Rect2(Vector2(i % SIDE, floorf(float(i) / SIDE)) * CELL, Vector2.ONE * CELL)
+		diameter = DIAMETERS[i]
+		source = Rect2(Vector2(i % COLUMNS, floorf(float(i) / COLUMNS)) * CELL, Vector2.ONE * CELL)
 		turn(0.0)
 
 	func turn(dt: float) -> void:
-		spin += dt * (0.52 + 39.0 / diameter)
+		spin += dt * (0.42 + 27.0 / diameter)
 		var rot := Basis(axis, spin) * Basis(Vector3.UP, spin * 0.47) * initial
-		var xy := source.get_center() / CELL - Vector2.ONE * (SIDE * 0.5)
+		var xy := source.get_center() / CELL - Vector2(COLUMNS, ROWS) * 0.5
 		mesh.transform = Transform3D(rot, Vector3(xy.x, -xy.y, 0.0) - rot * pivot)
 
 
@@ -64,9 +62,10 @@ func setup(plane: PlaneView, pieces: Array[ArrayMesh], seed_value: int) -> void:
 	holder.add_child(_near)
 	_far.draw.connect(_draw_pass.bind(_far, false))
 	_near.draw.connect(_draw_pass.bind(_near, true))
-	_studio = SpecStudio.make(CELL * SIDE, Viewport.MSAA_2X, true).lite()
+	_studio = SpecStudio.make(CELL * ROWS, Viewport.MSAA_2X, true).lite()
+	_studio.vp.size = Vector2i(COLUMNS, ROWS) * CELL
 	_studio.cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	_studio.cam.size = SIDE
+	_studio.cam.size = ROWS
 	_studio.cam.transform = Transform3D(Basis.IDENTITY, Vector3(0, 0, 5))
 	_studio._lights[0].shadow_enabled = false
 	_studio.env.tonemap_exposure = 1.53
@@ -79,45 +78,44 @@ func setup(plane: PlaneView, pieces: Array[ArrayMesh], seed_value: int) -> void:
 		var body := Chip.new()
 		body.make(pieces[i], i, rng)
 		_bodies.append(body)
-		if i < DIAMETERS.size(): _order.append(body)
+		_order.append(body)
 		_studio.stage.add_child(body.mesh)
-	# Faster, lighter splinters peel off the two shoulders first.
-	_grains = [Vector3(-0.74, 1.15, 16), Vector3(0.92, 1.45, 28),
-			Vector3(-0.62, 1.71, 23), Vector3(0.71, 1.22, 14)]
-	for i in 24:
-		var x := (i + rng.randf_range(0.1, 0.9)) / 12.0 - 1.0
-		_grains.append(Vector3(x, rng.randf_range(0.24, 1), rng.randf_range(4.0, 14.5)))
+		# A smaller companion uses the same live cell half a turn later.
+		var chip := Chip.new()
+		chip.source = body.source
+		chip.phase = body.phase + PI + 0.31
+		chip.diameter = SMALL[i]
+		chip.small = true
+		_order.append(chip)
 
 
-func fly(dt: float, t: float, width: float, rim: float, ground: float, rise: float,
-		fines: float, travel: float, burst: float, speed: float) -> void:
-	_time = t
-	_floor = ground
-	_width = width
-	_small = fines
-	_gust = burst
+func fly(dt: float, t: float, width: float, rim: float, burst: float) -> void:
 	# Common angular velocity keeps the order even when tapped repeatedly.
-	# Travel starts only when the ellipse already clears the entire case.
-	_angle += dt * travel * (speed + 0.66 * burst)
-	for i in _bodies.size():
-		var c := _bodies[i]
-		c.turn(dt * (rise + burst * 2.1 + (0.43 * fines if i >= DIAMETERS.size() else 0.0)))
-		if i >= DIAMETERS.size(): continue
+	_angle = fposmod(_angle + dt * (0.32 + 0.69 * burst), TAU)
+	for body in _bodies:
+		body.turn(dt * (1.0 + burst * 2.1))
+	modulate.a = smoothstep(0.0, 0.19, t)
+	_near.modulate.a = modulate.a
+	for c in _order:
 		var a := c.phase + _angle
 		var side := cos(a)
 		var front := sin(a)
-		var light := 1.0 - c.diameter / 62.0
-		var u := clampf(rise + 0.35 * light * rise * (1.0 - rise) + 0.57 * burst, 0.0, 1.0)
-		var radius := width * 0.5 + 4.0 + c.diameter * 0.56
-		var x := side * lerpf(124.0, radius, u)
-		var sweep := 0.53 + 0.265 * side + (0.18 + 0.145 * sin(4.5 * i)) * front - 0.055 * sin(a * 2.0)
-		var y := rim * sweep + 23.0 * sin(t * 0.91 + 7.3 * i) + 15.0 * cos(i * 5.2)
-		y = lerpf(ground + 4.0 * sin(i * 7.3), clampf(y, 88.0, rim - 36.0), u)
-		x += side * (19.0 + 29.0 * light) * burst
-		y += maxf(78.0 - y, (y - rim * 0.56) * 0.22 - 27.0) * burst
+		var sway := sin(0.77 * t + c.phase * 5.0)
+		# A broad turn gives the returning pieces time outside the brass.
+		# At the layer change each silhouette clears the rim by half its span.
+		var edge := minf(26.0, c.diameter * 0.82)
+		var radius := width * 0.5 + 2.0 + edge * 0.52
+		var x := side * (radius * (1.0 + 0.15 * front * front) + burst * (6.0 + 48.0 * front * front))
+		var slope := 0.235 * side - 0.032 * sin(2.0 * a)
+		var sweep := 0.51 + slope + (0.28 + 0.06 * sin(c.phase * 4.0)) * front
+		if c.small: sweep = 0.48 + 0.045 * side - (0.16 + 0.055 * cos(c.phase * 3.0)) * front
+		var y := rim * sweep + 9.0 * sway + 11.0 * sin(c.phase * 7.0)
+		y += ((y - rim * 0.55) * 0.27 - 12.0) * burst
+		y = clampf(y, 86.0, rim - 33.0)
 		c.at = _plane.project_point(Vector2(width * 0.5 + x, y))
-		c.depth = front
-		c.span = c.diameter * (0.24 + 0.76 * u) * (1.0 + 0.13 * front + 0.09 * burst)
+		c.depth = front * (0.76 if c.small else 1.0)
+		c.span = lerpf(edge, c.diameter * 1.12, smoothstep(0.0, 0.85, front))
+		c.span *= 1.0 + minf(front, 0.0) * 0.32 + 0.10 * burst
 	_order.sort_custom(_by_depth)
 	_far.queue_redraw()
 	_near.queue_redraw()
@@ -137,23 +135,6 @@ func _draw_pass(layer: Node2D, front: bool) -> void:
 			var shade := Vector2(3.0, 8.0) * c.depth
 			layer.draw_texture_rect_region(atlas, Rect2(shade - 0.5 * d, d), c.source, Color(0.04, 0.02, 0.01, 0.22))
 		layer.draw_texture_rect_region(atlas, Rect2(-0.5 * d, d), c.source)
-	if not front: return
-	for i in _grains.size():
-		var g := _grains[i]
-		var side := signf(g.x)
-		var phase := i * 7.61
-		var u := _small * (1.0 + (1.0 - _small) * (0.53 * g.y - g.z * 0.025))
-		var dx := 85.0 * g.x + side * (30.0 + 32.0 * g.y + 32.0 * _gust) * u
-		dx += sin(phase + _time * 1.52) * (12.0 * u + _gust * 20.0)
-		var dy := -g.y * (80.0 + 105.0 * absf(g.x) + 30.0 * _gust) * u
-		var tremor := 4.0 * _small * (1.0 - _small)
-		dy += tremor * sin(phase + _time * 26.0)
-		dx += tremor * cos(phase + _time * 19.0)
-		dy += sin(phase - 1.9 * _time) * (9.0 * u) + 6.0 * cos(phase)
-		var p := _plane.project_point(Vector2(_width * 0.5 + dx, maxf(83.0, _floor + dy)))
-		var d := Vector2.ONE * g.z * (0.51 + 0.55 * u)
-		layer.draw_set_transform(p, phase + 0.62 * u * sin(phase + _time))
-		layer.draw_texture_rect_region(atlas, Rect2(-d * 0.5, d), _bodies[12 + i % 4].source)
 	layer.draw_set_transform(Vector2.ZERO)
 
 

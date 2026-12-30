@@ -33,6 +33,8 @@ func mount(frame: Control, specimen: SpecView) -> void:
 			_indices.append(child.get_index())
 	paper.transparent_bg = true
 	paper.disable_3d = true
+	# Render on the reparent frame, before the first sampling of the new texture.
+	paper.render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE
 	# A button can synchronously close Ov during push_input. End dispatch
 	# before the viewport leaves the tree, including on a pile swipe.
 	paper.tree_exiting.connect(paper.set_input_as_handled)
@@ -90,7 +92,7 @@ func _fit() -> void:
 	_shade.material.set_shader_parameter("half_size", _case.size * 0.5)
 
 
-func float_case(dt: float, t: float, weightless: float, height: float, kick: Vector2) -> void:
+func float_case(dt: float, t: float, height: float, kick: Vector2) -> void:
 	_fit()
 	# A pile slide may still be tweening the old children of the holder.
 	for c in _original:
@@ -104,7 +106,7 @@ func float_case(dt: float, t: float, weightless: float, height: float, kick: Vec
 		var d := n - _zero
 		aim = aim * 0.15 + Vector2(-d.x, d.z) * 0.65
 	aim = aim.clamp(Vector2(-0.16, -0.115), Vector2(0.16, 0.115))
-	_velocity += ((aim * weightless - _spring) * 37.0 - _velocity * 6.7) * dt
+	_velocity += ((aim - _spring) * 37.0 - _velocity * 6.7) * dt
 	_spring += _velocity * dt
 	_tilt = (_spring + kick).clamp(Vector2(-0.17, -0.12), Vector2(0.17, 0.12))
 	_offset = Vector2(-23.0 * _tilt.x, -height)
