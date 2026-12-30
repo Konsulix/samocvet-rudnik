@@ -195,7 +195,7 @@ vec4 button_light(vec2 uv, vec4 data) {
 	vec2 q = vec2(72.0,20.1)-abs(p);
 	float d = min(min(q.x,q.y),(q.x+q.y-7.9)*0.707);
 	if (abs(d)>7.0) { discard; }
-	float x = mix(uv.x,1.0-uv.x,data.b);
+	float x = mix(uv.x,1.0-uv.x,step(0.5,data.b));
 	float wave = hood((x-1.47*data.g+0.226+0.097*uv.y)*4.9);
 	float spec = hood(d/1.49);
 	float tail = exp2(-abs(d)*0.64);
@@ -205,10 +205,30 @@ vec4 button_light(vec2 uv, vec4 data) {
 		lit * (spec+0.43*tail));
 }
 
+// The hot air displaces only the studio seen behind it. The surface,
+// lettering and spill are drawn separately, so the controls stay sharp.
+vec4 hot_air(vec2 uv, vec4 data) {
+	vec2 q = 2.0*uv-1.0;
+	float r = dot(q,q);
+	if (r>=1.0 || point.y<66.0 || point.y>frame.z-6.0 || min(point.x,frame.x-point.x)<8.0) { discard; }
+	vec2 wind = vec2(0.027*sin(phase*1.94), phase*0.72);
+	vec2 at = point*vec2(0.0083,0.011);
+	vec2 drift = texture(basalt,at+wind).rb-vec2(0.45,0.33);
+	vec2 flow = texture(basalt,at*0.76+drift*0.156+0.53*wind).rb-vec2(0.45,0.33);
+	float s = 1.0-smoothstep(0.0,1.0,r);
+	vec2 ray = (flow+0.37*drift) * vec2(4.29,3.8) * (data.r+0.36*data.g);
+	vec2 to_studio = (point+ray*s-window_box.xy)/window_box.zw;
+	vec4 image = texture(window_tex,clamp(to_studio,vec2(0.0),vec2(1.0)));
+	image.a *= 0.77*s*smoothstep(0.0,0.54,data.r);
+	return image;
+}
+
 void fragment() {
-	if (UV.x < 1.5) {
+	if (COLOR.b < 0.19) {
 		COLOR = case_metal(point);
+	} else if (COLOR.b < 0.82) {
+		COLOR = button_light(UV,COLOR);
 	} else {
-		COLOR = button_light(vec2(UV.x-2.0,UV.y),COLOR);
+		COLOR = hot_air(UV,COLOR);
 	}
 }

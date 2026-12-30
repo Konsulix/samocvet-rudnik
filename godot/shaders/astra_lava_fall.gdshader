@@ -134,13 +134,13 @@ vec4 torrent(vec2 p) {
 }
 
 void fragment() {
-	int i = clamp(int(floor(UV.x*0.5)),0,3);
-	if (UV.x<7.5) {
+	int i = clamp(int(round(COLOR.r*10.0)),0,8);
+	if (i<4) {
 		COLOR = pendant(point,roots[i],drops[i],false);
-	} else if (UV.x<9.5) {
+	} else if (i==4) {
 		COLOR = torrent(point);
 	} else {
-		int j = clamp(int(floor((UV.x-10.0)*0.5)),0,3);
+		int j = i-5;
 		COLOR = pendant(point,hinges[j],beads[j],true);
 	}
 }

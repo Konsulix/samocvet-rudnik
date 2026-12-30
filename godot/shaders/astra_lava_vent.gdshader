@@ -11,6 +11,8 @@ uniform float charge;
 uniform float feed;
 uniform float rupture;
 uniform float beat;
+uniform vec4 strike;
+uniform float since_hit = 2.0;
 instance uniform float host = 0.0;
 instance uniform float bone = 0.0;
 varying vec3 specimen;
@@ -42,11 +44,21 @@ void fragment() {
 	// A deeper, very local channel eats through the skin just before the pour.
 	vec2 conduit = delta.xz + vec2(skin.y - 0.5, current - 0.5) * vec2(0.118, 0.071);
 	float path = exp2(-83.0 * dot(conduit, conduit)) * front * rupture;
+	// A returning pressure front lights the very fissures the drop left.
+	// Its irregular travel is measured in the stone, never in the screen.
+	float echo = 0.0;
+	if (since_hit < 1.24) {
+		vec3 to_hit = (specimen-strike.xyz) / max(max(span.x,span.y),span.z);
+		float travelled = length(to_hit) + 0.18*(skin.y-0.44) + 0.064*(skin.z-0.33);
+		float arrival = abs(travelled - 0.49*since_hit);
+		echo = (1.0-smoothstep(0.0,0.154,arrival)) * (1.0-smoothstep(0.19,1.24,since_hit));
+		echo *= strike.w * (0.93-0.42*bone);
+	}
 	float pressure = (0.044 + 0.128 * skin.y * skin.y + 0.072 * mouth) * (0.51 + heat);
-	float band = pressure * low + 0.067 * path + 0.018 * front * beat;
+	float band = pressure * low + 0.067 * path + (0.024 * front * beat + 0.074 * echo) * low;
 	float slit = 1.0 - smoothstep(0.0, 0.017 + band, skin.x);
 	float aura = 1.0 - smoothstep(0.0, 0.068 + band * 1.94, skin.x);
-	float power = 0.45 + heat * 0.35 + (current - 0.48) * 0.67 + mouth * 0.18;
+	float power = 0.39 + heat * 0.40 + echo*0.25 + 0.081*beat + (current - 0.48) * 0.67 + mouth * 0.18;
 	float core = max(slit, smoothstep(0.65, 0.98, current + mouth * 0.17) * aura);
 	float t = (0.121 * aura + 1.02 * core) * power;
 	// Narrow tongues of liquid run through the outlet. Even at the crest
@@ -76,6 +88,6 @@ void fragment() {
 	float glint = flicker * (0.072 + 0.31 * facets + 0.36 * slit) * (0.72 + 0.48 * rupture);
 	rgb = mix(rgb, vec3(0.99, 0.30 + core * 0.37, 0.067) + 0.18 * edge, clamp(glint * 2.3, 0.0, 1.0));
 	ALBEDO = rgb * rgb;
-	EMISSION = rgb * rgb * (0.29 * t + 0.11 * bounce + 0.31 * glint);
+	EMISSION = rgb * rgb * (0.24 * t + 0.13 * echo + 0.11 * bounce + 0.31 * glint);
 	ALPHA = clamp(max(cover, glint * 0.61), 0.0, 0.99) * smoothstep(0.0, 0.34, heat);
 }

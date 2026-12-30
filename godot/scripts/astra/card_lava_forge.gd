@@ -71,6 +71,7 @@ var _breath := 0.0
 var _beat := 0.0
 var _heat := 0.0
 var _mouth: Vector2
+var _hearth: Vector2
 var _under: Node2D
 var _gold: Node2D
 var _light: Node2D
@@ -228,6 +229,7 @@ func _land(d: Drop) -> void:
 	_blows[0] = hit
 	_landed = seconds
 	_charge = minf(1.0,_charge+0.029+0.0061*d.radius)
+	_bed.echo(d.vent,seconds,d.radius)
 	_ash.splash(Vector2(x,rim),d.radius/10.4)
 	_sound.splash(seconds,d.radius)
 	d.done = true
@@ -339,7 +341,8 @@ func advance(dt: float) -> void:
 	_heat = minf(1.0,light+0.057*sin(2.54*seconds))*smoothstep(0.0,0.57,seconds)
 	_bed.fire(local,_vent,seconds,_heat,maxf(feed,_boost),_charge,_beat,_cast.rupture)
 	_sound.bed(_heat,_charge,_cast.rupture)
-	_ash.step(dt,project(_bed.bed.get_center()),width*0.19,_heat)
+	_hearth = project(_bed.bed.get_center())
+	_ash.step(dt,_hearth,width*0.19,_heat)
 	var response := smoothstep(0.12,0.65,_charge)
 	var title := minf(1.0,(0.18*_charge+0.29*_beat)*response+0.54*_boost+0.81*_cast.rupture)
 	_panel.respond(self,_blows,_cast.surge,_cast.course,title)
@@ -409,40 +412,39 @@ func _update_layers() -> void:
 	_show(_spray,true)
 
 
-# Each quad spans only its active region. Even modes are separated by a
-# spare UV unit so rounding at an edge cannot select a neighbouring pass.
-func _quad(layer: Node2D, kind: int, r: Rect2, data := Color.WHITE) -> void:
-	var a := r.position
-	var b := r.end
-	layer.draw_primitive(PackedVector2Array([a,Vector2(b.x,a.y),b,Vector2(a.x,b.y)]),
-		PackedColorArray([data]),PackedVector2Array([Vector2(kind,0),Vector2(kind+1,0),Vector2(kind+1,1),Vector2(kind,1)]))
-
-
+# These are the same rectangle draws Spec._warm_cards makes on the splash.
+# Pass the small selector in a spare colour channel to avoid a new graphics
+# pipeline on the first frame and on the first splash.
 func paint() -> void:
 	var h := card.size.y
-	_quad(self,0,Rect2(-24,-14,width+48,41))
-	_quad(self,0,Rect2(-24,h-27,width+48,61))
-	_quad(self,0,Rect2(-24,27,51,h-54))
-	_quad(self,0,Rect2(width-27,27,51,h-54))
-	_quad(self,0,Rect2(27,rim-18,width-54,64))
+	if _heat>0.34:
+		var air := Rect2(_hearth-Vector2(127,122),Vector2(254,165))
+		var strength := smoothstep(0.34,1.0,_heat)
+		draw_rect(air,Color(strength,_cast.rupture,1))
+	draw_rect(Rect2(-24,-14,width+48,41),Color.BLACK)
+	draw_rect(Rect2(-24,h-27,width+48,61),Color.BLACK)
+	draw_rect(Rect2(-24,27,51,h-54),Color.BLACK)
+	draw_rect(Rect2(width-27,27,51,h-54),Color.BLACK)
+	draw_rect(Rect2(27,rim-18,width-54,64),Color.BLACK)
 	for item in _panel.keys:
 		if item.light<0.02 or not is_instance_valid(item.node):
 			continue
 		var b := item.node
 		draw_set_transform(point(b),b.rotation,b.scale)
-		_quad(self,2,Rect2(-81,-30,162,60),Color(item.light,item.sweep,1 if item.at.x<width*0.5 else 0,1))
+		var side := 0.62 if item.at.x<width*0.5 else 0.38
+		draw_rect(Rect2(-81,-30,162,60),Color(item.light,item.sweep,side))
 		draw_set_transform(Vector2.ZERO)
 
 
 func _underlay() -> void:
-	_quad(_under,2,Rect2(_stain.position+Vector2(0,2.5),_stain.size))
+	_under.draw_rect(Rect2(_stain.position+Vector2(0,2.5),_stain.size),Color.WHITE)
 
 
 func _surface() -> void:
 	var surge := _cast.surge.x>=0.0
 	var low := 34.0 if surge else 12.0
 	var high := 53.0 if surge or seconds-_landed<0.52 else 27.0
-	_quad(_pool,0,Rect2(_stain.position.x,rim-high,_stain.size.x,high+low))
+	_pool.draw_rect(Rect2(_stain.position.x,rim-high,_stain.size.x,high+low),Color.BLACK)
 
 
 func _strand(layer: Node2D, kind: int, pin: Vector2, d: Vector4) -> void:
@@ -451,35 +453,37 @@ func _strand(layer: Node2D, kind: int, pin: Vector2, d: Vector4) -> void:
 	var end := Vector2(d.x,d.y)
 	var start := pin if d.w<0.16 else end
 	var rect := Rect2(start,Vector2.ZERO).expand(end)
-	_quad(layer,kind,rect.grow_individual(19.0+d.z,19.0+1.6*d.z,19.0+d.z,19.0+1.68*d.z))
+	var box_2d := rect.grow_individual(19.0+d.z,19.0+1.6*d.z,19.0+d.z,19.0+1.68*d.z)
+	layer.draw_rect(box_2d,Color(kind*0.1,1,1))
 
 
 func _golden_drops() -> void:
 	for i in 2:
-		_strand(_gold,10+2*i,_cast.hinges[i],_cast.beads[i])
+		_strand(_gold,5+i,_cast.hinges[i],_cast.beads[i])
 
 
 func _fall() -> void:
 	if _falling:
 		for i in _drops.size():
-			_strand(_jet,2*i,_roots[i],_tips[i])
+			_strand(_jet,i,_roots[i],_tips[i])
 	if _cast.active:
 		if _cast.nozzle.z>0.0 and _cast.nozzle.w<1.0:
 			var start := minf(_mouth.x,_cast.course.y)
 			var end := maxf(_mouth.x,_cast.course.y)
-			_quad(_jet,8,Rect2(start-71.0,_mouth.y-42,end-start+142.0,rim-_mouth.y+73.0))
+			var pour := Rect2(start-71.0,_mouth.y-42,end-start+142.0,rim-_mouth.y+73.0)
+			_jet.draw_rect(pour,Color(0.4,1,1))
 		for i in range(2,4):
-			_strand(_jet,10+2*i,_cast.hinges[i],_cast.beads[i])
+			_strand(_jet,5+i,_cast.hinges[i],_cast.beads[i])
 
 
 func _glow(p: Vector2, extent: Vector2, energy: float, gold := 0.0) -> void:
 	if energy>0.004:
-		_quad(_light,0,Rect2(p-extent,2.0*extent),Color(1,gold,0,energy))
+		_light.draw_rect(Rect2(p-extent,2.0*extent),Color(1,gold,0,energy))
 
 
 func _reflected_light() -> void:
-	var bed := project(_bed.bed.get_center())
-	_glow(bed,Vector2(166,125),_heat*(0.12+0.058*_beat))
+	var bed := _hearth
+	_glow(bed,Vector2(166,125),_heat*(0.107+0.12*_beat))
 	if _boost>0.01:
 		_glow(bed,Vector2(137,105),_boost*0.27,0.42)
 	if _falling:

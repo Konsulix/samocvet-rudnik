@@ -162,12 +162,15 @@ vec4 deposit(vec2 p, bool under) {
 	float raft = smoothstep(0.29,0.63,rock.y+0.13*(current-0.4)) * smoothstep(0.069,0.25,rock.x);
 	float t = energy*(0.34+0.57*core+0.63*(current-0.48)+0.12*exp2(-age*3.6));
 	t -= raft*(0.52+0.18*poured) + (1.0-energy)*(0.054+0.24*rock.y);
-	float fracture = 0.33*(1.0-smoothstep(2.2,7.8,age)) + 0.69*energy;
+	float fracture = 0.38*(1.0-smoothstep(2.6,9.1,age)) + 0.63*energy;
+	fracture += 0.09*smoothstep(0.34,2.1,old)*(1.0-energy)*(1.0-smoothstep(3.0,8.0,age));
 	fracture += 0.56*hood((forge+0.25)*3.3);
 	t = max(t,crack*fracture);
 	vec3 slag = vec3(0.033,0.027,0.036) + rock.z*vec3(0.21,0.20,0.25);
 	slag *= 0.58+0.41*smoothstep(0.02,0.34,rock.x);
 	vec3 rgb = mix(slag,blackbody(t),smoothstep(0.004,0.21,t));
+	float gloss = smoothstep(0.37,0.68,rock.z+0.15*(rock.y-0.43));
+	rgb += vec3(0.19,0.15,0.13)*gloss*(1.0-energy);
 	float bevel = clamp(dot(vec2(dFdx(d),dFdy(d)),vec2(-0.89,-1.62)),0.0,1.0);
 	rgb += mix(vec3(0.26,0.22,0.20),vec3(1.0,0.74,0.35),energy) * bevel * lip * (0.62+0.25*energy);
 	rgb += vec3(0.26,0.071,0.024)*smoothstep(1.0,2.0,old)*crack*energy;
@@ -183,5 +186,5 @@ vec4 deposit(vec2 p, bool under) {
 }
 
 void fragment() {
-	COLOR = deposit(point,UV.x>1.5);
+	COLOR = deposit(point,COLOR.r>0.5);
 }

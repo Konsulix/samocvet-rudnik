@@ -9,6 +9,7 @@ var _parts: Array[MeshInstance3D] = []
 var _teeth: AABB
 var jaw := false
 var _cost := 0
+var _impact := -2.0
 
 
 func select(stone: Node3D, bounds: AABB, reach: float) -> void:
@@ -80,10 +81,16 @@ func outlet(side: float, camera_axes: Basis) -> Vector3:
 	return bed.get_center() + r * (spot + forward * 0.24)
 
 
+func echo(at: Vector3, time: float, size: float) -> void:
+	_impact = time
+	shader.set_shader_parameter("strike", Vector4(at.x,at.y,at.z,minf(1.0,size/12.0)))
+
+
 func fire(local: Transform3D, vent: Vector3, t: float, heat: float, feed: float, charge: float, beat: float, rupture: float) -> void:
 	shader.set_shader_parameter("from_world", local)
 	shader.set_shader_parameter("vent", vent)
 	shader.set_shader_parameter("phase", t)
+	shader.set_shader_parameter("since_hit", t-_impact)
 	shader.set_shader_parameter("heat", heat)
 	shader.set_shader_parameter("charge", charge)
 	shader.set_shader_parameter("beat", beat)
