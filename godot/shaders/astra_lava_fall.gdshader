@@ -106,7 +106,7 @@ vec4 torrent(vec2 p) {
 	if (d > 25.0 || p.y > bottom+5.0) { discard; }
 	float fade = smoothstep(0.0,0.063,front)*(1.0-smoothstep(0.89,1.0,pinch));
 	float foot = 1.0-smoothstep(-9.0,4.0,p.y-bottom);
-	float light = exp2(-max(0.0,d)*0.217);
+	float light = exp2(-max(0.0,d)*0.217)*mix(1.0,tail,fork);
 	vec4 halo = vec4(1.0,0.21,0.012,0.57*light*fade*foot);
 	if (d > 3.0) { return halo; }
 	// Advect the skin more slowly than the liquid in its open seams.

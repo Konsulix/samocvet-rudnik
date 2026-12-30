@@ -54,8 +54,8 @@ func start(width: float) -> float:
 	course.w = width*(1.0-side)-_axis*_rng.randf_range(14.0,23.0)
 	_lips = PackedFloat32Array([side*width,(1.0-side)*width,
 		width*0.5+_axis*(width*0.5-63.0),width*0.5-_axis*(width*0.5-43.0)])
-	_pins = PackedFloat32Array([6.46*mass,4.52,6.12*mass,3.64])
-	_begin = PackedFloat32Array([1.13,1.66,2.24,2.79])
+	_pins = PackedFloat32Array([6.64*mass,4.61,7.17*mass,4.63])
+	_begin = PackedFloat32Array([1.03,1.56,0.0,0.0])
 	_done.fill(0)
 	beads.fill(Vector4.ZERO)
 	_shed = 0.0
@@ -90,8 +90,8 @@ func _lip_y(stage: Stage, i: int, x: float) -> float:
 	var edge := minf(x,stage.width-x)
 	var strong := side*surge.z
 	var bank := t - _distance(0.0 if side<0 else stage.width) - 0.18 + 0.14*strong
-	var k := smoothstep(0.0,1.29,bank-1.21-0.0038*edge)*(1.0-smoothstep(1.33,2.67,cool))
-	return stage.card.size.y + k*(14.5 if strong>0 else 8.12)-1.5
+	var k := smoothstep(0.0,1.17,bank-1.22-0.0039*edge)*(1.0-smoothstep(1.24,2.64,cool))
+	return stage.card.size.y + k*(17.3 if strong>0 else 10.207)-2.5
 
 
 func _brass(stage: Stage, panel: PanelHeat, ash: Ash, sound: Sound) -> void:
@@ -103,19 +103,19 @@ func _brass(stage: Stage, panel: PanelHeat, ash: Ash, sound: Sound) -> void:
 		var x := _lips[i]
 		if t<=0.0:
 			continue
-		var set_time := 0.71+0.094*r
+		var set_time := 0.66+0.094*r
 		var free := t-set_time
 		var upper := i<2
 		var u := minf(t/set_time,1.0)
 		var pin := Vector2(x,_lip_y(stage,i,x))
 		hinges[i] = pin
-		var length := (4.58 if upper else 3.75)*r
+		var length := (4.38 if upper else 3.31)*r
 		var end := pin+Vector2(surge.z*sin(t*4.4+i)*1.6,length*(0.29*u+0.71*u*u*u))
 		if free <= 0.0 or beads[i].z==0.0:
 			_formed[i] = end
 		else:
 			end = _formed[i]+Vector2(7.5*surge.z,2.42*length/set_time+407.0*free)*free
-		var limit := panel.button_top(stage) if upper else stage.card.size.y+92.0
+		var limit := panel.button_top(stage) if upper else stage.card.size.y+103.0
 		if end.y + 1.22*r >= limit:
 			if upper:
 				ash.splash(Vector2(x,limit),0.38)
@@ -147,12 +147,16 @@ func step(stage: Stage, dt: float, mouth: Vector2, panel: PanelHeat, ash: Ash, s
 	var front := u*(0.26+0.74*u)
 	var pinch := smoothstep(-0.15,0.53,cool)
 	nozzle = Vector4(mouth.x,mouth.y,front,pinch)
-	split = Stage.pulse(t,0.27,0.98,surge.y-0.51,surge.y+0.12)*(1.0 if mass>1.0 else 0.18)
+	split = Stage.pulse(t,0.27,0.98,surge.y-0.51,surge.y+0.12)*(1.0 if mass>1.0 else 0.0)
 	if t>=OPEN and t-dt<OPEN:
 		ash.splash(mouth,0.89,true)
 	if t<0.0:
 		return
 	if t-dt<0.0:
+		# The two lower beads cannot form before their own wave reaches them.
+		var end := stage.width if surge.z>0 else 0.0
+		_begin[2] = _distance(end) + 1.76
+		_begin[3] = _distance(stage.width-end) + 2.01
 		ash.splash(Vector2(course.x,stage.rim),2.44*mass)
 	if cool < 0.53:
 		ash.spray(dt,Vector2(course.y,stage.rim),mass*(1.0-pinch))

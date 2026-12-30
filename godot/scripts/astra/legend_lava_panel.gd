@@ -149,13 +149,13 @@ func respond(stage: Stage, hits: PackedVector4Array, surge: Vector4, course: Vec
 		var offset := Vector2(0,load_k*9.7-heat*1.7+3.2*kick)
 		var tilt := -lean*(heat*0.057+0.031*load_k)
 		var factor := Vector2(1.0+heat*0.029,1.0+0.035*heat-0.035*kick)
-		var hot := Color(1.88,0.78,0.42)
+		var hot := Color(1.74,0.82,0.55)
 		if bottom:
 			var side := signf(p.x-stage.width*0.5)
 			offset = Vector2(-1.41*side*heat,-load_k*3.1+heat*1.86+3.58*kick)
 			tilt = side*(heat*0.039+load_k*0.022)
 			factor = Vector2(1.0-0.03*heat,1.0-0.054*kick)
-			hot = Color(1.56,0.78,0.52)
+			hot = Color(1.39,0.88,0.69)
 		elif chip:
 			offset = Vector2(-lean*heat*2.7,load_k*4.63-heat*2.11+kick*3.27)
 			tilt *= 1.24

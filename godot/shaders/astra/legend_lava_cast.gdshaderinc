@@ -67,19 +67,24 @@ float lower_bow(float x) {
 	if (surge.x < 0.1) { return 0.0; }
 	float side = x < frame.x * 0.5 ? -1.0 : 1.0;
 	float edge = min(x, frame.x - x);
-	float u = bank_time(side) - 1.21 - edge * 0.0038;
-	float k = smoothstep(0.0, 1.29, u) * (1.0 - smoothstep(1.33, 2.67, cooling()));
+	float u = bank_time(side) - 1.22 - edge * 0.0039;
+	float k = smoothstep(0.0, 1.17, u) * (1.0 - smoothstep(1.24, 2.64, cooling()));
 	float hang = 0.5 + 0.5 * side * surge.z;
-	float profile = 5.0 + 9.5 * hood((edge - 43.0 - 20.0 * hang) * 0.014);
-	return k * profile * (0.56 + 0.44 * hang) * (1.0 - smoothstep(119.0, frame.x*0.50, edge));
+	float x_drop = edge - 43.0 - 20.0 * hang;
+	float profile = 4.1 + 8.6 * hood(x_drop * 0.013) + 4.6 * hood(x_drop * 0.045);
+	return k * profile * (0.59 + 0.41 * hang) * (1.0 - smoothstep(119.0, frame.x*0.50, edge));
 }
 
 // Satin gold with a dark reflected band running through the liquid metal.
 vec3 alloy(float v, float light, float fire) {
-	vec3 base = mix(vec3(0.22,0.071,0.012), vec3(1.0,0.52,0.096), light);
-	vec3 sky = vec3(1.0,0.89,0.54) * (0.34 + 0.66 * light);
-	float spec = hood((v - 0.23) * 5.6) + 0.62 * hood((v - 0.76) * 9.0);
-	base *= 1.0 - 0.52 * hood((v - 0.58) * 5.1);
-	vec3 hot = mix(base, vec3(1.0,0.38,0.027), fire * (0.75 - 0.48 * spec));
-	return hot + sky * spec * (0.7 + 0.37 * fire);
+	float key = clamp(light,0.0,1.0);
+	float hot = clamp(fire,0.0,1.0);
+	float horizon = hood((v-0.54)*4.1);
+	float gleam = hood((v-0.21)*6.7) + hood((v-0.78)*10.4)*0.63;
+	float shade = (0.32+0.68*key)*(1.0-0.86*horizon);
+	vec3 gold = mix(vec3(0.12,0.054,0.026),vec3(0.92,0.53,0.16),shade);
+	vec3 bed = vec3(1.0,0.38,0.046)*(1.0-0.52*horizon);
+	vec3 base = mix(gold,bed,0.94*hot);
+	vec3 sky = vec3(1.0,0.91,0.72) * (0.18+0.73*key+0.24*hot);
+	return base+sky*gleam+vec3(0.37,0.21,0.051)*hot*hot;
 }

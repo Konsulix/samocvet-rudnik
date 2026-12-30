@@ -50,7 +50,7 @@ float travelled(vec2 p, bool ribbon) {
 		float u = t - dist;
 		float crest = hood((u - 0.05) / (0.092 + power*0.096));
 		float tail = smoothstep(-0.09,0.07,u) * (1.0-smoothstep(0.09,0.31+0.52*power,u));
-		warm += (0.64*crest + 0.48*tail) * (0.18 + 0.85*power)
+		warm += (0.78*crest + 0.42*tail) * (0.23 + 0.82*power)
 			* exp2(-dist * (1.68-1.42*power));
 	}
 	if (surge.x > 0.0) {
@@ -83,21 +83,27 @@ vec2 metal_uv(vec2 p) {
 
 vec4 temper(vec2 p, vec4 die, float d, float hot, float soft, float polish) {
 	float gap = max(0.0, max(-d,d-5.0));
-	float halo = exp2(-gap*0.30) * (0.61*hot*hot + 0.31*soft) * (1.0-smoothstep(8.0,14.0,gap));
-	vec4 shine = vec4(1.0,0.16+0.16*hot,0.019,min(halo,0.89));
+	float halo = exp2(-gap*0.30) * (0.53*hot*hot + 0.044*soft) * (1.0-smoothstep(8.0,14.0,gap));
+	vec4 shine = vec4(1.0,0.12+0.19*hot,0.019,min(halo,0.89));
 	if (die.a < 0.001 && gap > 1.0) { return shine; }
 	float v = clamp(d*0.2,0.0,1.0);
 	vec3 cold = die.rgb * vec3(0.75,0.72,0.70);
 	if (hot+soft+polish < 0.003) { return vec4(cold,die.a); }
 	vec3 grit = texture(basalt,p*0.0087+v*vec2(0.037,-0.071)).rgb;
-	float rough = grit.r-0.48;
+	float rough = grit.r-0.45;
 	float edge = hood((v-0.18)*6.0) + hood((v-0.59)*12.0)*0.43;
 	vec3 rgb = cold;
 	rgb += hot * (vec3(1.0,0.25,0.026) * (0.57+0.56*grit.b) + vec3(0.46,0.27,0.06)*edge);
 	float temp = hot*(0.62+0.27*rough+0.18*edge);
 	rgb = mix(rgb, blackbody(temp)+die.rgb*0.41, smoothstep(0.19,1.05,hot));
-	float bounce = 0.53 + 0.32*grit.r + 0.15*sin(p.x*0.105+p.y*0.16+1.6*phase);
-	vec3 fluid = alloy(v+rough*0.08,bounce,0.54+0.32*hot);
+	// Soft gold only glows at a hot spot. Folds in the rolled edge catch
+	// broad bands of the surroundings as it puddles and cools.
+	float fold = sin(p.x*0.117+p.y*0.071-1.6*phase);
+	float streak = 0.42 + 0.41*fold + 0.23*cos(p.y*0.037-p.x*0.071+phase);
+	float bounce = clamp(streak+0.67*rough,0.05,1.0);
+	float roll = v + (0.10*fold+0.19*rough)*sin(v*PI);
+	vec3 fluid = alloy(roll,bounce,0.07+0.84*hot);
+	fluid += vec3(1.0,0.66,0.24)*hood((streak-0.94)*5.1)*hood((v-0.21)*4.3);
 	rgb = mix(rgb,fluid,soft);
 	rgb += polish * (vec3(0.75,0.84,1.0)*(0.47+edge*0.75) + die.rgb*0.56);
 	die.rgb = rgb;
@@ -111,32 +117,39 @@ vec4 case_metal(vec2 p) {
 	float side = p.x < frame.x*0.5 ? -1.0 : 1.0;
 	float bank = bank_time(side);
 	float run = max(1.0,frame.y-frame.z);
-	float head = run * smoothstep(0.0,1.63,bank);
-	float liquid = smoothstep(-12.0,29.0,head-y) * smoothstep(0.0,0.66,bank)
+	float head = run * smoothstep(0.0,1.58,bank);
+	float liquid = smoothstep(-16.0,13.0,head-y) * smoothstep(0.0,0.49,bank)
 		* (1.0-smoothstep(1.31,2.38,cooling()+y*0.002));
 	float bias = 0.78+0.22*surge.z*side;
-	float side_heat = liquid * smoothstep(-16.0,6.0,y) * bias;
-	float lower = lower_bow(p.x);
+	float side_heat = liquid * smoothstep(-16.0,6.0,y) * bias * (1.0-smoothstep(17.0,32.0,wall_x));
+	float lower = 0.0;
+	if (p.y > frame.y-49.0) {
+		lower = lower_bow(p.x)*smoothstep(frame.y-49.0,frame.y-9.0,p.y);
+	}
 	vec2 bent = p;
-	float drop = hood((y-head)/29.0);
+	float drop = hood((y-head)/23.0);
 	float bulge = 0.0;
-	if (side_heat > 0.001 && wall_x < 30.0) {
+	if (side_heat > 0.001) {
 		float folds = sin(y*0.080+surge.z)+0.61*sin(y*0.135-phase*0.79);
-		bulge = side_heat * (3.4+1.27*folds+4.4*drop) * smoothstep(1.0,49.0,y);
+		bulge = side_heat * (3.4+1.27*folds+4.9*drop) * smoothstep(1.0,49.0,y);
 		bent.x -= side*bulge;
 	}
-	bent.y -= lower*smoothstep(frame.y-63.0,frame.y-9.0,p.y);
+	bent.y -= lower;
 	float d = inside(min(bent,frame.xy-bent),frame.w);
 	float sheen = 0.0;
 	if (cooling()>0.0) {
-		float polish = cooling()-1.53-abs(y)*0.0031-max(wall_x,0.0)*0.0032;
-		sheen = hood(polish*5.0);
+		float polish = cooling()-2.06-abs(y)*0.0022-max(wall_x,0.0)*0.0032;
+		sheen = hood(polish*5.4);
 	}
 	vec4 body = vec4(0.0);
 	if (d > -14.0 && d < 19.0) {
-		float soft = mix(side_heat, clamp(lower*0.17,0.0,1.0), smoothstep(frame.y-23.0,frame.y-8.0,p.y));
-		float hit = max(travelled(bent,false),side_heat*(0.54+0.58*drop));
-		float thickness = soft*(0.86 + 1.8*drop);
+		float lower_mix = smoothstep(frame.y-26.0,frame.y-7.0,p.y);
+		float soft = mix(side_heat, clamp(lower*0.134,0.0,1.0), lower_mix);
+		float rolling = side_heat*(0.14+0.99*drop);
+		float well = hood((wall_x-53.0-10.0*side*surge.z)*0.032);
+		float molten = lower_mix*soft*(0.08+0.92*well)*(1.0-smoothstep(0.64,1.94,cooling()));
+		float hit = max(travelled(bent,false),mix(rolling,molten,lower_mix));
+		float thickness = soft*(0.24+2.42*mix(drop,well,lower_mix));
 		float face = (d+thickness)*5.0/(5.0+thickness*2.0);
 		vec4 metal = vec4(0.0);
 		if (face>=0.0 && face<=5.2) {
@@ -149,7 +162,9 @@ vec4 case_metal(vec2 p) {
 	if (bulge+lower > 0.0 && d>4.0) {
 		float old = inside(min(p,frame.xy-p),frame.w);
 		float recess = smoothstep(-0.01,0.34,d-4.0)*(1.0-smoothstep(5.0,8.0,old));
-		body = over(vec4(0.043,0.027,0.023,recess),body);
+		float relief = 1.0-smoothstep(5.0,17.0,d);
+		vec3 bronze = vec3(0.035,0.024,0.022) + vec3(0.27,0.105,0.027)*relief*relief;
+		body = over(vec4(bronze,recess),body);
 	}
 	if (y < -18.0 || y > 45.5) { return body; }
 	float bend = bow(p.x);
@@ -168,7 +183,7 @@ vec4 case_metal(vec2 p) {
 	}
 	float k = soften(p.x);
 	float wave = travelled(p,true);
-	vec4 ribbon = temper(p,die,round_d,max(wave,k*0.67),k,hood(4.0*(recast(p.x)-0.25)));
+	vec4 ribbon = temper(p,die,round_d,max(wave,k*0.37),k,hood(4.0*(recast(p.x)-0.25)));
 	ribbon.a *= smoothstep(0.0,7.0,wall_x)*(1.0-smoothstep(24.0,40.0,y));
 	return over(body,ribbon);
 }
@@ -181,11 +196,12 @@ vec4 button_light(vec2 uv, vec4 data) {
 	float d = min(min(q.x,q.y),(q.x+q.y-7.9)*0.707);
 	if (abs(d)>7.0) { discard; }
 	float x = mix(uv.x,1.0-uv.x,data.b);
-	float wave = hood((x-data.g)*5.0);
+	float wave = hood((x-1.47*data.g+0.226+0.097*uv.y)*4.9);
 	float spec = hood(d/1.49);
 	float tail = exp2(-abs(d)*0.64);
-	float lit = data.r * (0.54+0.48*wave+0.20*max(0.0,-p.y*0.043));
-	return vec4(mix(vec3(1.0,0.23,0.03),vec3(1.0,0.91,0.56),wave*spec),
+	float rim = 0.34+0.27*cos(x*10.0+0.67+p.y*0.031);
+	float lit = data.r * (0.12+0.87*wave+rim*max(0.0,-p.y*0.046));
+	return vec4(mix(vec3(1.0,0.31,0.041),vec3(1.0,0.97,0.71),wave*spec),
 		lit * (spec+0.43*tail));
 }
 
