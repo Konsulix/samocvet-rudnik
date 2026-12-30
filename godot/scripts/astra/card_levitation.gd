@@ -139,7 +139,7 @@ func advance(dt: float) -> void:
 	var h := 15.8 + 5.4 * sin(seconds * 1.24 + 0.7)
 	_plane.float_case(dt, seconds, h * appear + 15.0 * _jump(age - 0.056, 0.19), rock)
 	_position_stone(appear)
-	_orbit.fly(dt, seconds, width, rim, _kick)
+	_orbit.fly(dt, seconds, width, card.size.y, rim, _kick)
 	_drift(appear, age)
 
 

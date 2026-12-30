@@ -113,7 +113,7 @@ func crumbs(base: Vector2, reach: float, k: float) -> void:
 	_crumb_k = k
 
 
-func fly(dt: float, t: float, width: float, rim: float, burst: float) -> void:
+func fly(dt: float, t: float, width: float, height: float, rim: float, burst: float) -> void:
 	_time = t
 	_gust = burst
 	# Common angular velocity keeps the order even when tapped repeatedly.
@@ -132,12 +132,15 @@ func fly(dt: float, t: float, width: float, rim: float, burst: float) -> void:
 		var edge := minf(38.0, c.diameter * 1.08)
 		var radius := width * 0.5 + 2.0 + edge * 0.52
 		var x := side * (radius * (1.0 + 0.15 * front * front) + burst * (6.0 + 48.0 * front * front))
-		var slope := 0.235 * side - 0.032 * sin(2.0 * a)
-		var sweep := 0.51 + slope + (0.28 + 0.06 * sin(c.phase * 4.0)) * front
-		if c.small: sweep = 0.48 + 0.045 * side - (0.16 + 0.055 * cos(c.phase * 3.0)) * front
-		var y := rim * sweep + 9.0 * sway + 11.0 * sin(c.phase * 7.0)
+		# One steep ring over the whole card, as in the first levitation: high on the left, low on the right,
+		# so the pieces come across the brass at its upper left and lower right.
+		var sweep := 0.45 + 0.27 * side - 0.016 * sin(2.0 * a) + (0.05 + 0.025 * sin(c.phase * 4.0)) * front
+		if c.small: sweep = 0.43 + 0.25 * side - (0.075 + 0.03 * cos(c.phase * 3.0)) * front
+		var y := height * sweep + 9.0 * sway + (11.0 + 19.0 * absf(side)) * sin(c.phase * 7.0 + (1.9 if c.small else 0.0))
 		y += ((y - rim * 0.55) * 0.27 - 12.0) * burst
-		y = clampf(y, 86.0, rim - 33.0)
+		# In front of the panel's words only its corner is crossed; beside the card the ring runs free.
+		var free := smoothstep(0.52, 0.86, absf(side)) if front > 0.0 else 1.0
+		y = clampf(y, lerpf(86.0, 40.0, free), lerpf(rim - 33.0, height - 60.0, free))
 		c.at = _plane.project_point(Vector2(width * 0.5 + x, y))
 		c.depth = front * (0.76 if c.small else 1.0)
 		c.span = lerpf(edge, c.diameter * 1.12, smoothstep(0.0, 0.85, front))
