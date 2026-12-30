@@ -55,6 +55,9 @@ class Field:
 
 
 static func attach(ctx: Dictionary) -> void:
+	if OS.get_cmdline_user_args().has("lava=new"):
+		load("res://scripts/astra/card_lava_forge.gd").new().start(ctx)
+		return
 	var effect = load("res://scripts/astra/card_lava.gd").new()
 	effect._rng.seed = int(ctx.data.get("astra_seed", ctx.data.get("seed", 0)))
 	effect.install(ctx, "lava")
