@@ -38,6 +38,7 @@ Among your own genes make **2–3 that are impossible in nature**: impossible in
   face reflections, no starbursts. Imperfection by the seed (uneven clarity and colour, bowed or etched faces, chips);
   near-perfect is rare.
 - **The rock matters as much as the stone**, where there is rock, judged by the result:
+  - most finds sit on rock, by the seed: on some a lot of it, on some a little; finds with no rock at all are the smaller part;
   - contrast with the stone: 2–3 rock colour types, by the seed;
   - reads as stone on the card and up close: big break planes, a broken underside, fresh break vs weathered crust,
     no wet-plastic or coal surface;
