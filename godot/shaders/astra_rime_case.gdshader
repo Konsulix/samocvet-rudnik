@@ -8,7 +8,7 @@ render_mode unshaded, blend_mix;
 uniform vec3 turn;
 uniform sampler2D plume_map : filter_linear_mipmap, repeat_disable;
 uniform vec4 frame; // size, bend radius, top of the divider
-uniform vec2 focus;
+uniform sampler2D lace_map : filter_linear_mipmap, repeat_disable;
 uniform vec2 wind;
 uniform float metal;
 uniform vec4 banks;
@@ -32,12 +32,12 @@ float bevel_distance(vec2 p) {
 // Only the margins of the header and slate can hold ice.
 float guard(vec2 p, float d) {
 	float window = smoothstep(57.0,105.0,p.y-6.0*sin(p.x*0.058))*(1.0-smoothstep(frame.w+3.0,frame.w+11.0,p.y));
-	return unlettered(p)*max(window,1.0-smoothstep(8.0,17.0,d))*smoothstep(-0.75,0.65,d);
+	return unlettered(p)*max(window,1.0-smoothstep(8.0,17.0,d))*smoothstep(-5.4,-1.3,d);
 }
 
 float arrival(vec2 p) {
-	float t = 0.53+length((p-focus)*vec2(1.0,1.04))*0.0076;
-	if (phase > 8.0) { return t; }
+	if (phase > 6.9) { return 0.0; }
+	float t = 0.37+length(p-focus)*0.0081;
 	for (int i=0; i<count; i++) {
 		t = min(t,sites[i].z+distance(sites[i].xy,p)*0.012);
 	}
@@ -53,9 +53,8 @@ vec3 bank(float inward, float along, float index, float depth, float melt) {
 	vec2 uv = vec2((341.0*index+3.0+333.0*clamp(x,0.0,1.0))/1024.0,v);
 	// The vanes sag into a wet, transparent impression before clearing.
 	uv.y -= (1.0-2.0*reverse)*melt*melt*(0.012+0.009*x);
-	vec3 comb = texture(plume_map,uv).rgb;
-	vec3 mist = textureLod(plume_map,uv,3.8).rgb;
-	return (comb*0.91+mist*0.24)*fade;
+	vec3 comb = texture(plume_map,uv,-0.34).rgb;
+	return comb*fade*smoothstep(0.018,0.29,comb.r);
 }
 
 vec3 stronger(vec3 a, vec3 b) {
@@ -78,6 +77,8 @@ vec4 window_ice(vec2 p, float d) {
 	float side = min(p.x,frame.x-p.x);
 	float sill = frame.w-p.y;
 	float exposure = guard(p,d);
+	if (phase >= 0.0 && phase < 1.4 && count == 0 && heat_a.w+heat_b.w < 0.1
+			&& length(p-focus) > phase*125.0+44.0) { discard; }
 	if (exposure < 0.001) { discard; }
 	float moisture = water_field(p)-0.5;
 	float cloud = textureLod(corona,abs(fract(p/576.0+vec2(0.11,0.3))*2.0-1.0),5.5).a-0.5;
@@ -87,7 +88,10 @@ vec4 window_ice(vec2 p, float d) {
 	vec2 edge = vec2(p.x < frame.x*0.5 ? 2.5 : frame.x-2.5,p.y);
 	float index = p.x < frame.x*0.5 ? banks.x : banks.y;
 	float depth = p.x < frame.x*0.5 ? banks.z : banks.w;
-	vec3 fern = bank(side,p.y/frame.w,index,140.0*depth,melt);
+	vec3 fern = vec3(0.0);
+	if (side < 150.0 && sill > 0.0) {
+		fern = bank(side,p.y/frame.w,index,140.0*depth,melt);
+	}
 	if (sill < 78.0 && sill > 0.0) {
 		vec3 bed = bank(sill,1.0-p.x/frame.x,banks.y,67.0,melt);
 		if (bed.r > fern.r) { edge = vec2(p.x,frame.w); }
@@ -115,32 +119,52 @@ vec4 window_ice(vec2 p, float d) {
 	float formed = phase-path-2.81*vein-0.22*cloud;
 	float growth = max(smoothstep(-0.04,0.18,formed),regrow);
 
-	// Matte brass. Snow gathers on irregular islands and in the seam,
-	// with gaps wide enough to see the warm bevel between them.
+	// A translucent nap follows the rounded bevel. The sloping shoulders,
+	// corner joints and the upper lip of the divider collect the most rime.
 	float radius = frame.z+metal*0.6;
 	vec2 corner = vec2(radius-side,radius+sill);
 	float divider = p.y <= frame.w+radius ? radius-length(max(corner,vec2(0.0))) : 100.0;
-	float rail = min(abs(d-metal*0.5),abs(divider-metal*0.5));
-	vec3 fine = texture(crystal_map,p*vec2(0.0052,0.0055)).rgb;
-	float rust = water_field(p*2.7+17.0)-0.5;
-	float grit = ice_noise(floor(p*1.41));
-	float snow = smoothstep(-0.09,0.28,cloud*1.03+moisture*0.89+rust*0.59+fine.r*0.24);
-	float powder = (1.0-smoothstep(1.0,7.8+rust*6.1,rail))*(0.05+0.82*snow)*(0.68+0.32*grit);
-	float down = 1.0-smoothstep(0.0,28.0+cloud*21.0,rail);
+	float rim = d-metal*0.5;
+	float bar = divider-metal*0.5;
+	bool seam = abs(bar) < abs(rim);
+	float across = seam ? bar : rim;
+	float rail = abs(across);
+	vec3 fine = vec3(0.0);
+	if (side < 133.0 || phase < 5.2) {
+		fine = texture(crystal_map,p*vec2(0.0052,0.0055)).rgb;
+	}
 	float held = max(smoothstep(-0.08,0.34,phase-path+moisture*0.33),regrow);
-	float brass = held*max(powder,down*fine.r*(0.25+0.42*snow));
+	float brass = 0.0;
+	float snow = 0.0;
+	float grit = 0.0;
+	if (rail < 21.0) {
+		float margin = min(p.y,frame.y-p.y);
+		float joint = 1.0-smoothstep(12.0,72.0,length(vec2(side,min(margin,abs(sill)))));
+		float upper = 1.0-smoothstep(0.0,21.0,min(p.y,abs(sill)));
+		float along = (seam || margin < side) ? p.x : p.y;
+		float grain = textureLod(corona,abs(fract(p/101.0)*2.0-1.0),2.1).a-0.5;
+		grit = ice_noise(floor(p*2.7));
+		snow = clamp(0.29+0.35*joint+0.16*upper+0.67*cloud+0.19*moisture+0.21*grain,0.12,0.92);
+		float mantle = exp2(-rail*rail/(9.0+39.0*snow+12.0*joint));
+		float run = abs(fract(along/103.0+wind.y)*2.0-1.0);
+		float y = clamp(0.5+across/(18.0+22.0*snow),0.015,0.985);
+		vec2 comb = vec2(0.252+0.246*run,0.5+0.5*y);
+		float spines = textureLod(lace_map,comb,0.88).r;
+		float hairs = spines*(0.39+0.53*snow)*(1.0-smoothstep(7.0,18.0,rail));
+		brass = held*max(mantle*snow*(0.72+0.22*grit),hairs);
+	}
 	float open = smoothstep(2.0,17.0,rail);
 	float drift = 1.0-smoothstep(27.0,123.0+37.0*cloud,side);
-	float haze = drift*(0.078+0.13*moisture+0.16*fine.r)*held;
+	float haze = drift*(0.026+0.052*moisture+0.09*fine.r)*held;
 	float shadow = smoothstep(-0.26,0.27,0.69*cloud+0.52*moisture-0.091*sin(vein*17.0));
-	float frost = (0.72*fern.r+0.28*fern.r*facet)*growth*mix(0.19,1.0,open);
-	frost *= mix(0.71,0.98,shadow)*(1.0-0.63*smoothstep(60.0,123.0,side)*smoothstep(18.0,51.0,sill));
+	float frost = (0.72*fern.r+0.28*fern.r*facet)*growth*mix(0.09,1.19,open);
+	frost *= mix(0.82,1.0,shadow)*(1.0-0.63*smoothstep(60.0,123.0,side)*smoothstep(18.0,51.0,sill));
 	float bright = sparkle(3.1*(formed-0.13));
 	float glint = sparkle((sin(phase*1.49+dot(p,vec2(0.025,0.018)))+facet-0.56)*5.6);
-	float value = clamp(0.032+0.75*facet+0.12*fern.r+0.19*bright+0.29*glint,0.0,1.0);
+	float value = clamp(0.14+0.85*facet+0.12*fern.r+0.19*bright+0.29*glint,0.0,1.0);
 	vec3 lace = mix(vec3(0.27,0.36,0.46),vec3(0.99,0.995,1.0),value);
 	vec3 silver = mix(vec3(0.48,0.53,0.58),vec3(0.95,0.96,0.97),0.17+0.57*snow+0.26*grit);
-	float opacity = max(brass,max(haze,frost));
+	float opacity = max(brass,max(haze,frost)*smoothstep(0.0,3.0,d));
 	vec3 rgb = mix(lace,silver,brass/max(0.001,opacity));
 	float wet = max(wet_lip(melt),wet_lip(heat))*(1.0-regrow);
 	float film = wet*opacity;
@@ -149,39 +173,47 @@ vec4 window_ice(vec2 p, float d) {
 	if (frost > 0.12 && phase < 10.1) { rgb += 1.92*wink(p)*keep; }
 	float alpha = opacity*keep+film*0.094;
 
-	// The six primary arms travel from the crown. No perimeter line:
-	// the tips of the armature itself are the advancing front.
-	if (phase > 0.08 && phase < 4.93 && sill > 0.0) {
+	// A short belt of fractures branches ahead of the six main ribs.
+	// As the tips reach the brass, the crown clears from the inside out.
+	if (phase > 0.18 && phase < 5.2 && sill > 0.0) {
 		vec2 delta = p-focus;
-		vec2 q = vec2(dot(delta,wind),dot(delta,vec2(-wind.y,wind.x)));
-		vec2 uv = q*vec2(0.00186,0.00158)+0.5;
-		vec3 ray = texture(corona,uv).rgb;
 		float dist = length(delta);
-		float t = phase-0.14-1.98*ray.g/max(ray.r,0.016)-0.0012*dist;
-		float arrived = smoothstep(-0.025,0.15,t);
-		float hold = 1.0-smoothstep(0.43,1.46,t);
-		float arm = ray.r*hold*arrived*(0.65+0.34*smoothstep(24.0,103.0,dist));
-		float front = phase-0.44-dist*0.0076+0.18*moisture;
-		float needles = fine.r*smoothstep(-0.10,0.26,front)*(1.0-smoothstep(0.29,1.31,front));
-		float fresh = max(arm*0.92,needles*0.31)*(1.0-heat)*smoothstep(3.0,14.0,sill)*smoothstep(51.0,75.0,p.y);
-		vec3 white = mix(vec3(0.57,0.65,0.73),vec3(1.0),clamp(ray.b/max(0.04,ray.r)+0.28*sparkle(3.5*(t-0.09)),0.0,1.0));
-		rgb = mix(rgb,white,fresh/max(0.001,fresh+alpha*(1.0-fresh)));
-		alpha += fresh*(1.0-alpha);
+		float wave = front_age(p);
+		if (wave > -0.22 && wave < 2.85) {
+			vec2 q = vec2(dot(delta,wind),dot(delta,vec2(-wind.y,wind.x)));
+			vec2 uv = q*vec2(0.00194,0.00154)+0.5;
+			vec3 ray = textureLod(corona,uv,0.0).rgb;
+			float path_arm = ray.g/max(ray.r,0.018);
+			float t = min(wave-0.12,phase-0.37-1.91*path_arm-0.0018*dist);
+			float arm = ray.r*smoothstep(-0.045,0.17,t);
+			float hold = 1.0-smoothstep(0.35+0.0026*dist,1.13+0.0040*dist,wave);
+			vec2 net = fract((p+wind*87.0)/157.0);
+			vec3 split = textureLod(lace_map,vec2(0.5,0.0)+net*vec2(0.5,1.0),0.22).rgb;
+			float progress = wave+0.081*moisture;
+			float fringe = smoothstep(-0.17,0.02,progress)*(1.0-smoothstep(0.06,0.43,progress));
+			float needles = fine.r*smoothstep(-0.075,0.12,progress)*(1.0-smoothstep(0.23,0.81,progress));
+			float filaments = fringe*(0.78*split.r+0.31*split.b);
+			float web = max(filaments,needles*0.72);
+			float fresh = max(arm*0.94*hold,web)*mix(0.56,1.0,smoothstep(22.0,91.0,dist));
+			fresh = min(0.95,fresh)*(1.0-heat)*smoothstep(1.0,13.0,sill)*smoothstep(51.0,75.0,p.y);
+			float facet_ray = ray.b/max(0.04,ray.r)+0.26*sparkle(3.5*(t-0.09));
+			vec3 white = mix(vec3(0.51,0.56,0.62),vec3(1.0),clamp(max(facet_ray,fringe*0.79+0.2*fine.b),0.0,1.0));
+			rgb = mix(rgb,white,fresh/max(0.001,fresh+alpha*(1.0-fresh)));
+			alpha += fresh*(1.0-alpha);
+		}
 	}
 	return vec4(rgb,min(1.0,alpha)*exposure);
 }
 
-vec4 flower(vec2 p, vec2 uv, float d) {
-	vec3 crystal = texture(corona,uv).rgb;
+vec4 sprig(vec2 p, vec2 uv, float d) {
+	vec3 crystal = texture(lace_map,uv).rgb;
 	float vein = crystal.g/max(0.02,crystal.r);
 	float face = crystal.b/max(0.02,crystal.r);
-	float time = data.r*1.5-0.19;
-	float age = time-vein*0.96;
-	float needles = smoothstep(-0.025,0.12,age)*crystal.r;
-	float keep = 1.0-local_thaw(p,0.0);
-	if (data.g > 0.5) { keep = 1.0; }
-	vec3 rgb = mix(vec3(0.56,0.64,0.72),vec3(1.0),min(1.0,face+0.29*sparkle(4.0*(age-0.12))));
-	return vec4(rgb,min(1.0,0.91*needles)*data.a*keep*guard(p,d));
+	float age = data.r*1.12-vein;
+	float needles = smoothstep(-0.025,0.10,age)*crystal.r;
+	float keep = data.g > 0.5 ? 1.0 : 1.0-local_thaw(p,0.0);
+	vec3 rgb = mix(vec3(0.56,0.62,0.68),vec3(1.0),min(1.0,face+0.29*sparkle(4.0*(age-0.12))));
+	return vec4(rgb,needles*data.a*keep*guard(p,d)*smoothstep(0.0,4.0,d));
 }
 
 void fragment() {
@@ -189,7 +221,7 @@ void fragment() {
 	if (UV.x < 1.5) {
 		COLOR = window_ice(sheet,d);
 	} else if (UV.x < 3.5) {
-		COLOR = flower(sheet,UV-vec2(2.0,0.0),d);
+		COLOR = sprig(sheet,UV-vec2(2.0,0.0),d);
 	} else {
 		vec2 q = (UV-vec2(4.5,0.5))*2.0;
 		float s = exp2(-80.0*abs(q.x*q.y)-7.0*dot(q,q))+exp2(-62.0*dot(q,q));

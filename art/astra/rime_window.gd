@@ -10,10 +10,10 @@ func _initialize() -> void:
 		# Thin veins conduct the cold along the frame. Crowns grow up
 		# out of these, with a second tier curling across the first.
 		scale_time = 1.0 / 590.0
-		for j in 17:
-			var root := Vector2(region.position.x, 62 * j + random.randf_range(0,40))
-			_branch(root, -0.75, random.randf_range(62,161), 2.8, 0, 3, -0.68)
-			_branch(root, 1.19, random.randf_range(49,116), 2.0, 0, 3, -0.58)
+		for j in 13:
+			var root := Vector2(region.position.x, 79 * j + random.randf_range(0,40))
+			_branch(root, -0.75, random.randf_range(62,135), 2.1, 0, 2, -0.68)
+			_branch(root, 1.19, random.randf_range(49,116), 1.8, 0, 2, -0.58)
 		match i:
 			0:
 				_spray(1038, -1.45, 445, 1.19)
@@ -42,25 +42,37 @@ func _initialize() -> void:
 
 func _spray(y: float, angle: float, size: float, curl: float) -> void:
 	var p := Vector2(region.position.x - 3, y)
-	var n := roundi(size / 14.5)
+	var n := roundi(size / 18.5)
 	var step := size / n
 	for j in n:
 		var t := float(j) / n
 		var d := Vector2.from_angle(angle)
-		var r := 1.0 + (1.0-t)*size*0.012
+		var r := 1.0 + (1.0-t)*size*0.0085
 		_lath(p-step*d*0.23,d,step*1.52,r,t*size,0.84)
 		for s: float in [-1.0,1.0]:
 			var fan := 0.76 + 0.24*sin(13.0*t+s*1.16)
-			var span := size*(1.0-t)*fan*random.randf_range(0.31,0.61)
+			var span := size*(1.0-t)*fan*random.randf_range(0.30,0.58)
 			if j % 6 == 1: span *= 1.26
 			if span < 4.0: continue
 			var offset := step*random.randf()
 			var axis := angle + s*(0.78-0.18*t+random.randf_range(-0.09,0.09))
 			var root := p+d*offset
 			var start := t*size+offset
-			_blade(root,axis,span,0.66+span*0.021,start,2,-s*0.19)
-			_branch(root,axis-s*0.12,span*1.18,1.14,start,2,-s*0.37)
+			# Keep open lanes down to the stem. One side carries the broad
+			# lamella, the opposite side the sparse, finer split needles.
+			_lath(root,Vector2.from_angle(axis),span,0.82+span*0.011,start,0.91)
+			var count := ceili(span/8.4)
+			for k in count:
+				var u := (k+random.randf_range(0.1,0.8))/count
+				var length := minf(59.0,span*(1.0-u)*random.randf_range(0.16,0.46))
+				if length < 2.0: continue
+				var base := root+Vector2.from_angle(axis)*u*span
+				var a := axis+s*(0.78+random.randf_range(-0.09,0.09))
+				_branch(base,a,length,0.65+0.009*length,start+u*span,1,-s*0.18)
+				if k%3 == 0:
+					_lath(base,Vector2.from_angle(axis-s*0.81),length*0.67,0.86,start+u*span,0.79)
+			if j%3 == 0: _branch(root,axis-s*0.12,span*1.19,1.02,start,2,-s*0.37)
 			if j % 8 == 3 and span > 44.0:
-				_branch(root,axis+s*0.08,span*1.53,2.4,start,3,-s*0.87)
+				_branch(root,axis+s*0.08,span*1.39,1.74,start,2,-s*0.87)
 		p += step*d
 		angle += (curl + 0.39*sin(t*TAU))/n

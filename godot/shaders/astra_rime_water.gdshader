@@ -16,24 +16,25 @@ void vertex() {
 	UV -= packed*16.0;
 }
 
-// Fold the six sectors onto the positive x axis. Each arm splits twice.
-// The heart crystallises before the forks, inside the refracting lens.
-float star(vec2 u, float ice) {
-	vec2 q = abs(u);
-	if (q.y > 0.57735*q.x) {
-		q = vec2(dot(q,vec2(0.5,0.866)),abs(dot(q,vec2(0.866,-0.5))));
-	}
-	float arm = max(q.y-0.049, q.x-0.85);
-	float forks = min(abs(q.x-0.39-0.58*q.y),abs(q.x-0.63-0.58*q.y));
-	float fork = max(forks-0.041,q.y-0.23+0.21*(q.x-0.4));
-	float d = min(arm,fork);
-	return (1.0-smoothstep(-0.02,0.046,d))*smoothstep(length(u)-0.02,length(u)+0.23,ice*1.16);
+uniform sampler2D lace_map : filter_linear_mipmap, repeat_disable;
+
+// Tiny air pockets in a curved lens. Offset the reflection from the
+// dark underside and leave most of the water clear.
+float bubbles(vec2 uv, float salt) {
+	vec2 cell = floor(uv);
+	vec3 h = fract(vec3(cell.xyx+salt)*vec3(0.173,0.138,0.197));
+	h += dot(h,h.yzx+17.39);
+	h = fract(h.xxy*h.yzz);
+	vec2 p = fract(uv)-0.25-h.xy*0.5;
+	float r = 0.063+0.11*h.z;
+	float shell = 1.0-smoothstep(0.02,0.088,abs(length(p)-r));
+	return shell*(0.39-3.8*p.y)*smoothstep(0.31,0.63,h.z);
 }
 
 void fragment() {
 	vec2 unit = SCREEN_PIXEL_SIZE/max(fwidth(sheet),vec2(0.01));
 	float r = max(0.2,dimensions.x);
-	float speed = state.r;
+	float speed = state.b > 0.0 ? 0.0 : state.r;
 	float squash = state.g;
 	float ice = state.b;
 	float wake = -UV.y;
@@ -65,12 +66,25 @@ void fragment() {
 	rgb += vec3(0.82,0.91,1.0)*(0.071+0.081*edge+0.046*lens.y+arc*0.96+rim+0.51*window);
 	rgb += vec3(1.0,0.99,0.95)*glint*1.42;
 	if (ice > 0.0) {
-		float milk = ice*(0.25+0.32*edge+0.09*lens.y);
-		float a = r*1.3;
+		float a = 6.283185*state.r;
 		vec2 axis = vec2(cos(a),sin(a));
-		vec2 u = vec2(dot(q,axis),dot(q,vec2(-axis.y,axis.x)));
-		rgb = mix(rgb,vec3(0.87,0.92,0.96),milk);
-		rgb += vec3(0.94,0.98,1.0)*star(u,ice);
+		// In a puddle the pockets stay round, the cracks stay short.
+		vec2 v = mix(q,UV*0.67,squash);
+		vec2 u = vec2(dot(v,axis),dot(v,vec2(-axis.y,axis.x)));
+		u *= 0.89+0.16*dot(q,q);
+		float k = floor(state.r*19.0);
+		vec2 tile = vec2(mod(k,2.0),mod(floor(k*0.5),2.0));
+		vec2 patch = tile+clamp(0.5+0.48*u,vec2(0.015),vec2(0.985));
+		vec3 split = textureLod(lace_map,vec2(0.0,0.5)+patch*vec2(0.125,0.25),0.34).rgb;
+		vec2 uv = vec2(0.5,0.0)+fract(u*0.14+state.r)*vec2(0.5,1.0);
+		float chips = textureLod(lace_map,uv,1.62).r;
+		float fringe = smoothstep(-0.82,-0.05,body);
+		float locked = smoothstep(-0.19,0.17,ice*1.29+body+chips*0.24)*smoothstep(0.0,0.23,ice);
+		float milk = locked*(0.16+0.23*fringe+0.14*chips+0.09*lens.y);
+		float glint_air = bubbles(v*3.1+state.r,23.0*state.r);
+		float fissure = 0.48*split.r+0.19*split.b+0.18*chips;
+		rgb = mix(rgb,vec3(0.82,0.86,0.90),milk);
+		rgb += vec3(0.95,0.98,1.0)*locked*(fissure+0.52*glint_air)*(1.0-0.69*edge);
 	}
 	float solid = 1.0-smoothstep(-0.45,0.46,d*r);
 	float shadow = 0.46*(1.0-smoothstep(0.0,2.52,d*r))*smoothstep(-0.85,0.2,-facing);

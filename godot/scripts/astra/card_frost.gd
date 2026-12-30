@@ -5,7 +5,7 @@ extends "res://scripts/astra/legend_stage.gd"
 const Water := preload("res://scripts/astra/rime_water.gd")
 const PERIOD := 14.7
 const LEAD := 1.32
-const TRIANGLES := 112000 # The obsidian and its matrix can exceed 82k together.
+const TRIANGLES := 84000 # Keep the 82,786-triangle obsidian with its matrix.
 const MAX_SURFACES := 12
 enum { GROW, SNAP, THAW, DRIP, TICK_A, TICK_B }
 var _field := Field.new()
@@ -20,9 +20,10 @@ var _buffer: BackBufferCopy
 var _touch_id := 0
 var _last_tap := -10.0
 var _last_drop := -10.0
+var _heated := false
 var _marks: Array[Vector3] = [Vector3(0,0,-10),Vector3(0,0,-10)]
 var _returns: Array[Vector3] = [Vector3.ZERO,Vector3.ZERO]
-var _blooms: Array[Bloom] = []
+var _sprigs: Array[Sprig] = []
 var _roots := PackedVector4Array()
 var _layout := Vector3.ZERO
 var _cycle := -1
@@ -32,17 +33,19 @@ var _rim_line := 0.0
 var _ticks := 0
 
 
-class Bloom:
-	var p: Vector2
-	var axis: Vector2
+class Sprig:
+	var points: PackedVector2Array
+	var tex: PackedVector2Array
 	var start: float
 	var contact: bool
+	var strength: float
+	var duration: float
 
 
 class Field:
 	var ice := ShaderMaterial.new()
 	var silver := ShaderMaterial.new()
-	var water: Shader
+	var water := ShaderMaterial.new()
 	var sounds: Array[AudioStream] = []
 
 	func read() -> void:
@@ -57,7 +60,10 @@ class Field:
 		silver.set_shader_parameter("corona",corona)
 		silver.set_shader_parameter("plume_map", load("res://assets/astra/rime_window.png"))
 		silver.set_shader_parameter("metal", Reveal.CARD_PAD)
-		water = load("res://shaders/astra_rime_water.gdshader")
+		water.shader = load("res://shaders/astra_rime_water.gdshader")
+		var lace: Texture2D = load("res://assets/astra/rime_lace.png")
+		silver.set_shader_parameter("lace_map",lace)
+		water.set_shader_parameter("lace_map",lace)
 		for path in ["astra/rime_freeze.wav", "amb/ice/crack_0.ogg", "astra/rime_thaw.wav",
 				"astra/rime_bead.wav", "sfx/bfh1_glass_hit_01.ogg", "sfx/bfh1_glass_hit_02.ogg"]:
 			sounds.append(load("res://assets/audio/" + path))
@@ -170,12 +176,7 @@ func _drip() -> void:
 
 func _freeze(p: Vector2, radius: float, contact: int) -> void:
 	var local := contact >= 0
-	var flower := Bloom.new()
-	flower.p = p
-	flower.start = seconds
-	flower.contact = local
-	flower.axis = Vector2.from_angle(0.27*p.x+0.12*p.y)*(14.0+radius*(5.7 if local else 3.45))
-	_blooms.append(flower)
+	_graft(p,radius,local)
 	_sound(TICK_A if _ticks%2 == 0 else TICK_B, -24.0+0.36*radius, 2.26-0.037*radius)
 	_ticks += 1
 	if local:
@@ -189,6 +190,49 @@ func _freeze(p: Vector2, radius: float, contact: int) -> void:
 		# beat the stone to the nearest brass, even before the next snap.
 		_roots.append(Vector4(p.x,p.y,_phase+0.27,0.0))
 		_send_roots()
+
+
+# Join the nearest arrested neighbour, then head for the nearest cold
+# edge. On the ledge, a long lateral branch climbs back into the pane.
+func _graft(p: Vector2, radius: float, local: bool) -> void:
+	if radius < 2.8 or p.y > _rim_line+3.0: return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([_seed,_cycle,Vector2i(p)])
+	var side := 1.0 if p.x < width*0.5 else -1.0
+	var gap := minf(p.x,width-p.x)
+	var sill := _rim_line-p.y
+	var edge := Vector2(-side*gap,rng.randf_range(-32.0,28.0))
+	if sill < gap: edge = Vector2(rng.randf_range(-42.0,42.0),sill)
+	var near := _water.neighbour(p, radius+7.0, 144.0 if radius > 6.0 else 72.0)
+	if near != Vector2.ZERO:
+		_shoot(p,near,rng,local,0.86)
+	if radius < 5.0:
+		if near == Vector2.ZERO:
+			_shoot(p,Vector2.from_angle(rng.randf()*TAU)*rng.randf_range(19,34),rng,local,0.61)
+		return
+	var reach_to := 90.0 if local else 164.0
+	if edge.length() > 19.0 and (near == Vector2.ZERO or absf(edge.angle_to(near)) > 0.39):
+		_shoot(p,edge.limit_length(reach_to),rng,local,0.92)
+	var axis := Vector2(side*rng.randf_range(0.23,1.0),rng.randf_range(-1.0,0.64))
+	if sill < 59.0: axis.y = -1.0
+	var size := rng.randf_range(29.0,53.0)+radius*1.94
+	_shoot(p,axis.normalized()*size,rng,local,0.86)
+	_shoot(p,axis.normalized().rotated(side*rng.randf_range(-2.2,-0.83))*size*0.69,rng,local,0.72)
+
+
+func _shoot(p: Vector2, delta: Vector2, rng: RandomNumberGenerator, local: bool, opacity: float) -> void:
+	var arm := Sprig.new()
+	var cross := delta.orthogonal()*rng.randf_range(0.22,0.33)
+	if rng.randf() < 0.5: cross = -cross
+	var end := p+delta
+	arm.points = PackedVector2Array([p-cross,end-cross,end+cross,p+cross])
+	var uv := Vector2(2.0+0.25*rng.randi_range(0,1),0.25*rng.randi_range(0,1))
+	arm.tex = PackedVector2Array([uv,uv+Vector2(0.25,0),uv+Vector2(0.25,0.25),uv+Vector2(0,0.25)])
+	arm.contact = local
+	arm.start = seconds+rng.randf_range(0.13,0.29)
+	arm.duration = 0.14+delta.length()*(0.007 if local else 0.009)
+	arm.strength = opacity
+	_sprigs.append(arm)
 
 
 func _send_roots() -> void:
@@ -205,6 +249,7 @@ func touch() -> void:
 	var p := point(view,at/view.size)
 	if p.y < 48.0 or p.y > rim-5.0: return
 	_last_tap = seconds
+	_heated = true
 	var slot := _touch_id % 2
 	# Hold the projection at press time so that the clean patch turns
 	# with the facets. The water is free to slide on the stationary pane.
@@ -239,6 +284,11 @@ func _edge() -> void:
 	_focus = project(source).clamp(Vector2(width*0.17,69),Vector2(width*0.83,_rim_line*0.8))
 	var mat := _field.silver
 	mat.set_shader_parameter("focus",_focus)
+	# Lock the wave to the facets as seen at nucleation, just like a tap.
+	var shot := cam.get_camera_projection()*Projection(cam.get_camera_transform().affine_inverse()*stone.global_transform)
+	_field.ice.set_shader_parameter("casting",shot)
+	_field.ice.set_shader_parameter("pane",point(view,Vector2.ZERO))
+	_field.ice.set_shader_parameter("focus",_focus)
 	mat.set_shader_parameter("frame",Vector4(width,card.size.y,Reveal.CARD_R,_rim_line))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _seed+_cycle*37
@@ -289,25 +339,29 @@ func advance(dt: float) -> void:
 	if previous < 0.48 and _phase >= 0.48:
 		_sound(GROW,-11.5,0.97+0.061*sin(lap*1.56))
 	if previous < 8.04 and _phase >= 8.04:
-		_water.thaw(Vector2(width,_rim_line),project(source),seconds+PERIOD-_phase)
+		var peaks := PackedVector2Array([project(source),project(heart)])
+		for i in mini(12,tips.size()): peaks.append(project(tips[i]))
+		_water.thaw(Vector2(width,_rim_line),peaks,seconds+PERIOD-_phase)
 		_sound(THAW,-14.5,0.88)
-	inner.visible = (_phase >= 0.0 and _phase < 11.83) or seconds-_last_tap < 3.6
+	inner.visible = (_phase >= 0.21 and _phase < 11.83) or _heated
 	_field.ice.set_shader_parameter("from_world",stone.global_transform.affine_inverse())
 	_field.ice.set_shader_parameter("window",view.size)
 	_field.ice.set_shader_parameter("phase",_phase)
 	_field.silver.set_shader_parameter("phase",_phase)
 	_captions()
 	_field.silver.set_shader_parameter("turn",stone.global_basis.z)
-	var top := point(view,Vector2.ZERO)
-	for i in 2: _warmth(i,top)
+	if _heated:
+		var top := point(view,Vector2.ZERO)
+		for i in 2: _warmth(i,top)
+		_heated = seconds-_last_tap < 3.55
 	_water.step(seconds,dt,_rim_line+1.6,card.size.y)
 	if _water.visible:
 		_buffer.rect = _water.area.grow(28.0)
 		_buffer.copy_mode = BackBufferCopy.COPY_MODE_RECT
 	else:
 		_buffer.copy_mode = BackBufferCopy.COPY_MODE_DISABLED
-	while not _blooms.is_empty() and seconds-_blooms[0].start > 4.1:
-		_blooms.pop_front()
+	while not _sprigs.is_empty() and seconds-_sprigs[0].start > 4.8:
+		_sprigs.pop_front()
 
 
 func _quad(p: Vector2, r: Vector2, mode: float, alpha := 1.0) -> void:
@@ -320,17 +374,13 @@ func _quad(p: Vector2, r: Vector2, mode: float, alpha := 1.0) -> void:
 
 func paint() -> void:
 	if (_phase > -1.17 and _phase < 12.35) or seconds-_last_tap < 3.6:
-		_quad(card.size*0.5,card.size*0.5,0.0)
-	for bloom in _blooms:
-		var age := seconds-bloom.start
-		var strength := pulse(age,0.16,0.46,0.96,2.1) if bloom.contact else pulse(age,0.21,0.67,1.44,3.75)
+		_quad(card.size*0.5,card.size*0.5+Vector2.ONE*6.0,0.0)
+	for arm in _sprigs:
+		var age := seconds-arm.start
+		var strength := pulse(age,0.0,0.24,0.96,2.1) if arm.contact else pulse(age,0.0,0.27,1.86,4.7)
 		if strength < 0.001: continue
-		var a := bloom.axis
-		var b := a.orthogonal()
-		var p := bloom.p
-		draw_primitive(PackedVector2Array([p-a+b,p+a+b,p+a-b,p-a-b]),
-			PackedColorArray([Color(minf(1.0,age/1.5),float(bloom.contact),0.0,strength)]),
-			PackedVector2Array([Vector2(2,0),Vector2(3,0),Vector2(3,1),Vector2(2,1)]))
+		var progress := clampf(age/(arm.duration*1.12),0.0,1.0)
+		draw_primitive(arm.points,PackedColorArray([Color(progress,float(arm.contact),0.0,strength*arm.strength)]),arm.tex)
 	var cold := pulse(_phase,0.06,0.36,0.51,1.04)
 	if cold > 0.01:
 		_quad(project(source),Vector2.ONE*30.0,4.0,cold)

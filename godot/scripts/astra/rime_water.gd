@@ -25,7 +25,7 @@ class Drop:
 	var fade := 1.0
 
 var _drops: Array[Drop] = []
-var _water := ShaderMaterial.new()
+var _water: ShaderMaterial
 var _rng := RandomNumberGenerator.new()
 var _now := 0.0
 var _sill := 0.0
@@ -33,8 +33,8 @@ var _bottom := 0.0
 var area := Rect2()
 
 
-func setup(shader: Shader, seed_value: int) -> void:
-	_water.shader = shader
+func setup(shader: ShaderMaterial, seed_value: int) -> void:
+	_water = shader
 	material = _water
 	_rng.seed = seed_value
 	visible = false
@@ -53,26 +53,55 @@ func _bead(p: Vector2, radius: float, birth: float, freeze: float, speed: float,
 	_drops.append(b)
 
 
-# Start in the melting combs, on the crown and on the cold sill. Small
-# menisci in the path of a larger drop are swept into it on contact.
-func thaw(size: Vector2, crown: Vector2, next_snap: float) -> void:
-	var mirror := _rng.randf() < 0.5
-	var order := [6, 2, 9, 0, 5, 10, 3, 8, 1, 7, 4, 11]
-	var sites := [Vector2(0.85,0.25), Vector2(0.13,0.28), Vector2(0.69,0.81),
-		Vector2(0.22,0.74), Vector2(0.47,0.31), Vector2(0.93,0.59),
-		Vector2(0.06,0.54), Vector2(0.76,0.38), Vector2(0.38,0.90),
-		Vector2(0.32,0.23), Vector2(0.61,0.53), Vector2(0.46,0.80)]
-	for i in sites.size():
-		var uv: Vector2 = sites[i]
-		if mirror: uv.x = 1.0 - uv.x
-		var p := uv * size + Vector2(_rng.randf_range(-6,6), _rng.randf_range(-11,11))
-		if i == 4: p = crown
-		p = p.clamp(Vector2(21,76),size-Vector2(21,19))
-		var birth := _now + 0.225*i + 0.54*uv.y + _rng.randf_range(-0.15,0.15)
+# Only connect to stationary beads still on the viewing pane.
+func neighbour(p: Vector2, gap: float, limit: float) -> Vector2:
+	var target := Vector2.ZERO
+	for b in _drops:
+		if not b.frozen or b.fade < 0.3 or b.p.y > _sill+2.0: continue
+		var distance := p.distance_to(b.p)
+		if distance > gap and distance < limit:
+			target = b.p-p
+			limit = distance
+	return target
+
+
+# Pick separated condensation points on this silhouette and its two
+# banks. Give runoff its own lanes so the moving water crosses the slate.
+func thaw(size: Vector2, peaks: PackedVector2Array, next_snap: float) -> void:
+	var sites := PackedVector2Array()
+	var order := range(12)
+	for i in range(11,0,-1):
+		var j := _rng.randi_range(0,i)
+		var prev: int = order[i]
+		order[i] = order[j]
+		order[j] = prev
+	var west := _rng.randf() < 0.5
+	for i in 12:
+		var runoff := i in [2,3,8]
+		var p := Vector2.ZERO
+		for attempt in 8:
+			if runoff:
+				var lane := 0.24 if i == 2 else (0.76 if i == 3 else 0.5)
+				p = size*Vector2(lane+_rng.randf_range(-0.13,0.13),_rng.randf_range(0.65,0.93))
+			elif i in [0,4,7,10]:
+				var k := 0 if i == 0 else _rng.randi_range(1,peaks.size()-1)
+				p = peaks[k]+Vector2.from_angle(_rng.randf()*TAU)*(0.0 if i == 0 else _rng.randf_range(15,77))
+			else:
+				var x := _rng.randf_range(0.06,0.32)
+				p = size*Vector2(x if west else 1.0-x,_rng.randf_range(0.19,0.79))
+			p = p.clamp(Vector2(22,79),size-Vector2(22,19))
+			var clear := true
+			for other in sites:
+				if other.distance_squared_to(p) < 52.0*52.0:
+					clear = false
+					break
+			if clear: break
+		sites.append(p)
+		if i in [1,5,6,9,11]: west = not west
+		var birth := _now + 0.225*i + 0.54*p.y/size.y + _rng.randf_range(-0.15,0.15)
 		var freeze := next_snap - 1.22 + float(order[i]) * 0.145
 		var r := _rng.randf_range(6.1,9.3) if i % 3 == 1 else _rng.randf_range(10.3,14.4)
-		var runoff := i in [2,3,8]
-		var speed := _rng.randf_range(15,41) if not runoff else 94.0
+		var speed := _rng.randf_range(14,39) if not runoff else 94.0
 		_bead(p, r, birth, freeze, speed, runoff)
 		var side := 1.0 if i%2 == 0 else -1.0
 		_bead(p+Vector2(6.0*side, 2.18*r),r*0.52,birth+0.12,freeze+0.25,4.0,false)
@@ -203,6 +232,8 @@ func _draw() -> void:
 		# Pack the wake and the radius into vertex attributes above the range of
 		# local UVs (±8 radii). No per-drop materials.
 		var freeze := smoothstep(0.0,0.44,_now-b.lock) if b.frozen else 0.0
-		var data := Color(clampf(b.speed/132.0,0.0,1.0),b.squash,freeze,b.fade)
+		# Velocity is zero once locked. Reuse its channel for orientation.
+		var motion := b.salt/TAU if freeze > 0.004 else clampf(b.speed/132.0,0.0,1.0)
+		var data := Color(motion,b.squash,freeze if freeze > 0.004 else 0.0,b.fade)
 		var attributes := PackedColorArray([data])
 		draw_primitive(pts,attributes,q)

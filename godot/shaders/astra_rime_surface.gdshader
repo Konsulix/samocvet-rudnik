@@ -4,6 +4,8 @@ render_mode unshaded, cull_back, depth_draw_never, fog_disabled;
 #include "res://shaders/astra/rime_contact.gdshaderinc"
 
 uniform mat4 from_world;
+uniform mat4 casting;
+uniform vec2 pane;
 uniform mat4 shot_a;
 uniform mat4 shot_b;
 uniform vec2 window;
@@ -14,6 +16,7 @@ uniform float tilt;
 instance uniform float bed = 0.0;
 varying vec3 site;
 varying vec3 face;
+varying vec4 cast_at;
 varying vec4 at_a;
 varying vec4 at_b;
 
@@ -23,8 +26,9 @@ void vertex() {
 	site = local.xyz;
 	face = mat3(from_world) * MODEL_NORMAL_MATRIX * NORMAL;
 	// Capture where THIS facet was when touched, even after a spin or zoom.
-	at_a = shot_a * local;
-	at_b = shot_b * local;
+	cast_at = phase < 5.2 ? casting * local : vec4(0.0);
+	at_a = heat_a.w > 0.1 ? shot_a * local : vec4(0.0);
+	at_b = heat_b.w > 0.1 ? shot_b * local : vec4(0.0);
 	VERTEX += NORMAL * (span * 0.0007 / max(0.001, length(to_stone[0].xyz)));
 }
 
@@ -58,9 +62,10 @@ void fragment() {
 	float ridge = seed.r * germ;
 	float field = water_field((p.xy+p.z*vec2(-0.62,0.18))*287.0);
 	float d = length(branch);
-	float t = phase - 0.13 - 2.67*d - 0.53*vein + 0.26*(field-0.5);
+	float wave = phase < 5.2 ? front_age(to_card(cast_at)+pane) : 2.0;
+	float t = wave + 0.10*(field-0.5) - 0.21*vein;
 	float growing = phase - 0.064 - path*0.94 - 0.45*d;
-	float crystal = ridge*smoothstep(-0.07,0.10,growing);
+	float crystal = ridge*smoothstep(-0.07,0.10,min(growing,wave));
 	float facet = mix(chip.b / max(0.056,chip.r),seed.b / max(seed.r,0.056),crystal);
 	float bevel = 0.39*facet + 0.61*chip.r;
 	vec2 slope = vec2(dFdx(bevel),dFdy(bevel))*2.4;
@@ -80,11 +85,11 @@ void fragment() {
 	vec2 b = footprint(to_card(at_b),heat_b,return_b,vein,field-0.5);
 	float regrow = max(a.y,b.y);
 	float heat = max(a.x,b.x);
-	float spread = max(regrow,max(crystal,smoothstep(-0.15,0.23,t)));
+	float spread = max(regrow,max(crystal,smoothstep(-0.054,0.18,t)));
 	float fern = max(chip.r*1.29*spread,crystal);
-	// A single rapid blanching, then let the mineral colour back through.
-	float shock = phase-0.27-d*0.42+(field-0.5)*0.18;
-	float snap = smoothstep(-0.03,0.13,shock)*(1.0-smoothstep(0.18,0.98,shock));
+	// A brief local whitening just behind the tips, with clear mineral ahead.
+	float shock = wave+(field-0.5)*0.085;
+	float snap = smoothstep(-0.02,0.07,shock)*(1.0-smoothstep(0.09,0.53,shock));
 	float wet = wet_lip(thaw)*(1.0-regrow)*spread;
 	float keep = max(1.0-thaw,regrow)*(1.0-heat);
 	if ((spread+snap)*keep+wet < 0.001) { discard; }
@@ -100,6 +105,6 @@ void fragment() {
 	float glint = flash*fern + wet*max(0.0,relief)*sky;
 	ALBEDO = color*color + vec3(1.0)*glint*0.89;
 	float body = (0.035+0.081*sky+0.13*rim*rim+0.20*deposit*field)*(1.0-0.46*bed);
-	float ice = body*spread+(0.39+0.27*deposit)*fern+snap*(0.38+0.28*field);
+	float ice = body*spread+(0.39+0.27*deposit)*fern+snap*(0.27+0.19*field);
 	ALPHA = clamp(ice*keep+wet*(0.048+0.19*glint)*(1.0-heat),0.0,0.95);
 }
