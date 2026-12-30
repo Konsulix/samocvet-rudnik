@@ -13,6 +13,7 @@ var _roar: AudioStreamPlayer
 var _rumble: AudioStreamPlayer
 var _time := 0.0
 var _roared := -4.0
+var _warning_at := -1.0
 
 
 func prepare(parent: Node, number: int) -> void:
@@ -44,6 +45,14 @@ func listen(shown: bool, flame: float, hush: float, time: float) -> void:
 		return
 	_muted = false
 	_time = time
+	if _warning_at>=0.0 and _rumble and _rumble.playing:
+		# Answer the held hand with the first low note. Let it die with
+		# the two eyes even if the player lifts their finger early.
+		var gain := minf(smoothstep(.018,.61,hush),1.-smoothstep(1.43,2.16,time-_warning_at))
+		if gain<=.002 or (_roar and _roar.playing):
+			_rumble.stop()
+		else:
+			_rumble.volume_db = -16.1+linear_to_db(gain)
 	if _roar and _roar.playing:
 		# The throat opens with the jaw. Give the first crack of brass
 		# some space and let the growl die with the receding mouth.
@@ -94,6 +103,16 @@ func play(key: String, db: float, pitch: float, take := -1, start := 0.0) -> voi
 		v.pitch_scale = pitch*_rng.randf_range(0.955,1.049)
 		v.play(start)
 		break
+
+
+func lurk(hand := false) -> void:
+	if _muted or (_rumble and _rumble.playing):
+		return
+	_warning_at = _time if hand else -1.0
+	if hand:
+		play("bear_lurk",-22.0,0.706,0,0.084)
+	else:
+		play("bear_lurk",-14.5,0.81,0,0.17)
 
 
 func step(nearby: float) -> void:

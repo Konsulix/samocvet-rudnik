@@ -111,7 +111,7 @@ func _beats(dt: float, sound: Sound) -> void:
 		sound.play("den_huff",-13.6,0.749,0)
 		breath = 0.0
 	if _cue(1.38,dt) and _strike>3.74:
-		sound.play("bear_lurk",-14.5,0.81,0,0.17)
+		sound.lurk()
 	if _cue(2.89,dt) and kind==SNIFF:
 		sound.play("den_huff",-13.0,0.87,2)
 		breath = 0.0
@@ -147,7 +147,7 @@ func advance(now: float, dt: float, sound: Sound) -> void:
 	if _hold>=0.0:
 		_hold += dt
 		if _hold>=0.76 and _hold-dt<0.76 and at<0.0:
-			sound.play("bear_lurk",-15.6,0.78,0,0.42)
+			sound.lurk(true)
 	_look = move_toward(_look,smoothstep(0.41,1.21,_hold),dt*1.72)
 	tease = move_toward(tease,0.0,dt*1.28)
 	if at<0.0 and now>=_next and _look<0.04:
