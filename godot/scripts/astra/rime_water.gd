@@ -147,8 +147,7 @@ func _slide(b: Drop, dt: float) -> void:
 		if b.runoff: released.emit()
 	var limit := _bottom-0.45*b.r if b.runoff and b.landed and _now > b.pause else rail
 	var pinned := b.p.y >= limit-0.01
-	var flatten := 0.59 if pinned else 0.0
-	if b.p.y >= _bottom-0.45*b.r-0.1: flatten = 0.96
+	var flatten := 0.16 if pinned else 0.0
 	b.squash = move_toward(b.squash,flatten,dt*4.8)
 	# Contact-line pinning and release. Distance controls the wobble,
 	# so it stops moving when the bead stops.
@@ -163,14 +162,17 @@ func _slide(b: Drop, dt: float) -> void:
 	b.p.x += dy*(0.115*cos(0.064*b.distance+b.salt)+0.05*cos(0.16*b.distance))
 	var retreat := 10.0 if b.speed > 15.0 else 31.0
 	if b.runoff and b.p.y > _sill:
-		# Flatten against the foot before stopping. Wait for the wet
-		# trail to leave the button before freezing the puddle.
-		var gap_bottom := _bottom-0.45*b.r-b.p.y
-		b.squash = maxf(b.squash,0.96*(1.0-smoothstep(0.0,1.26*b.r,gap_bottom)))
-		if gap_bottom < 0.1: retreat = 115.0
+		# Still a drop at the foot of the card: it drains away over the brass, no puddle.
+		b.squash = move_toward(b.squash,0.0,dt*4.8)
+		if _bottom-0.45*b.r-b.p.y < 1.0:
+			retreat = 115.0
+			b.mass = maxf(0.0,b.mass*(1.0-dt*5.5)-dt*30.0)
+			if b.mass < 4.0:
+				b.r = 0.0
+				b.fade = 0.0
 	b.tail = clampf(b.tail+dy-dt*retreat,0.0,3.54*b.r)
 	if _now < b.lock: return
-	if b.runoff and (b.squash < 0.95 or b.tail > 0.3*b.r): return
+	if b.runoff: return
 	b.frozen = true
 	b.speed = 0.0
 	b.lock = _now
