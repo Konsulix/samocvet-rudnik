@@ -159,13 +159,19 @@ func _herd(dt: float, visit: Visit) -> void:
 		var pace := maxf(stop*stop,visit.run*4.53*a.startle)
 		a.pace = move_toward(a.pace,pace,dt*a.startle*(13.0 if visit.run>.4 else 6.7))
 		var distance := a.speed*dt*a.pace
+		if i%2==1 and not _animals[i-1].away:
+			# A startled follower can catch up but not run through its
+			# companion. Plant its feet according to the actual travel.
+			var lead := _walk[i-1]
+			var room := (lead.x-b.x)*a.heading-.5*(lead.z+b.z)
+			distance = minf(distance,maxf(0.,room))
 		b.x += a.heading*distance
 		if (b.x-w*.5)*a.heading>(w+b.z)*.5+1.:
 			a.away = true
 			_walk[i] = Vector4.ZERO
 			continue
 		a.gait = fposmod(a.gait+8.*distance/a.stride,8.)
-		b.y = a.feet+(b.x-w*.5)*a.slope-.014*b.w*cos(a.gait*PI*.5)
+		b.y = maxf(b.w+1.,a.feet+(b.x-w*.5)*a.slope-.014*b.w*cos(a.gait*PI*.5))
 		f.y = floorf(a.gait)
 		_walk[i] = b
 		_figures[i] = f
