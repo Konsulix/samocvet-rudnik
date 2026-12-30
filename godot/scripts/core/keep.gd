@@ -16,6 +16,8 @@ static func release() -> void:
 
 const PATHS := [
 	"res://assets/astra/legend_basalt.png",
+	"res://assets/astra/lava_impact.ogg", "res://assets/astra/lava_surge.ogg",
+	"res://assets/astra/lava_strain.ogg", "res://assets/astra/lava_scale.ogg",
 	"res://assets/textures/dense_sand/dense_sand_disp_1k.jpg", "res://assets/textures/dense_sand/dense_sand_diff_1k.jpg",
 	"res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg", "res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg",
 	"res://assets/textures/gold/gold_diff.png", "res://assets/textures/gold/gold_nrm.png", "res://assets/textures/gold/gold_rough.png",

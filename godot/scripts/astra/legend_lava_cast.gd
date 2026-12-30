@@ -120,12 +120,13 @@ func _brass(stage: Stage, panel: PanelHeat, ash: Ash, sound: Sound) -> void:
 			if upper:
 				ash.splash(Vector2(x,limit),0.38)
 				panel.catch_button(x,stage.seconds)
-				sound.strike("br_clang",-21.0,1.04+0.29*i)
+				sound.strike("rock",-18.0,1.12+0.23*i)
+				sound.strike("yaga_sizzle",-20.0,1.74)
 			beads[i] = Vector4.ZERO
 			_done[i] = 1
 			continue
 		if free >= 0.0 and beads[i].w < 0.0:
-			sound.strike("frost_drip",-21.0,0.72+0.13*i)
+			sound.strike("cab_iron",-24.0,0.61+0.11*i)
 		beads[i] = Vector4(end.x,end.y,r*smoothstep(0.0,0.61,u),free)
 
 
