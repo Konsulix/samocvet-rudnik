@@ -53,28 +53,22 @@ METALS = {
     "silver": [[16, 18, 22], [56, 62, 72], [112, 120, 132], [172, 180, 190], [226, 232, 238], [255, 255, 255]],
     # Champagne gold in the light, umber in the reflections.
     "gold": [[25, 16, 15], [79, 52, 33], [153, 111, 63], [213, 176, 113], [255, 233, 178], [255, 252, 235]],
-    "rose": [[28, 14, 15], [88, 48, 44], [160, 98, 84], [214, 156, 134], [250, 212, 192], [255, 244, 236]],
-    # (26.12) tempered steel, a legend's: this is its light, the film's colours run across it (FILM)
-    "temper": [[14, 14, 18], [50, 50, 58], [104, 104, 116], [166, 166, 178], [226, 226, 234], [255, 255, 255]],
+    # (30.12, the owner) between silver and gold two metals of a colour of their own: blued steel, as a watch's hands,
+    # and amethyst gold (gold with aluminium), the calmer of the two. Gold is a legend's.
+    "blue": [[6, 10, 26], [16, 34, 82], [30, 66, 146], [58, 108, 198], [134, 178, 238], [226, 240, 255]],
+    "violet": [[18, 11, 20], [52, 33, 58], [96, 64, 104], [140, 102, 146], [198, 166, 200], [246, 236, 246]],
     "calm": [[22, 15, 14], [70, 48, 32], [132, 98, 58], [182, 148, 96], [222, 196, 146], [246, 232, 204]],
     # the same gold out of the light: a tab not chosen
     "calm_dim": [[14, 10, 9], [42, 29, 20], [76, 57, 35], [104, 84, 56], [134, 115, 84], [170, 154, 126]],
 }
+# rose gold: no frame's any more, but bronze takes its glyphs and its gene bars from it
+METALS["rose"] = [[28, 14, 15], [88, 48, 44], [160, 98, 84], [214, 156, 134], [250, 212, 192], [255, 244, 236]]
 NOW = "gold"
-
-
-# the film on hot steel, left to right: straw, copper, purple, violet, blue, sea blue
-FILM = np.array([[226, 186, 110], [206, 120, 84], [168, 76, 130], [104, 78, 184], [62, 112, 206], [70, 170, 190]], float) / 190
 
 
 def ramp(light, name):
     rgb = np.stack([np.interp(light, [0, .25, .48, .68, .92, 1.17], channel)
                     for channel in np.array(METALS[name], float).T], axis=-1)
-    if name == "temper":
-        across = np.broadcast_to(np.linspace(0, 1, light.shape[1])[None, :], light.shape)
-        film = np.stack([np.interp(across, np.linspace(0, 1, 6), channel) for channel in FILM.T], axis=-1)
-        white = np.clip((light - .75) / .4, 0, 1)[..., None]      # the brightest glints stay white
-        rgb = rgb * (film * (1 - white) + white)
     return rgb
 
 
@@ -245,7 +239,7 @@ def controls():
     h = heart(x, y)
     top, foot = np.array([255, 244, 216.]), np.array([212, 196, 163.])
     if NOW != "gold":
-        # the glyphs take a light tone of the card's metal (tempered steel: its bare light)
+        # the glyphs take a light tone of the card's metal
         p = np.array(METALS[NOW], float)
         if NOW == "bronze":
             p = np.array(METALS["rose"], float) * .5 + np.array(METALS["gold"], float) * .5
@@ -561,7 +555,7 @@ def ground():
 
 if __name__ == "__main__":
     KIT = DEST.parent
-    for NOW in sys.argv[1:] or ["bronze", "silver", "rose", "gold", "temper"]:
+    for NOW in sys.argv[1:] or ["bronze", "silver", "blue", "violet", "gold"]:
         DEST = KIT / "find" / NOW
         DEST.mkdir(parents=True, exist_ok=True)
         frame()

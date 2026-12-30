@@ -79,7 +79,7 @@ static func bake() -> void:
 
 ## its light is of the card's metal, as the bar it runs along (23.12, the user; Reveal.wear)
 const TINT := {bronze = Vector3(1.0, 0.62, 0.42), silver = Vector3(0.72, 0.82, 1.0), gold = Vector3(1.0, 0.72, 0.34),
-	rose = Vector3(1.0, 0.6, 0.48), temper = Vector3(0.78, 0.64, 1.0)}
+	blue = Vector3(0.42, 0.66, 1.0), violet = Vector3(0.9, 0.62, 1.0)}
 func take_metal() -> void:
 	var c: Vector3 = TINT[get_meta("metal", "gold")]
 	(material as ShaderMaterial).set_shader_parameter("tint", c)
