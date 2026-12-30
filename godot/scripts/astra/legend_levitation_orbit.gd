@@ -7,7 +7,10 @@ const CELL := 112
 const COLUMNS := 4
 const ROWS := 3
 const DIAMETERS := [44, 24, 49, 27, 35, 23, 41, 31, 51, 26]
-const SMALL := [12, 21, 14, 17, 10, 13, 22, 12, 15, 18]
+const SMALL := [18, 29, 20, 24, 16, 19, 30, 18, 21, 26]
+# Crumbs hang by the matrix all the time. A little over half are rock (body 5), the rest the mineral.
+const CRUMBS := 28
+const ROCK := 5
 
 var _plane: PlaneView
 var _studio: SpecStudio
@@ -16,6 +19,12 @@ var _near := Node2D.new()
 var _bodies: Array[Chip] = []
 var _angle := 0.19
 var _order: Array[Chip] = []
+var _crumbs: Array[Vector4] = []   # side -1..1, height, size, body
+var _base := Vector2.ZERO
+var _reach := 80.0
+var _crumb_k := 0.0
+var _gust := 0.0
+var _time := 0.0
 
 
 class Chip:
@@ -87,9 +96,26 @@ func setup(plane: PlaneView, pieces: Array[ArrayMesh], seed_value: int) -> void:
 		chip.diameter = SMALL[i]
 		chip.small = true
 		_order.append(chip)
+	for i in CRUMBS:
+		# Most drift beside the matrix, a few below it: loose, never a string of beads.
+		var side := 1.0 if i % 2 else -1.0
+		var x := side * (rng.randf_range(0.72, 1.5) if i % 7 < 5 else rng.randf_range(0.05, 0.7))
+		var rock := i % 9 < 5
+		var body := ROCK if rock else [0, 2, 4, 7, 8][i % 5] as int
+		var size := rng.randf_range(4.0, 8.5) if i % 4 else rng.randf_range(9.0, 14.0)
+		_crumbs.append(Vector4(x, rng.randf(), size, body))
+
+
+# base: the lowest point of the floating stone; reach: its half width; both in card points.
+func crumbs(base: Vector2, reach: float, k: float) -> void:
+	_base = base
+	_reach = reach
+	_crumb_k = k
 
 
 func fly(dt: float, t: float, width: float, rim: float, burst: float) -> void:
+	_time = t
+	_gust = burst
 	# Common angular velocity keeps the order even when tapped repeatedly.
 	_angle = fposmod(_angle + dt * (0.32 + 0.69 * burst), TAU)
 	for body in _bodies:
@@ -103,7 +129,7 @@ func fly(dt: float, t: float, width: float, rim: float, burst: float) -> void:
 		var sway := sin(0.77 * t + c.phase * 5.0)
 		# A broad turn gives the returning pieces time outside the brass.
 		# At the layer change each silhouette clears the rim by half its span.
-		var edge := minf(26.0, c.diameter * 0.82)
+		var edge := minf(38.0, c.diameter * 1.08)
 		var radius := width * 0.5 + 2.0 + edge * 0.52
 		var x := side * (radius * (1.0 + 0.15 * front * front) + burst * (6.0 + 48.0 * front * front))
 		var slope := 0.235 * side - 0.032 * sin(2.0 * a)
@@ -115,7 +141,7 @@ func fly(dt: float, t: float, width: float, rim: float, burst: float) -> void:
 		c.at = _plane.project_point(Vector2(width * 0.5 + x, y))
 		c.depth = front * (0.76 if c.small else 1.0)
 		c.span = lerpf(edge, c.diameter * 1.12, smoothstep(0.0, 0.85, front))
-		c.span *= 1.0 + minf(front, 0.0) * 0.32 + 0.10 * burst
+		c.span *= 1.0 + minf(front, 0.0) * 0.22 + 0.10 * burst
 	_order.sort_custom(_by_depth)
 	_far.queue_redraw()
 	_near.queue_redraw()
@@ -135,7 +161,23 @@ func _draw_pass(layer: Node2D, front: bool) -> void:
 			var shade := Vector2(3.0, 8.0) * c.depth
 			layer.draw_texture_rect_region(atlas, Rect2(shade - 0.5 * d, d), c.source, Color(0.04, 0.02, 0.01, 0.22))
 		layer.draw_texture_rect_region(atlas, Rect2(-0.5 * d, d), c.source)
+	if front and _crumb_k > 0.01: _draw_crumbs(layer, atlas)
 	layer.draw_set_transform(Vector2.ZERO)
+
+
+func _draw_crumbs(layer: Node2D, atlas: Texture2D) -> void:
+	for i in _crumbs.size():
+		var g := _crumbs[i]
+		var phase := i * 7.61
+		var out := absf(g.x)
+		# Under the matrix they keep below its edge; past its sides they may hang higher.
+		var x := g.x * (_reach + 6.0) + signf(g.x) * 26.0 * _gust * (0.4 + out)
+		var y := lerpf(8.0 + 26.0 * g.y, 22.0 - 118.0 * g.y, smoothstep(0.62, 1.05, out))
+		x += 5.0 * sin(phase + _time * 0.61)
+		y += 5.5 * sin(phase * 1.7 + _time * 0.93) + (g.y - 0.65) * 34.0 * _gust
+		var d := Vector2.ONE * g.z * 1.8
+		layer.draw_set_transform(_plane.project_point(_base + Vector2(x, y)), phase + 0.23 * _time * (1.0 if i % 2 else -1.0))
+		layer.draw_texture_rect_region(atlas, Rect2(-0.5 * d, d), _bodies[int(g.w)].source, Color(1, 1, 1, _crumb_k))
 
 
 func _exit_tree() -> void:

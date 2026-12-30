@@ -173,6 +173,8 @@ func _position_stone(appear: float) -> void:
 	stone.position.y = _rest + (up - rest) * (-xf.origin.z / focal)
 	_placed = stone.position.y
 	var floor_y := origin.y + minf(bottom + rest, sill)
+	if is_instance_valid(_orbit):
+		_orbit.crumbs(Vector2(width * 0.5, origin.y + bottom + rest - up), clampf(extent, 50.0, 128.0), zoom_fade * appear)
 	var altitude := up / 54.0
 	var span := clampf(extent * 0.86, 46.0, 104.0)
 	var radius := Vector2(span * (1.0 + 0.33 * altitude), 10.0 + 12.0 * altitude)
