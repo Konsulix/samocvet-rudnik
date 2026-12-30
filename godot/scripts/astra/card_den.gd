@@ -34,6 +34,10 @@ class Totem extends Materials:
 
 
 static func attach(ctx: Dictionary) -> void:
+	if "den=new" in OS.get_cmdline_user_args():
+		if ctx.data.get("beast","")=="bear" and ctx.data.get("form","")=="skull":
+			Keep.res("res://scripts/astra/card_den_cave.gd").call("attach",ctx)
+		return
 	var fx: Node2D = load("res://scripts/astra/card_den.gd").new()
 	fx.layers = Totem.new()
 	fx.start(ctx,"den",["breath","rake"])

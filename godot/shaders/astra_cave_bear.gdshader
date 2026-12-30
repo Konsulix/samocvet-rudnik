@@ -105,7 +105,7 @@ void fragment() {
 		float glint = sat(dot(n,vec3(0.497,0.416,0.759)));
 		float pores = grain(floor(rest*vec3(204.,170.,209.)));
 		float edge = 0.79*nose+0.37+0.33*tooth;
-		float depth = smoothstep(0.89,1.51,rest.z);
+		float depth = smoothstep(0.62,1.35,rest.z);
 		float shine = depth*(0.39+0.91*pores)*edge;
 		vec3 wet = lamps.x*fire*(pow(spec,29.)+0.13*grazing*near_side)
 				 + sky*(0.20*pow(glint,43.)+0.081*grazing*far_side);
@@ -117,7 +117,7 @@ void fragment() {
 		out_c = albedo*(0.021+0.183*light)*depth*vec3(1.0,0.60,0.33);
 		out_c += albedo*tooth*depth*dip*(0.113+0.40*flame)*vec3(1.,0.74,0.53);
 		out_c += shine*wet*(0.49+0.39*nose);
-		out_c += 0.021*albedo*animal.y*depth;
+		out_c += (0.057+tooth*0.031)*albedo*animal.y*depth*vec3(1.,.51,.25);
 		out_c *= 1.0-0.22*tongue;
 	}
 	ALBEDO = vec3(0.0015,0.0018,0.0025) + out_c*strength;

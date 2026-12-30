@@ -1,0 +1,132 @@
+shader_type canvas_item;
+render_mode unshaded;
+
+// The two torch positions and relief follow CardDen. Project the pigment
+// straight into limestone instead of allocating a paintings viewport.
+uniform sampler2D stone : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D relief : repeat_enable, filter_linear_mipmap;
+uniform sampler2D pigment : source_color, repeat_disable, filter_linear_mipmap;
+uniform sampler2D bear : repeat_disable, filter_linear_mipmap;
+uniform vec2 size = vec2(330.,196.);
+uniform float ledge = 62.;
+uniform vec4 phase;
+uniform vec4 cast;
+uniform vec4 walk[5];
+uniform vec4 figures[5];
+uniform vec4 prints[4];
+uniform vec4 signs[4];
+varying vec2 point;
+
+void vertex() { point = VERTEX; }
+
+float hash(vec2 p) {
+	vec3 v = fract(p.xyx*vec3(.1031,.0919,.1137));
+	v += dot(v,v.zyx+31.71);
+	return fract((v.x+v.z)*v.y);
+}
+
+vec4 daub(vec2 tile, vec2 f) {
+	// Three-pixel transparent gutter round each image.
+	const vec2 inset = vec2(3.0/244.,3.0/204.);
+	return texture(pigment,(tile+mix(inset,vec2(1.)-inset,f))*.125);
+}
+
+float silhouette(vec2 p, vec3 n) {
+	// Front paw and ear above the lettering, the shoulder thrown right
+	// down to the feet of the wall. The stone breaks the penumbra up.
+	float dark = cast.x;
+	if (dark<.001) return 0.;
+	float extent = (ledge*2.35+33.)*(.92+.08*dark+.129*cast.z);
+	vec2 at = vec2(size.x*(.5-.084*cast.y),
+		ledge*(1.43-1.39*dark)-.028*extent-7.*cast.z+6.*cast.w);
+	vec2 q = p-at+n.xy*1.07;
+	q.x += (phase.y-phase.z)*5.;
+	q.x *= cast.y;
+	q.x -= (.24*cast.w-.09*cast.z)*(extent-q.y);
+	q = q/extent+vec2(.5,0.);
+	if (q.x<=0. || q.x>=1. || q.y<=0. || q.y>=1.) return 0.;
+	float soft = 1.94+0.76*q.y+.45*sin(phase.x*5.);
+	float shadow = textureLod(bear,q,soft).r;
+	return dark*mix(shadow,textureLod(bear,q+vec2(-.017,.006),soft+.6).r,.21);
+}
+
+void fragment() {
+	vec2 p = point;
+	vec2 rock_uv = p/192.+vec2(.36,.07);
+	vec3 base = texture(stone,rock_uv).rgb;
+	vec3 nt = texture(relief,rock_uv).rgb*2.-1.;
+	float lum = dot(base,vec3(.32,.54,.14));
+	vec3 n = normalize(vec3(nt.xy*1.02,1.0));
+	float variation = texture(stone,rock_uv*.573+vec2(.3,.57)).g;
+	float wet = smoothstep(.44,.67,variation+.14*nt.y);
+	vec3 rock = mix(vec3(.318,.266,.232),vec3(.672,.589,.476),smoothstep(.15,.698,lum));
+	float cast_k = silhouette(p,n);
+	float grit = hash(floor(p*1.45));
+	float worn = clamp(.794+.43*(lum-.311)+.26*grit,0.,1.0);
+	vec3 soot = vec3(.064,.037,.021);
+	vec3 red = vec3(.596,.148,.055);
+	float soot_k = 0.;
+	vec3 ink = soot;
+	float mask = 1.;
+	if (p.y<ledge+5.) {
+		for(int i=0;i<5;i++){
+			vec4 box = walk[i];
+			vec2 local = (p-box.xy)/max(vec2(1.),box.zw)+vec2(.5,1.0);
+			if (min(local.x,local.y)<0. || max(local.x,local.y)>1.) continue;
+			vec4 f = figures[i];
+			local.x = .5+(local.x-.5)*f.z;
+			vec4 print = daub(f.yx,local);
+			float density = smoothstep(.067,.555,print.a)*f.w;
+			float ochre = smoothstep(.19,.698,print.r);
+			ink = mix(soot,red,ochre);
+			soot_k = density*(.915+.071*phase.w);
+		}
+	}
+	vec3 mark = vec3(0.);
+	float print_k = 0.;
+	for (int i=0;i<4;i++) {
+		vec4 stamp = prints[i];
+		float age = phase.x-stamp.w;
+		if (stamp.z<1. || age>13.5) continue;
+		vec2 q = (p-stamp.xy)/stamp.z;
+		if (dot(q,q)>.53) continue;
+		vec4 turn = signs[i];
+		float human = 1.-step(4.,turn.z);
+		float k = smoothstep(0.,.175+.165*human,age)*(1.-smoothstep(8.7,13.4,age));
+		mask *= 1.-k*(1.-smoothstep(.32,.606,length(q)));
+		q = vec2(dot(q,turn.xy),dot(q,vec2(-turn.y,turn.x)))+.5;
+		if (min(q.x,q.y)<0. || max(q.x,q.y)>1.) continue;
+		float pa = daub(vec2(turn.z,7.),q).a;
+		float power = smoothstep(.027,.43,pa*k*(.95+.75*grit));
+		if (power>print_k) {
+			mark = mix(vec3(.109,.041,.018),vec3(.846,.185,.054),human);
+			print_k = power;
+		}
+	}
+	rock *= mix(vec3(1.),ink,soot_k*worn*mask);
+	rock *= mix(vec3(1.),mark,print_k*worn);
+	vec3 lit = vec3(.106,.096,.092);
+	float shine = 0.;
+	for(int i=0;i<2;i++){
+		float flame = i==0 ? phase.y : phase.z;
+		float side = float(i);
+		vec3 light = vec3(mix(-19.,size.x+19.,side),-26.+phase.y*11.,53.)-vec3(p,0.);
+		float fall = flame*exp(-dot(light.xy,light.xy)*.0000161);
+		vec3 l = normalize(light);
+		float direct = max(0.,dot(n,l));
+		lit += mix(vec3(1.,.693,.391),vec3(1.,.776,.529),side)*fall*(.376+.983*direct);
+		vec3 hv = normalize(l+vec3(0.,0.,1.));
+		shine += pow(max(0.,dot(n,hv)),47.)*fall*wet;
+	}
+	// A grazing wash makes the animals legible. A broad band of lower
+	// values directly behind the stats leaves the price and words clear.
+	float lane = 1.-smoothstep(ledge-13.,ledge+11.,p.y);
+	float wash = exp(-abs(p.y-.52*ledge)*.016);
+	float fire = .5*(phase.y+phase.z);
+	lit += vec3(1.,.718,.447)*wash*(.46*fire+.287*cast.x);
+	vec3 color = rock*lit*(.79+.31*lane)+vec3(1.,.715,.435)*shine*.44;
+	color *= .74+.26*smoothstep(0.,20.,min(p.x,size.x-p.x));
+	color *= 1.-.33*smoothstep(ledge+28.,size.y,p.y);
+	color *= 1.-.806*cast_k;
+	COLOR = vec4(color,1.);
+}
