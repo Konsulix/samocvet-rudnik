@@ -301,7 +301,8 @@ static func is_record(s: Dictionary) -> bool:
 	return e.has("best") and int(e.best.id) == int(s.id)
 
 ## (24.12) Astra's own legendary effects of the card (her round 7, art/astra: res://scripts/astra/card_<id>.gd, `attach`), on a
-## stone of her builders: the record's `astra_fx`. Only the tester's panel gives them (Admin.pick_astra), the game does not yet
+## stone of her builders: the record's `astra_fx`. The game gives those in Stones.ASTRA_LEGENDS, the tester's panel all of
+## them (Admin.pick_astra)
 const ASTRA_FX := {lightning = "Living lightning", lava = "Lava", frost = "Frost bloom", aurora = "Northern lights", phoenix = "Phoenix", kintsugi = "Kintsugi", levitation = "Levitation", den = "Cave bear", fluor = "Fluorescence", heart = "Star heart"}
 
 ## the info panel of the find card (and of a mine's: MinesSky): the screens' stone, round at the top, `v` in it

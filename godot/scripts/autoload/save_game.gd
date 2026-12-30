@@ -140,6 +140,7 @@ func _ready() -> void:
 	_mend_tiers()
 	_kintsugi_skulls()
 	_astra_port()
+	_astra_legends()
 	_gene_table()
 	_cove_labels(d)
 	_renamed_awards()
@@ -190,6 +191,26 @@ func _port_find(s: Dictionary) -> bool:
 		s.fossil.merge(inclusion)
 	if silkfall: s.sel_fall = true
 	return true
+
+## (30.12) and the legendary finds kept, as each effect comes to Stones.ASTRA_LEGENDS: once an effect
+func _astra_legends() -> void:
+	if not d.has("astra_legends"): d.astra_legends = []
+	var due := {}
+	for fx: String in Stones.ASTRA_LEGENDS:
+		if not fx in d.astra_legends:
+			d.astra_legends.append(fx)
+			due[fx] = true
+	if due.is_empty(): return
+	var n := 0
+	var all: Array = (d.coll as Array) + (d.owed as Array)
+	for e: Dictionary in (d.atlas as Dictionary).values():
+		if e.has("best"): all.append(e.best)
+	for s: Dictionary in all:
+		if not bool(s.get("legend", false)) or s.has("astra") or not _port_find(s): continue
+		n += 1
+		for k: String in ["value0", "bolt_v"]: s.erase(k)   # (our lightning's swing: priced afresh by her stone)
+	if n: print("save: ", n, " legendary find(s) moved onto Astra's stones")
+	persist()
 
 func _astra_port() -> void:
 	# (22.12) by species, each once as it comes to AstraSpecies — and once more when her skull learns the mineral

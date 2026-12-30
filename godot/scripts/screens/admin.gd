@@ -419,6 +419,7 @@ static func fx_beasts(fx: String) -> Array:
 
 ## the effect a find will really show (its genome's: one its body cannot carry was swapped for one it can)
 static func fx_of(st: Dictionary) -> String:
+	if st.has("astra_fx") and st.has("fx"): return String(st.fx)
 	return SpecLegend.id_of(SpecGenome.of(Spec.of_stone(st)))   # (a pair by its own name)
 
 ## (10.12) a pair of legends asked for: the body is made as for its leading half (the storm's thunder on a bull)
@@ -496,6 +497,7 @@ static func _make(sd: int, sid: String, fx: String) -> Dictionary:
 	# — a legend, rare traits by hand
 	st.erase("astra")
 	st.erase("astra_seed")
+	st.erase("astra_fx")
 	if f_traits.is_empty(): Stones.astra_mark(st)
 	st.value = Stones.price(st, a, int(st.dl))
 	return st

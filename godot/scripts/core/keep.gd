@@ -15,8 +15,8 @@ static func release() -> void:
 	_r.clear()
 
 const PATHS := [
-	# The card is selected by path on view.built. Parse both entry points on the loading screen.
-	"res://scripts/astra/card_lava.gd", "res://scripts/astra/card_lava_forge.gd",
+	# The card is selected by path on view.built: parsed on the loading screen.
+	"res://scripts/astra/card_lava.gd",
 	"res://assets/astra/legend_basalt.png",
 	"res://assets/astra/lava_impact.ogg", "res://assets/astra/lava_surge.ogg",
 	"res://assets/astra/lava_strain.ogg", "res://assets/astra/lava_scale.ogg",
