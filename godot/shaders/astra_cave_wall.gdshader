@@ -12,8 +12,8 @@ uniform float ledge = 62.;
 uniform vec4 phase;
 uniform vec4 cast;
 uniform vec2 drop;
-uniform vec4 walk[5];
-uniform vec4 figures[5];
+uniform vec4 walk[4];
+uniform vec4 figures[4];
 uniform vec4 prints[4];
 uniform vec4 signs[4];
 varying vec2 point;
@@ -83,18 +83,22 @@ void fragment() {
 	float soot_k = 0.;
 	vec3 ink = soot;
 	float mask = 1.;
-	if (p.y<ledge+5.) {
-		for(int i=0;i<5;i++){
+	if (p.y<size.y-53.) {
+		// Pigment runs behind the inscriptions. Keep the stone darker
+		// there, but give the animals their full height on both sides.
+		float patina = 1.-.24*smoothstep(ledge-6.,ledge+24.,p.y);
+		for(int i=0;i<4;i++){
 			vec4 box = walk[i];
+			if (box.z<1.) continue;
 			vec2 local = (p-box.xy)/max(vec2(1.),box.zw)+vec2(.5,1.0);
 			if (min(local.x,local.y)<0. || max(local.x,local.y)>1.) continue;
 			vec4 f = figures[i];
 			local.x = .5+(local.x-.5)*f.z;
 			vec4 print = daub(f.yx,local);
-			float density = smoothstep(.067,.555,print.a)*f.w;
+			float density = smoothstep(.067,.555,print.a)*f.w*patina;
 			float ochre = smoothstep(.19,.698,print.r);
-			ink = mix(soot,red,ochre);
-			soot_k = density*(.915+.071*phase.w);
+			ink = mix(ink,mix(soot,red,ochre),smoothstep(.0,.32,density));
+			soot_k = max(soot_k,density*(.915+.071*phase.w));
 		}
 	}
 	vec3 mark = vec3(0.);

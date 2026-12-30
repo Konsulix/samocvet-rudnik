@@ -1,5 +1,5 @@
-# A line of animals painted in ochre. As on CardDen, the distance walked
-# advances the eight poses of the feet. No animal turns over mid-stride.
+# Independent crossings on the rock. A painter may put a whole mammoth
+# behind the lettering, with a much smaller hunt going the other way.
 extends RefCounted
 
 const Stage := preload("res://scripts/astra/legend_stage.gd")
@@ -7,9 +7,22 @@ const Visit := preload("res://scripts/astra/legend_den_visit.gd")
 const Sound := preload("res://scripts/astra/legend_den_sound.gd")
 const STRIDE := [0.50,0.50,1.10,0.75,0.60,0.45,0.60]
 const ASPECT := [1.54,1.43,1.34,1.23,1.86,1.35,1.12]
-const ENTRIES := [0,3,6,1,3,5,4,2,6,3]
-const SLOTS := 5
+const SMALL := [2,3,6,4,6,3,1]
+const LARGE := [0,5,1,0,2,5,4]
+const SLOTS := 4
 const MARKS := 4
+
+class Walker:
+	var heading: float
+	var feet: float
+	var slope: float
+	var speed: float
+	var stride: float
+	var gait: float
+	var startle: float
+	var pace := 1.0
+	var away := true
+
 
 var rock := ShaderMaterial.new()
 var layer: Node2D
@@ -22,21 +35,19 @@ var _walk := PackedVector4Array()
 var _figures := PackedVector4Array()
 var _printing := PackedVector4Array()
 var _signs := PackedVector4Array()
-var _progress := PackedFloat32Array()
-var _index := 4
+var _herds := RandomNumberGenerator.new()
+var _animals: Array[Walker] = []
+var _wait := Vector2.ZERO
 var _stamp := 0
 var _answer := INF
 var _spot := Vector2.ZERO
 var _hand_at := -5.0
-var _stride := 1.0
-var _pace := 0.0
 var _last_size := Vector2.ZERO
 var _band := 58.0
 
 
 func fit(info: Control) -> void:
-	# Leave uninscribed stone for the procession. Keep the original bottom
-	# margin and let Reveal's own height limit handle short windows.
+	# Keep the existing spacing of the type and the height of the window.
 	_panel = info
 	_old = info.get_theme_stylebox("panel")
 	_slab = _old.duplicate()
@@ -51,13 +62,15 @@ func build() -> void:
 
 func setup(number: int) -> void:
 	_rng.seed = number^171412
+	_herds.seed = number^0x431d
 	rock.set_shader_parameter("stone",Keep.res("res://assets/textures/rock_face_03/rock_face_03_diff_1k.jpg"))
 	rock.set_shader_parameter("relief",Keep.res("res://assets/textures/rock_face_03/rock_face_03_nor_gl_1k.jpg"))
 	rock.set_shader_parameter("pigment",Keep.res("res://assets/astra/den/paintings.png"))
 	rock.set_shader_parameter("bear",Keep.res("res://assets/astra/den/shadow.png"))
 	_walk.resize(SLOTS)
 	_figures.resize(SLOTS)
-	_progress.resize(SLOTS)
+	for i in SLOTS:
+		_animals.append(Walker.new())
 	_printing.resize(MARKS)
 	_signs.resize(MARKS)
 	layer = Node2D.new()
@@ -72,43 +85,90 @@ func _paint() -> void:
 	layer.draw_rect(Rect2(Vector2.ZERO,_panel.size),Color.WHITE)
 
 
-func _start(i: int, n: int, x: float) -> void:
-	var height := (_band-9.0)*_rng.randf_range(0.82,1.0)
-	if n==3 or n==4:
-		height *= 0.83
-	var width := minf(82.0,height*float(ASPECT[n]))
-	_walk[i] = Vector4(x,_band-6.0+_rng.randf_range(-2.2,1.4),width,width/float(ASPECT[n]))
-	_progress[i] = _rng.randf_range(0.0,7.99)
-	_figures[i] = Vector4(n,int(_progress[i]),-1.0 if n==0 else 1.0,_rng.randf_range(0.91,1.0))
+func _start(i: int, n: int, x: float, heading: float, width: float, top: float, speed: float) -> void:
+	var a := _animals[i]
+	a.away = false
+	a.gait = _herds.randf_range(0.0,8.0)
+	a.stride = width*float(STRIDE[n])
+	a.speed = speed
+	a.pace = 1.0
+	a.startle = _herds.randf_range(0.86,1.28)
+	a.heading = heading
+	a.slope = _herds.randf_range(-.044,.044)
+	var height := width/float(ASPECT[n])
+	# Don't let the feet of the distant hunters appear to ride the back
+	# of the larger animal as their paths cross in the middle.
+	if i<2:
+		a.feet = clampf(top+height,height+4.,_band*.79)
+	else:
+		a.feet = clampf(top+height,height+_band*.87,_panel.size.y-66.)
+	_walk[i] = Vector4(x,a.feet,width,height)
+	# The bear's source sheet faces left. Never flip a walker on screen.
+	_figures[i] = Vector4(n,floorf(a.gait),heading*(-1.0 if n==0 else 1.0),_herds.randf_range(.85,1.0))
+
+
+func _crossing(i: int, initial := false) -> void:
+	var w := _panel.size.x
+	var large := i==2
+	var choices := LARGE if large else SMALL
+	var n: int = choices[_herds.randi_range(0,choices.size()-1)]
+	var heading := 1.0 if _herds.randf()<.5 else -1.0
+	if large and (initial or _herds.randf()<.67):
+		heading = -_animals[0].heading
+	var pair := _herds.randf() < (.24 if large else (.78 if initial else .47))
+	var width := w*(_herds.randf_range(.302,.411) if large else _herds.randf_range(.142,.226))
+	var tallest := _panel.size.y-66.-_band*.87 if large else _band*.79-4.
+	width = minf(width,float(ASPECT[n])*tallest)
+	var top := _band*(_herds.randf_range(.87,1.24) if large else _herds.randf_range(.09,.28))
+	var speed := _herds.randf_range(13.6,20.8)
+	if n==2 or n==3:
+		speed *= 1.47
+	var x := -width*.5-2.
+	if initial:
+		x = w*(_herds.randf_range(.19,.362) if large else _herds.randf_range(.268,.497))
+	_start(i,n,x if heading>0. else w-x,heading,width,top,speed)
+	if pair:
+		var mate := n if _herds.randf()<.36 and n!=3 and n!=4 else (3 if n!=3 else 6)
+		var small := minf(width*_herds.randf_range(.59,.87),tallest*float(ASPECT[mate]))
+		x -= .5*(width+small)+_herds.randf_range(2.,16.)
+		var other := top+_herds.randf_range(-8.,17.)+.33*(width-small)
+		_start(i+1,mate,x if heading>0. else w-x,heading,small,maxf(5.,other),speed*_herds.randf_range(.81,1.01))
+	else:
+		_animals[i+1].away = true
+		_walk[i+1] = Vector4.ZERO
+	_wait[i>>1] = _herds.randf_range(.28,3.8)
 
 
 func _herd(dt: float, visit: Visit) -> void:
 	var w := _panel.size.x
-	if _last_size.x!=w:
-		_start(0,0,w*0.625)
-		_start(1,3,w*0.371)
-		_start(2,6,w*0.124)
-		_start(3,1,w*0.914)
-		_start(4,2,-w*0.157)
+	for k in 2:
+		var first := 2*k
+		if _last_size.x!=w:
+			_crossing(first,true)
+		elif _animals[first].away and _animals[first+1].away:
+			_wait[k] -= dt
+			if _wait[k]<=0. and visit.run<.15:
+				_crossing(first)
 	var stop := 1.0-visit.brace
-	_stride = move_toward(_stride,maxf(stop*stop,visit.run*4.53),dt*(13.0 if visit.run>0.4 else 6.7))
-	_pace += _stride*dt
-	var distance := (15.83+0.97*sin(_pace*0.87))*dt*_stride
-	var left := 0.0
 	for i in SLOTS:
+		var a := _animals[i]
+		if a.away:
+			continue
 		var b := _walk[i]
 		var f := _figures[i]
-		var n := int(f.x)
-		b.x += distance
-		left = minf(left,b.x-0.5*b.z)
-		_progress[i] = fposmod(_progress[i]+8.0*distance/(float(STRIDE[n])*b.z),8.0)
-		f.y = floorf(_progress[i])
+		var pace := maxf(stop*stop,visit.run*4.53*a.startle)
+		a.pace = move_toward(a.pace,pace,dt*a.startle*(13.0 if visit.run>.4 else 6.7))
+		var distance := a.speed*dt*a.pace
+		b.x += a.heading*distance
+		if (b.x-w*.5)*a.heading>(w+b.z)*.5+1.:
+			a.away = true
+			_walk[i] = Vector4.ZERO
+			continue
+		a.gait = fposmod(a.gait+8.*distance/a.stride,8.)
+		b.y = a.feet+(b.x-w*.5)*a.slope-.014*b.w*cos(a.gait*PI*.5)
+		f.y = floorf(a.gait)
 		_walk[i] = b
 		_figures[i] = f
-	for i in SLOTS:
-		if _walk[i].x-0.5*_walk[i].z>w+1.0:
-			_start(i,ENTRIES[_index],left-49.0-_rng.randf_range(4.0,15.0))
-			_index = (_index+1)%ENTRIES.size()
 	rock.set_shader_parameter("walk",_walk)
 	rock.set_shader_parameter("figures",_figures)
 
