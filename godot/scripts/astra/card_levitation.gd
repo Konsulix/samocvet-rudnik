@@ -133,6 +133,7 @@ func touch() -> void:
 	var press := (view as SpecView)._press
 	_side = 1.0 if press.x >= view.size.x * 0.5 else -1.0
 	_tap = seconds
+	Sfx.buzz(30)
 	_play(2, -13.0, 0.91)
 	_play(1, -13.0, 1.26 + 0.18 * press.x / view.size.x)
 
