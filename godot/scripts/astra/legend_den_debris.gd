@@ -149,7 +149,7 @@ func advance(stage: Stage, visit: Visit, sound: Sound) -> void:
 	if time>=_hit-.059 and not _splash:
 		_splash = true
 		if visit.hush<.9:
-			sound.play("den_drip",-18.0-7.5*visit.hush,_rng.randf_range(.77,1.26),0)
+			sound.play("den_drip",-21.5-11.0*visit.hush,_rng.randf_range(.77,1.26),0)
 	wet = Vector2(_drop.x-Strike.EDGE,time-_hit)
 	_layer.visible = visit.mark<1.78
 	if _layer.visible:
@@ -236,7 +236,7 @@ func calm(stage: Stage, strike: Strike, visit: Visit, lamps: Vector2) -> void:
 
 
 func _water(t: float, lip: float, light: float) -> void:
-	if t< -1.65 or t>1.17:
+	if t<= -1.63 or t>1.17:
 		return
 	var edge := Vector2(_drop.x,lip+2.)
 	var drop_k := .47+.53*light

@@ -116,7 +116,7 @@ func _beats(dt: float, sound: Sound) -> void:
 		sound.play("den_huff",-13.0,0.87,2)
 		breath = 0.0
 	if _cue(_strike-1.0,dt):
-		sound.play("bear_growl",-3.5,0.89,-1,0.19)
+		sound.roar(kind==AMBUSH)
 		Sfx.buzz(32)
 	if _cue(_strike-0.64,dt):
 		sound.play("den_torch",-11.0,0.83)
@@ -128,6 +128,8 @@ func _beats(dt: float, sound: Sound) -> void:
 		Sfx.buzz(83)
 	if _cue(_strike+0.124,dt):
 		sound.play("den_scrape",-10.0,0.78,1)
+	if _cue(_strike+0.211,dt):
+		sound.play("nodule",-12.5,0.626,0)
 	if _cue(_strike+0.32,dt):
 		sound.play("rockfall",-15.0,1.08)
 	if _cue(_go+0.18,dt):
@@ -141,7 +143,7 @@ func advance(now: float, dt: float, sound: Sound) -> void:
 	if mark>=5.16 and mark-dt<5.16:
 		sound.play("rockfall",-22.0,0.81)
 	if mark>=6.49 and mark-dt<6.49:
-		sound.play("br_clang",-25.0,1.04,0,1.67)
+		sound.play("br_clang",-27.5,0.918,0,1.67)
 	if _hold>=0.0:
 		_hold += dt
 		if _hold>=0.76 and _hold-dt<0.76 and at<0.0:
