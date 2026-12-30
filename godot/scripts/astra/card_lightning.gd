@@ -1,44 +1,16 @@
 # A captive discharge turns the brass frame and the price into a spark gap.
 extends "res://scripts/astra/legend_stage.gd"
 
-const PERIOD := 7.4
+const Builder := preload("res://scripts/astra/legend_lightning_mesh.gd")
 const IMPACT := 1.0
-const RETURN := 1.32
+const LEAP := 1.86
 const CATCH := 2.0
-const LEAP := 3.68
-const ECHO := 5.26
-
-# Additional discharges in the gaps between the main contacts. Each row
-# records start time, point on the specimen, side and height on the brass
-# (negative = entry side), and strength. Mirror the whole field each lap.
-enum { CROWN, SHOULDER, BED }
-const CASCADE := [
-	Vector4(0.52, CROWN, 0.27, 0.43),
-	Vector4(0.71, BED, -0.69, 0.39),
-	Vector4(0.97, CROWN, 0.246, 0.85),
-	Vector4(1.03, BED, 0.735, 0.80),
-	Vector4(1.11, SHOULDER, -0.616, 0.74),
-	Vector4(1.28, BED, -0.78, 0.94),
-	Vector4(1.34, CROWN, -0.255, 0.83),
-	Vector4(1.43, BED, 0.81, 0.87),
-	Vector4(1.62, SHOULDER, -0.64, 0.63),
-	Vector4(CATCH, BED, -0.883, 0.86),
-	Vector4(2.28, SHOULDER, 0.56, 0.5),
-	Vector4(2.76, CROWN, -0.35, 0.85),
-	Vector4(2.84, BED, 0.62, 0.89),
-	Vector4(2.93, BED, -0.84, 0.74),
-	Vector4(3.62, BED, -0.91, 0.94),
-	Vector4(LEAP, SHOULDER, 0.68, 0.80),
-	Vector4(3.82, CROWN, -0.42, 0.73),
-	Vector4(4.05, CROWN, 0.27, 0.61),
-	Vector4(ECHO, CROWN, -0.33, 0.96),
-	Vector4(5.33, BED, 0.73, 0.85),
-	Vector4(5.46, SHOULDER, 0.26, 0.70),
-	Vector4(5.55, BED, -0.66, 0.56),
-	# At the loudest stroke, bridge both rails at once.
-	Vector4(IMPACT + 0.026, BED, -0.86, 0.76),
-	Vector4(IMPACT + 0.112, SHOULDER, 0.53, 0.79),
-]
+const LAND := 3.73
+const LIVE_END := LAND + 1.6
+const PRICE_SWING := 0.2
+const INSET := 3.5
+const OPAQUE := ["skull", "hematite", "pyrite", "gold", "nativecu", "galena", "malachite",
+	"chrysocolla", "azurite", "wood", "trilobite", "ammonite", "fern", "fulgurite"]
 
 # (ours, 24.12, the user: several colours of lightning; blue is hers, to the number.) ion_a, ion_b: the corona, near and
 # far; edge: its outer fringe; wire: the hot thread; deep, mid, glow: the spine in the crystal; name_t, price_t, btn_t: what
@@ -61,7 +33,25 @@ const TONES := {
 		name_t = Color(1.9, 1.3, 0.45), price_t = Color(1.9, 1.6, 0.7), btn_t = Color(2.1, 1.6, 0.9)},
 }
 var _tone: Dictionary = TONES.blue
-var _paths := Geometry.new()
+var _paths := Builder.new()
+var _rng := RandomNumberGenerator.new()
+var _record: Dictionary
+var _new_v := 0
+var _result := ""
+var _roll_at := 0.0
+var _flying: Label
+var _flush := Color.WHITE
+var _bows: Array[ArrayMesh] = []
+var _metal: Node2D
+var _loop := 0.0
+var _hits := Vector2.ZERO
+var _speeds := Vector2.ZERO
+var _strength := 1.0
+var _delay := 0.0
+var _primary := 0
+var _shock := Vector2.ZERO
+var _electrode := Vector2.ZERO
+var _shock_age := 10.0
 var _plasma: ShaderMaterial
 var _flash: ShaderMaterial
 var _channels: Array[ArrayMesh] = []
@@ -71,11 +61,8 @@ var _facets: Node3D
 var _thunder: AudioStreamPlayer
 var _crackle: AudioStreamPlayer
 var _seed := 0
-var _tap_age := 10.0
-var _last_sound := -10.0
-var _time := 0.0
-var _lap := 0
-var _touch := 0.0
+var _time := IMPACT - 3.0
+var _pattern := 0
 var _stress := 0.0
 var _strike := 0.0
 var _return := 0.0
@@ -84,13 +71,7 @@ var _jump := 0.0
 var _catch := 0.0
 var _entry := Vector2.ZERO
 var _sink := Vector2.ZERO
-var _hot := Vector2.ZERO
-var _crown: Vector3
-var _shoulder: Vector3
-var _base_pos := Vector2.ZERO
-var _crown_pos := Vector2.ZERO
-var _branch_pos := Vector2.ZERO
-var _bursts := PackedVector4Array()
+var _roots := PackedVector2Array()
 var _upper := 0.0
 var _lower := 0.0
 var _upper_x := 0.0
@@ -99,10 +80,26 @@ var _caption: Label
 var _gap := 29.0
 
 
+# A burst keeps its own path and contact until both pulses have faded.
+class Burst:
+	var at: float
+	var origin: int
+	var contact: Vector2
+	var path: int
+	var strength: float
+	var rate: float
+	var spread: float
+
+
+var _bursts: Array[Burst] = []
+
+
 static func attach(ctx: Dictionary) -> void:
-	var effect = load("res://scripts/astra/card_lightning.gd").new()
+	var effect := new()
 	effect._tone = TONES[tone_of(ctx.data)]
 	effect._seed = int(ctx.data.get("astra_seed", ctx.data.get("seed", 0)))
+	effect._record = ctx.data
+	effect._rng.randomize()
 	effect.install(ctx, "lightning")
 
 
@@ -113,56 +110,97 @@ static func tone_of(s: Dictionary) -> String:
 
 
 func setup_job() -> Callable:
-	return _paths.generate.bind("res://scripts/astra/legend_lightning_mesh.gd",
-		[heart, source, bounds, tips.duplicate(), _seed])
+	# Only immutable resources and transforms go to the worker.
+	var skin := String(_record.get("astra", "")) in OPAQUE or stone.has_meta("skull_genes")
+	var shape: ArrayMesh
+	var xf := Transform3D.IDENTITY
+	var local := stone.global_transform.affine_inverse()
+	var best := -INF
+	for item: MeshInstance3D in stone.find_children("*", "MeshInstance3D", true, false):
+		if not item.visible or not item.mesh is ArrayMesh:
+			continue
+		var m := item.mesh as ArrayMesh
+		var transform_local := local * item.global_transform
+		var b := transform_local * item.get_aabb()
+		if skin:
+			if not item.has_meta("gene") and b.size.length() > 0.1 * reach:
+				_paths.add_surface(m, transform_local, item.name, item.has_meta("base"))
+			continue
+		if b.end.y < bounds.end.y - reach * 0.09 or b.size.y < bounds.size.y * 0.22:
+			continue
+		var score := b.end.y + 0.18 * b.size.y
+		if score <= best or m.get_surface_count() != 1 or m.surface_get_primitive_type(0) != Mesh.PRIMITIVE_TRIANGLES:
+			continue
+		if maxi(m.surface_get_array_len(0), m.surface_get_array_index_len(0)) > 90000:
+			continue
+		shape = m
+		xf = transform_local
+		best = score
+	return _paths.build.bind(heart, source, bounds, shape, xf, _seed)
 
 
 func prepare(step: int) -> void:
 	if step == 1:
-		_plasma = _paths.result.plasma
+		_plasma = _paths.plasma
 		for k in ["deep", "mid", "core", "glow"]:
 			_plasma.set_shader_parameter("tone_" + k, _tone[k])
-		var filaments := MeshInstance3D.new()
-		filaments.mesh = _paths.result.core
-		filaments.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		filaments.extra_cull_margin = 0.11 * reach
-		inner.add_child(filaments)
+		if _paths.surfaces.is_empty():
+			var filaments := MeshInstance3D.new()
+			filaments.mesh = _paths.core
+			filaments.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			filaments.extra_cull_margin = 0.11 * reach
+			inner.add_child(filaments)
+		else:
+			for part in _paths.surfaces:
+				var shell := MeshInstance3D.new()
+				shell.mesh = part.mesh
+				shell.transform = part.xf
+				shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				shell.material_override = _plasma
+				shell.set_instance_shader_parameter("relief", part.relief)
+				inner.add_child(shell)
 	elif step == 2:
-		_flash = _paths.result.flash
+		_flash = _paths.flash
 		for k in ["ion_a", "ion_b", "edge", "wire"]:
 			_flash.set_shader_parameter("tone_" + k, _tone[k])
-		_channels = _paths.result.channels
-		_arcs = _paths.result.arcs
+		_channels = _paths.channels
+		_arcs = _paths.arcs
 		material = _flash
 		_reflectors()
-		_crown = source
-		_shoulder = heart.lerp(source, 0.41)
-		for p in tips:
-			if p.y > _crown.y:
-				_crown = p
-			if p.y > heart.y and p.y < source.y and absf(p.x - heart.x) > absf(_shoulder.x - heart.x):
-				_shoulder = p
-		_crown = source.lerp(_crown, 0.64)
+		_bows = _paths.bows
+		heart = _paths.roots[0]
+		source = _paths.roots[2]
+		_metal = Node2D.new()
+		var additive := CanvasItemMaterial.new()
+		additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_metal.material = additive
+		_metal.show_behind_parent = true
+		_metal.draw.connect(_brass)
+		add_child(_metal)
+		_plan()
 	else:
 		_thunder = AudioStreamPlayer.new()
 		_crackle = AudioStreamPlayer.new()
 		add_child(_thunder)
 		add_child(_crackle)
-		# The caption can be localised and the number can have more digits.
+		# Use a free label in card space. Changing digits must not reflow
+		# the stats container or reset its children's transforms mid-flight.
+		_flying = price.duplicate() as Label
+		_flying.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_flying.hide()
+		add_child(_flying)
 		var centre := point(price)
 		for node in info.find_children("*", "Label", true, false):
 			var rel := centre - point(node)
 			if absf(rel.x) < 14.0 and rel.y > 4.0 and rel.y < 34.0:
 				_caption = node as Label
 				break
-		var font := price.get_theme_font("font")
-		_gap = clampf(10.0 + font.get_string_size(price.text, HORIZONTAL_ALIGNMENT_LEFT, -1, price.get_theme_font_size("font_size")).x * 0.71, 23.0, 49.0)
 
 
 # Reuse large stone surfaces, with a small triangle budget for the extra
 # pass. Everything belongs to this card and disappears with LegendStage.
 func _reflectors() -> void:
-	_bounce = _paths.result.bounce
+	_bounce = _paths.bounce
 	_bounce.set_shader_parameter("tint", _tone.mid)
 	_facets = Node3D.new()
 	_facets.visible = false
@@ -193,34 +231,6 @@ func _reflectors() -> void:
 			break
 
 
-# The drawing and both reflected lights use the same timed contacts.
-# The list holds only the few branches that can contribute this frame.
-func _cascade(t: float) -> void:
-	_bursts.clear()
-	_upper = maxf(_touch, maxf(_strike, _return))
-	_upper_x = _entry.x if _strike > _return else _sink.x
-	_lower = _catch
-	_lower_x = point(price).x if _catch > 0.0 else width * 0.5
-	for i in CASCADE.size():
-		var arc: Vector4 = CASCADE[i]
-		var age := t - arc.x
-		if age < -0.126 or age > 0.57:
-			continue
-		var strength := arc.w * _stroke(age * 1.18)
-		if strength < 0.024:
-			continue
-		var x := _entry.x if arc.z < 0.0 else _sink.x
-		var y := (absf(arc.z) + 0.043 * sin(_lap * (2.37 + i))) * rim
-		_bursts.append(Vector4(i, age, strength, y))
-		if int(arc.y) == CROWN:
-			if strength > _upper:
-				_upper = strength
-				_upper_x = x
-		elif strength > _lower:
-			_lower = strength
-			_lower_x = x
-
-
 func _illuminate() -> void:
 	_facets.visible = maxf(_upper, _lower) > 0.035
 	if not _facets.visible:
@@ -228,25 +238,119 @@ func _illuminate() -> void:
 	var span := reach * stone.global_basis.x.length()
 	var top := cam.to_local(stone.to_global(source))
 	var base := cam.to_local(stone.to_global(heart))
-	top += Vector3(signf(_upper_x - _hot.x), 0.28, 0.62) * span * 0.17
-	base += Vector3(signf(_lower_x - _base_pos.x), -0.08, 0.68) * span * 0.17
+	top += Vector3(signf(_upper_x - _roots[2].x), 0.28, 0.62) * span * 0.17
+	base += Vector3(signf(_lower_x - _roots[0].x), -0.08, 0.68) * span * 0.17
 	_bounce.set_shader_parameter("light_view", top)
 	_bounce.set_shader_parameter("lower_view", base)
 	_bounce.set_shader_parameter("span", span)
-	_bounce.set_shader_parameter("energy", 0.96 * _upper)
-	_bounce.set_shader_parameter("lower_energy", 0.89 * _lower)
+	# The opaque pass already scatters light around the hot surface.
+	var reflection := 1.0 if _paths.surfaces.is_empty() else 0.62
+	_bounce.set_shader_parameter("energy", reflection * 0.68 * _upper)
+	_bounce.set_shader_parameter("lower_energy", reflection * 0.73 * _lower)
+
+
+func _plan() -> void:
+	# Pick a different exit and a different part of the frame each time.
+	var previous := _entry
+	_primary = _rng.randi_range(1, 2) if _pattern == 0 else (_primary + _rng.randi_range(1, 2)) % 3
+	_pattern += _rng.randi_range(1, _channels.size() - 1)
+	_strength = _rng.randf_range(0.91, 1.32)
+	_delay = _rng.randf_range(0.07, 0.215)
+	_speeds = Vector2(_rng.randf_range(630, 855), _rng.randf_range(520, 820))
+	var x := INSET if _rng.randf() < 0.5 else card.size.x - INSET
+	var height := point(info, Vector2.ZERO).y
+	# A steep bolt from the crown can run back down over the whole spine.
+	var level := 0.76 - _primary * 0.22
+	_entry = Vector2(x, height * clampf(level + _rng.randf_range(-0.15, 0.15), 0.21, 0.89))
+	if not previous.is_zero_approx() and _entry.distance_to(previous) < 88.0:
+		_entry.x = card.size.x - x
+	var band := _rng.randf_range(0.61, 0.88) if _entry.y < height * 0.52 else _rng.randf_range(0.22, 0.43)
+	_sink = Vector2(card.size.x - _entry.x, height * band)
+	_storm(height)
+
+
+func _burst(time: float, slot: int, power: float, height: float) -> void:
+	var b := Burst.new()
+	b.at = time
+	b.origin = slot % 3
+	b.path = (_pattern + _bursts.size() + 1) % _channels.size()
+	b.strength = power
+	b.rate = _rng.randf_range(0.94, 1.53)
+	b.spread = _rng.randf_range(0.59, 0.94)
+	var y := 0.82 - 0.275 * b.origin + _rng.randf_range(-0.085, 0.102)
+	if slot < 3 and absf(time - IMPACT) < 0.05:
+		# Separate simultaneous contacts, even at the extremes of the roll.
+		var main_y := _entry.y / maxf(height, 1.0)
+		y = minf(y, main_y - 0.16) if b.origin > _primary else maxf(y, main_y + 0.16)
+	b.contact = Vector2(_entry.x if slot < 3 else _sink.x, height * y)
+	_bursts.append(b)
+
+
+func _storm(height: float) -> void:
+	_bursts.clear()
+	# All six exits take part in the flash. Leave the primary corridor
+	# to the thick channel. Stagger the other leaders, then relight them.
+	var slots := [0, 1, 2, 3, 4, 5]
+	slots.erase(_primary)
+	for i in range(slots.size() - 1, 0, -1):
+		var j := _rng.randi_range(0, i)
+		var swap: int = slots[i]
+		slots[i] = slots[j]
+		slots[j] = swap
+	for i in slots.size():
+		_burst(IMPACT - 0.008 * i, slots[i], _rng.randf_range(0.46, 0.68), height)
+	for i in slots.size():
+		_burst(0.18 + i * 0.153 + _rng.randf_range(-0.07, 0.07), slots[i], 0.22 + 0.074 * i, height)
+	# Smaller clusters jump across the window while the price is aloft.
+	var t := IMPACT + 0.19
+	while t < LAND - 0.15:
+		var first := _rng.randi_range(0, 5)
+		for i in _rng.randi_range(2, 4):
+			var slot := (first + 3 * i + (i >> 1)) % 6
+			var k := _rng.randf_range(0.53, 0.81) * (1.0 - 0.32 * smoothstep(1.7, LAND, t))
+			_burst(t, slot, k, height)
+			t += _rng.randf_range(0.045, 0.135)
+		t += _rng.randf_range(0.065, 0.24)
+	if _time < -3.0:
+		_burst(_rng.randf_range(_time + 0.6, -1.1), _rng.randi_range(0, 5), 0.29, height)
 
 
 func touch() -> void:
-	if _tap_age < 0.45:
+	if _time < 0.0:
+		_time = 0.0
+
+
+func _input(event: InputEvent) -> void:
+	if _time < IMPACT or _time > LIVE_END or not is_visible_in_tree():
 		return
-	_tap_age = 0.0
-	if _time >= 4.9 or _time < 0.68:
-		_time = 0.68
-		_lap += 1
-	# A touch during the discharge should not stack crackles on its own cues.
-	if seconds - _last_sound > 0.95 and (_time < 0.8 or _time > 4.6):
-		_sound("card_arc")
+	if not is_instance_valid(view) or not view.is_visible_in_tree():
+		return
+	if event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	var screen: Vector2
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		screen = event.position
+	elif event is InputEventScreenTouch and event.pressed:
+		screen = event.position
+	else:
+		return
+	var p := get_global_transform_with_canvas().affine_inverse() * screen
+	if not Rect2(Vector2.ZERO, card.size).has_point(p):
+		return
+	var half := card.size * 0.5
+	var delta := p - half
+	var room := half - delta.abs()
+	_shock = p
+	if room.x < Reveal.CARD_R and room.y < Reveal.CARD_R:
+		_electrode = _rounded(p)
+	elif room.x < room.y:
+		_electrode = Vector2(INSET if delta.x < 0 else card.size.x - INSET, p.y)
+	else:
+		_electrode = Vector2(p.x, INSET if delta.y < 0 else card.size.y - INSET)
+	_shock_age = 0.0
+	Sfx.play("card_arc")
+	Sfx.buzz(28)
+	# Intentionally leave the event to the card, buttons and stone.
 
 
 func _audible() -> bool:
@@ -255,17 +359,16 @@ func _audible() -> bool:
 
 # Keep the seven-second thunder roll on the card. Closing it cuts the
 # tail, and a new strike cannot pile a second roll on top of the first.
-func _sound(cue: String, gain := 0.0) -> void:
+func _sound(cue: String) -> void:
 	if not _audible():
 		return
 	var sample: Dictionary = Sfx.SAMPLES[cue]
 	var takes: Array = sample.f
 	var voice := _thunder if cue == "bolt_crack" else _crackle
 	voice.stream = Sfx._sample(takes[randi() % takes.size()])
-	voice.volume_db = float(sample.db) + gain
+	voice.volume_db = float(sample.db)
 	voice.pitch_scale = float(sample.get("pitch", 1.0)) * randf_range(0.96, 1.04)
 	voice.play()
-	_last_sound = seconds
 
 
 # A faint advancing leader, a short bright stroke, then one return stroke
@@ -289,66 +392,158 @@ func advance(dt: float) -> void:
 			_crackle.stop()
 	var previous := _time
 	_time += dt
-	if _time >= PERIOD:
-		_time -= PERIOD
-		previous = 0.0
-		_lap += 1
+	_shock_age += dt
+	if _time >= LIVE_END:
+		# Subtract the whole interval so the flash-to-flash gap includes
+		# the price flight, charged tail and next warning.
+		_time -= _rng.randf_range(9.0, 12.0)
+		_plan()
 	var t := _time
-	# Crossings on the effect clock, never timers or calls from paint().
-	if previous < 0.36 and t >= 0.36:
+	if previous <= 0.0 and t > 0.0:
 		_sound("bolt_build")
 	if previous < IMPACT and t >= IMPACT:
 		_sound("bolt_crack")
-	if previous < RETURN and t >= RETURN:
-		_sound("frost_snap", -5.0)
+		Sfx.buzz(30)
+	if previous < IMPACT + _delay and t >= IMPACT + _delay:
+		_sound("card_arc")
+		Sfx.buzz(14)
+	if previous < 1.34 and t >= 1.34:
+		_sound("bolt_rim")
+	if previous < LEAP and t >= LEAP:
+		Sfx.buzz(12)
 	if previous < CATCH and t >= CATCH:
 		_sound("bolt_price")
-	if previous < LEAP and t >= LEAP:
-		_sound("bolt_rim")
-	if previous < ECHO and t >= ECHO:
-		_sound("frost_snap", -6.5)
-	_tap_age += dt
-	_touch = _stroke(_tap_age * 1.6)
-	_stress = pulse(t, 0.08, IMPACT, 1.06, 1.76)
-	_strike = _stroke(t - IMPACT)
-	_return = _stroke((t - RETURN) * 1.25)
-	_grab = pulse(t, 1.86, 2.43, 3.07, 3.73)
-	_catch = _stroke(t - CATCH) + 0.81 * _stroke((t - 2.82) * 1.22) + 0.28 * _grab
-	_catch += 0.34 * _stroke((t - 2.4) * 1.6) + 0.38 * _stroke((t - 3.21) * 1.6)
-	# The price's static swells with the current instead of buzzing at
-	# full volume for as long as the number is off its plinth.
-	if t >= CATCH and t < LEAP and _crackle.playing:
+		Sfx.buzz(22)
+		_pick_price()
+	if previous < LAND and t >= LAND:
+		_settle()
+	_stress = pulse(t, 0.0, IMPACT, IMPACT, 1.33)
+	_strike = _strength * _stroke(t - IMPACT)
+	_return = _stroke((t - IMPACT - _delay) * 1.36) * 0.59
+	_grab = pulse(t, 1.86, 2.43, 3.07, LAND)
+	_catch = _stroke(t - CATCH) + 0.64 * _stroke((t - 2.82) * 1.22) + 0.33 * _grab
+	_catch += 0.28 * _stroke((t - 2.4) * 1.6) + 0.32 * _stroke((t - 3.21) * 1.6)
+	if t >= CATCH and t < LAND and _crackle.playing:
 		_crackle.volume_db = float(Sfx.SAMPLES.bolt_price.db) + linear_to_db(0.24 + 0.76 * minf(1.0, _catch))
 	_jump = _stroke((t - LEAP) * 0.91)
-	_hot = project(source)
-	var first_x := 3.5 if _lap % 2 == 0 else width - 3.5
-	_entry = Vector2(first_x, rim * (0.34 + 0.08 * sin(_lap * 2.35)))
-	_sink = Vector2(width - first_x, rim * (0.59 - 0.10 * cos(_lap * 2.1)))
-	_base_pos = project(heart)
-	_crown_pos = project(_crown)
-	_branch_pos = project(_shoulder)
+	if not _paths.surfaces.is_empty():
+		# Pick the exposed contacts just before the warning. Keep those
+		# vertices fixed on the specimen as the player turns it.
+		if previous <= 0.0 or t < 0.0:
+			var eye := stone.global_basis.inverse() * cam.global_basis.z
+			if _paths.face(eye) or t > 0.0:
+				heart = _paths.roots[0]
+				source = _paths.roots[2]
+				var outlet := _paths.roots[_outlet_index(_primary, _entry)]
+				_plasma.set_shader_parameter("outlet", (outlet - bounds.get_center()) / reach)
+		_plasma.set_shader_parameter("to_stone", stone.global_transform.affine_inverse())
+		_plasma.set_shader_parameter("ignition", 0.44 * _stress + _strike)
+	_roots.clear()
+	for root in _paths.roots:
+		_roots.append(project(root))
+	_loop = 2.0 * (card.size.x + card.size.y)
+	_hits.x = _entry.y if _entry.x < width * 0.5 else _loop - width - _entry.y
+	_hits.y = _sink.y if _sink.x < width * 0.5 else _loop - width - _sink.y
+	if t >= IMPACT and previous <= IMPACT + 2.31:
+		_metal.queue_redraw()
 	_conduct(t)
-	_cascade(t)
-	var power := 0.15 + 0.083 * sin(4.4 * seconds) + 0.39 * _stress
-	power += 0.79 * maxf(_upper, _lower) + 0.19 * minf(_upper, _lower)
-	var wave := -1.0
-	if t < IMPACT:
-		wave = (t - 0.40) * 1.87
-	elif t < 2.2:
-		wave = 1.24 - (t - RETURN) * 2.0
-	elif t < 4.7:
-		wave = (t - 3.47) * 2.02
-	else:
-		wave = 1.0 - (t - ECHO) * 2.35
+	_upper = (0.53 if _primary == 0 else 1.0) * _strike + _stress * 0.22
+	_lower = (1.0 if _primary == 0 else 0.73) * _strike + 0.45 * _catch
+	_upper_x = _entry.x
+	_lower_x = point(price).x if _catch > 0.0 else _sink.x
+	var wave := fposmod(seconds * 0.63, 1.78) - 0.38
+	if t >= 0.0 and t < IMPACT:
+		wave = fposmod(t * (1.05 + 2.14 * t), 1.18)
+		if _primary == 0:
+			wave = 1.0 - wave
+	elif t >= IMPACT and t < CATCH:
+		wave = 1.0 - (t - IMPACT) * 1.28
+	var power := 0.16 + 0.12 * sin(4.4 * seconds) + 0.67 * _stress
+	power += 1.06 * _strike + 0.4 * _return + 0.27 * _catch
 	_plasma.set_shader_parameter("front", wave)
 	_plasma.set_shader_parameter("clock_s", seconds)
 	_plasma.set_shader_parameter("charge", power)
 	_flash.set_shader_parameter("clock_s", seconds)
-	var title_bottom := point(title_label, Vector2(0.5, 1.0)).y
-	var lo := global_transform * Vector2(3.0, title_bottom + 2.0)
-	var hi := global_transform * Vector2(width - 3.0, rim)
-	_flash.set_shader_parameter("field_bounds", Vector4(lo.x, lo.y, hi.x, hi.y))
+	var lo := global_transform * (Vector2.ONE * INSET)
+	var hi := global_transform * (card.size - Vector2.ONE * INSET)
+	_flash.set_shader_parameter("card_bounds", Vector4(lo.x, lo.y, hi.x, hi.y))
 	_illuminate()
+
+
+func _pick_price() -> void:
+	_result = price.text
+	_roll_at = CATCH
+	if not _record.has("value"):
+		return
+	var was := int(_record.value)
+	var base := int(_record.get("value0", was)) if int(_record.get("bolt_v", -1)) == was else was
+	_new_v = maxi(1, roundi(base * _rng.randf_range(1.0 - PRICE_SWING, 1.0 + PRICE_SWING)))
+	_result = UI.fmt(_new_v)
+
+
+func _settle() -> void:
+	if _new_v <= 0:
+		return
+	var was := int(_record.value)
+	if not _record.has("value0") or int(_record.get("bolt_v", -1)) != was:
+		_record.value0 = was
+	var nv := _new_v
+	_new_v = 0
+	_record.value = nv
+	_record.bolt_v = nv
+	if is_instance_valid(price):
+		price.text = UI.fmt(nv)
+	if is_instance_valid(card):
+		Reveal.sell_text(card, roundi(float(nv) * Save.coin_mul()))
+	for entry in Save.d.coll:
+		if is_same(entry, _record):
+			Save.persist()
+			break
+	var up := nv >= was
+	_flush = Color(0.55, 1.5, 0.6) if up else Color(1.6, 0.5, 0.45)
+	Sfx.play("price_up" if up else "price_down")
+
+
+func _exit_tree() -> void:
+	_settle()
+	super()
+
+
+func _price_pose(t: float) -> void:
+	var flux := pulse(t, 1.67, 2.07, 3.44, LAND)
+	if t >= 1.67 and t < LAND:
+		var digits := price.text
+		if t >= CATCH:
+			digits = _flying.text
+			if t >= _roll_at:
+				var k := smoothstep(CATCH, LAND - 0.2, t)
+				_roll_at = t + lerpf(0.044, 0.135, k * k)
+				digits = ""
+				for ch in _result:
+					digits += str(_rng.randi_range(0, 9)) if ch.is_valid_int() and _rng.randf() > k * k else ch
+		if _flying.text != digits or not _flying.visible:
+			_flying.text = digits
+			_flying.reset_size()
+			_flying.pivot_offset = _flying.size * 0.5
+		_flying.show()
+		pose(price, Vector2.ZERO, Vector2.ONE, 0.0, Color(1, 1, 1, 0))
+		var scale_k := 1.0 + 0.26 * _grab + 0.045 * flux
+		_gap = _flying.size.x * scale_k * 0.5 + 6.0
+		var pull := Vector2(-11.0 + sin(9.0 * t) * 5.0, -86.0 + 4.0 * cos(9.0 * t)) * _grab
+		var target := point(price) + pull
+		target.x = minf(target.x, width - _gap - 15.0)
+		_flying.position = target - _flying.pivot_offset
+		_flying.scale = Vector2.ONE * scale_k
+		_flying.rotation = -0.072 * _grab
+		_flying.modulate = Color.WHITE.lerp(_tone.price_t as Color, flux)
+	else:
+		_flying.hide()
+		if t >= LAND and t < LAND + 1.35:
+			var recoil := 3.7 * sin(27.5 * (t - LAND)) * (1.0 - smoothstep(LAND, LAND + 0.38, t))
+			var snap := 1.0 + 0.21 * (1.0 - smoothstep(LAND, LAND + 0.29, t))
+			pose(price, Vector2(0, recoil), Vector2.ONE * snap, 0.0, _flush.lerp(Color.WHITE, clampf((t - LAND - 0.25) / 1.1, 0, 1)))
+		else:
+			release(price)
 
 
 func _conduct(t: float) -> void:
@@ -362,21 +557,15 @@ func _conduct(t: float) -> void:
 		pose(box, Vector2(0, 1.9 * cos(32.0 * (t - 1.65)) * kick))
 	else:
 		release(box)
-	var flux := pulse(t, 1.67, 2.07, 3.44, 4.11)
+	_price_pose(t)
 	if _caption:
 		var vanish := pulse(t, 1.7, 1.95, 3.67, 3.99)
 		if vanish > 0.0:
 			pose(_caption, Vector2(0, -6.0 * vanish), Vector2.ONE, 0.0, Color(1.0, 1.0, 1.0, 1.0 - vanish))
 		else:
 			release(_caption)
-	if flux > 0.0:
-		var recoil := 3.7 * sin(27.5 * (t - 3.73)) * pulse(t, 3.66, 3.76, 3.8, 4.11)
-		var pull := Vector2((-11.0 + sin(9.0 * t) * 5.0) * _grab, (-86.0 + 4.0 * cos(9.0 * t)) * _grab + recoil)
-		pose(price, pull, Vector2.ONE * (1.0 + 0.26 * _grab + 0.045 * flux), -0.072 * _grab, Color.WHITE.lerp(_tone.price_t as Color, flux), true)
-	else:
-		release(price)
 	for i in mini(2, buttons.size()):
-		var leap := pulse(t - i * 0.105, 3.41, 3.71, 3.94, 4.67)
+		var leap := pulse(t - i * 0.105, LEAP - 0.22, LEAP, LEAP + 0.18, LEAP + 0.89)
 		if leap > 0.0:
 			var sign_x := 1.0 if i == 0 else -1.0
 			pose(buttons[i], Vector2(sign_x * 2.0, -5.0 + 1.65 * cos(35.0 * t)) * leap, Vector2(1.0 - 0.032 * leap, 1.0 + 0.05 * leap), -sign_x * 0.035 * leap, Color.WHITE.lerp(_tone.btn_t as Color, leap))
@@ -420,69 +609,122 @@ func _spray(p: Vector2, age: float, inward: float) -> void:
 		var life := 0.29 + 0.15 * sin(1.7 * i)
 		if t <= 0.0 or t > life:
 			continue
-		var v := Vector2.from_angle(2.4 * i + _lap) * (129.0 + 74.0 * sin(i * 3.6))
+		var v := Vector2.from_angle(2.4 * i + _pattern) * (129.0 + 74.0 * sin(i * 3.6))
 		v.x = lerpf(v.x, absf(v.x) * inward, absf(inward) * 0.84)
 		var pos := p + v * t + Vector2.DOWN * 164.0 * t * t
 		var streak := (v + Vector2.DOWN * 328.0 * t) * 0.022
 		_light(pos, streak, streak.orthogonal().normalized() * 1.25, 1.0 - smoothstep(0.13, 1.0, t / life), 0.19, true, 0.57 if i % 4 == 0 else 0.0)
 
 
-func _hit(at: Vector2, age: float, power: float, id: int) -> void:
+func _hit(start: Vector2, at: Vector2, age: float, power: float, id: int, main: bool) -> void:
 	if power < 0.008:
 		return
-	_trace(_hot, at, _channels[id], power, 11.6, 0.88, smoothstep(-0.135, 0.0, age))
+	var radius := 17.0 * _strength if main else 8.6
+	if main and age >= 0.0:
+		power = maxf(power, _strength * 0.82 * (1.0 - smoothstep(0.025, 0.26, age)))
+	_trace(start, at, _channels[id], power, radius, 0.72 if main else 0.84, smoothstep(-0.135, 0.0, age))
+	_spark(start, 36.0, power * 0.69)
 	if age < 0.0:
 		return
-	_spark(at, 72.0, power)
+	_spark(at, 81.0, power)
 	_light(at, Vector2(23, 0), Vector2(0, 106), power, 0.09)
-	_trace(at, at - Vector2(0.0, 68.0), _arcs[id % 4], power * 0.68, 6.0, 0.43)
+	_light(start, Vector2(49, -2), Vector2(0.12, 1.45), 0.84 * power, 0.09, true)
 	_spray(at, age, 1.0 if at.x < width * 0.5 else -1.0)
+	_spray(start, age, 0.0)
 
 
-func _forks() -> void:
-	for burst in _bursts:
-		var i := int(burst.x)
-		var arc: Vector4 = CASCADE[i]
-		var start := _base_pos
-		if int(arc.y) == CROWN:
-			start = _crown_pos
-		elif int(arc.y) == SHOULDER:
-			start = _branch_pos
-		var at := Vector2(_entry.x if arc.z < 0.0 else _sink.x, burst.w)
-		var power := burst.z
-		var id := (i * 3 + _lap + 1) % _channels.size()
-		var flat := 0.66 if int(arc.y) == CROWN else 0.89
-		_trace(start, at, _channels[id], power, 8.3 + arc.w, flat, smoothstep(-0.115, 0.0, burst.y))
-		if int(arc.y) != BED:
-			var root := _hot if int(arc.y) == CROWN else _base_pos
-			_trace(root, start, _arcs[id % 4], power * 0.89, 5.35, 0.54)
-		_spark(start, 37.0, 0.71 * power)
-		if burst.y >= 0.0:
-			_spark(at, 52.0, power)
-			_light(at, Vector2(11, 0), Vector2(0, 73), power * 0.92, 0.05)
-			_light(at, Vector2(29, -1), Vector2(0.065, 1.1), power * 0.83, 0.14, true)
+func _rounded(p: Vector2) -> Vector2:
+	var radius := Reveal.CARD_R
+	var c := p.clamp(Vector2.ONE * radius, card.size - Vector2.ONE * radius)
+	return c + (p - c).normalized() * (radius - INSET)
 
 
-# Only the moving front and the part of the frame just behind it glow.
-func _run(a: Vector2, b: Vector2, age: float, duration: float, id: int) -> void:
-	if age < 0.0 or age > duration + 0.38:
+# Distance around the brass starting down the left edge, then across
+# the bottom. Both fronts wrap around the same rounded perimeter.
+func _rail(d: float) -> Vector2:
+	var h := card.size.y
+	d = fposmod(d, _loop)
+	if d < h:
+		return _rounded(Vector2(INSET, d))
+	if d < h + width:
+		return _rounded(Vector2(d - h, h - INSET))
+	if d < h * 2.0 + width:
+		return _rounded(Vector2(width - INSET, h * 2.0 + width - d))
+	return _rounded(Vector2(_loop - d, INSET))
+
+
+func _arrival(d: float) -> float:
+	var dist := Vector2(absf(d - _hits.x), absf(d - _hits.y))
+	var times := dist.min(Vector2.ONE * _loop - dist) / _speeds
+	return minf(times.x, _delay + times.y)
+
+
+func _brass() -> void:
+	var age := _time - IMPACT
+	if age < 0 or age > 2.31:
 		return
-	var front := a.lerp(b, minf(1.0, age / duration))
-	var back := a.lerp(b, clampf((age - 0.24) / duration, 0.0, 1.0))
-	var wake := front - back
-	var power := 0.69 * (1.0 - smoothstep(duration, duration + 0.38, age))
-	if wake.length_squared() > 5.0:
-		_light(back.lerp(front, 0.5), wake * 1.38, wake.orthogonal().normalized() * 23.0, power)
-		_trace(back, front, _arcs[id], power, 6.0, 0.48)
-	_spark(front, 38.0, power)
+	var started := Time.get_ticks_usec() if _meter else 0
+	var points := PackedVector2Array()
+	var colors := PackedColorArray()
+	var count := ceili(_loop / 6.0)
+	var ion: Vector3 = _tone.ion_a
+	var fade := 1.0 - smoothstep(1.37, 2.31, age)
+	for i in count + 1:
+		var d := _loop * i / count
+		var lag := age - _arrival(d)
+		var heat := 0.26 * _strike + smoothstep(-0.04, 0.01, lag) * (0.32 + 0.81 * exp(-4.6 * maxf(lag, 0)))
+		heat *= 0.86 + 0.14 * sin(33.0 * age + 0.036 * d)
+		points.append(_rail(d))
+		colors.append(Color(ion.x, ion.y, ion.z, heat * fade * 0.23))
+	_metal.draw_polyline_colors(points, colors, 16.0, true)
+	_metal.draw_polyline_colors(points, colors, 6.0, true)
+	for i in colors.size():
+		colors[i] = Color(0.64 + 0.36 * ion.x, 0.64 + 0.36 * ion.y, 0.64 + 0.36 * ion.z, colors[i].a * 3.32)
+	_metal.draw_polyline_colors(points, colors, 1.65, true)
+	if _meter:
+		_meter.account(started)
+
+
+func _rim_arcs(age: float) -> void:
+	if age < 0.0 or age > 2.1:
+		return
+	# Each contact stays put while it burns. Short overlapping arcs
+	# leap ahead of the hot brass, then flicker again in its wake.
+	for i in 92:
+		var salt := i * 2.39 + _pattern * 7.69
+		var d := _loop * (i + 0.48 * sin(salt)) / 92.0
+		var lag := age - _arrival(d)
+		var echo := (i + _pattern) % 3 == 0
+		if echo:
+			lag -= 0.34 + 0.22 * cos(salt)
+		var power := pulse(lag, -0.024, 0.034, 0.087, 0.32 + 0.09 * sin(salt)) * (0.54 if echo else 0.92)
+		if power < 0.02:
+			continue
+		var a := _rail(d)
+		var b := _rail(d + 48.0 + 26.0 * sin(salt * 1.42))
+		if (b - a).orthogonal().dot(card.size * 0.5 - a) < 0.0:
+			var tmp := a
+			a = b
+			b = tmp
+		_trace(a, b, _bows[(i + _pattern) % _bows.size()], power, 5.2, 0.94 + 0.31 * sin(salt))
+		_spark(a, 21.0, 0.8 * power)
+		_spark(b, 23.0, 0.63 * power)
+	for i in 2:
+		var travel := _speeds[i] * (age - (0.0 if i == 0 else _delay))
+		if travel < 0.0:
+			continue
+		for heading in [-1, 1]:
+			var d := fposmod(_hits[i] + heading * travel, _loop)
+			var power := 1.0 - smoothstep(0.0, 0.14, age - _arrival(d))
+			_spark(_rail(d), 56.0, power)
 
 
 func _price_arc(core: Vector2, right: Vector2) -> void:
 	if _catch < 0.01:
 		return
-	var target := point(price)
-	var pad := Vector2(_gap, 0.0)
-	var i := (_lap + (4 if _time < 2.64 else 5)) % _channels.size()
+	var target := _flying.position + _flying.pivot_offset if _flying.visible else point(price)
+	var pad := Vector2(_gap, 0.0).rotated(_flying.rotation)
+	var i := (_pattern + (4 if _time < 2.64 else 5)) % _channels.size()
 	_trace(core, target - pad, _channels[i], _catch, 9.5)
 	_trace(target + pad, right, _arcs[2], _catch, 7.0)
 	_light(target, Vector2(76, 0), Vector2(0, 43), 0.31 * _grab + 0.35 * _catch, 0.46)
@@ -503,49 +745,63 @@ func _buttons(age: float) -> void:
 		var x := 3.5 if i == 0 else width - 3.5
 		var contact := point(buttons[i], Vector2(0.04 if i == 0 else 0.96, 0.5))
 		var rail := Vector2(x, contact.y)
-		var foot := Vector2(x, card.size.y - 12.0)
-		_run(Vector2(x, rim), rail, age + 0.31 - 0.06 * i, 0.29, i)
 		_trace(rail, contact, _arcs[i], _jump, 7.0)
 		_spark(contact, 39.0, _jump)
-		_run(rail, foot, age - i * 0.05, 0.19, i + 2)
-		_run(foot, ground, age - 0.19 - i * 0.05, 0.21, i)
 	_spray(ground, age - 0.41, 0.0)
 
 
+func _cascade() -> void:
+	for b in _bursts:
+		var age := (_time - b.at) * b.rate
+		if age < -0.135 or age > 0.56:
+			continue
+		var power := b.strength * _stroke(age)
+		if b.at <= IMPACT and b.at > IMPACT - 0.05 and _time >= IMPACT:
+			power = maxf(power, b.strength * (1.0 - smoothstep(IMPACT, IMPACT + 0.16, _time)))
+		if power < 0.022:
+			continue
+		var start := _roots[_outlet_index(b.origin, b.contact)]
+		_trace(start, b.contact, _channels[b.path], power, 6.1 + 3.2 * b.strength, b.spread, smoothstep(-0.135, 0.0, age))
+		_spark(start, 23.0, 0.52 * power)
+		if age >= 0.0:
+			_spark(b.contact, 47.0, power)
+			_light(b.contact, Vector2(10, 0), Vector2(0, 58), 0.83 * power, 0.08)
+
+
+func _outlet_index(level: int, contact: Vector2) -> int:
+	if _paths.surfaces.is_empty():
+		return level
+	return level + (3 if contact.x < width * 0.5 else 6)
+
+
 func paint() -> void:
-	var t := _time
-	var core := _base_pos
-	var energy := maxf(_upper, _lower)
-	var spine := _hot - core
-	if spine.length_squared() > 1.0:
-		_light(core.lerp(_hot, 0.5), spine * 0.94, spine.orthogonal().normalized() * 64.0, 0.12 + 0.36 * _stress + 0.49 * energy, 0.54)
-	_spark(_hot, 28.0 + 39.0 * _stress, 0.17 + 0.28 * _stress + _upper)
-	_spark(core, 62.0, _lower)
-	_light(_hot, Vector2(52.0, -2.0), Vector2(0.12, 1.45), 0.86 * _upper, 0.09, true)
-	var surge := minf(_upper, _lower) * pulse(t, 0.92, 1.035, 1.39, 1.60)
-	if surge > 0.02:
-		_light(core.lerp(_hot, 0.58), Vector2(width * 0.58, 0), Vector2(0, rim * 0.51), 0.33 * surge, 0.59)
-		_light(core, Vector2(72.0, -3.1), Vector2(0.13, 1.55), 0.95 * surge, 0.11, true)
-	_forks()
-	_spray(_hot, t - IMPACT, 0.0)
-	_spray(core, t - RETURN, 0.0)
-	if _touch > 0.01:
-		var tap := Vector2(_sink.x, rim * 0.26)
-		_trace(_hot, tap, _channels[(_lap + 3) % _channels.size()], _touch, 10.0)
-		_spark(tap, 46.0, _touch)
-		var other := Vector2(_entry.x, rim * 0.71)
-		_trace(other, core, _channels[(_lap + 6) % _channels.size()], _touch * 0.93, 10.1)
-		_spark(other, 56.0, _touch)
-		_spray(_hot, _tap_age, 0.0)
-	_hit(_entry, t - IMPACT, _strike, _lap % _channels.size())
-	_hit(_sink, (t - RETURN) * 1.25, _return, (_lap + 2) % _channels.size())
-	var first := Vector2(_entry.x, rim + 1.0)
-	var second := Vector2(_sink.x, rim + 1.0)
-	var join := Vector2(width * 0.73, rim + 1.0)
-	_run(_entry, first, t - IMPACT - 0.08, 0.51, 0)
-	_run(_sink, second, t - RETURN - 0.05, 0.33, 1)
-	_run(first, join, t - 1.59, 0.36, 2)
-	_run(second, join, t - 1.70, 0.25, 3)
-	_price_arc(core, Vector2(width - 3.5, rim + 1.0))
-	_buttons(t - LEAP)
-	_spray(_crown_pos, t - ECHO, 0.0)
+	var age := _time - IMPACT
+	var launch := _roots[_outlet_index(_primary, _entry)]
+	_cascade()
+	if _stress > 0.0 and age < 0.0:
+		_spark(launch, 27.0 + 24.0 * _stress, _stress * (0.42 + 0.21 * sin(seconds * 49)))
+		_spark(_entry, 34.0, _stress * 0.56)
+		# A corona curls around the charged exit before the leader escapes.
+		var curls := 3 if _paths.surfaces.is_empty() else 0
+		for i in curls:
+			var k := pulse(age + i * 0.16, -0.5, -0.31, -0.26, -0.10)
+			var other := launch.lerp(_roots[0 if _primary > 0 else 2], 0.23 + i * 0.075)
+			var bow := _bows[(_pattern + i) % _bows.size()]
+			if i == 1:
+				_trace(other, launch, bow, k * 0.69, 5.2, 1.37)
+			else:
+				_trace(launch, other, bow, k * 0.77, 5.6, 1.42)
+		_spray(launch, age + 0.46, 0.0)
+	_hit(launch, _entry, age, _strike, _pattern % _channels.size(), true)
+	var secondary := _roots[_outlet_index(0 if _primary > 0 else 2, _sink)]
+	_hit(secondary, _sink, (age - _delay) * 1.36, _return, (_pattern + 3) % _channels.size(), false)
+	_rim_arcs(age)
+	_buttons(_time - LEAP)
+	_price_arc(_roots[0], Vector2(width - INSET, rim + 1.0))
+	_spray(point(price), _time - LAND, 0.0)
+	if _shock_age < 0.39:
+		var power := _stroke(_shock_age * 1.96)
+		_trace(_electrode, _shock, _channels[(_pattern + 6) % _channels.size()], power, 10.1, 0.78)
+		_spark(_electrode, 52.0, power)
+		_spark(_shock, 65.0, power)
+		_spray(_shock, _shock_age, 0.0)
