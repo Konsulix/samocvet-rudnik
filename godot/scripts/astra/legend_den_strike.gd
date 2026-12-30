@@ -13,6 +13,9 @@ var lip := 0.0
 var height := 0.0
 var _panel := ShaderMaterial.new()
 var _fur := ShaderMaterial.new()
+var _brass := ShaderMaterial.new()
+var _rim: Control
+var _finish: Material
 var _copy: BackBufferCopy
 var _glass: Node2D
 var _paw: Node2D
@@ -26,9 +29,13 @@ var _shaken := false
 func build() -> void:
 	_panel.shader = preload("res://shaders/astra_cave_rake.gdshader")
 	_fur.shader = preload("res://shaders/astra_cave_paw.gdshader")
+	_brass.shader = preload("res://shaders/astra_cave_brass.gdshader")
 
 
 func setup(stage: Stage) -> void:
+	_rim = stage.card.get_node_or_null("InfoRim")
+	if _rim:
+		_finish = _rim.material
 	root = Node2D.new()
 	root.name = "Claws"
 	stage.add_child(root)
@@ -62,6 +69,11 @@ func _incision() -> void:
 
 func _arm() -> void:
 	_paw.draw_rect(_reach,Color.WHITE)
+
+
+func restore() -> void:
+	if is_instance_valid(_rim) and _rim.material==_brass:
+		_rim.material = _finish
 
 
 # Bearing of the middle nail, in points, from the left (or mirrored).
@@ -155,7 +167,7 @@ func advance(stage: Stage, visit: Visit, lamps: Vector2) -> void:
 	var damage := t<DEPTH
 	var top := -9.0 if damage else 49.0
 	var a := Rect2(-4.0,top,w+8.0,height-top-8.0)
-	var b := Rect2(w-19.0 if side>0.0 else -5.0,-154.0,24.0,145.0) if damage else Rect2()
+	var b := Rect2(w-9.0 if side>0.0 else 0.0,-154.0,9.0,145.0) if damage else Rect2()
 	if a!=_area or b!=_side:
 		_area = a
 		_side = b
@@ -166,5 +178,14 @@ func advance(stage: Stage, visit: Visit, lamps: Vector2) -> void:
 	var u := tr.x/screen
 	var v := tr.y/screen
 	_panel.set_shader_parameter("axes",Vector4(u.x,u.y,v.x,v.y))
-	_panel.set_shader_parameter("hit",Vector4(t,side,w,height))
-	_panel.set_shader_parameter("light",Vector3(lamps.x,lamps.y,stage.seconds))
+	var hit := Vector4(t,side,w,height)
+	var light := Vector3(lamps.x,lamps.y,stage.seconds)
+	_panel.set_shader_parameter("hit",hit)
+	_panel.set_shader_parameter("light",light)
+	if damage and is_instance_valid(_rim):
+		_brass.set_shader_parameter("hit",hit)
+		_brass.set_shader_parameter("light",light)
+		if _rim.material==_finish:
+			_rim.material = _brass
+	else:
+		restore()

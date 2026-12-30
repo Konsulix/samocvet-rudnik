@@ -152,6 +152,7 @@ func paint() -> void:
 
 func _exit_tree() -> void:
 	_sound.stop()
+	_cave.strike.restore()
 	_cave.wall.restore()
 	_cave.visitor.restore(stone)
 	_cave.bone.restore()
