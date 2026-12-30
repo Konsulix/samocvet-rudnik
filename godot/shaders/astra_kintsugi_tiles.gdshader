@@ -127,10 +127,7 @@ vec3 bead(vec3 color,vec2 p,vec2 seam,float opened,float motion,float brass,floa
 	float heat = molten(age);
 	float laid = smoothstep(-0.042,0.018,age);
 	float closed = max(brass*laid,glass*smoothstep(0.12,0.95,age));
-	// a hair in places, a swell in others, as the brush left it
-	vec2 w = p+vec2(9.0*sin(p.y*0.041),8.0*sin(p.x*0.037));
-	float run = 0.5+0.27*sin(w.x*0.071+w.y*0.043)+0.23*sin(w.y*0.089-w.x*0.052+1.7);
-	float width = mix(0.45,1.72,run*run*(3.0-2.0*run))*(1.0+0.10*sin(p.y*0.31+p.x*0.24));
+	float width = 1.62*(1.0+0.17*sin(p.y*0.18+p.x*0.093)+0.13*sin(p.x*0.033-p.y*0.049));
 	width *= 1.0+0.25*heat;
 	float x = d/width;
 	float gap = 1.12;
