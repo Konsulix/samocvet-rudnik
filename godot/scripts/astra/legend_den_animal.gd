@@ -4,7 +4,7 @@ extends RefCounted
 
 const Stage := preload("res://scripts/astra/legend_stage.gd")
 const Visit := preload("res://scripts/astra/legend_den_visit.gd")
-const EYES := Vector3(0.0,0.319,0.674)
+const EYES := Vector3(0.0,0.319,0.687)
 const NOSE := Vector3(0.0,0.053,1.77)
 const DISTANCE := 19.0
 const BREATH_DEPTH := 13.28

@@ -18,8 +18,13 @@ def material(kind, rough, hair=False):
     bs.inputs['Roughness'].default_value = rough
     bs.inputs['Specular IOR Level'].default_value = .18 if kind in (0,9) else .298
     if kind in (1,2,3,5,6,7,8):
-        bs.inputs['Coat Weight'].default_value = .26 if kind in (5,6,7) else (.119 if kind==1 else .084)
-        bs.inputs['Coat Roughness'].default_value = .112 if kind in (5,6,7) else .278
+        bs.inputs['Coat Weight'].default_value = .26 if kind in (5,6,7) else (.127 if kind==1 else .151)
+        bs.inputs['Coat Roughness'].default_value = .142 if kind in (5,6,7) else .224
+    if kind==12:
+        bs.inputs['IOR'].default_value = 1.334
+        bs.inputs['Specular IOR Level'].default_value = .51
+        bs.inputs['Transmission Weight'].default_value = .67
+        bs.inputs['Coat Weight'].default_value = .19
     if kind in (0,9):
         bs.inputs['Sheen Weight'].default_value = .219
     if kind in (3,4,8):
@@ -37,7 +42,7 @@ def material(kind, rough, hair=False):
         bump = nodes.new('ShaderNodeBump')
         bump.location = (-380,0)
         bump.inputs['Strength'].default_value = .42 if kind!=4 else .21
-        bump.inputs['Distance'].default_value = .009 if kind==1 else .006
+        bump.inputs['Distance'].default_value = .009 if kind==1 else (.012 if kind in (2,3) else .006)
         wire(noise.outputs['Fac'],bump.inputs['Height'])
         if kind==1:
             pores = nodes.new('ShaderNodeTexVoronoi')
@@ -137,13 +142,14 @@ def rig(sc, opts):
 
 def frame(camera, name):
     az,el,span,offset = {
-        'front':(0,-6,3.74,.14), 'three':(-37,1,3.80,.28),
-        'side':(-89,0,4.79,-.275), 'back':(125,10,4.82,-.48),
+        'front':(0,-7,3.62,.14), 'three':(-39,-1.5,3.85,.29),
+        'side':(-89,0,4.79,-.275), 'back':(126,10,4.99,-.623),
         'right':(56,-4,4.01,.22), 'below':(-24,-23,3.76,.18),
         'detail':(-22,1,2.36,.74), 'close':(0,0,1.79,1.02)
     }[name]
     a,b = radians(az),radians(el)
-    center = Vector((0,-offset,-.057))
+    height = {'front':-.303,'three':-.172,'side':-.078,'back':-.194}.get(name,-.057)
+    center = Vector((0,-offset,height))
     d = (camera.data.lens/camera.data.sensor_width)*span
     camera.location = center + Vector((sin(a)*cos(b),-cos(a)*cos(b),sin(b)))*d
     camera.rotation_euler = (center-camera.location).to_track_quat('-Z','Y').to_euler()

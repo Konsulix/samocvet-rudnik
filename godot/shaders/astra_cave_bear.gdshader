@@ -87,12 +87,18 @@ void fragment() {
 		// Iris, pupil and a pinprick reflected from the fire. The eyelid
 		// wipes the reflection out in a blink, never a pair of white lamps.
 		vec2 e = vec2(UV.x*sign(rest.x),UV.y);
-		float lid = 1.0-smoothstep(0.021*lamps.z,0.045*lamps.z+0.001,abs(e.y));
+		float lid = 1.0-smoothstep(0.021*lamps.z,0.041*lamps.z+0.001,abs(e.y+0.003));
 		e.x += 0.013*sign(rest.x)-lamps.w*0.027;
 		float r = length(e);
-		float iris = (1.0-smoothstep(0.021,0.039,r))*(0.09+0.91*smoothstep(0.012,0.021,r));
-		float shine = 1.0-smoothstep(0.003,0.012,length(e-vec2(-0.014,0.013)));
-		out_c = (amber*(0.41*iris+0.024)+vec3(3.7,2.1,1.05)*shine)*lid*lamps.z;
+		float iris = (1.-smoothstep(.024,.037,r))*(.04+.96*smoothstep(.013,.021,r));
+		float crescent = sat(.62-12.14*e.y+4.41*e.x);
+		float pigment = .67+.24*grain(floor(rest*343.))+.16*lamps.x;
+		float shine = 1.-smoothstep(.003,.012,length(e-vec2(-.014,.011)));
+		float tear = 1.-smoothstep(.002,.011,length(e-vec2(.024,-.023)));
+		float wild = .71+.29*(1.-sat(animal.x));
+		out_c = amber*(.493*iris*pigment*crescent+.017)*wild;
+		out_c += vec3(3.92,2.36,1.34)*shine+vec3(.39,.214,.127)*tear*animal.x;
+		out_c *= lid*lamps.z;
 		strength = animal.w;
 	} else {
 		// Broken nasal leather and wet lower lip. Keep the inside of
@@ -119,6 +125,12 @@ void fragment() {
 		out_c += shine*wet*(0.49+0.39*nose);
 		out_c += (0.057+tooth*0.031)*albedo*animal.y*depth*vec3(1.,.51,.25);
 		out_c *= 1.0-0.22*tongue;
+		// Incisors are in shadow until the lip actually lifts.
+		if (tissue==4) out_c *= .107+.893*smoothstep(.13,.53,animal.z);
+		if (tissue==12) {
+			// A wet thread stays dark except where it crosses the flame.
+			out_c = (0.117*out_c+wet*depth*pores*.77)*smoothstep(.2,.82,animal.y);
+		}
 	}
 	ALBEDO = vec3(0.0015,0.0018,0.0025) + out_c*strength;
 }

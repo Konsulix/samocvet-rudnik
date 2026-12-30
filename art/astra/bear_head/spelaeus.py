@@ -32,8 +32,8 @@ opts.out.mkdir(exist_ok=True, parents=True)
 start = time.perf_counter()
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
-FUR, NOSE, LIP, GUM, ENAMEL, EYE, IRIS, PUPIL, TONGUE, HAIR, SILK, SCAR = range(12)
-ROUGH = (.735,.431,.543,.594,.495,.229,.246,.235,.502,.63,.4,.49)
+FUR, NOSE, LIP, GUM, ENAMEL, EYE, IRIS, PUPIL, TONGUE, HAIR, SILK, SCAR, SALIVA = range(13)
+ROUGH = (.735,.439,.487,.481,.389,.262,.248,.251,.449,.63,.4,.49,.136)
 L = lambda *x: np.array(x, dtype=float)
 
 
@@ -215,9 +215,9 @@ CRANIUM = [
 (-1.22,1.15, .41,1.08,.83,.80,1.10,.42,1.20,-.11,1.14,-.65, .88,-1.12,.46,-1.30,-1.37),
 (-.80, .965, .36,.92, .74,.71, .97,.40,1.075,.01,1.04,-.48, .82,-.86, .46,-1.06,-1.13),
 (-.46, .891, .35,.865,.67,.713,.88,.455,.985,.068,.973,-.32,.81,-.65,.48,-.856,-.921),
-(-.11, .877, .33,.842,.61,.72,.818,.467,.924,.109,.931,-.241,.754,-.539,.483,-.687,-.727),
-(.20, .846, .30,.809,.55,.69,.74,.45,.854,.144,.827,-.175,.664,-.445,.410,-.560,-.594),
-(.39, .79, .257,.752,.483,.627,.629,.395,.746,.132,.702,-.159,.563,-.381,.382,-.502,-.523),
+(-.11, .877, .33,.842,.61,.72,.845,.467,.981,.109,.98,-.241,.788,-.539,.483,-.687,-.727),
+(.20, .846, .30,.809,.55,.69,.771,.45,.923,.144,.883,-.175,.721,-.445,.410,-.560,-.594),
+(.39, .79, .257,.752,.483,.627,.648,.395,.781,.132,.737,-.159,.582,-.381,.382,-.502,-.523),
 (.534,.713,.211,.671,.405,.578,.547,.359,.618,.098,.579,-.174,.470,-.341,.315,-.386,-.372),
 (.635,.619,.197,.583,.357,.491,.459,.311,.511,.061,.483,-.197,.417,-.330,.302,-.329,-.305),
 (.72,.501,.177,.483,.321,.396,.386,.267,.422,.029,.422,-.226,.386,-.347,.316,-.309,-.253),
@@ -265,9 +265,9 @@ def section(z, v, profiles):
 def eyespace(p):
     x,y,z = xyz(p)
     # tangent goes towards the ear, front normal towards the camera
-    t = (.861*(np.abs(x)-.412)-.509*(z-.680))
+    t = (.861*(np.abs(x)-.389)-.509*(z-.693))
     h = y-.314-.18*t
-    depth = (.509*(np.abs(x)-.412)+.861*(z-.680))
+    depth = (.509*(np.abs(x)-.389)+.861*(z-.693))
     return t,h,depth
 
 
@@ -277,17 +277,17 @@ def scars(p):
     # and a pale, puckered seam on the opposing cheek.
     s = np.zeros_like(y)
     for ox,oy,oz,k,w,l,skew in [
-        (-.493,.535,.574,-.83,.027,.33,.23),
-        (-.55,.494,.533,-.817,.018,.281,.26),
+        (-.493,.535,.574,-.83,.031,.33,.23),
+        (-.565,.471,.526,-.817,.023,.281,.26),
         (.311,.033,1.108,.385,.017,.19,-.372),
-        (.675,.127,.443,.137,.043,.392,-.006),
+        (.689,.127,.443,.137,.043,.396,-.006),
         (-.757,.052,.377,.349,.035,.416,.109)]:
         a = (x-ox)*math.copysign(1,ox)
         b = y-oy
         d = (z-oz)
         g = a*.73-d*skew-k*b + .004*sin(41*b+ox*3)+.0023*sin(97*b)
         dist = (b/l)**2 + (d/(l*1.1))**2 + (a/l)**2*.38
-        s += exp(-(g/w)**2)*fade(1.25,.48,dist)
+        s += exp(-(g/(w*(1.+.117*sin(b*79-2*a)+.149*cos(d*111+95*b))))**2)*fade(1.25,.48,dist)
     return clamp(s)
 
 
@@ -317,7 +317,7 @@ def hide(p, jaw=False):
     nose = fade(1.49,1.71,z)*(.61+.39*fade(.15,.024,u))
     f = mix(f,L(.105,.077,.062),nose)
     f = mix(f,L(.22,.167,.135),fade(-.208,-.418,y)*fade(.57,1.04,z))
-    f = mix(f,L(.665,.417,.311),scars(p))
+    f = mix(f,L(.63,.408,.317),scars(p)*clamp(.954+.195*wave(p*58)))
     return f
 
 
@@ -341,9 +341,9 @@ def face():
         t,h,d = eyespace(p)
         screen = exp(-(d/.183)**2)
         hollow = exp(-((t/.156)**2+(h/.096)**2))*screen
-        brow = exp(-((t/.242)**2+((h-.127)/.079)**2))*screen
+        brow = exp(-((t/.242)**2+((h-.107)/.068)**2))*screen
         ruff = exp(-((t/.215)**2+((h+.159)/.094)**2))*screen
-        r = (brow*.063-.102*hollow+.035*ruff)
+        r = (brow*.081-.106*hollow+.035*ruff)
         p += vec(np.sign(x)*.509,.07,.861)*col(r)
         # Glabella and bridge. A V-fold above the stop and offset
         # corrugator folds under the inner corners of the brows.
@@ -356,6 +356,11 @@ def face():
         # Jowls are heavier than the bridge. The short hairs on the muzzle
         # break at the centre, where the black philtrum meets the leather.
         phil = fade(1.58,1.67,z)*exp(-(x/.023)**2)
+        # Dorsal pad meets the back of the nostril. Build the two
+        # cheek pads around the hooked roots of the upper canines.
+        pad = fade(1.13,1.58,z)*fade(1.69,1.58,z)*fade(-.083,.116,y)
+        p[...,1] += .061*pad
+        p[...,0] *= 1+.115*fade(.78,1.36,z)*fade(1.67,1.37,z)*fade(1.8,4.59,b)*fade(6.41,4.82,b)
         p[...,2] -= .024*phil
         p[...,1] += .027*phil
         skin = fade(7.1,5.8,b)
@@ -407,7 +412,7 @@ def ears():
         p = vec(x*s+(.5-y)*(-s*.079),y,z)
         p += col(.008*wave(p*12))*vec(s,.41,.83)
         c = mix(L(.082,.043,.039),hide(p)*.93,fade(.14,.55,v))
-        c = mix(c,L(.725,.562,.392),exp(-((v-.56)/.066)**2)*.5)
+        c = mix(c,L(.683,.501,.379),exp(-((v-.56)/.066)**2)*.3)
         geo.patch('Notched pinna',p,c,FUR,wrap=True,
                   outward=L(.785*s,.843,-.208),groom='ears')
 
@@ -417,6 +422,7 @@ def edge(z, b, low=False):
 
 
 def lips():
+    halves = {False:[],True:[]}
     for s in (-1,1):
         for low in (False,True):
             t = np.linspace(0,1,65)
@@ -427,15 +433,17 @@ def lips():
             p[:,0] *= s*fade(1.,.945,t)
             p[:,1] += (.012 if low else -.003)+.0045*sin(t*29+s)
             if low:
-                p[:,1] += .017*fade(.63,.98,t)
+                p[:,1] += .019*fade(.63,.98,t)+.0045*cos(24*t+1.2*s)
                 p[:,2] -= .004
             else:
-                p[:,1] += .008*fade(.9,1.,t)
+                p[:,1] += .018*fade(.87,1.,t)-.015*fade(.66,.79,t)*fade(.945,.88,t)
             girth = (.015+.023*fade(.52,1.22,z)-(.003 if low else .019)*fade(1.25,1.68,z))*(1+.095*sin(t*27))
             color = mix(L(.055,.027,.024),L(.191,.126,.118),.41+.34*sin(t*13+s*3))
             j = t*0+1 if low else fade(-.77,.45,z)*fade(.774,.464,z)*fade(4.62,7.44,b)*.72
             lift = 0 if low else fade(.517,.976,z)
-            geo.tube('Rolled black lip',p,girth,color,LIP,j,lift,12)
+            girth *= 1+.106*sin(53*t+3.1*s)+.068*cos(57*t+.72*s)
+            p[:,2] += (.0053*cos(t*43+s*12)+.0031*sin(t*74))*fade(.38,1.,t)
+            halves[low].append((p,girth,color,j,np.broadcast_to(lift,z.shape)))
         # Commissure. Its upper and lower margins lie inside the respective
         # black lips. Let the skin tighten towards the hinge in a wide gape.
         u,v = grid(27,30)
@@ -446,20 +454,41 @@ def lips():
         base[...,1] -= .015-.019*u**3
         p = mix(top,base,v)
         p[...,0] *= s
-        p[...,0] += s*(.023*sin(v*pi)-.020+.006*sin(38*u)*sin(v*pi))
+        p[...,0] += s*(.026*sin(v*pi)-.024+.012*sin(38*u-17*v)*sin(v*pi))
         p[...,2] -= sin(pi*v)*u**2*.156
         j = mix(vec(fade(.774,.464,z)*.35,0),vec(1,0),v)[...,0]
         lip = fade(.517,.976,z)*(1-v)
-        c = mix(L(.228,.092,.084), L(.081,.037,.036),fade(.47,.901,u))
+        c = mix(L(.311,.134,.144), L(.124,.056,.064),fade(.47,.901,u))
+        c *= col(.74+.28*wave(27*p))
         geo.patch('Buccal mucosa',p,c,GUM,j,lip,reverse=s>0)
-        geo.tube('Mouth corner',p[:,-1,:],.032,L(.088,.046,.048),LIP,j[:,-1],lip[:,-1],
-                 axes=(0.,0.,1.))
+        corner = p[:,-1,:]
+        ridge = .032+.017*np.sin(10*v[:,-1])**2+.005*sin(35*v[:,-1]+s)
+        tint = mix(L(.208,.091,.092),L(.053,.038,.045),.6+.17*cos(6*v[:,-1]))
+        geo.tube('Mouth corner',corner,ridge,tint,LIP,j[:,-1],lip[:,-1],14,
+                 axes=(0.,0.,1.),flat=.72)
+        # Rucked folds at the lower end of the commissure, drawn out
+        # as the jaw opens. The darker lateral rim stays in silhouette.
+        inward = corner.copy()
+        inward[:,0] -= s*.036
+        inward[:,2] -= .024
+        geo.tube('Wet rim',inward,.021+.004*cos(v[:,-1]*51),
+                 L(.327,.166,.154),GUM,j[:,-1],lip[:,-1],11,axes=(0,0,1.))
         # Black pitted line beside the flews.
         q = np.linspace(.826,1.57,58)
         p = edge(q,5.63+q*0)
         p[:,0] = (p[:,0]+.0001)*s
         geo.tube('Flew crease',p,.008*fade(.826,1.2,q) + .001,L(.123,.078,.066),LIP,
                  fade(.774,.464,q)*.22,fade(.517,.976,q)*.97)
+    # Join at the philtrum and at the mental pad. Avoid a sawed-off
+    # end to each lip on the centre line in a frontal view.
+    for low,(left,right) in halves.items():
+        def join(a,b):
+            return np.concatenate((a[:-1],.5*(a[-1:]+b[-1:]),b[-2::-1]),axis=0)
+        data = [join(a,b) for a,b in zip(left,right)]
+        p,girth,color,j,lift = data
+        for array in data:
+            array[61:68] = .25*array[60:67]+.5*array[61:68]+.25*array[62:69]
+        geo.tube('Rolled black lip',p,girth,color,LIP,j,lift,16,flat=.87 if not low else .92)
     # Thick throat closes the view into the neck from low angles.
     u,v = grid(22,27)
     p = vec((u-.5)*.705,(.5-v)*.449-.281,.501+.18*(2*u-1)**2-.134*sin(pi*v))
@@ -469,7 +498,7 @@ def lips():
 def tooth(s, x,y,z, size, low, canine=False, molar=False, seed=1):
     # Proximal cementum is dark. Streaks follow the taper along the tooth.
     w,h,d = size
-    u,v = grid(21 if canine else 12, 24 if canine else 14,True)
+    u,v = grid(36 if canine else 16, 32 if canine else 18,True)
     if not canine:
         v = 1-(1-v)**1.72
     a = u*2*pi
@@ -478,26 +507,37 @@ def tooth(s, x,y,z, size, low, canine=False, molar=False, seed=1):
         # canine on the scarred side has lost its enamel at the tip.
         r = knots(v,[(0,.62),(.14,.964),(.26,1.),(.52,.81),(.77,.589),
                      (.90,.422),(.972,.29),(1,.015)])[...,0]
-        r *= 1+.038*sin(4*a+v*1.6)+.025*cos(a*7)
-        zc = z + h*((.059 if not low else .13)*sin(pi*v)-.071*v*v)
-        xc = x + w*((.47*v if low else .148*sin(v*pi)-.18*v**2))
-        wear = (fade(.76,1.,v)*(.107+.064*sin(a)*fade(.997,.921,v)) if s==-1 and not low else 0)
+        r *= 1+.037*sin(4*a+v*1.6)+.021*cos(a*7)+.032*sin(3*a+5*v)
+        zc = z + h*((.103 if not low else .13)*sin(pi*v)-.114*v*v)
+        xc = x + w*((.69*v if low else .147*sin(v*pi)-.238*v**2)+.066*s*v)
+        wear = (fade(.76,1.,v)*(.138+.089*sin(a)*fade(.997,.921,v)) if s==-1 and not low else 0)
     else:
-        r = knots(v,[(0,.68),(.18,.93),(.44,1),(.72,.93),(.89,.81),(.98,.777),(1,.031)])[...,0]
+        r = knots(v,[(0,.68),(.18,.93),(.44,1),(.72,.956),(.91,.814),(1,.774)])[...,0]
+        r *= 1-.961*fade(.922,1.,v)**2
         r *= 1+.091*sin(4*a+.75)
         zc = z+.006*sin(v*pi)
-        xc = x+.004*v
+        xc = x+.003*v+.0038*sin(1.73*seed)*v**1.5
+        zc += .0031*v*sin(3*a+seed*3.1)
         wear = .039*fade(.7,.93,v)*(1+.68*sin(a*2+seed)*fade(.999,.948,v))
         if molar:
             wear += .154*fade(.48,.97,v)*(.51+.38*sin(4*a+1)*fade(1.,.945,v))
-    yy = y + (1 if low else -1)*h*(v-wear)
+    yy = y + (1 if low else -1)*h*(v-wear+.006*sin(5*a+seed)*sin(v*pi))
     p = vec((xc+w*r*sin(a))*s,yy,zc+d*r*cos(a))
     erosion = .04*sin(a*7+seed+v)+.03*cos(a*13+2*v)+.02*sin(17*a+v*4.55)
     tint = fade(.17,.79,v+erosion-.065*cos(seed*47))
     c = mix(L(.496,.278,.113),L(.876,.701,.424),tint)
     c = mix(c,L(.89,.846,.72),fade(.65,.97,v+erosion)*.575)
-    if not canine:
-        c *= .86+.104*sin(seed)
+    # Tea coloured dentine, calculus gathered at the gum and along
+    # a chipped edge. No two incisors have identical wear.
+    grain = wave(p*49+seed*.671)
+    plaque = fade(.79,.29,v+.056*grain+.064*sin(11*a+seed))
+    line = exp(-((cos(a+.81*s+.48*v)-.63)/.027)**2)
+    c *= col(.95+.071*grain-.14*line*plaque)
+    c = mix(c,L(.265,.091,.052),.64*plaque)
+    if canine:
+        c *= col(1-.17*fade(.85,.96,v)*float(s<0 and not low))
+    else:
+        c *= .729+.128*sin(seed)
     geo.patch('Canine' if canine else ('Molar' if molar else 'Incisor'),p,c,
               ENAMEL,float(low),wrap=True,outward=L(x*s,y,z)+vec(0,yy-y,0))
 
@@ -519,19 +559,19 @@ def jaws():
         w = .045+.007*sin(137*x+35*z)+bulge
         p = path + ref*col(w*cos(a))
         p[...,1] = height + sign*((.041 if low else .055)*sin(a)+.0035*sin(29*x-65*z))
-        c = mix(L(.164,.065,.060),L(.483,.215,.194),
+        c = mix(L(.143,.064,.076),L(.423,.227,.221),
                 clamp(.36+.086*sin(2*a)+.189*wave(p*15)+.105*wave(p*5)))
         geo.patch('Dappled gum',p,c,GUM,float(low),wrap=True,outward=path+L(0,height,0))
         for s in [-1,1]:
             if low:
-                tooth(s,.157,-.423,1.461,(.046,.207,.061),True,True)
+                tooth(s,.157,-.423,1.461,(.046,.198,.061),True,True)
             else:
                 tooth(s,.206,-.172,1.371,(.054,.302 if s==1 else .291,.079),False,True)
             for k in range(3):
                 x = (.022+.0448*k)*(.84 if low else 1)
                 tooth(s,x,height-sign*.028,front-.002*k*k,
                       ((.0192 if low else .0236)*(.996+.047*k),
-                       (.108 if low else .116)+.012*(k==2)+.005*sin(s*7+11*k),.031),
+                       (.099 if low else .113)+.012*(k==2)+.009*sin(s*7+11*k),.031),
                       low,seed=12+s*4+k)
             # A large diastema precedes the broad grinding teeth.
             for k in range(4):
@@ -553,12 +593,28 @@ def jaws():
     x = r*sin(a)
     z = .446+.894*v
     y = -.326-.029*v+.064*cos(a)*round_tip+.018*sin(v*9+1)+.03*fade(.38,.14,v)
-    y -= .017*exp(-(x/.019)**2)*fade(-.17,.54,cos(a))*fade(1.,.844,v)
+    y -= .024*exp(-(x/.022)**2)*fade(-.17,.54,cos(a))*fade(1.,.844,v)
     p = vec(x+.019*sin(5*v),y,z)
     p[...,1] += (.006*wave(p*15)+.002*wave(p*49))*round_tip
-    c = mix(L(.118,.032,.039),L(.424,.189,.196),fade(.09,1.,v))
-    c *= col(.88+.071*wave(p*22)+.059*wave(p*63)-.22*exp(-(x/.021)**2))
+    c = mix(L(.134,.039,.061),L(.467,.237,.263),fade(.09,1.,v))
+    c *= col(.91+.083*wave(p*22)+.089*wave(p*63)-.33*exp(-(x/.018)**2))
     geo.patch('Tongue',p,c,TONGUE,.829+.171*v,wrap=True,outward=vec(0,-.331,z))
+
+
+    # Filaments between the opposing wet lips. Their two endpoints
+    # are anchored separately so they stretch with the lower jaw.
+    for s,k in ((-1,0),(1,1)):
+        z = 1.214+.081*s
+        top = edge(L(z),L(5.96))[0]
+        bottom = edge(L(z-.072),L(2.83),True)[0]
+        top[0] *= s
+        bottom[0] *= s
+        t = np.linspace(0,1,29)
+        p = mix(top,bottom,t)
+        p[:,0] -= s*(.015+.043*sin(pi*t))
+        p[:,2] -= .071*sin(t*pi)
+        radius = .00135+.0051*(1.-sin(pi*t)**.28)+.003*exp(-((t-.247-.294*k)/.041)**2)
+        geo.tube('Thread of saliva',p,radius,L(.487,.407,.347),SALIVA,t,1.-t,6,axes=(1.,0.,0.))
 
 
 def nose():
@@ -597,10 +653,17 @@ def nose():
         p[...,1] += .029*fade(.803,1.,v)*fade(.043,-.063,p[...,1])
         p[...,2] -= .035*fade(.13,.21,p[...,1])*fade(.55,.886,v)
         p[...,1] -= .015*fade(.06,-.07,p[...,1])
+        # A pair of rounded cartilages, joined across the bridge, with
+        # a considerably narrower sulcus above than below the nares.
+        center = fade(.042,.006,p[...,0])*fade(.049,.17,p[...,1])
+        p[...,0] -= .0046*center
+        p[...,2] += .017*center
         p[...,0] *= s
         nose_top = fade(.024,.199,p[...,1])
         p[...,1] += .003*fade(.32,.649,v)*nose_top
-        p[...,2] += .044*fade(.31,.67,v)*nose_top
+        p[...,2] += .017*fade(.31,.67,v)*nose_top
+        p[...,1] -= .021*fade(1.667,1.806,p[...,2])*nose_top
+        p[...,2] -= .025*fade(.03,-.084,p[...,1])*fade(.3,.66,v)
         p[...,1] += .032*exp(-((u-.237)/.055)**2)
         wr = wave(p*113+1.6)
         p += vec(.0014*s,.00125,.00246)*col(wr*fade(.24,.51,v))
@@ -616,7 +679,7 @@ def nose():
 
 def eyes():
     for s in (-1,1):
-        centre = L(.405*s,.319,.674)
+        centre = L(.382*s,.319,.687)
         normal = L(.509*s,0,.861)
         tangent = L(.861*s,0,-.509)
         vertical = L(0,1,0)
@@ -630,9 +693,9 @@ def eyes():
         width,depth = xyz(knots(v,[(0,.991,-.015),(.106,1.,.017),(.204,1.12,.021),
                              (.306,1.18,.006),(.40,1.38,.006),(.516,1.57,-.004),
                              (.63,1.89,.003),(.772,2.4,.001),(.88,2.79,-.014),(1,3.8,-.143)]))
-        x = cos(a)*.078*width
-        y = sin(a)*(.032+.003*sin(a))*(1-.178*cos(2*a))*width
-        z = depth-.022*cos(a)**2+.028*fade(.5,.81,v)*sin(a)
+        x = cos(a)*.071*width
+        y = sin(a)*(.029+.001*sin(a))*(1-.178*cos(2*a))*width
+        z = depth-.022*cos(a)**2+.007*fade(.5,.81,v)*sin(a)
         z += .002*sin(a*7)*sin(20*v)
         y += .012*fade(.5,.93,v)*sin(2*a)
         p = at(x,y,z)
@@ -641,28 +704,29 @@ def eyes():
         geo.patch('Eyelids • shadow',p,c,LIP,wrap=True,reverse=s>0)
         # Eye with separate pigment, limbal ring and dark pupil. The outer
         # border follows the tear film so no white shows in the corners.
-        for kind,rx,ry,z0,depth,res in [(EYE,.094,.069,.032,.069,17),(IRIS,.036,.038,.033,.012,13),
-                                       (PUPIL,.017,.018,.034,.003,8)]:
+        for kind,rx,ry,dz,res in [(EYE,.094,.069,0.,17), (IRIS,.035,.036,.0012,13),
+                                    (PUPIL,.021,.022,.002,8)]:
             u,v = grid(res,40,True)
             a = 2*pi*u
             r = .001+.999*v
             x = rx*cos(a)*r
             y = ry*sin(a)*r
-            z = z0-depth*r*r
             if kind!=EYE:
-                x -= .014
-                z -= .008*((x/.034)**2+(y/.035)**2)
+                x -= .021
+            # One continuous curvature for the cornea. Trace the coloured
+            # ring over the same sphere, including the inward eye rotation.
+            z = .032+dz-.069*((x/.094)**2+(y/.069)**2)
             p = at(x,y,z)
             c = L(.09,.044,.024)
             if kind==IRIS:
-                c = mix(L(.62,.355,.141),L(.144,.076,.031),fade(.64,.99,r))
+                c = mix(L(.488,.304,.121),L(.114,.064,.03),fade(.64,.99,r))
                 c *= col(.8+.134*sin(29*a)+.08*cos(46*a-4*v))
             elif kind==PUPIL:
                 c = L(.012,.009,.01)
             geo.patch('Eye',p,c,kind,wrap=True,reverse=s>0,uv=vec(x,y))
         # Thick glistening edge of the lower eyelid
         a = np.linspace(pi,2*pi,32)
-        geo.tube('Tearline',at(.077*cos(a),.039*sin(a),.017-.022*cos(a)**2),
+        geo.tube('Tearline',at(.074*cos(a),.036*sin(a),.017-.022*cos(a)**2),
                  .004+.001*sin(a),L(.193,.109,.084),LIP,sides=6,axes=normal)
 
 
@@ -761,10 +825,11 @@ def groom_sites(region, surface, count, random, children_density):
     part = np.minimum(u,1-u)*16
     if region=='face':
         # No growth through the eyelid, nose, palate or inside a scar.
-        eye = fade(.79,1.35, (t/.135)**2+(h/.083)**2+(d/.153)**2)
+        eye = fade(.79,1.35, (t/.113)**2+(h/.062)**2+(d/.147)**2)
         lip = fade(6.067,5.56,part)
+        lip *= 1.-fade(1.47,1.66,z)*fade(4.81,5.78,part)
         coat *= 1-(1-lip)*fade(.34,.75,z)
-        coat *= eye * (1.-.992*scars(p))
+        coat *= eye * (1.-.926*scars(p))
         coat *= 1-fade(1.526,1.683,z)*fade(-.108,.065,y)
         coat *= .424+.782*fade(-.57,.82,z)
         coat *= .85+.15*fade(-2.24,-1.47,z)
@@ -777,7 +842,7 @@ def groom_sites(region, surface, count, random, children_density):
     elif region=='paw':
         coat *= .21+.79*fade(.611,-.163,y)
     else:
-        coat *= fade(.21,.56,v)
+        coat *= fade(.21,.49,v)*(1.+.681*exp(-((v-.493)/.079)**2))
     tris = p[f]
     area = norm(np.cross(tris[:,1]-tris[:,0],tris[:,2]-tris[:,0]))
     weight = area*coat[f].mean(axis=1)
@@ -822,7 +887,7 @@ def groom(region, surface, groups, children, seed):
         guard = .088+.047*back
         # Loose tufts on either bank of an old cut, short in the groove.
         cut = scars(q)
-        hair *= 1-.884*cut
+        hair *= 1-.739*cut
         flow[...,0] += .56*(scars(q+L(.016,0,0))-scars(q-L(.016,0,0)))
         c = mix(c,L(.636,.516,.422),.42*cut)
     elif region=='paw':
@@ -886,7 +951,7 @@ def groom(region, surface, groups, children, seed):
 def coat():
     from render import material
     m = material(HAIR,ROUGH[HAIR],True)
-    ns = {'face':54600,'jaw':6160,'ears':1590,'paw':3250}
+    ns = {'face':54600,'jaw':6160,'ears':2775,'paw':3250}
     total = 0
     for i,(region,surface) in enumerate(geo.grooms):
         groups = int(ns[region]*opts.coat)
