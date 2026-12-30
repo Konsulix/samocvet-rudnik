@@ -144,11 +144,15 @@ void fragment() {
 	float fire = .5*(phase.y+phase.z);
 	lit += vec3(1.,.718,.447)*wash*(.46*fire+.26*cast.x+.258*pool);
 	vec3 color = rock*lit*(.79+.31*lane)+vec3(1.,.715,.435)*shine*.44;
-	color *= .74+.26*smoothstep(0.,20.,min(p.x,size.x-p.x));
+	color *= .84+.16*smoothstep(0.,46.,min(p.x,size.x-p.x)+22.*(variation-.4));
 	color *= 1.-.33*smoothstep(ledge+28.,size.y,p.y);
 	// (30.12) The words stand right under the brass, as on every card: the
-	// torchlight stays on the lip and the sides, the rock behind them sinks.
-	color *= 1.-.50*smoothstep(5.,27.,p.y)*smoothstep(0.,30.,min(p.x,size.x-p.x));
+	// rock sinks away from the two torches, in long uneven falls. No edge of
+	// this may run along the panel: a straight one reads as a dark box.
+	vec2 corner = vec2(min(p.x,size.x-p.x),p.y*1.25);
+	float near = exp(-dot(corner,corner)*.00030);
+	float fall_y = smoothstep(-16.,50.,p.y+34.*(variation-.42)+9.*nt.y);
+	color *= 1.-.52*fall_y*(1.-.80*near);
 	if (drop.y>0. && drop.y<3.05 && abs(p.x-drop.x)<12. && p.y<ledge+5.) {
 		float y = 2.+44.*smoothstep(0.,2.71,drop.y);
 		float dx = p.x-drop.x+1.48*nt.y+1.85*sin(p.y*.171);

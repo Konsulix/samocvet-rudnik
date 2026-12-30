@@ -34,6 +34,8 @@ var _dip := .0
 var _pause := .0
 var _blink := INF
 var _track := Vector2.ZERO
+var _phase := 0.0
+var _flick := 3.0
 
 
 func setup(number: int) -> void:
@@ -54,6 +56,8 @@ func begin(strike: float, scent: bool, blink_at: float) -> void:
 	_listen = 1.0 if _rng.randf()<.5 else -1.0
 	_blink = blink_at if _rng.randf()<.56 and blink_at<strike-1.67 else INF
 	_scent = scent
+	_phase = _rng.randf_range(0.,TAU)
+	_flick = _rng.randf_range(2.7,3.5)
 	_first_stride = _rng.randf_range(.43,.64)
 	_dip = _rng.randf_range(-.047,.062)
 	_pause = _rng.randf_range(.0,.13) if strike==INF else .0
@@ -129,3 +133,25 @@ func advance(t: float, swing: float, go: float, side: float, held: float, dt: fl
 	var check := Stage.pulse(alert,.129,.15,.206,.229)
 	var glance := search*(1.-lock)+Vector2(-.152*side,-.067)*check
 	focus += glance*weight*(1.-held)
+	_live(t,side)
+
+
+# (30.12) Half a ton is never quite still. Between the beats it breathes,
+# shifts its weight and holds the head against it, while the eyes stay
+# locked on the player. No two of the rhythms share a period.
+func _live(t: float, side: float) -> void:
+	# In through the nose quicker than out, with a rest at the bottom.
+	var c := fposmod(t/2.63+_phase/TAU,1.)
+	var air := smoothstep(0.,.36,c)*(1.-smoothstep(.43,.92,c))
+	var sway := sin(t*1.13+_phase)+.45*sin(t*1.91+1.7*_phase)
+	var hold := .62*sin(t*2.37+_phase*2.3)+.38*sin(t*3.71+.6*_phase)
+	aim += weight*Vector2(-side*.0062*sway,-.0085*(air-.4)+.0018*hold)
+	angles += weight*Vector3(-.034*(air-.4)+.011*hold,.017*sway+.009*hold,.013*sway)
+	distance -= weight*.24*(air-.4)
+	neck += weight*Vector3(.022*sway,.105*air,.015*hold)
+	sniff = maxf(sniff,weight*.30*smoothstep(.02,.15,c)*(1.-smoothstep(.22,.38,c)))
+	# An ear flicks at a drop or a spark, first one, then the other.
+	var a := Stage.pulse(t,_flick,_flick+.07,_flick+.11,_flick+.27)
+	var b := Stage.pulse(t,_flick+1.31,_flick+1.37,_flick+1.41,_flick+1.60)
+	ears.x += weight*.42*a
+	ears.y += weight*.36*b
