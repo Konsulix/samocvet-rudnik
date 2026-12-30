@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded,cull_back,depth_draw_never,shadows_disabled,fog_disabled;
+render_mode cull_back,depth_draw_never,shadows_disabled,fog_disabled;
 #include "res://shaders/astra/display_skin.gdshaderinc"
 #include "res://shaders/astra/urushi.gdshaderinc"
 
@@ -47,24 +47,34 @@ void fragment() {
 	float age = t-pour-length(p-strike)*1.46;
 	float laid = smoothstep(-0.027,0.02,age);
 	vec3 n = NORMAL/max(length(NORMAL),0.0001);
-	float gaze = clamp(dot(n,VIEW/max(length(VIEW),0.0001)),0.0,1.0);
-	vec2 uv = p.xy*3.1+p.z*1.6;
-	// the bead's slope away from its crest, on the stone's own face
+	// The gold of our own kintsugi stones (spec.gdshaderinc, kin_k): a real
+	// metal under the worked-gold maps. The studio's lamps and sky light it.
+	vec3 q = p*3.2;
+	vec3 side = pow(abs(normalize(cross(dFdx(p),dFdy(p))+vec3(0.0,0.0,0.0000001))),vec3(4.0));
+	side /= max(side.x+side.y+side.z,0.0001);
+	float leafy = texture(aurotex,q.zy).r*side.x+texture(aurotex,q.xz).r*side.y+texture(aurotex,q.xy).r*side.z;
+	float gr = texture(worn,q.zy).r*side.x+texture(worn,q.xz).r*side.y+texture(worn,q.xy).r*side.z;
+	vec3 tn = (texture(hammered,q.zy).xyz*side.x+texture(hammered,q.xz).xyz*side.y+texture(hammered,q.xy).xyz*side.z)*2.0-1.0;
 	vec2 away = vec2(dFdx(d),-dFdy(d));
 	away /= max(length(away),0.000001);
-	vec3 crest = vec3(n.x*0.35+away.x*min(x,1.0)*0.8,-n.y*0.35-away.y*min(x,1.0)*0.8,1.0);
-	vec3 gold = native(crest,uv,dot(p,vec3(0.9,1.5,0.6)),vec3(0.94,0.75,0.30));
-	gold = anneal(gold,age);
-	gold = gold*gold*gold*1.3+vec3(2.4,1.19,0.23)*molten(age);
+	vec3 bead = normalize(n+vec3(away*min(x,1.0)*0.9,0.0));
+	bead = normalize(bead+vec3(tn.xy,0.0)*0.5);
+	float gleam = pow(0.5+0.5*sin(dot(p,vec3(3.0,5.0,2.0))*1.5-TIME*1.8),12.0);
+	float hot = molten(age);
 	vec3 ditch = mix(vec3(0.008,0.001,0.0),vec3(0.086,0.022,0.005),peak(x));
-	vec3 color = mix(ditch,gold,laid);
+	float kept = laid;
 	float alpha = opened*mix(channel,metal,laid);
 	if (seed>0.5) {
 		float prior = weld(p,seed-1.0);
 		float holding = (1.0-smoothstep(w,w+pixel,prior))*(1.0-smoothstep(0.53,1.35,fire));
-		color = mix(color,vec3(0.92,0.54,0.098)*(0.58+0.61*gaze),holding);
+		kept = max(kept,holding);
 		alpha = max(alpha,holding);
 	}
-	ALBEDO = color;
+	ALBEDO = mix(vec3(0.0),vec3(0.87,0.53,0.08)*leafy*1.15,kept);
+	METALLIC = kept;
+	ROUGHNESS = mix(1.0,clamp(gr*0.9,0.08,0.6),kept);
+	SPECULAR = 0.5*kept;
+	NORMAL = normalize(mix(n,bead,kept));
+	EMISSION = ditch*(1.0-kept)+vec3(1.6,1.1,0.45)*gleam*(1.0-gr)*kept*(1.0-hot)+vec3(3.2,1.6,0.33)*hot;
 	ALPHA = alpha;
 }
