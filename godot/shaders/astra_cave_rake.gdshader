@@ -21,7 +21,7 @@ float letter(vec3 c) {
 // As the two torches gutter, the more distant shadow stretches away
 // from the one that is still alight. Never shade the face of the type.
 float letters(vec2 uv, vec2 p, vec3 base) {
-	if (p.y<50. || p.x<6. || p.x>hit.z-6. || p.y>hit.w-67.) return 0.;
+	if (p.y<17. || p.x<6. || p.x>hit.z-6. || p.y>hit.w-67.) return 0.;
 	float weight = smoothstep(0.,hit.z,p.x);
 	float tilt = (1.-weight)*light.x-weight*light.y;
 	vec2 d = vec2(1.48*tilt+.45*sin(light.z*7.1),1.53+.67*(1.-light.x));

@@ -28,8 +28,6 @@ var rock := ShaderMaterial.new()
 var layer: Node2D
 var lamps := Vector2.ONE
 var _panel: Control
-var _old: StyleBox
-var _slab: StyleBox
 var _rng := RandomNumberGenerator.new()
 var _walk := PackedVector4Array()
 var _figures := PackedVector4Array()
@@ -47,13 +45,15 @@ var _band := 58.0
 
 
 func fit(info: Control) -> void:
-	# Keep the existing spacing of the type and the height of the window.
+	# (30.12) The panel keeps the layout of every other card: the herd
+	# walks behind the words, it is not given a strip of its own.
 	_panel = info
-	_old = info.get_theme_stylebox("panel")
-	_slab = _old.duplicate()
 	_band = clampf(info.get_viewport_rect().size.y*0.085-9.0,45.0,64.0)
-	_slab.content_margin_top = _band
-	info.add_theme_stylebox_override("panel",_slab)
+
+
+# The rock that is seen: down to the buttons.
+func _depth() -> float:
+	return maxf(48.0,_panel.size.y-62.0)
 
 
 func build() -> void:
@@ -99,9 +99,9 @@ func _start(i: int, n: int, x: float, heading: float, width: float, top: float, 
 	# Don't let the feet of the distant hunters appear to ride the back
 	# of the larger animal as their paths cross in the middle.
 	if i<2:
-		a.feet = clampf(top+height,height+4.,_band*.79)
+		a.feet = clampf(top+height,height+4.,_depth()*.72)
 	else:
-		a.feet = clampf(top+height,height+_band*.87,_panel.size.y-66.)
+		a.feet = clampf(top+height,height+5.,_depth())
 	_walk[i] = Vector4(x,a.feet,width,height)
 	# The bear's source sheet faces left. Never flip a walker on screen.
 	_figures[i] = Vector4(n,floorf(a.gait),heading*(-1.0 if n==0 else 1.0),_herds.randf_range(.85,1.0))
@@ -117,9 +117,9 @@ func _crossing(i: int, initial := false) -> void:
 		heading = -_animals[0].heading
 	var pair := _herds.randf() < (.24 if large else (.78 if initial else .47))
 	var width := w*(_herds.randf_range(.302,.411) if large else _herds.randf_range(.142,.226))
-	var tallest := _panel.size.y-66.-_band*.87 if large else _band*.79-4.
+	var tallest := _depth()*(.80 if large else .47)
 	width = minf(width,float(ASPECT[n])*tallest)
-	var top := _band*(_herds.randf_range(.87,1.24) if large else _herds.randf_range(.09,.28))
+	var top := _depth()*(_herds.randf_range(.12,.24) if large else _herds.randf_range(.05,.26))
 	var speed := _herds.randf_range(13.6,20.8)
 	if n==2 or n==3:
 		speed *= 1.47
@@ -228,5 +228,3 @@ func advance(now: float, dt: float, visit: Visit, sound: Sound) -> void:
 func restore() -> void:
 	if is_instance_valid(layer) and not layer.is_queued_for_deletion():
 		layer.queue_free()
-	if is_instance_valid(_panel) and _panel.get_theme_stylebox("panel")==_slab:
-		_panel.add_theme_stylebox_override("panel",_old)

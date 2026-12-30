@@ -43,7 +43,7 @@ func setup(number: int) -> void:
 
 func begin(strike: float, scent: bool, blink_at: float) -> void:
 	# A provocation later in a visit must not retime a step already taken.
-	_span = minf(_rng.randf_range(2.57,3.04),strike-2.05)
+	_span = minf(_rng.randf_range(3.12,3.61),strike-2.05)
 	_angle = _rng.randf_range(.465,.646)
 	_far = _rng.randf_range(9.7,11.86)
 	_off = _rng.randf_range(.175,.242)
@@ -88,13 +88,14 @@ func advance(t: float, swing: float, go: float, side: float, held: float, dt: fl
 		nose += .71*Stage.pulse(u,_sample+.085,_sample+.124,_sample+.141,_sample+.197)
 	var alert := u-_notice-_pause
 	# A lingering visit has a second, deeper breath. The muzzle
-	# lifts into the huff at 2.89 and drops as the steam clears.
-	var test := Stage.pulse(t,2.52,2.83,2.93,3.34) if _scent else 0.
+	# lifts into the huff at 3.99 and drops as the steam clears.
+	var test := Stage.pulse(t,3.62,3.93,4.03,4.44) if _scent else 0.
 	sniff = maxf(nose,test)
-	var lead := smoothstep(.018,.235,alert)
-	var turn := smoothstep(.088,.388,alert)
-	var settle := Stage.pulse(alert,.262,.376,.397,.496)
-	var near := smoothstep(.023,.361,alert)
+	# (30.12, heavier) the nape starts, the skull follows for over a second.
+	var lead := smoothstep(.012,.272,alert)
+	var turn := smoothstep(.067,.432,alert)
+	var settle := Stage.pulse(alert,.315,.424,.441,.523)
+	var near := smoothstep(.023,.424,alert)
 	var fill := Stage.pulse(u,.073,.26,.29,.381)
 	var breath := Stage.pulse(alert,.006,.219,.246,.45)
 	var lift := .144*fill+.182*breath+.098*test

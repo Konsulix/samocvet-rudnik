@@ -146,6 +146,9 @@ void fragment() {
 	vec3 color = rock*lit*(.79+.31*lane)+vec3(1.,.715,.435)*shine*.44;
 	color *= .74+.26*smoothstep(0.,20.,min(p.x,size.x-p.x));
 	color *= 1.-.33*smoothstep(ledge+28.,size.y,p.y);
+	// (30.12) The words stand right under the brass, as on every card: the
+	// torchlight stays on the lip and the sides, the rock behind them sinks.
+	color *= 1.-.50*smoothstep(5.,27.,p.y)*smoothstep(0.,30.,min(p.x,size.x-p.x));
 	if (drop.y>0. && drop.y<3.05 && abs(p.x-drop.x)<12. && p.y<ledge+5.) {
 		float y = 2.+44.*smoothstep(0.,2.71,drop.y);
 		float dx = p.x-drop.x+1.48*nt.y+1.85*sin(p.y*.171);

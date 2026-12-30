@@ -14,6 +14,15 @@ var _rumble: AudioStreamPlayer
 var _time := 0.0
 var _roared := -4.0
 var _warning_at := -1.0
+var _gape := 0.0
+var _voice := 1.0
+var _take := 0
+
+# How loud each field recording is, a value every 0.1 s (of its peak).
+const LOUD := [
+	[.07,.09,.19,.22,.26,.30,.43,.51,.56,.58,.56,.60,.66,.68,.65,.80,.84,.89,.92,.92,.78,.53,.73,1.,.85,.84,.92,.74,.70,.70,.59,.80,.29,.14],
+	[.14,.32,.43,.55,.59,.70,.76,.74,.76,.74,.82,.78,.82,.83,.79,.73,.73,.71,.87,.77,.90,.77,.93,1.,.95,.95,.71,.24,.10],
+	[.34,.42,.49,.73,.73,.82,.82,.77,.82,.84,.79,.66,.58,.63,.67,.84,1.,.90,.71,.29,.18,.09]]
 
 
 func prepare(parent: Node, number: int) -> void:
@@ -38,6 +47,15 @@ func stop() -> void:
 			player.stop()
 
 
+func throat(gape: float) -> void:
+	_gape = gape
+
+
+# The recording under way, 0 to 1. Full while nothing is heard (muted).
+func voice() -> float:
+	return _voice
+
+
 func listen(shown: bool, flame: float, hush: float, time: float) -> void:
 	if not shown or Save.d.get("mute",false):
 		if not _muted:
@@ -45,6 +63,7 @@ func listen(shown: bool, flame: float, hush: float, time: float) -> void:
 		return
 	_muted = false
 	_time = time
+	_voice = 1.0
 	if _warning_at>=0.0 and _rumble and _rumble.playing:
 		# Answer the held hand with the first low note. Let it die with
 		# the two eyes even if the player lifts their finger early.
@@ -58,7 +77,14 @@ func listen(shown: bool, flame: float, hush: float, time: float) -> void:
 		# some space and let the growl die with the receding mouth.
 		var age := time-_roared
 		var duck := smoothstep(.907,.997,age)*(1.-smoothstep(1.131,1.42,age))
-		_roar.volume_db = -3.1-20.*(1.-smoothstep(.0,.229,age))-4.9*duck-21.*smoothstep(1.94,2.52,age)
+		var open := smoothstep(.03,.40,_gape) if age<1.15 else smoothstep(.015,.62,_gape)
+		_roar.volume_db = -3.1-4.9*duck+linear_to_db(maxf(.001,open))
+		var line: Array = LOUD[_take]
+		var spot := _roar.get_playback_position()*10.
+		var i := clampi(int(spot),0,line.size()-1)
+		_voice = lerpf(line[i],line[mini(i+1,line.size()-1)],clampf(spot-i,0.,1.))
+		if age>1.5 and _gape<.01:
+			_roar.stop()
 	var fade := 22.0*(1.0-smoothstep(0.0,0.64,time))
 	_cave.volume_db = -12.0-hush*6.0-fade
 	_fire.volume_db = -34.0+flame*11.0-hush*4.0-fade
@@ -93,6 +119,7 @@ func play(key: String, db: float, pitch: float, take := -1, start := 0.0) -> voi
 			_roar = null
 		if key=="bear_growl":
 			_roar = v
+			_take = k
 			_roared = _time
 			if _rumble and _rumble.playing:
 				_rumble.volume_db = -30.0

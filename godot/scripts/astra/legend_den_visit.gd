@@ -65,11 +65,11 @@ func _begin(called: bool) -> void:
 	else:
 		kind = WATCH
 	_visits += 1
-	var blink_at := _rng.randf_range(2.61,3.56)
+	var blink_at := _rng.randf_range(3.31,4.26)
 	_grip = _rng.randf_range(0.82,1.08)
-	_go = _rng.randf_range(4.54,5.67)
+	_go = _rng.randf_range(5.74,6.87)
 	if kind>=RAKE:
-		_attack(_rng.randf_range(3.43,4.14) if kind==RAKE else _rng.randf_range(4.84,5.45))
+		_attack(_rng.randf_range(5.17,5.76) if kind==RAKE else _rng.randf_range(5.93,6.54))
 	approach.begin(_strike,kind==SNIFF,blink_at)
 
 
@@ -115,10 +115,10 @@ func _beats(dt: float, sound: Sound) -> void:
 		breath = 0.0
 	if _cue(1.38,dt) and _strike>3.74:
 		sound.lurk()
-	if _cue(2.89,dt) and kind==SNIFF:
+	if _cue(3.99,dt) and kind==SNIFF:
 		sound.play("den_huff",-13.0,0.87,2)
 		breath = 0.0
-	if _cue(_strike-1.0,dt):
+	if _cue(_strike-1.16,dt):
 		sound.roar(kind==AMBUSH)
 		Sfx.buzz(32)
 	if _cue(_strike-0.64,dt):
@@ -181,15 +181,19 @@ func advance(now: float, dt: float, sound: Sound) -> void:
 		approach.advance(at,swing,_go,side,_look,dt)
 		blink = approach.blink
 	lean = maxf(maxf(shine,_look*0.82),reveal)
-	shadow = maxf(Stage.pulse(at,0.547,1.628,2.52,3.81),maxf(0.346*reveal,0.973*rush))
+	shadow = maxf(Stage.pulse(at,0.547,1.628,3.31,4.72),maxf(0.346*reveal,0.973*rush))
 	shadow = maxf(shadow,0.34*_look)
 	duck = maxf(0.42*_look,maxf(warning*0.82,reveal*0.31+0.59*rush))
 	sniff = Stage.pulse(breath,0.0,0.21,0.39,0.96)
 	if kind==SNIFF:
-		sniff = maxf(sniff,0.67*Stage.pulse(at,2.33,2.47,2.54,2.87))
+		sniff = maxf(sniff,0.67*Stage.pulse(at,3.43,3.57,3.64,3.97))
 	var turn_back := 0.27 if kind==SNIFF else 0.16
 	turn = side*(0.271-0.30*watch+turn_back*smoothstep(3.14,4.56,at)+0.124*rush-0.29*jolt)
 	turn *= 1.0-_look*(1.0-shine)
 	rumple = jolt
-	jaw = maxf(0.032+0.042*sniff+0.041*watch,Stage.pulse(swing,-1.23,-0.63,-0.018,0.91))
+	# (30.12) one gape for the mouth and the throat: the roar swells as it
+	# opens, the jaw shivers with the recording, and both close together.
+	var gape := Stage.pulse(swing,-1.23,-0.63,-0.018,0.91)
+	sound.throat(gape)
+	jaw = maxf(0.032+0.042*sniff+0.041*watch,gape*lerpf(0.87,1.0,sound.voice()))
 	curl = maxf(0.17*tease+0.083*watch,Stage.pulse(swing,-1.41,-0.79,0.09,0.89))
