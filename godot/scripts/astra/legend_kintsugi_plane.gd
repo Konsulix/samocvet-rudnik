@@ -141,6 +141,8 @@ func mount(frame: Control, viewer: SpecView, info: Control, box: VBoxContainer, 
 	add_child(_studio)
 	var sky := Camera3D.new()
 	sky.environment = cam.environment.duplicate()
+	# The faint haze sinks to black under ACES here; the window before the blow is as light as the plain curve.
+	sky.environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	sky.keep_aspect = cam.keep_aspect
 	sky.fov = cam.fov
 	sky.v_offset = cam.v_offset
