@@ -5,6 +5,8 @@ extends "res://scripts/astra/legend_stage.gd"
 const Animal := preload("res://scripts/astra/legend_den_animal.gd")
 const Visit := preload("res://scripts/astra/legend_den_visit.gd")
 const Sound := preload("res://scripts/astra/legend_den_sound.gd")
+const Debris := preload("res://scripts/astra/legend_den_debris.gd")
+const Strike := preload("res://scripts/astra/legend_den_strike.gd")
 const Wall := preload("res://scripts/astra/legend_den_wall.gd")
 
 var _number: int
@@ -17,10 +19,15 @@ var _held := -2
 class Cave:
 	var visitor := Animal.new()
 	var wall := Wall.new()
+	var strike := Strike.new()
+	var debris := Debris.new()
+	var number: int
 
 	func build() -> void:
 		visitor.build()
 		wall.build()
+		strike.build()
+		debris.build(number)
 
 
 var _cave := Cave.new()
@@ -37,6 +44,7 @@ func start(ctx: Dictionary) -> void:
 		if arg.begins_with("den_seed="):
 			_number = int(arg.get_slice("=",1))
 	_visit.setup(_number)
+	_cave.number = _number
 	_cave.wall.fit(ctx.info)
 	install(ctx,"den_cave")
 
@@ -52,6 +60,8 @@ func prepare(step: int) -> void:
 			_cave.wall.setup(_number)
 		3:
 			_sound.prepare(self,_number)
+			_cave.strike.setup(self)
+			_cave.debris.setup(self,_cave.strike.root)
 
 
 func _front() -> bool:
@@ -98,6 +108,7 @@ func _input(event: InputEvent) -> void:
 
 func advance(dt: float) -> void:
 	if not _front():
+		_cave.strike.root.visible = false
 		_sound.stop()
 		_visit.hand(false)
 		_held = -2
@@ -106,10 +117,14 @@ func advance(dt: float) -> void:
 	_visit.advance(seconds,dt,_sound)
 	_cave.wall.advance(seconds,dt,_visit,_sound)
 	_cave.visitor.advance(self,_visit,_cave.wall.lamps)
+	_cave.strike.advance(self,_visit,_cave.wall.lamps)
+	_cave.debris.advance(self,_visit,_sound)
+	_cave.wall.rock.set_shader_parameter("drop",_cave.debris.wet)
 
 
 func paint() -> void:
-	pass
+	if _front():
+		_cave.debris.calm(self,_cave.strike,_visit,_cave.wall.lamps)
 
 
 func _exit_tree() -> void:

@@ -11,6 +11,7 @@ uniform vec2 size = vec2(330.,196.);
 uniform float ledge = 62.;
 uniform vec4 phase;
 uniform vec4 cast;
+uniform vec2 drop;
 uniform vec4 walk[5];
 uniform vec4 figures[5];
 uniform vec4 prints[4];
@@ -104,7 +105,7 @@ void fragment() {
 		}
 	}
 	rock *= mix(vec3(1.),ink,soot_k*worn*mask);
-	rock *= mix(vec3(1.),mark,print_k*worn);
+	rock *= mix(vec3(1.),mark,print_k*worn*(1.-.77*cast.x));
 	vec3 lit = vec3(.106,.096,.092);
 	float shine = 0.;
 	for(int i=0;i<2;i++){
@@ -127,6 +128,15 @@ void fragment() {
 	vec3 color = rock*lit*(.79+.31*lane)+vec3(1.,.715,.435)*shine*.44;
 	color *= .74+.26*smoothstep(0.,20.,min(p.x,size.x-p.x));
 	color *= 1.-.33*smoothstep(ledge+28.,size.y,p.y);
+	if (drop.y>0. && drop.y<3.05 && abs(p.x-drop.x)<12. && p.y<ledge+5.) {
+		float y = 2.+44.*smoothstep(0.,2.71,drop.y);
+		float dx = p.x-drop.x+1.48*nt.y+1.85*sin(p.y*.171);
+		float streak = 1.-smoothstep(.5,2.06,abs(dx));
+		float bead = 1.-smoothstep(1.2,3.8,length(vec2(dx,(p.y-y)*.77)));
+		float fade = 1.-smoothstep(1.61,3.03,drop.y);
+		color *= 1.-.39*fade*streak*(1.-smoothstep(y,y+2.,p.y));
+		color += vec3(.75,.746,.651)*max(0.,.46+.47*nt.y)*bead*fade;
+	}
 	color *= 1.-.806*cast_k;
 	COLOR = vec4(color,1.);
 }
