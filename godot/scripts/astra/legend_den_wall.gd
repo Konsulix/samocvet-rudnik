@@ -30,7 +30,7 @@ var _spot := Vector2.ZERO
 var _hand_at := -5.0
 var _stride := 1.0
 var _pace := 0.0
-var _last_width := 0.0
+var _last_size := Vector2.ZERO
 var _band := 58.0
 
 
@@ -84,8 +84,7 @@ func _start(i: int, n: int, x: float) -> void:
 
 func _herd(dt: float, visit: Visit) -> void:
 	var w := _panel.size.x
-	if _last_width!=w:
-		_last_width = w
+	if _last_size.x!=w:
 		_start(0,0,w*0.625)
 		_start(1,3,w*0.371)
 		_start(2,6,w*0.124)
@@ -152,10 +151,12 @@ func advance(now: float, dt: float, visit: Visit, sound: Sound) -> void:
 	lamps = Vector2(a,b)*(1.0-0.71*visit.duck)
 	_herd(dt,visit)
 	rock.set_shader_parameter("phase",Vector4(now,lamps.x,lamps.y,visit.brace))
-	rock.set_shader_parameter("size",_panel.size)
-	rock.set_shader_parameter("ledge",_band)
+	if _last_size!=_panel.size:
+		_last_size = _panel.size
+		rock.set_shader_parameter("size",_last_size)
+		rock.set_shader_parameter("ledge",_band)
+		layer.queue_redraw()
 	rock.set_shader_parameter("cast",Vector4(visit.shadow,visit.side,visit.rear,visit.rumple))
-	layer.queue_redraw()
 
 
 func restore() -> void:

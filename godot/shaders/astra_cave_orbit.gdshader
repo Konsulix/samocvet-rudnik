@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
 uniform mat3 to_scan;
+uniform vec3 socket;
+uniform vec3 opening;
 uniform vec4 wick; // left torch, right torch, phase, the first knock
 varying vec3 site;
 
@@ -23,12 +25,10 @@ void fragment() {
 	if (wick.w>.001) {
 		// eye_deep and eye_front of the bear scan. The first flicker
 		// catches the actual floor of the socket before its chipped lip.
-		vec3 inside = vec3(.2093,.0295,-.0387);
-		vec3 rim = vec3(.3501,.0717,.0317);
 		vec3 bone = vec3(abs(site.x),site.yz);
-		vec3 trench = bone-inside;
-		vec3 ray = rim-inside;
-		float t = clamp(dot(trench,ray)/dot(ray,ray),0.,1.);
+		vec3 trench = bone-socket;
+		vec3 ray = opening-socket;
+		float t = clamp(dot(trench,ray)/max(.00001,dot(ray,ray)),0.,1.);
 		float r = length(trench-ray*t);
 		float low = 1.-smoothstep(.049,.173,r);
 		float pupil = 1.-smoothstep(.031,.158,length(trench));

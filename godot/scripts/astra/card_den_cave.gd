@@ -37,6 +37,18 @@ class Cave:
 var _cave := Cave.new()
 
 
+# Keep loads this script on the splash screen. The first strike needs
+# the real card frame and long title. Let their owners cache the slate
+# and text shader here too, before the opening transition.
+static func _static_init() -> void:
+	if Engine.is_editor_hint() or "den=new" not in OS.get_cmdline_user_args():
+		return
+	Bone.prewarm()
+	Kit.box("window")
+	var strip := TitleStrip.wrap(Label.new())
+	strip.free()
+
+
 static func attach(ctx: Dictionary) -> void:
 	var fx: Node2D = (Keep.res("res://scripts/astra/card_den_cave.gd") as GDScript).new()
 	fx.start(ctx)
