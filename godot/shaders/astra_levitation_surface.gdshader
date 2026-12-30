@@ -1,10 +1,11 @@
 shader_type spatial;
-render_mode unshaded,cull_back,depth_draw_never,shadows_disabled,fog_disabled,blend_add;
-#include "res://shaders/astra/display_skin.gdshaderinc"
-uniform float lift;
-void fragment(){
-	float edge=pow(clamp(1.0-dot(NORMAL,VIEW),0.,1.),2.);
-	float y=(site.y-centre.y)/span;
-	ALBEDO=mix(vec3(0.01,0.69,1.),vec3(1.,0.61,0.18),smoothstep(0.07,0.4,y));
-	ALPHA=lift*(0.46*edge+0.27*peak((y+0.32)*3.0)+0.38*peak((y+0.52-fract(clock.x*0.52))*18.0));
+// Fracture faces for species without a compatible vertex layout.
+uniform vec4 tint : source_color;
+varying vec3 site;
+void vertex() { site = VERTEX; }
+void fragment() {
+	vec3 p = site * 61.0;
+	float layers = sin(p.y + 0.47 * p.x + 0.71 * sin(p.z));
+	ALBEDO = tint.rgb * (0.79 + 0.20 * layers);
+	ROUGHNESS = 0.32 + 0.12 * layers;
 }

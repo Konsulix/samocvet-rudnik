@@ -1,120 +1,255 @@
-# Suspended orrery. SpecView animates the root, so offset the specimen
-# relative to its live pose, never the player-controlled camera or rotation.
-extends "res://scripts/astra/legend_display.gd"
+extends "res://scripts/astra/legend_stage.gd"
 
+const PlaneView := preload("res://scripts/astra/legend_levitation_plane.gd")
+const Orbit := preload("res://scripts/astra/legend_levitation_orbit.gd")
+const Builder := preload("res://scripts/astra/legend_levitation_mesh.gd")
+# Sfx.SAMPLES: rumble, light, geo_ring, heart_lub, knock. Card-owned tails.
+const TAKES := [
+	preload("res://assets/audio/sfx/bfh1_rock_falling_04.ogg"),
+	preload("res://assets/audio/sfx/bowl_ping.ogg"),
+	preload("res://assets/audio/sfx/impactGlass_light_001.ogg"),
+	preload("res://assets/audio/sfx/impactPunch_heavy_000.ogg"),
+	preload("res://assets/audio/sfx/impactMining_000.ogg")
+]
+
+var _plane: PlaneView
+var _mounting := false
+var _orbit: Orbit
+var _art := Builder.new()
+var _seed: int
+var _dye: Color
+var _air := ShaderMaterial.new()
+var _dust := ShaderMaterial.new()
+var _sky: MeshInstance3D
+var _bounce: OmniLight3D
+var _voices: Array[AudioStreamPlayer] = []
+var _items: Array[Control] = []
+var _time := 0.0
+var _land := 7.65
+var _rise := 2.85
+var _speed := 0.71
+var _tap := -100.0
+var _side := 1.0
 var _rest := 0.0
 var _placed := INF
-var _lean := Vector2.ZERO
-var _gravity := Vector3.ZERO
-var _halo_parts: Array[Control] = []
-var _phase := 0.0
-var _lift := 0.0
-var _flock: Node3D
-var _chips: Array[MeshInstance3D] = []
+var _floor := 0.0
+var _span := 80.0
+var _grit := 0.0
+var _kick := 0.0
+var _zoom_fade := 1.0
 
 
 static func attach(ctx: Dictionary) -> void:
-	var fx: Node2D = load("res://scripts/astra/card_levitation.gd").new()
-	fx.start(ctx,"levitation",["rise","release"])
+	var fx := new()
+	fx._seed = int(ctx.data.get("astra_seed", ctx.data.get("seed", 0)))
+	var glow: Color = ctx.stone.get_meta("glow", Color("605050"))
+	var sid := String(ctx.data.get("sid", ""))
+	var dye := Data.sp_color(sid) if Data.SP.has(sid) else glow
+	if ctx.stone.has_meta("skull_genes"): dye = Color("c29f78")
+	fx._dye = glow.lerp(dye, 0.54)
+	fx.install(ctx, "levitation")
+
+
+func setup_job() -> Callable:
+	var parts := []
+	var local := stone.global_transform.affine_inverse()
+	for part: MeshInstance3D in stone.find_children("*", "MeshInstance3D", true, false):
+		if not part.is_visible_in_tree() or not part.mesh is ArrayMesh or part.has_meta("gene"): continue
+		var xf := local * part.global_transform
+		var b := xf * part.get_aabb()
+		if b.size.length() < reach * 0.075: continue
+		var rank := b.size.length()
+		match part.name:
+			&"cranium": rank += 100.0
+			&"NativeGold", &"Specularite": rank += 50.0
+			&"Points", &"VioletQuartz": rank += 25.0
+		parts.append({mesh = part.mesh, xf = xf, rank = rank, name = part.name,
+				mat = part.get_active_material(0), base = part.has_meta("base")})
+	return _art.build.bind(parts, _seed, _dye)
 
 
 func prepare(step: int) -> void:
-	super.prepare(step)
-	if step != 3: return
-	_flock = Node3D.new()
-	cam.add_child(_flock)
-	_flock.visible = false
-	for child in card.get_parent().get_children():
-		if child is Control and child.has_meta("halo"): _halo_parts.append(child)
-	var shard := CylinderMesh.new()
-	shard.top_radius = 0.19
-	shard.bottom_radius = 0.4
-	shard.height = 1.21
-	shard.radial_segments = 5
-	shard.rings = 0
-	var metals: Array[StandardMaterial3D] = []
-	for tint in [Color("64dcff"),Color("e5a056")]:
-		var m := StandardMaterial3D.new()
-		m.albedo_color = tint
-		m.metallic = 0.78
-		m.roughness = 0.18
-		m.emission_enabled = true
-		m.emission = tint
-		m.emission_energy_multiplier = 0.24
-		metals.append(m)
-	for i in 12:
-		var chip := MeshInstance3D.new()
-		chip.mesh = shard
-		chip.material_override = metals[0 if i%3 else 1]
-		chip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_flock.add_child(chip)
-		_chips.append(chip)
+	match step:
+		1:
+			# Wait for the badges to finish laying out. Allocating the picture at
+			# the provisional height would throw away a full render target.
+			_mounting = true
+			_plane = PlaneView.new()
+			_plane.mount(card, view)
+			_mounting = false
+			_dust.shader = preload("res://shaders/astra_levitation_dust.gdshader")
+			_dust.set_shader_parameter("sand", _dye.lerp(Color("ffe3bc"), 0.57))
+			material = _dust
+			_air.shader = preload("res://shaders/astra_levitation_air.gdshader")
+			_air.render_priority = -119
+			var hue := _dye.srgb_to_linear()
+			_air.set_shader_parameter("tint", Vector3(hue.r, hue.g, hue.b) / maxf(hue.v, 0.01))
+			_sky = MeshInstance3D.new()
+			var screen := QuadMesh.new()
+			screen.size = Vector2(70.0, 70.0)
+			_sky.mesh = screen
+			_sky.position.z = -35.0
+			_sky.layers = SpecStudio.BACKDROP
+			_sky.material_override = _air
+			_sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			cam.add_child(_sky)
+			_bounce = OmniLight3D.new()
+			_bounce.light_color = _dye.lerp(Color("ffddad"), 0.51)
+			_bounce.light_energy = 0.0
+			_bounce.omni_range = reach * 0.94
+			cam.add_child(_bounce)
+		2:
+			_orbit = Orbit.new()
+			_orbit.setup(_plane, _art.pieces, _seed)
+		3:
+			for sample in TAKES:
+				var player := AudioStreamPlayer.new()
+				player.stream = sample
+				add_child(player)
+				_voices.append(player)
+			# Move the strip with its underline. Never touch the name's own scrolling label.
+			_items.append(title_label.get_parent())
+			for c in info.find_children("*", "Control", true, false):
+				if (c is Button or c is Label) and not _inside_button(c): _items.append(c)
 
 
-func advance(dt: float) -> void:
-	var age := seconds-cue_at
-	var force := pulse(age,0.0,0.38,0.55,2.1)
-	update_display(8.0,force)
-	if pace >= 0.34 and pace-dt < 0.34: sound(0,-10.0)
-	_phase += dt*(0.66+force*1.54)
-	_lift = pulse(pace,0.28,2.62,5.4,7.88)*(0.77+0.12*sin(seconds*2.7))+0.37*force
-	if stone.position.y != _placed: _rest = stone.position.y
-	var origin := stone.global_position
-	var unit := cam.project_position(Vector2.ZERO,cam.to_local(origin).z*-1.0).distance_to(
-		cam.project_position(Vector2(0,cam.get_viewport().get_visible_rect().size.y),-cam.to_local(origin).z))
-	var up := (stone.get_parent_node_3d().global_basis.inverse()*cam.global_basis.y).y
-	stone.position.y = _rest + unit*up*minf(0.071*_lift,0.078) / maxf(1.0,(view as SpecView)._zoom_to)
-	var gravity := Input.get_gravity()
-	var target := Vector2(sin(seconds*0.82),sin(seconds*1.52))*0.52
-	if gravity.length_squared() > 0.25:
-		if _gravity == Vector3.ZERO: _gravity = gravity
-		_gravity = _gravity.lerp(gravity,1.0-exp(-0.33*dt))
-		target = Vector2(gravity.x-_gravity.x,gravity.z-_gravity.z).limit_length(3.0)*0.33
-	_lean = _lean.lerp(target,1.0-exp(-4.3*dt))
-	var recoil := sin(age*10.0)*exp(-age*3.1)
-	var shift := Vector2(3.5*_lean.x,-6.2*_lift+2.7*_lean.y-9.0*recoil)
-	var roll := -0.024*_lean.x+0.009*recoil
-	pose(card,shift,Vector2.ONE,roll)
-	for halo in _halo_parts: pose(halo,shift,Vector2.ONE,roll)
-	_placed = stone.position.y
-	_flock.position = cam.to_local(stone.to_global(bounds.get_center()))
-	_flock.visible = is_visible_in_tree() and _lift > 0.005
-	for i in _chips.size():
-		var a := _phase+float(i)*TAU/12.0
-		var chip := _chips[i]
-		var y := (0.066*sin(a)+0.085*cos(a))*_lift-0.296+0.254*_lift
-		chip.position = unit*Vector3(cos(a)*(0.317+0.052*force),y,-sin(a)*0.31)
-		chip.rotation = Vector3(a*2.1,a*3.1,a+float(i)*1.6)
-		chip.scale = Vector3.ONE*unit*maxf(0.0001,_lift)*(0.019+0.008*(i%4))
-	layers.set_all("lift",_lift)
+func _inside_button(c: Control) -> bool:
+	var parent := c.get_parent()
+	while parent != info:
+		if parent is Button: return true
+		parent = parent.get_parent()
+	return false
+
+
+func _play(i: int, db: float, pitch: float) -> void:
+	if Save.d.get("mute", false) or not is_visible_in_tree(): return
+	var v := _voices[i]
+	v.volume_db = db
+	v.pitch_scale = pitch
+	v.play()
 
 
 func touch() -> void:
-	if press(1.05): sound(1,-9.0,0.93+contact.x/width*0.15)
+	var press := (view as SpecView)._press
+	_side = 1.0 if press.x >= view.size.x * 0.5 else -1.0
+	_tap = seconds
+	_play(2, -13.0, 0.91)
+	_play(1, -13.0, 1.26 + 0.18 * press.x / view.size.x)
+
+
+static func _jump(age: float, peak: float) -> float:
+	if age <= 0.0 or age > 10.0 * peak: return 0.0
+	return (age / peak) * exp(1.0 - age / peak)
+
+
+func advance(dt: float) -> void:
+	if not is_visible_in_tree() or Save.d.get("mute", false):
+		for player in _voices:
+			if player.playing: player.stop()
+	_time += dt
+	if _time >= _land + 1.62:
+		_time -= _land + 1.62
+		_land = 7.6 + 0.86 * sin(seconds * 0.53)
+		_rise = 2.93 + 0.44 * cos(seconds * 0.83)
+		_speed = 0.73 + 0.14 * sin(seconds * 0.87)
+	var t := _time
+	var age := seconds - _tap
+	var down := t - _land
+	if t >= 0.29 and t - dt < 0.29: _play(0, -25.0, 0.80)
+	if t >= 0.91 and t - dt < 0.91: _play(1, -16.0, 0.69 + 0.04 * sin(seconds))
+	if down >= 0 and down < dt:
+		_play(3, -11.0, 0.56)
+		_play(4, -15.0, 0.82)
+	if down >= 0.17 and down - dt < 0.17: _play(0, -22.0, 1.23)
+	_kick = _jump(age, 0.16)
+	var recoil := sin(10.2 * age) * exp(-2.74 * age)
+	var settle := _jump(down, 0.12)
+	var floaters := pulse(t, 0.11, 1.88, _land - 1.12, _land + 0.68)
+	_grit = minf(1.0, floaters + 0.78 * _kick + 0.25 * settle)
+	var flight := pulse(t, 0.43, _rise - 0.65, _land - 1.45, _land + 0.12)
+	var travel := pulse(t, _rise - 0.65, _rise + 0.13, _land - 2.18, _land - 1.45)
+	var levity := pulse(t, 0.94, _rise + 0.54, _land - 1.64, _land + 0.19)
+	var h := levity * (15.8 + 3.2 * sin(seconds * 1.51 + 1.2)) + 15.0 * _jump(age - 0.056, 0.19)
+	h += 2.5 * _jump(down - 0.19, 0.13)
+	var rock := Vector2(_side * 0.115, -0.082) * recoil
+	_plane.float_case(dt, seconds, levity, h, rock)
+	var lift := smoothstep(0.61, _rise, t)
+	# Falling accelerates right up to contact, with one small after-bounce.
+	var fall := clampf(1.0 + down / 1.98, 0.0, 1.0)
+	lift *= (1.0 - fall * fall) * (0.96 + 0.07 * sin(seconds * 2.21))
+	_position_stone(lift, settle)
+	_orbit.fly(dt, seconds, width, rim, _floor, flight, _grit, travel, _kick, _speed)
+	_drift(floaters, age, down)
+
+
+func _position_stone(lift: float, settle: float) -> void:
+	# SpecView writes the live pivot each frame. Translate after it, in
+	# screen points, leaving the player's yaw, tilt and zoom fully in charge.
+	if stone.position.y != _placed: _rest = stone.position.y
+	stone.position.y = _rest
+	var zoom := (view as SpecView)._zoom
+	_zoom_fade = 1.0 - smoothstep(1.0, 1.5, zoom)
+	var xf := cam.get_camera_transform().affine_inverse() * stone.global_transform
+	var focal := minf(view.size.x, view.size.y) * 0.5 / tan(deg_to_rad(cam.fov) * 0.5)
+	var top := INF
+	var bottom := -INF
+	var extent := 0.0
+	for p in xf * _art.contour:
+		var ratio := focal / maxf(0.1, -p.z)
+		var y := 0.5 * view.size.y - p.y * ratio
+		top = minf(top, y)
+		bottom = maxf(bottom, y)
+		extent = maxf(extent, absf(p.x * ratio))
+	if not is_finite(top): return
+	var origin := point(view, Vector2.ZERO)
+	var sill := rim - origin.y - 21.0
+	var rest := clampf(sill - bottom, -15.0, 13.0) * _zoom_fade * smoothstep(0.0, 0.36, seconds)
+	var free := maxf(0.0, top + rest - 54.0)
+	var up := minf(47.0, free * 0.75) * lift + 4.3 * settle
+	up = minf(free, up + 23.0 * _kick) * _zoom_fade
+	var distance := -xf.origin.z / focal
+	stone.position.y = _rest + (up - rest) * distance
+	_placed = stone.position.y
+	_floor = origin.y + minf(bottom + rest, sill)
+	_span = clampf(extent * 0.86, 46.0, 112.0)
+	var foot := Vector2(view.size.x * 0.5, _floor - origin.y)
+	_air.set_shader_parameter("foot", foot)
+	_air.set_shader_parameter("window_size", view.size)
+	_air.set_shader_parameter("span", _span)
+	_air.set_shader_parameter("time", seconds)
+	_air.set_shader_parameter("density", smoothstep(0.0, 0.52, seconds))
+	_air.set_shader_parameter("lift", minf(1.0, lift + 0.49 * _kick))
+	_bounce.position = Vector3(0, -(foot.y - view.size.y * 0.5 + 8.0) * distance, xf.origin.z + 0.37)
+	_bounce.light_energy = 0.83 * (lift + 0.46 * _kick) * _zoom_fade
+
+
+func _drift(amount: float, age: float, down: float) -> void:
+	var centre := Vector2(width * 0.5, rim * 0.54)
+	for i in _items.size():
+		var c := _items[i]
+		if not is_instance_valid(c) or not c.is_visible_in_tree(): continue
+		var phase := i * 1.87
+		var delay := point(c).distance_to(centre) / 490.0
+		var hop := _jump(age - delay, 0.114)
+		var dy := (sin(seconds * 1.21 + phase) * 1.88 - 1.14) * amount
+		dy -= 7.0 * hop + 2.7 * _jump(down - delay * 0.5, 0.115)
+		var dx := cos(seconds * 0.77 + phase) * amount * 0.96
+		var turn := 0.013 * sin(phase + seconds) * (amount + hop)
+		pose(c, Vector2(dx, dy), Vector2.ONE, turn)
 
 
 func paint() -> void:
-	bezel()
-	var age := seconds-cue_at
-	if age < 1.0:
-		var radius := 305.0*age
-		tile(contact,Vector2.ONE*(radius+17.0),4.0,Color(1,1,1,1.0-age))
-	if _lift > 0.08:
-		for i in _chips.size():
-			var a := project(stone.to_local(_chips[i].global_position))
-			var b := project(stone.to_local(_chips[(i+1)%12].global_position))
-			var gap := a.distance_to(b)
-			if gap < 6.0 or minf(a.y,b.y) < 64.0 or maxf(a.y,b.y)>rim-7: continue
-			var flash := pow(maxf(0.0,sin(2.4*seconds-i*0.52)),8.0)
-			var power := _lift*(flash*0.61+pulse(age,0.0,0.14,0.38,1.23))
-			if power>0.04: tile((a+b)*0.5,Vector2(gap*0.5,9),6.0,Color(1,1,1,power),(b-a).angle())
-	for i in 32:
-		var u := fposmod(i*0.713+seconds*(0.19+0.023*(i%5)),1.0)
-		var x := width*(0.5+0.41*sin(i*8.15+u*0.52))
-		tile(Vector2(x,rim*(0.956-u*0.79)),Vector2(2.5,8.0+12.0*u),2.0,Color(1,1,1,sin(u*PI)*_lift))
+	var power := _grit * _zoom_fade
+	if power < 0.01: return
+	_dust.set_shader_parameter("motion", Vector4(seconds, power, _kick, _span))
+	_dust.set_shader_parameter("foot", Vector2(width * 0.5, _floor))
+	draw_mesh(_art.powder, null)
 
 
 func _exit_tree() -> void:
+	if _mounting: return
+	for player in _voices: player.stop()
 	if is_instance_valid(stone) and stone.position.y == _placed: stone.position.y = _rest
-	if is_instance_valid(_flock): _flock.queue_free()
+	for n in [_sky, _bounce, _orbit]:
+		if is_instance_valid(n): n.queue_free()
 	super._exit_tree()
