@@ -113,8 +113,10 @@ vec4 window_ice(vec2 p, float d) {
 	float regrow = max(a.y,b.y);
 	float keep = max(1.0-melt,regrow)*(1.0-heat);
 	float path = arrival(edge);
-	if (sill < 0.0 && side < metal*2.0 && p.y < frame.y-17.0) {
-		path = min(path,arrival(vec2(edge.x,frame.w))-sill*0.0048);
+	if (sill < 0.0) {
+		// Down both rails and round the lower corners in one run: no step where the foot begins.
+		float post = p.x < frame.x*0.5 ? 2.5 : frame.x-2.5;
+		path = min(path,arrival(vec2(post,frame.w))-sill*0.0048+max(0.0,side-metal)*0.0075);
 	}
 	float formed = phase-path-2.81*vein-0.22*cloud;
 	float growth = max(smoothstep(-0.04,0.18,formed),regrow);
@@ -145,12 +147,14 @@ vec4 window_ice(vec2 p, float d) {
 		float grain = textureLod(corona,abs(fract(p/101.0)*2.0-1.0),2.1).a-0.5;
 		grit = ice_noise(floor(p*2.7));
 		snow = clamp(0.29+0.35*joint+0.16*upper+0.67*cloud+0.19*moisture+0.21*grain,0.12,0.92);
-		float mantle = exp2(-rail*rail/(9.0+39.0*snow+12.0*joint));
+		// Hoar, not a halo: it hugs the bevel, breaks into grains and lets the metal through.
+		float flake = smoothstep(0.16,0.74,snow+0.62*(grit-0.5)+0.95*grain);
+		float mantle = exp2(-rail*rail/(5.0+13.0*snow+9.0*joint))*mix(0.30,1.0,flake);
 		float run = abs(fract(along/103.0+wind.y)*2.0-1.0);
 		float y = clamp(0.5+across/(18.0+22.0*snow),0.015,0.985);
 		vec2 comb = vec2(0.252+0.246*run,0.5+0.5*y);
 		float spines = textureLod(lace_map,comb,0.88).r;
-		float hairs = spines*(0.39+0.53*snow)*(1.0-smoothstep(7.0,18.0,rail));
+		float hairs = spines*(0.62+0.62*snow)*(1.0-smoothstep(8.0,19.0,rail));
 		brass = held*max(mantle*snow*(0.72+0.22*grit),hairs);
 	}
 	float open = smoothstep(2.0,17.0,rail);
