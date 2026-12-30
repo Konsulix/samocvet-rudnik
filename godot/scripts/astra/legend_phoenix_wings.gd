@@ -5,8 +5,6 @@ extends RefCounted
 
 const Stage := preload("res://scripts/astra/legend_stage.gd")
 const Skull := preload("res://scripts/astra/legend_phoenix_skull.gd")
-const SIZE := Vector2(460.,700.)
-const TOP := -90.
 const DEPTH := 834.
 var _flight: ArrayMesh
 var _cinders: ArrayMesh
@@ -18,6 +16,7 @@ var _vp: SubViewport
 var _canvas: Node2D
 var _camera: Camera3D
 var _centre := Vector2.ZERO
+var _size := Vector2.ZERO
 
 
 func read() -> void:
@@ -27,9 +26,7 @@ func read() -> void:
 
 func build(field: Texture3D) -> void:
 	_bloom.shader = preload("res://shaders/astra_pyre_corona.gdshader")
-	_bloom.set_shader_parameter("size",SIZE)
 	_bloom.set_shader_parameter("coals",field)
-	_bloom.set_shader_parameter("y0",TOP)
 	for hand: float in [-1.,1.]:
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://shaders/astra_pyre_flight.gdshader")
@@ -48,12 +45,16 @@ func studio(stage: Stage) -> void:
 	_vp.own_world_3d = true
 	_vp.transparent_bg = true
 	var density := clampf(stage.get_viewport().get_final_transform().get_scale().x,1.35,2.25)
-	_vp.size = Vector2i(SIZE*density)
+	# Allow the raised primaries to cross the top of the case, even
+	# on a magnified spoonbill. Size once, in logical screen points.
+	_size = (stage.get_viewport_rect().size+Vector2(56.,48.)).clamp(Vector2(446.,892.),Vector2(560.,1064.))
+	_bloom.set_shader_parameter("size",_size)
+	_vp.size = Vector2i(_size*density)
 	_vp.msaa_3d = Viewport.MSAA_4X
 	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	stage.add_child(_vp)
 	_camera = Camera3D.new()
-	_camera.fov = rad_to_deg(2.*atan(SIZE.y/(2.*DEPTH)))
+	_camera.fov = rad_to_deg(2.*atan(_size.y/(2.*DEPTH)))
 	_camera.near = 20.
 	_camera.far = 1620.
 	_camera.position.z = DEPTH
@@ -97,7 +98,7 @@ func rig(stage: Stage) -> void:
 
 
 func _draw() -> void:
-	_canvas.draw_texture_rect(_vp.get_texture(),Rect2(_centre-SIZE*.5,SIZE),false)
+	_canvas.draw_texture_rect(_vp.get_texture(),Rect2(_centre-_size*.5,_size),false)
 
 
 func advance(stage: Stage, skull: Skull, t: float, rhythm: Vector4, heat: Vector4) -> void:
@@ -105,12 +106,13 @@ func advance(stage: Stage, skull: Skull, t: float, rhythm: Vector4, heat: Vector
 	_canvas.visible = present
 	if not present:
 		return
-	var mid := Vector2(.5*stage.width,TOP+.5*SIZE.y)
+	var mid := stage.to_local(stage.get_viewport_rect().get_center())
 	if _centre!=mid:
 		_centre = mid
+		_bloom.set_shader_parameter("y0",mid.y-.5*_size.y)
 		_canvas.queue_redraw()
 	var anchor := skull.neck.lerp(skull.centre,.56)
-	var s := clampf(.85+.16*skull.scale_pt/183.,.87,1.64)
+	var s := clampf(.73+.311*skull.scale_pt/183.,.854,1.67)
 	var sway := skull.heading
 	var bank := clampf((anchor.x-mid.x)/stage.width,-.28,.28)
 	var pitch := clampf(-sway.y*.42,-.33,.33)

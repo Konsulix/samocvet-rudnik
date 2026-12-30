@@ -59,11 +59,11 @@ vec3 flying(vec3 original, inout vec3 n, float t_web, vec3 grain, vec2 joints, f
 	mat3 palm = around_z(turn)*around_y(.48*unfurl+.089*hand-.23*air)*around_x(dip);
 	p = mix(p,WRIST+palm*(p-WRIST),joints.y);
 	n = mix(n,palm*n,joints.y);
-	mat3 forearm = around_z(.55*fold-.34*drive-.054*reach)*around_y(.46*fold+.16*air)
+	mat3 forearm = around_z(.55*fold-.275*drive-.054*reach)*around_y(.46*fold+.16*air)
 		*around_x(-.24*fold-.15*reach+.14*drive);
 	p = mix(p,ELBOW+forearm*(p-ELBOW),joints.x);
 	n = mix(n,forearm*n,joints.x);
-	mat3 armature = around_z(-1.04*tucked+.108*reach-1.37*blow-.126*stop+roll)
+	mat3 armature = around_z(-1.04*tucked+.108*reach-1.265*blow-.154*stop+roll)
 		*around_y(.91*tucked-.27*blow+.028*hand)*around_x(.24*bow-.17*air);
 	p = SHOULDER+armature*(p-SHOULDER);
 	n = armature*n;

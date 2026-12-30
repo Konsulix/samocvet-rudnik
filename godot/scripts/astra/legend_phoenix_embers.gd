@@ -85,7 +85,7 @@ func advance(stage: Stage, head: Skull, front: Vector4, rhythm: Vector4, heat: V
 	var flicker := Stage.pulse(t,6.72,7.27,7.53,8.58)
 	var glow := 1.-smoothstep(.0,.85,now-_last)
 	var hot := maxf(fresh,flicker*.56)
-	_quills += dt*(1.9+(11.+9.*rhythm.z)*awake+126.*hot)
+	_quills += dt*(2.3+(15.+13.*rhythm.z)*awake+126.*hot)
 	while _quills>=1.:
 		_quills -= 1.
 		var p := head.neck
@@ -122,7 +122,7 @@ func advance(stage: Stage, head: Skull, front: Vector4, rhythm: Vector4, heat: V
 	var span := clampf(head.scale_pt/188.,.79,1.86)
 	_smoke = Vector4(head.brow.x,head.brow.y,span,Stage.pulse(t,.47,1.73,3.54,4.76))
 	_flame = Vector4(_brush.x,_brush.y,now-_last,glow)
-	_light = Vector4(centre.x,centre.y,span,.61*heat.y+.13*rhythm.w)
+	_light = Vector4(centre.x,centre.y,span,.46*heat.y+.109*rhythm.w)
 	if _smoke.w+_flame.w+_light.w>0.:
 		_air.set_shader_parameter("rhythm",rhythm)
 		_air.set_shader_parameter("smoke",_smoke)

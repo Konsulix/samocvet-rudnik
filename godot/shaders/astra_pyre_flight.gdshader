@@ -43,10 +43,12 @@ void fragment() {
 	float dust = .37*grit.r+.25*grit.a+.38*swirl.g;
 	float formation = phase*1.37-.75*span-.16*t-.18*seed+.43*(dust-.4);
 	float scatter = (1.95-phase)*1.46+.33*(1.-span)+.24*seed+.36*(dust-.46)-.22*u;
+	float release = smoothstep(1.63,2.1,phase);
+	scatter -= (1.-smoothstep(.0,.41,span))*.34*release;
 	if (min(formation,scatter)<.0) discard;
 	float cell = min(formation,scatter);
 	float caught = 1.-smoothstep(.0,.28,cell);
-	float edge = smoothstep(.59,1.02,margin);
+	float edge = smoothstep(.59,1.02,margin+.285*(grit.g-.5));
 	float rail = peak(u*(10.+6.*flight))*(1.-smoothstep(.9,1.,t));
 	float notch = sin(75.*v+seed*31.)*sin(36.*v+sign(UV.x));
 	float freq = 113.+159.*flight;
@@ -68,10 +70,10 @@ void fragment() {
 	float shade = .02+.13*kind+.159*lamp+.096*satin+.042*bristle+.057*notch;
 	float molten = .05+.41*kindle+.17*bounce+.075*paths-.173*u-.14*span;
 	float heatline = (.51+.23*bounce+.23*feed)*rail+(.14+.34*grit.g)*edge+.148*split;
-	float glow = shadow*(shade+molten+stripe)+(heatline+.041*loft)*(.28+.72*shadow)+.064*pressure;
+	float glow = shadow*(shade+molten+stripe+.16*(swirl.a-.41))+(heatline+.041*loft)*(.28+.72*shadow)+.064*pressure;
 	glow += .14*gloss+.07*rim+.17*feed*(edge+rail+.21);
 	glow *= .81+.26*seed;
-	glow += .42*caught+.054*rhythm.w;
+	glow += .31*caught+.044*rhythm.w+.25*edge*smoothstep(.57,.92,swirl.r+.15*grit.g);
 	float black = smoothstep(.58,.93,t+.14*margin)*(.29+.29*flight);
 	glow *= 1.-black*(1.-min(1.,rail+edge+.53*caught));
 	vec3 tint = firelight(glow);

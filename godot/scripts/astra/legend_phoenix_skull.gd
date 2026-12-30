@@ -12,6 +12,9 @@ var neck: Vector2
 var centre: Vector2
 var brow: Vector2
 var _beast: String
+var _pivot: Node3D
+var _old_scale: Vector3
+var _fit := 1.
 var heading: Vector3
 var scale_pt: float
 var _cranium: MeshInstance3D
@@ -43,6 +46,8 @@ func read(cranium: MeshInstance3D, genes: Dictionary) -> void:
 	orbit = m.get_shader_parameter("orbit")
 	palette = int(genes.get("feather_pal",2))
 	_beast = String(genes.beast)
+	if genes.get("show","")=="loose":
+		_fit = .87 if _beast=="raven" else (.89 if _beast=="spoonbill" else .974)
 	_mantle = Keep.res(FOLDER+_beast+".res")
 	_scan = to_scan.transposed()
 	_nape = Vector3(0.,orbit.y-.033,orbit.z-.12)
@@ -63,12 +68,17 @@ func build(field: Texture3D) -> void:
 	for m in [_skin,_jewel]:
 		m.set_shader_parameter("to_scan",to_scan)
 		m.set_shader_parameter("orbit",orbit)
-	for m in [_skin,_web,_jewel,_core]:
+	for m in [_skin,_web,_jewel,_core,_lens]:
 		m.set_shader_parameter("coals",field)
 	_socket.size = Vector2.ONE*orbit.w*2.52
 
 
 func dress(stage: Stage) -> void:
+	# The original seat fits the shorter, partial coat. Leave the extra
+	# tail room in the pivot, keeping pinch and the studio camera intact.
+	_pivot = stage.stone
+	_old_scale = _pivot.scale
+	_pivot.scale = _old_scale*_fit
 	_saved = _cranium.material_override
 	_cranium.material_override = _skin
 	_original = _cranium.get_parent().get_node_or_null("Plumage") as MeshInstance3D
@@ -148,6 +158,8 @@ func on_skull(stage: Stage, p: Vector2) -> bool:
 
 
 func restore() -> void:
+	if is_instance_valid(_pivot):
+		_pivot.scale = _old_scale
 	if is_instance_valid(_image) and _image.material==_lens:
 		_image.material = _image_mat
 	if is_instance_valid(_cranium) and _cranium.material_override==_skin:

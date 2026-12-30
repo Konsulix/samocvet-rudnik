@@ -76,11 +76,21 @@ void fragment() {
 	smoulder += .20*burial+.12*seat+.079*lip+.082*edge+.06*pore;
 	smoulder *= .44+.53*hot;
 	float pocket = (.1+.22*burnt)*(.61+grain.g*.51)*smoothstep(.24,.93,cells.r+.11*wave);
-	float warmth = smoulder+pocket*cavity+.44*blaze+.21*heat.y;
+	float warmth = smoulder+(pocket+.033)*cavity+.44*blaze+.21*heat.y;
 	warmth *= 1.-.40*cavity*peak(socket*2.3)*(1.-burnt);
 	float back = max(0.,dot(n,vec3(.59,-.76,-.22)));
 	pigment += vec3(.21,.036,.004)*hot*(back*back+.62*edge)*(.34+.22*burnt+.68*rhythm.w);
 	pigment += firelight(warmth)*(.40+.29*burnt+.37*blaze+.06*cavity);
 	pigment += vec3(1.6,.36,.039)*edge*(rhythm.w*.28+blaze*.67+burnt*.031);
+	// Before ignition a thinner layer of bone transmits the slow wave
+	// underneath. It reaches the tip of the bill along the same cracks.
+	if (burnt<.999) {
+		float thread = smoothstep(.47,.87,.64*wave+.34*rhythm.z+.13*cells.r);
+		float opening = max(crack,.61*branch)*(.32+.68*fine.g);
+		float panel = (.31+.47*thread)*opening+.16*lip+.28*burial;
+		float glow = max(.0,panel+.17*edge+.09*thread);
+		pigment += firelight(glow)*(.12+.26*thread)*(1.-burnt);
+		pigment += vec3(.52,.086,.004)*edge*(.51+.7*wave)*hot*(1.-burnt);
+	}
 	ALBEDO = pigment;
 }

@@ -15,6 +15,7 @@ void vertex() {
 	float c = fract(CUSTOM0.w*312.703);
 	float rise = 1.-step(.148,CUSTOM0.w);
 	float takeoff = 1.814+.255*(1.-span)+.146*COLOR.r+.179*b;
+	takeoff -= (1.-smoothstep(.0,.41,span))*.195;
 	takeoff = mix(takeoff,.36+.67*span+.67*b,rise)+.016*(hand+1.);
 	float t = stroke-takeoff;
 	float life = .27+.87*a;

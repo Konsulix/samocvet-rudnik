@@ -59,7 +59,8 @@ void fragment() {
 	float heatline = (.404+.54*wave)*(.51+.54*fleck);
 	float filament = .8*edge+.77*rachis+.28*gap+.26*(1.-facing);
 	tint *= (.73-.32*rhythm.z)*(1.-.57*gap);
-	tint += vec3(.061,.007,.001)*(.53+ember)*(.44+.68*w);
+	tint += vec3(.052,.006,.003)*(.53+ember)*(.44+.68*w);
+	tint += vec3(.16,.047,.006)*pulse*rachis*fleck;
 	tint += firelight(heatline*filament)*(.31+.60*ember+.69*heat.y);
 	tint *= 1.-.964*smoothstep(.22,.55,loss);
 	float charring = smoothstep(.15,.74,loss);
