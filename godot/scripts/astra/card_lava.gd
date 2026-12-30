@@ -55,7 +55,8 @@ class Field:
 
 
 static func attach(ctx: Dictionary) -> void:
-	if OS.get_cmdline_user_args().has("lava=new"):
+	# The accepted effect is card_lava_forge.gd (30.12). `lava=old` shows the first one, to compare.
+	if not OS.get_cmdline_user_args().has("lava=old"):
 		var forge: GDScript = load("res://scripts/astra/card_lava_forge.gd")
 		if forge.call("has_rock", ctx.stone):
 			forge.new().start(ctx)
