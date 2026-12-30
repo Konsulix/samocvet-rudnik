@@ -94,7 +94,32 @@ class Plumes:
                 h = i-cols-1
                 self.faces.extend([(h-1, h, i-1), (i-1, h, i)])
 
+    def occlusion(self, name):
+        """Short-range hemispherical visibility at each vertex. The opposing
+        vane covers only part of the sky when it lifts clear of its neighbour."""
+        ray = BVHTree.FromPolygons([v[:3] for v in self.verts], self.faces, all_triangles=True)
+        reach = 22. if name == 'flight' else .088
+        directions = []
+        for i in range(24):
+            h = sqrt((i+.5)/24.)
+            r = sqrt(1.-h*h)
+            a = tau*.618034*i
+            directions.append((r*cos(a),r*sin(a),h))
+        for v in self.verts:
+            n = V(v[3:6])
+            y = n.orthogonal().normalized()
+            x = n.cross(y)
+            p = V(v[:3])+n*reach*.006
+            blocked = 0.
+            for u, w, h in directions:
+                _, _, _, hit = ray.ray_cast(p,x*u+y*w+n*h,reach)
+                if hit is not None:
+                    blocked += 1.-ramp(.0,reach,hit)
+            v[9] *= 1.-.94*blocked/len(directions)
+
     def save(self, name):
+        if name != "cascade":
+            self.occlusion(name)
         values = np.asarray(self.verts, dtype="<f4")
         indices = np.asarray(self.faces, dtype="<i4")
         xyz = values[indices, :3]
@@ -107,7 +132,7 @@ class Plumes:
             stream.write(struct.pack("<II", len(values), len(indices)))
             stream.write(values.tobytes())
             stream.write(indices.tobytes())
-        if "--scene" not in ARGS:
+        if "--scene" not in ARGS or name == "cascade":
             return
         mesh = bpy.data.meshes.new(name)
         mesh.from_pydata([blender(v) for v in values], [], [tuple(reversed(f)) for f in self.faces])
@@ -231,6 +256,24 @@ def flight():
         end = root + V((rand(1.,10.),rand(-17.,-8.),rand(-5.,3.)))
         flight_feather(root,end,rand(1.9,4.2),joints,3.,f,.94,shadow=rand(.61,.86))
     out.save("flight")
+    # Emission sites sampled on the curved webs. Each tiny billboard
+    # stores its original feather's pin, joint weights, rank and station.
+    flakes = Plumes()
+    rnd = np.random.default_rng(4130)
+    pts = np.array(out.verts)
+    tris = np.array(out.faces)
+    xyz = pts[tris,:3]
+    area = np.linalg.norm(np.cross(xyz[:,1]-xyz[:,0],xyz[:,2]-xyz[:,0]),axis=1)
+    for face in rnd.choice(len(tris), 1960, p=area/area.sum()):
+        pick = rnd.dirichlet([1.,1.,1.]) @ pts[tris[face]]
+        a = len(flakes.verts)
+        n = V(pick[3:6]).normalized()
+        seed = rnd.random()
+        for u,w in [(-1.,-1.),(1.,-1.),(1.,1.),(-1.,1.)]:
+            origin = V(pick[:3])+V((u,w,0.))*.1
+            flakes.verts.append([*origin,*n,*pick[6:9],pick[11],u,w,*pick[12:17],seed])
+        flakes.faces.extend([(a,a+1,a+2),(a,a+2,a+3)])
+    flakes.save("cascade")
 
 def cape(name):
     """Comb feather tracts on the actual exterior of the cranium. Choose

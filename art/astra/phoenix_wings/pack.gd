@@ -14,7 +14,7 @@ func _init() -> void:
 		return
 	var dir := OS.get_cmdline_user_args()[0]
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
-	for piece in ["flight","raven","hornbill","spoonbill","coals"]:
+	for piece in ["flight","cascade","raven","hornbill","spoonbill","coals"]:
 		var path := dir.path_join(piece+".raw")
 		if not FileAccess.file_exists(path):
 			continue
