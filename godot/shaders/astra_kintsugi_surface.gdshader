@@ -9,8 +9,11 @@ float teeth(float x) {
 	return abs(fract(x)-0.5)*2.0-0.5;
 }
 
-float weld(vec3 p) {
-	float k = clock.w;
+float weld(vec3 p, float seed) {
+	float k = clock.w+seed*0.36;
+	float a0 = seed*1.173;
+	p.xy = mat2(vec2(cos(a0),sin(a0)),vec2(-sin(a0),cos(a0)))*p.xy;
+	p.z += 0.048*sin(seed*2.7);
 	vec3 cell = p+0.033*vec3(teeth(p.y*8.6+k),teeth(p.z*6.4+p.x*4.2),teeth(p.x*7.9));
 	cell += 0.007*vec3(teeth(p.z*39.0),teeth(p.y*28.0),teeth(p.z*23.0+p.y*8.0));
 	float a = cell.y+0.36*cell.x+0.28*cell.z-0.076+0.066*teeth(cell.x*4.31+k);
@@ -24,27 +27,43 @@ float weld(vec3 p) {
 	return x;
 }
 
+
+// Point on the original camera ray, in the stone's rotating local space.
+uniform vec3 strike;
+
 void fragment() {
 	vec3 p = (site-centre)/span;
 	vec2 at = SCREEN_UV*window.zw+window.xy;
-	float d = weld(p);
-	float pixel = max(0.00052,min(fwidth(d),0.007));
-	float w = 0.00618*(1.0-host*0.36)*(1.0+0.22*sin(57.0*p.y+29.0*p.z));
+	float seed = max(0.0,fracture.w-1.0);
+	float d = weld(p,seed);
+	float pixel = clamp(fwidth(d),0.00052,0.006);
+	float w = 0.00625*(1.0-host*0.31)*(1.0+0.19*sin(57.0*p.y+29.0*p.z));
 	float x = d/w;
-	float channel = 1.0-smoothstep(w*1.52,w*1.52+pixel,d);
+	float channel = 1.0-smoothstep(w*1.45,w*1.45+pixel,d);
 	float metal = 1.0-smoothstep(w,w+pixel,d);
-	float stroke = laying()*1.39-0.17-(0.5-p.y+0.16*p.x-0.09*p.z);
-	float gaze = clamp(dot(normalize(NORMAL),normalize(VIEW)),0.0,1.0);
-	float polish = wax(at);
-	float previous = step(1.5,fracture.w)*(1.0-smoothstep(0.0,0.17,fracture.z-length(at-fracture.xy)/763.0));
-	float laid = max(previous,smoothstep(-0.027,0.025,stroke));
-	float flash = peak(stroke*21.0);
-	float open = step(0.5,fracture.w)*max(previous,smoothstep(-0.12,0.19,fracture.z-length(at-fracture.xy)/622.0));
-	float light = 0.21+0.16*texture(aurotex,p.xy*3.1+p.z*1.6).r+0.54*peak((x-0.48)*1.67)+0.23*gaze;
-	light += 0.23*cos(17.0*p.y+5.0*NORMAL.x+clock.x*1.46);
+	float t = fracture.z;
+	float fire = t-length(at-fracture.xy)/783.0;
+	float opened = smoothstep(0.0,0.064,fire);
+	float age = t-pour-length(p-strike)*1.46;
+	float laid = smoothstep(-0.027,0.02,age);
+	vec3 n = NORMAL/max(length(NORMAL),0.0001);
+	float gaze = clamp(dot(n,VIEW/max(length(VIEW),0.0001)),0.0,1.0);
+	vec2 uv = p.xy*3.1+p.z*1.6;
+	float light = 0.18+0.20*texture(aurotex,uv).r+0.57*peak((x-0.35)*1.57)+0.19*gaze;
+	light -= 0.19*x;
+	light += 0.18*cos(17.0*p.y+5.0*n.x)+0.19*texture(hammered,uv).r;
 	light += 0.095*teeth(140.0*p.x+259.0*p.y);
-	vec3 gold = leaf(light+polish*0.95)+vec3(1.51,0.83,0.16)*(flash+polish);
-	vec3 ditch = mix(vec3(0.009,0.001,0.0),vec3(0.114,0.026,0.006),peak(x));
-	ALBEDO = mix(ditch,gold,metal*laid);
-	ALPHA = channel*open*smoothstep(0.17,0.83,clock.x);
+	vec3 gold = anneal(leaf(light),age);
+	gold = gold*gold+vec3(2.4,1.19,0.23)*molten(age);
+	vec3 ditch = mix(vec3(0.008,0.001,0.0),vec3(0.086,0.022,0.005),peak(x));
+	vec3 color = mix(ditch,gold,metal*laid);
+	float alpha = opened*channel;
+	if (seed>0.5) {
+		float prior = weld(p,seed-1.0);
+		float holding = (1.0-smoothstep(w,w+pixel,prior))*(1.0-smoothstep(0.53,1.35,fire));
+		color = mix(color,vec3(0.92,0.54,0.098)*(0.58+0.61*gaze),holding);
+		alpha = max(alpha,holding);
+	}
+	ALBEDO = color;
+	ALPHA = alpha;
 }
