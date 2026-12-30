@@ -774,6 +774,8 @@ def groom_sites(region, surface, count, random, children_density):
         coat *= 1-.83*exp(-(((np.abs(x)-.739)/.24)**2+((y-.854)/.247)**2+((z+.148)/.35)**2))
     elif region=='jaw':
         coat *= fade(2.9,3.8,part)*fade(.104,.65,z)
+    elif region=='paw':
+        coat *= .21+.79*fade(.611,-.163,y)
     else:
         coat *= fade(.21,.56,v)
     tris = p[f]
@@ -823,6 +825,11 @@ def groom(region, surface, groups, children, seed):
         hair *= 1-.884*cut
         flow[...,0] += .56*(scars(q+L(.016,0,0))-scars(q-L(.016,0,0)))
         c = mix(c,L(.636,.516,.422),.42*cut)
+    elif region=='paw':
+        flow = vec(x*.61,.71+.29*ny,-.37+.27*nz)
+        hair = .072+.161*fade(-.28,.615,y)
+        height = .314+.20*fade(-.1,.78,y)
+        guard = .123
     elif region=='jaw':
         flow = vec(.77*x,-.769,-.75+.32*fade(.99,1.44,z))
         hair = .082+.131*fade(1.5,.57,z)
@@ -879,7 +886,7 @@ def groom(region, surface, groups, children, seed):
 def coat():
     from render import material
     m = material(HAIR,ROUGH[HAIR],True)
-    ns = {'face':54600,'jaw':6160,'ears':1590}
+    ns = {'face':54600,'jaw':6160,'ears':1590,'paw':3250}
     total = 0
     for i,(region,surface) in enumerate(geo.grooms):
         groups = int(ns[region]*opts.coat)
