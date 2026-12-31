@@ -85,5 +85,5 @@ void fragment() {
 		color += lit/(1.+lit*(paper ? 1.84 : 1.12));
 		if (paper) color = color/(1.+max(vec3(.0),color-.35)*1.12);
 	}
-	COLOR = vec4(max(vec3(.0),color),1.);
+	COLOR = vec4(max(vec3(.0),color),smoothstep(.0,.211,turn.z));
 }

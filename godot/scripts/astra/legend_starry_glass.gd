@@ -191,10 +191,10 @@ func advance(stage: Stage, sun: Vector4, flare: float) -> void:
 	for m in [_skin,_small,_rock]:
 		m.set_shader_parameter("centre",Vector4(c.x,c.y,c.z,_span))
 		m.set_shader_parameter("lamp",lamp)
+		m.set_shader_parameter("phase",stage.seconds)
 		if m!=_rock:
 			m.set_shader_parameter("orbit",Vector4(yaw,pitch,_origin.x,_origin.y))
 			m.set_shader_parameter("birth",Vector4(origin.x,origin.y,origin.z,flare if m==_skin else .0))
-			m.set_shader_parameter("phase",stage.seconds)
 
 
 func restore() -> void:

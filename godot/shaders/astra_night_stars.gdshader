@@ -25,7 +25,7 @@ void vertex() {
 	float phase = COLOR.b;
 	float size = .285 + .615*COLOR.g + bright*.41;
 	float t = turn.z*(.7+phase*.93)+31.*COLOR.a;
-	float twinkle = .887+.113*sin(t)+bright*.097*cos(t*1.63);
+	float twinkle = .887+smoothstep(.42,.79,flux)*(.113*sin(t)+bright*.097*cos(t*1.63));
 	float angle = theta();
 	float tail = turn.y*(.69+.38*phase)*(paper && split ? .60 : 1.);
 	vec2 p = pivot + roll(angle)*(centre-pivot);
@@ -42,11 +42,11 @@ void vertex() {
 	float half_chord = limb*sin(a);
 	float sag = limb*(1.-cos(a));
 	float shine = smoothstep(.70,1.,flux);
-	float margin = size*(3.74+shine*6.86)+.53;
+	float margin = size*(3.74+shine*6.86)+.89;
 	local = UV*vec2(margin+half_chord,margin+.5*sag)-vec2(0.,.5*sag);
 	VERTEX = pivot+mid+radial*local.y+tangent*local.x;
 	float level = (flux*.83+.69*bright)*twinkle*(paper ? .65 : 1.);
-	level *= 1.-turn.w*.67;
+	level *= (1.-turn.w*.67)*smoothstep(.0,.211,turn.z);
 	light = vec4(spectrum(COLOR.a),level);
 	spikes = shine;
 	shape = vec4(limb,half_chord,sag,size);
@@ -56,9 +56,10 @@ void fragment() {
 	float l = shape.y;
 	vec2 tip = vec2(l,-shape.z);
 	float r = shape.w;
-	// At rest the two end caps coincide. Even the faintest stars cover
-	// a pixel at 1x. Conserve flux rather than flashing as they move.
-	float width = max(r,.62*fwidth(local.y));
+	// At rest the end caps coincide. Use an isotropic pixel footprint.
+	// The L1 width of a rotating quad varies by 41% across an octant.
+	float pixel = length(vec2(dFdx(local.y),dFdy(local.y)));
+	float width = max(r,.774*pixel);
 	vec2 v = local-tip;
 	float rad = length(local+vec2(0.,shape.x))-shape.x;
 	float arc_dist = abs(local.x)<l ? abs(rad) : length(vec2(abs(local.x),local.y)-tip);

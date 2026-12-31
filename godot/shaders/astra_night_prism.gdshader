@@ -164,5 +164,7 @@ void fragment() {
 	}
 	float a = min(.97,glass.a+max(light.r,light.b)*.32);
 	ALBEDO = (glass.rgb*glass.a+light)/max(a,.0001);
-	ALPHA = a;
+	// Setup spans several frames. Let the original facet show through
+	// until the first live camera, anchor and orbit are all known.
+	ALPHA = a*smoothstep(.0,.233,phase);
 }
