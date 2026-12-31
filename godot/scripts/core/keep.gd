@@ -17,6 +17,10 @@ static func release() -> void:
 const PATHS := [
 	# The card is selected by path on view.built: parsed on the loading screen.
 	"res://scripts/astra/legend_phoenix_warm.gd",
+	"res://scripts/astra/legend_starry_warm.gd",
+	"res://scripts/astra/card_starry.gd",
+	"res://assets/astra/starry/galactic.png", "res://assets/astra/starry/lagoon.png",
+	"res://assets/astra/starry/lanterns.png", "res://assets/astra/starry/plasma.png",
 	"res://scripts/astra/card_den.gd",
 	"res://scripts/astra/card_phoenix.gd", "res://scripts/astra/card_phoenix_fire.gd",
 	"res://assets/astra/phoenix/flight.res", "res://assets/astra/phoenix/coals.res",
