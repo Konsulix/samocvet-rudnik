@@ -23,9 +23,9 @@ var _skin := ShaderMaterial.new()
 var _rock := ShaderMaterial.new()
 var _small := ShaderMaterial.new()
 var _gas: Texture2D
-var _stars: Texture2D
 var _way: Texture2D
 var _origin: Vector2
+var _bearing := Vector2.INF
 var _saved: Dictionary = {}
 var _focus := AABB()
 var _seeds := PackedVector4Array()
@@ -36,7 +36,6 @@ var anchor := Vector3.ZERO
 
 func read(stage: Stage, mineral: String, seed_v: int) -> void:
 	_gas = Keep.res(FOLDER+"lagoon.png")
-	_stars = Keep.res(FOLDER+"lanterns.png")
 	_way = Keep.res(FOLDER+"galactic.png")
 	_kind = maxi(0,CUTS.find("pyrite_metal" if mineral=="pyrite" else mineral))
 	var tone: Color = stage.stone.get_meta("glow",Color(.17,.17,.27))
@@ -55,7 +54,6 @@ func build() -> void:
 		m.set_shader_parameter("mineral",hue)
 		m.set_shader_parameter("horizon",_far)
 		m.set_shader_parameter("lagoon",_gas)
-		m.set_shader_parameter("lanterns",_stars)
 	_skin.set_shader_parameter("kind",_kind if _kind>0 else 11)
 	_small.set_shader_parameter("kind",11)
 	_small.set_shader_parameter("gain",.41)
@@ -181,6 +179,10 @@ func advance(stage: Stage, sun: Vector4, flare: float) -> void:
 	var v := specimen.to_local(cam.global_position)-_focus.get_center()
 	var yaw := atan2(v.x,v.z)/TAU
 	var pitch := asin(clampf(v.y/maxf(.001,v.length()),-1.,1.))/TAU
+	var sweep := Vector2.ZERO
+	if _bearing.is_finite():
+		sweep = Vector2(wrapf(yaw-_bearing.x,-.5,.5),pitch-_bearing.y)
+	_bearing = Vector2(yaw,pitch)
 	var lamp := Vector4.ZERO
 	if sun.w>.0001:
 		var uv := (Vector2(sun.x,sun.y)-stage.point(stage.view,Vector2.ZERO))/stage.view.size
@@ -194,6 +196,7 @@ func advance(stage: Stage, sun: Vector4, flare: float) -> void:
 		m.set_shader_parameter("phase",stage.seconds)
 		if m!=_rock:
 			m.set_shader_parameter("orbit",Vector4(yaw,pitch,_origin.x,_origin.y))
+			m.set_shader_parameter("sweep",sweep)
 			m.set_shader_parameter("birth",Vector4(origin.x,origin.y,origin.z,flare if m==_skin else .0))
 
 

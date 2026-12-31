@@ -1,16 +1,17 @@
 shader_type spatial;
 render_mode unshaded, cull_back, depth_draw_never, fog_disabled;
+#include "res://shaders/astra/night_light.gdshaderinc"
 
 // A second optical pass on the existing facets. Points and light positions
 // are in the studio's world. All ray intersections below are camera-relative,
 // in units of one specimen, so zooming changes neither depth nor star size.
 uniform sampler2D lagoon : repeat_enable, filter_linear_mipmap;
-uniform sampler2D lanterns : repeat_enable, filter_linear_mipmap;
 uniform sampler2D galactic : repeat_enable, filter_linear_mipmap;
 uniform vec3 mineral = vec3(.51,.095,1.);
 uniform vec3 horizon = vec3(.112,.48,1.);
 uniform vec4 centre = vec4(.0,.0,.0,2.4);
 uniform vec4 orbit = vec4(.0);
+uniform vec2 sweep = vec2(.0);
 uniform vec4 lamp = vec4(.0);
 uniform vec4 birth = vec4(.0);
 uniform float phase = .0;
@@ -45,64 +46,139 @@ void vertex() {
 	POSITION.z += .0000012*POSITION.w;
 }
 
-// Travel along the bent ray to three focal surfaces behind the facet.
-// Smaller depths keep the brightest, nearest lights closer to the face.
-// Each panorama turns once in specimen space. Its projected circumference
-// sets the parallax, with a much smaller drift at the back of the crystal.
+// Periodic coordinates: the yaw wraps by one full turn. All attributes,
+// including the clock, belong to the source, never to the screen pixel.
+vec4 star_seed(vec2 id) {
+	vec4 h = fract(id.xyxy*vec4(.1031,.103,.0973,.1099)+vec4(.17,.48,.31,.06));
+	h += dot(h,h.wzxy+19.19);
+	return fract((h.xxyz+h.yzzw)*h.zywx);
+}
+
+// Analytic stars rather than bright pixels in a panorama. One cell per
+// source, with finite wings kept inside the cell. Convolve with a round
+// pixel footprint and a short exposure along the motion of the ray.
+vec3 stars(vec2 uv, float count, vec2 travel, float power) {
+	vec2 x = uv*count;
+	vec2 dx = dFdx(x);
+	vec2 dy = dFdy(x);
+	vec4 s = star_seed(mod(floor(x),count));
+	float mag = s.z*s.z;
+	float flare = smoothstep(.62,1.,mag);
+	vec2 offset = (s.xy-.5)*(.72-.29*flare);
+	vec2 v = fract(x)-.5-offset;
+	float dist2 = dot(v,v);
+	float limit = .5-max(abs(offset.x),abs(offset.y));
+	if (dist2>=limit*limit) return vec3(0.);
+	float pulse = twinkle(phase,fract(s.x+2.7*s.w),s.y);
+	float radius = (.021+.016*mag)*(.96+.084*pulse);
+	float r2 = radius*radius;
+	float pixel = .5*(dot(dx,dx)+dot(dy,dy));
+	float w2 = r2+.49*pixel;
+	vec2 motion = .31*count*travel;
+	float spread = w2+dot(motion,motion);
+	float speed = dot(v,motion);
+	float d2 = max(.0,dist2-speed*speed/spread)/w2;
+	float core = exp2(-1.86*d2);
+	float light = core+.115*exp2(-.173*d2);
+	if (flare>.001) {
+		vec2 blade = (v+vec2(-v.y,v.x)*(.07+.22*s.w))*inversesqrt(w2);
+		light += flare*(.032*exp2(-.048*d2)+.322*diffraction(blade));
+	}
+	float k = r2*inversesqrt(max(w2*spread,.00000001));
+	k *= 1.-smoothstep(.48,1.,dist2/(limit*limit));
+	k *= power*pulse*(.071+.49*mag+1.46*mag*mag*mag*mag);
+	vec3 tint = spectrum(s.w);
+	// Keep the colour of the corona when adjacent facets split a bright star.
+	float peak = light*k;
+	peak /= 1.+.23*max(.0,peak-.72);
+	return mix(tint*tint,vec3(1.),.52*core)*peak;
+}
+
+// Three focal surfaces along the refracted ray. At rest the nearest
+// points drift past the much slower, more distant luminous clouds.
 vec3 field(vec3 p, vec3 n, vec3 v, float incidence) {
 	vec3 d = refract(-v,n,.655);
 	vec2 bend = d.xy/max(.33,-d.z);
 	vec2 q = p.xy + .26*bend*p.z;
 	vec2 bearing = orbit.xy + orbit.zw;
-	vec2 a = (q+.083*bend)/1.62 + bearing;
-	vec2 b = (q+.196*bend)/1.04 + bearing + vec2(.364,.632);
-	vec2 c = (q+.309*bend)/.64 + bearing + vec2(.217,.42);
-	vec3 gas = texture(lagoon,b).rgb;
-	vec3 front = texture(lagoon,a.yx+vec2(.48,.12)).rgb;
-	vec3 distant = texture(lanterns,c).rgb;
-	vec3 middle = texture(lanterns,b.yx).rgb;
-	vec3 near_light = texture(lanterns,a).rgb;
+	vec2 a = (q+.071*bend)/1.34 + bearing;
+	vec2 b = (q+.192*bend)/.97 + bearing + vec2(.364,.632);
+	vec2 c = (q+.308*bend)/.68 + bearing + vec2(.217,.42);
+	vec2 tide = vec2(sin(.37*phase+orbit.z*TAU),cos(.29*phase+orbit.w*TAU));
+	vec2 current = vec2(.0091,-.0056)*phase;
+	vec3 eddy = textureLod(lagoon,b+current*.42,4.2).rgb;
+	vec3 gas = texture(lagoon,b-current+.057*(eddy.rb-.5)).rgb;
+	vec3 front = texture(lagoon,a.yx+vec2(.48,.12)+current*.71+.029*tide).rgb;
+	// A deeper, thin luminous seam. It passes through the volume even
+	// in a small cut. The foreground smoke can cover it independently.
+	float slope = .33*sin(orbit.w*TAU+.17*phase);
+	vec2 deep = q+.231*bend;
+	vec2 dust_uv = vec2(b.x-.36*b.y+.41+.37*current.x,
+			.5+deep.y*.61+deep.x*slope+.058*tide.x+.085*(eddy.r-eddy.b));
+	vec3 dust = texture(galactic,dust_uv,.47).rgb;
 	float depth = .33+.67*incidence;
-	float soot = (1.-.74*gas.b)*(1.-.66*front.b);
-	vec3 scatter = horizon*(.274*gas.r*gas.r+.043*front.g*front.g);
-	scatter += mineral*(.177*gas.g*gas.g+.096*front.r*front.r);
-	// Stars seen through the filament have a lower contrast than those
-	// in front. Wrap the extra dust sample without repeating its core.
-	vec2 dust_uv = vec2(b.x-.36*b.y,b.y*.54+q.x*.284)+vec2(.31,.43);
-	vec3 dust = texture(galactic,dust_uv).rgb;
-	scatter += (horizon*.22+mineral*.061)*(dust.r*.63+dust.b*.59)*(.20+front.r);
-	scatter += vec3(.218,.125,.061)*dust.g;
-	vec3 fog = vec3(.0007,.0014,.006)+.009*mineral;
-	fog += (scatter + .31*soot*distant*distant)*(.11+1.74*soot);
-	fog += middle*middle*(1.35-1.01*front.b);
-	fog += near_light*near_light*(.57+3.99*smoothstep(.04,.26,length(near_light)));
+	float soot = (1.-.79*gas.b)*(1.-.85*front.b);
+	float glow = .83+.41*sin(phase*.66+5.7*eddy.b+3.1*gas.g);
+	float cloud = gas.r*gas.r;
+	float vein = dust.r*.57+dust.b*.74;
+	vec3 scatter = horizon*(.193*cloud+.038*front.g*front.g)*glow;
+	scatter += mineral*(.142*gas.g*gas.g+.083*front.r*front.r)*(1.61-.61*glow);
+	scatter += (horizon*.239+mineral*.106)*vein*(.27+.79*front.r)*glow;
+	scatter += mix(mineral,vec3(1.,.51,.21),.43)*.27*dust.g*glow;
+	vec3 fog = vec3(.0007,.0014,.006)+.005*mineral;
+	fog += scatter*(.071+1.73*soot);
+	fog += mineral*.063*front.r*front.r*glow;
+	// Cold stars are partly buried behind the dark foreground dust.
+	// Drift is independent on each surface and continuous at the yaw seam.
+	vec3 far = stars(c+current*.17,24.,sweep,.65);
+	vec3 mid = stars(b.yx-current*.39,19.,sweep.yx,.94);
+	vec3 close = stars(a+.014*tide+current*.49,12.,sweep,1.74);
+	fog += far*(.143+1.38*soot)*(.49+.76*gas.r+.57*vein);
+	fog += mid*(.24+1.03*(1.-front.b))*(.67+.55*eddy.g);
+	fog += close*(.54+.69*front.r);
 	return fog*depth;
 }
 
-// A sky reflected from a polished face is on the other side of the
-// normal. A whole face looks towards one patch of the sky at a time.
+// Reflect the night on the other side of the normal. Each polished
+// surface catches just one strip of the galaxy; leave the studio's own
+// highlights on either side of it, including the metal's brushed finish.
 vec4 mirror(vec3 p, vec3 n, vec3 v, float incidence) {
 	vec3 r = reflect(-v,n);
 	vec2 xy = vec2(p.x,-p.y);
-	vec2 cloud = xy*.487 + r.xy*vec2(.283,-.278);
+	vec2 cloud = xy*.572 + r.xy*vec2(.192,-.189);
+	vec2 flow = vec2(.0056,-.0031)*phase;
 	vec2 coord = cloud + vec2(.5,.53);
 	coord.y += .31*cloud.x + r.z*.021;
-	vec3 way = texture(galactic,coord).rgb;
-	vec3 pin = texture(lanterns,cloud*.89 + .029*vec2(orbit.y,sin(orbit.x*TAU))).rgb;
-	float metal = kind==10 ? .236 : (kind==9 ? .396 : .92);
+	vec3 mist = texture(lagoon,cloud+orbit.zw+flow).rgb;
+	coord.y += (mist.b-.5)*.067+.043*sin(.43*phase+orbit.w*TAU);
+	vec3 way = texture(galactic,coord-vec2(.56*flow.x,.0)).rgb;
+	float metal = kind==10 ? .31 : (kind==9 ? .55 : .95);
 	float glint = smoothstep(-1.,.51,r.z-.21*r.y);
 	float wet = (1.-.56*incidence)*.44 + glint*.73;
-	vec3 sky = vec3(.001,.006,.017) + vec3(.104,.209,.51)*(way.r+.71*way.b);
-	sky += vec3(.58,.348,.189)*way.g;
+	float shine = .83+.38*sin(phase*.68+5.82*mist.g);
+	float ribbon = exp2(-28.*(coord.y-.49)*(coord.y-.49));
+	vec3 sky = vec3(.001,.004,.014) + vec3(.058,.136,.394)*(way.r+.76*way.b);
+	sky += vec3(.49,.261,.143)*way.g;
+	sky += (vec3(.026,.166,.39)*mist.r*mist.r+.08*mineral*mist.g)*shine;
+	sky *= 1.-.84*mist.b;
 	sky += vec3(.21,.56,.87)*.12*smoothstep(.23,.89,-r.y);
 	// Gold reflects far less blue. Keep the malachite's concentric
 	// green bands dark under the sheen. Compact glints stay separate.
-	if (kind==9) sky *= vec3(.96,.67,.324);
-	if (kind==10) sky *= vec3(.32,.68,.641);
-	sky += pin*pin*(kind==8 ? 8.7 : 11.6);
-	float silver = smoothstep(.16,.29,abs(coord.y-.49));
-	float alpha = clamp(wet*metal*(.86-.65*silver+.47*way.r)
-			+(.37+.44*glint)*length(pin),.0,.886);
+	if (kind==9) {
+		sky *= vec3(.96,.72,.44);
+		sky += vec3(.42,.203,.073)*mist.r*mist.r*ribbon*shine;
+	}
+	if (kind==10) sky *= vec3(.34,.79,.78);
+	vec2 map = cloud + orbit.zw + .023*vec2(orbit.y,sin(orbit.x*TAU));
+	// On the hammered gold only a sliver of each source fits on a facet.
+	// Use a broader, warmer image so the points survive the rough finish.
+	float magnify = kind==9 ? 1.37 : 1.;
+	vec3 pin = stars(map-flow*.53,kind==9 ? 16. : 22.,sweep*2.,2.05*magnify);
+	pin += stars(map.yx+.66*flow,kind==9 ? 26. : 36.,sweep.yx*2.,.85*magnify);
+	if (kind==9) pin *= vec3(1.63,1.35,1.18);
+	sky += pin*(.63+glint)*(.61+.64*shine);
+	float alpha = clamp(wet*metal*(.21+ribbon*(.86+.25*way.r))
+			+(.31+.39*glint)*length(pin),.0,.864);
 	return vec4(sky,alpha*pane);
 }
 
@@ -116,6 +192,8 @@ void fragment() {
 		// Host rock reflects a little cold light. No sky inside it.
 		float rim = fresnel*fresnel;
 		glass = vec4(vec3(.011,.041,.107)*(.12+rim),.29+.21*rim);
+	} else if (pane<=.001 && lamp.w<=.0001) {
+		glass = vec4(.0);
 	} else if (kind>=8) {
 		glass = mirror(site,n,v,facing);
 	} else {
