@@ -262,6 +262,7 @@ static func key_of(o: Dictionary) -> String:
 ## the description of a stone from the save, as the builder wants it
 static func of_stone(s: Dictionary) -> Dictionary:
 	var o := {seed = s.id, sid = s.sid, kind = s.get("kind", "crystal"), gi = s.gi, traits = s.get("traits", []), legend = s.get("legend", false), cut = s.get("cut", "")}
+	if s.has("astra_fx"): o.astra_fx = s.astra_fx   # (pins the effect: SpecGenome)
 	if s.has("fx"): o.fx = s.fx
 	# (22.12: not a cut one — her specimen stayed behind at the wheel; the card and the tile showed it whole, uncut)
 	var hers: bool = s.has("astra") and String(s.get("cut", "")) in ["", "broken"]

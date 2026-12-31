@@ -383,7 +383,10 @@ const ASTRA_SKINS := ["bone", "nacre", "gilt", "kintsugi", "glass", "agate", "op
 ## (scripts/astra/card_<id>.gd). The others, the pairs and the other skulls are still ours. A new one is added here, and its
 ## finds kept before move over once (Save._astra_legends)
 const ASTRA_LEGENDS := {lightning = "lightning", discharge = "lightning", lava = "lava", heart = "heart",
-	levitate = "levitation", frost = "frost", kintsugi = "kintsugi", den = "den"}
+	levitate = "levitation", frost = "frost", kintsugi = "kintsugi", den = "den",
+	fluor = "fluor", phoenix = "phoenix"}
+## those of them that live on a beast's skull (the bear's; the raven's, spoonbill's and hornbill's): the others never do
+const ASTRA_SKULL_FX := ["den", "phoenix"]
 
 ## a legend set by hand on a rolled find: its body is chosen again (astra_mark)
 static func astra_again(st: Dictionary) -> void:
@@ -408,9 +411,9 @@ static func astra_mark(st: Dictionary) -> bool:
 	if bool(st.get("legend", false)) or st.has("fx"):
 		# (30.12) a legend whose card Astra has made anew stands on her stone; the rest keep our builder
 		var gene := SpecGenome.of(Spec.of_stone(st))
-		# (of the skulls only the cave bear's den is hers yet)
-		if (String(st.get("form", "")) == "skull") != (String(gene.fx) == "den"): return false
-		if String(gene.fx) == "den" and not AstraSpecies.on_skull(sid): return false
+		# (of the skulls' legends only these are hers yet)
+		if (String(st.get("form", "")) == "skull") != (String(gene.fx) in ASTRA_SKULL_FX): return false
+		if String(gene.fx) in ASTRA_SKULL_FX and not AstraSpecies.on_skull(sid): return false
 		own = String(ASTRA_LEGENDS.get(String(gene.fx), "")) if String(gene.get("pair", "")) == "" else ""
 		if own == "": return false
 		st.fx = String(gene.fx)      # (pinned: the genome chose it by our body, and prices it)
@@ -423,6 +426,7 @@ static func astra_mark(st: Dictionary) -> bool:
 		st.astra = "skull"
 		var sk := String(st.get("skin", "bone"))
 		if not sk in ASTRA_SKINS or (sk == "feathers" and not st.has("beast")): st.skin = "bone"
+		if own == "phoenix": st.skin = "feathers"   # (its own cloak, as SpecSkull.genes has it)
 	else:
 		st.astra = String(ASTRA_OF[sid])
 		st.traits = []   # (her own genes are its genes now: Save.d.astra_g once built)

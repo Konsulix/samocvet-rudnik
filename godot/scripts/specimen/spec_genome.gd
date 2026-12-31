@@ -338,7 +338,11 @@ static func of(o: Dictionary) -> Dictionary:
 	if want == "raveneye": want = "watching"
 	if want == "hunter" or want == "glow" or (want == "moon" and sid == "trilobite"): want = "awaken"
 	if want != "":
-		if want in in_glass and glassy and not o.has("lustre"):
+		# (31.12) a legend on Astra's stone was chosen when the find was rolled and her model carries it, whatever our own
+		# body of that seed would be: it stood as fireflies in the awards and the price of about one lava in fifty
+		if Stones.ASTRA_LEGENDS.has(want) and String(o.get("astra_fx", "")) == String(Stones.ASTRA_LEGENDS[want]):
+			fx = want
+		elif want in in_glass and glassy and not o.has("lustre"):
 			lustre = "glass"
 			fx = want
 		elif want in fpool or o.has("lustre"):

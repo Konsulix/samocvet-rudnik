@@ -4,7 +4,7 @@ extends RefCounted
 
 
 static func _static_init() -> void:
-	if Engine.is_editor_hint() or OS.get_cmdline_user_args().has("phx=old"):
+	if Engine.is_editor_hint():
 		return
 	# The raven's butterflies can otherwise be the first users of
 	# pending threaded scene loads from the original builder. Cache

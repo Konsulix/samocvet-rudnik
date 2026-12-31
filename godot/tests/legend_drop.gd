@@ -27,7 +27,7 @@ func _ready() -> void:
 				by[mine].append(st)
 		var line: Array = []
 		for k: String in c:
-			if k.begins_with("lightning") or k.begins_with("discharge") or k.begins_with("lava ") or k.begins_with("heart"): line.append("%s %d" % [k, c[k]])
+			if k.begins_with("lightning") or k.begins_with("discharge") or k.begins_with("lava ") or k.begins_with("heart") or k.begins_with("fluor") or k.begins_with("phoenix"): line.append("%s %d" % [k, c[k]])
 		print("DROP %d %s: of %d legends - %s" % [area, Data.AREAS[area].n, n, ", ".join(line)])
 	for i in 40:
 		var f := Stones.first_legend(Stones.roll(Save.next_uid(), 0, 0.5, 2, true), 0, 0.5, 2)

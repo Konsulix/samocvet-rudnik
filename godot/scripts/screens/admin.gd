@@ -988,10 +988,11 @@ static func pick_astra() -> void:
 ## the last `n` stones added take her effect ticked in the panel
 static func _astra_fx(n: int) -> void:
 	if a_fx == "": return
-	# (30.12) the cave bear's den lives in a bear's skull only: that is what is given, whatever was ticked
-	if a_fx == "den":
+	# (30.12) the den lives in a bear's skull only, the phoenix (31.12) on three birds': that is what is given, whatever
+	# was ticked
+	if a_fx in Stones.ASTRA_SKULL_FX:
 		for i in n: Save.d.coll.pop_back()
-		for i in n: Save.d.coll.append(_find(1 + randi() % 999999, "", "den@bear"))
+		for i in n: Save.d.coll.append(_find(1 + randi() % 999999, "", "den@bear" if a_fx == "den" else a_fx))
 		Save.persist()
 		return
 	for i in n:
