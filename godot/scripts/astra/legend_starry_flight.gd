@@ -27,6 +27,14 @@ var _batch: ArrayMesh
 var _a := Vector2.ZERO
 var _b := Vector2.ZERO
 var _side := 1.
+var _lift := Vector2.ZERO
+var _rising := Vector2.ZERO
+var _crest := Vector2.ZERO
+var _peak := Vector2.ZERO
+var _falling := Vector2.ZERO
+var _bank := Vector2.ZERO
+var _plunge := Vector2.ZERO
+var _through := Vector2.ZERO
 var _time := -10.
 var _size := .0
 var _turn := .0
@@ -144,24 +152,29 @@ func setup(stage: Stage) -> void:
 	stage.add_child(_stones)
 
 
-# C1 joins. The trajectory exits above the title, swings around the far
-# bevel, then cuts back across the window towards a gap in the inlay.
-func _path(t: float) -> Vector2:
+# C1 joins. Freeze the control points at detachment. Reuse them for
+# every ribbon station and every fragment, including the initial spray.
+func _plot() -> void:
 	var x := 175.+(_a.x-175.)*_side
 	var top := clampf(134.+.56*(x-152.),104.,205.)
-	var crest := Vector2(175.+(top-175.)*_side,-6.-clampf(.37*(132.-_a.y),.0,29.))
-	var bank := Vector2(175.+174.*_side,156.)
+	_crest = Vector2(175.+(top-175.)*_side,-6.-clampf(.37*(132.-_a.y),.0,29.))
+	_bank = Vector2(175.+174.*_side,156.)
 	var high := Vector2(354.*_side,-16.)
 	var drop := Vector2(-4.*_side,437.)
+	_lift = _a+Vector2(-clampf((x-65.)*.78,-14.,93.)*_side,-maxf(_a.y*.26,35.))
+	_rising = _crest-high*(CREST/3.)
+	_peak = _crest+high*((BANK-CREST)/3.)
+	_falling = _bank-drop*((BANK-CREST)/3.)
+	_plunge = _bank+drop*((DIVE-BANK)/3.)
+	_through = _b+Vector2(_side*149.,-74.)
+
+
+func _path(t: float) -> Vector2:
 	if t<CREST:
-		var h := Vector2(-clampf((x-65.)*.78,-14.,93.)*_side,-maxf(_a.y*.26,35.))
-		return _a.bezier_interpolate(_a+h,crest-high*(CREST/3.),crest,maxf(.0,t/CREST))
+		return _a.bezier_interpolate(_lift,_rising,_crest,maxf(.0,t/CREST))
 	if t<BANK:
-		var dt := BANK-CREST
-		return crest.bezier_interpolate(crest+high*(dt/3.),bank-drop*(dt/3.),bank,(t-CREST)/dt)
-	var dt := DIVE-BANK
-	var through := _b+Vector2(_side*149.,-74.)
-	return bank.bezier_interpolate(bank+drop*(dt/3.),through,_b,minf(1.,(t-BANK)/dt))
+		return _crest.bezier_interpolate(_peak,_falling,_bank,(t-CREST)/(BANK-CREST))
+	return _bank.bezier_interpolate(_plunge,_through,_b,minf(1.,(t-BANK)/(DIVE-BANK)))
 
 
 func _course(t: float) -> Vector2:
@@ -236,12 +249,13 @@ func advance(start: Vector2, end: Vector2, direction: float, t: float) -> Vector
 	_b = end
 	_side = direction
 	if t>=.0 and _time<.0:
+		_plot()
 		_release()
 	_time = t
 	var aftermath := t-DIVE
-	_at = _path(t)
+	_at = _path(t) if t>=.0 else _a
 	_size = _radius(t)
-	_turn = _course(clampf(t,.0,DIVE)).angle()
+	_turn = _course(t).angle() if t>=.0 and t<DIVE else .0
 	_wake.visible = t>.0 and aftermath<.39
 	_cloud.visible = t>=.0 and aftermath<1.12
 	_stones.visible = t>=.0 and aftermath<.82

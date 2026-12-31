@@ -83,7 +83,7 @@ func prepare(step: int) -> void:
 		3:
 			_sound.setup(self)
 			_night.lights.setup(self,_seed)
-			_night.panel.setup(self)
+			_night.panel.setup(self,_night.lights.brush())
 			_night.flight.setup(self)
 			material = _night.lights.brush()
 
@@ -187,6 +187,7 @@ func advance(dt: float) -> void:
 	_night.sky.advance(self,dt,dim,sun,wave)
 	_night.glass.advance(self,sun,birth)
 	_night.lights.blocked = _age>=.0 or _next-seconds<2.38 or _night.sky.spin>.18
+	_night.lights.intensity = 1.-.67*pulse(_age,.0,.64,HIT+.21,END-.29)
 	_night.lights.advance(self,_sound)
 	_sound.follow(sun,_night.lights.runner)
 	_night.panel.advance(self,sun,wave,_night.lights.runner)

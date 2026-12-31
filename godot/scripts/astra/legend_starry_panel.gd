@@ -58,6 +58,7 @@ class Cast extends Node2D:
 
 var _frame := ShaderMaterial.new()
 var _buttons := ShaderMaterial.new()
+var _ink: ShaderMaterial
 var _saved: Dictionary = {}
 var _casters: Array[Cast] = []
 var _upper: Node2D
@@ -113,7 +114,8 @@ func _watch(item: Control, height: float, top := false) -> void:
 	_casters.append(shadow)
 
 
-func setup(stage: Stage) -> void:
+func setup(stage: Stage, ink: ShaderMaterial) -> void:
+	_ink = ink
 	_borrow(stage.card,_frame)
 	_borrow(stage.card.get_node_or_null("InfoRim"),_frame)
 	var metal := String(stage.card.get_meta("metal","gold"))
@@ -149,6 +151,7 @@ func _layout(stage: Stage) -> void:
 	_lower.transform = stage.info.get_global_transform().affine_inverse()*stage.get_global_transform()
 	_bottom = stage.card.size.y-16.
 	_rects.clear()
+	var labels := PackedVector4Array()
 	for cast in _casters:
 		var obj := cast.original
 		if not is_instance_valid(obj) or not obj.is_visible_in_tree():
@@ -157,16 +160,23 @@ func _layout(stage: Stage) -> void:
 		if cast.top:
 			continue
 		var at := stage.point(obj,Vector2.ZERO)
-		_rects.append(Rect2(at+cast.ink.position,cast.ink.size))
+		var rect := Rect2(at+cast.ink.position,cast.ink.size)
+		_rects.append(rect)
+		if obj is Label and labels.size()<16:
+			var centre := rect.get_center()
+			labels.append(Vector4(centre.x,centre.y,rect.size.x*.5,maxf(3.,rect.size.y*.5-2.1)))
 		if obj is Button:
 			_bottom = minf(_bottom,at.y)
+	_ink.set_shader_parameter("words",labels.size())
+	labels.resize(16)
+	_ink.set_shader_parameter("ink",labels)
 
 
 func _light(stage: Stage, sun: Vector4) -> void:
 	var xform := stage.get_global_transform().affine_inverse()
 	if _map!=xform:
 		_map = xform
-		for m in [_frame,_buttons]:
+		for m in [_frame,_buttons,_ink]:
 			m.set_shader_parameter("map_x",Vector3(_map.x.x,_map.y.x,_map.origin.x))
 			m.set_shader_parameter("map_y",Vector3(_map.x.y,_map.y.y,_map.origin.y))
 	var source := Vector2(sun.x,sun.y)
@@ -175,7 +185,7 @@ func _light(stage: Stage, sun: Vector4) -> void:
 	if not _lower.visible and not _upper.visible:
 		return
 	for cast in _casters:
-		if not cast.is_visible_in_tree() and not cast.get_parent().visible:
+		if not cast.get_parent().visible:
 			continue
 		var obj := cast.original
 		if not is_instance_valid(obj) or not obj.is_visible_in_tree():
@@ -240,7 +250,7 @@ func advance(stage: Stage, sun: Vector4, wave: Vector3, runner: Vector3) -> void
 # the whole panel. As stars accumulate they repel the next one.
 func landing(stage: Stage, side: float, fallen: PackedVector2Array) -> Vector2:
 	_layout(stage)
-	var aim := Vector2(stage.width*(.5-.183*side),stage.rim+51.)
+	var aim := Vector2(stage.width*(.5-.183*side),stage.rim+(51. if side>.0 else 26.))
 	var best := -INF
 	var point := aim
 	for y in range(int(stage.rim)+14,int(_bottom)-5,6):

@@ -4,8 +4,18 @@ render_mode unshaded, blend_add;
 // Local rectangles only, from the same material for tiny stellar flares,
 // the connecting threads, and high altitude meteors in the studio.
 uniform float phase = .0;
+uniform vec3 map_x = vec3(1.,.0,.0);
+uniform vec3 map_y = vec3(.0,1.,.0);
+uniform int words = 0;
+uniform vec4 ink[16];
+varying vec2 sheet;
 const vec3 BLUE = vec3(.34,.693,1.);
 const vec3 HONEY = vec3(1.,.616,.203);
+
+void vertex() {
+	vec3 pos = vec3((MODEL_MATRIX*vec4(VERTEX,0.,1.)).xy,1.);
+	sheet = vec2(dot(pos,map_x),dot(pos,map_y));
+}
 
 void fragment() {
 	vec2 p = UV*2.-1.;
@@ -33,6 +43,14 @@ void fragment() {
 		float pulse = exp2(-14.*abs(along-age));
 		float dust = .57+.23*sin(along*6.28+.47-phase*2.)+.061*sin(31.*along+phase*3.1);
 		rgb = (mix(BLUE,vec3(1.,.864,.612),along)*dust+.81*tint*pulse)*arc;
+		// Lower just the thread behind the measured ink of a word.
+		// A line through the digits must not read like a crossed-out price.
+		float margin = 6.;
+		for (int i=0; i<words; ++i) {
+			vec2 edge = abs(sheet-ink[i].xy)-ink[i].zw;
+			margin = min(margin,max(edge.x,edge.y));
+		}
+		rgb *= .18+.82*smoothstep(-1.3,4.,margin);
 	} else if (mode<.5) {
 		// A tapered ion train. The head is a bright needle with only
 		// a tiny point spread. The shot dies before reaching the horizon.

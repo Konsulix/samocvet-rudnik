@@ -111,15 +111,6 @@ void fragment() {
 	vec3 n = unit(NORMAL);
 	float facing = clamp(dot(n,v),.0,1.);
 	float fresnel = 1.-facing;
-	vec3 light = vec3(.0);
-	if (lamp.w>.0001) {
-		vec3 l = unit(to_light);
-		float facing_light = max(dot(n,l),.0);
-		float spec = pow(clamp(dot(n,unit(l+v)),.0,1.),22.);
-		float k = lamp.w / (1.01+dot(to_light,to_light)*1.84);
-		light = (vec3(1.,.51,.19)*(.013+.312*facing_light*facing_light)
-			+ vec3(1.,.843,.49)*(.86*spec+.163*fresnel*facing_light))*k;
-	}
 	vec4 glass;
 	if (kind==0) {
 		// Host rock reflects a little cold light. No sky inside it.
@@ -133,6 +124,31 @@ void fragment() {
 		glass = vec4(field(site,n,v,facing),alpha);
 	}
 	glass.a *= gain;
+	vec3 light = vec3(.0);
+	if (lamp.w>.0001) {
+		vec3 l = unit(to_light);
+		float flux = max(dot(n,l),.0);
+		float halfway = clamp(dot(n,unit(l+v)),.0,1.);
+		float k = lamp.w / (1.01+dot(to_light,to_light)*1.84);
+		if (kind>0 && kind<8) {
+			// A specular image of the hot head crosses the facet, then
+			// falls away quickly. The much broader light within the cut
+			// is filtered by its colour and by the density of the gas.
+			vec3 hot = vec3(1.,.465,.162);
+			vec3 internal = hot*mix(vec3(1.),mineral+.36*horizon,.46);
+			vec3 mist = sqrt(clamp(glass.rgb,vec3(.0),vec3(.62)));
+			float edge = .27*(1.-pane)+.174*fresnel;
+			light = (internal+.49*mist)*(.013+(.124+edge)*flux*flux);
+			float broad = pow(halfway,37.);
+			float image = pow(halfway,196.);
+			light += (.39*internal*edge+hot*.091)*broad + vec3(1.,.764,.432)*image*.83;
+		} else {
+			float spec = pow(halfway,kind==0 ? 22. : 59.);
+			light = vec3(1.,.51,.19)*(.013+.312*flux*flux)
+				+ vec3(1.,.843,.49)*(.86*spec+.163*fresnel*flux);
+		}
+		light *= k;
+	}
 	if (birth.w>.0001 && kind!=0) {
 		// The pin is a real point in the specimen. Its image splits on
 		// neighbouring facets, then converges as the light reaches the face.

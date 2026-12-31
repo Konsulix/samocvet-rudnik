@@ -33,6 +33,7 @@ var _top := .0
 var _flash := false
 var runner := Vector3.ZERO
 var blocked := false
+var intensity := 1.
 
 
 func build() -> void:
@@ -128,7 +129,7 @@ func _paint() -> void:
 		flare(_figure,p,Vector2(20.,4.),.48,.41,.6)
 	if _links.is_empty():
 		return
-	var fade := 1.-smoothstep(END-2.,END,_time-_links[-1].z)
+	var fade := intensity*(1.-smoothstep(END-2.,END,_time-_links[-1].z))
 	for i in _links.size():
 		var star := _links[i]
 		var at := Vector2(star.x,star.y)
