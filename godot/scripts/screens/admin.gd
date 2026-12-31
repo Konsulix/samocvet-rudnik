@@ -177,6 +177,8 @@ static func open() -> void:
 	for rg: Array in [["coral", "coral"], ["star", "star"], ["shell", "shell"], ["crab", "crab"], ["swim", "swimmer"]]:
 		mk.add_child(_btn("+1 slab per %s" % String(rg[1]), false, func(): _reef_set(String(rg[0]), String(rg[1]))))
 	mk.add_child(_btn("+16 beast skulls, one each", false, func(): _beast_set()))
+	var hers := legend_cards()
+	mk.add_child(_btn("+%d new legends, one each" % hers.size(), false, func(): _legend_set()))
 	v.add_child(mk)
 	# (21.12) Astra's minerals on their own: a species, then her genes on it (seeds from assets/astra/gene_index.json)
 	v.add_child(_head("Astra's minerals"))
@@ -1001,6 +1003,51 @@ static func _astra_fx(n: int) -> void:
 		if a_fx == "lightning" and a_bolt != "": st.bolt = a_bolt
 		st.tier = 4
 	Save.persist()
+
+## the new legendary effects the game gives (Stones.ASTRA_LEGENDS): her card -> our effect, each card once
+static func legend_cards() -> Dictionary:
+	var out := {}
+	for fx: String in Stones.ASTRA_LEGENDS:
+		if not out.has(Stones.ASTRA_LEGENDS[fx]): out[Stones.ASTRA_LEGENDS[fx]] = fx
+	return out
+
+## (31.12) a find with each of them, on different species while there are enough; the panel's own kind and traits do not
+## matter here. A new effect joins by its line in Stones.ASTRA_LEGENDS
+static func _legend_set() -> void:
+	var was := [f_kind, f_traits]
+	f_kind = ""
+	f_traits = []
+	var names := []
+	var used := {}
+	var cards := legend_cards()
+	var sids: Array = Stones.ASTRA_OF.keys().filter(func(s: String) -> bool: return Data.SP.has(s))
+	for card: String in cards:
+		var fx: String = cards[card]
+		var ask := "den@bear" if fx == "den" else fx
+		var best := {}
+		var built := 0
+		for k in 60:
+			var st := _find(1 + randi() % 999999, "" if fx in Stones.ASTRA_SKULL_FX else String(sids[randi() % sids.size()]), ask)
+			if String(st.get("astra_fx", "")) != card: continue
+			if used.has(st.sid) and k < 30: continue
+			if card == "lava" and built < 8:
+				# (her lava needs a rock, known only once built: without one it would turn into the star heart)
+				built += 1
+				var root := SpecimenBuilder.build(Spec.of_stone(st))
+				var ok: bool = (load("res://scripts/astra/card_lava.gd") as GDScript).call("has_rock", root)
+				root.free()
+				if not ok: continue
+			best = st
+			break
+		if best.is_empty(): continue
+		used[best.sid] = true
+		_add(best)
+		names.append(String(Reveal.ASTRA_FX.get(card, card)))
+	f_kind = was[0]
+	f_traits = was[1]
+	Save.persist()
+	Ov.toast("Added %d: %s" % [names.size(), ", ".join(names)])
+	_reopen()
 
 static func _astra(script: String, sid: String, seeds: Array) -> void:
 	var n := astra_add(script, sid, seeds)
