@@ -12,6 +12,7 @@ const RISE := 1.10
 const HIT := RISE+Flight.DIVE
 const END := HIT+1.84
 const TAP_DELAY := .208
+const TAP_SLOP := 4.5
 
 class Night:
 	var glass := Glass.new()
@@ -112,14 +113,19 @@ func _input(e: InputEvent) -> void:
 		return
 	var p: Vector2 = get_global_transform_with_canvas().affine_inverse()*e.position
 	if e is InputEventScreenDrag or e is InputEventMouseMotion:
-		if who==_held and p.distance_to(_finger)>7.:
+		# A flick can end where it began. Latch the furthest excursion
+		# while the finger is down, including a short turn and return.
+		if who==_held and p.distance_to(_finger)>TAP_SLOP:
 			_turned = true
 			_tap = -1.
 		return
 	if not e.pressed:
 		if who==_held:
 			_held = -2
-			if not _turned and _finger.y>rim and seconds-_down<.35 and p.distance_to(_finger)<8.:
+			if e.canceled or p.distance_to(_finger)>TAP_SLOP or seconds-_down>=.35:
+				_turned = true
+				_tap = -1.
+			if not _turned and _finger.y>rim:
 				_night.lights.light(self,p,_sound)
 		return
 	if _held!=-2:
