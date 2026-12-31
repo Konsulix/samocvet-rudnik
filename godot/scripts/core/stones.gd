@@ -384,7 +384,7 @@ const ASTRA_SKINS := ["bone", "nacre", "gilt", "kintsugi", "glass", "agate", "op
 ## finds kept before move over once (Save._astra_legends)
 const ASTRA_LEGENDS := {lightning = "lightning", discharge = "lightning", lava = "lava", heart = "heart",
 	levitate = "levitation", frost = "frost", kintsugi = "kintsugi", den = "den",
-	fluor = "fluor", phoenix = "phoenix", borealis = "aurora"}
+	fluor = "fluor", phoenix = "phoenix", borealis = "aurora", starry = "starry"}
 ## those of them that live on a beast's skull (the bear's; the raven's, spoonbill's and hornbill's): the others never do
 const ASTRA_SKULL_FX := ["den", "phoenix"]
 

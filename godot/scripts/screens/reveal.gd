@@ -303,7 +303,7 @@ static func is_record(s: Dictionary) -> bool:
 ## (24.12) Astra's own legendary effects of the card (her round 7, art/astra: res://scripts/astra/card_<id>.gd, `attach`), on a
 ## stone of her builders: the record's `astra_fx`. The game gives those in Stones.ASTRA_LEGENDS, the tester's panel all of
 ## them (Admin.pick_astra)
-const ASTRA_FX := {lightning = "Living lightning", lava = "Lava", frost = "Frost bloom", aurora = "Northern lights", phoenix = "Phoenix", kintsugi = "Kintsugi", levitation = "Levitation", den = "Cave bear", fluor = "Fluorescence", heart = "Star heart"}
+const ASTRA_FX := {lightning = "Living lightning", lava = "Lava", frost = "Frost bloom", aurora = "Northern lights", phoenix = "Phoenix", kintsugi = "Kintsugi", levitation = "Levitation", den = "Cave bear", fluor = "Fluorescence", heart = "Star heart", starry = "Starry sky"}
 
 ## the info panel of the find card (and of a mine's: MinesSky): the screens' stone, round at the top, `v` in it
 static func lining(v: Control) -> PanelContainer:
@@ -562,7 +562,7 @@ static func stone_card(v: VBoxContainer, s: Dictionary, view_h: float, on_close 
 	# and the opal fire turns the panel's slate to opal (CardOpal)
 	view.built.connect(func(_p: Node3D) -> void: CardOpal.attach(card, view, info, kin_fx, s))
 	# and the starry sky makes the panel a night sky, its traits a constellation (CardStarry)
-	var star_fx := "starry" if SpecLegend.has(gene, "starry") else kin_fx   # (or a pair's second half: the storm's)
+	var star_fx := "starry" if SpecLegend.has(gene, "starry") and not s.has("astra_fx") else kin_fx   # (or a pair's second half: the storm's)
 	view.built.connect(func(_p: Node3D) -> void: CardStarry.attach(card, view, info, star_fx, s))
 	# the wolf's moon: a tap and the skull howls; a wolf's tracks across the panel at the new moon (CardMoon)
 	view.built.connect(func(p: Node3D) -> void: CardMoon.attach(card, view, info, kin_fx, p))
