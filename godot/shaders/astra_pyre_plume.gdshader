@@ -146,6 +146,6 @@ void fragment() {
 		float drape = smoothstep(1.45,3.,metal+.64*seed+1.7*accent);
 		alpha *= drape;
 	}
-	if (d<84.) c += fringe(d)*smoothstep(6.,13.,d);
+	if (d<84.) c = ember_tone(c+fringe(d)*smoothstep(6.,13.,d));
 	COLOR = vec4(c,alpha*smoothstep(4.,13.,d));
 }

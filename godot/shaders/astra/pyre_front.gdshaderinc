@@ -41,9 +41,19 @@ vec3 hearth(float x) {
 }
 
 vec3 fringe(float d) {
-	return vec3(1.49,1.13,.39)*peak(d*.26)
-		+vec3(1.29,.244,.012)*peak((d-.32)*.081)
-		+vec3(.65,.049,.003)*peak(d*.024);
+	return vec3(1.10,1.72,.78)*peak((d-2.4)*.27)
+		+vec3(1.10,.205,.012)*peak((d-3.5)*.078)
+		+vec3(.62,.043,.003)*peak(d*.024);
+}
+
+// The canvas clips each channel at one: red and green saturate together
+// and the coal turns lemon. Keep its hue and pale only the hottest part.
+vec3 ember_tone(vec3 c) {
+	float m = max(c.r,max(c.g,c.b));
+	if (m<=1.) return c;
+	vec3 hue = c/m;
+	hue.g = min(hue.g,.80);
+	return mix(hue,vec3(1.,.86,.58),clamp((m-1.35)*.42,0.,.75)*smoothstep(.34,.66,hue.g));
 }
 
 vec4 scorch(vec2 p, float d, vec4 base) {
@@ -58,5 +68,7 @@ vec4 scorch(vec2 p, float d, vec4 base) {
 	burned += fringe(d)*(.49+.85*crackle+.18*grit);
 	burned += vec3(.87,.147,.008)*coal*peak((d-6.)*.051);
 	burned += vec3(.10,.059,.025)*grit*peak(d*.08);
+	// The last points before the hole are cooling char, never pale.
+	burned = ember_tone(burned)*mix(vec3(.62,.23,.12),vec3(1.),smoothstep(-2.5,2.2,d));
 	return vec4(burned,base.a*smoothstep(-4.3,1.3,d));
 }

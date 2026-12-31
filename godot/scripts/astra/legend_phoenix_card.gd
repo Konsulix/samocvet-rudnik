@@ -211,7 +211,7 @@ func _gust(stage: Stage, age: float) -> void:
 		var v := Vector2(17.*side,13.3 if point.y>150. else -9.9)
 		var turn := side*.238*impulse
 		stage.pose(item,v*impulse,Vector2(1.+.042*impulse,1.-.064*impulse),turn,
-			Color(1.+.49*absf(impulse),1.+.11*absf(impulse),1.-.23*absf(impulse),1.))
+			Color(1.+.12*absf(impulse),1.-.10*absf(impulse),1.-.27*absf(impulse),1.))
 
 
 func advance(stage: Stage, origin: Vector2, front: Vector4, rhythm: Vector4, heat: Vector4, gust: float) -> void:
