@@ -39,7 +39,7 @@ class Plumage extends Materials:
 
 
 static func attach(ctx: Dictionary) -> void:
-	if OS.get_cmdline_user_args().has("phx=new"):
+	if not OS.get_cmdline_user_args().has("phx=old"):
 		var genes: Dictionary = ctx.stone.get_meta("skull_genes",{})
 		if genes.get("beast","") in ["raven","spoonbill","hornbill"]:
 			var bone := ctx.stone.find_child("cranium",true,false) as MeshInstance3D
