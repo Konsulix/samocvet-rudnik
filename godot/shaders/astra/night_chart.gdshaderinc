@@ -8,6 +8,26 @@ uniform vec4 turn = vec4(0.0);
 // light above the lettering, in points, z = elevation, w = irradiance
 uniform vec4 sun = vec4(0.0,0.0,150.0,0.0);
 uniform vec3 wave = vec3(0.0,0.0,-5.0);
+uniform int words = 0;
+uniform vec4 ink[16];
+
+// Same measured boxes as the constellation thread. A wide fall-off for
+// clouds, a narrow one for stars, so the gaps between words stay alive.
+float clearance(vec2 p, float radius) {
+	float nearest = 2304.;
+	for (int i=0; i<words; ++i) {
+		vec2 half_size = max(vec2(0.),ink[i].zw-radius);
+		vec2 d = max(vec2(0.),abs(p-ink[i].xy)-half_size);
+		nearest = min(nearest,dot(d,d));
+	}
+	return sqrt(nearest)-radius;
+}
+
+float opening(vec2 p) {
+	// Quiet behind the name, the controls and the centre of the specimen.
+	vec2 d = (p-vec2(.5*frame.x,.545*frame.z))/vec2(152.,166.);
+	return smoothstep(25.,92.,p.y)*smoothstep(.10,.99,dot(d,d));
+}
 
 mat2 roll(float angle) {
 	float c = cos(angle);

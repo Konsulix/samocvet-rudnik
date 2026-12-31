@@ -1,6 +1,5 @@
-# Two parts of the same photograph. Each stays in its own existing clip.
-# A mesh of stellar sources, independent of the unresolved light of the
-# galaxy, can follow a long exposure without taking multiple screen copies.
+# One arc of the Milky Way in card coordinates, seen through two clips.
+# The mesh carries the resolved stars. The dome supplies only diffuse light.
 extends RefCounted
 
 const Stage := preload("res://scripts/astra/legend_stage.gd")
@@ -23,6 +22,8 @@ var _angle := .0
 var _exposure := .0
 var _motion := .0
 var _map: Texture2D
+var _gas: Texture2D
+var _dust: Texture2D
 var _seed: int
 var _separate: bool
 var _tint: Vector3
@@ -34,6 +35,8 @@ func open(stage: Stage, separate: bool, number: int, tint: Vector3) -> void:
 	_separate = separate
 	_tint = tint
 	_map = Keep.res(FOLDER+"galactic.png")
+	_gas = Keep.res(FOLDER+"lagoon.png")
+	_dust = Keep.res(FOLDER+"lanterns.png")
 	_camera = stage.cam
 	_studio = _camera.get_viewport() as SubViewport
 	_mask = _camera.cull_mask
@@ -46,36 +49,91 @@ func open(stage: Stage, separate: bool, number: int, tint: Vector3) -> void:
 
 
 func build() -> void:
+	# Follow the same curved arm when laying down small associations of
+	# stars. Either end can be the bright one. The gas can drift between them.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _seed ^ 0x7d152
+	var lo := Vector2(rng.randf_range(42.,116.),rng.randf_range(313.,384.))
+	var hi := Vector2(rng.randf_range(227.,314.),rng.randf_range(74.,152.))
+	if rng.randf()<.5:
+		lo.x = 350.-lo.x
+		hi.x = 350.-hi.x
+	if rng.randf()<.5:
+		var swap := lo
+		lo = hi
+		hi = swap
+	var bow := rng.randf_range(-85.,85.)+17.*(_tint.y-_tint.x)
+	var arm := Vector4(lo.x,lo.y,hi.x,hi.y)
+	var flow := Vector4(rng.randf(),rng.randf(),bow,rng.randf_range(.77,1.26))
 	for m in [_dome,_lining]:
 		m.shader = preload("res://shaders/astra_night_dome.gdshader")
 		m.set_shader_parameter("galactic",_map)
+		m.set_shader_parameter("lagoon",_gas)
+		m.set_shader_parameter("grains",_dust)
+		m.set_shader_parameter("arm",arm)
+		m.set_shader_parameter("flow",flow)
 		m.set_shader_parameter("haze",_tint)
 	for m in [_stars,_flecks]:
 		m.shader = preload("res://shaders/astra_night_stars.gdshader")
 	for m in [_dome,_lining,_stars,_flecks]:
 		m.set_shader_parameter("split",_separate)
 		m.set_shader_parameter("paper",m == _lining or m == _flecks)
-	# Square well beyond the circumscribed circle of the tallest lining.
+	_build_chart(rng,lo,hi,bow)
+
+
+func _build_chart(rng: RandomNumberGenerator, lo: Vector2, hi: Vector2, bow: float) -> void:
+	# Include the corners of the tallest lining throughout a full turn.
+	var points := PackedVector2Array()
+	var lights := PackedColorArray()
+	for i in 1940:
+		var mag := rng.randf()
+		var flux := .104+.52*mag*mag*mag
+		if i<79:
+			flux = rng.randf_range(.64,.98)
+		var p := Vector2(175,281)+Vector2.from_angle(rng.randf()*TAU)*sqrt(rng.randf())*466.
+		points.append(p)
+		lights.append(Color(flux,rng.randf(),rng.randf(),rng.randf()))
+	# Small knots along the rift, loose associations and close pairs.
+	# Keep them on the same indexed draw as the rest of the sky.
+	var axis := (hi-lo).normalized()
+	for j in 64:
+		var t := rng.randf_range(-.45,1.52)
+		var at := lo.lerp(hi,t) - axis.orthogonal()*(bow*sin(PI*minf(1.5,t))+rng.randfn(0.,38.))
+		if j<10:
+			at = Vector2(rng.randf_range(18.,332.),rng.randf_range(68.,390.))
+		elif j<16:
+			at = Vector2(rng.randf_range(18.,332.),rng.randf_range(414.,522.))
+		elif j>=38:
+			# Keep some small stars on the outer veil at any angle of turn.
+			at = Vector2(174.,229.)+Vector2.from_angle((j+rng.randf())*TAU/26.)*rng.randf_range(201.,337.)
+		var radius := rng.randf_range(5.,21.)
+		var count := rng.randi_range(6,14) if j>=38 else rng.randi_range(10,27)
+		for i in count:
+			var p := at + Vector2(rng.randfn(),rng.randfn())*radius
+			var flux := rng.randf_range(.067,.37)
+			if i==0:
+				flux = rng.randf_range(.56,.96)
+				p = at
+			elif i==1:
+				flux = rng.randf_range(.33,.56)
+				p = at + Vector2.from_angle(TAU*rng.randf())*rng.randf_range(2.2,7.)
+			points.append(p)
+			lights.append(Color(flux,rng.randf(),rng.randf(),rng.randf()))
+	_chart = _mesh(points,lights)
+
+
+static func _mesh(points: PackedVector2Array, lights: PackedColorArray) -> ArrayMesh:
 	var xy := PackedVector2Array()
 	var tex := PackedVector2Array()
 	var ink := PackedColorArray()
 	var faces := PackedInt32Array()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = _seed ^ 0x7d152
 	var corners := [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1)]
-	for i in 2350:
-		var mag := rng.randf()
-		var flux := .081+.54*mag*mag*mag
-		if i<39:
-			flux = rng.randf_range(.62,1.)
-		var size := clampf(.49*flux+rng.randf_range(-.073,.28),.0,1.)
-		var c := Color(flux,size,rng.randf(),rng.randf())
-		var p := Vector2(175,281)+Vector2.from_angle(rng.randf()*TAU)*sqrt(rng.randf())*491.
+	for i in points.size():
 		var first := xy.size()
 		for q: Vector2 in corners:
-			xy.append(p+q)
+			xy.append(points[i]+q)
 			tex.append(q)
-			ink.append(c)
+			ink.append(lights[i])
 		faces.append_array([first,first+1,first+2,first,first+2,first+3])
 	var data := []
 	data.resize(Mesh.ARRAY_MAX)
@@ -83,8 +141,15 @@ func build() -> void:
 	data[Mesh.ARRAY_TEX_UV] = tex
 	data[Mesh.ARRAY_COLOR] = ink
 	data[Mesh.ARRAY_INDEX] = faces
-	_chart = ArrayMesh.new()
-	_chart.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data,[],{},Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+	var chart := ArrayMesh.new()
+	chart.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data,[],{},Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+	return chart
+
+
+func shade_words(labels: PackedVector4Array, count: int) -> void:
+	for m in [_lining,_flecks]:
+		m.set_shader_parameter("words",count)
+		m.set_shader_parameter("ink",labels)
 
 
 func _layer(parent: Node, index: int, ground: Material, lights: Material, painter: Callable) -> Node2D:

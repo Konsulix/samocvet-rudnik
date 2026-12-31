@@ -84,6 +84,7 @@ func prepare(step: int) -> void:
 		3:
 			_sound.setup(self)
 			_night.lights.setup(self,_seed)
+			_night.panel.measured.connect(_night.sky.shade_words)
 			_night.panel.setup(self,_night.lights.brush())
 			_night.flight.setup(self)
 			material = _night.lights.brush()

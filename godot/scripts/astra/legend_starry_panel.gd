@@ -3,6 +3,7 @@
 extends RefCounted
 
 const Stage := preload("res://scripts/astra/legend_stage.gd")
+signal measured(labels: PackedVector4Array, count: int)
 
 
 class Cast extends Node2D:
@@ -167,9 +168,11 @@ func _layout(stage: Stage) -> void:
 			labels.append(Vector4(centre.x,centre.y,rect.size.x*.5,maxf(3.,rect.size.y*.5-2.1)))
 		if obj is Button:
 			_bottom = minf(_bottom,at.y)
-	_ink.set_shader_parameter("words",labels.size())
+	var count := labels.size()
+	_ink.set_shader_parameter("words",count)
 	labels.resize(16)
 	_ink.set_shader_parameter("ink",labels)
+	measured.emit(labels,count)
 
 
 func _light(stage: Stage, sun: Vector4) -> void:
