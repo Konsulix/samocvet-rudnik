@@ -89,15 +89,20 @@ vec4 mirror(vec3 p, vec3 n, vec3 v, float incidence) {
 	coord.y += .31*cloud.x + r.z*.021;
 	vec3 way = texture(galactic,coord).rgb;
 	vec3 pin = texture(lanterns,cloud*.89 + .029*vec2(orbit.y,sin(orbit.x*TAU))).rgb;
-	float metal = kind==10 ? .42 : (kind==9 ? .65 : 1.);
+	float metal = kind==10 ? .236 : (kind==9 ? .396 : .92);
 	float glint = smoothstep(-1.,.51,r.z-.21*r.y);
 	float wet = (1.-.56*incidence)*.44 + glint*.73;
 	vec3 sky = vec3(.001,.006,.017) + vec3(.104,.209,.51)*(way.r+.71*way.b);
 	sky += vec3(.58,.348,.189)*way.g;
 	sky += vec3(.21,.56,.87)*.12*smoothstep(.23,.89,-r.y);
-	sky += pin*pin*(kind==8 ? 8.7 : 12.);
+	// Gold reflects far less blue. Keep the malachite's concentric
+	// green bands dark under the sheen. Compact glints stay separate.
+	if (kind==9) sky *= vec3(.96,.67,.324);
+	if (kind==10) sky *= vec3(.32,.68,.641);
+	sky += pin*pin*(kind==8 ? 8.7 : 11.6);
 	float silver = smoothstep(.16,.29,abs(coord.y-.49));
-	float alpha = clamp(wet*(metal*(.86-.65*silver+.47*way.r)+.70*length(pin)),.0,.886);
+	float alpha = clamp(wet*metal*(.86-.65*silver+.47*way.r)
+			+(.37+.44*glint)*length(pin),.0,.886);
 	return vec4(sky,alpha*pane);
 }
 

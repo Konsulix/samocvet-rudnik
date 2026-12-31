@@ -15,7 +15,7 @@ var _time := .0
 var _rng := RandomNumberGenerator.new()
 var _fallen := PackedVector2Array()
 var _links := PackedVector4Array()
-var _next_meteor := 2.15
+var _next_meteor := 1.39
 var _meteor := -20.
 var _from: Vector2
 var _to: Vector2
@@ -265,7 +265,7 @@ func advance(stage: Stage, sound: Sound) -> void:
 			var side := 1. if _rng.randf()>.5 else -1.
 			_from = Vector2(_size.x*.5+side*_rng.randf_range(-32.,131.),_rng.randf_range(25.,117.))
 			_to = _from+Vector2(-side*_rng.randf_range(64.,234.),_rng.randf_range(79.,161.))
-			sound.streak(1.11/_duration)
+			sound.streak(1.11/_duration,lerpf(_from.x,_to.x,.43))
 	_streak.visible = _time-_meteor<_duration
 	if _streak.visible:
 		_streak.queue_redraw()
@@ -274,12 +274,12 @@ func advance(stage: Stage, sound: Sound) -> void:
 	_rim.visible = t<TRAVEL+.83
 	if _tail.visible: _tail.queue_redraw()
 	if _rim.visible:
-		if t<.0001:
-			sound.runner(false)
-		if t>=TRAVEL and not _flash:
-			sound.runner(true)
-			_flash = true
 		var p := _edge_at(_place())
+		if t<.0001:
+			sound.runner(false,p.x)
+		if t>=TRAVEL and not _flash:
+			sound.runner(true,p.x)
+			_flash = true
 		runner = Vector3(p.x,p.y,Stage.pulse(t,.0,.16,TRAVEL,TRAVEL+.62))
 		_rim.queue_redraw()
 	else:

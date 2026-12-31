@@ -11,6 +11,7 @@ const Flight := preload("res://scripts/astra/legend_starry_flight.gd")
 const RISE := 1.10
 const HIT := RISE+Flight.DIVE
 const END := HIT+1.84
+const TAP_DELAY := .208
 
 class Night:
 	var glass := Glass.new()
@@ -97,7 +98,7 @@ func touch() -> void:
 	var down := (view as SpecView)._press
 	if down.y>46. and _night.glass.select(self,point(view,down/view.size)):
 		# Let a double tap or a second finger go to SpecView's zoom.
-		_tap = seconds+.208
+		_tap = seconds+TAP_DELAY
 
 
 func _input(e: InputEvent) -> void:
@@ -138,18 +139,21 @@ func _start(manual: bool) -> void:
 	if not manual:
 		_night.glass.select(self)
 	_side = -_side
-	_cue = seconds
+	_cue = _tap-TAP_DELAY if manual else seconds
 	_tap = -1.
 	_next = seconds+_rng.randf_range(25.,35.)
 	_finish = _night.panel.landing(self,_side,_night.lights.all_fallen())
 	_night.lights.interrupt()
-	_sound.ignite()
+	_sound.ignite(project(_night.glass.anchor).x,_side)
 
 
 func advance(dt: float) -> void:
 	var shown := _front()
 	_sound.listen(shown)
 	if not shown:
+		# Do not replay a missed launch, strike and echo on the same
+		# frame if another sheet temporarily occludes the card.
+		seconds -= dt
 		_held = -2
 		_tap = -1.
 		return
@@ -163,6 +167,8 @@ func advance(dt: float) -> void:
 	var wave := Vector3(_finish.x,_finish.y,after)
 	var birth := .17+.053*sin(1.37*seconds)
 	var dim := .0
+	if _tap>=.0:
+		birth += (1.-birth)*smoothstep(.0,RISE-.061,seconds+TAP_DELAY-_tap)
 	if _age>=.0:
 		if was<RISE:
 			_launch = project(_night.glass.anchor)
@@ -172,7 +178,7 @@ func advance(dt: float) -> void:
 			_sound.shear()
 		if was<HIT and after>=.0:
 			_night.lights.land(_finish)
-			_sound.strike()
+			_sound.strike(_finish.x)
 		if was<HIT+.43 and after>=.43:
 			_sound.echo()
 		dim = pulse(t,-RISE,-.24,-.016,.86)*.89
@@ -182,6 +188,7 @@ func advance(dt: float) -> void:
 	_night.glass.advance(self,sun,birth)
 	_night.lights.blocked = _age>=.0 or _next-seconds<2.38 or _night.sky.spin>.18
 	_night.lights.advance(self,_sound)
+	_sound.follow(sun,_night.lights.runner)
 	_night.panel.advance(self,sun,wave,_night.lights.runner)
 	if _age<.0:
 		_sound.turn(_night.sky.spin,seconds)
