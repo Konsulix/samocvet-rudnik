@@ -8,13 +8,14 @@ void vertex() {
 	sheet = VERTEX;
 }
 
+// The brass catches this find's own sky (ion: its green, its middle, its crown), not a whole rainbow.
 vec3 sheen(float u, float groove) {
 	float phase = fract(u)-0.5;
-	float band = 1.0-smoothstep(0.07,0.33,abs(phase));
-	float glint = exp2(-1400.0*phase*phase);
-	float ruling = 0.77+0.23*sin((sheet.x+sheet.y)*2.21+u*29.0);
-	vec3 hue = 0.54+0.45*cos(vec3(2.94,1.01,-0.87)+phase*13.0+groove*0.16);
-	return (hue*band*ruling*0.96 + vec3(0.96,0.88,0.76)*glint*0.74);
+	float band = 1.0-smoothstep(0.05,0.36,abs(phase));
+	float glint = exp2(-620.0*phase*phase);
+	float ruling = 0.9+0.1*sin((sheet.x+sheet.y)*2.21+u*29.0);
+	vec3 hue = ion(clamp(0.24+phase*0.95+groove*0.012,0.0,0.6));
+	return hue*band*ruling*0.62 + mix(vec3(0.96,0.84,0.62),hue,0.35)*glint*0.36;
 }
 
 void fragment() {
