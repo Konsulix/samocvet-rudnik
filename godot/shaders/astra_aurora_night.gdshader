@@ -3,18 +3,18 @@ render_mode unshaded;
 #include "res://shaders/astra/display.gdshaderinc"
 #include "res://shaders/astra/polar.gdshaderinc"
 
+uniform sampler2D sky_map : filter_linear, repeat_disable;
+uniform vec2 pool;
+
 void fragment() {
-	vec2 size = vec2(window.z,frame.y-frame.z-2.0*window.x);
-	vec2 p = UV*size;
-	vec2 box = abs(p-size*0.5)-size*0.5+15.0;
-	float border = 15.0-length(max(box,vec2(0.0)));
-	float motion = p.x*0.03+lean.x*0.79+0.58*clock.x;
-	float feather = linear_noise(motion*15.0+UV.y*1.72);
-	float edge = 0.6+0.4*sin(motion+0.4*cos(2.45*motion));
-	float shade = exp2(-p.y/(14.0+36.0*edge));
-	vec3 light = ion(0.55+0.53*sin(0.7*motion+lean.y+UV.y*0.98));
-	float glints = stars((p+254.0)/window.z,21.0,41.0);
-	vec3 sky = vec3(0.014,0.023,0.073)+vec3(0.49,0.7,0.87)*glints;
-	sky += light*shade*breath()*(0.085+edge*0.1+0.077*feather);
-	COLOR = vec4(sky,0.94*smoothstep(-0.2,0.95,border)*smoothstep(0.0,0.59,clock.x));
+	vec2 p = UV*pool;
+	float radius = UV.y < 0.5 ? 22.0 : 19.0;
+	vec2 box = abs(p-pool*0.5)-pool*0.5+radius;
+	float border = radius-length(max(box,vec2(0.0)));
+	float phase = UV.y*153.0-0.77*clock.x+1.23*sin(UV.x*10.0+UV.y*25.0);
+	float ripple = linear_noise(phase)+0.48*linear_noise(phase*2.7+clock.x)-0.74;
+	vec2 uv = vec2(UV.x,(1.0-UV.y)*(1.0-0.80*UV.y))+vec2(0.0016,0.012)*ripple;
+	vec3 reflection = texture(sky_map,uv).rgb;
+	vec3 lake = vec3(0.006,0.012,0.026)+reflection*(0.42+0.038*ripple);
+	COLOR = vec4(lake,smoothstep(-0.5,0.45,border)*smoothstep(0.0,0.68,clock.x));
 }
