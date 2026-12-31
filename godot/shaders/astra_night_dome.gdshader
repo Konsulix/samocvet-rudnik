@@ -67,8 +67,8 @@ void fragment() {
 		if (wave.z>=0. && wave.z<1.58) {
 			float r = length(p-wave.xy);
 			float k = exp2(-.013*r - 3.64*wave.z);
-			color += ring.y*(vec3(.169,.281,.37)+galaxy*.91);
-			color += vec3(.94,.44,.177)*k;
+			color += ring.y*(vec3(.109,.201,.317)+galaxy*.41);
+			color += vec3(.49,.217,.087)*k;
 		}
 	} else {
 		color = vec3(.008,.015,.047) + lens*(vec3(.019,.046,.078)+.068*haze);
@@ -80,8 +80,10 @@ void fragment() {
 	// and button silhouettes will be cast. It is below all of them.
 	if (sun.w>.0001) {
 		vec2 rel = p-sun.xy;
-		float lamp = sun.w/(1.+dot(rel,rel)*.000062);
-		color += (vec3(.51,.255,.121)+vec3(.098,.16,.29)*lamp)*lamp;
+		float lamp = sun.w/(1.+dot(rel,rel)*(paper ? .000071 : .000168));
+		vec3 lit = (vec3(.418,.189,.081)+vec3(.068,.091,.171)*min(1.,lamp))*lamp;
+		color += lit/(1.+lit*(paper ? 1.84 : 1.12));
+		if (paper) color = color/(1.+max(vec3(.0),color-.35)*1.12);
 	}
 	COLOR = vec4(max(vec3(.0),color),1.);
 }

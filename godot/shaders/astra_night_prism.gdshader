@@ -111,9 +111,9 @@ void fragment() {
 		vec3 l = unit(to_light);
 		float facing_light = max(dot(n,l),.0);
 		float spec = pow(clamp(dot(n,unit(l+v)),.0,1.),22.);
-		float k = lamp.w / (.88+dot(to_light,to_light)*1.12);
-		light = (vec3(1.,.51,.19)*(.072+.54*facing_light)
-			+ vec3(1.,.843,.49)*(1.08*spec+.27*fresnel*facing_light))*k;
+		float k = lamp.w / (1.01+dot(to_light,to_light)*1.84);
+		light = (vec3(1.,.51,.19)*(.013+.312*facing_light*facing_light)
+			+ vec3(1.,.843,.49)*(.86*spec+.163*fresnel*facing_light))*k;
 	}
 	vec4 glass;
 	if (kind==0) {
@@ -138,7 +138,7 @@ void fragment() {
 		float spread = 1.+k*1.1;
 		vec2 diffraction = abs(off.xy)*vec2(356.,301.)/spread;
 		float rays = exp2(-3.1*min(diffraction.x,diffraction.y)-.23*max(diffraction.x,diffraction.y));
-		light += k*(vec3(.76,.59,1.)*(.45*k*exp(-dd*110.)+1.12*exp(-dd*1710.))
+		light += k*(vec3(.76,.59,1.)*(.274*k*exp(-dd*147.)+.95*exp(-dd*1710.))
 			+ vec3(4.41,3.54,2.63)*(exp(-dd*30400.)+.38*rays));
 	}
 	float a = min(.97,glass.a+max(light.r,light.b)*.32);
